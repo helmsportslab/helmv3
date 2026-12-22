@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANY_APP, indexCompetitors, type Competitors, type Product, type SchoolUse } from '@/lib/crm/competitors';
 import type { Division } from '../../../crm-config';
-import { ANYTHING, findSchools, findToCheck, openCount, schoolRows, schoolsByProduct, searchSchools } from '../school-list';
+import { ANYTHING, schoolsUsing, findToCheck, openCount, schoolRows, schoolsByProduct, searchSchools } from '../school-list';
 
 const products: Product[] = [
   { id: 'clippd', name: 'Clippd', shortName: 'Clippd', company: null, kind: 'app', closeness: 5, price: null, inLatest: true },
@@ -28,10 +28,10 @@ describe('schoolRows', () => {
   });
 });
 
-describe('findSchools', () => {
+describe('schoolsUsing', () => {
   const index = indexCompetitors({ products, uses: [schoolUse('A', 'clippd', { word: 'likely', newestOn: '2025-01-01' }), schoolUse('B', 'clippd', { newestOn: '2026-01-01' }), schoolUse('C', 'arms')], names: [] });
   const rows = schoolRows([coach('A', 'D2'), coach('B'), coach('C'), coach('D')], index);
-  const names = (uses: string, word: 'all' | 'likely' = 'all', division = 'all') => findSchools(rows, { uses, word, division }).map((r) => r.school);
+  const names = (uses: string, word: 'all' | 'likely' = 'all', division = 'all') => schoolsUsing(rows, { uses, word, division }).map((r) => r.school);
 
   it('puts the newest proof first and keeps to every filter', () => {
     expect(names(ANY_APP)).toEqual(['B', 'A']);

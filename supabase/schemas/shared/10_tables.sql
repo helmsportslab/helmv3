@@ -463,7 +463,7 @@ CREATE TABLE IF NOT EXISTS "public"."crm_competitors" (
     "short_name" "text" NOT NULL,
     "company" "text",
     "kind" "text" NOT NULL,
-    "closeness" smallint DEFAULT 0 NOT NULL,
+    "closeness" bigint DEFAULT 0 NOT NULL,
     "price_line" "text",
     "profile" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "source" "text" DEFAULT 'research'::"text" NOT NULL,

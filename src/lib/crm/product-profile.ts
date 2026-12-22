@@ -55,7 +55,7 @@ function employees(value: unknown): string | null {
 
 /** A name or a place, up to where the sentence starts to explain itself. */
 function opening(value: unknown): string | null {
-  const first = (text(value) ?? '').split(/;|(?<!\b(?:St|Inc|Ltd|Co|Corp))\. |,? per | \(/)[0]!.trim();
+  const first = (text(value) ?? '').replace(/\b(St|Inc|Ltd|Co|Corp)\. /g, '$1.\uE000').split(/;|\. |,? per | \(/)[0]!.replace(/\uE000/g, ' ').trim();
   return first && !/not confirmed|not checked/i.test(first) ? first : null;
 }
 

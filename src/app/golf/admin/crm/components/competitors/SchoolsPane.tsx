@@ -10,7 +10,7 @@ import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { divisionWords } from '../coaches/coach-words';
 import { ProductOptions } from './AnswerDialog';
 import { UseNames, UseWordMark } from './parts';
-import { ANYTHING, findSchools, type FoundSchool, type SchoolRow } from './school-list';
+import { ANYTHING, schoolsUsing, type FoundSchool, type SchoolRow } from './school-list';
 
 const WORDS = Object.keys(WORD_LABEL) as FoundWord[];
 const FIRST = 200;
@@ -32,8 +32,8 @@ export function SchoolsPane({ rows, index, uses, onUses, onOpenSchool, onShowCoa
   const [word, setWord] = useState<FoundWord | 'all'>('all');
   const [all, setAll] = useState(false);
   const product = index.products.get(uses);
-  const found = useMemo(() => findSchools(rows, { uses, word, division }), [rows, uses, word, division]);
-  const withApp = useMemo(() => findSchools(rows, { uses: ANY_APP, word: 'all', division: 'all' }).length, [rows]);
+  const found = useMemo(() => schoolsUsing(rows, { uses, word, division }), [rows, uses, word, division]);
+  const withApp = useMemo(() => schoolsUsing(rows, { uses: ANY_APP, word: 'all', division: 'all' }).length, [rows]);
   const divisions = useMemo(() => [...new Set(rows.flatMap((r) => (r.uses.length > 0 && r.division ? [r.division] : [])))].sort(), [rows]);
   // Only what his schools have: a product nobody uses would only ever show an empty list.
   const used = useMemo(() => { const ids = new Set(rows.flatMap((r) => r.uses.map((u) => u.productId))); return [...index.products.values()].filter((p) => ids.has(p.id) || p.id === uses); }, [rows, index, uses]);

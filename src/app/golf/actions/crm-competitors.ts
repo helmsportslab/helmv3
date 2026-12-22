@@ -4,6 +4,7 @@
  * What schools use: the products, the proof, and what Nick was told. Research comes in through `importResearch` only;
  * what a person decided is kept apart from it and always wins (see 20261223040000_crm_competitors.sql).
  */
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { readResearchFile } from '@/lib/crm/competitor-file';
 import {
@@ -23,6 +24,7 @@ type Page<T> = Parameters<typeof fetchAllRowsResult<T>>[0];
 /** Null when it worked, or words for the screen. A thrown message never reaches it in production. */
 type Outcome = { error: string | null };
 
+const CRM_REVALIDATE_PATH = '/golf/admin/crm';
 const NOT_SAVED = 'That didn’t save. Please try again.';
 
 async function log(error: unknown, action: string) {
@@ -214,6 +216,7 @@ export async function saveSchoolAnswer(input: AnswerInput): Promise<Outcome> {
       answered_at: new Date().toISOString(),
     }, { onConflict: 'school_key,competitor_id' });
     if (error) throw new Error(`The answer didn’t save: ${error.message}`);
+    revalidatePath(CRM_REVALIDATE_PATH);
   });
 }
 
@@ -224,6 +227,7 @@ export async function keepSchoolAnswer(name: string, productId: string): Promise
     const { error } = await admin.from('crm_school_answers').update({ answered_at: new Date().toISOString() })
       .eq('school_key', schoolKey(name)).eq('competitor_id', productId);
     if (error) throw new Error(`The answer didn’t save: ${error.message}`);
+    revalidatePath(CRM_REVALIDATE_PATH);
   });
 }
 
@@ -233,6 +237,7 @@ export async function removeSchoolAnswer(name: string, productId: string): Promi
   return save('remove', async (admin) => {
     const { error } = await admin.from('crm_school_answers').delete().eq('school_key', schoolKey(name)).eq('competitor_id', productId);
     if (error) throw new Error(`The answer wasn’t removed: ${error.message}`);
+    revalidatePath(CRM_REVALIDATE_PATH);
   });
 }
 
@@ -256,6 +261,7 @@ export async function saveSchoolNames(input: Array<{ found: string; school: stri
       if (name === null || schoolKey(name) === foundKey) continue;
       await joinSchool(admin, foundKey, name);
     }
+    revalidatePath(CRM_REVALIDATE_PATH);
   });
 }
 
@@ -281,6 +287,7 @@ export async function forgetSchoolName(found: string): Promise<Outcome> {
   return save('forget', async (admin) => {
     const { error } = await admin.from('crm_school_names').delete().eq('found_key', schoolKey(found));
     if (error) throw new Error(`The school didn’t save: ${error.message}`);
+    revalidatePath(CRM_REVALIDATE_PATH);
   });
 }
 

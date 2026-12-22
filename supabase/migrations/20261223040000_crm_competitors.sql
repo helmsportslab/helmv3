@@ -65,7 +65,7 @@ CREATE TABLE public.crm_competitors (
     short_name text NOT NULL,
     company text,
     kind text NOT NULL CHECK (kind IN ('app', 'office', 'gear', 'board')),
-    closeness smallint NOT NULL DEFAULT 0 CHECK (closeness BETWEEN 0 AND 5),
+    closeness bigint NOT NULL DEFAULT 0 CHECK (closeness BETWEEN 0 AND 5),
     price_line text,
     profile jsonb NOT NULL DEFAULT '{}'::jsonb,
     source text NOT NULL DEFAULT 'research' CHECK (
@@ -81,6 +81,21 @@ COMMENT ON TABLE public.crm_competitors IS
 'ones added by hand alone.';
 COMMENT ON COLUMN public.crm_competitors.closeness IS
 'How close it is to GolfHelm: 5 is the closest rival, 0 is not ranked yet.';
+
+ALTER TABLE public.crm_competitors ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.crm_competitors FROM anon, public, authenticated;
+GRANT SELECT ON public.crm_competitors TO authenticated;
+GRANT ALL ON public.crm_competitors TO service_role;
+CREATE POLICY "Admins can view competitors" ON public.crm_competitors
+FOR SELECT TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.users
+        WHERE
+            users.id = (SELECT auth.uid())
+            AND users.role = 'admin'::public.user_role
+    )
+);
 
 -- 3. --------------------------------------------------------------------------
 CREATE TABLE public.crm_school_evidence (
@@ -114,6 +129,21 @@ ON public.crm_school_evidence (competitor_id);
 CREATE INDEX idx_crm_school_evidence_school
 ON public.crm_school_evidence (public.crm_school_key(school_name));
 
+ALTER TABLE public.crm_school_evidence ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.crm_school_evidence FROM anon, public, authenticated;
+GRANT SELECT ON public.crm_school_evidence TO authenticated;
+GRANT ALL ON public.crm_school_evidence TO service_role;
+CREATE POLICY "Admins can view school evidence" ON public.crm_school_evidence
+FOR SELECT TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.users
+        WHERE
+            users.id = (SELECT auth.uid())
+            AND users.role = 'admin'::public.user_role
+    )
+);
+
 -- 4. --------------------------------------------------------------------------
 CREATE TABLE public.crm_school_answers (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -142,6 +172,21 @@ ON public.crm_school_answers (coach_id);
 CREATE INDEX idx_crm_school_answers_answered_by
 ON public.crm_school_answers (answered_by);
 
+ALTER TABLE public.crm_school_answers ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.crm_school_answers FROM anon, public, authenticated;
+GRANT SELECT ON public.crm_school_answers TO authenticated;
+GRANT ALL ON public.crm_school_answers TO service_role;
+CREATE POLICY "Admins can view school answers" ON public.crm_school_answers
+FOR SELECT TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.users
+        WHERE
+            users.id = (SELECT auth.uid())
+            AND users.role = 'admin'::public.user_role
+    )
+);
+
 -- 5. --------------------------------------------------------------------------
 CREATE TABLE public.crm_school_names (
     found_key text PRIMARY KEY,
@@ -158,6 +203,21 @@ COMMENT ON TABLE public.crm_school_names IS
 COMMENT ON COLUMN public.crm_school_names.school_name IS
 'The school it is. Null when the name is left out. The same name again means '
 'it was decided to be a school of its own.';
+
+ALTER TABLE public.crm_school_names ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.crm_school_names FROM anon, public, authenticated;
+GRANT SELECT ON public.crm_school_names TO authenticated;
+GRANT ALL ON public.crm_school_names TO service_role;
+CREATE POLICY "Admins can view school names" ON public.crm_school_names
+FOR SELECT TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.users
+        WHERE
+            users.id = (SELECT auth.uid())
+            AND users.role = 'admin'::public.user_role
+    )
+);
 
 -- 6. --------------------------------------------------------------------------
 CREATE VIEW public.v_crm_school_uses
@@ -288,7 +348,7 @@ BEGIN
     CREATE TEMP TABLE new_products ON COMMIT DROP AS
     SELECT * FROM jsonb_to_recordset(p_products) AS x (
         id text, name text, short_name text, company text, kind text,
-        closeness smallint, price_line text, profile jsonb
+        closeness bigint, price_line text, profile jsonb
     );
 
     -- The same school, team, product, page and summary is the same proof.
@@ -427,66 +487,6 @@ COMMENT ON FUNCTION public.import_crm_competitor_research(
 'false it only counts. Never touches answers, names or coaches.';
 
 -- Who may do what.
-ALTER TABLE public.crm_competitors ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.crm_competitors FROM anon, public, authenticated;
-GRANT SELECT ON public.crm_competitors TO authenticated;
-GRANT ALL ON public.crm_competitors TO service_role;
-CREATE POLICY "Admins can view competitors" ON public.crm_competitors
-FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.users
-        WHERE
-            users.id = (SELECT auth.uid())
-            AND users.role = 'admin'::public.user_role
-    )
-);
-
-ALTER TABLE public.crm_school_evidence ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.crm_school_evidence FROM anon, public, authenticated;
-GRANT SELECT ON public.crm_school_evidence TO authenticated;
-GRANT ALL ON public.crm_school_evidence TO service_role;
-CREATE POLICY "Admins can view school evidence" ON public.crm_school_evidence
-FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.users
-        WHERE
-            users.id = (SELECT auth.uid())
-            AND users.role = 'admin'::public.user_role
-    )
-);
-
-ALTER TABLE public.crm_school_answers ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.crm_school_answers FROM anon, public, authenticated;
-GRANT SELECT ON public.crm_school_answers TO authenticated;
-GRANT ALL ON public.crm_school_answers TO service_role;
-CREATE POLICY "Admins can view school answers" ON public.crm_school_answers
-FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.users
-        WHERE
-            users.id = (SELECT auth.uid())
-            AND users.role = 'admin'::public.user_role
-    )
-);
-
-ALTER TABLE public.crm_school_names ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.crm_school_names FROM anon, public, authenticated;
-GRANT SELECT ON public.crm_school_names TO authenticated;
-GRANT ALL ON public.crm_school_names TO service_role;
-CREATE POLICY "Admins can view school names" ON public.crm_school_names
-FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.users
-        WHERE
-            users.id = (SELECT auth.uid())
-            AND users.role = 'admin'::public.user_role
-    )
-);
-
 REVOKE ALL ON public.v_crm_school_uses FROM anon, public, authenticated;
 GRANT SELECT ON public.v_crm_school_uses TO authenticated, service_role;
 

@@ -133,7 +133,7 @@ function ProductProfile({ product, schools, onShowSchools }: { product: Product;
           </section>
         )}
         {about && about.goodToKnow.length > 0 && (
-          <section className="rounded-xl bg-fw-warning-bg px-4 py-3">
+          <section className="rounded-fw-md bg-fw-warning-bg px-4 py-3">
             <h3 className="crm-strong">Good to know on a call</h3>
             <ul className="mt-1 space-y-1.5">
               {about.goodToKnow.map((line) => <li key={line} className="wrap-anywhere text-sm leading-5 text-text-primary">{line}</li>)}

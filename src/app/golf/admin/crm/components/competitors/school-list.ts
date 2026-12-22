@@ -58,7 +58,7 @@ export interface FoundSchool extends SchoolRow {
 }
 
 /** The schools a filter picks, newest proof first. */
-export function findSchools(rows: readonly SchoolRow[], { uses, word, division }: SchoolFilter): FoundSchool[] {
+export function schoolsUsing(rows: readonly SchoolRow[], { uses, word, division }: SchoolFilter): FoundSchool[] {
   return rows.flatMap((row) => {
     if (division !== 'all' && row.division !== division) return [];
     const asked = row.uses.filter((u) => (uses === ANYTHING || (uses === ANY_APP ? u.product.kind === 'app' : u.productId === uses)) && (word === 'all' || u.word === word));

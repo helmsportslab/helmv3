@@ -7965,7 +7965,7 @@ BEGIN
     CREATE TEMP TABLE new_products ON COMMIT DROP AS
     SELECT * FROM jsonb_to_recordset(p_products) AS x (
         id text, name text, short_name text, company text, kind text,
-        closeness smallint, price_line text, profile jsonb
+        closeness bigint, price_line text, profile jsonb
     );
 
     -- The same school, team, product, page and summary is the same proof.
