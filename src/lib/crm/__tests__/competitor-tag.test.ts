@@ -13,7 +13,7 @@ function clientOf(tables: Record<string, Answer>) {
 }
 const ok = (data: unknown): Answer => ({ data, error: null });
 const words = { subject: 'Beside {competitor|what you use now}', body: 'Hi' };
-const use = (school: string, id: string) => ({ school_key: school, competitor_id: id, word: 'confirmed', found_word: 'confirmed', programs: ['mens'], answer: null, answer_program: null });
+const use = (school: string, id: string) => ({ school_key: school, competitor_id: id, word: 'confirmed', found_word: 'confirmed', programs: ['mens'], sure_programs: ['mens'], answer: null, answer_program: null });
 const products = ok([{ id: 'clippd', kind: 'app', short_name: 'Clippd' }, { id: 'decade', kind: 'app', short_name: 'DECADE' }]);
 
 describe('withCompetitor', () => {

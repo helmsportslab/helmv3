@@ -38,7 +38,7 @@ it('puts starred coaches first, then priority, and keeps to one owner', () => {
 describe('coaches whose school uses a product', () => {
   const use = (schoolKey: string, word: 'likely' | 'unsure'): SchoolUse => ({
     schoolKey, school: schoolKey, productId: 'rival', word, foundWord: word, answer: null, answeredAt: null, answerProgram: null,
-    programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true,
+    programs: ['mens'], surePrograms: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true,
   });
   const competitors = indexCompetitors({
     products: [{ id: 'rival', name: 'Rival', shortName: 'Rival', company: null, kind: 'app', closeness: 4, price: null, inLatest: true }],

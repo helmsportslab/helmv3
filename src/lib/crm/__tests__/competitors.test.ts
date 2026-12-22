@@ -4,7 +4,7 @@ import { ANY_APP, competitorToName, indexCompetitors, liveOn, proofDate, shortDa
 const product = (id: string, over: Partial<Product> = {}): Product => ({ id, name: id, shortName: id, company: null, kind: 'app', closeness: 3, price: null, inLatest: true, ...over });
 const use = (school: string, productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
   schoolKey: school.toLowerCase(), school, productId, word: 'confirmed', foundWord: 'confirmed', answer: null, answeredAt: null, answerProgram: null,
-  programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
+  surePrograms: [], programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
 });
 
 describe('indexCompetitors', () => {
@@ -42,7 +42,7 @@ describe('usePicked', () => {
 });
 
 describe('competitorToName', () => {
-  const app = (shortName: string, over: Partial<TeamUse> = {}) => ({ kind: 'app' as const, shortName, word: 'confirmed' as const, foundWord: 'confirmed' as const, programs: ['mens'], answer: null, answerProgram: null, ...over });
+  const app = (shortName: string, over: Partial<TeamUse> = {}) => ({ kind: 'app' as const, shortName, word: 'confirmed' as const, foundWord: 'confirmed' as const, programs: ['mens'], surePrograms: over.programs ?? ['mens'], answer: null, answerProgram: null, ...over });
 
   it('names a rival only when one golf app is confirmed', () => {
     expect(competitorToName([app('Clippd')], 'mens')).toBe('Clippd');
@@ -58,6 +58,13 @@ describe('competitorToName', () => {
     expect(competitorToName([app('Clippd', { programs: ['mens', 'unknown'] })], 'womens')).toBeNull();
     expect(competitorToName([app('Clippd', { programs: ['unknown'] })], 'womens')).toBe('Clippd');
     expect(competitorToName([app('Clippd', { programs: ['club golf', 'department'] })], 'mens')).toBeNull();
+  });
+
+  it('goes by each team’s own proof when only one team’s is good enough', () => {
+    const split = app('Clippd', { programs: ['mens', 'womens'], surePrograms: ['mens'] });
+    expect(competitorToName([split], 'mens')).toBe('Clippd');
+    expect(competitorToName([split], 'womens')).toBeNull();
+    expect(competitorToName([app('Clippd', { programs: ['mens', 'unknown'], surePrograms: ['unknown'] })], 'mens')).toBeNull();
   });
 
   it('takes his answer for the team he gave it for', () => {

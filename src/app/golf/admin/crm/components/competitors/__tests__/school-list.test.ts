@@ -10,7 +10,7 @@ const products: Product[] = [
 ];
 const schoolUse = (school: string, productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
   schoolKey: school.toLowerCase(), school, productId, word: 'confirmed', foundWord: 'confirmed', answer: null, answeredAt: null, answerProgram: null,
-  programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
+  programs: ['mens'], surePrograms: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
 });
 const coach = (school: string, division: Division = 'D1') => ({ school, division });
 const check = (schools: string[], data: Partial<Competitors>) => {

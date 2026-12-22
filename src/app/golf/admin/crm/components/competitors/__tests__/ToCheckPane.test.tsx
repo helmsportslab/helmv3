@@ -14,7 +14,7 @@ import { findToCheck, schoolRows } from '../school-list';
 
 const use = (school: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
   schoolKey: school.toLowerCase(), school, productId: 'rival', word: 'unsure', foundWord: 'unsure', answer: null, answeredAt: null, answerProgram: null,
-  programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
+  programs: ['mens'], surePrograms: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
 });
 function open(schools: string[], uses: SchoolUse[], names: Competitors['names'] = []) {
   const data: Competitors = { products: [{ id: 'rival', name: 'Rival', shortName: 'Rival', company: null, kind: 'app', closeness: 4, price: null, inLatest: true }], uses, names };

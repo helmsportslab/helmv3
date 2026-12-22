@@ -8,10 +8,8 @@
 -- 4. crm_school_answers: what a coach said or was decided.
 -- 5. crm_school_names: a name in the research that is another spelling of
 --    one of our schools, or one to leave out.
--- 6. v_crm_school_uses: the only place that decides the word for a school and a
---    product.
--- 7. import_crm_competitor_research: takes a research file, all or nothing.
---    With p_apply false it only counts.
+-- 6. v_crm_school_uses: the word for a school and a product.
+-- 7. import_crm_competitor_research: takes a research file.
 --
 -- Admins read; only the server writes.
 --
@@ -45,8 +43,7 @@
 SET LOCAL lock_timeout = '5s';
 
 -- 1. --------------------------------------------------------------------------
--- The spaces are collapsed before the ends are trimmed, and a non-breaking
--- space counts as one: JavaScript's trim and \s do the same.
+-- A non-breaking space counts as a space, as it does in JavaScript.
 CREATE FUNCTION public.crm_school_key(name text) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
 SET search_path = ''
@@ -231,7 +228,7 @@ WITH proofs AS (
         e.confidence,
         e.page_opened,
         e.evidence_on,
-        -- An undated page that was live counts from the day it was seen.
+        -- An undated live page counts from the day it was seen.
         coalesce(
             e.evidence_on,
             substring(e.evidence_date_text, 'live (\d{4}-\d\d-\d\d)')::date
@@ -248,14 +245,22 @@ WITH proofs AS (
     WHERE n.found_key IS NULL OR n.school_name IS NOT NULL
 ),
 
-ended AS (
+rated AS (
     SELECT
-        school_key,
-        competitor_id,
-        max(evidence_on) AS ended_on
+        *,
+        max(evidence_on) FILTER (WHERE status = 'past')
+            OVER (PARTITION BY school_key, competitor_id) AS ended_on,
+        max(evidence_on) FILTER (WHERE status = 'past')
+            OVER (PARTITION BY school_key, competitor_id, program)
+            AS team_ended_on,
+        status = 'current' AND confidence = 'high' AND page_opened
+        AND in_latest AND (
+            evidence_on IS NULL
+            OR evidence_on >= date_trunc(
+                'month', current_date - interval '18 months'
+            )
+        ) AS sure
     FROM proofs
-    WHERE status = 'past'
-    GROUP BY school_key, competitor_id
 ),
 
 found AS (
@@ -268,36 +273,27 @@ found AS (
         (array_agg(p.exact ORDER BY p.seen_on DESC NULLS LAST, p.exact))[1]
             AS newest_exact,
         array_agg(DISTINCT p.program) AS programs,
+        array_agg(DISTINCT p.program) FILTER (
+            WHERE
+            p.sure AND NOT coalesce(p.evidence_on < p.team_ended_on, FALSE)
+        ) AS sure_programs,
         max(p.first_seen_at) AS newest_found_at,
         bool_or(p.in_latest) AS in_latest,
         CASE
             WHEN bool_and(p.status = 'past') THEN 'past'
             -- It ended, and no proof of using it is newer.
             WHEN
-                bool_and(coalesce(p.evidence_on < t.ended_on, FALSE))
+                bool_and(coalesce(p.evidence_on < p.ended_on, FALSE))
                 FILTER (WHERE p.status <> 'past')
                 THEN 'past'
-            WHEN bool_or(
-                p.status = 'current'
-                AND p.confidence = 'high'
-                AND p.page_opened
-                AND p.in_latest
-                AND (
-                    p.evidence_on IS NULL
-                    OR p.evidence_on >= date_trunc(
-                        'month', current_date - interval '18 months'
-                    )
-                )
-            ) THEN 'confirmed'
+            WHEN bool_or(p.sure) THEN 'confirmed'
             WHEN
                 bool_or(p.confidence IN ('high', 'medium'))
                 FILTER (WHERE p.status <> 'past')
                 THEN 'likely'
             ELSE 'unsure'
         END AS found_word
-    FROM proofs AS p
-    LEFT JOIN ended AS t
-        ON p.school_key = t.school_key AND p.competitor_id = t.competitor_id
+    FROM rated AS p
     GROUP BY p.school_key, p.competitor_id
 )
 
@@ -320,14 +316,16 @@ SELECT
     coalesce(f.programs, '{}') AS programs,
     a.program AS answer_program,
     f.newest_found_at,
-    coalesce(f.in_latest, TRUE) AS in_latest
+    coalesce(f.in_latest, TRUE) AS in_latest,
+    -- Teams whose own proof is enough for an email.
+    coalesce(f.sure_programs, '{}') AS sure_programs
 FROM found AS f
 FULL JOIN public.crm_school_answers AS a
     ON f.school_key = a.school_key AND f.competitor_id = a.competitor_id;
 
 COMMENT ON VIEW public.v_crm_school_uses IS
-'One row per school and product, with the word for how sure it is. The only '
-'place that decides it. found_word is what research alone says.';
+'One row per school and product, and the only place that decides the word. '
+'found_word is what research alone says.';
 
 -- 7. --------------------------------------------------------------------------
 CREATE FUNCTION public.import_crm_competitor_research(

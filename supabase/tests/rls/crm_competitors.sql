@@ -5,7 +5,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(47);
+SELECT plan(51);
 
 INSERT INTO auth.users (id, email) VALUES
   ('e4000000-0000-4000-8000-000000000001', 'admin@rivals.example.edu'),
@@ -45,17 +45,22 @@ CREATE TEMP TABLE file AS SELECT
     pg_temp.proof('Rivals Left', 'zz-one', jsonb_build_object('evidence_on', current_date - 60)),
     pg_temp.proof('Rivals Back', 'zz-one', jsonb_build_object('status', 'past', 'summary', 'They left', 'evidence_on', current_date - 60)),
     pg_temp.proof('Rivals Back', 'zz-one'),
-    pg_temp.proof('Rivals Two', 'zz-two')
+    pg_temp.proof('Rivals Two', 'zz-two'),
+    pg_temp.proof('Rivals Teams', 'zz-one'),
+    pg_temp.proof('Rivals Teams', 'zz-one', '{"program":"womens","confidence":"low"}'),
+    pg_temp.proof('Rivals Split', 'zz-one'),
+    pg_temp.proof('Rivals Split', 'zz-one', jsonb_build_object('program', 'womens', 'evidence_on', current_date - 60)),
+    pg_temp.proof('Rivals Split', 'zz-one', jsonb_build_object('program', 'womens', 'status', 'past', 'summary', 'They left', 'evidence_on', current_date - 40))
   ) AS proofs;
 GRANT SELECT ON file TO service_role, authenticated;
 
 -- The import, as the server runs it.
 SET LOCAL ROLE service_role;
-SELECT is((SELECT public.import_crm_competitor_research(products, proofs, false) FROM file) ->> 'proofs_new', '12', 'a preview counts what is new');
+SELECT is((SELECT public.import_crm_competitor_research(products, proofs, false) FROM file) ->> 'proofs_new', '17', 'a preview counts what is new');
 SELECT is((SELECT count(*)::int FROM public.crm_school_evidence WHERE competitor_id LIKE 'zz-%'), 0, 'and writes nothing');
 SELECT is((SELECT count(*)::int FROM public.crm_competitors WHERE id LIKE 'zz-%'), 0, 'nor any product');
 SELECT is((SELECT public.import_crm_competitor_research(products, proofs, true) FROM file) ->> 'products_new', '2', 'the import says the same');
-SELECT is((SELECT count(*)::int FROM public.crm_school_evidence WHERE competitor_id LIKE 'zz-%'), 12, 'and writes every proof');
+SELECT is((SELECT count(*)::int FROM public.crm_school_evidence WHERE competitor_id LIKE 'zz-%'), 17, 'and writes every proof');
 SELECT is((SELECT public.import_crm_competitor_research(products, proofs, true) - 'proofs_in_file' FROM file),
   '{"products_new":0,"products_gone":0,"proofs_new":0,"proofs_changed":0,"proofs_gone":0}'::jsonb, 'the same file again changes nothing');
 
@@ -76,6 +81,15 @@ SELECT is(pg_temp.word('Rivals Low'), 'unsure', 'low proof alone is unsure');
 SELECT is(pg_temp.word('Rivals Ended'), 'past', 'only past proof is past');
 SELECT is(pg_temp.word('Rivals Left'), 'past', 'leaving wins over older proof');
 SELECT is(pg_temp.word('Rivals Back'), 'confirmed', 'newer proof wins over leaving');
+
+-- Which teams it is confirmed for: one team's proof says nothing about the other.
+CREATE FUNCTION pg_temp.sure(of_school text) RETURNS text[] LANGUAGE sql AS $$
+  SELECT sure_programs FROM public.v_crm_school_uses WHERE school_key = public.crm_school_key(of_school) AND competitor_id = 'zz-one'
+$$;
+SELECT is(pg_temp.word('Rivals Teams'), 'confirmed', 'one team is enough to confirm the school');
+SELECT is(pg_temp.sure('Rivals Teams'), '{mens}'::text[], 'but not for the team whose own proof is low');
+SELECT is(pg_temp.sure('Rivals Split'), '{mens}'::text[], 'nor for the team that left');
+SELECT is(pg_temp.sure('Rivals Low'), '{}'::text[], 'and no team where nothing is sure');
 
 -- An answer wins, and no import touches it.
 INSERT INTO public.crm_school_answers (school_key, school_name, competitor_id, answer, came_from) VALUES

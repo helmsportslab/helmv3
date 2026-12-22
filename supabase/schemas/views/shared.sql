@@ -150,13 +150,23 @@ CREATE OR REPLACE VIEW "public"."v_crm_school_uses" WITH ("security_invoker"='tr
            FROM ("public"."crm_school_evidence" "e"
              LEFT JOIN "public"."crm_school_names" "n" ON (("public"."crm_school_key"("e"."school_name") = "n"."found_key")))
           WHERE (("n"."found_key" IS NULL) OR ("n"."school_name" IS NOT NULL))
-        ), "ended" AS (
-         SELECT "proofs"."school_key",
-            "proofs"."competitor_id",
-            "max"("proofs"."evidence_on") AS "ended_on"
+        ), "rated" AS (
+         SELECT "proofs"."competitor_id",
+            "proofs"."program",
+            "proofs"."status",
+            "proofs"."confidence",
+            "proofs"."page_opened",
+            "proofs"."evidence_on",
+            "proofs"."seen_on",
+            "proofs"."exact",
+            "proofs"."in_latest",
+            "proofs"."first_seen_at",
+            "proofs"."school",
+            "proofs"."school_key",
+            "max"("proofs"."evidence_on") FILTER (WHERE ("proofs"."status" = 'past'::"text")) OVER (PARTITION BY "proofs"."school_key", "proofs"."competitor_id") AS "ended_on",
+            "max"("proofs"."evidence_on") FILTER (WHERE ("proofs"."status" = 'past'::"text")) OVER (PARTITION BY "proofs"."school_key", "proofs"."competitor_id", "proofs"."program") AS "team_ended_on",
+            (("proofs"."status" = 'current'::"text") AND ("proofs"."confidence" = 'high'::"text") AND "proofs"."page_opened" AND "proofs"."in_latest" AND (("proofs"."evidence_on" IS NULL) OR ("proofs"."evidence_on" >= "date_trunc"('month'::"text", (CURRENT_DATE - '1 year 6 mons'::interval))))) AS "sure"
            FROM "proofs"
-          WHERE ("proofs"."status" = 'past'::"text")
-          GROUP BY "proofs"."school_key", "proofs"."competitor_id"
         ), "found" AS (
          SELECT "p"."school_key",
             "p"."competitor_id",
@@ -165,17 +175,17 @@ CREATE OR REPLACE VIEW "public"."v_crm_school_uses" WITH ("security_invoker"='tr
             "max"("p"."seen_on") AS "newest_on",
             ("array_agg"("p"."exact" ORDER BY "p"."seen_on" DESC NULLS LAST, "p"."exact"))[1] AS "newest_exact",
             "array_agg"(DISTINCT "p"."program") AS "programs",
+            "array_agg"(DISTINCT "p"."program") FILTER (WHERE ("p"."sure" AND (NOT COALESCE(("p"."evidence_on" < "p"."team_ended_on"), false)))) AS "sure_programs",
             "max"("p"."first_seen_at") AS "newest_found_at",
             "bool_or"("p"."in_latest") AS "in_latest",
                 CASE
                     WHEN "bool_and"(("p"."status" = 'past'::"text")) THEN 'past'::"text"
-                    WHEN "bool_and"(COALESCE(("p"."evidence_on" < "t"."ended_on"), false)) FILTER (WHERE ("p"."status" <> 'past'::"text")) THEN 'past'::"text"
-                    WHEN "bool_or"((("p"."status" = 'current'::"text") AND ("p"."confidence" = 'high'::"text") AND "p"."page_opened" AND "p"."in_latest" AND (("p"."evidence_on" IS NULL) OR ("p"."evidence_on" >= "date_trunc"('month'::"text", (CURRENT_DATE - '1 year 6 mons'::interval)))))) THEN 'confirmed'::"text"
+                    WHEN "bool_and"(COALESCE(("p"."evidence_on" < "p"."ended_on"), false)) FILTER (WHERE ("p"."status" <> 'past'::"text")) THEN 'past'::"text"
+                    WHEN "bool_or"("p"."sure") THEN 'confirmed'::"text"
                     WHEN "bool_or"(("p"."confidence" = ANY (ARRAY['high'::"text", 'medium'::"text"]))) FILTER (WHERE ("p"."status" <> 'past'::"text")) THEN 'likely'::"text"
                     ELSE 'unsure'::"text"
                 END AS "found_word"
-           FROM ("proofs" "p"
-             LEFT JOIN "ended" "t" ON ((("p"."school_key" = "t"."school_key") AND ("p"."competitor_id" = "t"."competitor_id"))))
+           FROM "rated" "p"
           GROUP BY "p"."school_key", "p"."competitor_id"
         )
  SELECT COALESCE("f"."school_key", "a"."school_key") AS "school_key",
@@ -196,13 +206,15 @@ CREATE OR REPLACE VIEW "public"."v_crm_school_uses" WITH ("security_invoker"='tr
     COALESCE("f"."programs", '{}'::"text"[]) AS "programs",
     "a"."program" AS "answer_program",
     "f"."newest_found_at",
-    COALESCE("f"."in_latest", true) AS "in_latest"
+    COALESCE("f"."in_latest", true) AS "in_latest",
+    COALESCE("f"."sure_programs", '{}'::"text"[]) AS "sure_programs"
    FROM ("found" "f"
      FULL JOIN "public"."crm_school_answers" "a" ON ((("f"."school_key" = "a"."school_key") AND ("f"."competitor_id" = "a"."competitor_id"))));
 
+
 ALTER VIEW "public"."v_crm_school_uses" OWNER TO "postgres";
 
-COMMENT ON VIEW "public"."v_crm_school_uses" IS 'One row per school and product, with the word for how sure it is. The only place that decides it. found_word is what research alone says.';
+COMMENT ON VIEW "public"."v_crm_school_uses" IS 'One row per school and product, and the only place that decides the word. found_word is what research alone says.';
 
 CREATE OR REPLACE VIEW "public"."v_crm_coach_activity" WITH ("security_invoker"='true') AS
  SELECT "l"."coach_id",

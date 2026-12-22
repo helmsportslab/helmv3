@@ -67,6 +67,7 @@ export async function getCompetitors(): Promise<Competitors> {
         answeredAt: u.answered_at,
         answerProgram: u.answer_program as Team | null,
         programs: u.programs ?? [],
+        surePrograms: u.sure_programs ?? [],
         proofs: u.proofs ?? 0,
         newestOn: u.newest_on,
         newestExact: (u.newest_exact ?? 'day') as Exactness,

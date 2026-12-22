@@ -32,8 +32,8 @@ export async function withCompetitor<T extends Pick<Recipient, 'school' | 'progr
   const joined = new Map(names.flatMap((n) => (n.school_name ? [[n.found_key, schoolKey(n.school_name)] as const] : [])));
   const keyOf = (school: string | null | undefined) => joined.get(schoolKey(school)) ?? schoolKey(school);
 
-  const uses = await read<{ school_key: string; competitor_id: string; word: TeamUse['word']; found_word: TeamUse['foundWord']; programs: string[]; answer: TeamUse['answer']; answer_program: TeamUse['answerProgram'] }>(
-    client.from('v_crm_school_uses').select('school_key, competitor_id, word, found_word, programs, answer, answer_program').in('school_key', [...new Set(keys.map(keyOf))]).eq('word', 'confirmed'));
+  const uses = await read<{ school_key: string; competitor_id: string; word: TeamUse['word']; found_word: TeamUse['foundWord']; programs: string[]; sure_programs: string[]; answer: TeamUse['answer']; answer_program: TeamUse['answerProgram'] }>(
+    client.from('v_crm_school_uses').select('school_key, competitor_id, word, found_word, programs, sure_programs, answer, answer_program').in('school_key', [...new Set(keys.map(keyOf))]).eq('word', 'confirmed'));
   const ids = [...new Set(uses.map((u) => u.competitor_id))];
   const products = ids.length === 0 ? [] : await read<{ id: string; kind: ProductKind; short_name: string }>(
     client.from('crm_competitors').select('id, kind, short_name').in('id', ids));
@@ -43,7 +43,7 @@ export async function withCompetitor<T extends Pick<Recipient, 'school' | 'progr
     ...coach,
     competitor: competitorToName(uses.filter((u) => u.school_key === keyOf(coach.school)).flatMap((u) => {
       const product = byId.get(u.competitor_id);
-      return product ? [{ kind: product.kind, shortName: product.short_name, word: u.word, foundWord: u.found_word, programs: u.programs, answer: u.answer, answerProgram: u.answer_program }] : [];
+      return product ? [{ kind: product.kind, shortName: product.short_name, word: u.word, foundWord: u.found_word, programs: u.programs, surePrograms: u.sure_programs, answer: u.answer, answerProgram: u.answer_program }] : [];
     }), coach.program),
   }));
 }

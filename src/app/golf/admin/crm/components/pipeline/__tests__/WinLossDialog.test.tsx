@@ -6,7 +6,7 @@ import { WinLossDialog } from '../WinLossDialog';
 const product = (id: string, shortName: string): Product => ({ id, name: shortName, shortName, company: null, kind: 'app', closeness: 4, price: null, inLatest: true });
 const use = (productId: string, word: 'confirmed' | 'unsure' = 'confirmed'): SchoolUse => ({
   schoolKey: 'state', school: 'State', productId, word, foundWord: word, answer: null, answeredAt: null, answerProgram: null,
-  programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true,
+  programs: ['mens'], surePrograms: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true,
 });
 const indexOf = (...uses: string[]) => indexCompetitors({ products: [product('clippd', 'Clippd'), product('decade', 'DECADE')], uses: uses.map((id) => use(id)), names: [] });
 const coach = { name: 'Pat Coach', school: 'State' };

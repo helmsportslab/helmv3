@@ -25324,6 +25324,7 @@ export type Database = {
           proofs: number | null
           school: string | null
           school_key: string | null
+          sure_programs: string[] | null
           word: string | null
         }
         ComputedFields: never

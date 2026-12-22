@@ -11,7 +11,7 @@ import type { CompetitorState } from '../use-competitors';
 const product = (id: string, kind: Product['kind'] = 'app'): Product => ({ id, name: id, shortName: id, company: null, kind, closeness: 4, price: null, inLatest: true });
 const use = (productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
   schoolKey: 'state', school: 'State', productId, word: 'confirmed', foundWord: 'confirmed', answer: null, answeredAt: null, answerProgram: null,
-  programs: ['mens'], proofs: 1, newestOn: '2026-12-09', newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
+  programs: ['mens'], surePrograms: ['mens'], proofs: 1, newestOn: '2026-12-09', newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
 });
 const proof = (productId: string, over: Partial<Proof> = {}): Proof => ({
   id: productId, productId, schoolKey: 'state', program: 'mens', summary: `Page about ${productId}`, type: 'press', on: '2026-12-09', exact: 'day', url: 'https://www.example.edu/a', pageOpened: true, inLatest: true, ...over,

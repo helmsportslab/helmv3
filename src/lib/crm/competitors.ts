@@ -42,6 +42,8 @@ export interface SchoolUse {
   answerProgram: Team | null;
   /** Which teams the proof is about, as research wrote it. */
   programs: string[];
+  /** The teams whose own proof is good enough to call it confirmed. */
+  surePrograms: string[];
   proofs: number;
   newestOn: string | null;
   newestExact: Exactness;
@@ -139,7 +141,7 @@ export const usePicked = (use: Use, wanted: string, unsure: boolean): boolean =>
   && (use.word === 'confirmed' || use.word === 'likely' || (unsure && use.word === 'unsure'));
 
 /** What decides whether a use is a coach's own team's. */
-export type TeamUse = Pick<SchoolUse, 'word' | 'foundWord' | 'programs' | 'answer' | 'answerProgram'>;
+export type TeamUse = Pick<SchoolUse, 'word' | 'foundWord' | 'programs' | 'surePrograms' | 'answer' | 'answerProgram'>;
 
 /** Whether a confirmed use is this coach's own team's. Proof that names no team counts only while no proof names one. */
 function confirmedFor(use: TeamUse, team: string | null | undefined): boolean {
@@ -147,8 +149,8 @@ function confirmedFor(use: TeamUse, team: string | null | undefined): boolean {
   const covers = (whose: string) => whose === team || whose === 'both' || (team !== 'mens' && team !== 'womens');
   if (use.answer === 'uses' && (use.answerProgram === null || covers(use.answerProgram))) return true;
   if (use.foundWord !== 'confirmed') return false;
-  const teams = use.programs.filter((p) => p === 'mens' || p === 'womens');
-  return teams.length > 0 ? teams.some(covers) : use.programs.includes('unknown');
+  const named = (p: string) => p === 'mens' || p === 'womens';
+  return use.programs.some(named) ? use.surePrograms.some((p) => named(p) && covers(p)) : use.surePrograms.includes('unknown');
 }
 
 /**
