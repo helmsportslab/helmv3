@@ -1407,7 +1407,7 @@ html:has([data-crm]) select.crm-select.crm-select {
 :is(.crm-panel__top, .crm-facts, .crm-details) .crm-plain::after {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -13px 0;
 }
 .crm-panel__star.crm-panel__star {
   margin: -2px 34px 0 0;
