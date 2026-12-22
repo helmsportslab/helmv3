@@ -11,12 +11,10 @@
 //   • GROUP BY SCHOOL → show only the highest-level "main contact" per school
 //       (primary contact, then head_coach > director > associate > assistant >
 //        volunteer > unknown), so a school never lines up multiple coaches
-//   • HIDE any school already being worked by an ACTIVE Resend sequence
-//       enrollment — a coach in the Resend queue must NOT also appear in this
-//       manual Gmail queue (the two channels are mutually exclusive)
-//   • rank the per-school mains by an explainable fit score:
-//       ODAC / Old Dominion (4 customers) > NCAC / North Coast (Denison)
-//       > D3 (all 5 customers) > NAIA > D2 > JUCO/CCCAA > D1
+//   • HIDE any school a sequence is about to email (the two channels are
+//       mutually exclusive); a stalled enrollment does not count
+//   • rank the per-school mains by an explainable fit score: conferences with
+//       customers first, then division (D3 > NAIA/D2 > JUCO > D1)
 // Each row exposes quick actions: Open in Gmail (when a template is armed),
 // open the detail panel, log a touch, and an assignee picker.
 // ============================================================================
@@ -36,11 +34,11 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/select';
 import {
   type Coach,
-  type Division,
   CRM_ASSIGNEES,
   type CrmAssignee,
 } from '../crm-config';
 import { SignalsPanel } from './today/SignalsPanel';
+import { isEnrollmentWorking, type EnrollmentState } from './enrollment-state';
 
 const MAX_ROWS = 40;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -58,50 +56,72 @@ function hasValidEmail(email: string | null | undefined): email is string {
 // them above the conference/division heuristics below.
 const PRIORITY_WEIGHT = 30;
 
-// Conference/division component of the fit score — customer-like first.
-// Mirrors coach-priority.mjs's conference/division intent (the only signals
-// reliably populated for never-contacted leads). Conference wins over
-// division; ties fall through to division.
-function baseFitScore(coach: Coach): number {
-  const conf = (coach.conference || '').toLowerCase();
-  const div = (coach.division ?? '').toString().toUpperCase() as Division | '';
-  if (conf.includes('old dominion')) return 40; // ODAC — 4 customers here
-  if (conf.includes('north coast')) return 25; // NCAC — Denison
-  if (div === 'D3') return 15; // matches all 5 customers
-  if (div === 'NAIA') return 12;
-  if (div === 'D2') return 12;
-  if (div === 'JUCO') return 8;
-  if (div === 'D1') return 5; // least like current customers — worked last
-  return 0;
+// Where the current customers play, counted from the coach list itself so the
+// ranking and its wording stay true as customers are won or lost.
+interface CustomerMix {
+  total: number;
+  byConference: Map<string, number>;
+  byDivision: Map<string, number>;
+}
+
+function customerMix(coaches: Coach[]): CustomerMix {
+  const schools = new Map<string, Coach>();
+  for (const c of coaches) if (c.status === 'won') schools.set(normSchool(c.school) || c.id, c);
+  const byConference = new Map<string, number>();
+  const byDivision = new Map<string, number>();
+  for (const c of schools.values()) {
+    const conf = normConference(c.conference);
+    const div = normDivision(c.division);
+    if (conf) byConference.set(conf, (byConference.get(conf) ?? 0) + 1);
+    if (div) byDivision.set(div, (byDivision.get(div) ?? 0) + 1);
+  }
+  return { total: schools.size, byConference, byDivision };
+}
+
+function normConference(conference: string | null | undefined): string {
+  return (conference ?? '').trim().toLowerCase();
+}
+function normDivision(division: string | null | undefined): string {
+  return (division ?? '').toString().trim().toUpperCase();
+}
+
+// Small-program fit when nobody in the coach's conference is a customer yet.
+const DIVISION_FIT: Record<string, number> = { D3: 15, NAIA: 12, D2: 12, JUCO: 8, D1: 5 };
+
+// Conference/division component of the fit score — customer-like first. One
+// customer in the conference is worth 25, four or more 40, so a conference
+// always outranks a division.
+function baseFitScore(coach: Coach, mix: CustomerMix): number {
+  const inConference = mix.byConference.get(normConference(coach.conference)) ?? 0;
+  if (inConference > 0) return 20 + 5 * Math.min(inConference, 4);
+  return DIVISION_FIT[normDivision(coach.division)] ?? 0;
 }
 
 // Full fit score — conference/division heuristic plus the operator's manual
 // priority flag (see PRIORITY_WEIGHT above).
-function fitScore(coach: Coach): number {
-  return baseFitScore(coach) + coach.priority * PRIORITY_WEIGHT;
+function fitScore(coach: Coach, mix: CustomerMix): number {
+  return baseFitScore(coach, mix) + coach.priority * PRIORITY_WEIGHT;
 }
 
 // Conference/division component of the human-readable reason.
-function baseFitReason(coach: Coach): string {
-  const conf = (coach.conference || '').toLowerCase();
-  const div = (coach.division ?? '').toString().toUpperCase();
-  if (conf.includes('old dominion')) return 'ODAC · 4 customers in this conference';
-  if (conf.includes('north coast')) return 'NCAC · Denison plays here';
-  if (div === 'D3') return 'D3 · matches all 5 customers';
-  if (div === 'NAIA') return 'NAIA · small-program fit';
-  if (div === 'D2') return 'D2 · adjacent to customer profile';
-  if (div === 'JUCO') return 'JUCO · small / hands-on';
-  if (div === 'D1') return 'D1 · least like current customers';
-  return 'New lead';
+function baseFitReason(coach: Coach, mix: CustomerMix): string {
+  const inConference = mix.byConference.get(normConference(coach.conference)) ?? 0;
+  if (inConference > 0) {
+    return `${coach.conference} · ${inConference} customer${inConference === 1 ? '' : 's'} in this conference`;
+  }
+  const div = normDivision(coach.division);
+  if (!div) return 'New lead';
+  const inDivision = mix.byDivision.get(div) ?? 0;
+  return inDivision > 0 ? `${div} · ${inDivision} of ${mix.total} customers` : `${div} · no customers yet`;
 }
 
 // Short, human reason shown under each row so the ranking is explainable.
 // When the priority weighting dominates the conference/division component,
 // "High priority" leads the reason so the operator sees WHY the row jumped.
-function fitReason(coach: Coach): string {
-  const base = baseFitReason(coach);
+function fitReason(coach: Coach, mix: CustomerMix): string {
+  const base = baseFitReason(coach, mix);
   const priorityWeight = coach.priority * PRIORITY_WEIGHT;
-  if (priorityWeight > 0 && priorityWeight >= baseFitScore(coach)) {
+  if (priorityWeight > 0 && priorityWeight >= baseFitScore(coach, mix)) {
     return `High priority · ${base}`;
   }
   return base;
@@ -140,11 +160,11 @@ function isTargetableRole(c: Coach): boolean {
 
 // Is `cand` a better "main contact" for a school than the current pick?
 // primary-contact flag wins, then role seniority, then fit, then name (stable).
-function isBetterContact(cand: Coach, cur: Coach): boolean {
+function isBetterContact(cand: Coach, cur: Coach, mix: CustomerMix): boolean {
   if (cand.is_primary_contact !== cur.is_primary_contact) return cand.is_primary_contact;
   const rr = roleRank(cand) - roleRank(cur);
   if (rr !== 0) return rr > 0;
-  const fs = fitScore(cand) - fitScore(cur);
+  const fs = fitScore(cand, mix) - fitScore(cur, mix);
   if (fs !== 0) return fs > 0;
   return (cand.name || '').localeCompare(cur.name || '') < 0;
 }
@@ -183,11 +203,11 @@ interface TodayQueueProps {
    */
   gmailDirectSend?: boolean;
   /**
-   * coach_id -> sequence enrollment summary. Any school with an ACTIVE enrollment
-   * is being worked by the automated Resend sequence, so it's HIDDEN from this
-   * manual Gmail worklist (the two channels are mutually exclusive).
+   * coach_id -> sequence enrollment summary. A school with an enrollment that is
+   * still sending is HIDDEN from this manual worklist (the two channels are
+   * mutually exclusive). See enrollment-state.ts.
    */
-  enrollmentMap?: Record<string, { status: string }>;
+  enrollmentMap?: Record<string, EnrollmentState>;
   /**
    * True while the parent's coach list is still loading. When set, the
    * "All caught up" empty state is suppressed so an empty `coaches` prop
@@ -210,15 +230,19 @@ export function TodayQueue({
   loading = false,
   onFollowUpSet,
 }: TodayQueueProps) {
-  const queue = useMemo(() => {
+  const mix = useMemo(() => customerMix(coaches), [coaches]);
+
+  const { queue, total } = useMemo(() => {
     const cutoff = Date.now() - SEVEN_DAYS_MS;
 
-    // Schools already being worked by an ACTIVE Resend sequence enrollment — the
-    // whole school is hidden from the manual queue so it isn't double-touched.
+    // Schools a sequence is about to email — the whole school is hidden from the
+    // manual queue so it isn't double-touched. An enrollment whose send date
+    // passed weeks ago is not working anybody and must not hide the school:
+    // 1,188 of those once emptied this list.
     const enrolledSchools = new Set<string>();
     if (enrollmentMap) {
       for (const c of coaches) {
-        if (enrollmentMap[c.id]?.status === 'active') {
+        if (isEnrollmentWorking(enrollmentMap[c.id])) {
           const s = normSchool(c.school);
           if (s) enrolledSchools.add(s);
         }
@@ -250,19 +274,19 @@ export function TodayQueue({
       if (!school) continue;
       if (enrolledSchools.has(school)) continue; // worked by Resend → not manual
       const cur = bySchool.get(school);
-      if (!cur || isBetterContact(c, cur)) bySchool.set(school, c);
+      if (!cur || isBetterContact(c, cur, mix)) bySchool.set(school, c);
     }
 
     // Warmest fit first; cluster league-mates by conference; then name for stability.
     const mains = Array.from(bySchool.values());
     mains.sort(
       (a, b) =>
-        fitScore(b) - fitScore(a) ||
+        fitScore(b, mix) - fitScore(a, mix) ||
         (a.conference || '').localeCompare(b.conference || '') ||
         (a.name || '').localeCompare(b.name || ''),
     );
-    return mains.slice(0, MAX_ROWS);
-  }, [coaches, enrollmentMap]);
+    return { queue: mains.slice(0, MAX_ROWS), total: mains.length };
+  }, [coaches, enrollmentMap, mix]);
 
   // SignalsPanel's rows only carry a coach_id — adapt it back to the full
   // Coach object the rest of this component (and its onCoachClick prop)
@@ -322,7 +346,7 @@ export function TodayQueue({
           <IconCalendar size={16} className="text-accent-ink" />
           <h3 className="text-sm font-bold text-text-primary">Today&rsquo;s worklist</h3>
           <span className="text-xs text-text-tertiary">
-            {queue.length} school{queue.length === 1 ? '' : 's'} · one main contact each · Resend-enrolled hidden
+            {total > queue.length ? `Top ${queue.length} of ${total} schools` : `${total} school${total === 1 ? '' : 's'}`} · one main contact each
           </span>
         </div>
       </div>
@@ -373,7 +397,7 @@ export function TodayQueue({
                       {coach.title ? ` · ${coach.title}` : ''}
                     </span>
                     <span className="mt-0.5 block truncate text-caption text-text-tertiary">
-                      {fitReason(coach)}
+                      {fitReason(coach, mix)}
                     </span>
                   </span>
                 </Button>

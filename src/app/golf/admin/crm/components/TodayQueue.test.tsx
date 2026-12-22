@@ -106,7 +106,36 @@ describe('TodayQueue eligibility filter', () => {
   });
 });
 
+describe('TodayQueue sequence enrollments', () => {
+  const daysFromNow = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  const show = (next_send_at: string | null) =>
+    render(
+      <TodayQueue
+        coaches={[makeCoach({ id: 'enrolled', school: 'Enrolled State' })]}
+        enrollmentMap={{ enrolled: { status: 'active', next_send_at } }}
+        onCoachClick={noop}
+        onOpenInGmail={noop}
+        onLogTouch={noop}
+        manualTemplateArmed={false}
+      />,
+    );
+
+  it('hides a school whose sequence is about to send', () => {
+    show(daysFromNow(1));
+    expect(screen.queryByText('Jamie Coach')).toBeNull();
+  });
+
+  it('shows a school whose sequence stopped sending months ago', () => {
+    show(daysFromNow(-180));
+    expect(screen.getByText('Jamie Coach')).toBeTruthy();
+  });
+});
+
 describe('TodayQueue fit ranking (priority weighting)', () => {
+  const odacCustomers = [1, 2, 3, 4].map((n) =>
+    makeCoach({ id: `won-${n}`, name: `Customer ${n}`, school: `Customer School ${n}`, status: 'won' }),
+  );
+
   it('ranks a Hot-priority coach above a stronger conference bonus (priority dominates)', () => {
     const conferenceCoach = makeCoach({
       id: 'conf-1',
@@ -126,7 +155,7 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
     });
     render(
       <TodayQueue
-        coaches={[conferenceCoach, hotCoach]}
+        coaches={[conferenceCoach, hotCoach, ...odacCustomers]}
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
@@ -165,13 +194,13 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
     const coach = makeCoach({
       name: 'Conference Wins Coach',
       school: 'Conference Wins State',
-      conference: 'Old Dominion', // base fit score 40
+      conference: 'Old Dominion', // four customers: base fit score 40
       division: 'D3',
       priority: 1, // High (priority 1) * 30 = 30 < 40, conference still wins
     });
     render(
       <TodayQueue
-        coaches={[coach]}
+        coaches={[coach, ...odacCustomers]}
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
@@ -179,7 +208,7 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
       />,
     );
     expect(screen.queryByText(/High priority/)).toBeNull();
-    expect(screen.getByText(/ODAC/)).toBeTruthy();
+    expect(screen.getByText('Old Dominion · 4 customers in this conference')).toBeTruthy();
   });
 });
 

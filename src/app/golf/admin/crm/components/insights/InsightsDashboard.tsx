@@ -118,8 +118,8 @@ export function InsightsDashboard() {
         <div>
           <h2 className="text-xl font-bold text-text-primary tracking-tight">Analytics overview</h2>
           <p className="text-sm text-text-tertiary mt-1">
-            Per-template performance, time-to-open distribution, and top-clicked
-            destinations across your CRM email program.
+            Delivery totals cover every email Helm sends through Resend. The
+            funnel and template results cover CRM outreach only.
           </p>
         </div>
         <div className="flex items-center gap-2">

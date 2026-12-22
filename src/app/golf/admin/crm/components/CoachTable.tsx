@@ -7,7 +7,7 @@ import { STATUS_COLORS, CRM_ASSIGNEES } from '../crm-config';
 import type { Coach, CoachStatus, CrmAssignee } from '../crm-config';
 import { setCoachAssignee } from '@/app/golf/actions/crm-assignee';
 import type { CrmSegment } from '@/app/golf/admin/crm/types/foundations';
-import { EmailStatusBadge, type EmailStatusFields } from './EmailStatusBadge';
+import { EmailStatusBadge } from './EmailStatusBadge';
 import { SegmentBadge } from './segments/SegmentBadge';
 import { EngagementBadge } from './badges/EngagementBadge';
 import { SequenceEnrollmentBadge } from './badges/SequenceEnrollmentBadge';
@@ -63,6 +63,29 @@ function coachSecondaryLine(coach: Coach): string {
 // Compact contact header rendered at the top of a row's hover action menu.
 // Surfaces the email / phone / role / program that were moved out of the
 // over-stacked name cell, so the data is one tap away without crowding the row.
+/** School · title. The school opens everyone there and their history. */
+function SchoolLine({ coach, onSchoolClick }: { coach: Coach; onSchoolClick?: (school: string) => void }) {
+  if (!onSchoolClick || !coach.school) {
+    const line = coachSecondaryLine(coach);
+    return line ? <p className="text-microlabel text-text-tertiary truncate">{line}</p> : null;
+  }
+  return (
+    // On a phone the button is 44px tall, over the empty space below the line.
+    <div className="flex min-w-0 items-start text-microlabel text-text-tertiary max-md:-mb-7">
+      <Button
+        variant="ghost"
+        onClick={(e) => { e.stopPropagation(); onSchoolClick(coach.school); }}
+        onKeyDown={(e) => e.stopPropagation()}
+        aria-label={`Everyone at ${coach.school}`}
+        className="-mx-1 min-h-0 min-w-0 shrink items-start justify-start px-1 py-0 text-microlabel font-normal text-text-secondary hover:text-accent-700 hover:underline max-md:min-h-11 md:-my-1 md:py-1"
+      >
+        <span className="truncate">{coach.school}</span>
+      </Button>
+      {coach.title && <span className="min-w-0 truncate whitespace-pre"> · {coach.title}</span>}
+    </div>
+  );
+}
+
 function RowContactHeader({ coach }: { coach: Coach }) {
   const roleLabel = coach.role_level ? (ROLE_LABELS[coach.role_level] ?? coach.role_level) : null;
   const programLabel = PROGRAM_LABELS[coach.program] ?? null;
@@ -201,12 +224,6 @@ function AssigneeSubmenu({
   );
 }
 
-// The Coach type from crm-config.tsx predates Stream 1's migration that added
-// `last_email_event_type` and `last_email_event_at` to crm_coaches. Extend it
-// locally as an additive intersection so both fields are available without
-// modifying the shared type.
-type CoachRow = Coach & EmailStatusFields;
-
 type StatusConfig = Record<CoachStatus, { label: string; color: string; bgColor: string; icon: React.ReactNode; order: number }>;
 type PriorityConfig = Record<number, { label: string; color: string; bgColor: string; icon: React.ReactNode; iconLabel: React.ReactNode }>;
 
@@ -222,6 +239,8 @@ interface CoachTableProps {
   onAssigneeChange?: (coachId: string, assignee: string | null) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
   onCoachClick: (coach: Coach) => void;
+  /** Opens one school: its coaches and every contact with them. */
+  onSchoolClick?: (school: string) => void;
   onLogContact: (coach: Coach) => void;
   onImport?: () => void;
   onAddCoach?: () => void;
@@ -308,6 +327,7 @@ interface CoachTableRowProps {
   isPriorityOpen: boolean;
   isAssigneeOpen: boolean;
   onClick: (coach: Coach) => void;
+  onSchoolClick?: (school: string) => void;
   onToggleSelect: (id: string) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
   onStatusChange: (coachId: string, status: CoachStatus) => void;
@@ -342,6 +362,7 @@ const CoachTableRow = React.memo(
     isPriorityOpen,
     isAssigneeOpen,
     onClick,
+    onSchoolClick,
     onToggleSelect,
     onToggleStar,
     onStatusChange,
@@ -367,7 +388,6 @@ const CoachTableRow = React.memo(
     const handleStar = () => onToggleStar(coach.id, coach.is_starred);
     const cellPad = DENSITY_CELL_PADDING[density];
     const edgePad = DENSITY_EDGE_PADDING[density];
-    const secondary = coachSecondaryLine(coach);
 
     return (
       <tr
@@ -385,6 +405,7 @@ const CoachTableRow = React.memo(
             type="checkbox"
             checked={isSelected}
             onChange={handleCheckbox}
+            aria-label={`Select ${coach.name}`}
             className="w-4 h-4 rounded-fw-sm border-border-strong text-accent-700 focus:ring-border-focus/20 cursor-pointer"
           />
         </td>
@@ -417,7 +438,7 @@ const CoachTableRow = React.memo(
             )}
             {coach.assigned_to && <AssigneeChip assignee={coach.assigned_to} />}
           </div>
-          {secondary && <p className="text-microlabel text-text-tertiary truncate">{secondary}</p>}
+          <SchoolLine coach={coach} onSchoolClick={onSchoolClick} />
         </td>
 
         {/* Engagement (Hot / Warm / Cold) — visible at lg+.
@@ -465,12 +486,12 @@ const CoachTableRow = React.memo(
           </div>
         </td>
 
-        {/* Email status — visible at xl+ */}
-        <td className={cn('hidden xl:table-cell', cellPad)}>
+        {/* Email status — visible at 2xl+ */}
+        <td className={cn('hidden 2xl:table-cell', cellPad)}>
           <EmailStatusBadge
-            email_status={(coach as CoachRow).email_status}
-            last_email_event_type={(coach as CoachRow).last_email_event_type}
-            last_email_event_at={(coach as CoachRow).last_email_event_at}
+            email_status={coach.email_status}
+            last_email_event_type={coach.last_email_event_type}
+            last_email_event_at={coach.last_email_event_at}
             compact
           />
         </td>
@@ -494,11 +515,12 @@ const CoachTableRow = React.memo(
         </td>
 
         {/* Last Contact — visible whenever the table shows (md+); right-aligned
-            recency with tabular-nums. "Never" is red so un-touched coaches pop. */}
+            recency with tabular-nums. "Never" is muted: most of the list has never
+            been contacted, so colouring it red marked nearly every row as a problem. */}
         <td className={cn('hidden md:table-cell text-right', cellPad)}>
           <span className={cn(
             'text-xs tabular-nums',
-            !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
+            coach.last_contacted_at ? 'text-text-secondary' : 'text-text-tertiary',
           )}>
             {formatRelativeDate(coach.last_contacted_at)}
           </span>
@@ -510,9 +532,9 @@ const CoachTableRow = React.memo(
           <NextStepValue coach={coach} />
         </td>
 
-        {/* Segments — visible at xl+. Stream C owns this. Renders one
+        {/* Segments — visible at 2xl+. Stream C owns this. Renders one
             mini chip per saved-segment this coach belongs to. */}
-        <td className={cn('hidden xl:table-cell', cellPad)}>
+        <td className={cn('hidden 2xl:table-cell', cellPad)}>
           {segments && segments.length > 0 ? (
             <div className="flex flex-wrap gap-1 max-w-[180px]">
               {segments.slice(0, 3).map((seg) => (
@@ -682,6 +704,7 @@ const CoachTableRow = React.memo(
       prev.gmailDirectSend === next.gmailDirectSend &&
       prev.onOpenInGmail === next.onOpenInGmail &&
       prev.onClick === next.onClick &&
+      prev.onSchoolClick === next.onSchoolClick &&
       prev.onToggleSelect === next.onToggleSelect &&
       prev.onToggleStar === next.onToggleStar &&
       prev.onStatusChange === next.onStatusChange &&
@@ -734,6 +757,7 @@ const CoachTableCard = React.memo(
     onOpenInGmail,
     manualTemplateArmed,
     gmailDirectSend,
+    onSchoolClick,
   }: CoachTableRowProps) {
     const handleCardClick = () => onClick(coach);
     const handleCheckbox = () => onToggleSelect(coach.id);
@@ -788,9 +812,7 @@ const CoachTableCard = React.memo(
               )}
               {coach.assigned_to && <AssigneeChip assignee={coach.assigned_to} />}
             </div>
-            {coachSecondaryLine(coach) && (
-              <p className="text-microlabel text-text-tertiary truncate">{coachSecondaryLine(coach)}</p>
-            )}
+            <SchoolLine coach={coach} onSchoolClick={onSchoolClick} />
           </div>
 
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- stopPropagation-only wrapper prevents card click when interacting with action buttons */}
@@ -973,9 +995,9 @@ const CoachTableCard = React.memo(
 
           {/* Email status */}
           <EmailStatusBadge
-            email_status={(coach as CoachRow).email_status}
-            last_email_event_type={(coach as CoachRow).last_email_event_type}
-            last_email_event_at={(coach as CoachRow).last_email_event_at}
+            email_status={coach.email_status}
+            last_email_event_type={coach.last_email_event_type}
+            last_email_event_at={coach.last_email_event_at}
             compact
           />
 
@@ -992,11 +1014,8 @@ const CoachTableCard = React.memo(
         {/* Footer: last contact + next step + segments */}
         <div className="mt-2 flex items-center justify-between gap-2 pl-7">
           <div className="flex items-center gap-3 min-w-0">
-            <span className={cn(
-              'text-xs tabular-nums',
-              !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
-            )}>
-              {formatRelativeDate(coach.last_contacted_at)}
+            <span className="text-xs tabular-nums text-text-tertiary">
+              {coach.last_contacted_at ? formatRelativeDate(coach.last_contacted_at) : 'Never contacted'}
             </span>
             <span className="flex items-center gap-1 text-xs text-text-tertiary min-w-0">
               Next step: <NextStepValue coach={coach} />
@@ -1088,6 +1107,7 @@ interface SchoolGroupViewProps {
   selectedIds: Set<string>;
   onSelectionChange: (ids: Set<string>) => void;
   onCoachClick: (coach: Coach) => void;
+  onSchoolClick?: (school: string) => void;
   statusConfig: StatusConfig;
   manualTemplateArmed?: boolean;
   getGmailHref?: (coach: Coach) => string | null;
@@ -1124,6 +1144,7 @@ function SchoolGroupView({
   selectedIds,
   onSelectionChange,
   onCoachClick,
+  onSchoolClick,
   statusConfig,
   manualTemplateArmed,
   getGmailHref,
@@ -1235,15 +1256,21 @@ function SchoolGroupView({
                 onChange={() => toggleGroupSelection(group)}
                 className="w-4 h-4 rounded-fw-sm border-border-strong text-accent-700 focus:ring-border-focus/20 cursor-pointer"
               />
-              <Button variant="ghost" type="button"
+              <IconButton
+                variant="default"
+                type="button"
                 onClick={() => toggleSchool(group.school)}
                 aria-expanded={isExpanded}
                 aria-controls={panelId}
+                aria-label={`${isExpanded ? 'Hide' : 'Show'} coaches at ${group.school}`}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-fw-sm text-text-tertiary hover:bg-surface-sunken"
+              >
+                {isExpanded ? <IconChevronDown size={16} aria-hidden /> : <IconChevronRight size={16} aria-hidden />}
+              </IconButton>
+              <Button variant="ghost" type="button"
+                onClick={() => (onSchoolClick ? onSchoolClick(group.school) : toggleSchool(group.school))}
                 className="flex-1 min-w-0 flex items-center gap-3 -m-2 p-2 rounded-fw-sm hover:bg-surface-sunken/60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-border-focus/30 transition-colors text-left"
               >
-                <span className="text-text-tertiary shrink-0" aria-hidden="true">
-                  {isExpanded ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />}
-                </span>
                 <span className="flex-1 min-w-0 flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-text-primary truncate">{group.school}</h3>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-surface-sunken text-microlabel font-bold text-text-secondary tabular-nums">
@@ -1348,10 +1375,7 @@ function SchoolGroupView({
                           <td className="px-4 py-2.5">
                             <p className="text-sm font-medium text-text-primary truncate">{coach.name}</p>
                             {coach.email && <p className="text-xs text-text-tertiary truncate">{coach.email}</p>}
-                            <p className={cn(
-                              'text-microlabel tabular-nums',
-                              !coach.last_contacted_at ? 'text-fw-danger font-medium' : 'text-text-tertiary',
-                            )}>
+                            <p className="text-microlabel tabular-nums text-text-tertiary">
                               Last contacted: {formatRelativeDate(coach.last_contacted_at)}
                             </p>
                             {coach.is_primary_contact && (
@@ -1403,6 +1427,7 @@ export function CoachTable({
   onAssigneeChange,
   onToggleStar,
   onCoachClick,
+  onSchoolClick,
   onLogContact,
   onImport,
   onAddCoach,
@@ -1670,6 +1695,7 @@ export function CoachTable({
           selectedIds={selectedIds}
           onSelectionChange={onSelectionChange}
           onCoachClick={onCoachClick}
+          onSchoolClick={onSchoolClick}
           statusConfig={statusConfig}
           manualTemplateArmed={manualTemplateArmed}
           getGmailHref={getGmailHref}
@@ -1759,19 +1785,19 @@ export function CoachTable({
             {/* Engagement — lg+ */}
             <th className={cn('hidden lg:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Engagement</th>
             {/* Status — always */}
-            <TH field="status" label="Status" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]}><SortArrow field="status" /></TH>
-            {/* Email — xl+ */}
-            <th className={cn('hidden xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Email</th>
+            <TH field="status" label="Status" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="w-36"><SortArrow field="status" /></TH>
+            {/* Email — 2xl+ */}
+            <th className={cn('hidden 2xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-24', DENSITY_CELL_PADDING[density])}>Email</th>
             {/* Priority — xl+ */}
             <TH field="priority" label="Priority" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell w-20"><SortArrow field="priority" /></TH>
             {/* Conference — xl+ */}
-            <TH field="conference" label="Conference" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell"><SortArrow field="conference" /></TH>
+            <TH field="conference" label="Conference" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden xl:table-cell w-40"><SortArrow field="conference" /></TH>
             {/* Last Contact — md+ (matches the cell), right-aligned numeric */}
-            <TH field="last_contacted_at" label="Last Contact" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right!"><SortArrow field="last_contacted_at" /></TH>
+            <TH field="last_contacted_at" label="Last Contact" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right! w-28"><SortArrow field="last_contacted_at" /></TH>
             {/* Next step — md+ (next_follow_up_at), right-aligned like Last Contact */}
-            <TH field="next_follow_up_at" label="Next step" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right!"><SortArrow field="next_follow_up_at" /></TH>
-            {/* Segments — xl+. Stream C owns. */}
-            <th className={cn('hidden xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-[180px]', DENSITY_CELL_PADDING[density])}>Segments</th>
+            <TH field="next_follow_up_at" label="Next step" onSort={handleSort} padding={DENSITY_CELL_PADDING[density]} className="hidden md:table-cell text-right! w-28"><SortArrow field="next_follow_up_at" /></TH>
+            {/* Segments — 2xl+. Stream C owns. */}
+            <th className={cn('hidden 2xl:table-cell text-left text-xs font-medium text-text-tertiary uppercase tracking-wide w-[180px]', DENSITY_CELL_PADDING[density])}>Segments</th>
             {/* Actions — always */}
             <th className={cn('w-12 px-4', DENSITY_EDGE_PADDING[density])} />
           </tr>
@@ -1788,6 +1814,7 @@ export function CoachTable({
               isPriorityOpen={openPrioritySubmenu === coach.id}
               isAssigneeOpen={openAssigneeSubmenu === coach.id}
               onClick={onCoachClick}
+              onSchoolClick={onSchoolClick}
               onToggleSelect={toggleSelection}
               onToggleStar={onToggleStar}
               onStatusChange={onStatusChange}
@@ -1849,6 +1876,7 @@ export function CoachTable({
             onOpenInGmail={onOpenInGmail}
             manualTemplateArmed={manualTemplateArmed}
             gmailDirectSend={gmailDirectSend}
+            onSchoolClick={onSchoolClick}
           />
         ))}
       </div>

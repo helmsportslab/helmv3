@@ -21,7 +21,9 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerException } from '@/lib/server-error-logger';
+import { STALLED_AFTER_DAYS } from '../admin/crm/components/enrollment-state';
 
 // ============================================================================
 // Types — exported for consumers (UI components, cron route)
@@ -180,6 +182,8 @@ export interface SequenceEnrollmentCounts {
   stopped: number;
   paused: number;
   total: number;
+  /** Active, but the send date passed long ago (see enrollment-state.ts). */
+  stalled: number;
 }
 
 export async function getSequenceEnrollmentCounts(
@@ -198,10 +202,21 @@ export async function getSequenceEnrollmentCounts(
       if (error) throw new Error(`Failed to count enrollments: ${error.message}`);
       return count ?? 0;
     };
-    const [active, completed, stopped, paused, total] = await Promise.all([
-      countFor('active'), countFor('completed'), countFor('stopped'), countFor('paused'), countFor(),
+    const countStalled = async () => {
+      const cutoff = new Date(Date.now() - STALLED_AFTER_DAYS * 86_400_000).toISOString();
+      const { count, error } = await client
+        .from('crm_sequence_enrollments')
+        .select('id', { count: 'exact', head: true })
+        .eq('sequence_id', sequence_id)
+        .eq('status', 'active')
+        .lt('next_send_at', cutoff);
+      if (error) throw new Error(`Failed to count stalled enrollments: ${error.message}`);
+      return count ?? 0;
+    };
+    const [active, completed, stopped, paused, total, stalled] = await Promise.all([
+      countFor('active'), countFor('completed'), countFor('stopped'), countFor('paused'), countFor(), countStalled(),
     ]);
-    return { active, completed, stopped, paused, total };
+    return { active, completed, stopped, paused, total, stalled };
   } catch (error) {
     void logServerException(error, {
       action: 'crm_sequences.getSequenceEnrollmentCounts',
@@ -599,18 +614,16 @@ export async function enrollCoachesInSequence(input: {
     //                                        violated by a second insert)
     //   anything else (active/paused/completed, or stopped for
     //   replied/unsubscribed/bounced) -> permanently/currently blocked, skip
-    // Chunk the `.in('coach_id', ...)` lookup at 500 (same limit as
-    // getCoachSequenceEnrollmentStatuses above) so a large segment doesn't
-    // silently truncate the existing-enrollment read and leave already-blocked
-    // coaches misclassified as new.
+    // Chunk the `.in('coach_id', ...)` lookup so a large segment neither
+    // overruns the request URL nor silently truncates the existing-enrollment
+    // read and leaves already-blocked coaches misclassified as new.
     const existing: Array<{
       id: string;
       coach_id: string;
       status: SequenceEnrollmentStatus;
       stop_reason: SequenceEnrollmentStopReason | null;
     }> = [];
-    for (let i = 0; i < input.coach_ids.length; i += 500) {
-      const chunk = input.coach_ids.slice(i, i + 500);
+    for (const chunk of chunkIds(input.coach_ids)) {
       const { data: chunkRows, error: existingErr } = await client
         .from('crm_sequence_enrollments')
         .select('id, coach_id, status, stop_reason')
@@ -675,23 +688,25 @@ export async function enrollCoachesInSequence(input: {
       // enrollment, just reusing the existing row instead of inserting a
       // duplicate.
       const now = new Date().toISOString();
-      const { error: reEnrollErr } = await client
-        .from('crm_sequence_enrollments')
-        .update({
-          status: 'active',
-          current_step: 0,
-          next_send_at: now,
-          enrolled_at: now,
-          enrolled_by: user.id,
-          completed_at: null,
-          stopped_at: null,
-          stop_reason: null,
-          metadata: {},
-        })
-        .in('id', reEnrollIds);
+      for (const batch of chunkIds(reEnrollIds)) {
+        const { error: reEnrollErr } = await client
+          .from('crm_sequence_enrollments')
+          .update({
+            status: 'active',
+            current_step: 0,
+            next_send_at: now,
+            enrolled_at: now,
+            enrolled_by: user.id,
+            completed_at: null,
+            stopped_at: null,
+            stop_reason: null,
+            metadata: {},
+          })
+          .in('id', batch);
 
-      if (reEnrollErr) {
-        throw new Error(`Failed to re-enroll coaches: ${reEnrollErr.message}`);
+        if (reEnrollErr) {
+          throw new Error(`Failed to re-enroll coaches: ${reEnrollErr.message}`);
+        }
       }
     }
 
@@ -876,8 +891,7 @@ export async function getCoachSequenceEnrollmentStatuses(
   try {
     const client = supabase as AnySupabase;
     const out: Record<string, CoachEnrollmentSummary> = {};
-    for (let i = 0; i < coachIds.length; i += 500) {
-      const chunk = coachIds.slice(i, i + 500);
+    for (const chunk of chunkIds(coachIds)) {
       const { data, error } = await client
         .from('crm_sequence_enrollments')
         .select('coach_id, status, current_step, next_send_at, enrolled_at')

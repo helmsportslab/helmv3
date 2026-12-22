@@ -115,14 +115,11 @@ describe('resolveCoachIdsCaseInsensitive', () => {
     expect(got.size).toBe(0);
   });
 
-  it('a failed chunk leaves only its own senders unmatched', async () => {
+  it('throws when a chunk fails, so no coach is taken for a stranger', async () => {
     const senders = Array.from({ length: 60 }, (_, i) => `s${i}@x.edu`);
     const many: Coach[] = senders.map((s, i) => ({ id: `id${i}`, email: s }));
     const { client } = fakeCoaches(many, { failCall: 1 });
-    const got = await resolveCoachIdsCaseInsensitive(client, senders);
-    expect(got.size).toBe(60 - CASE_INSENSITIVE_CHUNK);
-    expect(got.has('s0@x.edu')).toBe(false);
-    expect(got.get('s59@x.edu')).toBe('id59');
+    await expect(resolveCoachIdsCaseInsensitive(client, senders)).rejects.toThrow('Coach lookup failed');
   });
 
   it('makes no request for no senders', async () => {

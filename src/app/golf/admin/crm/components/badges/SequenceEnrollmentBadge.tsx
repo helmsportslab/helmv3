@@ -1,5 +1,6 @@
 import { StatusPill } from '@/components/fairway';
 import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
+import { isEnrollmentStalled } from '../enrollment-state';
 
 /**
  * Shows a coach's outreach-queue state on the Coaches + Conferences lists so
@@ -8,6 +9,7 @@ import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
  *   Step N  (accent wash)  — in the sequence, touch N already sent
  *   Done    (accent fill)  — sequence complete (already emailed)
  *   Paused  (warning)      — temporarily held
+ *   Stalled (neutral)      — its send date passed weeks ago and nothing went out
  *   —                      — not in the queue (stopped / sold / never enrolled)
  *
  * Fairway StatusPill, not the pre-Fairway `@/components/ui/badge`: that shared
@@ -38,6 +40,19 @@ export function SequenceEnrollmentBadge({ summary }: { summary?: CoachEnrollment
         className={`${cls} bg-accent-650 text-text-on-accent border-accent-700`}
       >
         Done
+      </StatusPill>
+    );
+  }
+  if (isEnrollmentStalled(summary)) {
+    return (
+      <StatusPill
+        tone="neutral"
+        size="sm"
+        dot={false}
+        title="In a sequence that has stopped sending. Logging a call or email takes them out of it."
+        className={cls}
+      >
+        Stalled
       </StatusPill>
     );
   }

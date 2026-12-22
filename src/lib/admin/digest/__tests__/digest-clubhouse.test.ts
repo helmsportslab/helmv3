@@ -13,7 +13,7 @@ const data: DigestData = {
   sentry: { unresolved: 0, regressed: 0 },
   signups24h: [],
   demoRequests: { new24h: 0, pendingTotal: 0 },
-  coachMail: { unread: 0, recent: [] },
+  coachMail: { unanswered: 0, recent: [] },
   activity24h: { golfRounds: 1, baseballGames: 0, liftSessions: 0 },
   reds: [],
   shippedYesterday: [],

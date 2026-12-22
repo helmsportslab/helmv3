@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
@@ -208,7 +209,7 @@ export function EmailTrackingView() {
   const [expandedCampaigns, setExpandedCampaigns] = useState<Set<string>>(new Set());
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [suppressingIds, setSuppressingIds] = useState<Set<string>>(new Set());
-  const [subTab, setSubTab] = useState<'overview' | 'contacted' | 'campaigns' | 'bounced'>('overview');
+  const [subTab, setSubTab] = useState<'overview' | 'campaigns' | 'bounced'>('overview');
 
   const supabase = createClient();
 
@@ -482,30 +483,10 @@ export function EmailTrackingView() {
   const gmailOutreach = allOutreach.filter(e => !e.resend_message_id).length;
   const helmOutreach = allOutreach.filter(e => e.resend_message_id).length;
 
-  // Unique coaches contacted
-  const contactedCoachMap = new Map<string, { name: string; school: string; email: string | null; lastDate: string; method: string; subject: string | null }>();
-  for (const entry of allOutreach) {
-    const coach = entry.crm_coaches;
-    if (!coach) continue;
-    const existing = contactedCoachMap.get(coach.id);
-    if (!existing || new Date(entry.contact_date) > new Date(existing.lastDate)) {
-      contactedCoachMap.set(coach.id, {
-        name: coach.name,
-        school: coach.school,
-        email: coach.email,
-        lastDate: entry.contact_date,
-        method: entry.resend_message_id ? 'Helm' : 'Gmail',
-        subject: entry.subject,
-      });
-    }
-  }
-  const contactedCoaches = Array.from(contactedCoachMap.values()).sort(
-    (a, b) => new Date(b.lastDate).getTime() - new Date(a.lastDate).getTime()
-  );
+  const coachesContacted = new Set(allOutreach.flatMap((e) => (e.crm_coaches ? [e.crm_coaches.id] : []))).size;
 
   const SUB_TABS = [
     { id: 'overview' as const, label: 'Overview' },
-    { id: 'contacted' as const, label: `Contacted (${contactedCoaches.length})` },
     { id: 'campaigns' as const, label: `Campaigns (${campaigns.length})` },
     { id: 'bounced' as const, label: bouncedCoaches.length > 0 ? `Bounced (${bouncedCoaches.length})` : 'Bounced' },
   ];
@@ -517,7 +498,14 @@ export function EmailTrackingView() {
         <div>
           <h2 className="text-2xl font-bold text-text-primary tracking-tight">Email outreach</h2>
           <p className="text-sm text-text-tertiary mt-1">
-            Coach-level contact history across Helm and Gmail. For full deliverability analytics, see{' '}
+            How the emails you sent did. For each email and who it went to, see{' '}
+            <Link
+              href="/golf/admin/crm?tab=inbox&inbox=activity"
+              className="font-medium text-accent-700 underline-offset-2 hover:underline"
+            >
+              All activity
+            </Link>
+            . For delivery problems, see{' '}
             <a
               href="/golf/admin/crm?tab=outreach&outreach=resend"
               className="inline-flex items-center gap-1 text-accent-700 hover:text-fw-success-ink font-medium underline-offset-2 hover:underline transition-colors"
@@ -545,7 +533,7 @@ export function EmailTrackingView() {
           iconBg="bg-accent-50"
           iconColor="text-accent-700"
           label="Coaches Contacted"
-          value={contactedCoaches.length.toLocaleString()}
+          value={coachesContacted.toLocaleString()}
         />
         <StatCard
           icon={<IconEye size={20} />}
@@ -593,38 +581,7 @@ export function EmailTrackingView() {
           {/* ── Overview Tab ── */}
           {subTab === 'overview' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Recent Outreach */}
-                <div>
-                  <h4 className="text-sm font-semibold text-text-primary mb-3">Recent Outreach</h4>
-                  <div className="space-y-2">
-                    {allOutreach.slice(0, 8).map(entry => {
-                      const coach = entry.crm_coaches;
-                      if (!coach) return null;
-                      return (
-                        <div key={entry.id} className="flex items-center justify-between py-2 px-3 rounded-fw-sm hover:bg-surface-sunken/60 transition-colors">
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-text-primary truncate">{coach.name}</p>
-                            <p className="text-xs text-text-tertiary truncate">{coach.school} · {entry.subject || '(no subject)'}</p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0 ml-3">
-                            <span className={cn(
-                              'px-2 py-0.5 rounded-full text-caption font-bold',
-                              entry.resend_message_id ? 'bg-accent-50 text-accent-700' : 'bg-surface-sunken text-text-secondary'
-                            )}>
-                              {entry.resend_message_id ? 'Helm' : 'Gmail'}
-                            </span>
-                            <span className="text-xs text-text-tertiary tabular-nums">{formatRelative(entry.contact_date)}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {allOutreach.length === 0 && (
-                      <p className="text-sm text-text-tertiary text-center py-4">No outreach yet</p>
-                    )}
-                  </div>
-                </div>
-
+              <div className="max-w-md">
                 {/* Quick Stats */}
                 <div>
                   <h4 className="text-sm font-semibold text-text-primary mb-3">Breakdown</h4>
@@ -639,7 +596,7 @@ export function EmailTrackingView() {
                     </div>
                     <div className="flex items-center justify-between py-2 border-t border-border-subtle pt-3">
                       <span className="text-sm text-text-secondary">Unique Coaches</span>
-                      <span className="text-sm font-semibold text-text-primary tabular-nums">{contactedCoaches.length}</span>
+                      <span className="text-sm font-semibold text-text-primary tabular-nums">{coachesContacted}</span>
                     </div>
                     <div className="flex items-center justify-between py-2">
                       <span className="text-sm text-text-secondary">Bounced Emails (Helm)</span>
@@ -663,42 +620,6 @@ export function EmailTrackingView() {
                     )}
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* ── Contacted Tab ── */}
-          {subTab === 'contacted' && (
-            <div>
-              <div className="space-y-1 max-h-[600px] overflow-y-auto">
-                {contactedCoaches.map((coach, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-fw-md hover:bg-surface-sunken/60 transition-colors"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-text-primary truncate">{coach.name}</p>
-                      <p className="text-xs text-text-tertiary truncate">{coach.school}{coach.email ? ` \u00B7 ${coach.email}` : ''}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {coach.subject && (
-                        <span className="text-xs text-text-tertiary truncate max-w-[200px] hidden lg:block">“{coach.subject}”</span>
-                      )}
-                      <span className={cn(
-                        'px-2 py-0.5 rounded-full text-caption font-bold',
-                        coach.method === 'Helm' ? 'bg-accent-50 text-accent-700' : 'bg-surface-sunken text-text-secondary'
-                      )}>
-                        {coach.method}
-                      </span>
-                      <span className="text-xs text-text-tertiary tabular-nums whitespace-nowrap">{formatRelative(coach.lastDate)}</span>
-                    </div>
-                  </div>
-                ))}
-                {contactedCoaches.length === 0 && (
-                  <div className="py-8 text-center">
-                    <p className="text-sm text-text-tertiary">No coaches contacted yet</p>
-                  </div>
-                )}
               </div>
             </div>
           )}
