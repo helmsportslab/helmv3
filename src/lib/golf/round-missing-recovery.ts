@@ -155,6 +155,16 @@ export function describeRoundWriteFailure(error: string | undefined): string {
 }
 
 /**
+ * What the submit card says when a finished round could not be sent and is kept on the device (every-page-01). The
+ * player stays on the round: another page can't open without a signal.
+ */
+export function describeUnsentRound(message: string): string {
+  return /fetch|load failed|network|timed out|internet connection/i.test(message)
+    ? 'Your round is saved on this device. Send it again when you have a signal.'
+    : 'Your round is saved on this device. Try again in a moment.';
+}
+
+/**
  * B6: the one helper every round-write call site should use to turn a
  * failed `ActionResult` into a player-facing sentence, instead of each site
  * inventing its own branch on `result.error === 'hole_invalid'` (or worse,
