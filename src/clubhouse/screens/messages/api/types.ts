@@ -1,4 +1,5 @@
 import type { ChConvFilter, ChConv, ChMsg, ChReaction, ChReactionKey, ChAttachment, ChMember, ChFile, ChPerson, ChSearchHit, ChMute, ChAnnouncement, ChAnnouncementDetail, ChReceipts } from '../model';
+import type { OlderMessages } from '@/hooks/golf/use-older-messages';
 import type { ChPins } from '../pinned';
 import type { ChClock } from '../../../lib/clock-cookie';
 import type { ChThreadClassDay } from '../class-thread';
@@ -65,6 +66,10 @@ export interface ChMessagesApi {
   /** The thread's refresh failed while an earlier copy is shown (CH-7216). */
   msgsStale?: boolean;
   refetchMsgs: () => void;
+  /** What is above the messages loaded (messages-01): pages of older ones as the reader scrolls up. */
+  older?: OlderMessages;
+  /** Go to a message of the open conversation, reading back to it when it isn't loaded. */
+  goToMessage?: (id: string) => void;
   typing: boolean;
   onTyping: (on: boolean) => void;
   /**

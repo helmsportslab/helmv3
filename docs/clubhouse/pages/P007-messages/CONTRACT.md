@@ -192,6 +192,8 @@ crash stays in its section (SectionBoundary).
 | 70650 | CH-7032 | `SENDING_A_REPORT_FAILS` | Sending a report fails (Report message › Send) |
 | 70651 | CH-7033 | `BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS` | Blocking or unblocking someone from Messages fails |
 | 70652 | CH-7034 | `A_COACHS_REMOVE_MESSAGE_FAILS` | A coach's Remove message fails (not a coach of the team, offline, or the server refuses) |
+| 70653 | CH-7035 | `A_JUMP_TO_A_MESSAGE_FINDS_NOTHING` | A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load |
+| 70654 | CH-7220 | `A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD` | A page of older messages doesn’t load as the reader scrolls up |
 
 ## 07 — Network / offline
 

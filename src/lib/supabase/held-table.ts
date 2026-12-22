@@ -74,6 +74,7 @@ export interface HeldQuery<Row, Data = Partial<Row>[]> extends PromiseLike<HeldR
   is<K extends keyof Row & string>(column: K, value: null | boolean): HeldQuery<Row, Data>;
   gte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
   lte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
+  or(filters: string): HeldQuery<Row, Data>;
   order<K extends keyof Row & string>(column: K, options?: { ascending?: boolean }): HeldQuery<Row, Data>;
   limit(count: number): HeldQuery<Row, Data>;
   maybeSingle(): HeldQuery<Row, Partial<Row>>;

@@ -8804,6 +8804,28 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70653,
+    "page": "P007",
+    "category": 6,
+    "item": 53,
+    "name": "A_JUMP_TO_A_MESSAGE_FINDS_NOTHING",
+    "chCode": "CH-7035",
+    "meaning": "A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70654,
+    "page": "P007",
+    "category": 6,
+    "item": 54,
+    "name": "A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD",
+    "chCode": "CH-7220",
+    "meaning": "A page of older messages doesn’t load as the reader scrolls up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,

@@ -1061,19 +1061,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/messages/thread/MessageText.tsx`
 
 - CTL-P007-130 21 `a` "{text}" (link, onClick, href)
-- CTL-P007-131 54 `button` "Reply to {name}" (button, onClick)
+- CTL-P007-131 56 `button` "Reply to {name}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/PhoneThread.tsx`
 
-- CTL-P007-132 174 `button` "Details for {title|firstName}" (button, onClick)
-- CTL-P007-133 185 `PhoneIconAction` "Details" (onClick)
-- CTL-P007-134 256 `SheetRow` "Reply" (onClick)
-- CTL-P007-135 258 `SheetRow` "{Copy poll|Copy}" (onClick)
-- CTL-P007-136 259 `SheetRow` "Edit" (onClick)
-- CTL-P007-137 262 `SheetRow` "Delete" (onClick)
-- CTL-P007-162 264 `SheetRow` "Report…" (onClick)
-- CTL-P007-163 266 `SheetRow` "Block {senderFirst}" (onClick)
-- CTL-P007-164 269 `SheetRow` "Remove message" (onClick)
+- CTL-P007-132 176 `button` "Details for {title|firstName}" (button, onClick)
+- CTL-P007-133 187 `PhoneIconAction` "Details" (onClick)
+- CTL-P007-134 258 `SheetRow` "Reply" (onClick)
+- CTL-P007-135 260 `SheetRow` "{Copy poll|Copy}" (onClick)
+- CTL-P007-136 261 `SheetRow` "Edit" (onClick)
+- CTL-P007-137 264 `SheetRow` "Delete" (onClick)
+- CTL-P007-162 266 `SheetRow` "Report…" (onClick)
+- CTL-P007-163 268 `SheetRow` "Block {senderFirst}" (onClick)
+- CTL-P007-164 271 `SheetRow` "Remove message" (onClick)
 
 ### `src/clubhouse/screens/messages/thread/SendState.tsx`
 
@@ -1081,10 +1081,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Thread.tsx`
 
-- CTL-P007-143 155 `IconButton` "All conversations" (button, onClick)
-- CTL-P007-144 176 `IconButton` "Search in conversation" (button, onClick)
-- CTL-P007-145 179 `a` "Schedule" (link, href)
-- CTL-P007-146 189 `button` "Details" (button, onClick)
+- CTL-P007-143 157 `IconButton` "All conversations" (button, onClick)
+- CTL-P007-144 178 `IconButton` "Search in conversation" (button, onClick)
+- CTL-P007-145 181 `a` "Schedule" (link, href)
+- CTL-P007-146 191 `button` "Details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/composer-parts.tsx`
 

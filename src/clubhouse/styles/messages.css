@@ -489,6 +489,15 @@
   margin: 0 auto;
   padding: 0 32px;
 }
+/* messages-01: the line above the oldest message loaded. One height while it loads and once it names the start. */
+.ch-ms-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-ms-day {
   display: flex;
   justify-content: center;
