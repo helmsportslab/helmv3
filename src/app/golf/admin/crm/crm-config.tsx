@@ -43,7 +43,10 @@ export interface Coach {
   name: string;
   title: string | null;
   email: string | null;
+  /** The office. */
   phone: string | null;
+  /** The list leaves it out, so it arrives with the open coach's details. */
+  cell_phone?: string | null;
   school: string;
   conference: string;
   division: Division;
@@ -82,6 +85,8 @@ export interface Coach {
   // Optional: present on list rows (fetched), absent on the partial Coach literals
   // some modals build for preview. Reads treat absent as null.
   assigned_to?: string | null;
+  /** What their school's page said when it was last read. Comes with the open coach's details. */
+  page_check?: { listed: boolean; page_url: string; checked_at: string; last_listed_at: string | null } | null;
 }
 
 // ============================================================================

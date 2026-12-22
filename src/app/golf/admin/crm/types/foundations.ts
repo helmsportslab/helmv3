@@ -110,6 +110,7 @@ export interface SegmentDefinition {
   // Primary-contact filter: when true, only coaches with is_primary_contact=true are enrolled
   primaryOnly?: boolean;
   hasPhone?: boolean;
+  hasCell?: boolean;
   // Next-step follow-up tracking quick filters — mirrors CoachFilters.tsx
   // Filters in lockstep (see this file's header comment).
   overdueFollowUp?: boolean;

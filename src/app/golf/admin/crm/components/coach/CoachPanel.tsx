@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
+import { digitsOf } from '@/lib/crm/coach-pages/phone';
 import { signsOf, type CoachSigns } from '@/lib/crm/coach-signs';
 import { createClient } from '@/lib/supabase/client';
 import { deleteCoachNote, updateCoachNote } from '@/app/golf/actions/crm-foundations';
@@ -50,7 +51,7 @@ import { NextStepFact } from './NextStepFact';
 import { CrmNotice } from '../shell/CrmNotice';
 
 /** Columns the list leaves out because they are long and only read here. */
-const DETAIL_COLUMNS = 'internal_comments, budget_range, timezone, best_contact_method, best_contact_time, athletics_url, source';
+const DETAIL_COLUMNS = 'internal_comments, budget_range, timezone, best_contact_method, best_contact_time, athletics_url, source, cell_phone, page_check:crm_coach_page_checks(listed, page_url, checked_at, last_listed_at)';
 
 const EMPTY: Record<HistoryFilter, string> = {
   all: 'Never contacted. No email, call, reply or demo visit is on record.',
@@ -101,7 +102,7 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
     setNoExtra(false);
     createClient().from('crm_coaches').select(DETAIL_COLUMNS).eq('id', row.id).maybeSingle().then(({ data, error }) => {
       if (cancelled) return;
-      if (data) return setExtra(data as Partial<Coach>);
+      if (data) return setExtra(data as unknown as Partial<Coach>);
       setNoExtra(true);
       if (error) toast.error('Some details didn’t load', 'Close this coach and open them again.');
     });
@@ -259,7 +260,8 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
             <DropdownMenuContent align="end" className="crm-menu w-56">
               <DropdownMenuItem onSelect={() => setDialog('note')}>Add a note</DropdownMenuItem>
               {canEmail && <DropdownMenuItem asChild><a href={`mailto:${coach.email}`}>Email from another app</a></DropdownMenuItem>}
-              {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call {coach.phone}</a></DropdownMenuItem>}
+              {coach.phone && digitsOf(coach.phone) !== digitsOf(coach.cell_phone) && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call {coach.phone}</a></DropdownMenuItem>}
+              {coach.cell_phone && <DropdownMenuItem asChild><a href={`tel:${coach.cell_phone}`}>Call their cell, {coach.cell_phone}</a></DropdownMenuItem>}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => onOpenSchool(coach.school)}>Everyone at this school</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setDialog('edit')}>Edit details</DropdownMenuItem>
