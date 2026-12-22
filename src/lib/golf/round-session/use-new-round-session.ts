@@ -169,41 +169,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // Track offline warning banner visibility (initialize based on current connection)
   const [showOfflineWarning, setShowOfflineWarning] = useState(!connectionStatus.isOnline);
 
-  // Initialize sync engine on mount
+  // The badge's counts, read on mount. The sender itself belongs to the app shell (OfflineSync), which starts and stops
+  // it: this screen used to stop it on the way out, and nothing started it again (rounds-05).
   useEffect(() => {
-    const initializeSyncEngine = async () => {
-      try {
-        const syncEngine = getSyncEngine();
-
-        // Register callbacks with a unique ID
-        syncEngine.registerCallback('new-round-client', {
-          onSyncStart: () => {
-            // Store handles this via its own registered callbacks
-          },
-          onSyncComplete: (_result) => {
-            // Offline data synced successfully
-          },
-          onSyncError: (_error) => {
-          },
-        });
-
-        // Start the sync engine
-        syncEngine.start();
-        // Access store directly to avoid dependency issues
-        await useOfflineSyncStore.getState().updatePendingCount();
-      } catch {
-        // Silently ignore sync init errors
-      }
-    };
-
-    initializeSyncEngine();
-
-    return () => {
-      const syncEngine = getSyncEngine();
-      syncEngine.unregisterCallback('new-round-client');
-      syncEngine.stop();
-    };
-  }, []); // Run only on mount
+    void useOfflineSyncStore.getState().updatePendingCount().catch(() => {});
+  }, []);
 
   // Update connection status in store and show/hide warning
   useEffect(() => {
