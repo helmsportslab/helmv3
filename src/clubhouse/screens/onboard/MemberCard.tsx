@@ -2,7 +2,6 @@
 
 import { UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { photoSrc } from '@/lib/golf/photo-address';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { formatHcp } from '../../lib/format';
@@ -117,7 +116,7 @@ function Coin({ name, photo }: { name: string; photo: string | null }) {
   return (
     <span className="ch-ox-mc__coin" key={kind} data-settle={n === 0 ? undefined : ''}>
       {photo ? (
-        <img src={photoSrc(photo)} alt="" />
+        <img src={photo} alt="" />
       ) : name ? (
         <Avatar name={name} size={55} />
       ) : (

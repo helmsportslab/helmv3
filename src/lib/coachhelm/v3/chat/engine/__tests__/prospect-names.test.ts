@@ -98,6 +98,7 @@ describe('labels', () => {
   });
 
   it('that nothing can name read as "a prospect", and one still being written is held back', () => {
+    expect(restoreProspects({ to: [`Call ${ozzie}`] }, new Map())).toEqual({ to: ['Call a prospect'] });
     const say = (words: string, ...rest: object[]) => wordsIn(withProspectNames([{ parts: [{ type: 'text', text: words }, ...(rest as Array<{ type: string }>)] }])[0]!);
     const read = { type: 'data-evidence', data: { envelope: { detail: { ui_only: { prospects: Object.fromEntries(names) } } } } };
     expect(say(`Call ${ozzie}.`)).toBe('Call a prospect.');

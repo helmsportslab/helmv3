@@ -27,7 +27,6 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { photoSrc } from '@/lib/golf/photo-address';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -932,7 +931,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
           >
             <span className="ch-ox-drop__in">
               {d.photoUrl ? (
-                <img src={photoSrc(d.photoUrl)} alt="" />
+                <img src={d.photoUrl} alt="" />
               ) : (
                 <span className="ch-ox-drop__ph">
                   <Icon icon={ImagePlus} size={26} />
@@ -965,7 +964,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
             <span className="ch-ox-preview__k">How you’ll look on the roster</span>
             <div className="ch-ox-prow">
               {d.photoUrl ? (
-                <img className="ch-ox-av" src={photoSrc(d.photoUrl)} alt="" />
+                <img className="ch-ox-av" src={d.photoUrl} alt="" />
               ) : (
                 <Avatar name={name} size="lg" />
               )}

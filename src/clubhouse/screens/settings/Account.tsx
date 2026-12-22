@@ -4,7 +4,6 @@ import { BlockedPeopleCard } from './BlockedPeople';
 import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
-import { photoSrc } from '@/lib/golf/photo-address';
 import { privacyWords } from './privacy-words';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -62,7 +61,7 @@ function ProfileCard({ data, profile, writes }: { data: ChSettingsData; profile:
         <span className={'ch-set-photo__img' + (uploading ? ' is-busy' : '')} data-ch-code={f.draft.avatarUrl ? undefined : 'CH-8304'}>
           {photo ? (
             // A user-uploaded storage URL, shown as a plain image.
-            <img src={photoSrc(photo)} alt="" width={64} height={64} onError={() => setBroken(photo)} />
+            <img src={photo} alt="" width={64} height={64} onError={() => setBroken(photo)} />
           ) : (
             <Avatar name={name || 'You'} size="xl" />
           )}

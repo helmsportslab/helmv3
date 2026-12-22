@@ -1492,8 +1492,6 @@ features:
       services:
         - src/lib/coachhelm/v3/foundation/generator-toggles.ts
         - src/hooks/golf/use-appearance-preferences.ts
-        - src/lib/golf/photo-address.ts
-        - src/app/api/golf/photo/**
         - src/hooks/golf/use-push-subscription.ts
       db:
         - supabase/migrations/*settings*.sql

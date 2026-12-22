@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
-import { photoSrc } from '@/lib/golf/photo-address';
 import { privacyWords } from '../privacy-words';
 import { initials } from '../../../lib/format';
 import { haptic } from '../../../lib/haptics';
@@ -197,7 +196,7 @@ export function ProfileSheet({
         <span className={'ch-setm-coin is-big' + (uploading ? ' is-busy' : '')} data-ch-code={draft.avatarUrl ? undefined : 'CH-8304'}>
           {photo ? (
             // A user-uploaded storage URL, shown as a plain image.
-            <img src={photoSrc(photo)} alt="" width={84} height={84} onError={() => setBroken(photo)} />
+            <img src={photo} alt="" width={84} height={84} onError={() => setBroken(photo)} />
           ) : (
             initials(name || 'You')
           )}

@@ -66,8 +66,8 @@ function deep<T>(value: T, words: (s: string) => string): T {
 
 const named = (text: string, names: ProspectNames): string => text.replace(LABEL, (_, code: string) => names.get(`Prospect ${code.toUpperCase()}`) ?? UNKNOWN);
 
-/** The names back in place of the labels, in every string of a value. */
-export const restoreProspects = <T>(value: T, names: ProspectNames): T => (names.size ? deep(value, (s) => named(s, names)) : value);
+/** The names back in place of the labels, in every string of a value. A label no read explains becomes "a prospect", never letters. */
+export const restoreProspects = <T>(value: T, names: ProspectNames): T => deep(value, (s) => named(s, names));
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 /**
