@@ -449,6 +449,87 @@ describe('Calendar · all-day rows written as the team’s own day edges (audit 
   });
 });
 
+describe('Calendar · an event someone else changed while it was open (calendar-04)', () => {
+  const opened = ev({ id: 'ed', title: 'Short game', location: 'Range', notes: 'Bring wedges', canEdit: true, version: 'v1' });
+  const page = (events: ChCalEvent[]) => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <div className="ch-root" data-ui="clubhouse">
+          <Calendar data={cal(events)} initialEvent="ed" />
+        </div>
+      </ToastProvider>
+    </LazyMotion>
+  );
+  const stale = { success: false, code: 'stale', error: 'This event changed since you opened it.' };
+
+  it('a save sends the version the form was opened with, for one event and for a series', async () => {
+    const user = userEvent.setup();
+    const first = render(page([opened]));
+    await user.click(await screen.findByRole('button', { name: 'Edit event' }));
+    await retitle(user, 'Short game 2');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateGolfEvent.mock.calls[0]?.[1]).toMatchObject({ title: 'Short game 2', expectedUpdatedAt: 'v1' }));
+    first.unmount();
+    render(page([{ ...opened, seriesId: 's1' }]));
+    await user.click(await screen.findByRole('button', { name: 'Edit event' }));
+    await retitle(user, 'Short game 3');
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.editRecurringEvent.mock.calls[0]?.[0]).toMatchObject({ scope: 'all', expectedUpdatedAt: 'v1' }));
+  });
+
+  it('a refused save keeps what was typed, says what changed, and the next save keeps both', async () => {
+    const user = userEvent.setup();
+    a.updateGolfEvent.mockResolvedValueOnce(stale);
+    const { rerender } = render(page([opened]));
+    await user.click(await screen.findByRole('button', { name: 'Edit event' }));
+    await retitle(user, 'Bunker play');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    // The page re-reads: another coach moved it an hour later and changed the place.
+    rerender(page([{ ...opened, start: 16, end: 18, location: 'North green', version: 'v2' }]));
+    const note = await screen.findByText(/changed while you were editing/);
+    const box = note.closest('[role="alert"]') as HTMLElement;
+    expect(box.textContent).toMatch(/When: Wed, Oct 14 · 4:00 – 6:00 PM/);
+    expect(box.textContent).toMatch(/North green/);
+    expect(box.textContent).not.toMatch(/Bring wedges/);
+    expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Bunker play');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateGolfEvent).toHaveBeenCalledTimes(2));
+    expect(a.updateGolfEvent.mock.calls[1]![1]).toMatchObject({ title: 'Bunker play', location: 'North green', startTime: '16:00', expectedUpdatedAt: 'v2' });
+  });
+
+  it('a field both coaches changed keeps mine and shows theirs; Use the latest takes theirs', async () => {
+    const user = userEvent.setup();
+    a.updateGolfEvent.mockResolvedValueOnce(stale);
+    const { rerender } = render(page([opened]));
+    await user.click(await screen.findByRole('button', { name: 'Edit event' }));
+    await retitle(user, 'Bunker play');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateGolfEvent).toHaveBeenCalledTimes(1));
+    rerender(page([{ ...opened, title: 'Putting', version: 'v2' }]));
+    const note = await screen.findByText(/changed while you were editing/);
+    expect(note.closest('[role="alert"]')!.textContent).toMatch(/Putting/);
+    const box = () => screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement;
+    expect(box().value).toBe('Bunker play');
+    await user.click(screen.getByRole('button', { name: 'Use the latest' }));
+    expect(box().value).toBe('Putting');
+    expect(screen.queryByText(/changed while you were editing/)).toBeNull();
+  });
+
+  it('a newer version with nothing different in it is saved over once, without asking', async () => {
+    const user = userEvent.setup();
+    a.updateGolfEvent.mockResolvedValueOnce(stale);
+    const { rerender } = render(page([opened]));
+    await user.click(await screen.findByRole('button', { name: 'Edit event' }));
+    await retitle(user, 'Bunker play');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.updateGolfEvent).toHaveBeenCalledTimes(1));
+    rerender(page([{ ...opened, version: 'v2' }]));
+    await waitFor(() => expect(a.updateGolfEvent.mock.calls[1]?.[1]).toMatchObject({ title: 'Bunker play', expectedUpdatedAt: 'v2' }));
+  });
+});
+
 describe('Calendar · swap audit §8 attendance', () => {
   const board = () => cal(PREVIEW_CALENDAR.events);
 

@@ -247,6 +247,25 @@ function snapshot(v: EditorValues): string {
   return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp]);
 }
 
+/** An event's own values as the editor shows them (an edit opens on these, and a newer version is compared with them). */
+function valuesOf(e: ChCalEvent): Omit<EditorValues, 'repeat'> & { extra: number } {
+  const run = runOf(e);
+  return {
+    title: e.title,
+    type: (e.type === 'class' ? 'practice' : e.type) as ChCalType,
+    // Each day of a multi-day event is its own entry; the event starts on the span's first day, not the one clicked.
+    date: run?.date ?? e.span?.from ?? e.date,
+    win: run?.win ?? [e.start ?? 8, e.end ?? 17],
+    allDay: e.allDay,
+    loc: e.location ?? '',
+    notes: e.notes ?? '',
+    invited: e.people,
+    rsvp: e.rsvpRequired,
+    extra: run?.extra ?? spanDays(e),
+  };
+}
+const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+
 export function EventEditor({
   seed,
   onClose,
@@ -288,7 +307,13 @@ export function EventEditor({
   /** P-5: a tournament landed: its rounds, for the calendar's optimistic blocks. */
   onTournamentSaved?: (saved: ChTournamentSaved) => void;
 }) {
-  const base = seed?.event ?? null;
+  // calendar-04: once the server refuses a save because the event changed, the version it changed to is what this edit
+  // is of. `caught` belongs to one opening, so the next event never starts from it.
+  const [caught, setCaught] = useState<{ seed: EditorSeed; event: ChCalEvent } | null>(null);
+  const base = (caught && caught.seed === seed ? caught.event : seed?.event) ?? null;
+  /** The refused save: waiting for the newer event, then what it changed, or that it is no longer on these days. */
+  const [behind, setBehind] = useState<{ seed: EditorSeed; events: ChCalEvent[]; changes: string[] | null; gone: boolean } | null>(null);
+  const resent = useRef<EditorSeed | null>(null);
   const open = seed != null;
   const phone = useChPhone();
   const clock = useChClock();
@@ -337,18 +362,7 @@ export function EventEditor({
     const c = seed.copyOf;
     const run = e ? runOf(e) : c ? runOf(c) : null;
     const init = e
-      ? {
-          title: e.title,
-          type: (e.type === 'class' ? 'practice' : e.type) as ChCalType,
-          // Each day of a multi-day event is its own entry; the event starts on the span's first day, not the one clicked.
-          date: run?.date ?? e.span?.from ?? e.date,
-          win: (seed.proposal ?? run?.win ?? [e.start ?? 8, e.end ?? 17]) as [number, number],
-          allDay: e.allDay,
-          loc: e.location ?? '',
-          notes: e.notes ?? '',
-          invited: e.people,
-          rsvp: e.rsvpRequired,
-        }
+      ? { ...valuesOf(e), ...(seed.proposal ? { win: seed.proposal } : {}) }
       : c
         ? {
             title: c.title,
@@ -404,6 +418,7 @@ export function EventEditor({
     setTrackPref(seed.track ?? null);
     setTourNote(null);
     setSaid('');
+    setBehind(null);
   }, [seed]);
 
   const moved = !!base && !!seed?.proposal && (seed.proposal[0] !== base.start || seed.proposal[1] !== base.end);
@@ -519,6 +534,7 @@ export function EventEditor({
         scope,
         timezoneOffset: tz,
         timeZone: timezone,
+        expectedUpdatedAt: base.version ?? undefined,
         // Notes and place are sent even when emptied, so clearing them clears the series (undefined is "leave as is").
         // Notes and place apply literally to every event in scope, so they go only when the coach changed them (an
         // emptied field goes as '', which clears it); untouched, each event keeps its own.
@@ -551,6 +567,8 @@ export function EventEditor({
       removeAttendeeIds: remove.length ? remove : undefined,
       requiresRsvp: rsvp,
       timezoneOffset: tz,
+      // Only over the version this form shows: a newer change is never overwritten unseen (calendar-04).
+      expectedUpdatedAt: base.version ?? undefined,
     } as never);
   };
 
@@ -562,6 +580,8 @@ export function EventEditor({
     const note = (res as { data?: { invitationsError?: unknown } | null } | null | undefined)?.data?.invitationsError;
     return typeof note === 'string' && note ? note : null;
   };
+  const isStale = (res: unknown) => (res as { code?: unknown } | null | undefined)?.code === 'stale';
+  const refusedStale = useRef(false);
   const save = useAction<[], unknown>(
     'calendar.saveEvent',
     async () => {
@@ -572,8 +592,11 @@ export function EventEditor({
           : null;
       const undo = draft ? provisional!.add(draft) : null;
       let res: Awaited<ReturnType<typeof send>> | undefined;
+      refusedStale.current = false;
       try {
         res = await send();
+        // The form says this one itself (the notice above its fields), so the failure toast stays quiet.
+        refusedStale.current = !tracked && isStale(res);
       } finally {
         if (undo && draft && !normalise<unknown>(res).success) {
           undo();
@@ -599,6 +622,12 @@ export function EventEditor({
           setTourNote({ ...n, refusal });
           requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
         }
+        return res;
+      }
+      if (seed && isStale(res)) {
+        // Read the event as it is now; the effect below brings it into the form.
+        setBehind({ seed, events, changes: null, gone: false });
+        router.refresh();
         return res;
       }
       if (normalise<unknown>(res).success) {
@@ -628,8 +657,72 @@ export function EventEditor({
     // keeps the same order it had without one: the server's reason, then this hint. Only a save that landed without
     // its invitations is refined: it is quiet here because the action above already said so.
     // A tournament's outcome is drawn by the section (its toast with Open, or its inline notice), so it is quiet here.
-    (result, c) => (tracked ? { ...c, quiet: true } : result.success ? (invitationsNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success ? (invitationsNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
+
+  /** Puts an event's own values in the form, as opening it would. */
+  const fill = (v: ReturnType<typeof valuesOf>) => {
+    setTitle(v.title);
+    setType(v.type);
+    setDate(v.date);
+    setWin(v.win);
+    setAllDay(v.allDay);
+    setExtraDays(v.extra);
+    setLoc(v.loc);
+    setNotes(v.notes);
+    setInvited(v.invited);
+    setRsvp(v.rsvp);
+  };
+  const waitingOnNewer = behind && behind.seed === seed && !behind.changes && !behind.gone ? behind : null;
+  // The page has re-read since the refused save. What the coach left alone follows the newer event; what they typed
+  // stays, and the notice says what the newer one holds. The next save is then of the version they have been shown.
+  useEffect(() => {
+    if (!waitingOnNewer || !seed || !base || events === waitingOnNewer.events) return;
+    const now = events.find((x) => x.id === base.id);
+    if (!now) {
+      setBehind({ ...waitingOnNewer, gone: true });
+      return;
+    }
+    if (now.version === base.version) return;
+    const was = valuesOf(base);
+    const next = valuesOf(now);
+    const mine = { title, type, date, win, allDay, extra: extraDays, loc, notes, invited, rsvp };
+    const when = (v: typeof was) => [v.date, v.win, v.allDay, v.extra];
+    const keptWhen = !same(when(mine), when(was));
+    fill({
+      ...(keptWhen ? { date, win, allDay, extra: extraDays } : { date: next.date, win: next.win, allDay: next.allDay, extra: next.extra }),
+      title: title === was.title ? next.title : title,
+      type: type === was.type ? next.type : type,
+      loc: loc === was.loc ? next.loc : loc,
+      notes: notes === was.notes ? next.notes : notes,
+      rsvp: rsvp === was.rsvp ? next.rsvp : rsvp,
+      // The coach's own adds and removals, over the newer list.
+      invited: [...next.invited.filter((p) => invited.includes(p) || !was.invited.includes(p)), ...invited.filter((p) => !was.invited.includes(p) && !next.invited.includes(p))],
+    });
+    setBaseline(snapshot({ ...next, repeat: 'none' }));
+    setCaught({ seed, event: now });
+    const said = (label: string, value: string, kept: boolean) => `${label}: ${value}${kept ? ' (yours is kept if you save)' : ''}`;
+    const quote = (v: string) => (v.trim() ? v.trim() : 'removed');
+    const nowWhen = `${dowOf(next.date)}, ${monthName(next.date).slice(0, 3)} ${dayNum(next.date)} · ${next.allDay ? 'All day' : `${fmtHour(next.win[0], false, clock)} – ${fmtHour(next.win[1], true, clock)}`}`;
+    const changes = [
+      ...(next.title !== was.title ? [said('Title', quote(next.title), title !== was.title)] : []),
+      ...(next.type !== was.type ? [said('Type', TYPE_LABEL[next.type], type !== was.type)] : []),
+      ...(!same(when(next), when(was)) ? [said('When', nowWhen, keptWhen)] : []),
+      ...(next.loc !== was.loc ? [said('Place', quote(next.loc), loc !== was.loc)] : []),
+      ...(next.notes !== was.notes ? [said('Notes', quote(next.notes), notes !== was.notes)] : []),
+      ...(!same([...next.invited].sort(), [...was.invited].sort()) ? [`Invited: ${plural(next.invited.length, 'player')}`] : []),
+      ...(next.rsvp !== was.rsvp ? [`Replies: ${next.rsvp ? 'asked for' : 'not asked for'}`] : []),
+    ];
+    setBehind(changes.length || resent.current === seed ? { ...waitingOnNewer, changes } : null);
+  }, [events]); // eslint-disable-line react-hooks/exhaustive-deps -- runs when the page has re-read, with the form as it is then
+  // Nothing in the newer version differs from what the form showed (this coach's own move, just saved): nothing to ask,
+  // so the save goes again, once per opening.
+  const resend = !!caught && caught.seed === seed && !behind && resent.current !== seed;
+  useEffect(() => {
+    if (!resend) return;
+    resent.current = seed;
+    void save.run();
+  }, [resend]); // eslint-disable-line react-hooks/exhaustive-deps -- once, on the render that holds the newer version
 
   const submit = async () => {
     setTouched(true);
@@ -761,6 +854,37 @@ export function EventEditor({
               freshLabel="Start fresh"
               onUse={restoreDraft}
               onFresh={forgetDraft}
+            />
+          )}
+          {waitingOnNewer && <p className="ch-in__quiet" role="status">This event changed since you opened it. Checking what’s new…</p>}
+          {behind && behind.seed === seed && (behind.gone || behind.changes) && (
+            <InlineNotice
+              code="CH-6026"
+              title="This event changed while you were editing it."
+              body={
+                behind.gone ? (
+                  'It’s no longer on these days, so nothing was saved. Copy what you need, then find it on its new day.'
+                ) : (
+                  <>
+                    {behind.changes!.map((c) => (
+                      <span key={c} className="ch-ed__newer">{c}</span>
+                    ))}
+                    <span className="ch-ed__newer">What you typed is still here. Save again to keep it.</span>
+                    <Button
+                      data-ctl="CTL-P006-183"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        fill(valuesOf(base!));
+                        setBehind(null);
+                        resent.current = seed;
+                      }}
+                    >
+                      Use the latest
+                    </Button>
+                  </>
+                )
+              }
             />
           )}
           <div>
