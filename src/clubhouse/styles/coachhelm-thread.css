@@ -683,14 +683,15 @@ a.ch-th-reads__r:focus-visible {
 .ch-th-item__top .ch-badge {
   flex: none;
 }
-/* The figure the record is about, set apart where the eye runs down a column (owner, 2026-12-22, on a shot list in one weight: "no contrast"). */
+/* The figure the record is about, set apart where the eye runs down a column (owner, 2026-12-22, on a shot list in one weight: "no contrast").
+   Ink, not green: green reads as good, and the list may be the worst shots. */
 .ch-th-item__figure {
   flex: none;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-700);
   letter-spacing: var(--ch-track-14);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-text-accent);
+  color: var(--ch-text-primary);
 }
 .ch-th-item__line {
   font: var(--ch-type-footnote);

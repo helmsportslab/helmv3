@@ -94,9 +94,10 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - The coach sees that list as one shot a line, the first eight. Any label with a
   sentence beside it is drawn so (`staysTable`): in a two-column table a phone
   squeezed the label to a word a line and cut the sentence off.
-  How far the shot finished stands on the right in the accent colour
-  (`AskTable.lead`), and the line under the title is quieter: in one weight,
-  nothing stood out (owner: "no contrast").
+  How far the shot finished stands on the right in bold (`AskTable.lead`).
+- Supporting text in Ask is the approved ink2 by day. An October rule of the old
+  Ask ("Full contrast") outranked option A's, so every supporting line was
+  near-black like the line it supports (owner: "no contrast"). Night was right.
 - Ask writes a date with the month first ("July 2", "Thursday, November 12"), in
   its answers, its reads and its rules, as its cards already did. "2 July" read as
   a puzzle (owner: "The second of July?"). Home, the welcome and Messages still
