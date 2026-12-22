@@ -138,6 +138,20 @@ export const KEEP_PR_OWNER_INTENT_REQUIRED = 'KEEP_PR_OWNER_INTENT_REQUIRED';
  */
 export const KEEP_WORKSPACE_INTENT_REQUIRED = 'KEEP_WORKSPACE_INTENT_REQUIRED';
 
+/**
+ * A checkout made in the last few hours whose work has not landed yet.
+ *
+ * On 2026-12-22 a repo-wide `--retire` (pr:land runs one after every merge)
+ * removed a helper's checkout while the helper was still reading. The helper
+ * had committed nothing, so its tip was origin/main ("no commits beyond
+ * origin/main"), its tree was clean, its marker carried the default
+ * PARK_IF_REPRODUCIBLE, and between two tool calls no process had its cwd
+ * there. A checkout nobody has started in and one whose agent has only read so
+ * far look the same, so age decides: a young one stays unless its PR merged.
+ */
+export const KEEP_RECENT = 'KEEP_RECENT';
+export const RECENT_CHECKOUT_HOURS = 6;
+
 export const WORKTREE_POLICY_KEEP = 'KEEP';
 export const WORKTREE_POLICY_PARK_IF_REPRODUCIBLE = 'PARK_IF_REPRODUCIBLE';
 export const WORKTREE_POLICIES = new Set([WORKTREE_POLICY_KEEP, WORKTREE_POLICY_PARK_IF_REPRODUCIBLE]);
@@ -214,19 +228,19 @@ export function classifyRetention(branch, record, today) {
 }
 
 /**
- * classifyWorktree's two ownership gates on their own: has this checkout released itself (.helm/workspace.json), and
- * does an OPEN PR's recorded owner intent let it go? Null when both let it go; otherwise the KEEP or UNKNOWN verdict
+ * classifyWorktree's ownership gates on their own: has this checkout released itself (.helm/workspace.json), is it old
+ * enough that nobody can still be starting in it, and does an OPEN PR's recorded owner intent let it go? Null when all let it go; otherwise the KEEP or UNKNOWN verdict
  * classifyWorktree returns. It says nothing about reproducibility: a caller still proves the checkout loses nothing.
  * Exported so advice to remove a checkout (scripts/lib/claude-setup-check.mjs) reads the same gates as the sweep: it
  * once advised removing a parkPolicy KEEP checkout that classifyWorktree kept (Codex on #2700).
  *
  * facts: parkPolicy, workspaceMarker, prLookup, prNumber, prState, prHeadSha, localSha, contentInMain, disposition,
- * worktreePolicy, as classifyWorktree documents them below.
+ * worktreePolicy, ageMs, as classifyWorktree documents them below.
  */
 export function worktreeOwnershipGate(facts) {
   const f = facts ?? {};
 
-  // WORKSPACE GATE. First of the two ownership gates, and unconditional: a
+  // WORKSPACE GATE. First of the ownership gates, and unconditional: a
   // checkout that has not released itself is never parkable, whatever its PR
   // says. This is the half that covers work BEFORE a PR exists — the residue
   // the #1681 fix left behind, registered then as WORKTREE_PARK_NO_PR_OWNERSHIP.
@@ -266,6 +280,22 @@ export function worktreeOwnershipGate(facts) {
     // Evidence unavailable is never absence — the same conflation as #1668,
     // here on the worktree side.
     return { verdict: UNKNOWN, reason: 'PR lookup failed — ownership could not be established' };
+  }
+  // AGE GATE (KEEP_RECENT). Work that has landed is exempt, so pr:land still
+  // retires the checkout it just merged, however short the task was.
+  const landed =
+    f.prState === 'MERGED' &&
+    ((f.prHeadSha && f.localSha && f.prHeadSha === f.localSha) || f.contentInMain === true);
+  if (!landed && f.prState !== 'OPEN') {
+    if (typeof f.ageMs !== 'number' || Number.isNaN(f.ageMs)) {
+      return { verdict: UNKNOWN, reason: 'could not tell when this checkout was made' };
+    }
+    if (f.ageMs < RECENT_CHECKOUT_HOURS * 3_600_000) {
+      return {
+        verdict: KEEP_RECENT,
+        reason: `made less than ${RECENT_CHECKOUT_HOURS} hours ago and its work has not landed — someone may still be reading in it`,
+      };
+    }
   }
   if (f.prState === 'OPEN') {
     const n = f.prNumber ? `#${f.prNumber}` : 'the PR';
@@ -345,6 +375,8 @@ export function worktreeOwnershipGate(facts) {
  *   parkPolicy      string|null   KEEP | PARK_IF_REPRODUCIBLE; anything else,
  *                                 including null, means KEEP
  *   workspaceMarker 'present'|'absent'|'unreadable'|null   for the reason line
+ *   ageMs           number|null   how long ago the checkout was made; null
+ *                                 means it could not be read, which KEEPS it
  */
 export function classifyWorktree(facts) {
   const f = facts ?? {};
@@ -369,7 +401,7 @@ export function classifyWorktree(facts) {
     return { verdict: UNKNOWN, reason: 'detached HEAD — no branch identity to park against' };
   }
 
-  // The two ownership gates (workspace identity, then an OPEN PR's recorded intent), shared with any tool that advises
+  // The ownership gates (workspace identity, age, then an OPEN PR's recorded intent), shared with any tool that advises
   // removing a checkout.
   const gate = worktreeOwnershipGate(f);
   if (gate) return gate;

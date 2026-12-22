@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
-import { contentInMain, gitIn, prFor, workspaceIntent } from './worktree-facts.mjs';
+import { checkoutAgeMs, contentInMain, gitIn, prFor, workspaceIntent } from './worktree-facts.mjs';
 import { WORKTREE_POLICY_PARK_IF_REPRODUCIBLE, worktreeOwnershipGate } from './worktree-lifecycle.mjs';
 
 // The canonical checkout moved to ~/Helm/helmv3 on 2026-12-09 (owner decision); ~/Downloads/helmv3 is a backup.
@@ -273,6 +273,7 @@ function ownershipFacts(w, dispositions, prLookup) {
     contentInMain: pr.state === 'MERGED' && pr.headSha && pr.headSha !== localSha ? contentInMain(gitIn(w), localSha) : null,
     disposition: disp?.disposition ?? null,
     worktreePolicy: disp?.worktree_policy ?? null,
+    ageMs: checkoutAgeMs(w),
   };
 }
 

@@ -4,7 +4,7 @@
  * git and gh; scripts/lib/worktree-lifecycle.mjs decides from what they return.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
 /**
@@ -120,6 +120,32 @@ export function workspaceIntent(path) {
   } catch {
     return { marker: 'unreadable', parkPolicy: null };
   }
+}
+
+/**
+ * How long ago a checkout was made, in milliseconds; null when unknown (which
+ * the classifier reads as KEEP). The marker's createdAt answers for a checkout
+ * the door made or SessionStart stamped; the `.git` file, which git writes once
+ * at creation, answers for the rest. The YOUNGER of the two wins: a session that
+ * starts today in an old unmarked checkout is stamped today, and is in use.
+ *
+ * @param {string} path
+ * @param {number} [now]
+ */
+export function checkoutAgeMs(path, now = Date.now()) {
+  const made = [];
+  try {
+    const at = Date.parse(JSON.parse(readFileSync(resolve(path, '.helm/workspace.json'), 'utf-8')).createdAt);
+    if (Number.isFinite(at)) made.push(at);
+  } catch {
+    /* no marker, or an unreadable one: the .git file still answers */
+  }
+  try {
+    made.push(statSync(resolve(path, '.git')).mtimeMs);
+  } catch {
+    /* not a checkout any more */
+  }
+  return made.length ? Math.max(0, now - Math.max(...made)) : null;
 }
 
 /**
@@ -239,10 +265,72 @@ export function listCwdHolders(exec = execFileSync) {
 }
 
 /**
- * True/false when known, null when lsof could not answer.
+ * Parse `ps -axww -o pid=,command=` into { pid, command } pairs.
+ * @param {string} output
+ * @returns {Array<{ pid: number, command: string }>}
+ */
+export function parseCommandLines(output) {
+  return String(output)
+    .split('\n')
+    .map((line) => /^\s*(\d+)\s+(.*)$/.exec(line))
+    .filter(Boolean)
+    .map((m) => ({ pid: Number(m[1]), command: m[2] }));
+}
+
+/**
+ * Whether any process other than this one names `dir`, or a path below it, on
+ * its command line: `node <dir>/scripts/x.mjs` or `git -C <dir> status` started
+ * from somewhere else has its cwd elsewhere and is still using the checkout.
+ *
+ * @param {Array<{ pid: number, command: string }>} commands
+ * @param {string} dir
+ * @param {number} [self]
+ */
+export function isNamedOnCommandLine(commands, dir, self = process.pid) {
+  const root = resolve(dir);
+  return commands.some(({ pid, command }) => {
+    if (pid === self) return false;
+    for (let i = command.indexOf(root); i !== -1; i = command.indexOf(root, i + 1)) {
+      // `<dir>-two` is a sibling, not this checkout.
+      const next = command[i + root.length];
+      if (next === undefined || !/[\w.-]/.test(next)) return true;
+    }
+    return false;
+  });
+}
+
+let commandLinesCache;
+
+/** Every process's command line, one scan per run; null when `ps` could not answer. */
+export function listCommandLines(exec = execFileSync) {
+  if (commandLinesCache !== undefined && exec === execFileSync) return commandLinesCache;
+  let result = null;
+  try {
+    result = parseCommandLines(
+      exec('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }),
+    );
+  } catch {
+    /* unknown, never "no" */
+  }
+  if (exec === execFileSync) commandLinesCache = result;
+  return result;
+}
+
+/** Forget both scans, so the next question is answered from processes running now. */
+export function forgetProcessScans() {
+  cwdHoldersCache = undefined;
+  commandLinesCache = undefined;
+}
+
+/**
+ * True/false when known, null when `lsof` or `ps` could not answer. A positive
+ * sighting from either is proof; "no" needs both.
  * @param {string} dir
  */
 export function hasLiveProcessIn(dir, exec) {
   const holders = listCwdHolders(exec);
-  return holders === null ? null : hasCwdHolderIn(holders, dir);
+  if (holders !== null && hasCwdHolderIn(holders, dir)) return true;
+  const commands = listCommandLines(exec);
+  if (commands !== null && isNamedOnCommandLine(commands, dir)) return true;
+  return holders === null || commands === null ? null : false;
 }

@@ -139,6 +139,14 @@ pushed branch (a worker branch merged into a pushed train). Until 2026-12-10
 both were kept as "no upstream", and twelve such checkouts (about 2 GiB each)
 filled the disk to the reserve.
 
+A checkout less than 6 hours old is kept (`KEEP_RECENT`) until its PR merges,
+and so is one that a running process sits in or names on its command line. The
+processes are checked again right before each removal. `pr:land` runs a
+repo-wide `--retire` after every merge, and on 2026-12-22 one of those removed a
+helper's checkout while the helper was still reading: with nothing committed it
+looked exactly like a finished one. For work that may go longer than 6 hours
+without a commit, commit early or make the checkout with `--keep`.
+
 `npm run pr:land` also runs `ensure-worktree-deps.mjs --gc` after a merge, so
 the deps store no longer keeps one tree for every lockfile it has ever seen.
 

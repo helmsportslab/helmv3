@@ -1,7 +1,7 @@
 // The Claude setup check (scripts/lib/claude-setup-check.mjs): each check against a fake home, cache and checkout in
 // a temporary directory, so no test reads the real machine.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -228,9 +228,11 @@ describe('disposableWorktrees', () => {
     g(canonical, 'commit', '-qm', 'init');
     g(canonical, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   });
-  const checkout = (name, marker) => {
+  const checkout = (name, marker, hoursOld = 48) => {
     const w = join(dir, name);
     g(canonical, 'worktree', 'add', '-q', '-b', `agent/${name}`, w);
+    const made = new Date(Date.now() - hoursOld * 3_600_000);
+    utimesSync(join(w, '.git'), made, made);
     if (marker !== undefined) write(join(w, '.helm', 'workspace.json'), marker);
     return w;
   };
@@ -248,6 +250,11 @@ describe('disposableWorktrees', () => {
     const park = checkout('park', { parkPolicy: 'PARK_IF_REPRODUCIBLE' });
     expect(disposableWorktrees(canonical, [], { prLookup: none })).toEqual([park]);
     expect(disposableWorktrees(canonical, [join(park, 'src')], { prLookup: none })).toEqual([]);
+  });
+
+  it('never offers a released checkout made an hour ago: its agent may still be reading', () => {
+    checkout('young', { parkPolicy: 'PARK_IF_REPRODUCIBLE' }, 1);
+    expect(disposableWorktrees(canonical, [], { prLookup: none })).toEqual([]);
   });
 
   it('an unmarked checkout goes only once its PR has merged at this tip; unreadable markers stay', () => {

@@ -3,12 +3,19 @@
 // A PARKABLE verdict carries standing deletion authority, so the matcher must
 // stay at least as sensitive as the walk it replaced: any process whose cwd is
 // at or under the checkout counts, and an unreadable scan is unknown, not "no".
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkoutAgeMs,
   hasCwdHolderIn,
   hasLiveProcessIn,
+  isNamedOnCommandLine,
   listCwdHolders,
+  parseCommandLines,
   parseCwdHolders,
 } from '../../../scripts/lib/worktree-facts.mjs';
 
@@ -87,5 +94,52 @@ describe('listCwdHolders / hasLiveProcessIn', () => {
     };
     expect(listCwdHolders(missing as never)).toBeNull();
     expect(hasLiveProcessIn('/anywhere', missing as never)).toBeNull();
+  });
+});
+
+describe('processes that name a checkout on their command line', () => {
+  const lines = parseCommandLines(
+    ['  101 node /Users/me/worktrees/helmv3/alpha/scripts/x.mjs', '  202 git -C /Users/me/worktrees/helmv3/beta-two status', '  303 /bin/zsh -l'].join('\n'),
+  );
+
+  it('counts one started from another folder', () => {
+    expect(isNamedOnCommandLine(lines, '/Users/me/worktrees/helmv3/alpha')).toBe(true);
+  });
+
+  it('does not match a sibling that shares a name prefix, or a checkout nobody names', () => {
+    expect(isNamedOnCommandLine(lines, '/Users/me/worktrees/helmv3/beta')).toBe(false);
+    expect(isNamedOnCommandLine(lines, '/Users/me/worktrees/helmv3/gamma')).toBe(false);
+  });
+
+  it('ignores the sweep itself', () => {
+    expect(isNamedOnCommandLine(lines, '/Users/me/worktrees/helmv3/alpha', 101)).toBe(false);
+  });
+
+  it('is unknown, never "no", when lsof answers and ps does not', () => {
+    const exec = (cmd: string) => {
+      if (cmd === 'ps') throw new Error('EPERM');
+      return SAMPLE;
+    };
+    expect(hasLiveProcessIn('/Users/me/worktrees/helmv3/gamma', exec as never)).toBeNull();
+    expect(hasLiveProcessIn('/Users/me/worktrees/helmv3/alpha', exec as never)).toBe(true);
+  });
+});
+
+describe('checkoutAgeMs', () => {
+  it('takes the younger of the marker and the .git file, and is null when neither answers', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'helm-age-'));
+    try {
+      const now = Date.parse('2026-12-22T12:00:00Z');
+      expect(checkoutAgeMs(join(dir, 'gone'), now)).toBeNull();
+      writeFileSync(join(dir, '.git'), 'gitdir: x\n');
+      const old = new Date('2026-12-20T12:00:00Z');
+      utimesSync(join(dir, '.git'), old, old);
+      expect(checkoutAgeMs(dir, now)).toBe(48 * 3_600_000);
+      mkdirSync(join(dir, '.helm'));
+      writeFileSync(join(dir, '.helm/workspace.json'), JSON.stringify({ createdAt: '2026-12-22T11:00:00Z' }));
+      expect(checkoutAgeMs(dir, now)).toBe(3_600_000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
