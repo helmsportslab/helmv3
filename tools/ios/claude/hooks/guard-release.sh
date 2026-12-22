@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash): block shipping by an agent. Exit 2 sends the message back to Claude.
+# PreToolUse(Bash): block public releases by an agent. Exit 2 sends the message back to Claude.
 # Pushes and merges are limited, not blocked: guard-git.py says which.
 set -euo pipefail
 input="$(cat)"
@@ -9,15 +9,11 @@ cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty')"
 deny() { printf 'Blocked: %s\nThis needs the person'"'"'s explicit go-ahead. Prepare it, show the exact command, and stop.\n' "$1" >&2; exit 2; }
 
 case "$cmd" in
-  *HELM_CONFIRM_RELEASE*)                deny "setting HELM_CONFIRM_RELEASE" ;;
-  *"helm-ios release"*)
-    # No early exit: a dry run must not excuse the rest of the command line.
-    case "$cmd" in *--dry-run*) ;; *) deny "helm-ios release without --dry-run" ;; esac ;;
-  *"xcodebuild"*"-exportArchive"*)       deny "exporting an archive for upload" ;;
-  *altool*|*"notarytool submit"*)        deny "uploading to Apple" ;;
-  *"fastlane"*pilot*|*"fastlane"*deliver*|*"fastlane"*release*) deny "fastlane upload lane" ;;
+  # TestFlight uploads are not refused here: Nick lets an agent upload a build he asked for (2026-12-16, 2026-12-21).
+  # `helm-ios release` keeps its own gates. Submitting to App Store review stays a person's call.
+  *"fastlane"*deliver*)                  deny "submitting to App Store review" ;;
   *"gh release create"*)                 deny "releasing" ;;
-  *"vercel"*"--prod"*|*"vercel deploy"*) deny "production deploy" ;;
+  # Vercel deploys are not refused here either (2026-12-16): Nick's own user-level hook asks him before each one.
 esac
 # A case statement stops at its first match, so pushes and merges get their own.
 case "$cmd" in

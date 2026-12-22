@@ -34,6 +34,8 @@ export interface CrmSyncHealth {
   gmail: JobHealth;
   /** The hourly job also reads old mail, a week at a time. How far it has got, or null before the first. */
   olderMailReadTo?: string | null;
+  /** The job that reads schools' staff pages. */
+  schoolPages?: JobHealth;
   resendLastEventAt: string | null;
   calendar: CalendarConnection;
   signedUp: Array<{ id: string; name: string; school: string; status: string }>;
@@ -130,17 +132,18 @@ export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
   const { userId } = await requireAdmin();
   try {
     const admin = createAdminClient();
-    const [gmail, resend, calendar, signedUp, older] = await Promise.all([
+    const [gmail, resend, calendar, signedUp, older, schoolPages] = await Promise.all([
       jobHealth(admin, 'ingest-gmail-replies'),
       admin.from('email_events').select('created_at').order('created_at', { ascending: false }).limit(1).maybeSingle(),
       calendarConnection(admin, userId),
       signedUpNotWon(admin),
       // Every column: a database without the newest one still answers.
       fromUntyped(admin, 'crm_settings').select('*').maybeSingle() as PromiseLike<{ data: { older_mail_read_to?: string | null } | null; error: { message: string } | null }>,
+      jobHealth(admin, 'refresh-coach-pages'),
     ]);
     if (resend.error) throw new Error(`Could not read Resend events: ${resend.error.message}`);
     if (older.error) throw new Error(`Could not read how far old mail got: ${older.error.message}`);
-    return { gmail, olderMailReadTo: older.data?.older_mail_read_to ?? null, resendLastEventAt: resend.data?.created_at ?? null, calendar, signedUp };
+    return { gmail, schoolPages, olderMailReadTo: older.data?.older_mail_read_to ?? null, resendLastEventAt: resend.data?.created_at ?? null, calendar, signedUp };
   } catch (error) {
     fail(error, 'getCrmSyncHealth');
   }

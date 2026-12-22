@@ -60,7 +60,7 @@ helm-ios signed-in [--role player|coach] [--keep-server]
 
 ## Guardrails
 
-- Agents cannot ship: a hook blocks `helm-ios release`, `HELM_CONFIRM_RELEASE`, `-exportArchive`, altool, fastlane upload lanes, GitHub releases and production deploys.
+- Agents may upload a TestFlight build when Nick asks for one in that conversation. App Store review submission stays with a person. `claude/hooks/guard-release.sh` blocks `fastlane deliver` and GitHub releases in a session that loads the kit's `claude/settings.json`; the repo's shared `.claude/settings.json` does not load that hook, so there it is an instruction, not a block. Vercel deploys are confirmed by Nick's user-level hook, not this one.
 - Agents may push `agent/*` and `chore/*` branches to `origin` and merge `agent/*` pull requests. Force, delete, `main` and option-laden pushes, `--admin` merges and `pr:land --any-branch` are blocked (`claude/hooks/guard-git.py`; tests in `claude/hooks/__tests__/`).
 - Release needs a passing `verify` for the exact commit, a clean tree, and an App Store Connect key. In CI it also needs a human approval on the `testflight` environment.
 - Agents cannot edit `project.pbxproj`, signing files, `.env` files or visual baselines.
