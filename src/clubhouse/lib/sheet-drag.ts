@@ -112,16 +112,24 @@ export function chTranslateY(translate: string | null | undefined): number {
   return parts.length > 1 ? parseFloat(parts[1]!) : 0;
 }
 
-/** The vertical offset in a computed `transform` (a matrix in a browser; the authored string in a test DOM), in px. */
-function transformY(transform: string): number {
+/** The offset along `axis` in a computed `transform` (a matrix in a browser; the authored string in a test DOM), in px. */
+function transformAlong(transform: string, axis: 'x' | 'y'): number {
   const t = transform.trim();
   if (!t || t === 'none') return 0;
-  const nums = (s: string) => s.split(',').map((n) => parseFloat(n));
-  const fn = /^(matrix3d|matrix|translate3d|translateY|translate)\(([^)]*)\)/.exec(t);
+  const fn = /^(matrix3d|matrix|translate3d|translateX|translateY|translate)\(([^)]*)\)/.exec(t);
   if (!fn) return 0;
-  const args = nums(fn[2] ?? '');
-  const y = fn[1] === 'matrix3d' ? args[13] : fn[1] === 'matrix' ? args[5] : fn[1] === 'translateY' ? args[0] : args[1];
-  return Number.isFinite(y) ? (y as number) : 0;
+  const args = (fn[2] ?? '').split(',').map((n) => parseFloat(n));
+  const y = axis === 'y';
+  const at: Record<string, number | undefined> = {
+    matrix3d: args[y ? 13 : 12],
+    matrix: args[y ? 5 : 4],
+    translate3d: args[y ? 1 : 0],
+    translate: args[y ? 1 : 0],
+    translateX: y ? 0 : args[0],
+    translateY: y ? args[0] : 0,
+  };
+  const v = at[fn[1]!];
+  return Number.isFinite(v) ? (v as number) : 0;
 }
 
 /**
@@ -134,7 +142,15 @@ export function chLiveY(el: Element | null | undefined): number {
   const cs = getComputedStyle(el);
   const parts = cs.translate && cs.translate !== 'none' ? cs.translate.split(' ') : [];
   const t = parts.length > 1 ? parseFloat(parts[1]!) : 0;
-  return transformY(cs.transform ?? '') + (Number.isFinite(t) ? t : 0);
+  return transformAlong(cs.transform ?? '', 'y') + (Number.isFinite(t) ? t : 0);
+}
+
+/** Where `el` stands sideways right now, in px, as `chLiveY` reads it up and down: what a drag that catches a card on its way home starts from. */
+export function chLiveX(el: Element | null | undefined): number {
+  if (!el) return 0;
+  const cs = getComputedStyle(el);
+  const t = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[0]!) : 0;
+  return transformAlong(cs.transform ?? '', 'x') + (Number.isFinite(t) ? t : 0);
 }
 
 /** How far a drag has carried `el` toward closing, from its inline `translate` (what an exit starts from). */

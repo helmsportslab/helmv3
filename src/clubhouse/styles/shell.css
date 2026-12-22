@@ -212,7 +212,9 @@
   height: 32px;
   padding: 0 8px;
   border-radius: var(--ch-radius-md);
-  font: 500 14px/1 var(--ch-font-sans);
+  /* The label clips what is outside its line, so the line is the type token's 14/19, not the font size: at 14/14 the g in
+     Settings and Messages lost its tail (ALL-C23). The row's height is set, so nothing moves. */
+  font: var(--ch-type-14-medium);
   letter-spacing: var(--ch-track-14);
   text-decoration: none;
   transition: background-color var(--ch-dur-quick) var(--ch-ease), color var(--ch-dur-quick) var(--ch-ease),
