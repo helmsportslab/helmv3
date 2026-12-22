@@ -673,7 +673,8 @@ a.ch-th-reads__r:focus-visible {
   justify-content: space-between;
   gap: 12px;
 }
-.ch-th-item__top b {
+.ch-th-item__top b,
+.ch-th-item__figure {
   min-width: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
@@ -687,11 +688,8 @@ a.ch-th-reads__r:focus-visible {
    Ink, not green: green reads as good, and the list may be the worst shots. */
 .ch-th-item__figure {
   flex: none;
-  font: var(--ch-type-detail);
   font-weight: var(--ch-fw-700);
-  letter-spacing: var(--ch-track-14);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-text-primary);
 }
 .ch-th-item__line {
   font: var(--ch-type-footnote);
