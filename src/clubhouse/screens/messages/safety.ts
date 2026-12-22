@@ -8,7 +8,7 @@ import { chReport } from '../../lib/track';
  * Report and block in Messages (App Store Guideline 1.2), the screen's half. A message from someone the viewer blocked,
  * or one they reported, is not drawn for them (`visibilityFor`), in groups and one-to-ones alike, whether it came with
  * the first read or later over realtime: the thread is derived from the hook's rows through this rule. The database holds
- * the same rule (`hidden_from_me`, migration 20261223030000) for what it counts and lists: unread, the inbox line, files.
+ * the same rule (`hidden_from_me`, migration 20261223035000) for what it counts and lists: unread, the inbox line, files.
  *
  * Two cases are covered instead of hidden, with a line in place of the words and a tap to read them:
  *   - a blocked coach's post in the Team Channel: it can hold a tee time or a van call the player still needs;

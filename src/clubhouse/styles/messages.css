@@ -688,7 +688,8 @@
   cursor: pointer;
 }
 .ch-ms-bub.is-covered b {
-  font-weight: 600;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 /* A search hit the thread came to (useFocusMessage): a green ring that fades once the mark is lifted (FOUND_FOR_MS). A

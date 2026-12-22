@@ -1,4 +1,4 @@
--- ROLLBACK for 20261223030000_golf_messages_hidden_from_me.sql.
+-- ROLLBACK for 20261223035000_golf_messages_hidden_from_me.sql.
 -- Restores the 20261107090200 body of get_golf_conversations_with_details and drops hidden_from_me. No row is touched.
 -- After it, a blocked person's messages count and show as an inbox row's last line again; the app reads as before.
 

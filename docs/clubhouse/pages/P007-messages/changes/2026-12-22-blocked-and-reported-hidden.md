@@ -7,7 +7,7 @@ Design package: docs/clubhouse/pages/P007-messages/DESIGN.md
 PR/commit:      claude/project-thread-m62o5x
 Contract IDs:   CH-7033, CH-7507
 Actions:        CTL-P007-165 (Show message, on a covered message)
-Data impact:    migration 20261223030000 (held): public.hidden_from_me and
+Data impact:    migration 20261223035000 (held): public.hidden_from_me and
                 get_golf_conversations_with_details
 Held items:     the migration waits for its apply; until then the badge and
                 the list count hidden messages as before

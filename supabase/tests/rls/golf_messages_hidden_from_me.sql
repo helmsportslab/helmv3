@@ -1,4 +1,4 @@
--- pgTAP contract for 20261223030000_golf_messages_hidden_from_me.sql (held).
+-- pgTAP contract for 20261223035000_golf_messages_hidden_from_me.sql (held).
 --
 -- Proves, for a player who blocked a teammate and a coach and reported one
 -- message: the teammate's messages and the reported one are hidden from the

@@ -1,6 +1,6 @@
 /**
  * Messages the reader hid: from someone they blocked, or that they reported (App Store Guideline 1.2). The database
- * decides, in one place: `public.hidden_from_me(golf_messages)` (migration 20261223030000), which PostgREST reads as a
+ * decides, in one place: `public.hidden_from_me(golf_messages)` (migration 20261223035000), which PostgREST reads as a
  * column of the message. Every read that counts, lists or quotes messages for a person asks it through here, so a new
  * read can't forget half the rule. The thread itself also covers (rather than hides) a blocked coach's Team Channel
  * post; that half is the screen's (`src/clubhouse/screens/messages/safety.ts`).

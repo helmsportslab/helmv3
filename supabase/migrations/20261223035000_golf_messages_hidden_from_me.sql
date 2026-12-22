@@ -1,5 +1,5 @@
 -- STATUS: WRITTEN, NOT APPLIED (HOLD, see HELD.md).
--- Apply: npm run db:apply -- supabase/migrations/20261223030000_golf_messages_hidden_from_me.sql
+-- Apply: npm run db:apply -- supabase/migrations/20261223035000_golf_messages_hidden_from_me.sql
 --
 -- Why: a person who blocks someone, or reports a message, stops seeing it in
 -- the thread, but the database still counted and listed it. The hidden message
@@ -45,7 +45,7 @@
 --
 -- ROLLBACK: run the file on the next line (it restores the 20261107090200 body
 -- and drops the function; the app then reads as before):
--- supabase/rollbacks/20261223030000_golf_messages_hidden_from_me.rollback.sql  -- noqa: LT05
+-- supabase/rollbacks/20261223035000_golf_messages_hidden_from_me.rollback.sql  -- noqa: LT05
 -- pgTAP: supabase/tests/rls/golf_messages_hidden_from_me.sql
 
 SET LOCAL lock_timeout = '3s';
