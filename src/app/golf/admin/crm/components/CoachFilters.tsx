@@ -32,6 +32,7 @@ const SWITCHES = [
   ['starred', 'Starred'],
   ['hasNotes', 'Has notes'],
   ['primaryOnly', 'Main contacts only'],
+  ['hasPhone', 'Has a phone number'],
 ] as const;
 
 interface CoachFiltersProps {

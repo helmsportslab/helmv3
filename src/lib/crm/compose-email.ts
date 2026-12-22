@@ -106,7 +106,7 @@ function letterHtml(body: string, to: Recipient, { unsubscribeUrl, postalAddress
             <tr><td style="border-top:1px solid #e7e5e4;padding-top:20px;">
               <table cellpadding="0" cellspacing="0"><tr>
                 <td style="vertical-align:top;padding-right:14px;">
-                  <img src="${escapeHtml(logo)}" alt="GolfHelm" width="44" height="44" style="display:block;border:0;" />
+                  <img src="${escapeHtml(logo)}" alt="GolfHelm" width="44" height="36" style="display:block;border:0;" />
                 </td>
                 <td style="vertical-align:top;">
                   <p style="margin:0 0 2px 0;font-size:15px;color:#44403c;line-height:1.5;">Best,</p>

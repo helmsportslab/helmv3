@@ -37,7 +37,9 @@ describe('SyncStatusPanel', () => {
   it('does not call Gmail working while Google refuses the mailbox', async () => {
     mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'not-armed' } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
-    expect(await screen.findByText('Late')).toBeTruthy();
+    // Google Calendar isn't either, so only Resend works.
+    expect(await screen.findAllByText('Not connected')).toHaveLength(2);
+    expect(screen.getAllByText('Working')).toHaveLength(1);
     expect(screen.getByText(/won’t let the CRM read the mailbox/)).toBeTruthy();
     // Who can fix it, and how, is a press away.
     expect(screen.getByText(/Workspace admin.*gmail\.readonly/)).toBeTruthy();

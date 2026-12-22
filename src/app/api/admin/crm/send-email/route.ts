@@ -90,6 +90,7 @@ export async function POST(request: Request) {
           const { error: logError } = await supabase.from('crm_contact_log').insert({
             coach_id: recipient.id,
             contact_type: 'email',
+            subject,
             notes: `Sent via Gmail (BCC): "${subject}"`,
             created_by: actorId,
           });

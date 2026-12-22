@@ -2,6 +2,7 @@ import 'server-only';
 import { importPKCS8, SignJWT } from 'jose';
 import type { Json } from '@/lib/types';
 import { logServerError } from '@/lib/server-error-logger';
+import { isOwnContact } from './activity-model';
 
 // ============================================================================
 // GMAIL API READ — mirror coach replies from the real admin@ mailbox into the
@@ -145,10 +146,11 @@ async function gmailGet<T>(token: string, path: string): Promise<T> {
     }
     if (res.ok) return (await res.json()) as T;
     const detail = (await res.text().catch(() => '')).slice(0, 300);
-    lastError = new Error(`Gmail API ${path} failed (${res.status}): ${detail}`);
+    // Without the search itself, which can name a coach.
+    lastError = new Error(`Gmail API ${path.split('?')[0]} failed (${res.status}): ${detail}`);
     if (!isRetryableGmailStatus(res.status)) throw lastError;
   }
-  throw lastError ?? new Error(`Gmail API ${path} failed`);
+  throw lastError ?? new Error(`Gmail API ${path.split('?')[0]} failed`);
 }
 
 /**
@@ -809,6 +811,7 @@ function scopedBounceParagraph(bodyText: string): string | null {
 
 export interface SentGmailMessage {
   gmailId: string;
+  threadId: string;
   /** Lowercased, via parseAddress — same normalization as InboundGmailMessage.fromAddress. */
   toAddresses: string[];
   subject: string | null;
@@ -851,6 +854,7 @@ export async function listSentMessages(lookback: number | DateRange = 2, max = 5
     for (const msg of messages) {
       out.push({
         gmailId: msg.id,
+        threadId: msg.threadId,
         toAddresses: (header(msg, 'To') ?? '')
           .split(',')
           .map((a) => parseAddress(a))
@@ -878,4 +882,75 @@ export function readContactLogGmailId(metadata: Json | null): string | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
   const value = (metadata as Record<string, Json>).gmail_message_id;
   return typeof value === 'string' ? value : null;
+}
+
+// ---------------------------------------------------------------------------
+// One message, one conversation
+// ---------------------------------------------------------------------------
+
+/** A sent message, whole. */
+export interface SentEmail {
+  gmailId: string;
+  threadId: string;
+  messageIdHeader: string | null;
+  subject: string | null;
+  text: string | null;
+  html: string | null;
+  /** Everybody it went to, BCC included. Lowercased. */
+  recipients: string[];
+}
+
+const addressesIn = (msg: GmailMessage, names: readonly string[]): string[] =>
+  names.flatMap((name) => (header(msg, name) ?? '').split(',')).map(parseAddress)
+    // A mass email can say only "undisclosed-recipients:;", which is nobody.
+    .filter((a): a is string => a !== null && a.includes('@'));
+
+async function sentEmail(token: string, id: string): Promise<SentEmail> {
+  const msg = await gmailGet<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=full`);
+  return { gmailId: msg.id, threadId: msg.threadId, messageIdHeader: header(msg, 'Message-ID'), subject: header(msg, 'Subject'), ...extractBodies(msg.payload), recipients: addressesIn(msg, ['To', 'Cc', 'Bcc']) };
+}
+
+/** Null when it isn't in the mailbox any more. */
+export async function readSentEmail(gmailId: string): Promise<SentEmail | null> {
+  try {
+    return await sentEmail(await getReadToken(), gmailId);
+  } catch (err) {
+    if (/failed \(404\)/.test(String(err))) return null;
+    throw err;
+  }
+}
+
+/**
+ * The email behind a log entry that has no Gmail id: by its subject, in the day around the entry. One sent to many
+ * people in BCC can name none of them, so the subject alone finds it too. One that names other people and not this one
+ * is somebody else's email.
+ */
+export async function findSentEmail({ subject, at, to }: { subject: string; at: string; to: string | null }): Promise<SentEmail | null> {
+  const token = await getReadToken();
+  const second = (ms: number) => Math.floor(ms / 1000);
+  const day = `after:${second(Date.parse(at) - 86_400_000)} before:${second(Date.parse(at) + 86_400_000)}`;
+  // Quotes end a search term, and a subject is somebody's own words.
+  const about = `in:sent subject:"${subject.replace(/["\\]/g, ' ')}" ${day}`;
+  for (const q of [to && `${about} to:"${to.replace(/["\\\s]/g, '')}"`, about]) {
+    if (!q) continue;
+    const { messages } = await gmailGet<{ messages?: Array<{ id: string }> }>(token, `/messages?q=${encodeURIComponent(q)}&maxResults=5`);
+    for (const { id } of messages ?? []) {
+      const found = await sentEmail(token, id);
+      const others = found.recipients.filter((email) => !isOwnContact({ email }));
+      if (others.length > 0 && !others.includes((to ?? '').trim().toLowerCase())) continue;
+      // Gmail's search is loose: "Intro" also finds "Re: Intro call".
+      if ((found.subject ?? '').trim().toLowerCase() === subject.trim().toLowerCase()) return found;
+    }
+  }
+  return null;
+}
+
+/** Whom we wrote the email to that this one answers. Lowercased, and nobody when it answers none of ours. */
+export async function emailAnswered(threadId: string, inReplyTo: string): Promise<string[]> {
+  const thread = await gmailGet<{ messages?: Array<GmailMessage & { labelIds?: string[] }> }>(
+    await getReadToken(),
+    `/threads/${encodeURIComponent(threadId)}?format=metadata&metadataHeaders=To&metadataHeaders=Message-ID`,
+  );
+  const ours = (thread.messages ?? []).find((m) => m.labelIds?.includes('SENT') && header(m, 'Message-ID')?.trim() === inReplyTo.trim());
+  return ours ? [...new Set(addressesIn(ours, ['To']))] : [];
 }

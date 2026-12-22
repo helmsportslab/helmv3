@@ -47,6 +47,20 @@ export function AutomationsList() {
   };
   const order = (r: CrmAutomation) => TRIGGER_EVENTS.findIndex((t) => t.value === r.trigger_event) * 10_000 + r.priority;
 
+  const restore = missing.length > 0 && (
+    <Button
+      variant="ghost"
+      disabled={busy}
+      onClick={() => void run(
+        () => Promise.all(missing.map((seed) => createAutomation(seed))),
+        `${count(missing.length, 'automation')} brought back`,
+      )}
+      className="crm-more"
+    >
+      Restore the {count(missing.length, 'built-in automation')}
+    </Button>
+  );
+
   return (
     <>
       <LoadCard
@@ -55,9 +69,10 @@ export function AutomationsList() {
         action={<Button variant="ghost" onClick={() => setEditing({})} className={CRM_TERTIARY_ACTION_CLASS}>Add</Button>}
         from={rules}
         empty="Nothing runs by itself."
-        isEmpty={(all) => all.length === 0}
+        isEmpty={(all) => all.length === 0 && !restore}
       >
         {(all) => (
+          <>
           <ul className="crm-rows crm-rows--under">
             {[...all].sort((a, b) => order(a) - order(b)).map((rule) => (
               <li key={rule.id} className="crm-setting flex-nowrap!">
@@ -79,21 +94,10 @@ export function AutomationsList() {
               </li>
             ))}
           </ul>
+          {restore}
+          </>
         )}
       </LoadCard>
-      {missing.length > 0 && !rules.error && (
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() => void run(
-            () => Promise.all(missing.map((seed) => createAutomation(seed))),
-            `${count(missing.length, 'automation')} brought back`,
-          )}
-          className={`${CRM_TERTIARY_ACTION_CLASS} mt-1`}
-        >
-          Bring back {missing.length === 1 ? 'the one' : `the ${missing.length}`} the CRM came with
-        </Button>
-      )}
       {editing && <AutomationEditor automation={editing.rule} sequences={sequences.data ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); rules.reload(); }} />}
       {deleting && <CrmConfirm title={`Delete “${deleting.name}”?`} note={`${ruleWords(deleting, names)} This stops happening.`} confirm="Delete" busy={busy} onClose={() => setDeleting(null)} onConfirm={() => void run(() => deleteAutomation(deleting.id), 'Automation deleted')} />}
     </>

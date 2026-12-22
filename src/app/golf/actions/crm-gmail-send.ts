@@ -7,9 +7,12 @@
  */
 
 import { revalidatePath } from 'next/cache';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { createClient } from '@/lib/supabase/server';
 import { isEnrollmentWorking, type EnrollmentState } from '@/app/golf/admin/crm/components/enrollment-state';
 import { composeEmail, isHtmlBody, type Words } from '@/lib/crm/compose-email';
+import { followUpStates, type FollowUpState } from '@/lib/crm/follow-ups';
+import { isGmailReadConfigured, readSentEmail } from '@/lib/crm/gmail-read';
 import { isGmailSendConfigured, sendGmailEmail } from '@/lib/crm/gmail-send';
 import { verifyEmailDeliverability } from '@/lib/crm/email-verify';
 import { checkDomainAuth, type DomainAuthResult } from '@/lib/crm/domain-auth-check';
@@ -76,7 +79,8 @@ function startOfOrgDayUtc(now: Date, timeZone: string): Date {
 
 /** More than this in a day and Google may start holding the mailbox back. */
 const DAILY_CAP = Number(process.env.GMAIL_DAILY_CAP ?? '50');
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
 /** Whether the CRM can send from Gmail itself. If not, it opens Gmail with the email written, which needs no key. */
 export async function getGmailSendStatus(): Promise<{ configured: boolean; sentToday?: number; dailyCap?: number }> {
@@ -136,8 +140,8 @@ async function recordGmailTouch(
   userId: string,
   coach: { id: string; status: string | null },
   subject: string,
-  gmailId: string,
-  { templateId, replyId, sequence }: { templateId?: string | null; replyId?: string | null; sequence?: ReturnType<typeof sequenceLog> },
+  sent: { id: string; threadId?: string },
+  { templateId, replyId, cold, followUp, sequence }: { templateId?: string | null; replyId?: string | null; cold?: boolean; followUp?: boolean; sequence?: ReturnType<typeof sequenceLog> },
 ) {
   const nowIso = new Date().toISOString();
   try {
@@ -145,11 +149,14 @@ async function recordGmailTouch(
       coach_id: coach.id,
       contact_type: 'email',
       subject,
-      notes: sequence?.notes ?? 'Sent via Gmail (direct)',
+      // "Cold outreach" is how activity-model.ts tells an email to many from a personal answer.
+      notes: sequence?.notes ?? (cold ? 'Cold outreach: sent via Gmail' : followUp ? 'Cold outreach: follow-up sent via Gmail' : 'Sent via Gmail (direct)'),
       created_by: userId,
       metadata: {
         channel: 'gmail_api',
-        gmail_message_id: gmailId,
+        gmail_message_id: sent.id,
+        ...(sent.threadId ? { gmail_thread_id: sent.threadId } : {}),
+        ...(followUp ? { follow_up: true } : {}),
         // Stamp the template on every send so usage is reconstructable from the
         // log (usage_count alone is a lossy counter that history showed nobody
         // was incrementing on this path).
@@ -280,6 +287,12 @@ async function contactedThisWeek(client: AnySupabase, coach: Pick<SendableCoach,
   return (count ?? 0) > 0;
 }
 
+async function inSequence(client: AnySupabase, coachId: string): Promise<string | null> {
+  const { data, error } = await client.from('crm_sequence_enrollments').select('status, next_send_at').eq('coach_id', coachId).eq('status', 'active');
+  if (error) throw new Error(`Their sequences couldn’t be checked: ${error.message}.`);
+  return (data as EnrollmentState[]).some((e) => isEnrollmentWorking(e)) ? 'A sequence is emailing them' : null;
+}
+
 /** Why this coach shouldn't get it, or null. Read again here, whatever the screen showed. Throws when it can't tell. */
 async function whyNot(client: AnySupabase, coach: SendableCoach, cold: boolean): Promise<string | null> {
   if (!coach.email) return 'They have no email address';
@@ -290,13 +303,8 @@ async function whyNot(client: AnySupabase, coach: SendableCoach, cold: boolean):
   if (cold) {
     if (await contactedThisWeek(client, coach)) return THIS_WEEK;
 
-    const { data: enrollments, error: enrollmentError } = await client
-      .from('crm_sequence_enrollments')
-      .select('status, next_send_at')
-      .eq('coach_id', coach.id)
-      .eq('status', 'active');
-    if (enrollmentError) throw new Error(`Their sequences couldn’t be checked: ${enrollmentError.message}.`);
-    if ((enrollments as EnrollmentState[]).some((e) => isEnrollmentWorking(e))) return 'A sequence is emailing them';
+    const busy = await inSequence(client, coach.id);
+    if (busy) return busy;
   }
 
   const verdict = await verifyEmailDeliverability(coach.email);
@@ -308,14 +316,32 @@ async function whyNot(client: AnySupabase, coach: SendableCoach, cold: boolean):
 }
 
 /** What Gmail needs to put an answer in the conversation it answers. */
-async function threadOf(client: AnySupabase, replyId: string, coachId: string) {
-  const { data, error } = await client.from('crm_replies').select('message_id, thread_id').eq('id', replyId).eq('coach_id', coachId).maybeSingle();
+async function threadOf(client: AnySupabase, replyId: string, coach: { id: string; email: string }) {
+  const { data, error } = await client.from('crm_replies').select('message_id, thread_id, from_address').eq('id', replyId).eq('coach_id', coach.id).maybeSingle();
   if (error || !data) throw new Error('Their email couldn’t be found, so the answer wasn’t sent.');
-  const { message_id: messageId, thread_id: threadId } = data as { message_id: string | null; thread_id: string | null };
+  const { message_id: messageId, thread_id: threadId, from_address: from } = data as { message_id: string | null; thread_id: string | null; from_address: string };
+  // This sends to the address on their record. Whoever wrote from another one would never see it.
+  if (from.trim().toLowerCase() !== coach.email.trim().toLowerCase()) throw new Error('They wrote from another address. Answer them in Gmail.');
   return {
     threadId: threadId ?? undefined,
     // `gmail:` marks a message that came without an id of its own.
     headers: messageId && !messageId.startsWith('gmail:') ? { 'In-Reply-To': messageId, References: messageId } : undefined,
+  };
+}
+
+/** Puts a follow-up under the email it follows. When that one didn't go from Gmail, or is old, it's an email of its own. */
+async function underLastEmail(gmailId: string | null) {
+  if (!gmailId || !isGmailReadConfigured()) return undefined;
+  const before = await readSentEmail(gmailId).catch(async (err: unknown) => {
+    await logServerError(`[CRM Gmail] the email a follow-up goes under couldn't be read: ${describeError(err)}`, { action: 'underLastEmail', featureArea: 'crm_gmail' }, 'warning');
+    return null;
+  });
+  if (!before?.messageIdHeader || !before.subject) return undefined;
+  return {
+    threadId: before.threadId,
+    // Gmail keeps it in the conversation only under the same subject.
+    subject: /^re:/i.test(before.subject) ? before.subject : `Re: ${before.subject}`,
+    headers: { 'In-Reply-To': before.messageIdHeader, References: before.messageIdHeader },
   };
 }
 
@@ -329,6 +355,30 @@ const notSetUp = () => (!isGmailSendConfigured() ? 'Sending from Gmail isn’t s
 /** `skipped`: this person shouldn't get it. `failed`: something is wrong, so a batch stops there. */
 export type GmailResult = { status: 'sent' } | { status: 'skipped' | 'failed'; reason: string };
 
+/** Who of these can get a follow-up now, by id. Asked before a batch is offered, so it holds nobody who'd be refused. */
+export async function whoToFollowUp(coachIds: string[]): Promise<Record<string, FollowUpState>> {
+  await requireAdmin();
+  try {
+    const client: AnySupabase = await createClient();
+    const states: Record<string, FollowUpState> = {};
+    for (const ids of chunkIds([...new Set(coachIds)])) {
+      const { data, error } = await client.from('crm_coaches').select('id, email, last_contacted_at').in('id', ids);
+      if (error) throw new Error(error.message);
+      const coaches = data as Array<{ id: string; email: string | null; last_contacted_at: string | null }>;
+      const emails = coaches.flatMap((c) => (c.email ? [c.email.toLowerCase().trim()] : []));
+      const down = await client.from('crm_email_suppressions').select('email').in('email', emails);
+      if (down.error) throw new Error(down.error.message);
+      const listed = new Set((down.data as Array<{ email: string }>).map((d) => d.email));
+      const known = await followUpStates(coaches);
+      for (const c of coaches) states[c.id] = !c.email || listed.has(c.email.toLowerCase().trim()) ? { skip: 'They’re on the do-not-email list' } : known.get(c.id)!;
+    }
+    return states;
+  } catch (err) {
+    await logServerException(err, { action: 'crm_gmail_send.whoToFollowUp', source: 'server_action', sport: 'golf', featureArea: 'crm' });
+    throw err;
+  }
+}
+
 /** Sends one email to one coach, and logs it. Never throws: production hides a thrown message. */
 export async function sendCoachViaGmail(input: {
   coachId: string;
@@ -339,6 +389,8 @@ export async function sendCoachViaGmail(input: {
   cold?: boolean;
   /** The reply this answers. */
   replyId?: string | null;
+  /** To someone who didn't answer the last one. It goes into the same conversation, and a third is refused. */
+  followUp?: boolean;
 }): Promise<GmailResult> {
   try {
     const { userId } = await requireAdmin();
@@ -354,26 +406,30 @@ export async function sendCoachViaGmail(input: {
     if (error) throw new Error(`Their record couldn’t be read: ${error.message}.`);
     if (!data) return { status: 'skipped', reason: 'They’re not in the CRM any more' };
     const coach = data as SendableCoach;
+    const last = input.followUp ? (await followUpStates([coach])).get(coach.id)! : null;
+    if (last && 'skip' in last) return { status: 'skipped', reason: last.skip };
     const reason = await whyNot(client, coach, input.cold ?? false);
     if (reason || !coach.email) return { status: 'skipped', reason: reason ?? 'They have no email address' };
 
-    const [{ postalAddress }, thread] = await Promise.all([
+    const [{ postalAddress }, thread, before] = await Promise.all([
       readCrmSettings(client),
-      input.replyId ? threadOf(client, input.replyId, coach.id) : undefined,
+      input.replyId ? threadOf(client, input.replyId, { id: coach.id, email: coach.email }) : undefined,
+      last ? underLastEmail(last.gmailId) : undefined,
     ]);
     const email = composeEmail(input.words, { ...coach, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
-    if (input.cold && !saysWhere(email.text, postalAddress)) return { status: 'failed', reason: NO_ADDRESS };
-    const { id } = await sendGmailEmail({
+    if ((input.cold || input.followUp) && !saysWhere(email.text, postalAddress)) return { status: 'failed', reason: NO_ADDRESS };
+    const subject = before?.subject ?? email.subject;
+    const sent = await sendGmailEmail({
       to: coach.email,
-      subject: email.subject,
+      subject,
       text: email.text,
       // A letter goes as its words alone. Only a template that is HTML goes as HTML.
       ...(email.html !== null && isHtmlBody(input.words) && { html: email.html }),
       // The law asks for a way out of outreach whatever the words say. An answer is part of a conversation.
-      extraHeaders: thread ? thread.headers : buildListUnsubscribeHeaders(coach.id),
-      threadId: thread?.threadId,
+      extraHeaders: thread ? thread.headers : { ...buildListUnsubscribeHeaders(coach.id), ...before?.headers },
+      threadId: thread?.threadId ?? before?.threadId,
     });
-    await recordGmailTouch(client, userId, coach, email.subject, id, input);
+    await recordGmailTouch(client, userId, coach, subject, sent, input);
     if (input.templateId) await bumpTemplateUsage(client, input.templateId, 1);
     revalidatePath(CRM_REVALIDATE_PATH);
     return { status: 'sent' };
@@ -442,7 +498,7 @@ export async function sendSequenceEmail(enrollmentId: string): Promise<GmailResu
       await giveBack();
       return { status: 'failed', reason: NO_ADDRESS };
     }
-    const { id } = await sendGmailEmail({
+    const sent = await sendGmailEmail({
       to: coach.email,
       subject: email.subject,
       text: email.text,
@@ -450,7 +506,7 @@ export async function sendSequenceEmail(enrollmentId: string): Promise<GmailResu
       extraHeaders: buildListUnsubscribeHeaders(coach.id),
     });
     giveBack = null;
-    await recordGmailTouch(client, userId, coach, email.subject, id, { templateId: step.template_id, sequence: sequenceLog(enrollment, step, email.subject) });
+    await recordGmailTouch(client, userId, coach, email.subject, sent, { templateId: step.template_id, sequence: sequenceLog(enrollment, step, email.subject) });
     if (step.template_id) await bumpTemplateUsage(client, step.template_id, 1);
     // Gone already, so a failure here is not a failed email. The log above keeps it from going twice.
     await moveOn(client, enrollment.id, next).catch((err: unknown) => logServerException(err, { action: 'crm_gmail_send.sendSequenceEmail.moveOn', source: 'server_action', sport: 'golf', featureArea: 'crm', metadata: { enrollmentId } }));

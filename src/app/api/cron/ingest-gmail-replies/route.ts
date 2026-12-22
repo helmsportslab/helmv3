@@ -21,8 +21,9 @@ import {
   type InboundGmailMessage,
   type MailPage,
   type SentGmailMessage,
+  emailAnswered,
 } from '@/lib/crm/gmail-read';
-import { isMassEmail } from '@/lib/crm/activity-model';
+import { isMassEmail, isOwnContact } from '@/lib/crm/activity-model';
 import { stopEmailing } from '@/lib/crm/do-not-email';
 import { asksToStop } from '@/lib/crm/opt-out';
 import type { Json } from '@/lib/types';
@@ -263,7 +264,11 @@ export async function GET(request: Request) {
         new Set([...human, ...stopRequests].map((m) => m.fromAddress).filter((a): a is string => Boolean(a))),
       );
       const coachByEmail = await resolveCoachIdsByEmail(supabase, senders);
-      const stops = await honorStopRequests(supabase, stopRequests, coachByEmail);
+      const byConversation = await coachesByConversation(supabase, human, coachByEmail);
+      // Per message, not per sender: an assistant can answer for one coach here and for another there.
+      const coachOf = (m: InboundGmailMessage) => coachByEmail.get(m.fromAddress!) ?? byConversation.get(m) ?? null;
+      const otherMail = await savedAsOtherMail(supabase, human.filter((m) => coachOf(m) !== null));
+      const stops = await honorStopRequests(supabase, stopRequests, coachOf);
 
       const replies: Array<{ message: InboundGmailMessage; fromAddress: string; coachId: string }> = [];
       const unmatched: Array<{ message: InboundGmailMessage; fromAddress: string }> = [];
@@ -273,7 +278,9 @@ export async function GET(request: Request) {
         const fromAddress = message.fromAddress;
         // Saved with the next run instead, which then tries the do-not-email list again.
         if (!fromAddress || stops.failed.has(message)) continue;
-        const coachId = coachByEmail.get(fromAddress);
+        // Somebody looked at it in the Inbox and dealt with it there.
+        if (otherMail.get(messageKey(message)) === 'done') continue;
+        const coachId = coachOf(message);
         if (coachId) replies.push({ message, fromAddress, coachId });
         // THE FIX: an unknown sender is a cold inbound prospect, not
         // garbage. It used to hit `continue` here and disappear.
@@ -305,6 +312,9 @@ export async function GET(request: Request) {
           writeOne: (r) => insertUnmatched(supabase, r.message, r.fromAddress, label),
         }),
       ]);
+
+      // Not while one of them may still have to be saved: it would then be in neither place.
+      if (inserted === matched) await fileOtherMail(supabase, replies.filter((r) => otherMail.get(messageKey(r.message)) === 'waiting'));
 
       let bounceSuppressed = 0;
       let bounceCoachesMarked = 0;
@@ -367,7 +377,69 @@ export async function GET(request: Request) {
   // The cron board sees every scheduled run (enforced by
   // cron-job-log-coverage.test.ts). An import by hand stays off it: it would make
   // a schedule that has stopped look alive.
-  return importing ? run() : recordJobRun(JOB_TYPE, run);
+  if (importing) return run();
+  const started = Date.now();
+  const response = await recordJobRun(JOB_TYPE, run);
+  const { ok, skipped } = (await response.clone().json()) as { ok?: boolean; skipped?: string };
+  if (ok && !skipped && Date.now() - started < OLDER_MAIL_IF_WITHIN_MS) await readOlderMail(request);
+  return response;
+}
+
+// --- Older mail ---------------------------------------------------------------
+
+/** Four weeks before the first outreach email on record (29 March 2026). */
+const FIRST_MAIL = Date.UTC(2026, 2, 1);
+/** Both reads have to fit in maxDuration. */
+const OLDER_MAIL_IF_WITHIN_MS = 45_000;
+/** One message that can never be read must not hold up all the mail after it. */
+const OLDER_MAIL_TRIES = 5;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Reads one more week of the mailbox's past after each scheduled run, from the start of outreach until it meets the
+ * seven days the schedule reads itself. After that it re-reads a week whenever one has gone by, which picks up what an
+ * outage of more than seven days left out. Mail already in the CRM is skipped. How far it has come is in crm_settings.
+ * A week with something that couldn't be read or saved is tried again, and after a few tries it is reported and left.
+ */
+async function readOlderMail(request: Request): Promise<void> {
+  try {
+    const supabase = createAdminClient();
+    const settings = () => fromUntyped(supabase, 'crm_settings');
+    const { data, error } = (await settings().select('older_mail_read_to, older_mail_tries').maybeSingle()) as { data: { older_mail_read_to: string | null; older_mail_tries: number } | null; error: { message: string } | null };
+    if (error) throw new Error(error.message);
+    const after = data?.older_mail_read_to ? Date.parse(data.older_mail_read_to) : FIRST_MAIL;
+    // Stops a day inside the schedule's own week, so the two never write the same email at the same moment.
+    const end = Date.now() - 6 * DAY_MS;
+    if (after > end - DAY_MS) return;
+
+    const tries = data?.older_mail_tries ?? 0;
+    const save = async (row: { older_mail_read_to?: string; older_mail_tries: number }) => {
+      const saved = (await settings().upsert({ id: true, ...row })) as { error: { message: string } | null };
+      if (saved.error) throw new Error(saved.error.message);
+    };
+
+    let before = Math.min(after + 7 * DAY_MS, end);
+    let missed = 0;
+    for (;;) {
+      const range = new URLSearchParams({ after: new Date(after).toISOString(), before: new Date(before).toISOString() });
+      const response = await GET(new Request(`http://internal/api/cron/ingest-gmail-replies?${range}`, { headers: request.headers }));
+      const answer = (await response.json()) as { ok?: boolean; skipped?: string; full?: boolean; missed?: number; sentSync?: { failed: boolean } };
+      // The next run tries the same week again.
+      if (!answer.ok || answer.skipped || answer.sentSync?.failed) return;
+      missed = answer.missed ?? 0;
+      if (!answer.full || before - after <= 60 * 60 * 1000) break;
+      // One read takes 500 messages at most, so a fuller week goes in halves.
+      before = after + (before - after) / 2;
+    }
+    if (missed > 0 && tries < OLDER_MAIL_TRIES) return await save({ older_mail_tries: tries + 1 });
+    if (missed > 0) {
+      const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+      await logServerError(`ingest-gmail-replies: ${missed} older messages from ${day(after)} to ${day(before)} were left out after ${tries + 1} tries`, { action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron' });
+    }
+    await save({ older_mail_read_to: new Date(before).toISOString(), older_mail_tries: 0 });
+  } catch (err) {
+    await logServerError(`ingest-gmail-replies: older mail was not read: ${describeError(err)}`, { action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron' });
+  }
 }
 
 interface Lookback { lookback: number | DateRange; maxMessages: number; label: string }
@@ -444,6 +516,65 @@ async function resolveCoachIdsByEmail(
   for (const [sender, coachId] of fuzzy) byEmail.set(sender, coachId);
 
   return byEmail;
+}
+
+/** Conversations looked up in one run. Newsletters answer nothing, so few messages need it. */
+const MAX_CONVERSATIONS = 25;
+
+/**
+ * Coaches who answered from another address: their own, or an assistant's. Such an answer is in a conversation we
+ * started, so it belongs to the coach whose email it answers. Only when that is one coach: a guess would put somebody's
+ * words in the wrong history. Once a person's answer is filed there, their next one in that conversation is too. A
+ * conversation that can't be read leaves the message with the other mail, as before.
+ */
+async function coachesByConversation(
+  supabase: ReturnType<typeof createAdminClient>,
+  messages: readonly InboundGmailMessage[],
+  known: ReadonlyMap<string, string>,
+): Promise<Map<InboundGmailMessage, string>> {
+  const found = new Map<InboundGmailMessage, string>();
+  const strangers = messages
+    .filter((m) => m.inReplyTo && m.fromAddress && !known.has(m.fromAddress) && !isOwnContact({ email: m.fromAddress }) && isSenderVerified(m))
+    .slice(0, MAX_CONVERSATIONS);
+  if (strangers.length === 0) return found;
+  const { data: filed, error } = await supabase.from('crm_replies').select('coach_id, thread_id, from_address').in('thread_id', chunkIds(strangers.map((m) => m.threadId))[0]!);
+  if (error) throw new Error(`Could not check earlier answers: ${error.message}`);
+  const wroteTo = await Promise.all(strangers.map((m) => emailAnswered(m.threadId, m.inReplyTo!).catch(async (err: unknown) => {
+    await logServerError(`ingest-gmail-replies: a conversation could not be read: ${describeError(err)}`, { action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron' }, 'warning');
+    return [] as string[];
+  })));
+  const coaches = await resolveCoachIdsByEmail(supabase, [...new Set(wroteTo.flat())]);
+  strangers.forEach((message, i) => {
+    const before = filed.filter((r) => r.thread_id === message.threadId && r.from_address?.toLowerCase() === message.fromAddress).map((r) => r.coach_id);
+    const ids = new Set([...wroteTo[i]!.map((address) => coaches.get(address)), ...before].filter(Boolean));
+    if (ids.size === 1) found.set(message, [...ids][0]!);
+  });
+  return found;
+}
+
+/**
+ * A coach's email may have come in as other mail first: before they were in the CRM, or from another address before its
+ * conversation was looked at. `waiting` still stands in the Inbox; `done` was dealt with there. One nobody saved isn't
+ * in the map.
+ */
+async function savedAsOtherMail(supabase: ReturnType<typeof createAdminClient>, messages: readonly InboundGmailMessage[]): Promise<Map<string, 'waiting' | 'done'>> {
+  const saved = new Map<string, 'waiting' | 'done'>();
+  // Message ids are much longer than ours, and a filter travels in the address.
+  for (const batch of chunkIds(messages.map(messageKey), 50)) {
+    const { data, error } = await supabase.from('crm_unmatched_inbound').select('message_id, reviewed').in('message_id', batch);
+    if (error) throw new Error(`Could not check the other mail: ${error.message}`);
+    for (const row of data) saved.set(row.message_id, row.reviewed ? 'done' : 'waiting');
+  }
+  return saved;
+}
+
+/** Takes answers that are now in a coach's history out of the other mail, the way filing one by hand does. */
+async function fileOtherMail(supabase: ReturnType<typeof createAdminClient>, replies: ReadonlyArray<{ message: InboundGmailMessage; coachId: string }>): Promise<void> {
+  for (const { message, coachId } of replies) {
+    // The sender picks the message id, so it alone could name somebody else's email.
+    const { error } = await supabase.from('crm_unmatched_inbound').update({ reviewed: true, promoted_coach_id: coachId }).eq('message_id', messageKey(message)).eq('from_address', message.fromAddress!);
+    if (error) await logServerError(`ingest-gmail-replies: an answer stayed in the other mail too: ${error.message}`, { action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron' });
+  }
 }
 
 /** The crm_replies row for a coach reply (the bulk upsert and the single-row writer share it). */
@@ -568,7 +699,7 @@ function messageKey(message: InboundGmailMessage): string {
 async function honorStopRequests(
   supabase: ReturnType<typeof createAdminClient>,
   messages: InboundGmailMessage[],
-  coachByEmail: ReadonlyMap<string, string>,
+  coachOf: (message: InboundGmailMessage) => string | null,
 ): Promise<{ added: number; failed: ReadonlySet<InboundGmailMessage> }> {
   const saved = new Set<string>();
   for (const batch of chunkIds(messages.map(messageKey))) {
@@ -583,7 +714,7 @@ async function honorStopRequests(
   for (const message of messages) {
     if (saved.has(messageKey(message))) continue;
     const email = message.fromAddress!;
-    const outcome = await stopEmailing(supabase, { email, coachId: coachByEmail.get(email) ?? null, via: 'reply' });
+    const outcome = await stopEmailing(supabase, { email, coachId: coachOf(message), via: 'reply' });
     if (outcome === 'added') added++;
     if (outcome === 'failed') failed.add(message);
   }
@@ -879,11 +1010,13 @@ async function existingGmailContactLogKeys(
 /**
  * Messages someone already logged by hand: an email to the same coach within a
  * day, in a row with no Gmail id, with the same subject or none (the log forms
- * don't ask for one). Mass emails don't count: a personal one can follow the
- * same day. Each hand-logged row stands for one message, the closest in time,
+ * don't ask for one). A mass email without one doesn't count: a personal one can
+ * follow the same day. Each hand-logged row stands for one message, the closest in time,
  * so a second email that day is still logged; a message that already has its
- * own row takes its hand-logged twin with it. Throws like the lookup above, for
- * its reason.
+ * own row takes its hand-logged twin with it. Emails sent by hand in a batch are
+ * logged as mass emails, each with its subject: those count under the same
+ * subject. One that Resend sent was never in Gmail, so it stands for nothing here.
+ * Throws like the lookup above, for its reason.
  */
 async function loggedByHand<T extends { message: SentGmailMessage; coachId: string }>(
   supabase: ReturnType<typeof createAdminClient>,
@@ -899,7 +1032,7 @@ async function loggedByHand<T extends { message: SentGmailMessage; coachId: stri
   for (const ids of chunkIds([...new Set(rows.map((r) => r.coachId))], 50)) {
     const { data, error } = await supabase
       .from('crm_contact_log')
-      .select('coach_id, contact_type, subject, notes, contact_date, metadata')
+      .select('coach_id, contact_type, subject, notes, contact_date, resend_message_id, metadata')
       .in('coach_id', ids)
       .eq('contact_type', 'email')
       .gte('contact_date', from)
@@ -907,7 +1040,7 @@ async function loggedByHand<T extends { message: SentGmailMessage; coachId: stri
       .range(0, 999);
     if (error) throw new Error(`sent-sync hand-logged lookup failed: ${error.message}`);
 
-    const byHand = data.filter((d) => !readContactLogGmailId(d.metadata) && !isMassEmail(d));
+    const byHand = data.filter((d) => !d.resend_message_id && !readContactLogGmailId(d.metadata) && (d.subject || !isMassEmail(d)));
     const messages = [
       ...rows.filter((r) => ids.includes(r.coachId))
         .map((row) => ({ row, coachId: row.coachId, subject: row.message.subject, at: Date.parse(row.message.sentAt) })),
@@ -938,7 +1071,7 @@ function sentContactLogRow(message: SentGmailMessage, coachId: string) {
     subject: message.subject,
     notes: 'Synced from Gmail Sent (ingest-gmail-replies)',
     contact_date: message.sentAt,
-    metadata: { channel: 'gmail_api', gmail_message_id: message.gmailId, source: 'gmail_sent_sync' },
+    metadata: { channel: 'gmail_api', gmail_message_id: message.gmailId, gmail_thread_id: message.threadId, source: 'gmail_sent_sync' },
   };
 }
 

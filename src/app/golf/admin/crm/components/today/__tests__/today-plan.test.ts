@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import type { Coach } from '../../../crm-config';
-import { lateness, morningIn, orderWaiting, planToday } from '../today-plan';
+import { lateness, morningIn, orderWaiting, pace, planToday, toFollowUp } from '../today-plan';
 
 const now = new Date(2026, 11, 21, 8, 0);
 const waiting = (over: Partial<WaitingItem>) => ({ kind: 'reply', id: 'x', coachId: null, email: 'a@x.edu', at: '2026-12-01T00:00:00Z', ...over }) as WaitingItem;
@@ -68,4 +68,27 @@ describe('dates', () => {
   it('plans a follow-up for 9 in the morning', () => {
     expect(new Date(morningIn(3, now))).toEqual(new Date(2026, 11, 24, 9));
   });
+});
+
+describe('toFollowUp', () => {
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const written = (id: string, over: Partial<Coach> = {}) => coach(id, { email: `${id}@x.edu`, last_contacted_at: ago(10), ...over });
+  const pick = (followUps: Coach[], noNextStep: Coach[] = [], signs: Parameters<typeof toFollowUp>[0]['signs'] = {}) => ids(toFollowUp({ followUps, noNextStep, signs, now: now.getTime() }));
+
+  it('takes those due first, and only people who had an email and did nothing', () => {
+    const replied = { asked_at: null, replied_at: ago(3), toured_at: null, opened_at: null };
+    const opened = { ...replied, replied_at: null, opened_at: ago(3) };
+    expect(pick([written('due')], [written('undated'), written('replied'), written('opened'), written('lately', { last_contacted_at: ago(2) }), written('talking', { status: 'engaged' }), written('bounced', { email_status: 'bounced' })], { replied, opened }))
+      .toEqual(['due', 'undated', 'opened']);
+  });
+
+  it('offers nobody until what coaches did is known', () => {
+    expect(pick([written('a')], [], null)).toEqual([]);
+  });
+});
+
+it('counts the coaches contacted since midnight, and the weeks the rest will take', () => {
+  const coaches = [coach('a', { last_contacted_at: new Date(2026, 11, 21, 0, 1).toISOString() }), coach('b', { last_contacted_at: new Date(2026, 11, 20, 23, 59).toISOString() })];
+  expect(pace({ coaches, goal: 20, left: 753, now })).toEqual({ done: 1, days: 38 });
+  expect(pace({ coaches, goal: 0, left: 753, now }).days).toBeNull();
 });

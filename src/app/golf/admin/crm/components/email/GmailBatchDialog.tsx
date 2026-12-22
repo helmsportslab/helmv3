@@ -6,7 +6,9 @@
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { sendCoachViaGmail, type GmailResult } from '@/app/golf/actions/crm-gmail-send';
+import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { composeEmail, type Words } from '@/lib/crm/compose-email';
 import { tagsIn } from '@/lib/crm/merge-tags';
@@ -25,7 +27,8 @@ import { FirstEmailSelect } from './FirstEmailSelect';
 import { recipientOf } from './recipients';
 import { SendReportList } from './SendReportList';
 import type { SendReport } from './send-mail';
-import { readyId, wordsFor } from './what-to-write';
+import { readyId, startWith, wordsFor } from './what-to-write';
+import { morningIn } from '../today/today-plan';
 
 export const GMAIL_BATCH = 10;
 /** Two to six seconds. A burst of identical emails looks like a machine to Gmail. */
@@ -61,17 +64,59 @@ export function GmailBatchDialog({ coaches, onSent, onClose }: {
   );
 }
 
-export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, note, onSent, onClose }: {
+/** A second or third email, to people who had one and did nothing. Each gets the one that fits how long ago that was. */
+export function FollowUpBatchDialog({ coaches, subjects, onSent, onSkipped, onClose }: {
+  coaches: readonly Coach[];
+  /** By coach id, for those it goes to in the same conversation: Gmail keeps that one's subject. */
+  subjects: Readonly<Record<string, string | undefined>>;
+  onSent: (coachId: string, followUpAt: string | null) => void;
+  /** The server wouldn't send to them. */
+  onSkipped: (coachId: string) => void;
+  onClose: () => void;
+}) {
+  const { templates, settings } = useEmailKit();
+  const [people] = useState(coaches);
+  const choices = useMemo(() => new Map(people.map((c) => [c.id, startWith({ coach: c, interested: false }, templates.data ?? [], null)] as const)), [people, templates.data]);
+  const saved = (c: Coach) => { const id = choices.get(c.id)!; return templates.data?.some((t) => t.id === id) ? id : null; };
+  const wordsTo = (c: Coach) => wordsFor(choices.get(c.id)!, templates.data ?? [], settings);
+  const remind = async (coachId: string) => {
+    const at = morningIn(7);
+    // It went, so a reminder that didn't save must not read as an email that failed.
+    const kept = await setNextFollowUp(coachId, at).then(() => true, () => false);
+    if (!kept) toast.error('An email went, but its reminder didn’t save', 'Set the next step on that coach yourself.');
+    onSent(coachId, kept ? at : null);
+  };
+  return (
+    <SendBatchDialog
+      people={people}
+      wordsTo={wordsTo}
+      subjectOf={(c) => subjects[c.id]}
+      send={(coach) => sendCoachViaGmail({ coachId: coach.id, words: wordsTo(coach), templateId: saved(coach), followUp: true })}
+      templateFor={saved}
+      verb="Follow up with"
+      note="Each goes from your Gmail, as a reply to your last email when it can. A coach gets two follow-ups at most, and you’re reminded in a week."
+      onSent={(id) => void remind(id)}
+      onSkipped={onSkipped}
+      onClose={onClose}
+    />
+  );
+}
+
+export function SendBatchDialog({ people, wordsTo, subjectOf, send, templateFor, choose, verb = 'Send to', note = 'Each gets their own email from your Gmail, a few seconds apart.', onSent, onSkipped, onClose }: {
   /** Settled when it opens: this list must not change while it sends. */
   people: readonly Coach[];
   wordsTo: (coach: Coach) => Words;
+  /** Shown instead of the email's own subject, for one that goes into a conversation. The checks read the email itself. */
+  subjectOf?: (coach: Coach) => string | undefined;
   send: (coach: Coach) => Promise<GmailResult>;
   /** The template their email is, or null when it's written somewhere else. */
   templateFor: (coach: Coach) => string | null;
   /** Changes what everyone gets. */
   choose?: ReactNode;
-  note?: ReactNode;
+  verb?: string;
+  note?: string;
   onSent?: (coachId: string) => void;
+  onSkipped?: (coachId: string) => void;
   onClose: () => void;
 }) {
   const { gmail, settings: { postalAddress }, fix } = useEmailKit();
@@ -103,6 +148,7 @@ export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, no
       so[result.status] += 1;
       so.details = [...so.details, { name: coach.name, email: coach.email!, ...result }];
       if (result.status === 'sent') onSent?.(coach.id);
+      if (result.status === 'skipped') onSkipped?.(coach.id);
       // Whatever stopped this one would stop the rest.
       if (result.status === 'failed') so.problem = result.reason;
       setReport({ ...so });
@@ -115,8 +161,8 @@ export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, no
   const status = gmail.data;
   return (
     <CrmDialog
-      title={report ? `${count(report.sent, 'email')} sent` : `Send to ${count(going.length, 'coach', 'coaches')}`}
-      note={report ? undefined : 'Each gets their own email from your Gmail, a few seconds apart.'}
+      title={report ? `${count(report.sent, 'email')} sent` : `${verb} ${count(going.length, 'coach', 'coaches')}`}
+      note={report ? undefined : note}
       width="xl"
       onClose={onClose}
       locked={running}
@@ -136,11 +182,10 @@ export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, no
       )}
     >
       {report?.problem && <CrmNotice tone="danger" title="It stopped">{report.problem.replace(/\.?$/, '.')}</CrmNotice>}
-      {!report && note}
       {report ? <SendReportList report={report} /> : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section aria-label="Who gets it">
-            <p className="crm-label">Who gets it</p>
+            <div className="flex min-h-11 items-center"><p className="crm-label mb-0!">Who gets it</p></div>
             <ul className="crm-rows crm-rows--under crm-rows--flush">
               {people.map((c) => {
                 const missing = holes.get(c.id)!;
@@ -148,8 +193,8 @@ export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, no
                   <li key={c.id} className="crm-reading flex items-center gap-2" data-on={c === reader || undefined}>
                     <div className="min-w-0 flex-1 py-1.5">
                       {missing.length > 0
-                        ? <p className="py-2 crm-text text-text-tertiary!">{c.name}, {c.school}<span className="block crm-card__note">Left out: no {missing.join(' or ')} on file.</span></p>
-                        : <CrmCheck label={`${c.name}, ${c.school}`} checked={!without.has(c.id)} onChange={(on) => setWithout((prev) => { const next = new Set(prev); if (on) next.delete(c.id); else next.add(c.id); return next; })} />}
+                        ? <p className="py-2"><span className="crm-row-name text-text-tertiary!">{c.name}</span><span className="crm-row-line">Left out: no {missing.join(' or ')} on file</span></p>
+                        : <CrmCheck label={<span className="min-w-0"><span className="crm-row-name">{c.name}</span> <span className="crm-row-line">{c.school}</span></span>} checked={!without.has(c.id)} onChange={(on) => setWithout((prev) => { const next = new Set(prev); if (on) next.delete(c.id); else next.add(c.id); return next; })} />}
                     </div>
                     <Button variant="ghost" aria-pressed={c === reader} aria-label={`Read the email to ${c.name}`} onClick={() => { setReading(c.id); if (phone) emailRef.current?.scrollIntoView({ block: 'start' }); }} className={cn(CRM_TERTIARY_ACTION_CLASS, 'shrink-0 px-3')}>Read</Button>
                   </li>
@@ -157,13 +202,13 @@ export function SendBatchDialog({ people, wordsTo, send, templateFor, choose, no
               })}
             </ul>
           </section>
-          <section ref={emailRef} aria-label="The email" className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="crm-label mb-0">What {reader.name} reads</p>
+          <section ref={emailRef} aria-label="The email" className="min-w-0">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+              <p className="crm-label mb-0!">What {reader.name} reads</p>
               {choose}
             </div>
-            <EmailPreview words={wordsTo(reader)} to={recipientOf(reader)} />
-            <EmailChecks brief words={wordsTo(reader)} />
+            <EmailPreview words={{ ...wordsTo(reader), subject: subjectOf?.(reader) ?? wordsTo(reader).subject }} to={recipientOf(reader)} />
+            <div className="mt-3"><EmailChecks brief words={wordsTo(reader)} /></div>
           </section>
         </div>
       )}

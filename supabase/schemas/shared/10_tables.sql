@@ -320,6 +320,8 @@ CREATE TABLE IF NOT EXISTS "public"."crm_email_templates" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "format" "text" DEFAULT 'plain'::"text" NOT NULL,
     "last_used_at" timestamp with time zone,
+    "archived_at" timestamp with time zone,
+    CONSTRAINT "crm_email_templates_archived_not_default" CHECK ((("archived_at" IS NULL) OR ("is_default" IS NOT TRUE))),
     CONSTRAINT "crm_email_templates_category_check" CHECK (("category" = ANY (ARRAY['intro'::"text", 'follow_up'::"text", 'demo_invite'::"text", 'proposal'::"text", 'check_in'::"text", 'general'::"text", 'cold_outreach'::"text", 'active_conversation'::"text", 're_engage'::"text", 'close'::"text", 'post_close'::"text"]))),
     CONSTRAINT "crm_email_templates_format_check" CHECK (("format" = ANY (ARRAY['plain'::"text", 'html'::"text", 'text'::"text"])))
 );
@@ -463,7 +465,11 @@ CREATE TABLE IF NOT EXISTS "public"."crm_settings" (
     "postal_address" "text" DEFAULT ''::"text" NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_by" "uuid",
+    "older_mail_read_to" timestamp with time zone,
+    "older_mail_tries" bigint DEFAULT 0 NOT NULL,
+    "daily_goal" bigint DEFAULT 20 NOT NULL,
     CONSTRAINT "crm_settings_booking_url_check" CHECK ((("booking_url" = ''::"text") OR ("booking_url" ~ '^https://[^\s]+$'::"text"))),
+    CONSTRAINT "crm_settings_daily_goal_check" CHECK ((("daily_goal" >= 0) AND ("daily_goal" <= 50))),
     CONSTRAINT "crm_settings_id_check" CHECK ("id"),
     CONSTRAINT "crm_settings_postal_address_check" CHECK (("char_length"("postal_address") <= 200)),
     CONSTRAINT "crm_settings_sign_off_check" CHECK (("char_length"("sign_off") <= 200))

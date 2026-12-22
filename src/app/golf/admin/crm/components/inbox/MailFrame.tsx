@@ -97,7 +97,8 @@ export function PaneHead({ name, line, avatar = true, children }: {
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
         {avatar && <CrmAvatar name={name} />}
         <div className="min-w-0">
-          <h2 className={cn('crm-card__title', avatar ? 'truncate' : 'line-clamp-2 wrap-anywhere')}>{name}</h2>
+          {/* Without a face beside it, this only repeats what a phone has in its bar. */}
+          <h2 className={cn('crm-card__title', avatar ? 'truncate' : 'line-clamp-2 wrap-anywhere max-lg:sr-only')}>{name}</h2>
           {line && <p className="truncate crm-card__note">{line}</p>}
         </div>
       </div>

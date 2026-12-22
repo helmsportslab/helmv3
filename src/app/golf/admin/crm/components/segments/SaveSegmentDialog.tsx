@@ -35,6 +35,7 @@ export function filtersToSegmentDefinition(filters: Filters): SegmentDefinition 
     hasNotes: filters.hasNotes,
     noContact30Days: filters.noContact30Days,
     primaryOnly: filters.primaryOnly,
+    hasPhone: filters.hasPhone,
     queueStatus: filters.queueStatus,
     overdueFollowUp: filters.overdueFollowUp,
     noNextStep: filters.noNextStep,

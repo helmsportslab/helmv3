@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { IconMoreHorizontal } from '@/components/icons';
+import { DAILY_GOAL } from '@/lib/crm/settings';
 import { cn } from '@/lib/utils';
 import { Button, IconButton } from '@/components/ui/button';
 import {
@@ -25,6 +26,8 @@ import { FirstEmailSelect } from './email/FirstEmailSelect';
 import { GMAIL_BATCH, GmailBatchDialog } from './email/GmailBatchDialog';
 import { CrmAvatar, CrmCard } from './shell/parts';
 import { reachOut } from './today/reach-out';
+import { OutreachKeys } from './today/OutreachKeys';
+import { pace } from './today/today-plan';
 
 /** Rows before "Show all": this list sits under the people already waiting. */
 const SHOWN = 5;
@@ -50,12 +53,15 @@ interface TodayQueueProps {
 export function TodayQueue({
   coaches, onCoachClick, onLogTouch, onSetAssignee, enrollmentMap, enrollmentsFailed = false, loading = false, exclude, onSent,
 }: TodayQueueProps) {
-  const { write, gmail } = useEmailKit();
+  const { write, gmail, settings } = useEmailKit();
   const [all, setAll] = useState(false);
   const [batch, setBatch] = useState<Coach[] | null>(null);
   const everyone = useMemo(() => reachOut({ coaches, enrollments: enrollmentMap, exclude }), [coaches, enrollmentMap, exclude]);
   const queue = everyone.slice(0, MAX_ROWS);
   const next = everyone.slice(0, GMAIL_BATCH).map((r) => r.coach);
+
+  const goal = settings.dailyGoal ?? DAILY_GOAL;
+  const { done, days } = pace({ coaches, goal, left: everyone.length, now: new Date() });
 
   const note =
     queue.length === 0 ? undefined
@@ -67,11 +73,20 @@ export function TodayQueue({
       {enrollmentsFailed && queue.length > 0 && (
         <p role="alert" className="px-4 pb-3 text-sm text-text-secondary">Couldn’t check who a sequence is already emailing. Look at a coach’s history before you write.</p>
       )}
-      {next.length > 1 && (
-        <div className="flex flex-wrap gap-2 px-4 pb-3">
-          <Button variant="ghost" onClick={() => write(next.map((c) => ({ coachId: c.id })))} className={CRM_SECONDARY_ACTION_CLASS}>Write to the next {next.length}, one by one</Button>
-          {gmail.data?.configured && <Button variant="ghost" onClick={() => setBatch(next)} className={CRM_SECONDARY_ACTION_CLASS}>Send to all {next.length}</Button>}
+      {goal > 0 && queue.length > 0 && !loading && (
+        <div className="px-4 pb-3">
+          <progress className="crm-progress w-full" value={Math.min(done, goal)} max={goal} aria-label="Coaches contacted today" />
+          <p className="mt-1.5 crm-card__note tabular-nums">
+            {done >= goal ? `${done} contacted today, which is your goal.` : `${done} of ${goal} contacted today.`}
+            {days !== null && ` At ${goal} a weekday, you’ll reach all ${everyone.length} in ${days <= 5 ? `${days} day${days === 1 ? '' : 's'}` : `${Math.ceil(days / 5)} weeks`}.`}
+          </p>
         </div>
+      )}
+      {next.length > 1 && (
+        <OutreachKeys
+          tens={gmail.data?.configured ? { count: next.length, who: 'who never had an email', onSend: () => setBatch(next) } : undefined}
+          each={{ count: next.length, onWrite: () => write(next.map((c) => ({ coachId: c.id }))) }}
+        />
       )}
       {queue.length === 0 ? (
         loading ? (
@@ -90,8 +105,10 @@ export function TodayQueue({
                 <CrmAvatar name={coach.name} size={32} />
                 <span className="min-w-0 flex-1">
                   <span className="crm-row-name">{coach.name}</span>
-                  <span className="crm-row-line">{[coach.school, coach.title].filter(Boolean).join(' · ')}</span>
-                  <span className="crm-row-line max-lg:line-clamp-2! max-lg:whitespace-normal!">{[why, coach.assigned_to].filter(Boolean).join(' · ')}</span>
+                  <span className="crm-row-line">{coach.school}{coach.title && <span className="max-md:hidden"> · {coach.title}</span>}</span>
+                  <span className="crm-row-line max-md:hidden!">{[why, coach.assigned_to].filter(Boolean).join(' · ')}</span>
+                  {/* A phone has room for one reason. */}
+                  <span className="crm-row-line md:hidden!">{why.split(' · ')[0]}</span>
                 </span>
               </Button>
               <Button variant="ghost" type="button" onClick={() => write({ coachId: coach.id })} aria-label={`Write to ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3')}>Write</Button>
@@ -102,6 +119,7 @@ export function TodayQueue({
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="crm-menu">
+                  {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
                   <DropdownMenuItem onSelect={() => onLogTouch(coach)}>Log a contact</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => onCoachClick(coach)}>Open coach</DropdownMenuItem>
                   {onSetAssignee && (
