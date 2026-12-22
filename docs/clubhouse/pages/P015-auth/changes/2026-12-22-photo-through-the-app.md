@@ -9,7 +9,7 @@ Contract IDs:   none
 Actions:        none
 Data impact:    none
 Held items:     the storage rule itself waits for its migration
-                (`20261223140000_golf_photos_need_a_sign_in.sql`)
+                (in a draft of its own, released after this)
 ```
 
 ### Changed

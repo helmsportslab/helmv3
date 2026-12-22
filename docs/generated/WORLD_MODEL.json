@@ -4252,10 +4252,6 @@
         "definedIn": "supabase/migrations/20260728030000_shot_detail_rls_correlated.sql"
       },
       {
-        "id": "can_see_golf_photo",
-        "definedIn": "supabase/migrations/20261223140000_golf_photos_need_a_sign_in.sql"
-      },
-      {
         "id": "can_view_baseball_player",
         "definedIn": "supabase/migrations/20260630180000_baseball_scope_player_ids_rls.sql"
       },
