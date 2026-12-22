@@ -40,8 +40,11 @@ export interface TaskCardProps {
   onApprove: (id: string) => void;
   onDeny: (id: string) => void;
   onSend?: (text: string) => boolean | void;
-  /** Where the write stands, as it changes: what the page behind a quick chat lands from. Undo is the card's own state and is in no message. */
-  onPhase?: (key: string, phase: ReceiptPhase, receipt: ActionReceipt | null) => void;
+  /**
+   * Where the write stands, as it changes: what the page behind a quick chat lands from. Undo is the card's own state and is in no
+   * message. Null: it was held, and waits for the coach again (its batch stopped before it).
+   */
+  onPhase?: (key: string, phase: ReceiptPhase | null, receipt: ActionReceipt | null) => void;
   /**
    * Edit mode (CAPABILITIES 0.8): the coach changed fields on the waiting card. Receives the APPROVAL id and only the fields that
    * changed; the server plans the card again and the new one replaces this. Absent: the card offers no Edit, whatever the plan declares.
@@ -58,6 +61,12 @@ export interface TaskCardProps {
   onOpenReceipt?: (view: AskProposalView, receipt: ActionReceipt, href: string) => void;
   /** Rises by one when this card is undone together with others (the batch bar's Undo). */
   undoSignal?: number;
+  /**
+   * Approved with other cards from the bar under them. `sending`: the server has not answered yet, so this card reads as pressed
+   * too: a key still lit here would take a press that can no longer change what happens. `going`: held, or over. The coach is at
+   * the bar either way, so the card does not bring itself into view.
+   */
+  together?: 'sending' | 'going' | null;
 }
 
 /**
@@ -69,19 +78,26 @@ export interface TaskCardProps {
  * that it is not saved, then the thing itself. Who is told and where it appears is the body's one quiet line under its
  * rule (the shell hands it the place). No icon tile, and no "On confirm" row repeating what the body already says.
  */
-export function TaskCard({ view, density = 'full', fresh = false, busy = false, roster = [], team, evidence, onApprove, onDeny, onSend, onPhase, onEdit, revision = null, onEditOpen, onOpenReceipt, undoSignal = 0 }: TaskCardProps) {
+export function TaskCard({ view, density = 'full', fresh = false, busy = false, roster = [], team, evidence, onApprove, onDeny, onSend, onPhase, onEdit, revision = null, onEditOpen, onOpenReceipt, undoSignal = 0, together = null }: TaskCardProps) {
   const { proposal: p, status } = view;
   const copy = cardCopy(view.tool, p);
   const receipt = view.receipt;
   const reduced = useChReducedMotion();
   const lookA = useAskLook() === 'a';
   const cardRef = useRef<HTMLElement>(null);
-  const [pressed, setPressed] = useState<'confirm' | 'cancel' | null>(null);
+  const [own, setPressed] = useState<'confirm' | 'cancel' | null>(null);
+  const pressed = own ?? (together === 'sending' ? 'confirm' : null);
   const [arriving] = useState(fresh && !receipt && (status === 'live' || status === 'preparing'));
   // Where the write stands, from the receipt row: held (not saved yet), saved, undone or failed. Null before there is a receipt.
   const [write, setWrite] = useState<ReceiptPhase | null>(receipt ? phaseOfReceipt(receipt) : null);
   // The final receipt as the row last heard it: the stream's, or the one the row asked for itself when the stream was lost.
   const [heard, setHeard] = useState<ActionReceipt | null>(null);
+  // Held with others, and the batch stopped before this one: the server gave it back to the coach and took its receipt away.
+  // Nothing is on its way any more, so the card is whole again: its keys, its Edit, and who will see it.
+  if (!receipt && (write || heard)) {
+    setWrite(null);
+    setHeard(null);
+  }
   const ended = heard ?? receipt;
   const report = useRef(onPhase);
   useEffect(() => {
@@ -94,8 +110,10 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   // MO-7-9: the save landed in this visit, so the draft goes to its row and the one success haptic fires. A stored receipt draws still.
   const wasSaved = useRef(write === 'saved');
   const [landing, setLanding] = useState(false);
+  const told = useRef<ReceiptPhase | null>(null);
   useEffect(() => {
-    if (write) report.current?.(view.key, write, latest.current);
+    if (write || told.current) report.current?.(view.key, write, latest.current);
+    told.current = write;
     if (write !== 'saved' || wasSaved.current) return;
     wasSaved.current = true;
     const card = cardRef.current;
@@ -111,10 +129,10 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   useEffect(() => {
     const arrived = counted.current && !!write && write !== 'held';
     counted.current = write === 'held';
-    const row = arrived ? cardRef.current?.querySelector<HTMLElement>('.receipt') : null;
+    const row = arrived && !together ? cardRef.current?.querySelector<HTMLElement>('.receipt') : null;
     const at = row?.getBoundingClientRect();
     if (row && at && at.bottom > 0 && at.top < window.innerHeight) bringIntoView(row);
-  }, [write]);
+  }, [write, together]);
   // A Confirm or Cancel whose response was lost: the buttons come back, and the turn's notice offers Try again (the same decision).
   useEffect(() => {
     if (!busy && (status === 'live' || status === 'preparing')) setPressed(null);
@@ -278,6 +296,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
             window.location.assign(href);
           }}
           undoSignal={undoSignal}
+          quiet={!!together}
         />
       )}
     </section>

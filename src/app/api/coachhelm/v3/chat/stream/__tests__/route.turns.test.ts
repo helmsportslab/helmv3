@@ -2083,6 +2083,27 @@ describe('several cards in one turn', () => {
     expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
   });
 
+  it('the cards come in the order the model asked for them, whichever plan is ready first', async () => {
+    const quick = taskTool('create_task', log);
+    const slow: TaskTool<{ title: string }> = {
+      ...taskTool('create_focus_area', log),
+      plan: async (ctx, input) => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        return taskTool('create_focus_area', log).plan(ctx, input);
+      },
+    };
+    // The second cannot be planned at all: it holds nobody up.
+    const refused: TaskTool<{ title: string }> = { ...taskTool('create_event', log), plan: async () => Promise.reject(new Error('no')) };
+    h.toolsFor.mockImplementation(() => asTools(slow, refused, quick, readTool('get_team_stats', log, 74.2)));
+    script({ content: [text('Three things.'), toolUse('tu_a', 'create_focus_area', { title: 'A' }), toolUse('tu_b', 'create_event', { title: 'B' }), toolUse('tu_c', 'create_task', { title: 'C' })] });
+    const { events } = await ask('Set up the week');
+    const shown = (events.filter((e) => e.type === 'proposal') as unknown as Array<{ part: { data: { summary: string } } }>).map((e) => e.part.data.summary);
+    expect(shown).toEqual(['Create the focus area "A".', 'Create the focus area "C".']);
+    // The stored turn has them in the same order, so a reload does not swap them.
+    const stored = (assistantRows()[0]!.ui_parts as Array<{ type: string; data?: { summary?: string } }>).filter((p) => p.type === 'data-action-proposal').map((p) => p.data!.summary);
+    expect(stored).toEqual(shown);
+  });
+
   it('approve all: one shared Undo window, then written in the order proposed, and the model closes once', async () => {
     const { conversationId, keys } = await three();
     const model = script({ content: [text('All three are set up.')] });

@@ -212,6 +212,14 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     expect(onPhase).toHaveBeenLastCalledWith('k', 'undone', expect.anything());
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
+    // The key that was pressed is gone: focus goes to the row that says what came of it.
+    expect(document.activeElement).toBe(card().querySelector('.receipt.undone'));
+  });
+
+  it('opening a chat with an undone card in it takes no focus: nobody pressed Undo here', () => {
+    show(view({ status: 'confirmed', receipt: receipt({ status: 'cancelled', summary: 'Undone. Nothing was written.' }) }));
+    expect(card().querySelector('.receipt.undone')).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('a reloaded card the coach had undone (receipt `cancelled`, engine E17) is quiet and final: undone, not saved, no flight, no haptic', () => {
@@ -430,5 +438,31 @@ describe('the task card shell · the behaviours that reach the server', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy).toHaveBeenCalledWith('/api/coachhelm/v3/chat/actions/k', { method: 'DELETE' });
     expect(card().dataset.phase).toBe('undone');
+    // The bar was pressed, not this card: it does not take focus (and the page with it).
+    expect(card().contains(document.activeElement)).toBe(false);
+  });
+
+  it('held, then given back because its batch stopped before it: a whole card again, and whoever was told "held" is told it is not', () => {
+    const onPhase = vi.fn();
+    const words = () => card().textContent;
+    const first = render(<TaskCard view={view()} onApprove={vi.fn()} onDeny={vi.fn()} onEdit={vi.fn()} onPhase={onPhase} />);
+    const whole = words();
+    first.rerender(<TaskCard view={view({ status: 'confirmed', receipt: held() })} onApprove={vi.fn()} onDeny={vi.fn()} onEdit={vi.fn()} onPhase={onPhase} together="going" />);
+    expect(card().dataset.phase).toBe('held');
+    expect(words()).not.toBe(whole);
+    first.rerender(<TaskCard view={view()} onApprove={vi.fn()} onDeny={vi.fn()} onEdit={vi.fn()} onPhase={onPhase} together="going" />);
+    expect(card().dataset.phase).toBe('proposed');
+    expect(words()).toBe(whole);
+    expect(onPhase.mock.calls.map((c) => c[1])).toEqual(['held', null]);
+  });
+
+  it('sent together with others: its keys are out of reach, and come back if nothing happened', () => {
+    const v = view();
+    const { rerender } = show(v, { together: 'sending' });
+    expect(card().dataset.phase).toBe('confirming');
+    expect([...card().querySelectorAll<HTMLButtonElement>('.btns button')].filter((b) => !b.disabled)).toEqual([]);
+    rerender(<TaskCard view={v} onApprove={vi.fn()} onDeny={vi.fn()} together={null} />);
+    expect(card().dataset.phase).toBe('proposed');
+    expect([...card().querySelectorAll<HTMLButtonElement>('.btns button')].filter((b) => !b.disabled).length).toBeGreaterThan(1);
   });
 });

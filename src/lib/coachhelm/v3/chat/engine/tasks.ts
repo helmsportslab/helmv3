@@ -12,7 +12,7 @@ import { getServiceRoleKey } from '@/lib/supabase/admin';
 import type { ActionProposal, ActionReceipt } from '../action-types';
 import { claimForExecution, interruptedReceipt, isStoredProposal, PLAYER_LEDGER_MISSING, readRun, recordDenial, recordOutcome, recordProposal, releaseClaim, replaceProposal, type RunOwner, type StoredProposal } from '../action-runs';
 import { CoachContextError } from '../context';
-import { holdForExecution, releaseHeld, runTaken, takeHeldMany } from '../undo-hold';
+import { holdForExecution, releaseHeld, runTaken, takeHeldMany, windowOver } from '../undo-hold';
 import type { TaskTool, ToolContext } from './tool';
 
 /**
@@ -424,10 +424,11 @@ export async function startConfirmAll(deps: TaskDeps, ctx: ToolContext, wanted: 
   }
 
   const finish = async (): Promise<BatchEnd[]> => {
-    if (until) await new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, Date.parse(until) - Date.now())));
+    const run_ids = cards.flatMap((c) => (c.state === 'held' ? [claimed.get(c.key)!.run_id] : []));
+    if (until) await windowOver(ctx.sb, { run_ids, run_at: until });
     // The window has closed: every card still held is taken in one update, before the first of them is written.
     // A failed take (null) took nothing: no held card of the batch is written by this request, and each is answered from its own row below.
-    const mine = (await takeHeldMany(ctx.sb, { run_ids: cards.flatMap((c) => (c.state === 'held' ? [claimed.get(c.key)!.run_id] : [])) })) ?? new Set<string>();
+    const mine = (await takeHeldMany(ctx.sb, { run_ids })) ?? new Set<string>();
     const ends: BatchEnd[] = [];
     let stopped = false;
     for (const card of cards) {

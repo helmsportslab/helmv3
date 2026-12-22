@@ -1013,14 +1013,14 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-ak-th[data-v3] .receipt { min-height: 68px; }
 .ch-ak-th[data-v3] .receipt.is-hold { align-items: flex-start; }
 .ch-ak-th[data-v3] .receipt.is-hold .lk.now { margin: 4px 0 0 -6px; }
-.ch-ak-th[data-v3] .receipt .cd { position: relative; display: grid; flex: none; place-items: center; width: 28px; height: 28px; transition: opacity var(--ch-dur-quick) var(--ch-ease-out); }
-.ch-ak-th[data-v3] .receipt .cd svg { position: absolute; inset: 0; width: 28px; height: 28px; }
-.ch-ak-th[data-v3] .receipt .cd .trk { stroke: var(--ch-separator); stroke-width: 2.5; }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd { position: relative; display: grid; flex: none; place-items: center; width: 28px; height: 28px; transition: opacity var(--ch-dur-quick) var(--ch-ease-out); }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd svg { position: absolute; inset: 0; width: 28px; height: 28px; }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd .trk { stroke: var(--ch-separator); stroke-width: 2.5; }
 /* A paint-only exception to transform and opacity (MOTION, "Rules"): a 28px mark, no layout. It drains even under Reduce Motion: it is information. */
-.ch-ak-th[data-v3] .receipt .cd .drn { stroke: var(--ch-ask-accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 14px 14px; animation: ch-drain 8s linear forwards; }
-.ch-ak-th[data-v3] .receipt .cd.is-frozen .drn { animation-play-state: paused; }
-.ch-ak-th[data-v3] .receipt .cd.is-frozen { opacity: 0.45; }
-.ch-ak-th[data-v3] .receipt .cd .n { position: relative; font: var(--ch-type-caption); font-weight: var(--ch-fw-600); color: var(--ch-text-primary); }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd .drn { stroke: var(--ch-ask-accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 14px 14px; animation: ch-drain 8s linear forwards; }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd.is-frozen .drn { animation-play-state: paused; }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd.is-frozen { opacity: 0.45; }
+.ch-ak-th[data-v3] :is(.receipt, .ch-akc-all) .cd .n { position: relative; font: var(--ch-type-caption); font-weight: var(--ch-fw-600); color: var(--ch-text-primary); }
 /* Saved: the ring's place takes the check, at once. */
 .ch-ak-th[data-v3] .receipt .ck { width: 28px; height: 28px; }
 .ch-ak-th[data-v3] .receipt.in .ck::after { display: none; }

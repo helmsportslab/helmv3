@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '../action-types';
-import { cancelHeld, commitHeldNow, sweepHeld, type HeldRow } from '../undo-hold';
+import { cancelHeld, commitHeldNow, releaseHeld, sweepHeld, windowOver, type HeldRow } from '../undo-hold';
 
 type Row = HeldRow & { coach_id: string; idempotency_key: string; status: string; decided_at: string | null; result: ActionReceipt | null };
 
@@ -18,6 +18,7 @@ function ledger(rows: Row[], hooks: { beforeUpdate?: () => void } = {}) {
         eq: (k: keyof Row, v: unknown) => (filters.push((r) => r[k] === v), chain),
         lte: (k: keyof Row, v: string) => (filters.push((r) => String(r[k]) <= v), chain),
         gt: (k: keyof Row, v: string) => (filters.push((r) => String(r[k]) > v), chain),
+        in: (k: keyof Row, v: unknown[]) => (filters.push((r) => v.includes(r[k])), chain),
         order: () => chain,
         limit: () => chain,
         run() {
@@ -121,6 +122,59 @@ describe('commitHeldNow', () => {
     const run = vi.fn(async () => receipt());
     expect(await commitHeldNow(ledger(rows), { coach_id: 'c1', idempotency_key: 'k1', resolve: () => ({ run }) })).toBeNull();
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('how long a held write waits', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const run_at = () => new Date(Date.now() + 8000).toISOString();
+  /** How long the wait lasted, with `then` done to the rows two seconds in. */
+  const waited = async (rows: Row[], then: () => void, sb = ledger(rows)) => {
+    const from = Date.now();
+    let took: number | null = null;
+    void windowOver(sb, { run_ids: rows.map((r) => r.id), run_at: rows[0]!.run_at }).then(() => (took = Date.now() - from));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(took).toBeNull();
+    then();
+    await vi.advanceTimersByTimeAsync(10_000);
+    return took;
+  };
+
+  it('ends soon after everything it holds has been undone, not at the end of a window nobody is waiting for', async () => {
+    const rows = [row({ run_at: run_at() }), row({ id: 'r2', run_at: run_at() })];
+    expect(await waited(rows, () => rows.forEach((r) => (r.status = 'cancelled')))).toBeLessThanOrEqual(2750);
+  });
+
+  it.each([
+    ['one of two is undone', 'cancelled'],
+    ['a row is opened early, and is still being written', 'approved'],
+    ['nothing happens', 'held'],
+  ])('waits the window out when %s', async (_what, status) => {
+    const rows = [row({ run_at: run_at() }), row({ id: 'r2', run_at: run_at() })];
+    expect(await waited(rows, () => (rows[0]!.status = status))).toBe(8000);
+  });
+
+  it('a look that fails says nothing about the card, so the window is waited out', async () => {
+    const rows = [row({ run_at: run_at() })];
+    const failing = { from: () => ({ select: () => ({ eq: () => ({ in: async () => ({ data: null, error: { code: 'x' } }) }) }) }) } as never;
+    expect(await waited(rows, () => (rows[0]!.status = 'cancelled'), failing)).toBe(8000);
+  });
+
+  it('an undone card is never written, however soon the wait ended', async () => {
+    const rows = [row({ run_at: run_at() })];
+    const write = vi.fn(async () => receipt());
+    let result: ActionReceipt | null | undefined;
+    void releaseHeld(ledger(rows), { run_id: 'r1', run_at: rows[0]!.run_at, run: write }).then((r) => (result = r));
+    await vi.advanceTimersByTimeAsync(1000);
+    await cancelHeld(ledger(rows), { coach_id: 'c1', idempotency_key: 'k1' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(result).toBeNull();
+    expect(write).not.toHaveBeenCalled();
   });
 });
 

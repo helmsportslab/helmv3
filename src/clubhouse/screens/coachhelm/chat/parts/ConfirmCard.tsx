@@ -23,6 +23,7 @@ import { flyDraftHome } from '../ask-flight';
 import { isOutOfDate, isUnclear } from '../cards/truth';
 import { DateTile, GoalDraft, LineupDraft, NoteDraft, TaskDraft, TripDraft, draftDate, LockPreview, QualDraft, WeekDraft } from './DraftVisual';
 import { failedWords } from './failed-words';
+import { HoldRing } from './HoldRing';
 
 const KIND: Record<string, { icon: LucideIcon; verb: (n: number) => string; busy: string; chip: string }> = {
   create_recurring_practice: { icon: CalendarPlus, verb: () => 'Add to calendar', busy: 'Adding…', chip: 'Added' },
@@ -442,7 +443,7 @@ function useSecondsLeft(until: string | null, running: boolean): number {
  * the time left when the row arrives. When the server says it is saved the ring's place takes the check; Undo freezes the ring
  * where it was. A stored receipt past its window draws the outcome with no ring.
  */
-export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, look, onRetry, onAskAgain, doing = 'Saving…', holdLine, onOpen, onOpenNow, undoSignal = 0 }: { /** Look A: the card's own word for doing it ("Cancelling…"), which the countdown counts down to. */ doing?: string; /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; /** Where the thing would be, for a card nobody can say went through. */ look?: string; /** Sends the same request again. Offered only when the receipt says that is safe. */ onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; /** Where the write stands, with the final receipt once there is one (this row may have asked for it itself). */ onPhase?: (phase: ReceiptPhase, receipt?: ActionReceipt) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
+export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, telling = false, coins = [], onPhase, watched = false, failedLine = 'Nothing was saved.', failedTitle, look, onRetry, onAskAgain, doing = 'Saving…', holdLine, onOpen, onOpenNow, undoSignal = 0, quiet = false }: { /** Look A: the card's own word for doing it ("Cancelling…"), which the countdown counts down to. */ doing?: string; /** The sentence beside the ring, from the capability's own copy. */ holdLine?: (seconds: number) => string; /** Called as Open is pressed, before it navigates. */ onOpen?: (receipt: ActionReceipt) => void; /** "Save now and open": the write is in, and the shell goes to `href` its own way (quick chat keeps its landing by pushing, never loading the page). Absent: the page is loaded at `href`. */ onOpenNow?: (receipt: ActionReceipt, href: string) => void; /** Rises by one when several cards are undone together: this row presses its own Undo. */ undoSignal?: number; /** The coach is at the bar that approved this card with others: this row does not bring itself into view. */ quiet?: boolean; failedLine?: string; /** Look A: the bold line of a failed row, in the design's words ("Couldn't add the event"). */ failedTitle?: string; /** Where the thing would be, for a card nobody can say went through. */ look?: string; /** Sends the same request again. Offered only when the receipt says that is safe. */ onRetry?: () => void; /** The card is no longer true (`card_out_of_date`): the one way on is to ask again. */ onAskAgain?: () => void; receipt: ActionReceipt; idempotencyKey: string; undoneLine?: string; /** Someone hears about this once the window closes. */ telling?: boolean; /** Who was told, where the card knows. */ coins?: readonly string[]; /** Where the write stands, with the final receipt once there is one (this row may have asked for it itself). */ onPhase?: (phase: ReceiptPhase, receipt?: ActionReceipt) => void; /** This visit saw the write happen: its check draws and "Told" follows. A stored one draws still. */ watched?: boolean }) {
   const lookA = useAskLook() === 'a';
   const held = receipt.status === 'held' && receipt.held_until ? receipt.held_until : null;
   const [phase, setPhase] = useState<Phase>(held ? { kind: 'held' } : receipt.status === 'cancelled' ? { kind: 'undone' } : { kind: 'done', receipt });
@@ -464,12 +465,14 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
   // The result is taking a moment after the ring ended (MO-7-8): said only once the wait is real.
   const [saving, setSaving] = useState(false);
   const undoing = useRef(false);
+  /** Undo was pressed on this row, so its outcome is where the coach is. */
+  const undoneHere = useRef(false);
   const line = useRef<HTMLDivElement>(null);
   // The coach just pressed Confirm: the countdown that follows must be on screen, so the row is brought into view if it is not.
   const holdRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (held) bringIntoView(holdRow.current);
-  }, [held]);
+    if (held && !quiet) bringIntoView(holdRow.current);
+  }, [held, quiet]);
   const scheduled = !!held && left > UNDO_WINDOW_MAX_MS;
   const secs = useSecondsLeft(held, phase.kind === 'held' && !closed && !scheduled);
   const report = useRef(onPhase);
@@ -491,8 +494,10 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
     const t = setTimeout(() => setSaving(true), 300);
     return () => clearTimeout(t);
   }, [closed, phase.kind]);
+  // Undo's key has gone, so focus goes to the line that took its place, which is already on screen. Only for the row it was pressed
+  // on: not one undone from the bar with others, and not an undone card in a chat that has just been opened.
   useEffect(() => {
-    if (phase.kind === 'undone') line.current?.focus();
+    if (phase.kind === 'undone' && undoneHere.current) line.current?.focus({ preventScroll: true });
   }, [phase.kind]);
   useEffect(() => {
     if (!held || phase.kind !== 'held' || scheduled) return;
@@ -606,13 +611,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
               <Icon icon={Clock} size={15} />
             </span>
           ) : (
-            <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">
-              <svg viewBox="0 0 28 28" fill="none">
-                <circle className="trk" cx="14" cy="14" r="12" />
-                <circle className="drn" cx="14" cy="14" r="12" pathLength="100" suppressHydrationWarning style={{ animationDuration: `${left}ms`, ['--ch-rm-animation' as string]: `${left}ms` }} />
-              </svg>
-              {!closed && <span className="n ch-num">{secs}</span>}
-            </span>
+            <HoldRing until={held} seconds={closed ? null : secs} frozen={frozen} />
           )}
           <div>
             <b>{counting ? now : receipt.summary}</b>
@@ -627,7 +626,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
             )}
           </div>
           {!late && !closed && (
-            <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => void undo()} aria={{ label: scheduled ? 'Undo' : `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
+            <Button data-ctl="CTL-P013-081" variant="secondary" size="sm" disabled={phase.kind === 'undoing'} onClick={() => ((undoneHere.current = true), void undo())} aria={{ label: scheduled ? 'Undo' : `Undo, ${when} left` }} data={{ 'data-ch-ask-undo': '' }}>
               Undo
             </Button>
           )}

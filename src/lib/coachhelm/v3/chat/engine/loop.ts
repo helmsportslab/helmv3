@@ -564,7 +564,7 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
   }
 }
 
-async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean): Promise<{ result: StoredToolResult | null; task: PendingTask | null; refused?: true }> {
+async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean, earlierShown: Promise<void>): Promise<{ result: StoredToolResult | null; task: PendingTask | null; refused?: true }> {
   if (!deps.tasks) return { result: { is_error: true, content: 'Changes cannot be made from here. Nothing was written.' }, task: null, refused: true };
   // A change is only ever asked for by the model itself, where it can be planned, shown and confirmed: never from its code.
   if (isProgrammatic(block)) return { result: { is_error: true, content: 'A change cannot be made from code. Ask for it directly, once, and the coach will be shown it to confirm. Nothing was written.' }, task: null, refused: true };
@@ -580,6 +580,7 @@ async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>
     return { result: { is_error: true, content: `Not prepared: ${proposed.message}` }, task: null };
   }
   const key = proposed.proposal.idempotency_key;
+  await earlierShown;
   // The draft gives way to the card it became.
   endDraft(deps, state, block.id, true);
   deps.emit({ type: 'proposal', part: { type: 'data-action-proposal', id: `proposal-${key}`, data: proposed.proposal } });
@@ -655,11 +656,18 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     if (toolUses.length === 0 || answerOnly) return { kind: 'complete', truncated: response.stop_reason === 'max_tokens' };
 
     // Ids are reserved in call order before anything runs, so parallel reads get the same refs whichever returns first.
+    // Changes are planned side by side too, but their cards are shown in the order the model asked for them, whichever plan is
+    // ready first: that is the order its words name them in, and the order "Approve both" writes them in.
+    let shown: Promise<void> = Promise.resolve();
     const jobs = toolUses.map((block) => {
       const tool = byName.get(block.name);
       const progressId = `progress-${(state.nextProgress += 1)}`;
       const refNumber = tool?.kind === 'read' ? (state.nextRef += 1) : 0;
-      return { block, tool, progressId, refNumber };
+      const earlierShown = shown;
+      let settled = () => {};
+      // Every earlier card, not only the one before: a card that is refused at once must not let the next overtake a slow one.
+      if (tool?.kind === 'task') shown = Promise.all([earlierShown, new Promise<void>((resolve) => (settled = resolve))]).then(() => undefined);
+      return { block, tool, progressId, refNumber, earlierShown, settled };
     });
     const results: Record<string, StoredToolResult> = {};
     const tasks: PendingTask[] = [];
@@ -667,7 +675,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     let endTurn = false;
     try {
       await Promise.all(
-        jobs.map(async ({ block, tool, progressId, refNumber }) => {
+        jobs.map(async ({ block, tool, progressId, refNumber, earlierShown, settled }) => {
           if (!tool) {
             noteTool(state, String(block.name ?? ''), 'unknown_tool');
             results[block.id] = { is_error: true, content: `There is no tool named ${block.name}.` };
@@ -680,6 +688,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             endDraft(deps, state, block.id, false);
             noteTool(state, tool.name, 'invalid');
             results[block.id] = invalidInput(parsed.error.issues);
+            settled();
             return;
           }
           if (tool.kind === 'read') {
@@ -694,7 +703,8 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             if (ran.endTurn) endTurn = true;
             return;
           }
-          const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting);
+          // Shown, refused or fallen over: whatever became of this one, the next card is not left waiting for it.
+          const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting, earlierShown).finally(settled);
           noteTool(state, tool.name, planned.task ? 'proposed' : planned.refused ? 'refused' : 'not_prepared');
           // (An accepted draft is ended inside `runTask`, just before its card.) One that could not be planned failed.
           endDraft(deps, state, block.id, false);

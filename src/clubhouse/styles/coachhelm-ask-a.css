@@ -1489,17 +1489,22 @@
 .ch-ask.ch-ask-a .ch-ak-task__body {
   padding-top: var(--ch-space-4);
 }
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd,
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd svg,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd svg {
   width: calc(var(--ch-space-8) + var(--ch-space-2));
   height: calc(var(--ch-space-8) + var(--ch-space-2));
 }
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd .trk,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .trk {
   stroke: var(--ch-ask-a-line2);
 }
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd .drn,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .drn {
   stroke: var(--ch-ask-a-grf);
 }
+.ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd .n,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .n {
   color: var(--ch-ask-a-gr);
   font: var(--ch-type-ask-fact-value);
@@ -1530,11 +1535,22 @@
   }
 }
 
-/* "Approve both": one band for two cards, one ring and one Undo, in the same green as a single task's hold. */
+/* "Approve both": one band for two cards, one ring and one Undo, in the same green as a single task's hold. What came of it is
+   the same band: a check on the green, a quiet one when it was undone, the loss tint when it stopped. */
 .ch-ask.ch-ask-a .ch-akc-all {
   max-width: none;
+  padding: var(--ch-space-4);
   border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-grt);
+}
+.ch-ask.ch-ask-a .ch-akc-all[data-phase='undone'] {
+  background: var(--ch-ask-a-sf2);
+}
+.ch-ask.ch-ask-a .ch-akc-all[data-phase='stopped'] {
+  background: var(--ch-ask-a-losst);
+}
+.ch-ask.ch-ask-a .ch-akc-all__tx {
+  gap: var(--ch-space-px);
 }
 .ch-ask.ch-ask-a .ch-akc-all__tx > b {
   color: var(--ch-ask-a-ink);
@@ -1545,18 +1561,46 @@
   font: var(--ch-type-ask-fact-label);
 }
 .ch-ask.ch-ask-a .ch-akc-all__top {
+  flex-flow: row wrap;
   align-items: center;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-3);
 }
-.ch-ask.ch-ask-a .ch-akc-all__top > .ch-btn {
+.ch-ask.ch-ask-a .ch-akc-all .ck {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ch-space-8);
+  height: var(--ch-space-8);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grf);
   color: var(--ch-ask-a-on-grf);
 }
-.ch-ask.ch-ask-a .ch-akc-all__top > .ch-btn--ghost {
+.ch-ask.ch-ask-a .ch-akc-all[data-phase='undone'] .ck {
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-akc-all[data-phase='stopped'] .ck {
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-loss);
+}
+/* The keys: beside the words where there is room, under them and as wide as the band on a phone. */
+.ch-ask.ch-ask-a .ch-akc-all__keys > .ch-btn {
   border-radius: var(--ch-radius-full);
+  background: var(--ch-ask-a-grf);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-akc-all__keys > .ch-btn--ghost {
   background: var(--ch-ask-a-sf);
   color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a .ch-akc-all[data-phase='held'] .ch-akc-all__keys > .ch-btn {
+  background: var(--ch-ask-a-sf);
+  color: var(--ch-ask-a-ink);
+}
+@container (max-width: 400px) {
+  .ch-ask.ch-ask-a .ch-akc-all__keys {
+    flex: 1 1 100%;
+  }
 }
 .ch-ask.ch-ask-a .ch-akc-all__list {
   border-top-color: var(--ch-ask-a-line2);

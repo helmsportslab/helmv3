@@ -171,14 +171,16 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const seenPhase = useRef(new Map<string, TaskPhase>());
   const views = useRef<AskProposalView[]>([]);
   views.current = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view] : [])) : []));
-  const onCardPhase = (key: string, phase: TaskPhase, receipt: ActionReceipt | null) => {
+  const onCardPhase = (key: string, phase: TaskPhase | null, receipt: ActionReceipt | null) => {
     const before = seenPhase.current.get(key);
-    seenPhase.current.set(key, phase);
+    if (phase) seenPhase.current.set(key, phase);
+    else seenPhase.current.delete(key);
     const until = receipt?.status === 'held' ? (receipt.held_until ?? null) : null;
     const confirmedNow = confirmAt.current > 0 && performance.now() - confirmAt.current < CONFIRM_FRESH_MS;
     // A stored card reports once when it is drawn: that is not an event (a reloaded Undo lands nothing and says nothing).
     if (!phaseIsNow(before, phase, { heldUntil: until, confirmedNow })) return;
-    setCard({ phase, until, unclear: isUnclear(receipt) });
+    // Given back to the coach: the key says "Needs your OK" from the card itself, and the card that stopped the batch keeps its word.
+    if (phase) setCard({ phase, until, unclear: isUnclear(receipt) });
     const view = views.current.find((v) => v.key === key);
     if (!view) return;
     const made = receipt?.created[0];

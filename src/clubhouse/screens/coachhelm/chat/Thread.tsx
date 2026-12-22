@@ -87,7 +87,7 @@ export interface AskThreadProps {
   /** Where the Latest key is placed: the element the thread's scroller sits in. Left out, the nearest `.ch-ask-main`. */
   jumpHost?: HTMLElement | null;
   /** A task card's write changed state (held, saved, undone, failed): what the page behind a quick chat lands from. */
-  onCardPhase?: (key: string, phase: ReceiptPhase, receipt: ActionReceipt | null) => void;
+  onCardPhase?: (key: string, phase: ReceiptPhase | null, receipt: ActionReceipt | null) => void;
   /** Edit mode: the coach changed fields on a waiting card (its approval id, the fields that changed). Left out, no card offers Edit. */
   onEditCard?: (approvalId: string, edits: Record<string, unknown>) => void;
   /** Several cards in one turn, confirmed together (their approval ids). Left out, each card is decided on its own. */
@@ -488,7 +488,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                             onDeny={onDeny}
                             onSend={onSend}
                             onPhase={(key, phase, receipt) => {
-                              cards.onPhase(key, phase);
+                              cards.onPhase(key, phase, receipt);
                               onCardPhase?.(key, phase, receipt);
                             }}
                             onEdit={onEditCard}
@@ -496,6 +496,7 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                             onEditOpen={cards.onEditOpen}
                             onOpenReceipt={onOpenReceipt}
                             undoSignal={cards.undoSignalOf(blk.view)}
+                            together={cards.togetherOf(blk.view)}
                           />
                         );
                       };

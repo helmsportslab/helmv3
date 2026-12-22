@@ -76,11 +76,27 @@ export async function takeHeldMany(sb: Sb, args: { run_ids: string[] }): Promise
 /** Write a row this request has already taken, and record what happened. */
 export const runTaken = (sb: Sb, args: { run_id: string; run: () => Promise<ActionReceipt> }): Promise<ActionReceipt> => execute(sb, args.run_id, args.run);
 
-const waitUntil = (at: string) => new Promise<void>((r) => setTimeout(r, Math.max(0, Date.parse(at) - Date.now())));
+/** How often a held write looks at whether it has been taken back. */
+const UNDO_LOOK_MS = 750;
 
-/** Runs once `run_at` passes, only if still held. A run that failed its action but whose row a read-back finds is `completed`: never offered Try again. */
+/**
+ * Resolves when the Undo window closes, or as soon as every one of these rows has been undone. A coach who takes something back
+ * usually has more to say, and the turn cannot close (nor the box take a question) while it waits. Only `cancelled` ends it early:
+ * a row opened ahead of time is still being written, and a look that failed says nothing, so both wait the window out.
+ */
+export async function windowOver(sb: Sb, args: { run_ids: readonly string[]; run_at: string }): Promise<void> {
+  const end = Date.parse(args.run_at);
+  for (let left = end - Date.now(); left > 0; left = end - Date.now()) {
+    await new Promise<void>((r) => setTimeout(r, Math.min(left, UNDO_LOOK_MS)));
+    if (Date.now() >= end) return;
+    const { data, error } = await askTables(sb).from(TABLE).select('id').eq('status', 'cancelled').in('id', [...args.run_ids]);
+    if (!error && Array.isArray(data) && data.length === args.run_ids.length) return;
+  }
+}
+
+/** Runs once `run_at` passes, only if still held (an Undo ends the wait early, and leaves nothing to run). A run that failed its action but whose row a read-back finds is `completed`: never offered Try again. */
 export async function releaseHeld(sb: Sb, args: { run_id: string; run_at: string; run: () => Promise<ActionReceipt>; readBack?: () => Promise<ActionReceipt | null> }): Promise<ActionReceipt | null> {
-  await waitUntil(args.run_at);
+  await windowOver(sb, { run_ids: [args.run_id], run_at: args.run_at });
   const id = await takeHeld(sb, { run_id: args.run_id });
   if (!id) return null;
   return execute(sb, id, args.run, args.readBack);
