@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ admin: vi.fn(), ingest: vi.fn() }));
-vi.mock('@/lib/crm/require-crm-admin', () => ({ requireCrmAdmin: mocks.admin }));
+vi.mock('@/lib/crm/require-crm-admin', () => ({ requireAdmin: mocks.admin }));
 vi.mock('@/app/api/cron/ingest-gmail-replies/route', () => ({ GET: mocks.ingest }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerException: vi.fn(async () => {}) }));
 

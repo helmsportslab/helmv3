@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
  * The CRM's gate for server actions that go on to read with the service role.
  * Checks the caller's own session, so it must run before `createAdminClient()`.
  */
-export async function requireCrmAdmin(): Promise<{ userId: string }> {
+export async function requireAdmin(): Promise<{ userId: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');

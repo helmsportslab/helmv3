@@ -11,7 +11,8 @@
 -- rows themselves; either order is safe.
 --
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
--- VERIFY: select 1 where pg_get_viewdef('public.v_crm_coach_activity'::regclass)
+-- VERIFY: select 1
+-- VERIFY:   where pg_get_viewdef('public.v_crm_coach_activity'::regclass)
 -- VERIFY:   like '%traffic_quality%';
 
 SET LOCAL lock_timeout = '3s';

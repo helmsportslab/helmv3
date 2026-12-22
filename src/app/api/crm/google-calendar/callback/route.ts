@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { verifyOAuthState } from '@/lib/crm/oauth-state';
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient();
-    const user = await requireCrmAdmin().then((a) => ({ id: a.userId }), () => null);
+    const user = await requireAdmin().then((a) => ({ id: a.userId }), () => null);
 
     if (!user) {
       redirectUrl.searchParams.set('gcal_error', 'unauthorized');

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   calls: [] as Array<{ table: string; method: string; args: unknown[] }>,
 }));
 
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server-error-logger', () => ({ logServerException: vi.fn(async () => {}) }));
 vi.mock('@/lib/supabase/server', () => ({

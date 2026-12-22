@@ -12,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerException } from '@/lib/server-error-logger';
 import { LEAD_EMAIL } from '@/lib/crm/lead-email';
 import { loadAll, loadContactLog, loadInbound, loadWaiting } from '@/lib/crm/load-activity';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, classifyUnmatched } from '@/lib/crm/unmatched-mail';
 import {
   buildActivity,
@@ -38,7 +38,7 @@ function fail(error: unknown, action: string): never {
 }
 
 export async function getWaiting(): Promise<WaitingItem[]> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     return await loadWaiting(createAdminClient());
   } catch (error) {
@@ -47,7 +47,7 @@ export async function getWaiting(): Promise<WaitingItem[]> {
 }
 
 export async function getActivity(): Promise<ActivityRow[]> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     const admin = createAdminClient();
     const [inbound, logs, mail] = await Promise.all([
@@ -82,7 +82,7 @@ const OUTCOMES: readonly string[] = ['answered', 'not_a_lead'];
  * happened in the CRM: they were answered elsewhere, or they are not a lead.
  */
 export async function markHandled(kind: WaitingKind, id: string, outcome: 'answered' | 'not_a_lead'): Promise<void> {
-  const { userId } = await requireCrmAdmin();
+  const { userId } = await requireAdmin();
   try {
     if (!UUID.test(id) || !KINDS.includes(kind) || !OUTCOMES.includes(outcome)) throw new Error('Invalid entry');
     const admin = createAdminClient();
@@ -123,7 +123,7 @@ export async function markHandled(kind: WaitingKind, id: string, outcome: 'answe
 
 /** Puts an archived coach who got in touch again back in the CRM's lists. */
 export async function restoreCoach(coachId: string): Promise<void> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     if (!UUID.test(coachId)) throw new Error('Invalid coach');
     const { error } = await createAdminClient()
@@ -142,7 +142,7 @@ function asObject(json: Json | null): Record<string, Json | undefined> {
 
 /** Adds someone who asked for or toured the demo as a new lead. Returns the coach. */
 export async function addLeadToCrm(kind: 'request' | 'visit', id: string): Promise<string> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     if (!UUID.test(id) || !KINDS.includes(kind)) throw new Error('Invalid entry');
     const admin = createAdminClient();

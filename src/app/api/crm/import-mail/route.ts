@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GET as ingestGmail } from '@/app/api/cron/ingest-gmail-replies/route';
 import { resolveDateRange } from '@/lib/crm/gmail-read';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { logServerException } from '@/lib/server-error-logger';
 
 /**
@@ -37,7 +37,7 @@ interface JobAnswer {
 
 export async function POST(request: Request): Promise<NextResponse<MailImport | { error: string }>> {
   try {
-    await requireCrmAdmin();
+    await requireAdmin();
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

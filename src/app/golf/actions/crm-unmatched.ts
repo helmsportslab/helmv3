@@ -6,12 +6,13 @@
  * 2026, but nothing showed it. The table denies every signed-in user, so these
  * actions check the admin role first and then read with the service role.
  */
+import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerException } from '@/lib/server-error-logger';
 import { getWaiting } from '@/app/golf/actions/crm-activity';
 import { listMyDueTasks } from '@/app/golf/actions/crm-foundations';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, baseDomain, classifyUnmatched, domainOf, type UnmatchedKind } from '@/lib/crm/unmatched-mail';
 
 export interface SuggestedCoach {
@@ -102,7 +103,7 @@ function suggest(rows: CoachRow[] | undefined): SuggestedCoach[] {
 }
 
 export async function listUnmatchedMail(): Promise<UnmatchedFeed> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     const admin = createAdminClient();
     const { data, error, count } = await admin
@@ -135,7 +136,7 @@ export async function listUnmatchedMail(): Promise<UnmatchedFeed> {
 
 /** Badge numbers for the Inbox: what is waiting for a person. */
 export async function getInboxCounts(): Promise<InboxCounts> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     const admin = createAdminClient();
     const [waiting, tasks, unmatched] = await Promise.all([
@@ -162,7 +163,7 @@ export async function getInboxCounts(): Promise<InboxCounts> {
 }
 
 export async function markUnmatchedReviewed(ids: string[]): Promise<void> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     if (!Array.isArray(ids) || ids.length > MAX_ROWS || !ids.every((id) => UUID.test(id))) {
       throw new Error('Invalid message selection');
@@ -182,7 +183,7 @@ export async function markUnmatchedReviewed(ids: string[]): Promise<void> {
  * sequence still running for that coach, as a normal reply does.
  */
 export async function linkUnmatchedToCoach(id: string, coachId: string): Promise<{ error: string } | void> {
-  await requireCrmAdmin();
+  await requireAdmin();
   try {
     if (!UUID.test(id) || !UUID.test(coachId)) throw new Error('Invalid message or coach');
     const admin = createAdminClient();
@@ -215,6 +216,7 @@ export async function linkUnmatchedToCoach(id: string, coachId: string): Promise
       .update({ reviewed: true, promoted_coach_id: coachId })
       .eq('id', id);
     if (markError) throw new Error(`Filed the reply, but could not clear the message: ${markError.message}`);
+    revalidatePath('/golf/admin/crm');
   } catch (error) {
     fail(error, 'linkUnmatchedToCoach');
   }

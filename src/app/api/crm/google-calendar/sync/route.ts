@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import type { Database } from '@/lib/types/database';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
@@ -272,7 +272,7 @@ export async function POST(request: NextRequest) {
 /** The signed-in CRM admin, or null. The CRM's calendar is not for coaches. */
 async function crmAdminId(): Promise<string | null> {
   try {
-    return (await requireCrmAdmin()).userId;
+    return (await requireAdmin()).userId;
   } catch {
     return null;
   }

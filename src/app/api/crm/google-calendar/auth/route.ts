@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { signOAuthState, verifyOAuthState } from '@/lib/crm/oauth-state';
@@ -23,7 +23,7 @@ const SCOPES = [
 /** The signed-in CRM admin, or null. */
 async function crmAdmin(): Promise<{ id: string } | null> {
   try {
-    return { id: (await requireCrmAdmin()).userId };
+    return { id: (await requireAdmin()).userId };
   } catch {
     return null;
   }

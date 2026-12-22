@@ -21,17 +21,19 @@
 -- jobs use service_role, so the function needs no extra privilege.
 --
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
--- VERIFY: select 1 from pg_trigger where tgname = 'trg_crm_contact_log_touch_coach'
--- VERIFY:   and tgrelid = 'public.crm_contact_log'::regclass and tgenabled = 'O';
+-- VERIFY: select 1 from pg_trigger
+-- VERIFY:   where tgname = 'trg_crm_contact_log_touch_coach'
+-- VERIFY:   and tgrelid = 'public.crm_contact_log'::regclass
+-- VERIFY:   and tgenabled = 'O';
 -- VERIFY: select 1 from pg_proc where proname = 'get_crm_weekly_kpis'
 -- VERIFY:   and prosrc like '%contact_log_id IS NOT NULL%';
 
 SET LOCAL lock_timeout = '3s';
 
 CREATE OR REPLACE FUNCTION public.crm_contact_log_touch_coach()
- RETURNS trigger
- LANGUAGE plpgsql
- SET search_path TO 'public', 'pg_temp'
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_at timestamptz := COALESCE(NEW.contact_date, now());
@@ -58,18 +60,21 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.crm_contact_log_touch_coach() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.crm_contact_log_touch_coach() FROM public,
+anon,
+authenticated;
 
-DROP TRIGGER IF EXISTS trg_crm_contact_log_touch_coach ON public.crm_contact_log;
+DROP TRIGGER IF EXISTS trg_crm_contact_log_touch_coach
+ON public.crm_contact_log;
 CREATE TRIGGER trg_crm_contact_log_touch_coach
-  AFTER INSERT ON public.crm_contact_log
-  FOR EACH ROW EXECUTE FUNCTION public.crm_contact_log_touch_coach();
+AFTER INSERT ON public.crm_contact_log
+FOR EACH ROW EXECUTE FUNCTION public.crm_contact_log_touch_coach();
 
 CREATE OR REPLACE FUNCTION public.get_crm_weekly_kpis(p_weeks integer DEFAULT 8)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
 AS $function$
 DECLARE
   v_result jsonb;

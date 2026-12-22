@@ -9,7 +9,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
-import { requireCrmAdmin } from '@/lib/crm/require-crm-admin';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 
 export interface JobHealth {
   lastOkAt: string | null;
@@ -121,7 +121,7 @@ function fail(error: unknown, action: string): never {
 }
 
 export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
-  const { userId } = await requireCrmAdmin();
+  const { userId } = await requireAdmin();
   try {
     const admin = createAdminClient();
     const [gmail, engagement, resend, calendar, signedUp] = await Promise.all([
@@ -139,7 +139,7 @@ export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
 }
 
 export async function getCalendarConnection(): Promise<CalendarConnection> {
-  const { userId } = await requireCrmAdmin();
+  const { userId } = await requireAdmin();
   try {
     return await calendarConnection(createAdminClient(), userId);
   } catch (error) {
