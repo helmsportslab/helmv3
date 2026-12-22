@@ -2,7 +2,7 @@
  * Keeps coach details current: reads a few schools' public staff pages every 15 minutes and saves what differs from the CRM as
  * suggestions. It never changes a coach; an admin approves each suggestion in Coaches → Updates.
  *
- * Schedule: `*/15 * * * *` in vercel.json. A school is read about once a month, so most runs find nothing due and stop.
+ * Its schedule is in vercel.json. A school is read about once a month, so most runs find nothing due and stop.
  * How it reads politely is in src/lib/crm/coach-pages/polite-fetch.ts.
  */
 import { NextResponse } from 'next/server';

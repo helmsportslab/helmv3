@@ -5617,7 +5617,7 @@
         "id": "vercel_cron:/api/cron/refresh-coach-pages",
         "kind": "vercel_cron",
         "path": "/api/cron/refresh-coach-pages",
-        "schedule": "35 * * * *"
+        "schedule": "*/15 * * * *"
       },
       {
         "id": "vercel_cron:/api/cron/refresh-engagement",
