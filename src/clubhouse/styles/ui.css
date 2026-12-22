@@ -337,6 +337,20 @@
     --ch-av-floor: 12px;
   }
 }
+/* The person's photo over their initials (ui/AvatarPhoto): both sit in the grid's one cell. Once it is drawn it takes the
+   coin's fill, so a see-through picture never shows the initials behind it. */
+.ch-avatar[data-mark]::before,
+.ch-avatar__photo {
+  grid-area: 1 / 1;
+}
+.ch-avatar__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ch-avatar__photo[data-drawn] {
+  background: var(--ch-av-bg);
+}
 /* A coin under 22px (ui/Avatar `data-small`) holds one initial at half its width: the floor would clip it. */
 .ch-avatar[data-small] {
   --ch-av-floor: 0px;
