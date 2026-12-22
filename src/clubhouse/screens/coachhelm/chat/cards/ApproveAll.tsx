@@ -189,7 +189,7 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
   };
   const stop = `${stoppedAt?.unclear ? 'It isn’t clear whether it was saved, so nothing after it was tried.' : 'It could not be saved, so nothing after it was tried.'}${stoppedAt?.reopened ? ` ${plural(stoppedAt.reopened, 'card is', 'cards are')} waiting for you again.` : ''}`;
   return (
-    <section ref={root} tabIndex={-1} className="ch-akc-all" data-phase={phase} aria-label={`Approve ${all ? 'all' : ''} ${n} together`.replace(/\s+/g, ' ')}>
+    <section ref={root} tabIndex={-1} className="ch-akc-all" data-ch-batch="" data-phase={phase} aria-label={`Approve ${all ? 'all' : ''} ${n} together`.replace(/\s+/g, ' ')}>
       <div className="ch-akc-all__top">
         {/* Option A: the bar's own mark, in one place: the ring of the shared Undo, then what came of it. */}
         {lookA && phase === 'held' && <HoldRing until={until} seconds={ringEnded ? null : seconds} frozen={ringEnded} />}

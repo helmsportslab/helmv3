@@ -151,8 +151,10 @@ three marks. A coach learns it once.
 - Tense follows the state: "Sends to" (proposed, confirming), "Sending to … when
   the ring closes" is the shell's
   line, "Sent to" (saved), "Not sent" (undone, cancelled, set aside, failed, no
-  longer available). For Visible and
-  Private the words do not change with state; only the shell's line does.
+  longer available). A Visible or Private card
+  that did not happen (undone, cancelled, set aside, refused, no longer
+  available) drops its reach line: nothing was made,
+  so there is nothing for anyone to see (`reachLine`, `cards/kit.tsx`).
 - A card that Sends always shows the recipients and the words (0.4). If the plan
   carries no recipients by name or no
   words, the card says exactly that in the place they would be ("The plan does
@@ -202,10 +204,11 @@ three marks. A coach learns it once.
 | committing | ST-7.committing | unchanged |
 | saved | ST-7.done | reach turns to past tense ("Sent to"); the pending place becomes solid; disclosures stay |
 | partly saved | ST-7.done.partial | the people who were missed are named when the receipt names them, else the count |
-| undone | ST-7.undone | reach reads "Not sent" / "Not saved"; the shell dims the body |
+| undone | ST-7.undone | reach reads "Not sent"; a card that sends nothing drops its reach line (0.3); the shell dims the body |
 | cancelled | ST-7.cancelled | as undone |
-| set aside by a new question | ST-7.superseded | as undone |
-| failed | ST-7.failed | reach reads "Not sent" / "Not saved"; everything else stays readable |
+| set aside by a new question | ST-7.superseded | as undone; the outcome line says what stays as it was ("Set aside when you asked something else. Nothing was saved, and nobody was told.") |
+| failed | ST-7.failed | as undone, undimmed: everything else stays readable |
+| nobody can say whether it went through | ST-7.unclear | the title says "Not sure this went through"; no reach line claims either; the key is "Take a look", never "Try again" |
 | waiting when the coach came back | ST-7.returned | as proposed (no arrival; the shell's concern) |
 | held when the coach came back | ST-7.returned.hold | as held |
 | no longer available | ST-7.expired | as undone |
@@ -271,7 +274,9 @@ this one). The design holds four things true.
   "Optional".
 - **What is on screen is what would be confirmed.** The form opens under the
   card's own rows, which do not change
-  while it is open; its first line says so. The shell holds Confirm while the
+  while it is open; its first line says so. It comes into view as it opens,
+  clear of the message box, and takes the focus; when it closes, by its own key
+  or by an accepted update, the Edit key has the focus again. The shell holds Confirm while the
   form is open ("Update or discard your
   changes first."). "Update the preview" sends only the fields that changed
   (`onEdit(patch)`; an optional field that
@@ -323,16 +328,29 @@ not read:
 - Its key reads "Approve all 3", or "Approve these 3" when a card is left out,
   so "all" is never said of less than
   all.
-- **One Undo window for the batch.** Held: "Not saved yet. All 3 save in 6
-  seconds." with "Undo all 3"; each card
-  keeps its own ring and its own Undo (the engine holds every card of a batch to
-  the same moment). Saved: "All 3
-  saved". Undone: "Undone. None of the 3 was saved. Nobody was told."
-- **The first failure stops the batch** (the engine's rule). The bar says where:
-  "Stopped at “Team announcement”.
-  It could not be saved, so nothing after it was tried. 1 card is waiting for
-  you again." Those cards are back to
-  proposed; nothing is retried by itself.
+- **One Undo window for the batch.** Held: "All 3 save in 6 seconds" over "Each
+  card has its own Undo too", with
+  "Undo all 3" (two cards: "Both save in …", "Undo both"); each card keeps its
+  own ring and its own Undo (the engine
+  holds every card of a batch to the same moment). One card taken back: "2 of 3
+  save in 6 seconds" over "1 undone",
+  with "Undo these 2". The window closed: "Saving…", "One moment". Saved: "All 3
+  saved" over "Each card above says
+  what it did". Undone: "Undone. None of the 3 was saved" over "Nobody was
+  told". While a batch is being sent no
+  card takes a press.
+- **The first failure stops the batch** (the engine's rule). The bar names the
+  card by its place, because several can
+  share a head, and counts the rest: "Stopped at the second card" over "That
+  card says why. 1 saved, 1 still
+  waiting." When nobody can tell whether it was saved: "Not sure the second card
+  went through" over "That card says
+  where to look." The cards after it are whole again and can be confirmed or
+  edited; nothing is retried by itself. A
+  card the coach undid is never brought back.
+- **Before pressing**, two keys: "Review one by one", then "Approve both" or
+  "Approve all 3" (`batchWords` and
+  `stoppedWords`, `cards/ApproveAll.tsx`; the older look keeps its own words).
 
 Code: `cards/ApproveAll.tsx` (`batchPlan(cards)` is the rule, tested;
 `ApproveAll` is the bar). The shell owns where
@@ -942,7 +960,8 @@ sentence.
 | Kind of work | Mark | Work line (and read row label) | After |
 | --- | --- | --- | --- |
 | Nothing from the server yet | turning | nothing; at 1.2 s "Sending"; at 6 s "Still sending. This is taking longer than usual."; at 20 s "No answer yet. You can stop and ask again." | |
-| The server has the turn | turning | at 1.2 s "Thinking"; at 6 s "Still thinking. Long questions take a little longer." | |
+| The server has the turn | turning | at 1.2 s "Reading your question"; at 6 s "Still working on it. Long questions take a little longer." | |
+| The page came back to a turn that is still running, or the line dropped | turning | "Getting your answer", or "Getting the rest of your answer" once some of it is here; offline "You’re offline. This picks up when you’re back."; at 20 s "No answer yet. You can stop and ask again." or "The rest hasn’t come yet. You can stop and ask again." (`rejoiningWords`) | the answer where it was |
 | Reading | turning | "Reading the statistics", "Reading the rounds and statistics", "Reading Team Stats", "Reading the rounds", "Reading the round hole by hole", "Reading the logged shots", "Reading the season", "Reading the qualifiers", "Reading the qualifier board", "Reading tournament results", "Checking the schedule", "Checking the schedule and travel", "Checking outstanding tasks", "Reading what CoachHelm has on record", "Reading practice", "Reading the standards", "Looking it up in the golf reference", "Looking that up", "Reading the team's records", "Finding the thread", "Finding that in the app" | check, and the detail when sent ("38 rounds") |
 | Comparing and ranking | turning | "Ranking the team", "Comparing the seasons" | check |
 | Calculating | turning | "Working out the figures" (arithmetic over rows already read); across the team in code: "Working it out across the team" (E-25) | "14 reads · 1 calculation · 4s" |
@@ -1092,9 +1111,11 @@ The island's head lines are the lead's: "Reading your question", then the
 running step's own words (with "and 2
 more"), "Putting it together", "Writing the answer", "Waiting for you", "Saves
 in 5", "Saved" / "Undone" / "Not
-saved", "Done · 4 steps · 6s", "Stopped · 2 of 4 steps". A failed step never
-stops the turn by itself: the answer
-says what it lacks.
+saved", "Done · 4 steps · 6s", "Stopped · 2 of 4 steps". A failed step never stops the
+turn by itself: the answer says what
+it lacks. It is never drawn as done either: its row has no tick and says
+"Couldn’t read …", and a step cut off by Stop
+is not counted among the finished ones.
 
 ### W.1 Reads
 

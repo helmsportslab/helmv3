@@ -39,10 +39,11 @@ Full flows in TASKS.md. Copy per state:
 | --- | --- | --- |
 | `evAsk` | Asks to add an event | Coach "Add a team meeting Thursday at 7 AM in Room 114". Work "Checked the calendar · No clashes". "Here’s the meeting. Check it, then add it." Card: THU 17 · "Team meeting" · "New calendar event". When "Thu, Dec 17 · 7 to 7:30 AM" [Edit] · Where "Room 114, Athletics Center" [Edit] · Who "Everyone · 12 players" · Tells them "Push and email, right away". Buttons "Add to calendar" · "Not now". |
 | `evEdit` | Editing one detail | When row open: 6:30 AM · **7:00 AM** · 7:30 AM · 8:00 AM. "Updating the card…" Buttons "Add to calendar" · "Cancel edit". |
-| `evHeld` | Holding | Ring with seconds. "Adding in 5 seconds" / "Nobody hears until then" [Undo]. |
+| `evHeld` | Holding | Ring with seconds. "Adding in 5 seconds" / "Nobody hears until then" [Undo]. The verb is the card's own: a cancellation says "Cancelling in 5 seconds". |
 | `evDone` | Done | Badge "Added". "On the calendar" / "12 players told · push and email" [Open]. "After this, change or cancel it in Calendar". Follow-ups "Remind them Wednesday night" · "Add it every Thursday". |
 | `evUndone` | Undone | Badge "Undone". "Undone. Nothing was saved, and nobody was told." Toast "Undone" [Redo]. |
 | `evFail` | Failed | Badge "Not added". "Couldn’t add the meeting" / "Calendar didn’t answer. Nothing was saved and nobody was told." [Try again] [Not now]. |
+| (unclear) | Not known | Added 2026-12-22. "Not sure this went through" and where to look, with [Take a look]. Never "nothing was saved", and no Try again. |
 | `evStale` | Out of date | Badge "Out of date". "This card is out of date" / "Room 114 was booked for film review at 7:00 since I drafted it." [Make a new card]. |
 | `pubAsk` | Publish a plan | Coach "Publish it to the team". Work "Checked who’s going · 11 of 12". "Ready to send. Emma is out Thursday, so she won’t get it." Card "Publish Thursday’s plan" / "Posts in Team chat and Practice". "11 players, Coach Reyes" · Team only. Preview "What Jonah sees in Team chat": "Thursday practice, 2:00 PM" / "You start on the practice green with Group B: lag ladder." [Publish to 11] [Edit]. |
 | `pubHeld` | Publishing | "Sending to 11 people" / "Tap Undo and nobody hears" [Undo]. |
@@ -55,7 +56,7 @@ Full flows in TASKS.md. Copy per state:
 
 | Key | State | Copy |
 | --- | --- | --- |
-| `error` | Lost connection | "Stopped while reading rounds" / "I lost the connection partway through" / "Your question is saved. Nothing was changed." [Try again] [New chat]. |
+| `error` | Lost connection | "Stopped while reading rounds" / "I lost the connection partway through" / "Your question is saved. Nothing was changed." [Try again] [New chat]. Since 2026-12-22 a coach sees this only when the server has no answer either; until then the turn waits and says "Getting the rest of your answer". |
 | `offline` | Offline | Banner "**You’re offline.** Answers here are saved. New questions wait." Queued message with "Sends when you’re online". |
 | (desktop offline) | Failed while offline | "You went offline while I was planning" / "Nothing was saved. I’ll pick this up when you’re back, or you can try now." [Try again] [Dismiss]. |
 | `budget` | Too many questions | "That’s a lot of questions for today" / "Ask again after 6:00 PM. Your earlier answers are all here." |

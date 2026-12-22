@@ -60,7 +60,7 @@ No text under 11 pt. Inputs are 16 px so iOS doesn't zoom.
 - A player's home (since 2026-12-21): the greeting, "I read your rounds and shots. Only you and your coaches see this.", "Your focus" (each line asks about itself), the week's Ask word, and the loader's one question. No finding, digest, roster or chat. Out of the week's Ask, its card follows the greeting, the focus lines do not ask, and there are no questions.
 - First time: setup card with a progress meter and three rows (roster done, first round, schedule), then three starters that work with no data.
 
-**Composer** (`Composer.tsx`): pinned 22 pt from the bottom, 12 pt sides, white with a line ring, radius 26. Placeholder "Ask about your team" on home, "Ask a follow-up" in a chat. Send is a 36 pt green circle; while working it becomes Stop (square). A 124 pt fade sits behind it so content scrolls under cleanly. Typing shows suggestion chips that finish the question, with the typed part in ink and the rest in ink3.
+**Composer** (`Composer.tsx`): pinned 22 pt from the bottom, 12 pt sides, white with a line ring. One row is a capsule; a second line or the label row makes it a box with radius 20 and its keys at the foot (22 Dec 2026). Placeholder "Ask about your team" on home, "Ask a follow-up" in a chat ("Ask another question" in a player's). Send is a 36 pt green circle; while working it becomes Stop (square). A 124 pt fade sits behind it so content scrolls under cleanly. Typing shows suggestion chips that finish the question, with the typed part in ink and the rest in ink3.
 
 **Conversation** (`Thread.tsx`):
 

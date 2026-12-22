@@ -654,7 +654,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           </div>
           {stale
             ? onAskAgain && (
-                <Button data-ctl="CTL-P013-082" variant="secondary" size="sm" onClick={onAskAgain} data={{ 'data-ch-ask-again': '' }}>
+                <Button data-ctl="CTL-P013-349" variant="secondary" size="sm" onClick={onAskAgain} data={{ 'data-ch-ask-again': '' }}>
                   Ask again
                 </Button>
               )

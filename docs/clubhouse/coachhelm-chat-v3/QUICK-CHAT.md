@@ -401,7 +401,7 @@ sentence in three true steps.
 | `ST-9.qc.newday` | The empty start. Yesterday's thread is in Ask's history. The session's conversation is dropped at local midnight or on the first open of a new day, never while a turn runs. |
 | `ST-9.qc.live` | The live turn where it is; the pill has shrunk into the key. |
 | `ST-9.qc.unread` | A turn finished or a card started waiting while the panel was closed: the key carries its flag. Opening shows the thread at the top of that turn (the question at the top of the page, Rule P), not at the bottom, because it has not been read. |
-| `ST-9.to-ask` | "Open in Ask": the panel closes into the key while Ask pushes in on the same conversation, the same store (`useQuickChatRun`), the same scroll position expressed as "the top of the last page". A turn in flight keeps running. |
+| `ST-9.to-ask` | "Open in Ask": the panel closes into the key while Ask pushes in on the same conversation, the same store (`useQuickChatRun`), the same scroll position expressed as "the top of the last page". A turn in flight keeps running: Ask picks it up where it is, and the words already on screen are there at once, not typed again (`chat/joined-run.ts`). |
 | `ST-9.from-ask` | The key is hidden on CoachHelm (existing). Leaving Ask for another page and pressing the key shows the same conversation if it was started today; Ask's other threads never appear in quick chat. |
 | `ST-9.restore-failed` | The read failed: the empty start, with no error. Sending starts a new conversation; the old one is in Ask. |
 

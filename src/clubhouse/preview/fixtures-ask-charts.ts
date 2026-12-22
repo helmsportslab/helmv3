@@ -4,7 +4,7 @@ import { compileComposition } from '@/lib/coachhelm/v3/chat/visuals/compile-comp
 import { CompositionSpecV2 } from '@/lib/coachhelm/v3/chat/visuals/composition';
 
 /**
- * The chart grammar on the preview (`/clubhouse-preview/coachhelm-ask-charts?chart=…`): seven questions a coach asks, each
+ * The chart grammar on the preview (`/clubhouse-preview/coachhelm-ask-charts?chart=…`): eight questions a coach asks, each
  * answered the way the engine would answer it. The reads are fixtures; the chart is the model's design (a `show_visual`
  * spec) compiled by the real compiler, so every figure on screen is copied from a read exactly as it is in Ask. Server
  * only: the compiler is.
@@ -65,7 +65,7 @@ const ELI_AND_THEO: ChartQuestion['reads'] = {
   },
 };
 
-/** The six questions, each designed differently: the point of the grammar is that the chart follows the question. */
+/** The eight questions, each designed differently: the point of the grammar is that the chart follows the question. */
 export const ASK_CHART_QUESTIONS: Record<string, ChartQuestion> = {
   scorers: {
     q: 'Who’s been our best scorer this fall?',

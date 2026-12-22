@@ -185,6 +185,14 @@ role and writes screenshots and results to
 `~/helm-audit-runs/<date>-signed-in-smoke/`. A tab that redirects instead of
 rendering counts as failed. `next dev` needs a few GB of free memory.
 
+To see what production shows, next to this checkout: `npm run clubhouse:live -- "/golf/dashboard/coachhelm?view=ask"
+--role player` (`--size desk`, `--dark`, several paths at once; `--keep` leaves both servers up). It reads the served
+commit from the live bundle, builds that commit and this checkout (edits included) against staging, signs one demo
+user in to both, and writes the pair, the flags and packages that differ, and what is drawn differently to
+`~/helm-audit-runs/<date>-live-compare/`. First run about 5 minutes (two builds), then seconds a screen until
+production or the checkout changes. It never opens production signed in. A difference counts only if a second load
+shows it too. It cannot see settings that exist only in Vercel.
+
 ## 3. Pages that write when you open them
 
 Opening these writes rows, even on a read-only walk. On staging that is allowed;

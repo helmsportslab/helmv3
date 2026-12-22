@@ -327,7 +327,8 @@ E5. Hold release (TOOLS item 6, decided by the lead): Confirm waits the Undo win
     `startConfirm` (was `confirmTask`) returns `held` with the receipt to show at once and `finish()`, which waits,
     takes the row only if it is still held, commits, and answers with what happened. The held card is stored before the
     wait, so a reload during the window draws it. The wait does not stop when the browser goes away (`after()` keeps the
-    function alive until the turn has finished); the card's GET and the sweep are unchanged. A second Confirm while the
+    function alive until the turn has finished); it does end early when the coach presses Undo (looked for every 750 ms,
+    `undo-hold.ts`, 2026-12-22); the card's GET and the sweep are unchanged. A second Confirm while the
     first is waiting changes nothing and calls no model. A card left behind for a new question is asked of the ledger
     first (`settleAbandonedTask`): only a card that is still `proposed` is declined.
     Not changed, and worth a look by whoever owns the card: after an Undo the stored receipt part is still the `held`
@@ -741,8 +742,8 @@ deploy: it answers `card_out_of_date` with "This card was made before an update 
 writes nothing. The four planned tasks (focus area, task, announcement, repeating practice) still run an old card.
 
 P7. For ENGINE, on E-25 and E-27 (yours; PLANS built neither):
-- E-27: PLANS's tasks never return `cancelled`; `staleReceipt` is `failed`. The engine's `undoneReceipt` is the only
-  source of `cancelled`.
+- E-27: PLANS's tasks never return `cancelled`; `staleReceipt` is `failed`. The engine's `undoneReceipt`
+  (`engine/protocol.ts`) is the only source of `cancelled`.
 - E-25: nothing in a task or reader marks a computed answer. `summarise_data` is still the server's arithmetic over
   rows already read and is an ordinary read with its own evidence chip.
 - E-26 is built: `ToolEnvelope.coverage` may now be `'not_tracked'` (the envelope only; a measurement's coverage is
@@ -1402,7 +1403,8 @@ over all strict tools). A coach's request held 33 strict tools and 72 unions; a 
 
 E34. **After the first live run: the close listeners, the cost of the first turn, the two held migrations (11 Nov 2026).**
 - **`MaxListenersExceededWarning: 11 close listeners added to [ServerResponse]`.** Not the chat code. The chat never
-  sees the response: the only thing it listens to is the request's abort signal, one listener a request, removed when
+  sees the response: the only thing it listens to is the request's abort signal (since 2026-12-22 a player's turn only;
+  a coach's does not listen to it), one listener a request, removed when
   the turn ends (`engine/turn.ts`; pinned by "what a turn hangs on the request" in the route suite: one listener for
   nine model calls, for a rejected-and-retried call, and for a request the browser left). The `close` listeners on a
   dev response are each added once per response: Next 16.3.8's dev stack adds about seven (`router-server.js:262`,
@@ -1787,3 +1789,58 @@ threads (cannot be combined with compaction); the memory tool (the coach's notes
 - **Sizes** (characters / 4), raised on purpose: Ask's own tools and rules
   12,720 to 14,600 (measured 14,421); the player's prefix 10,500 to 11,700
   (measured 11,553). The whole Ask prefix is under its 24,000.
+
+## 2026-12-22 (REHEARSAL): Stop, coming back, and what a refused card says
+
+Found by running Ask for real on staging in WebKit against a stand-in for the
+API. No live model call has been made with any of it.
+
+- **Stop is a request of its own.** `DELETE` on the stream route takes the
+  turn's `client_turn_id` (and the keys of cards still counting down) and
+  answers `{ stopped, undone }`. The browser leaving no longer ends a coach's
+  turn: the answer is finished and stored, because a locked phone and a closed
+  tab look the same from here. A player's turn still ends with its browser: it
+  is not stored, so nobody could come back to it.
+- **Which process answers Stop is not promised.** The turn is found in this
+  process (`engine/running.ts`); if it is not here, the word is left on the
+  question's own row (`data-turn-stop`) and the turn looks there every 2
+  seconds. Known limit: a Stop in the first second that reaches another process
+  before the question is stored is lost. A player's turn has no row, so there
+  only the same process can stop it.
+- **A stopped answer keeps its words** and its note, "Stopped before it
+  finished." The next request tells the model once, in an `<app_note>` after
+  the cut-off answer, that the person saw no more of it (`leftBehind`,
+  `engine/turn.ts`). Append-only: nothing earlier is edited.
+- **Coming back.** `GET` on the stream route returns the stored answer as its
+  own event stream (200), says it is still being written (202), or that there is
+  none (404 `lost` or `gone`). `ANSWERING_WINDOW_MS` (115 s) is how long a
+  question without an answer is taken to be running. The only 409 left is a new
+  question in a chat whose last one is still running.
+- **Undo ends the wait.** The hold looks for an Undo every 750 ms and closes
+  the turn, instead of sitting out the 8 seconds. Stop during a hold is an Undo
+  for the cards it names, decided in the ledger.
+- **A retry pays for a cache hit again.** The database keeps an object's keys
+  in an order of its own, so a replayed tool call no longer matched the text the
+  cache held and that turn was written twice. Every request now sends its
+  messages in the stored order (`engine/key-order.ts`). Proven on the bytes; the
+  billing needs a live call.
+- **A refused tool call says what was wrong** (`chat/input-problems.ts`):
+  the field and the rule, not "Invalid input", so the model can correct it.
+- **Cards are shown in the order the model asked for them** (`engine/loop.ts`),
+  which is also the order a batch writes them in.
+- **A failed card has two more answers.** `error: 'card_out_of_date'` is
+  offered "Ask again", never "Try again". `outcome_unknown: true` (the write may
+  have gone through) never says "nothing was saved": the receipt points at the
+  place to look, and the model is told "Not known whether it went through."
+- **A drill name the bank already has** is refused before the card, and again
+  at the save, because a retry could never work.
+- **`work_out_stat` asks for no team.** Which rounds a coach may see is row-level
+  security's to say, as it is for Stats. With the team filter a coach of two
+  teams got fewer rounds than their own Stats page. 56 figures agreed with
+  separate SQL on staging.
+- **The instructions match the app** (`instructions.ts`). An answer stops when
+  its parts are said; the 130-word limit is gone. A team average is one a read
+  returned for the same window. A card is approved, not "Confirmed or
+  Cancelled", and its buttons are not named. The list of tasks to search for is
+  the one the app has. A player is told that each question stands alone, because
+  a player's Ask is not stored.

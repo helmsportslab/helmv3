@@ -1,0 +1,108 @@
+# P013 — Changelog
+
+## 2026-12-22 — What a rehearsal of Ask in a real browser found
+
+```text
+Design package: docs/clubhouse/coachhelm-chat-v3 and docs/clubhouse/coachhelm-ask (option A)
+PR/commit:      agent/ask-maximize
+Contract IDs:   CH-13050, CH-13921, CH-13952; new control CTL-P013-348 (Take a look)
+Actions:        DELETE and GET on /api/coachhelm/v3/chat/stream; the undo action on a card
+Data impact:    none in the schema. A stopped question's row carries a stop mark;
+                a stopped answer is stored with the words it had
+Held items:     no live model call yet; VoiceOver and a real iPhone not run
+```
+
+### Changed
+
+**The player's Ask has the coach's look.** The dark green header becomes the
+light one, with the greeting beside the mark, the focus as a row and three
+questions about their own golf. On the live app a player who opens Ask on a
+phone gets a menu button in dark grey on dark green, 1.19 to 1; here it is
+16.37 to 1. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
+
+**Stop, a dropped line and Back**
+
+- Stop ends the answer on the server. The words already there stay, also after
+  a reload, under "Stopped before it finished." A card still counting down is
+  taken back, with no error message.
+- A coach who locks the phone, reloads or loses the line gets the finished
+  answer, or "Getting the rest of your answer" while it is still being written.
+- "Try again" works at once after Stop or a dropped line, and the question no
+  longer stays behind in the message box.
+- Back returns to the chat that was open, also one started in this visit.
+- "Open in Ask" keeps the words already on screen and picks the answer up.
+- After "Try again" a screen reader hears the new answer from its start.
+- A player's Ask no longer puts a chat id in the address that leads nowhere.
+
+**The thread's movement**
+
+- The page follows a growing answer only for a coach who has gone to its end,
+  and lets go the moment their hand moves it up. Since 11 November it could not
+  be scrolled up while an answer was being written.
+- A follow-up question on a phone lands at the top of the page.
+- A card's countdown, its Undo, its outcome and its Edit form come into view
+  clear of the message box.
+- The Latest key stands on the message box, moves with it as it grows, and is
+  there in quick chat too, where it was behind the box.
+
+**Cards**
+
+- The countdown says what the card does: "Cancelling in 8 seconds", not always
+  "Adding". It turns into the outcome in one step, in the same place.
+- Undo ends the wait at once.
+- Two or more cards can be approved together under one Undo ("Approve both").
+  The batch stops at the first card that fails and says which one, what was
+  saved and what still waits.
+- A failed card offers "Try again" only when that can work. When nobody can
+  tell whether it was saved it says "Not sure this went through" and offers
+  "Take a look". A card from before an update offers "Ask again".
+- A drill name the bank already has is said before the card, not after Confirm.
+- A card that sends nothing no longer says who can see it once it is undone or
+  set aside. Set aside, it says what stays as it was.
+- Cards stand in the order they were asked for. A decided card has no empty
+  strip at its foot, and the ring's number goes as soon as Undo is pressed.
+- "None after the window" is now a sentence: "Once closed, a poll cannot be
+  reopened in the app."
+
+**Answers**
+
+- A worked-out stat counts the rounds Stats counts, also for a coach of two
+  teams, and gets a drawing: by hole, by shot, by band, or yes and no.
+- Players who tie share a place in the answer, its card and the calculation.
+- A step that failed is not ticked, and a stopped answer says how many of its
+  steps finished.
+- Tables, quotes and numbered lists in an answer are drawn as such.
+- The headline is coloured by its own sentence, not by the next one.
+- Small charts stand level, the dashed line is explained once, and a line chart
+  takes the full width on a phone.
+- The line under a card gives the range of its samples, not only the largest.
+- An answer's time is the same live and after a reload.
+- A question typed on several lines keeps its lines.
+
+**The player's questions and sources**
+
+- Suggested questions make sense on their own, and the one just asked is not
+  suggested again.
+- Sources about the player's own golf no longer carry just their name.
+- The dates in a reply card are not repeated under it.
+
+**Message box.** One row is a capsule. A taller box has 20px corners and keeps
+its keys at the foot.
+
+### Why
+
+The features were built against tests and previews. Using them in WebKit on
+staging, with a stand-in for the model and with lines cut, answers stopped and
+saves refused on purpose, showed what those could not.
+
+### Verification
+
+- Tests: `route.turns.test.ts`, `useCoachHelmChat.test.tsx`,
+  `stopped-and-rejoining.test.tsx`, `left-chats.test.tsx`,
+  `thread-cards.test.tsx`, `work-out-rounds.test.ts` and the suites beside them.
+- WebKit on staging: every item above, as the demo coach and a demo player.
+- Worked-out stats against separate SQL on staging: 56 of 56 figures agreed.
+- The live version next to this branch, both real builds
+  (`npm run clubhouse:live`): only Ask differs by design, plus the search field
+  beside CoachHelm's switch and 4px on Home.
+- Not run: a live model call, VoiceOver, the Simulator, a real iPhone.

@@ -580,7 +580,7 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
       {more &&
         createPortal(
           // Option A gives the key a strip of paper of its own above the composer, so it never sits on a figure.
-          <div className="ch-ak-jumpw" style={{ '--ch-ak-jump-b': `${more.bottom}px` } as CSSProperties}>
+          <div className="ch-ak-jumpw" data-ch-jump="" style={{ '--ch-ak-jump-b': `${more.bottom}px` } as CSSProperties}>
             <button data-ctl="CTL-P013-039" type="button" className={'ch-ak-jump' + (busy ? ' is-live' : '')} aria-label={busy ? 'More below. Jump to the latest' : 'Jump to the latest'} data-ch-press="" onClick={toLatest}>
               <Icon icon={ArrowDown} size={19} />
               {busy && <LiveDot />}

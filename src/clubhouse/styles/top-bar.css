@@ -294,7 +294,7 @@ button.ch-teamswitch {
 }
 
 /* RD-001's call sheet on a desk (practice-builder-frame.css has the rest of its bar): the bar holds Saved, Print, Preview and Publish beside the
-   field, so while the builder is up the field joins the row after the crumbs and gives up width first. Other pages keep the centred field. */
+   field, so while the builder is up the field joins the row after the crumbs and gives up width first. CoachHelm's pages do the same (below); the rest keep the centred field. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
     position: static;

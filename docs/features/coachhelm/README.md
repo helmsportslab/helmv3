@@ -89,6 +89,17 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-22: Stop, a dropped line and Back. Stop now reaches the server, which
+  ends the answer and its cost there; a card still counting down is taken back.
+  A coach who locks the phone, reloads, leaves the page or loses the line finds
+  the answer finished, or still being written, when they come back; a stopped
+  answer keeps its words. "Try again" after either works at once. The browser
+  leaving no longer ends a coach's turn; a player's still ends, because a
+  player's Ask is not stored. Several cards can be approved together with one
+  Undo, and the batch stops at the first that fails and says which. A failed
+  card no longer offers "Try again" when nobody can tell whether it was saved.
+  Found on staging in WebKit with a stand-in for the API; no live model call
+  yet. Detail: `engine/CONTRACT_NOTES.md`, 2026-12-22 (REHEARSAL).
 - 2026-12-21: the coach's Ask runs on Claude Sonnet 5.6 and answers in a new
   shape. A look-up is one or two sentences. A question that needs judgement gets
   a one-sentence verdict, the figures behind it, then one to three things to do

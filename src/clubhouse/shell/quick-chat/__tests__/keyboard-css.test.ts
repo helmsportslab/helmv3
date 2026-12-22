@@ -34,7 +34,7 @@ describe('the keyboard beat', () => {
 
   it('takes the Latest key with the composer it stands on, on the same beat', () => {
     const foot = /\.ch-qcs \.qc__foot \{ flex: none; ([^}]*)\}/.exec(quick)![1]!.trim();
-    expect(/\.ch-qcs \.ch-ak-jumpw \{ ([^}]*)\}/.exec(quick)![1]!.trim()).toBe(foot);
-    expect(quick).toMatch(/\.ch-qcs\.is-reduce \.ch-ak-jumpw \{ transition: none; \}/);
+    expect(/\.ch-qcs \[data-ch-jump\] \{ ([^}]*)\}/.exec(quick)![1]!.trim()).toBe(foot);
+    expect(quick).toMatch(/\.ch-qcs\.is-reduce \[data-ch-jump\] \{ transition: none; \}/);
   });
 });

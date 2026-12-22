@@ -96,7 +96,7 @@ export function fmtDay(iso: string | null | undefined, zone?: string | null): st
 /** "126 attempts", "1 round", "1,261 attempts". */
 export function sampleWords(n: number, unit: Measurement['sample_unit']): string {
   const word = n === 1 ? unit.replace(/s$/, '') : unit;
-  return `${n >= 1000 ? n.toLocaleString('en-US') : n} ${word}`;
+  return `${new Intl.NumberFormat('en-US').format(n)} ${word}`;
 }
 /** The sample as a table cell: a dash when there is none. */
 const sampleCell = (n: number, unit: Measurement['sample_unit']): string => (n > 0 ? sampleWords(n, unit) : NO_DATA);

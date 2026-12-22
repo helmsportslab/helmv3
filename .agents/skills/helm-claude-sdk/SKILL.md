@@ -78,6 +78,8 @@ the tie-breaker.
 - Unit and route tests use a fake Anthropic client. A test never calls the API.
 - A live call costs money. The eval (`scripts/coachhelm/ask-eval.mjs`, with the hand-labelled turns)
   runs only with the owner's approval of the spend, against staging, never production.
+  It signs in demo accounts only (the demo coach, and Jackson Hale as the player), and its expected
+  answers count only the rounds that person may read. Pass `--max-usd`: its default is 25.
 - Every local env file points at the production database. Do not run the app or a script that could
   write through it while testing chat.
 
