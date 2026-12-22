@@ -153,7 +153,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { da
                   type="button"
                   className="is-resume"
                   data-ch-code="CH-13820"
-                  aria-label={`Back to ${resume.title}, ${whenLabel(resume.updatedAt, data.nowIso, data.timezone)}`}
+                  aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone)}`}
                   onClick={() => {
                     haptic('select');
                     onOpenChat?.(resume.id);

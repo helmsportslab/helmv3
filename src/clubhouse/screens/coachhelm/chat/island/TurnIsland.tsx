@@ -78,7 +78,7 @@ function IslandPanel({ model, summary, meta, words, open, onToggle, onOpenStep }
     </>
   );
   return (
-    <section className={'ch-ak-isl' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} aria-label="What CoachHelm did" data-ch-code="CH-13860">
+    <section className={'ch-ak-isl' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {hasSteps ? (
         <button data-ctl="CTL-P013-056"
           type="button"

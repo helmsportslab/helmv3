@@ -78,11 +78,11 @@
   font: var(--ch-type-ask-message);
 }
 
-/* Send is a 36 pt green circle; while working it is Stop (the same circle, the square glyph). Its hit area stays 44 pt
+/* Send is a 40 pt green circle; while working it is Stop (the same circle, the square glyph). Its hit area stays 44 pt
    (the ::after in coachhelm-ask.css). */
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send {
-  width: 36px;
-  height: 36px;
+  width: var(--ch-space-10);
+  height: var(--ch-space-10);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-grf);
   color: var(--ch-ask-a-on-grf);
@@ -98,6 +98,12 @@
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__send:disabled {
   background: var(--ch-ask-a-sf3);
   color: var(--ch-ask-a-ink3);
+}
+
+/* The evidence column's Close is one of Ask's own keys, so it is 40 like the rest. */
+.ch-ask.ch-ask-a .ch-th-evp__head .ch-iconbtn {
+  inline-size: var(--ch-space-10);
+  block-size: var(--ch-space-10);
 }
 
 /* The coach's message: right aligned, at most 82%, the bub fill, radius 22 22 6 22, 17 / 1.4. */
@@ -313,11 +319,12 @@
 .ch-ask.ch-ask-a .ch-aka-cards li + li button {
   border-block-start: var(--ch-space-px) solid var(--ch-ask-a-line);
 }
+/* The figure's column grows with the type, and the words take a line of their own once they no longer fit beside it (large text). */
 .ch-ask.ch-ask-a .ch-aka-cards button {
-  display: grid;
-  grid-template-columns: 64px 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-1) var(--ch-space-3);
   inline-size: calc(100% - 2 * var(--ch-space-4));
   min-block-size: 64px;
   margin-inline: var(--ch-space-4);
@@ -325,10 +332,13 @@
   text-align: start;
 }
 .ch-ask.ch-ask-a .ch-aka-cards button > svg {
+  flex: none;
   color: var(--ch-ask-a-ink3);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__fig {
   display: flex;
+  flex: none;
+  min-inline-size: calc(64 * var(--ch-type-k-read));
   flex-direction: column;
   gap: var(--ch-space-0_5);
   color: var(--ch-ask-a-sky);
@@ -355,6 +365,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t {
   display: flex;
+  flex: 1 1 calc(128 * var(--ch-type-k-read));
   flex-direction: column;
   gap: var(--ch-space-0_5);
   min-inline-size: 0;
@@ -378,6 +389,7 @@
 /* The questions: whole lines on hairlines, none of them cut by the screen's edge. The last one is a chat to pick up again. */
 .ch-ask.ch-ask-a .ch-aka-starters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-1);
   margin-block-start: auto;
   padding-inline: var(--ch-space-1);
@@ -411,10 +423,7 @@
   color: var(--ch-ask-a-ink3);
 }
 .ch-ask.ch-ask-a .ch-aka-starters .is-resume b {
-  overflow: hidden;
   color: var(--ch-ask-a-ink2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ch-ask.ch-ask-a .ch-aka-starters small {
   flex: none;
@@ -620,7 +629,7 @@
 .ch-ask.ch-ask-a .ch-aka-work .st .row {
   align-items: center;
   gap: var(--ch-space-2);
-  min-block-size: 36px;
+  min-block-size: var(--ch-space-10);
   padding-block: var(--ch-space-1);
   color: var(--ch-ask-a-ink2);
   font: var(--ch-type-ask-work);
@@ -1090,9 +1099,11 @@
   padding: var(--ch-space-3) var(--ch-space-5) 0;
 }
 
-/* The verb button and "Not now": a 48 pt pill in the green, and a quiet one beside it on the paper. */
+/* The verb button and "Not now": a 48 pt pill in the green, and a quiet one beside it on the paper, or under it when large text
+   leaves no room for both words. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ch-space-2);
   padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
 }
@@ -1137,14 +1148,14 @@
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-date-day);
 }
-/* The verb first, then "Not now" (design); the DOM keeps Not now first so the tab order and the tests do not move. */
+/* The verb first, then "Not now" (design), in the page as on the screen (TaskCard). */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .cx {
-  order: 2;
   flex: 1;
+  min-inline-size: fit-content;
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns > :not(.cx) {
-  order: 1;
   flex: 2;
+  min-inline-size: fit-content;
 }
 /* The facts a coach checks, as a panel (design "Asks to add an event"): label, value, a green Edit. */
 .ch-ask.ch-ask-a .ch-akc-panel {
@@ -1434,6 +1445,10 @@
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
   background: var(--ch-selected-bg);
 }
+/* The quiet ink is 4.5:1 on the chosen row's linen; one step darker is 7. */
+.ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__when {
+  color: var(--ch-ask-a-ink2);
+}
 /* With a pointer the row is its title and its time; the "…" takes the time's place on the row the pointer or the focus is on. */
 @media (hover: hover) and (pointer: fine) {
   .ch-ask.ch-ask-a .ch-ask-hist__item.is-a .ch-ask-hist__row {
@@ -1584,10 +1599,12 @@
   position: relative;
   inset: auto;
   background: var(--ch-ask-a-sf);
-  outline: 0;
   color: var(--ch-ask-a-gr);
   box-shadow: var(--ch-elevation-card);
   pointer-events: auto;
+}
+.ch-ask.ch-ask-a .ch-ak-jump:not(:focus-visible) {
+  outline: 0;
 }
 
 /* ── Step 8: Practice plan to calendar (BUILD.md 8) ──────────────────────────────────────────────────────────────────
@@ -1874,8 +1891,7 @@
   box-shadow: none;
 }
 .ch-ask.ch-ask-a .ch-aka-cards.is-desk button {
-  display: flex;
-  flex-direction: column;
+  flex-flow: column nowrap;
   align-items: flex-start;
   gap: var(--ch-space-2);
   inline-size: 100%;
@@ -1886,6 +1902,9 @@
   border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
   box-shadow: var(--ch-elevation-card);
+}
+.ch-ask.ch-ask-a .ch-aka-cards.is-desk .ch-aka-cards__t {
+  flex: none;
 }
 .ch-ask.ch-ask-a .ch-aka-cards.is-desk .ch-aka-cards__fig {
   flex-direction: row;

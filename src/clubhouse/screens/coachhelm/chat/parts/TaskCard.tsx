@@ -150,6 +150,15 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
   // An event's tile is its day, as the design draws it; every other task keeps its icon.
   // Publishing says what it posts and where, in the plan's own name, with the megaphone.
   const pubA = lookA && p.publish ? { head: p.publish.heading, sub: p.publish.teamChat ? `Posts in Team chat and ${p.publish.folder}` : `Files in ${p.publish.folder}` } : null;
+  // The quiet key ("Not now", or the catalogue's own word where Cancel is the action itself) leaves on Confirm but keeps its box, so the
+  // working button keeps its place (MO-7-4). Option A draws the verb first, so it is first for the keyboard and a screen reader too.
+  const quietKey = (
+    <span className={'cx' + (phase === 'confirming' ? ' is-gone' : '')}>
+      <Button data-ctl="CTL-P013-108" variant="ghost" size="lg" disabled={!!pressed || !view.approvalId || !undecided} onClick={() => answer(false)} data={{ 'data-ch-ask-cancel': '' }}>
+        {copy.dismiss}
+      </Button>
+    </span>
+  );
   const dateTile = lookA && view.tool === 'create_event' && p.visual?.kind === 'cal' ? dayParts(p.visual.date) : null;
   return (
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
@@ -168,7 +177,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           </span>
         )}
         <span className="tt">
-          <b>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
+          <b role="heading" aria-level={3}>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
           {lookA && <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>}
         </span>
         {/* Option A says nothing in the head while the card waits: the card is the question. */}
@@ -204,12 +213,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
       {undecided && editOpen && p.missing.length === 0 && <p className="ch-ak-needs">{editing ? 'Updating the card…' : 'Update or discard your changes first.'}</p>}
       {(undecided || (status === 'confirmed' && !receipt)) && (
         <div className="btns">
-          {/* The quiet key ("Not now", or the catalogue's own word where Cancel is the action itself) leaves on Confirm but keeps its box, so the working button keeps its place (MO-7-4). */}
-          <span className={'cx' + (phase === 'confirming' ? ' is-gone' : '')}>
-            <Button data-ctl="CTL-P013-108" variant="ghost" size="lg" disabled={!!pressed || !view.approvalId || !undecided} onClick={() => answer(false)} data={{ 'data-ch-ask-cancel': '' }}>
-              {copy.dismiss}
-            </Button>
-          </span>
+          {!lookA && quietKey}
           {phase === 'confirming' ? (
             <span className="p cap" role="status">
               {copy.busy}
@@ -219,6 +223,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
               {copy.primary}
             </Button>
           )}
+          {lookA && quietKey}
         </div>
       )}
       {phase === 'cancelled' && <p className="cxl">Cancelled. Nothing was created.</p>}

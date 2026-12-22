@@ -651,8 +651,11 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             <div className="ch-ak-islhost is-home">
               {look === 'a' && data.knows && !player ? (
                 // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
-                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-label="Chat settings" onClick={() => setSettingsOpen(true)}>
-                  Reading <b>{scopeLine}</b>
+                <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+                  <span>
+                    Reading <b>{scopeLine}</b>
+                  </span>
+                  <span className="ch-sr-only">. Chat settings</span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
               ) : (
@@ -680,9 +683,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         </section>
         {artifact && !phone && artifactView}
         {!phone && evidenceOpen && evidence && (
-          <aside className="ch-ask-ev" aria-label={look === 'a' ? 'What I read' : 'Evidence'}>
+          <div className="ch-ask-ev">
             <AskEvidencePanel focus={evidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
-          </aside>
+          </div>
         )}
       </div>
       {/* Only keeps the pane mounted for its exit: ArtifactView honours prefers-reduced-motion itself. */}

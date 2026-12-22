@@ -326,7 +326,8 @@ export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedR
                 if (turn.role === 'user') {
                   return (
                     <div key={turn.id} className={'ch-th-turn ch-th-user' + (fresh ? ' is-new' : '')}>
-                      <p>
+                      {/* Each question is a heading, so a long chat can be walked question by question (its sources and cards are level 3). */}
+                      <p role="heading" aria-level={2}>
                         <AskUserText text={turn.text} names={names} />
                       </p>
                     </div>

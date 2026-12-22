@@ -846,7 +846,10 @@ describe('the container', () => {
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
     expect(screen.queryByTestId('evidence')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
-    expect(screen.getByRole('complementary', { name: 'Evidence' })).toContainElement(screen.getByTestId('evidence'));
+    // 21 Dec 2026: the column is a plain box. The panel inside it (stubbed here) is the landmark and names itself; Ask wrapped it in a
+    // second one of the same name, so a screen reader met two "Evidence" regions, one inside the other.
+    expect(document.querySelector('.ch-ask-body > .ch-ask-ev')).toContainElement(screen.getByTestId('evidence'));
+    expect(screen.queryByRole('complementary', { name: 'Evidence' })).toBeNull();
     expect(screen.getByTestId('evidence')).toHaveAttribute('data-phone', 'false');
     expect(document.querySelector('.ch-ask-body')!.classList.contains('has-evidence')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));

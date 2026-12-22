@@ -26,7 +26,6 @@
   {"id":"CTL-P013-022","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/Composer.tsx","element":"button","label":null,"labelTemplate":"{command} {label}","description":"\"{command} {label}\" option: runs pickSlash","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13821","via":"button, onClick, role=option"},
   {"id":"CTL-P013-023","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/Evidence.tsx","element":"Link","label":null,"labelTemplate":"{body}","description":"\"{body}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13914","via":"link, href"},
   {"id":"CTL-P013-024","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/EvidencePanel.tsx","element":"IconButton","label":"Close evidence","description":"\"Close evidence\" button: runs onClose","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13851","via":"button, onClick"},
-  {"id":"CTL-P013-025","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/History.tsx","element":"Button","label":"New chat","description":"\"New chat\" button: runs onNew","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13323","via":"button, onClick"},
   {"id":"CTL-P013-026","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/History.tsx","element":"Link","label":null,"labelTemplate":"{title}","description":"\"{title}\" link: opens a page chosen at run time (conversationHref)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
   {"id":"CTL-P013-027","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/History.tsx","element":"button","label":"Hide chats","description":"\"Hide chats\" button: runs onHide","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13820","via":"button, onClick"},
   {"id":"CTL-P013-028","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/History.tsx","element":"button","label":"New chat","description":"\"New chat\" button: runs onNew","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-13820","via":"button, onClick"},
@@ -327,6 +326,7 @@
   {"id":"CTL-P013-345","page":"P013","file":"src/clubhouse/screens/coachhelm/chat/Ask.tsx","element":"button","label":"Chat settings","description":"\"Chat settings\" button: runs setSettingsOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
+  {"id":"CTL-P013-025","file":"src/clubhouse/screens/coachhelm/chat/History.tsx","label":"New chat","removedAt":"2026-12-22"},
   {"id":"CTL-P013-134","file":"src/clubhouse/screens/coachhelm/file/AnalystRead.tsx","label":"The {length} rounds behind it","removedAt":"2026-12-10"},
   {"id":"CTL-P013-135","file":"src/clubhouse/screens/coachhelm/file/AnalystRead.tsx","label":"The {length} rounds behind it","removedAt":"2026-12-10"},
   {"id":"CTL-P013-136","file":"src/clubhouse/screens/coachhelm/file/AnalystRead.tsx","label":"Set as focus","removedAt":"2026-12-10"},

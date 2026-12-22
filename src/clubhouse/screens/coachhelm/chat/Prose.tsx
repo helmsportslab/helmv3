@@ -122,10 +122,10 @@ const ProseBlockView = memo(function ProseBlockView({ sig, lead, streaming, tail
     );
   if (b.kind === 'heading')
     return (
-      <h4 className="ch-th-h">
+      <h3 className="ch-th-h">
         {inline(b.text)}
         {dot}
-      </h4>
+      </h3>
     );
   if (b.kind === 'list') {
     const items = b.items.map((item, j) => (

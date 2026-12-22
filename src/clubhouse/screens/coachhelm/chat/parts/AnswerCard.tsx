@@ -66,6 +66,9 @@ function usePendingWords(text: string, live: boolean): boolean {
   return pending && live;
 }
 
+/** A sentence as it is said: no bullet read out as "dash", and no gap left before a comma where a read marker stood. */
+const said = (s: string) => s.replace(/(^|\n)\s*(?:[-*\u2022]|\d+\.)\s+/g, '$1').replace(/\s+([,.;:!?])/g, '$1').trim();
+
 /** What a screen reader is told of a streaming answer: whole sentences as they complete, then the rest when the turn ends. Never a word at a time. */
 function useSpoken(text: string, live: boolean): string {
   const [say, setSay] = useState('');
@@ -74,13 +77,13 @@ function useSpoken(text: string, live: boolean): string {
     if (!live) {
       const rest = text.slice(upTo.current).replace(/\*\*|\[[a-z]?\d+\]/gi, '').trim();
       upTo.current = text.length;
-      if (rest) setSay(rest);
+      if (rest) setSay(said(rest));
       return;
     }
     const next = sentencesSince(text, upTo.current);
     if (!next) return;
     upTo.current = next.upTo;
-    setSay(next.say);
+    setSay(said(next.say));
   }, [text, live]);
   return say;
 }
