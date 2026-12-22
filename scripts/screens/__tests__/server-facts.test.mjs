@@ -94,7 +94,7 @@ describe('readServer', () => {
 });
 
 describe('the sweep\'s label', () => {
-  const git = (args) => (args.includes('status') ? ' M a' : args[0] === 'branch' ? 'agent/x' : args.includes('HEAD') ? HEAD : OLD);
+  const git = (args) => (args.includes('status') ? ' M a' : args[0] === 'branch' ? 'agent/x' : args.at(-1).endsWith('^{tree}') ? `files of ${args.at(-1)}` : args.includes('HEAD') ? HEAD : OLD);
   const read = async () => ({ commit: HEAD, branch: null, edited: false, database: 'staging', why: [] });
   it('is this checkout with made-up data for its own server', async () => {
     expect(await provenance({ startDev: true }, { git, read })).toEqual({ commit: HEAD, branch: 'agent/x', edited: true, database: 'made-up data', why: [] });
@@ -103,6 +103,10 @@ describe('the sweep\'s label', () => {
     expect((await provenance({ base: 'http://localhost:3000' }, { git, read })).commit).toBe(HEAD);
     await expect(provenance({ base: 'http://localhost:3000', commit: 'bbb' }, { git, read })).rejects.toThrow(/shows aaaaaaaaa, not bbbbbbbbb/);
     await expect(provenance({ base: 'http://localhost:3000', commit: 'bbb' }, { git, read: async () => ({ commit: null }) })).rejects.toThrow(/an unknown version/);
+  });
+  it('uses the commit asked for when the server\'s commit has the same files', async () => {
+    const same = (args) => (args.at(-1).endsWith('^{tree}') ? TREE : OLD);
+    expect((await provenance({ base: 'http://localhost:3000', commit: 'bbb' }, { git: same, read })).commit).toBe(OLD);
   });
   it('is one version from the first picture to the last', () => {
     const a = { commit: HEAD, branch: null, edited: false, database: 'staging' };

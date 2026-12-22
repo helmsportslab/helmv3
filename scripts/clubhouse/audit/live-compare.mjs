@@ -37,6 +37,8 @@ import { stagingEnv } from './signed-in.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const STORE = join(homedir(), '.helm', 'live-compare');
 const STAMP = '.helm-live-compare.json';
+// The type check inside the build needs more than the 8 GB `npm run build` gives it: the same as vercel.json and ci.yml.
+const BUILD_HEAP = '--max-old-space-size=12288';
 
 export function options(argv) {
   const { values, positionals } = parseArgs({
@@ -176,7 +178,7 @@ const freePort = () =>
   });
 
 /** What both builds and their servers run with. With no VERCEL_ENV a real build answers flags as production does (src/lib/flags/environment.ts). */
-export const buildEnv = async () => ({ ...stagingEnv(await stagingKeys()), VERCEL_ENV: '' });
+export const buildEnv = async () => ({ ...stagingEnv(await stagingKeys()), VERCEL_ENV: '', NODE_OPTIONS: BUILD_HEAP });
 
 /** A real build of what production serves. Builds of commits that were live before it are deleted. */
 export async function buildLive(commit, env) {

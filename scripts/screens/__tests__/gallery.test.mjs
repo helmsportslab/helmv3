@@ -195,6 +195,16 @@ describe('demoPeople', () => {
     await people.end();
     expect(log).toEqual(['in coach1', 'in player2', 'out coach1', 'in coach3', 'out player2', 'out coach3']);
   });
+  it('ends a sign-in that was still under way when the run was stopped', async () => {
+    const out = [];
+    let done;
+    const people = demoPeople('http://localhost:1', ({ role }) => new Promise((r) => { done = () => r({ state: role, signOut: async () => { out.push(role); return true; } }); }));
+    const asked = people.state('coach')();
+    const ended = people.end();
+    done();
+    await Promise.all([asked, ended]);
+    expect(out).toEqual(['coach']);
+  });
   it('says so when staging did not end one, and still ends the other', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const out = [];

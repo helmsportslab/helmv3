@@ -128,6 +128,9 @@ export async function provenance({ startDev, base, commit }, { git = gitHere, re
     : await read(base);
   if (commit) {
     const asked = git(['rev-parse', '--verify', `${commit}^{commit}`]);
+    const files = (c) => git(['rev-parse', `${c}^{tree}`]);
+    // Two commits with the same files look the same, so either name is right; the one asked for is used.
+    if (shows.commit && shows.commit !== asked && files(shows.commit) === files(asked)) return { ...shows, commit: asked };
     if (shows.commit !== asked) throw new Error(`${base} shows ${shows.commit ? shows.commit.slice(0, 9) : 'an unknown version'}, not ${asked.slice(0, 9)}`);
   }
   return shows;

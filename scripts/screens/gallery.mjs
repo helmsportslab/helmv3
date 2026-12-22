@@ -277,15 +277,16 @@ const FRESH_MINUTES = 40;
 export function demoPeople(base, mint, now = Date.now) {
   const open = new Map();
   const end = async (role) => {
-    const p = open.get(role);
+    // A sign-in that was still under way when the run was stopped is waited for, so it is ended too.
+    const p = await open.get(role)?.person.catch(() => null);
     open.delete(role);
     if (p && !(await p.signOut().catch(() => false))) console.error(`The demo ${role}'s sign-in on staging was not ended; it runs out by itself.`);
   };
   return {
     state: (role) => async () => {
       if (open.has(role) && now() - open.get(role).at > FRESH_MINUTES * 60_000) await end(role);
-      if (!open.has(role)) open.set(role, { ...(await mint({ role, base })), at: now() });
-      return open.get(role).state;
+      if (!open.has(role)) open.set(role, { person: mint({ role, base }), at: now() });
+      return (await open.get(role).person).state;
     },
     end: async () => { for (const role of [...open.keys()]) await end(role); },
   };
@@ -310,14 +311,16 @@ export async function shoot(argv, get, root) {
   const work = mkdtempSync(join(root, '.sweep-'));
   const hadKey = existsSync(KEYFILE);
   const running = [];
+  const dropKey = () => { if (!hadKey) rmSync(KEYFILE, { force: true }); };
   let people;
   let cleaned;
   const clean = () => (cleaned ??= (async () => {
     // What must not stay behind goes first; the sign-outs need staging to answer.
-    if (!hadKey) rmSync(KEYFILE, { force: true });
+    dropKey();
     for (const c of running) c.kill('SIGTERM');
     rmSync(work, { recursive: true, force: true });
     await people?.end();
+    dropKey();
   })());
   const stopped = () => clean().finally(() => process.exit(130));
   process.once('SIGINT', stopped);
