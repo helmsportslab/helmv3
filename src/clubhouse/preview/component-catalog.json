@@ -1260,7 +1260,17 @@
       "file": "src/clubhouse/screens/auth/GateError.tsx",
       "group": "screens",
       "exports": [
-        "GateError",
+        "GateError"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/auth/GateErrorRoom.tsx",
+      "group": "screens",
+      "exports": [
+        "GateErrorRoom",
         "GateNotFound"
       ],
       "styles": [
@@ -15261,8 +15271,7 @@
       "group": "shell",
       "exports": [
         "CH_VT_HOLD_MS",
-        "RouteFrame",
-        "STALL_MS"
+        "RouteFrame"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
@@ -15406,6 +15415,21 @@
         "SplashHide"
       ],
       "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/StallLine.tsx",
+      "group": "shell",
+      "exports": [
+        "ROUTE_SKELETON",
+        "STALL_LINE_MS",
+        "STALL_RETRY_MS",
+        "StallLine"
+      ],
+      "styles": [
+        "src/clubhouse/styles/shell.css"
+      ],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -15660,6 +15684,16 @@
       "group": "shell",
       "exports": [
         "LightProvider"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/offline-nav.tsx",
+      "group": "shell",
+      "exports": [
+        "OfflineNav"
       ],
       "styles": [],
       "examples": [],
@@ -16820,7 +16854,9 @@
         "InlineNotice",
         "NoEventsRange",
         "PageNotice",
-        "RouteErrorView"
+        "RouteErrorKind",
+        "RouteErrorView",
+        "RouteErrorViewProps"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
@@ -16998,6 +17034,16 @@
         "src/clubhouse/styles/tournaments-live.css",
         "src/clubhouse/styles/ui.css"
       ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/ui/PlainRouteError.tsx",
+      "group": "ui",
+      "exports": [
+        "PlainRouteError"
+      ],
+      "styles": [],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -29215,6 +29261,8 @@
         "ch-notyet__dev",
         "ch-offline",
         "ch-offline-anchor",
+        "ch-offline__at",
+        "ch-offline__t",
         "ch-pbar",
         "ch-pbar__back",
         "ch-pbar__icon",
@@ -29461,11 +29509,6 @@
           "name": "--ch-page-gutter",
           "value": "28px",
           "scope": "@media (min-width: 821px) and (max-width: 1180px) and ((min-height: 501px) or (pointer: fine)) → html [data-ui='clubhouse']"
-        },
-        {
-          "name": "--ch-offline-top",
-          "value": "calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top))",
-          "scope": "@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) → .ch-root"
         }
       ]
     },

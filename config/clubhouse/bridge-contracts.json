@@ -490,6 +490,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10710,
+    "page": "P001",
+    "category": 7,
+    "item": 10,
+    "name": "A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR",
+    "chCode": "CH-1915",
+    "meaning": "A page's loading screen has stood for 4 seconds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -918,7 +929,7 @@
     "name": "THE_CONNECTION_DROPS",
     "chCode": "CH-1706",
     "meaning": "The connection drops",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {

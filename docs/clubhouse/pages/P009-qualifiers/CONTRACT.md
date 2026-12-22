@@ -275,7 +275,7 @@ category only because its kind (network and UX) defaults here.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1914, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1914, 10710 CH-1915, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

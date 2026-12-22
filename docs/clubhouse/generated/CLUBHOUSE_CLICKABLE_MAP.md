@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1971 controls in 449 files; 20 forward their caller's id.
 
 ## P001 Shell
 
-74 controls.
+76 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 222 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 224 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -102,6 +102,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-027 41 `Button` "Back to Home" (button, href) CH-1301
 - CTL-P001-028 68 `Button` "Back to Rounds" (button, href) CH-11390
 
+### `src/clubhouse/shell/OfflineBanner.tsx`
+
+- CTL-P001-091 84 `m.button` "Offline{· as of {clock}|} {{pe…" (onClick) CH-1901
+
 ### `src/clubhouse/shell/PushAsk.tsx`
 
 - CTL-P001-029 31 `Button` "Not now" (button, onClick) CH-1911
@@ -124,6 +128,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P001-035 105 `Link` "{label} {{count}|}" (link, href)
 - CTL-P001-036 196 `button` "{name}, {meta}" (button, onClick)
 
+### `src/clubhouse/shell/StallLine.tsx`
+
+- CTL-P001-090 79 `Button` "{Trying again…|Try again}" (button, onClick) CH-1915
+
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
 - CTL-P001-037 111 `button` "{current}. Switch team" (button, onClick) CH-1813
@@ -132,9 +140,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 110 `Link` "{shown}" (link, href)
-- CTL-P001-063 130 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 145 `Link` "{label}" (link, href)
+- CTL-P001-040 114 `Link` "{shown}" (link, href)
+- CTL-P001-063 134 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 150 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
@@ -2613,7 +2621,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P015-007 205 `Link` "Sign in" (link, onClick, href) CH-15922
 - CTL-P015-008 231 `Link` "Back to sign in" (link, onClick, href) CH-15922
 
-### `src/clubhouse/screens/auth/GateError.tsx`
+### `src/clubhouse/screens/auth/GateErrorRoom.tsx`
 
 - CTL-P015-009 47 `GateKey` "(no label)" (onClick)
 - CTL-P015-010 66 `Button` "Back to Home" (button, href) CH-1306
@@ -3325,9 +3333,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Notices.tsx`
 
-- CTL-P000-027 99 `Button` "{Trying again…|Try again}" (button, onClick)
-- CTL-P000-028 312 `Button` "{Trying again…|{Reload|Try agai…" (button, onClick)
-- CTL-P000-029 316 `Button` "{Back to {place}|Back to Home}" (button, href)
+- CTL-P000-027 102 `Button` "{Trying again…|Try again}" (button, onClick)
+- CTL-P000-028 252 `Button` "{Trying again…|{Reload|Try agai…" (button, onClick)
+- CTL-P000-029 256 `Button` "{Back to {place}|Back to Home}" (button, href)
 
 ### `src/clubhouse/ui/Peek.tsx`
 
@@ -3351,7 +3359,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Retry.tsx`
 
-- CTL-P000-037 71 `Button` "{Trying again…|Try again}" (button, onClick)
+- CTL-P000-037 56 `Button` "{Trying again…|Try again}" (button, onClick)
 
 ### `src/clubhouse/ui/SearchField.tsx`
 

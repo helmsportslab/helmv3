@@ -193,7 +193,8 @@ function replayId(): string | undefined {
   try {
     // The recorder is added after the page is up (lib/observability/record-once-page-is-up.ts) and may not be recording this
     // visit. Asked for by name: `Sentry.getReplay` would put the recorder's code in every page's first files (ALL-C11).
-    const id = Sentry.getClient?.()?.getIntegrationByName?.<Sentry.Integration & { getReplayId?: () => string | undefined }>('Replay')?.getReplayId?.();
+    const recorder = Sentry.getClient?.()?.getIntegrationByName?.('Replay') as { getReplayId?: () => string | undefined } | undefined;
+    const id = recorder?.getReplayId?.();
     return typeof id === 'string' && HEX32.test(id) ? id : undefined;
   } catch {
     return undefined;

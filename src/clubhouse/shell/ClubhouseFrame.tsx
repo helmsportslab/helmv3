@@ -26,7 +26,6 @@ import { DemoPricingNudge, endDemoTour } from '@/components/demo/DemoPricingNudg
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { OfflineBanner } from './OfflineBanner';
 import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
@@ -229,8 +228,7 @@ export function ClubhouseFrame({
                       <div className="ch-app" data-ch-rail={folded ? 'folded' : undefined} data-ch-refresh="on">
                         <Sidebar userData={userData} shell={shell} pathname={pathname} search={search} teamSwitch={teamSwitch} folded={folded} />
                         <div className="ch-canvas" id="ch-canvas">
-                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} />
-                          <OfflineBanner />
+                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} loaded={userData} />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
                           <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`}>
                             {rebuilt || !known || dynamicChild ? children : (

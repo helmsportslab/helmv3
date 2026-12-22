@@ -384,20 +384,21 @@ describe('Shell · network', () => {
     expect(code('CH-1901')).toBeNull();
     setOnline(false);
     act(() => void window.dispatchEvent(new Event('offline')));
-    await expectCode('CH-1901', /You’re offline/);
+    await expectCode('CH-1901', /^Offline · as of \d{1,2}:\d{2} [AP]M$/);
     expect(hapticSpy).not.toHaveBeenCalled();
     setOnline(true);
     act(() => void window.dispatchEvent(new Event('online')));
     await waitFor(() => expect(code('CH-1901')).toBeNull());
   });
 
-  it('CH-1901 the banner promises only what works offline (reading and round scoring), and counts what is held on the device', async () => {
+  it('CH-1901 the words promise only what works offline (reading and round scoring), and count what is held on the device', async () => {
     useOfflineSyncStore.setState({ pendingCount: { rounds: 0, holes: 0, shots: 0, total: 0 } });
     wrap(<OfflineBanner />);
     setOnline(false);
     act(() => void window.dispatchEvent(new Event('offline')));
-    await expectCode('CH-1901', /You can keep reading and keep scoring a round; other changes need a connection\./);
-    expect(code('CH-1901')!.textContent).not.toMatch(/changes will wait/);
+    // Read out as the connection drops, and shown on a tap on the line.
+    await waitFor(() => expect(document.querySelector('[role="status"]')!.textContent).toMatch(/You can keep reading and keep scoring a round; other changes need a connection\./));
+    expect(document.querySelector('[role="status"]')!.textContent).not.toMatch(/changes will wait/);
     expect(document.querySelector('[data-ch-offline-pending]')).toBeNull();
     act(() => useOfflineSyncStore.setState({ pendingCount: { rounds: 1, holes: 0, shots: 2, total: 3 } }));
     await waitFor(() => expect(code('CH-1901')!.textContent).toMatch(/3 changes saved on this device will sync when you reconnect\./));

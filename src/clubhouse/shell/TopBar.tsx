@@ -6,6 +6,7 @@ import { ChevronRight, Settings } from 'lucide-react';
 import { Icon } from '../ui/Icon';
 import { crumbHref, phoneRootName, routeLabel, type ChNavItem, type ChPhonePushedTop } from './nav';
 import { Bell } from './Bell';
+import { OfflineBanner } from './OfflineBanner';
 import { useCrumbTrail } from './crumbs';
 import { PushedTopStandIn, usePhoneChromeState, DeskSlot } from './phone-chrome';
 import { useClubhouseRole } from './context';
@@ -44,6 +45,7 @@ export function TopBar({
   teamName = null,
   pushed = null,
   rail = null,
+  loaded,
 }: {
   item: ChNavItem | undefined;
   pathname: string;
@@ -55,6 +57,8 @@ export function TopBar({
    * (SPEC 2): the menu and the brass Glyph in one capsule on the left, CoachHelm and the bell in one on the right.
    */
   rail?: { folded: boolean; onFold: (folded: boolean) => void } | null;
+  /** What the server last sent the shell: the offline line tells the page's age by it (OfflineBanner.tsx). */
+  loaded?: unknown;
 }) {
   const pageTrail = useCrumbTrail();
   const { pageTop, rootTitle, immersive, setSlot } = usePhoneChromeState();
@@ -128,6 +132,7 @@ export function TopBar({
           its own (Practice's Drills, Groups, Templates) is named so here too, as its page's bar will name it. */}
       {/* The Two groups: the brass Glyph sits inside the menu's capsule, then the section's name. */}
       <MenuButton data-ctl="CTL-P001-063" />
+      <OfflineBanner pathname={pathname} loaded={loaded} />
       <b className="ch-topbar__ptitle">{phoneRootName(pathname) ?? crumbs[crumbs.length - 1]}</b>
       <div className="ch-topbar__pslot" ref={setSlot} />
       {standIn && (
