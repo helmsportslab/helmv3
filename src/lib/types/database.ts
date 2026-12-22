@@ -9650,6 +9650,148 @@ export type Database = {
           },
         ]
       }
+      crm_coach_page_checks: {
+        Row: {
+          checked_at: string
+          coach_id: string
+          last_listed_at: string | null
+          listed: boolean
+          page_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          coach_id: string
+          last_listed_at?: string | null
+          listed: boolean
+          page_url: string
+        }
+        Update: {
+          checked_at?: string
+          coach_id?: string
+          last_listed_at?: string | null
+          listed?: boolean
+          page_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_coach_page_checks_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: true
+            referencedRelation: "crm_coach_engagement"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_coach_page_checks_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: true
+            referencedRelation: "crm_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_coach_page_checks_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: true
+            referencedRelation: "v_crm_coach_signal_summary"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_coach_page_checks_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: true
+            referencedRelation: "v_crm_coaches_by_school"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_coach_proposals: {
+        Row: {
+          coach_id: string | null
+          decided_at: string | null
+          decided_by: string | null
+          dedupe_key: string
+          id: string
+          kind: string
+          new_value: string | null
+          old_value: string | null
+          page_url: string
+          person: Json | null
+          school: string
+          school_key: string
+          seen_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          dedupe_key: string
+          id?: string
+          kind: string
+          new_value?: string | null
+          old_value?: string | null
+          page_url: string
+          person?: Json | null
+          school: string
+          school_key: string
+          seen_at?: string
+          status?: string
+        }
+        Update: {
+          coach_id?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          new_value?: string | null
+          old_value?: string | null
+          page_url?: string
+          person?: Json | null
+          school?: string
+          school_key?: string
+          seen_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_coach_proposals_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coach_engagement"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_coach_proposals_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_coach_proposals_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coach_signal_summary"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_coach_proposals_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coaches_by_school"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_coach_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_coaches: {
         Row: {
           archived_at: string | null
@@ -9659,6 +9801,7 @@ export type Database = {
           best_contact_method: string | null
           best_contact_time: string | null
           budget_range: string | null
+          cell_phone: string | null
           conference: string | null
           created_at: string | null
           created_by: string | null
@@ -9702,6 +9845,7 @@ export type Database = {
           best_contact_method?: string | null
           best_contact_time?: string | null
           budget_range?: string | null
+          cell_phone?: string | null
           conference?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -9744,6 +9888,7 @@ export type Database = {
           best_contact_method?: string | null
           best_contact_time?: string | null
           budget_range?: string | null
+          cell_phone?: string | null
           conference?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -10315,6 +10460,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      crm_school_pages: {
+        Row: {
+          due_at: string
+          page_url: string | null
+          read_at: string | null
+          result: string | null
+          school_key: string
+          site: string | null
+          site_from: string | null
+          tried_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          due_at?: string
+          page_url?: string | null
+          read_at?: string | null
+          result?: string | null
+          school_key: string
+          site?: string | null
+          site_from?: string | null
+          tried_at?: string | null
+        }
+        Update: {
+          due_at?: string
+          page_url?: string | null
+          read_at?: string | null
+          result?: string | null
+          school_key?: string
+          site?: string | null
+          site_from?: string | null
+          tried_at?: string | null
+        }
+        Relationships: []
       }
       crm_segments: {
         Row: {
@@ -25244,6 +25423,14 @@ export type Database = {
         Returns: boolean
       }
       college_level_of: { Args: { p_division: string }; Returns: string }
+      crm_decide_coach_proposals: {
+        Args: { p_approve: boolean; p_ids: string[] }
+        Returns: {
+          outcome: string
+          proposal_id: string
+        }[]
+      }
+      crm_save_school_read: { Args: { p_read: Json }; Returns: number }
       current_coach_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_player_id: { Args: Record<PropertyKey, never>; Returns: string }
       find_baseball_player_by_email_for_roster: {

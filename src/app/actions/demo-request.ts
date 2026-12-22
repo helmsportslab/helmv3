@@ -3,7 +3,6 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import type { Enums, Tables } from '@/lib/types';
-import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { sendOpsAlert } from '@/lib/admin/digest/transport';
@@ -426,12 +425,8 @@ export async function submitDemoRequest(
     const submittedAt = new Date().toISOString();
 
     // Resolve the CRM coach FIRST so demo_requests can carry the link in the
-    // same INSERT. demo_requests is written with the visitor's anonymous
-    // session, which is granted INSERT and nothing else — there is no id to
-    // read back through RETURNING and no UPDATE available to patch the link on
-    // afterwards, so this is the only ordering where one statement carries
-    // both. syncCrmCoachForRequest never throws: a CRM outage degrades to
-    // crm_coach_id = null and the lead still lands.
+    // same INSERT. syncCrmCoachForRequest never throws: a CRM outage degrades
+    // to crm_coach_id = null and the lead still lands.
     const crmCoachId = await syncCrmCoachForRequest({
       email,
       name,
@@ -440,8 +435,6 @@ export async function submitDemoRequest(
       source,
       submittedAt,
     });
-
-    const supabase = await createClient();
 
     // The structured columns are the source of truth. `notes` keeps the same
     // human-readable sentence it always had purely for backwards compatibility
@@ -476,8 +469,10 @@ export async function submitDemoRequest(
     // status CHECK allows: pending | contacted | scheduled | completed | declined.
     // The `as` only widens back to the generated Insert type — see
     // PendingDemoRequestAttribution above for why it is needed and when to drop it.
-    // nosemgrep: helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, RLS allows anon INSERT only
-    const { error } = await supabase.from('demo_requests').insert(demoRequestRow as DemoRequestInsert);
+    // As the server, not the visitor: once this has shipped, the policy that
+    // lets anyone insert straight into the table, past the limits above, can go.
+    // nosemgrep: helmv3-server-action-missing-auth-check -- public landing-page capture form; callers are anonymous by design, and the row is built here from capped values
+    const { error } = await createAdminClient().from('demo_requests').insert(demoRequestRow as DemoRequestInsert);
 
     if (error) {
       // Supabase PostgrestError is a plain object — String(err) yields "[object Object]".

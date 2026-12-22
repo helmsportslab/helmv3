@@ -67,6 +67,7 @@ const mocks = vi.hoisted(() => {
     lookupError: null as { code: string } | null,
     coachCreateError: null as { code: string } | null,
     demoInsertError: null as { code: string; hint: string; details: string } | null,
+    crmThrows: false,
     adminClientThrows: false,
     rateAllowed: true,
     lastDemoRow: null as unknown,
@@ -123,8 +124,11 @@ vi.mock('next/headers', () => ({
 
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 
+// The visitor's own session writes nothing.
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(async () => ({ from: vi.fn(() => ({ insert: mocks.demoInsert })) })),
+  createClient: vi.fn(async () => {
+    throw new Error('The form must not write as the visitor.');
+  }),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -133,9 +137,12 @@ vi.mock('@/lib/supabase/admin', () => ({
       throw new Error('SUPABASE_SERVICE_ROLE_KEY is missing for admin client.');
     }
     return {
-      from: vi.fn(() => ({
+      from: vi.fn((table: string) => table === 'demo_requests' ? { insert: mocks.demoInsert } : ({
         select: vi.fn(() => ({
-          eq: vi.fn(() => ({ maybeSingle: mocks.coachSelectMaybeSingle })),
+          eq: vi.fn(() => {
+            if (mocks.state.crmThrows) throw new Error('The CRM is down.');
+            return { maybeSingle: mocks.coachSelectMaybeSingle };
+          }),
           ilike: vi.fn(() => ({
             limit: vi.fn(async () => ({
               data: mocks.state.existingCoach ? [mocks.state.existingCoach] : [],
@@ -185,6 +192,7 @@ beforeEach(() => {
     lookupError: null,
     coachCreateError: null,
     demoInsertError: null,
+    crmThrows: false,
     adminClientThrows: false,
     rateAllowed: true,
     lastDemoRow: null,
@@ -391,8 +399,18 @@ describe('submitDemoRequest — status ladder on a repeat request', () => {
 });
 
 describe('submitDemoRequest — fail-soft', () => {
-  it('still saves the lead when the CRM client cannot even be constructed', async () => {
+  it('says so, and logs it, when the server cannot reach the database at all', async () => {
     mocks.state.adminClientThrows = true;
+
+    const result = await submitDemoRequest(EMAIL, FULL_DETAILS);
+
+    expect(result.success).toBe(false);
+    expect(mocks.demoInsert).not.toHaveBeenCalled();
+    expect(mocks.logServerError).toHaveBeenCalled();
+  });
+
+  it('still saves the lead when the CRM throws', async () => {
+    mocks.state.crmThrows = true;
 
     const result = await submitDemoRequest(EMAIL, FULL_DETAILS);
 
