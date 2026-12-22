@@ -96,6 +96,8 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   // writes one row, and both the Jobs board and the Self-heal circuit read
   // it.
   { jobType: 'selfheal-triage', path: '/api/cron/selfheal-triage', cadenceMinutes: 6 * 60, schedule: '17 3,9,15,21 * * *' },
+  // Lists profile photos whose account is gone. Removes nothing.
+  { jobType: 'avatar-owner-check', path: '/api/cron/avatar-owner-check', cadenceMinutes: 7 * DAILY, schedule: '20 6 * * 0' },
 ] as const;
 
 /**

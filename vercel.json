@@ -159,6 +159,10 @@
     {
       "path": "/api/cron/selfheal-triage",
       "schedule": "17 3,9,15,21 * * *"
+    },
+    {
+      "path": "/api/cron/avatar-owner-check",
+      "schedule": "20 6 * * 0"
     }
   ]
 }
