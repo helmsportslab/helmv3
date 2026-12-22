@@ -393,6 +393,11 @@ describe('get_round: the Round page\'s round, with its counting done here', () =
     expect((await tool().run(ctxFor(coach), { round_id: 'r' })).coverage).toBe('unavailable');
   });
 
+  it('a round posted as a total says so to the model, so it is not taken for one that failed to load', async () => {
+    const out = await tool().run(ctxFor(coach, { roundReview: async () => ({ kind: 'ok', review: roundPage({ holes: [] }) }) }), { round_id: 'round-1' });
+    expect(textOf(out)).toContain('This round was posted as a total, with no holes.');
+  });
+
   it('holes that failed leave the totals standing and say so', async () => {
     const out = await tool().run(ctxFor(coach, { roundReview: async () => ({ kind: 'ok', review: roundPage({ holes: [], holesError: true }) }) }), { round_id: 'round-1' });
     expect(out.coverage).toBe('partial');

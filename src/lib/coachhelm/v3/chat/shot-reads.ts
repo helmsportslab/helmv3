@@ -3,7 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { isOnGreen, ON_GREEN_CEILING_FT } from '@/lib/golf/leak-map-buckets';
 import { PUTT_DISTANCE_BUCKETS, puttBucketFor } from '@/lib/golf/putt-distance-buckets';
+import { classifyParFiveLongApproach } from '../metrics/layup-intent';
 import { requireRosterPlayer, type CoachChatContext } from './context';
 import { nowIso, readFigure, unavailableEnvelope, type Measurement, type ToolEnvelope } from './provenance';
 import { MISS_DIRECTIONS, type MissDirection } from './miss-directions';
@@ -30,6 +32,9 @@ export interface ShotRow {
   is_penalty: boolean | null;
   /** tee, approach, around_green, putting or penalty, as logged. */
   shot_type?: string | null;
+  /** Where it finished, as logged, and the hole's par: what tells a lay-up from a go at the green. */
+  result?: string | null;
+  par?: number | null;
   putt_distance_feet: number | null;
   putt_made: boolean | null;
 }
@@ -185,7 +190,7 @@ export function puttProfileOf(shots: ReadonlyArray<Pick<ShotRow, 'putt_distance_
   return { attempts, buckets: PUTT_DISTANCE_BUCKETS.map((b) => ({ id: b.id, label: b.label, attempts: n.get(b.id)?.a ?? 0, made: n.get(b.id)?.m ?? 0, rate: n.get(b.id)?.a ? Math.round((n.get(b.id)!.m / n.get(b.id)!.a) * 1000) / 10 : null })) };
 }
 
-const SHOT_COLUMNS = 'id, round_id, hole_id, miss_direction, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, lie_before, lie_after, club_type, shot_type, is_penalty, putt_distance_feet, putt_made';
+const SHOT_COLUMNS = 'id, round_id, hole_id, miss_direction, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, lie_before, lie_after, club_type, shot_type, result, is_penalty, putt_distance_feet, putt_made, golf_holes ( par )';
 
 interface ReadRound {
   id: string;
@@ -233,9 +238,9 @@ async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: strin
   const shots: ShotRow[] = [];
   for (const chunk of chunkIds(ids)) {
     // PostgREST stops at 1000 rows a response, so a long chunk is paged rather than silently cut short.
-    const res = await fetchAllRowsResult<ShotRow>((from, to) => sb.from('golf_shots').select(SHOT_COLUMNS).in('round_id', chunk).order('id').range(from, to) as never);
+    const res = await fetchAllRowsResult<ShotRow & { golf_holes?: { par: number | null } | null }>((from, to) => sb.from('golf_shots').select(SHOT_COLUMNS).in('round_id', chunk).order('id').range(from, to) as never);
     if (res.error) return null;
-    shots.push(...(res.data ?? []));
+    shots.push(...(res.data ?? []).map(({ golf_holes: hole, ...s }) => ({ ...s, par: hole?.par ?? s.par ?? null })));
   }
   return {
     shots,
@@ -271,6 +276,22 @@ const isAsked = (s: ShotRow, asked: { chipping: boolean; driver: boolean }): boo
   if (s.shot_type === 'tee') return asked.driver;
   return true;
 };
+
+const asLogged = (s: ShotRow) => ({ result: s.result ?? null, lie_after: s.lie_after });
+/** "On the green, 300 feet from the hole" is a slip of the entry, not a shot: Stats leaves it out of its proximity, and so do these reads. */
+const isSlip = (s: ShotRow): boolean => isOnGreen(asLogged(s)) && (toFeet(s.distance_to_hole_after, s.distance_unit_after) ?? 0) > ON_GREEN_CEILING_FT;
+
+/** From here out a par 5 approach can be a lay-up: the bottom of the Stats page's longest band. */
+const LAYUP_FROM_YARDS = 175;
+/**
+ * A lay-up is not a miss of the green, so it is out of both reads, by the rule the Stats page's proximity uses. Counted in, one
+ * player's shots from 175 yards out were left 149 feet away here and 86 on Stats, in the same answer (22 Dec 2026).
+ */
+const isLayup = (s: ShotRow): boolean => {
+  const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
+  if (from == null || from < LAYUP_FROM_YARDS * 3 || s.shot_type === 'tee') return false;
+  return classifyParFiveLongApproach({ par: s.par, onGreen: isOnGreen(asLogged(s)), leaveFeet: toFeet(s.distance_to_hole_after, s.distance_unit_after) }) === 'layup';
+};
 const today = () => nowIso().slice(0, 10);
 
 /**
@@ -303,19 +324,21 @@ export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { pla
   }
   const chipping = input.to_yards != null && input.to_yards <= CHIP_YARDS;
   const driver = input.club_type === 'driver';
-  const list = read.shots.filter((s) => {
-    if (!isAsked(s, { chipping, driver })) return false;
+  const inRange = read.shots.filter((s) => {
+    if (!isAsked(s, { chipping, driver }) || isSlip(s)) return false;
     if (input.club_type && s.club_type !== input.club_type) return false;
     const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
     if (input.from_yards != null && (from == null || from < input.from_yards * 3)) return false;
     if (input.to_yards != null && (from == null || from >= input.to_yards * 3)) return false;
     return true;
   });
+  const list = inRange.filter((s) => !isLayup(s));
+  const layups = inRange.length - list.length;
   const pattern = missPatternOf(list);
   const shotCount = (metric_id: string, metric_label: string, value: number) => readFigure({ metric_id, metric_label, unit: 'count', value, entity: read.entity, window_start: read.since, window_end: today(), sample_size: pattern.total, sample_unit: 'shots', source: 'shots', method: 'count_of_logged_shots' });
   const measurements = pattern.total ? [shotCount('shots_logged', 'Shots logged', pattern.total), shotCount('shots_inside_15ft', 'Left inside 15 ft', pattern.inside_15), shotCount('shots_inside_25ft', 'Left inside 25 ft', pattern.inside_25)] : [];
   const drawer = input.drawer && pattern.total > 0 ? { [UI_ONLY_KEY]: { miss_shots: missShotsOf(list, missRounds(read.roundsById, 'team_scope' in read.scope ? ctx.roster : null)) } } : {};
-  return { summary: `${who}: ${pattern.total} ${driver ? 'tee shot' : chipping ? 'shot' : 'approach shot'}${pattern.total === 1 ? '' : 's'}, ${windowWords(input, read)}.`, measurements, series: [], detail: { ...read.scope, kind: 'miss_pattern', pattern, rounds: read.rounds, since: read.since, ...(input.last_rounds ? { last_rounds: input.last_rounds } : { since_days: input.since_days }), ...drawer }, coverage: !pattern.total ? 'empty' : read.note ? 'partial' : 'complete', coverage_note: [pattern.total ? null : 'No shots logged in this window.', read.note].filter(Boolean).join(' ') || null, as_of: nowIso() };
+  return { summary: `${who}: ${pattern.total} ${driver ? 'tee shot' : chipping ? 'shot' : 'approach shot'}${pattern.total === 1 ? '' : 's'}, ${windowWords(input, read)}.`, measurements, series: [], detail: { ...read.scope, kind: 'miss_pattern', pattern, ...(layups ? { layups_left_out: layups } : {}), rounds: read.rounds, since: read.since, ...(input.last_rounds ? { last_rounds: input.last_rounds } : { since_days: input.since_days }), ...drawer }, coverage: !pattern.total ? 'empty' : read.note ? 'partial' : 'complete', coverage_note: [pattern.total ? null : 'No shots logged in this window.', read.note].filter(Boolean).join(' ') || null, as_of: nowIso() };
 }
 
 /**
@@ -329,14 +352,15 @@ export async function getProximityByBand(sb: Sb, ctx: CoachChatContext, input: {
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed.');
   const rows = input.bands.map(([lo, hi]) => {
     const ownsBottom = !input.bands.some(([, otherHi]) => otherHi === lo);
-    const inBand = read.shots.filter((s) => {
-      if (!isAsked(s, { chipping: hi <= CHIP_YARDS, driver: false })) return false;
+    const swings = read.shots.filter((s) => {
+      if (!isAsked(s, { chipping: hi <= CHIP_YARDS, driver: false }) || isSlip(s)) return false;
       const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
       return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && from <= hi * 3;
     });
+    const inBand = swings.filter((s) => !isLayup(s));
     const lefts = inBand.map((s) => toFeet(s.distance_to_hole_after, s.distance_unit_after)).filter((v): v is number => v != null);
-    return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: inBand.length - lefts.length, avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
+    return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: inBand.length - lefts.length, ...(swings.length > inBand.length ? { layups_left_out: swings.length - inBand.length } : {}), avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
   });
   const measurements = rows.flatMap((r) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: `Average left from ${r.from_yards} to ${r.to_yards} yards, all attempts (misses included)`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: today(), sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
-  return { summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, all attempts with a logged finish (misses included; not the Stats page's green-hit figure), ${input.round_ids?.length ? `${read.rounds} chosen rounds` : windowWords(input, read)}.`, measurements, series: [], detail: { ...read.scope, bands: rows, rounds: read.rounds, ...(input.last_rounds && !input.round_ids?.length ? { last_rounds: input.last_rounds } : {}) }, coverage: !rows.some((r) => r.shots) ? 'empty' : read.note ? 'partial' : 'complete', coverage_note: [rows.some((r) => r.shots) ? null : rows.some((r) => r.missing_finish) ? 'Approach shots were logged, but none has a finish distance.' : 'No approach shots in this window.', read.note].filter(Boolean).join(' ') || null, as_of: nowIso() };
+  return { summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, every approach with a logged finish, misses in and lay-ups out as on the Stats page, ${input.round_ids?.length ? `${read.rounds} chosen rounds` : windowWords(input, read)}.`, measurements, series: [], detail: { ...read.scope, bands: rows, rounds: read.rounds, ...(input.last_rounds && !input.round_ids?.length ? { last_rounds: input.last_rounds } : {}) }, coverage: !rows.some((r) => r.shots) ? 'empty' : read.note ? 'partial' : 'complete', coverage_note: [rows.some((r) => r.shots) ? null : rows.some((r) => r.missing_finish) ? 'Approach shots were logged, but none has a finish distance.' : 'No approach shots in this window.', read.note].filter(Boolean).join(' ') || null, as_of: nowIso() };
 }

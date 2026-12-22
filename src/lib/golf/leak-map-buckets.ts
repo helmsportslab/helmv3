@@ -82,7 +82,7 @@ export const APPROACH_BANDS: ReadonlyArray<{
  * yards deep. Off-green misses are NOT capped — a long miss is exactly the
  * shot an all-shot proximity has to count.
  */
-const ON_GREEN_CEILING_FT = 150;
+export const ON_GREEN_CEILING_FT = 150;
 
 export interface PgaRef {
   pga_tour_value: number | null;
@@ -167,7 +167,7 @@ export function aggregatePuttBuckets(
   });
 }
 
-function isOnGreen(row: ApproachShotRow): boolean {
+export function isOnGreen(row: Pick<ApproachShotRow, 'result' | 'lie_after'>): boolean {
   const r = (row.result ?? '').toLowerCase();
   return r === 'green' || r === 'hole' || r === 'gir' || (row.lie_after ?? '').toLowerCase() === 'green';
 }

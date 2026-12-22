@@ -122,7 +122,8 @@ export const getRound: ReadTool<{ round_id: string }> = {
       measurements,
       series: [],
       detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: r.notes, coach_note: r.coachNote },
-      coverage: r.holesError ? 'partial' : 'complete',
+      // The note reaches the model only on a read that is not complete, and without it a total looks like a round that failed to load.
+      coverage: r.holesError || !holes.length ? 'partial' : 'complete',
       coverage_note: r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.',
       as_of: nowIso(),
     };
@@ -145,7 +146,7 @@ type ShotsInput = { player_id?: string; club_type?: string; from_yards?: number;
 export const getShots: ReadTool<ShotsInput> = {
   kind: 'read',
   name: 'get_shots',
-  description: 'Approach shots as logged (chips only for a range inside 50 yards, tee shots only for club_type driver), for one player or the team over the last N days (or, with last_rounds, each player\'s newest N rounds: use it whenever the coach names a number of rounds): where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give, over all attempts with a logged finish, misses included (not the Stats page\'s green-hit figure: that is get_distance_report). Putting by distance is on get_player_stats and get_team_stats.',
+  description: 'Approach shots as logged (chips only for a range inside 50 yards, tee shots only for club_type driver), for one player or the team over the last N days (or, with last_rounds, each player\'s newest N rounds: use it whenever the coach names a number of rounds): where misses go, distance left and lies, optionally for one club or yardage range; with bands, the average distance left in each band you give, misses in, lay-ups out (green hits only: get_distance_report). Putting by distance is on get_player_stats and get_team_stats.',
   input: z.object({ player_id: PlayerId.optional(), club_type: z.string().max(40).optional(), from_yards: z.number().optional(), to_yards: z.number().optional(), bands: z.array(z.tuple([z.number(), z.number()])).min(1).max(8).optional(), since_days: z.number().int().min(1).max(365).default(60), last_rounds: z.number().int().min(1).max(30).optional() }),
   progress: () => 'Reading the logged shots',
   run: async (ctx, input) => {

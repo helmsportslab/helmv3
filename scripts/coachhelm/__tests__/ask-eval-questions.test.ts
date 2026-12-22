@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
-import { coachSees, dataQuestions, dayWords, lastVariants, scoringRounds, sinceMonth } from '../ask-eval-questions.mjs';
+import { coachSees, dataQuestions, dayWords, lastVariants, placeOf, scoringRounds, sinceMonth } from '../ask-eval-questions.mjs';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
 import { score } from '../ask-eval-score.mjs';
 
@@ -137,4 +137,11 @@ it('asks for two cards by task, and never for anything already in the past', () 
   expect(cards.map((q) => q.card)).toEqual(['create_tournament', 'create_recurring_practice']);
   for (const q of cards) expect(q.ask).toContain('2027');
   expect(new Set(questions.map((q) => q.id)).size).toBe(questions.length);
+});
+
+describe('places in a ranking', () => {
+  it('players level to two decimals share a place, as the app ranks them', () => {
+    const order = [['a', -1.92], ['b', -4.7702], ['c', -4.7698], ['d', -5]].map(([id, v]) => ({ e: { p: { id } }, v }));
+    expect(['a', 'b', 'c', 'd'].map((id) => placeOf(order, id))).toEqual([1, 2, 2, 4]);
+  });
 });

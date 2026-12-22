@@ -59,6 +59,13 @@ export function orderings(entries, dir) {
   return out.map((vals) => entries.map((e, i) => ({ e, v: vals[i] })).sort((a, b) => (dir === 'high' ? b.v - a.v : a.v - b.v)));
 }
 
+/** A player's place in one ordering. Players level to two decimals share it, as the Stats page and Ask rank them: 6, 6, not 6, 7. */
+export function placeOf(ordering, id) {
+  const shown = (x) => Math.round(x.v * 100);
+  const at = ordering.findIndex((x) => x.e.p.id === id);
+  return ordering.findIndex((x) => shown(x) === shown(ordering[at])) + 1;
+}
+
 /** The first day of the newest month for which `enough` holds, going back at most two years; null when none does. */
 export function sinceMonth(today, enough) {
   let [y, m] = today.split('-').map(Number);
@@ -303,7 +310,7 @@ export function dataQuestions({ teamId, today, askerId, roster, rounds, holes, g
   const owenAppr = appr.find((x) => x.p.id === owen.id);
   const lower = appr.filter((x) => x.v < owenAppr.v);
   const owenGir = girPool(lastN(owen.id, 10));
-  const owenRanks = unique(orderings(appr, 'high').map((o) => o.findIndex((x) => x.e.p.id === owen.id) + 1));
+  const owenRanks = unique(orderings(appr, 'high').map((o) => placeOf(o, owen.id)));
   // The team beside him, each way a read may work it out: the players' averages averaged, or their rounds pooled, over the same ten or all on record.
   const allRounds = roster.map((p) => mean(sg(scoring(p.id), 'strokes_gained_approach'))).filter((v) => v !== null);
   const teamReadings = unique(
@@ -329,7 +336,7 @@ export function dataQuestions({ teamId, today, askerId, roster, rounds, holes, g
       { label: 'Tour baseline 0 / 66% GIR', kind: 'number', anyOf: [0, 66], optional: true },
     ],
   });
-  const coleRanks = unique(orderings(putt, 'high').map((o) => o.findIndex((x) => x.e.p.id === cole.id) + 1));
+  const coleRanks = unique(orderings(putt, 'high').map((o) => placeOf(o, cole.id)));
   const coleVs = putt.find((x) => x.p.id === cole.id).vs;
   ask({
     id: 'compare-cole-putting-rank', category: 'comparison',

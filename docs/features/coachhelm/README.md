@@ -322,8 +322,9 @@ Older plans and audits stay where they are; link them here when they matter.
   (`distance_profile`, form `matrix`). `get_shots` counts approaches: chips only for a
   range that ends inside 50 yards, tee shots only for the driver, never a
   penalty row. Its `last_rounds` are each player's own newest rounds that Stats
-  counts (`loadRounds`, shared with `work_out_stat`). Its bands are the separately
-  named all-attempts view (misses included); a band owns
+  counts (`loadRounds`, shared with `work_out_stat`). Its bands count every
+  approach, misses in and lay-ups out, as the Stats page's proximity does
+  (`classifyParFiveLongApproach`, `ON_GREEN_CEILING_FT`); a band owns
   its top yardage and a standalone penalty row is not a swing. A title may
   state the read's own limit ("150 yards", "10 rounds") and is reset if it
   names a block that was not drawn; after two refused drawings in a turn

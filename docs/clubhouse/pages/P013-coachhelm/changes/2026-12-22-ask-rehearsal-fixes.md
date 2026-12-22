@@ -79,6 +79,11 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
   counts, the rounds a worked-out stat uses. For the team they were the ten
   newest rounds of anyone, and when those were posted as totals only, Ask said
   there were no approach shots. Rounds without shots are now said.
+- A lay-up is not a miss of the green. By the rule Stats uses, it is out of the
+  Miss Compass and of feet left by distance: one player's shots from 175 yards
+  out read 149 feet in Ask and 86 on Stats, in the same answer.
+- A round posted as a total is said to be one. Ask was not told, so it could not
+  tell it from a round that failed to load.
 - An average per hole keeps two decimals: +0.38 and +0.25 no longer read as 0.4
   and 0.3, "too close to call".
 - An answer beside a chart says the one figure it turns on.
@@ -125,4 +130,7 @@ saves refused on purpose, showed what those could not.
   beside CoachHelm's switch and 4px on Home.
 - 98 coach questions on the staging demo team, with Sonnet 5.6 answering as an
   agent in place of the API: speed, cost and the API's own checks are not proven.
+  The 14 that showed a fault were asked again after the fixes, with no wrong
+  figure. Lay-ups and the total-only note were fixed after that, and are held by
+  tests and a separate SQL count (42 shots kept, 16 lay-ups out).
 - Not run: a live model call, VoiceOver, the Simulator, a real iPhone.
