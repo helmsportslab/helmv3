@@ -88,7 +88,7 @@ describe('small helpers', () => {
 describe('zonesOf', () => {
   it('live: inside the line, the coach picks as the bubble, and yet to post', () => {
     const b = board(TWO_ROUNDS);
-    const z = zonesOf(b, 'in_progress');
+    const z = zonesOf(b, 'in_progress', 'open');
     expect(z.map((x) => x.id)).toEqual(['inside', 'bubble', 'yet']);
     expect(z[0]!.rows.map((r) => r.playerId)).toEqual(['theo', 'eli', 'ava', 'jonah']);
     expect(z[0]!.caption).toBe('Top 4 on score');
@@ -99,7 +99,7 @@ describe('zonesOf', () => {
   });
 
   it('a sixth scored player is outside the travel cut', () => {
-    const z = zonesOf(board([...TWO_ROUNDS, round('sam', 1, 9)]), 'in_progress');
+    const z = zonesOf(board([...TWO_ROUNDS, round('sam', 1, 9)]), 'in_progress', 'open');
     expect(z.map((x) => x.id)).toEqual(['inside', 'bubble', 'outside']);
     expect(z[2]!.rows.map((r) => r.playerId)).toEqual(['sam']);
     expect(z[2]!.caption).toBe('1 player');
@@ -107,18 +107,46 @@ describe('zonesOf', () => {
 
   it('a zone with nobody in it is left out, and a squad with no picks has no bubble', () => {
     const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 4, picks: 0, status: 'in_progress', selectionState: 'open', selections: null, numRounds: 3 });
-    expect(zonesOf(b, 'in_progress').map((x) => x.id)).toEqual(['inside', 'outside', 'yet']);
-    expect(zonesOf(board([]), 'in_progress').map((x) => x.id)).toEqual(['yet']);
+    expect(zonesOf(b, 'in_progress', 'open').map((x) => x.id)).toEqual(['inside', 'outside', 'yet']);
+    expect(zonesOf(board([]), 'in_progress', 'open').map((x) => x.id)).toEqual(['yet']);
   });
 
-  it('completed: made the team and missed, the unposted among the missed', () => {
-    const b = board(TWO_ROUNDS, 'completed');
-    const z = zonesOf(b, 'completed');
+  /** The same field once the coach confirmed: four on score, no pick. */
+  const confirm = (ids: string[], type: 'top_score' | 'coach_pick' = 'top_score') => ids.map((playerId) => ({ playerId, type, reasoning: null }));
+
+  it('completed and confirmed: made the team and missed, the unposted among the missed', () => {
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 5, picks: 1, status: 'completed', selectionState: 'selected', selections: confirm(['theo', 'eli', 'ava', 'jonah']), numRounds: 3 });
+    const z = zonesOf(b, 'completed', 'selected');
     expect(z.map((x) => x.id)).toEqual(['made', 'missed']);
     expect(z[0]!.rows.map((r) => r.playerId)).toEqual(['theo', 'eli', 'ava', 'jonah']);
     expect(z[0]!.caption).toBe('4 of 5');
     expect(z[1]!.rows.map((r) => r.playerId)).toEqual(['mia', 'sam']);
     expect(z[1]!.caption).toBe('2 players');
+  });
+
+  it('completed, squad not confirmed: on score and waiting on the picks, never made or missed', () => {
+    const z = zonesOf(board(TWO_ROUNDS, 'completed'), 'completed', 'open');
+    expect(z.map((x) => [x.id, x.label, x.caption])).toEqual([
+      ['score', 'On score', '4 of 4 places'],
+      ['waiting', 'Waiting on your picks', '1 pick to make'],
+    ]);
+    expect(z[0]!.rows.map((r) => r.playerId)).toEqual(['theo', 'eli', 'ava', 'jonah']);
+    expect(z[1]!.rows.map((r) => r.playerId)).toEqual(['mia', 'sam']);
+  });
+
+  it('completed, not confirmed, every place a pick: the whole field waits, the leader with it', () => {
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 4, picks: 4, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
+    const z = zonesOf(b, 'completed', 'closed');
+    expect(z.map((x) => [x.id, x.caption])).toEqual([['waiting', '4 picks to make']]);
+    expect(z[0]!.rows[0]!.playerId).toBe('theo');
+  });
+
+  it('completed, not confirmed, no picks: the rest are below the line, since there is no pick to wait on', () => {
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 4, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
+    expect(zonesOf(b, 'completed', 'closed').map((x) => [x.label, x.caption])).toEqual([
+      ['On score', '4 of 4 places'],
+      ['Below the line', '2 players'],
+    ]);
   });
 });
 

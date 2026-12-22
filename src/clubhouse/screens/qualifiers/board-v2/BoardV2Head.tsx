@@ -102,7 +102,8 @@ export function BoardV2Head({
       )}
       {done && made.length > 0 && (
         <div className="ch-qv2-made" data-ch-code="CH-09911">
-          <span>Made the team</span>
+          {/* Until the squad is confirmed these are the places the scores settled, not the team. */}
+          <span>{data.selectionState === 'selected' ? 'Made the team' : 'On score'}</span>
           <span className="ch-qv2-made__av">
             {made.slice(0, 6).map((r, i) => (
               <span key={r.playerId} data-lead={i === 0 || undefined}>

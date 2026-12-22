@@ -41,6 +41,13 @@ const wrap = (node: ReactNode) =>
 const writes = () => ({ create: vi.fn(), saveEdit: vi.fn(), saveRules: vi.fn(async () => ({ success: true })), setStatus: vi.fn(async () => ({ success: true })), courses: vi.fn(async () => []), tees: vi.fn(async () => []) });
 const live = () => previewDetail(DETAIL_INDEX.live!, 'coach');
 const closed = () => previewDetail(DETAIL_INDEX.completed!, 'coach');
+/** The closed sample once the coach confirmed the players on score, which is what lets the board say who made it. */
+const confirmed = () => {
+  const d = closed();
+  d.selectionState = 'selected';
+  for (const r of d.board!.rows) if (r.state === 'qualified') r.state = 'selected';
+  return d;
+};
 
 describe('the board v2 head', () => {
   it('flag off: today’s head and facts, none of the v2 band', () => {
@@ -70,8 +77,8 @@ describe('the board v2 head', () => {
     expect(document.querySelector('.ch-qv2-lock')).toBeNull();
   });
 
-  it('concluded: the winner, who made the team and the lock row with Reopen', () => {
-    const data = closed();
+  it('concluded and confirmed: the winner, who made the team and the lock row with Reopen', () => {
+    const data = confirmed();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
     expect(within(head).getByText('Final')).toBeTruthy();
@@ -81,6 +88,18 @@ describe('the board v2 head', () => {
     expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy();
     // The old closed note is gone, not drawn twice.
     expect(document.querySelectorAll('.ch-qf-note')).toHaveLength(0);
+  });
+
+  it('closed but not confirmed: the avatars are the places on score, not the team', () => {
+    const data = closed();
+    data.selectionState = 'closed';
+    data.board!.rows.forEach((r, i) => {
+      r.state = i < 2 ? 'qualified' : null;
+    });
+    wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
+    const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
+    expect(head.querySelector('.ch-qv2-made')!.textContent).toMatch(/^On score2 of \d+$/);
+    expect(head.textContent).not.toContain('Made the team');
   });
 
   it('Reopen asks first, then runs the page’s own reopen write', async () => {

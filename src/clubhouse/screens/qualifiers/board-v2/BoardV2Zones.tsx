@@ -31,7 +31,7 @@ function Segments({ parts }: { parts: ChSegment[] }) {
 /** The dashed line between two zones that count (SPEC §6): the score line between Inside and what follows, the travel cut after the bubble. */
 export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
   if (!below) return null;
-  if (above.id === 'inside' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, 'score');
+  if (above.id === 'inside' || above.id === 'score' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, 'score');
   if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, 'travel');
   return null;
 }
@@ -179,7 +179,7 @@ export function BoardV2Zones({
     setOpen(next);
     setSeen(new Set([...seen, ...next]));
   };
-  const zones = zonesOf(board, status);
+  const zones = zonesOf(board, status, data.selectionState);
   const liveBy = new Map(now == null ? [] : onCourseNow(lanes, data.id, now).map((l) => [l.playerId, l] as const));
   const confirmed = data.selectionState === 'selected';
 

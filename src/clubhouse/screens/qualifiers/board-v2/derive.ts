@@ -3,7 +3,7 @@ import { isOnCourse } from '../../../live/model';
 import { formatFixed } from '../../../lib/format';
 import { firstName } from '../../../lib/names';
 import { plural, pluralWord } from '../../../lib/plural';
-import type { ChQBoard, ChQRound, ChQRow, ChQStatus } from '../model';
+import type { ChQBoard, ChQRound, ChQRow, ChQSelectionState, ChQStatus } from '../model';
 
 /**
  * Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard):
@@ -25,7 +25,7 @@ export function perRound(row: Pick<ChQRow, 'toPar' | 'played' | 'counting'>): nu
 
 // ── Zones ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type ChZoneId = 'inside' | 'bubble' | 'outside' | 'yet' | 'made' | 'missed';
+export type ChZoneId = 'inside' | 'bubble' | 'outside' | 'yet' | 'score' | 'waiting' | 'made' | 'missed';
 
 export interface ChZone {
   id: ChZoneId;
@@ -41,11 +41,23 @@ const playersWord = (n: number) => plural(n, 'player');
 /**
  * The board's rows in zones (SPEC §6). While the qualifier is on: Inside the line (the places won on score), Bubble (the
  * coach's picks, down to the travel cut; none when the squad has no picks), Outside, and Yet to post (no round in). Once
- * it is completed the zones are the result: Made the team (a qualified, selected or picked row) and Missed (every other
- * scored row, and anyone who never posted). A zone with nobody in it is left out.
+ * it is completed the zones wait on the coach: On score (the places the scores settled) and everyone the coach can still
+ * pick, or Below the line when there is no pick to make. Only a confirmed squad says who Made the team and who Missed. A
+ * zone with nobody in it is left out.
  */
-export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' | 'squad'>, status: ChQStatus): ChZone[] {
+export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState): ChZone[] {
   const { rows, unscored, topScore, squad } = board;
+  if (status === 'completed' && selectionState !== 'selected') {
+    const onScore = rows.filter((r) => r.state === 'qualified');
+    const rest = [...rows.filter((r) => !onScore.includes(r)), ...unscored];
+    const picks = Math.max(0, squad - topScore);
+    return [
+      { id: 'score' as const, label: 'On score', caption: `${onScore.length} of ${plural(topScore, 'place')}`, rows: onScore },
+      picks > 0
+        ? { id: 'waiting' as const, label: 'Waiting on your picks', caption: `${plural(picks, 'pick')} to make`, rows: rest }
+        : { id: 'outside' as const, label: 'Below the line', caption: playersWord(rest.length), rows: rest },
+    ].filter((z) => z.rows.length > 0);
+  }
   if (status === 'completed') {
     const made = rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick');
     const missed = [...rows.filter((r) => !made.includes(r)), ...unscored];
