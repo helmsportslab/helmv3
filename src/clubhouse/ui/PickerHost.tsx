@@ -257,6 +257,8 @@ export function PickerField(p: PickerFieldProps) {
   const target = host.current ?? (typeof document === 'undefined' ? null : hostFor(null));
   const everOpened = useRef(false);
   if (open) everOpened.current = true;
+  // "Wed, Jan 13, 2027" is too long for half a phone's width: there the weekday goes (.ch-df__dow), never the year's end.
+  const withYear = /^(\w{3}, )(\w{3} \d{1,2}, \d{4})$/.exec(shown);
 
   return (
     <span ref={wrap} className={'ch-df' + (p.row ? ' ch-df--row' : '') + (phone ? ' ch-df--phone' : '') + (open ? ' is-open' : '')}>
@@ -280,7 +282,16 @@ export function PickerField(p: PickerFieldProps) {
           {...p.extra}
           onClick={() => openPicker()}
         >
-          <span className={'ch-df__v' + (shown ? '' : ' is-empty')}>{shown || p.placeholder || '—'}</span>
+          <span className={'ch-df__v' + (shown ? '' : ' is-empty')}>
+            {withYear ? (
+              <>
+                <span className="ch-df__dow">{withYear[1]}</span>
+                {withYear[2]}
+              </>
+            ) : (
+              shown || p.placeholder || '—'
+            )}
+          </span>
           <Icon icon={p.icon} size={16} />
         </button>
       ) : (

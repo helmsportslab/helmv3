@@ -315,6 +315,15 @@ describe('on the phone', () => {
     expect(screen.getByRole('button', { name: 'Start date, Sat, Oct 17' })).toBeTruthy();
   });
 
+  it('sets the weekday of a date in another year apart, so a narrow form drops it and never the year', () => {
+    phone(true);
+    render(<DateHarness initial="2027-01-13" onValue={vi.fn()} label="Start date" />);
+    const key = screen.getByRole('button', { name: 'Start date, Wed, Jan 13, 2027' });
+    expect(key.textContent).toBe('Wed, Jan 13, 2027');
+    key.querySelector('.ch-df__dow')!.remove();
+    expect(key.textContent).toBe('Jan 13, 2027');
+  });
+
   it('lists times in the sheet', async () => {
     phone(true);
     const user = userEvent.setup();

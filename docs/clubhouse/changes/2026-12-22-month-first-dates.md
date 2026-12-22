@@ -13,6 +13,8 @@ all of them put the month first, with a comma after the weekday.
 
 - `ui/date-time.ts` (`formatDate`): every date field, its calendar's day names
   and the phone picker. Typing "15 oct" still works, as does "oct 15".
+- `ui/PickerHost.tsx`: on the phone a date with a year wraps its weekday in
+  `.ch-df__dow`, so a form with a narrow box can drop it (P009 does).
 - `shell/menu-data.ts`: the menu's Up next line and "Last round Oct 5".
 - `src/lib/calendar/change-mark.ts`: what a changed event says on the calendar,
   on Home and in the notification players get. Notifications already sent keep
