@@ -474,9 +474,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/ledger/LedgerTiles.tsx`
 
-- CTL-P004-034 57 `Link` "Biggest mover: {name}, {name} {formatSi…" (link, href)
-- CTL-P004-035 78 `a` "Best round this season: {name}, {value}, {…" (link, href)
-- CTL-P004-036 107 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
+- CTL-P004-034 77 `Link` "{name}, {leg}, {better|worse} by {forma…" (link, href)
+- CTL-P004-035 103 `a` "Best round this season: {name}, {value}, …" (link, href)
+- CTL-P004-036 132 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
 
 ### `src/clubhouse/screens/stats/ledger/PillarWidget.tsx`
 
@@ -504,7 +504,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P005-004 117 `Link` "{map} Deep dive" (link, href)
 - CTL-P005-005 262 `HowStatsCountLink` "How stats are counted (ledger)" (link)
 - CTL-P005-006 296 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P005-007 550 `button` "{l}" (button, onClick)
+- CTL-P005-007 555 `button` "{l}" (button, onClick)
 
 ### `src/clubhouse/screens/stats/GoalSheet.tsx`
 
@@ -564,16 +564,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx`
 
-- CTL-P005-043 249 `Button` "Add focus area" (button, onClick) CH-5207
-- CTL-P005-044 368 `PhoneIconAction` "Share {first}’s stats" (onClick)
-- CTL-P005-045 401 `Link` "Message {first}" (link, href)
-- CTL-P005-054 469 `Button` "New round" (button, href)
-- CTL-P005-046 626 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
-- CTL-P005-047 1132 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
-- CTL-P005-048 1162 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
-- CTL-P005-049 1234 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
-- CTL-P005-050 1269 `GoalSetButton` "Set a goal (ledger)" (button)
-- CTL-P005-051 1316 `Button` "Add focus area" (button, onClick)
+- CTL-P005-043 253 `Button` "Add focus area" (button, onClick) CH-5207
+- CTL-P005-044 372 `PhoneIconAction` "Share {first}’s stats" (onClick)
+- CTL-P005-045 405 `Link` "Message {first}" (link, href)
+- CTL-P005-054 473 `Button` "New round" (button, href)
+- CTL-P005-046 609 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
+- CTL-P005-047 1116 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
+- CTL-P005-048 1146 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
+- CTL-P005-049 1218 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
+- CTL-P005-050 1253 `GoalSetButton` "Set a goal (ledger)" (button)
+- CTL-P005-051 1300 `Button` "Add focus area" (button, onClick)
 
 ### `src/clubhouse/screens/stats/detail.tsx`
 

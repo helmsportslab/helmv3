@@ -11,7 +11,7 @@ const tables = vi.hoisted(() => ({ current: {} as import('../../__tests__/supaba
 vi.mock('@/lib/supabase/server', async () => (await import('../../__tests__/supabase-fake')).fakeServer(tables));
 vi.mock('@/lib/admin/rls-denial', () => ({ maybeCaptureRlsDenial: vi.fn() }));
 
-import { biggestGap, biggestMover, doublesOf, doublesPerRound, fairwaysRate, gapClosed, gapShare, ledgerEvents, ledgerFields, legHalfChange } from '../stats-ledger';
+import { biggestGap, biggestMovers, doublesOf, doublesPerRound, fairwaysRate, gapShare, ledgerEvents, ledgerFields, legHalfChange, usualWeek } from '../stats-ledger';
 import { loadTeamStats } from '../stats-team';
 import { shotsAnswer } from './sg-shots-fake';
 import { LEDGER_LEG_PILLARS, LEDGER_PILLARS } from '../../screens/stats/ledger/ledger-pillars';
@@ -36,17 +36,15 @@ describe('doublesPerRound', () => {
   });
 });
 
-describe('gapClosed', () => {
-  it('(first − last) / first over the weeks with a figure', () => {
-    const g = gapClosed([-2.8, null, -2.6, -2.4, -2.2], ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31']);
-    expect(g).toEqual({ pct: 21, from: -2.8, to: -2.2, fromWeek: '2026-08-03' });
+describe('the usual week (STAT-C2)', () => {
+  it('spans one spread either side of the mean week, over the weeks with three rounds or more', () => {
+    const u = usualWeek([-3, -2, -3, -2, -9], [6, 6, 6, 6, 1])!;
+    expect(u.lo).toBeCloseTo(-3.08, 2);
+    expect(u.hi).toBeCloseTo(-1.92, 2);
   });
-  it('reads a widening gap as a negative share', () => {
-    expect(gapClosed([-2, -2.2, -2.4, -3])!.pct).toBe(-50);
-  });
-  it('is absent with no gap in the first week or under four weeks', () => {
-    expect(gapClosed([0.2, -1, -1, -1])).toBeNull();
-    expect(gapClosed([-2, -1.5, -1])).toBeNull();
+  it('has no usual week under four weeks of three rounds, or when every week is the same', () => {
+    expect(usualWeek([-3, -2, -3, -2], [6, 6, 6, 2])).toBeNull();
+    expect(usualWeek([-3, -3, -3, -3], [6, 6, 6, 6])).toBeNull();
   });
 });
 
@@ -63,20 +61,30 @@ describe('biggestGap and gapShare', () => {
   });
 });
 
-describe('the biggest mover', () => {
+describe('the biggest movers (STAT-C3)', () => {
   const r = (v: number | null, holes = 18) => ({ holes_played: holes, v });
-  it('a player’s newer half less their older half in one leg, needing four whole rounds', () => {
-    expect(legHalfChange([r(-2), r(-2), r(0), r(0)], (x) => x.v)).toBe(2);
-    expect(legHalfChange([r(-2), r(0), r(1)], (x) => x.v)).toBeNull();
-    expect(legHalfChange([r(-2), r(null), r(0), r(1), r(1, 9)], (x) => x.v)).toBeNull();
+  it('a player’s newer half less their older half in one leg with its standard error, needing four whole rounds', () => {
+    const c = legHalfChange([r(-2), r(-2), r(0), r(0)], (x) => x.v, 3)!;
+    expect(c.delta).toBe(2);
+    // Under five rounds a half, the putting leg's own pooled spread (2.0): sqrt(4/2 + 4/2).
+    expect(c.se).toBeCloseTo(2, 5);
+    expect(legHalfChange([r(-2), r(0), r(1)], (x) => x.v, 3)).toBeNull();
+    expect(legHalfChange([r(-2), r(null), r(0), r(1), r(1, 9)], (x) => x.v, 3)).toBeNull();
   });
-  it('the largest change either way across players and legs; none when nobody has both halves', () => {
-    const m = biggestMover([
-      { playerId: 'a', name: 'Ada', legs: [0.3, null, -0.2, 1.4] },
-      { playerId: 'b', name: 'Bo', legs: [null, -1.6, null, null] },
+  const at = (delta: number, se: number) => ({ delta, se });
+  it('names only a change past its normal swing, slipping players first, three at most, each player once', () => {
+    const m = biggestMovers([
+      { playerId: 'a', name: 'Ada', legs: [at(0.9, 0.3), null, null, at(1.4, 0.5)] },
+      { playerId: 'b', name: 'Bo', legs: [null, at(-1.4, 0.4), null, null] },
+      { playerId: 'c', name: 'Cy', legs: [at(-3, 2), null, null, null] },
+      { playerId: 'd', name: 'Di', legs: [at(2, 0.5), null, null, null] },
+      { playerId: 'e', name: 'Ed', legs: [at(-1.1, 0.4), null, null, null] },
     ]);
-    expect(m).toEqual({ playerId: 'b', name: 'Bo', leg: 1, delta: -1.6 });
-    expect(biggestMover([{ playerId: 'a', name: 'Ada', legs: [null, null, null, null] }])).toBeNull();
+    expect(m!.map((x) => [x.name, x.leg, x.delta])).toEqual([['Bo', 1, -1.4], ['Ed', 0, -1.1], ['Di', 0, 2]]);
+  });
+  it('measured but nobody past it is an empty list; nobody measured is null', () => {
+    expect(biggestMovers([{ playerId: 'c', name: 'Cy', legs: [at(-1.4, 1), null, null, null] }])).toEqual([]);
+    expect(biggestMovers([{ playerId: 'a', name: 'Ada', legs: [null, null, null, null] }])).toBeNull();
   });
 });
 
@@ -94,7 +102,7 @@ describe('ledgerEvents', () => {
 
 describe('ledgerFields', () => {
   it('leaves every field out when there is no data', () => {
-    expect(ledgerFields({ fairwayRows: [], doubleRounds: [], teamSgWeeks: [], legTotals: [null, null, null, null], playerLegChanges: [] })).toEqual({});
+    expect(ledgerFields({ fairwayRows: [], doubleRounds: [], teamSgWeeks: [], sgWeekRounds: [], legTotals: [null, null, null, null], playerLegChanges: [] })).toEqual({});
   });
 });
 
@@ -136,7 +144,7 @@ afterEach(() => {
   tables.current = {};
 });
 
-const LEDGER_KEYS = ['fairwaysRate', 'fairwaysTour', 'doublesPerRound', 'gapClosed', 'biggestGap', 'gapShare', 'mover', 'events', 'nextEvent', 'eventsError', 'ledgerToday'];
+const LEDGER_KEYS = ['fairwaysRate', 'fairwaysTour', 'doublesPerRound', 'sgWeekRounds', 'sgUsual', 'biggestGap', 'gapShare', 'movers', 'events', 'nextEvent', 'eventsError', 'ledgerToday'];
 
 describe('loadTeamStats and the ledger flag', () => {
   it('flag off: no ledger field and no tournaments read, so the page reads as today', async () => {
@@ -154,8 +162,10 @@ describe('loadTeamStats and the ledger flag', () => {
     expect(on.fairwaysTour).toBe(70);
     expect(on.doublesPerRound).toBe(1);
     expect(on.biggestGap).toBe(1);
-    expect(on.gapClosed!.pct).toBeGreaterThan(0);
-    expect(on.mover).toBeDefined();
+    expect(on.sgWeekRounds).toEqual(on.team.sg.map((v) => (v == null ? 0 : 3)));
+    expect(on.sgUsual!.lo).toBeLessThan(on.sgUsual!.hi);
+    // Newer rounds are better by one stroke a round in total: half of that on approach, inside its normal swing, so nobody is named.
+    expect(on.movers).toEqual([]);
     expect(on.events!.map((e) => e.name)).toEqual(['Old Town']);
     expect(on.nextEvent!.name).toBe('Spring Open');
     expect(on.eventsError).toBe(false);

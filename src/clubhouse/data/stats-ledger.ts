@@ -4,25 +4,31 @@
  * that reads it hides or shows its empty line, never a made-up value. Strokes gained here is the team's own baseline
  * (`ChTeamStats.tour`, PGA Tour or LPGA Tour), never D1 or college.
  */
-import { effectiveCount, weightedMean, type HoleCount } from './stats-weight';
+import { deltaTone, diffSe, POOLED_LEG_SD, sampleSd, standardError } from '../lib/stats-signal';
+import { effectiveCount, weightedMean, windowChangeSe, type HoleCount } from './stats-weight';
 
-/** The fewest weeks with a strokes gained figure before the ring says how much of the first week's gap is closed. */
-export const GAP_CLOSED_MIN_WEEKS = 4;
+/** The whole rounds behind a week before its dot is solid and it counts toward the usual week. */
+export const WEEK_MIN_ROUNDS = 3;
+/** The fewest such weeks before the trend says what a usual week is. */
+export const USUAL_MIN_WEEKS = 4;
+/** The most players the movers tile names. */
+export const MOVERS_MAX = 3;
 /** The whole rounds a player needs in a leg before their newer half is set against their older half (as the grid's change). */
 export const MOVER_MIN_ROUNDS = 4;
 
-/** How much of the window's first week's gap to the Tour the latest week has closed. */
-export interface ChLedgerGap {
-  /** Whole percent of the first week's gap closed; negative when the gap widened. */
-  pct: number;
-  /** The first and the latest week's team strokes gained a round. */
-  from: number;
-  to: number;
-  /** The first week's first day (YYYY-MM-DD), for "From −2.8 in August"; absent when the page has no week starts. */
-  fromWeek?: string;
+/** The team's usual week: one spread of its weekly strokes gained either side of their mean. */
+export interface ChLedgerUsual {
+  lo: number;
+  hi: number;
 }
 
-/** The player whose newer half moved most in one leg against their older half (strokes a round). */
+/** A change and its standard error (null when there are too few rounds to measure one). */
+export interface ChLegChange {
+  delta: number;
+  se: number | null;
+}
+
+/** A player whose newer half moved past its normal swing in one leg against their older half (strokes a round). */
 export interface ChLedgerMover {
   playerId: string;
   name: string;
@@ -49,12 +55,15 @@ export interface ChTeamLedgerFields {
   fairwaysTour?: number;
   /** Double bogeys or worse a round (per 18 holes) over the window, one decimal. */
   doublesPerRound?: number;
-  gapClosed?: ChLedgerGap;
+  /** The whole rounds behind each week of the team's trend, week for week. */
+  sgWeekRounds?: number[];
+  sgUsual?: ChLedgerUsual;
   /** The leg (index in `LEGS`) losing most to the Tour. */
   biggestGap?: number;
   /** That leg's share of the strokes the losing legs give away, whole percent. */
   gapShare?: number;
-  mover?: ChLedgerMover;
+  /** Players whose change is past its normal swing; empty when players were measured and nobody is past it. */
+  movers?: ChLedgerMover[];
   /** Tournaments that start inside the window, oldest first (the chart's pins). */
   events?: ChLedgerEvent[];
   /** The next tournament after today; null when none is scheduled. */
@@ -94,18 +103,17 @@ export function doublesOf(row: { double_bogeys: number | null; triple_plus: numb
 }
 
 /**
- * `(first − last) / first` over the weeks with a figure: how much of the first week's gap to the Tour is closed. Absent when
- * the first week is not behind the Tour (no gap to close) or fewer than `GAP_CLOSED_MIN_WEEKS` weeks have a figure.
+ * The band behind the trend: the mean week and one spread either side, over the weeks that rest on `WEEK_MIN_ROUNDS` whole rounds.
+ * Null under `USUAL_MIN_WEEKS` such weeks, or when they have no spread to draw. It replaced a ring that set the first week with
+ * rounds against the last (stats root cause STAT-C2): −6, −3, −3, −3, −5 read "17% closed" on one bad week at the start.
  */
-export function gapClosed(weeks: ReadonlyArray<number | null>, starts?: ReadonlyArray<string>): ChLedgerGap | null {
-  const known = weeks.map((v, i) => ({ v, i })).filter((x): x is { v: number; i: number } => x.v != null);
-  if (known.length < GAP_CLOSED_MIN_WEEKS) return null;
-  const first = known[0]!;
-  const last = known[known.length - 1]!;
-  if (first.v >= 0) return null;
-  const pct = Math.round(((first.v - last.v) / first.v) * 100);
-  const fromWeek = starts?.[first.i];
-  return { pct: Object.is(pct, -0) ? 0 : pct, from: first.v, to: last.v, ...(fromWeek ? { fromWeek } : {}) };
+export function usualWeek(weeks: ReadonlyArray<number | null>, rounds: ReadonlyArray<number>): ChLedgerUsual | null {
+  const full = weeks.filter((v, i): v is number => v != null && (rounds[i] ?? 0) >= WEEK_MIN_ROUNDS);
+  if (full.length < USUAL_MIN_WEEKS) return null;
+  const sd = sampleSd(full);
+  if (sd == null || !(sd > 0)) return null;
+  const mean = full.reduce((a, b) => a + b, 0) / full.length;
+  return { lo: mean - sd, hi: mean + sd };
 }
 
 /** The leg losing most to the Tour (lowest strokes gained), only when it is losing; null when no leg is. */
@@ -126,29 +134,39 @@ export function gapShare(legTotals: ReadonlyArray<number | null>, gap: number | 
   return Math.round((mine / losing) * 100);
 }
 
+/** Each leg's pooled spread, in `LEGS` order: the fallback while a half has under five rounds. */
+const LEG_SD = [POOLED_LEG_SD.tee, POOLED_LEG_SD.approach, POOLED_LEG_SD.around, POOLED_LEG_SD.putting];
+
 /**
- * One player's newer half against their older half in one leg: the rounds with that leg, oldest first, split in two (an odd
- * one out is in the older half's place, as the grid's change does), per 18 holes. Null under `MOVER_MIN_ROUNDS` whole rounds.
+ * One player's newer half against their older half in one leg (its index in `LEGS`): the rounds with that leg, oldest first, split
+ * in two (an odd one out is in the older half's place, as the grid's change does), per 18 holes, with the change's standard error.
+ * Null under `MOVER_MIN_ROUNDS` whole rounds.
  */
-export function legHalfChange<T extends HoleCount>(oldestFirst: T[], pick: (r: T) => number | null | undefined): number | null {
+export function legHalfChange<T extends HoleCount>(oldestFirst: T[], pick: (r: T) => number | null | undefined, leg: number): ChLegChange | null {
   const withLeg = oldestFirst.filter((r) => pick(r) != null);
   if (effectiveCount(withLeg, pick) < MOVER_MIN_ROUNDS) return null;
   const half = Math.floor(withLeg.length / 2);
-  const older = weightedMean(withLeg.slice(0, half), pick);
-  const newer = weightedMean(withLeg.slice(withLeg.length - half), pick);
-  return older == null || newer == null ? null : newer - older;
+  const before = withLeg.slice(0, half);
+  const after = withLeg.slice(withLeg.length - half);
+  const older = weightedMean(before, pick);
+  const newer = weightedMean(after, pick);
+  if (older == null || newer == null) return null;
+  const pooled = (rs: T[]) => standardError(LEG_SD[leg]!, effectiveCount(rs, pick));
+  return { delta: newer - older, se: windowChangeSe(after, before, pick, null) ?? diffSe(pooled(after), pooled(before)) };
 }
 
-/** The largest change (either way) in any leg across the players; null when no player has both halves in any leg. */
-export function biggestMover(changes: ReadonlyArray<{ playerId: string; name: string; legs: ReadonlyArray<number | null> }>): ChLedgerMover | null {
-  let best: ChLedgerMover | null = null;
-  for (const p of changes) {
-    p.legs.forEach((delta, leg) => {
-      if (delta == null || !Number.isFinite(delta)) return;
-      if (!best || Math.abs(delta) > Math.abs(best.delta)) best = { playerId: p.playerId, name: p.name, leg, delta };
-    });
-  }
-  return best;
+/**
+ * The players whose change in a leg is past its normal swing (`deltaTone`, the page's one test), each by the leg that moved most:
+ * those slipping first, then those climbing, the largest first, `MOVERS_MAX` in all. Empty when nobody is past it; null when no
+ * player has both halves in any leg. It named the largest change either way, tested or not (stats root cause STAT-C3).
+ */
+export function biggestMovers(changes: ReadonlyArray<{ playerId: string; name: string; legs: ReadonlyArray<ChLegChange | null> }>): ChLedgerMover[] | null {
+  if (!changes.some((p) => p.legs.some((c) => c != null))) return null;
+  const moved = changes.flatMap((p) => {
+    const past = p.legs.flatMap((c, leg) => (c && deltaTone(c.delta, c.se, false) ? [{ playerId: p.playerId, name: p.name, leg, delta: c.delta }] : []));
+    return past.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 1);
+  });
+  return moved.sort((a, b) => Number(a.delta > 0) - Number(b.delta > 0) || Math.abs(b.delta) - Math.abs(a.delta)).slice(0, MOVERS_MAX);
 }
 
 /**
@@ -167,24 +185,25 @@ export function ledgerFields(input: {
   fairwayRows: ReadonlyArray<FairwayRow | null | undefined>;
   doubleRounds: DoublesRow[];
   teamSgWeeks: ReadonlyArray<number | null>;
-  weekStarts?: ReadonlyArray<string>;
+  sgWeekRounds: number[];
   legTotals: ReadonlyArray<number | null>;
-  playerLegChanges: ReadonlyArray<{ playerId: string; name: string; legs: ReadonlyArray<number | null> }>;
+  playerLegChanges: ReadonlyArray<{ playerId: string; name: string; legs: ReadonlyArray<ChLegChange | null> }>;
 }): ChTeamLedgerFields {
   const out: ChTeamLedgerFields = {};
   const fw = fairwaysRate(input.fairwayRows);
   if (fw != null) out.fairwaysRate = fw;
   const dbl = doublesPerRound(input.doubleRounds);
   if (dbl != null) out.doublesPerRound = dbl;
-  const gap = gapClosed(input.teamSgWeeks, input.weekStarts);
-  if (gap) out.gapClosed = gap;
+  if (input.sgWeekRounds.length) out.sgWeekRounds = input.sgWeekRounds;
+  const usual = usualWeek(input.teamSgWeeks, input.sgWeekRounds);
+  if (usual) out.sgUsual = usual;
   const big = biggestGap(input.legTotals);
   if (big != null) {
     out.biggestGap = big;
     const share = gapShare(input.legTotals, big);
     if (share != null) out.gapShare = share;
   }
-  const mover = biggestMover(input.playerLegChanges);
-  if (mover) out.mover = mover;
+  const movers = biggestMovers(input.playerLegChanges);
+  if (movers) out.movers = movers;
   return out;
 }
