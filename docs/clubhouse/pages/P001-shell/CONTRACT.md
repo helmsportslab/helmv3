@@ -91,7 +91,11 @@ universal link, a tapped push) to the screen already open that names another
 item through its query (`?conversation=`, `?event=`) mounts that screen again
 once the new address arrives, so the item opens as it does from any other
 screen; the screen's own address changes (a week, a tab) keep its state
-(`shell/relink.ts`).
+(`shell/relink.ts`). Join, staff invite, sign-up and demo links stay in Safari,
+since the app never shows those pages: the exclusions in
+`public/.well-known/apple-app-site-association` come from the same list the app
+refuses by (`src/lib/native/account-creation-routes.ts`), and a test holds the
+two together.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
