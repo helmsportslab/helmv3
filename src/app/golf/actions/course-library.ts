@@ -162,7 +162,7 @@ function requireCoachActor(actor: Actor): string | null {
  * school added. It refuses by changing no rows (PGRST116 on `.single()`), with
  * no other error.
  */
-const OTHER_SCHOOL_COURSE = 'Only coaches at the school that added this course can change it.';
+const OTHER_SCHOOL_COURSE = 'Only coaches at the school that added this course can change it. If no school added it, only Helm can.';
 
 /** Resolve the caller's active team AS A COACH (team-library management gate). */
 async function getCoachTeam(

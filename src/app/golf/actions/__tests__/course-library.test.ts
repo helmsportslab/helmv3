@@ -555,7 +555,7 @@ describe('#913 part 2 — library-owned courses require a super admin to edit/re
 describe('a course another school added: the database changes no row, and the coach is told', () => {
   // The write is refused by the rule in 20261223050200: no row comes back and
   // there is no other error, so an unread result would look like a save.
-  const REFUSED = { success: false, error: 'Only coaches at the school that added this course can change it.' };
+  const REFUSED = { success: false, error: 'Only coaches at the school that added this course can change it. If no school added it, only Helm can.' };
   const noRow = { data: null, error: { code: 'PGRST116', message: 'no rows' } };
   const course = {
     id: 'c1', name: 'My Local Club', normalized_name: 'my local club',
