@@ -35,10 +35,15 @@ export interface GolfCoach extends StaffPerson {
   teams: Team[];
 }
 
+/** “Men's Basketball”, in the title of somebody who coaches golf as well. */
+const OTHER_TEAM = /\b(?:wo)?m[ae]n['’]?s?(?: ?(?:and|&|\/) ?(?:wo)?m[ae]n['’]?s?)? (?:ice |field |beach )?(?:basketball|soccer|tennis|lacrosse|volleyball|swimming|diving|track|cross country|hockey|water polo|wrestling|bowling|rowing|crew|rugby|squash|gymnastics|football|baseball|softball|fencing|triathlon|ski)/gi;
+
 /** The golf teams a title or a heading names. */
-export function teamsIn(text: string): Team[] {
-  const women = /\bwom[ae]n|\(w\)/i.test(text);
-  const men = /\bm[ae]n['’]?s?\b|\(m\)/i.test(text);
+export function teamsIn(words: string): Team[] {
+  const text = words.replace(OTHER_TEAM, ' ');
+  const both = /\b(?:m ?[/&] ?w|w ?[/&] ?m)\b/i.test(text);
+  const women = both || /\bwom[ae]n|\(w\)/i.test(text);
+  const men = both || /\bm[ae]n['’]?s?\b|\(m\)/i.test(text);
   return [...(men ? (['mens'] as const) : []), ...(women ? (['womens'] as const) : [])];
 }
 
@@ -354,8 +359,8 @@ const teamsOf = (person: StaffPerson): Team[] => {
 function fullTitle(title: string, sections: string[]): string {
   if (isGolf(title)) return title;
   const golf = sections.filter(isGolf).map((section) => section.replace(/\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, ''));
-  const women = golf.some((s) => /women|\(w\)/i.test(s));
-  const men = golf.some((s) => /\bmen|\(m\)/i.test(s.replace(/women/gi, '')));
+  const teams = new Set(golf.flatMap(teamsIn));
+  const [men, women] = [teams.has('mens'), teams.has('womens')];
   const team = men && women ? 'Men’s and Women’s Golf' : women ? 'Women’s Golf' : men ? 'Men’s Golf' : golf.length > 0 ? 'Golf' : '';
   return team ? `${title}, ${team}` : title;
 }

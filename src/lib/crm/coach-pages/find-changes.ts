@@ -100,8 +100,12 @@ export function findChanges(school: SchoolOnFile, read: SchoolRead, crm: readonl
       changes.push(...emailChange(coach, renewed, school, crm));
       continue;
     }
-    // The same last name may be them under another first name, or somebody else. Too little to say anything.
-    const unsure = [...read.golf, ...read.others].some((someone) => compareNames(coach.name, someone.name) !== 'different');
+    // The same last name may be them under another first name, or somebody else. Too little to say anything, unless
+    // that somebody is another coach the CRM has here.
+    const unsure = [...read.golf, ...read.others].some((someone) => {
+      const names = compareNames(coach.name, someone.name);
+      return names !== 'different' && !(names === 'maybe' && school.coaches.some((other) => other.id !== coach.id && isSame(other, someone)));
+    });
     if (!knowsAnyone || !couldTell(coach, read) || unsure) continue;
     checks.push({ coachId: coach.id, listed: false, page: read.page });
     changes.push({ key: `gone:${coach.id}`, kind: 'not_listed', coachId: coach.id, oldValue: coach.name, newValue: null, person: null, page: read.page });

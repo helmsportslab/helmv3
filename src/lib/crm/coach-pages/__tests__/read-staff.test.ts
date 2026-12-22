@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { linesOf, parseHtml, textOf } from '../html-tree';
 import { compareNames, schoolCore, schoolWords } from '../names';
 import { digitsOf, readNumbers, sameLine } from '../phone';
-import { golfCoaches, looksLikeName, rankOf, readStaff } from '../read-staff';
+import { golfCoaches, looksLikeName, rankOf, readStaff, teamsIn } from '../read-staff';
 
 // Everyone here is invented. The shapes are the ones the common makers of college sites use.
 const DIRECTORY = `
@@ -132,4 +132,22 @@ describe('the tree', () => {
     expect(Date.now() - start).toBeLessThan(3_000);
   });
   it('puts each block on its own line', () => expect(linesOf(parseHtml('<div>a<br>b <b>c</b></div><p>d</p>'))).toEqual(['a', 'b c', 'd']));
+});
+
+it.each([
+  ['Men’s Basketball Head Coach/Golf Head Coach', []],
+  ['Head Men’s and Women’s Tennis Coach, Assistant Men’s Golf Coach', ['mens']],
+  ['Men’s/Women’s Golf Head Coach', ['mens', 'womens']],
+  ['Golf (M/W)', ['mens', 'womens']],
+  ['M/W Golf', ['mens', 'womens']],
+  ['Golf (W)', ['womens']],
+  ['Women’s Head Golf Coach', ['womens']],
+])('takes the golf team from “%s”, and not another sport’s', (text, teams) => {
+  expect(teamsIn(text)).toEqual(teams);
+});
+
+it('puts somebody who also coaches another sport with the teams of the golf heading', () => {
+  const row = '<tr><td>Kit Tee</td><td>Men’s Basketball Head Coach/Golf Head Coach</td><td>kit@example.edu</td></tr>';
+  const table = (heading: string) => `<h2>${heading}</h2><table><tr><th>Name</th><th>Title</th><th>E-Mail</th></tr>${row}</table>`;
+  expect(golfCoaches(readStaff(table('Basketball (M)') + table('Golf (M/W)'))).map((coach) => [coach.name, coach.teams])).toEqual([['Kit Tee', ['mens', 'womens']]]);
 });

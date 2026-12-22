@@ -148,3 +148,12 @@ it('never calls a number a cell that no page does', async () => {
   expect(all.changes).toEqual([expect.objectContaining({ kind: 'phone', newValue: '555-255-0111', person: null })]);
   expect(JSON.stringify(all.changes)).not.toMatch(/likely/i);
 });
+
+it('says that somebody isn’t listed though a colleague on the page has their last name', async () => {
+  const kit = coach({ id: 'c2', name: 'Kit Fairway', email: 'kit@example.edu', phone: null });
+  const { changes } = await read([coach(), kit], { [SITE]: MENU, [DIRECTORY]: page(SAM), [MEN]: page(SAM), [WOMEN]: page(SAM) });
+  expect(kinds(changes)).toEqual(['not_listed:c2']);
+  // Somebody of that last name whom nobody on file is may be them.
+  const stranger = page(SAM, person('Jo Fairway', 'Assistant Men’s Golf Coach', 'jo@example.edu'));
+  expect(nobodyGone((await read([coach(), kit], { [SITE]: MENU, [DIRECTORY]: stranger, [MEN]: stranger, [WOMEN]: page(SAM) })).changes)).toBe(true);
+});
