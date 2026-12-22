@@ -1489,7 +1489,7 @@ const MORE_TASKS: CapTask[] = [
         { label: 'Told (5)', value: list(CAST.slice(0, 5)) },
         { label: 'In the app they see', value: 'Cancelled: Sandhills Invitational\nSat, Nov 14 at 8:00 AM at Pinehurst No. 2 — The course is closed after the storm' },
         { label: 'By e-mail they get', value: 'Event cancelled: Sandhills Invitational\nThis event has been cancelled. Sat, Nov 14 at 8:00 AM at Pinehurst No. 2 — The course is closed after the storm\nSent to each of them who has an e-mail address on their account.' },
-        { label: 'About the notice', value: 'One notice for the whole tournament. It gives the day of one round, normally the first.' },
+        { label: 'About the notice', value: 'One notice for the whole tournament. It gives the day of the first round.' },
         { label: 'When', value: 'When the Undo window closes, a few seconds after you confirm.' },
       ],
       affects: [{ kind: 'event', id: 'ev-sandhills-1', label: 'Sandhills Invitational' }],

@@ -234,6 +234,26 @@ describe('update_tournament: the write', () => {
     expect(await updateTournamentTool.commit(ctx(c.sb), { ...stored(p), input: {} })).toMatchObject({ status: 'failed', retryable: false });
   });
 
+  it('refuses a late Confirm on what the card itself would now refuse: a round started or scored, a lineup locked or grown', async () => {
+    const plan = async (over: Partial<UpdateInput>) => stored(await updateTournamentTool.plan(ctx(db().sb), update(over)));
+    const refused = async (card: StoredProposal, opts: Parameters<typeof db>[0], why: string) => {
+      const { sb, tables } = db(opts);
+      live(tables);
+      expect(await updateTournamentTool.commit(ctx(sb), card)).toMatchObject({ status: 'failed', retryable: false, summary: expect.stringContaining(why) });
+      expect(a.update).not.toHaveBeenCalled();
+      expect(a.round).not.toHaveBeenCalled();
+    };
+    const underWay = { round: (n: number) => (n === 1 ? { status: 'in_progress' } : {}) };
+    await refused(await plan({ course: 'Old Elm' }), underWay, 'Round 1 of Lakeside Cup started after this card was made. Nothing was changed.');
+    await refused(await plan({ format: '6c5' }), underWay, 'Round 1 of Lakeside Cup started');
+    await refused(await plan({ rounds: [{ round: 1, date: null, first_tee: '09:00' }] }), underWay, 'Round 1 of Lakeside Cup started');
+    await refused(await plan({ format: '6c5' }), { tournament: { lineup_locked_at: '2026-12-21T14:00:00Z' } }, 'The lineup of Lakeside Cup was locked');
+    // A name can still change while a round is on, as the card allows.
+    const { sb, tables } = db(underWay);
+    live(tables);
+    expect(await updateTournamentTool.commit(ctx(sb), await plan({ name: 'Lakeside Classic' }))).toMatchObject({ status: 'completed' });
+  });
+
   it('can be changed on the card', async () => {
     const { sb } = db();
     const p = await updateTournamentTool.plan(ctx(sb), update({ name: 'Lakeside Classic' }));
@@ -273,7 +293,7 @@ describe('cancel_tournament', () => {
     expect(fact(p, 'Will not be told')).toBe('Blake Ortiz (no account yet)');
     expect(fact(p, 'In the app they see')).toBe('Cancelled: Lakeside Cup\nFri, Jan 22 at 8:00 AM at Birch Hollow — Course flooded');
     expect(fact(p, 'By e-mail they get')).toContain('Event cancelled: Lakeside Cup\nThis event has been cancelled. Fri, Jan 22 at 8:00 AM at Birch Hollow — Course flooded');
-    expect(p.delivery?.note).toContain('One notice for the whole tournament. It gives the day of one round, normally the first.');
+    expect(p.delivery?.note).toContain('One notice for the whole tournament. It gives the day of the first round.');
     expect(p.undo?.after).toBe('Restore it in Tournaments with Restore tournament, or ask me. People already told stay told.');
     expect(await cancelTournamentTool.commit(ctx(sb), stored(p))).toMatchObject({ notifications: [{ channel: 'in_app', recipients: 1, to: ['Avery Lane'] }, { channel: 'email', recipients: 1 }] });
     // Asking for replies with nobody invited tells the whole active team, as the app does.

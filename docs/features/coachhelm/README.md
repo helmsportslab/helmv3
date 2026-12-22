@@ -109,7 +109,9 @@ Older plans and audits stay where they are; link them here when they matter.
   app's own actions. From a finished qualifier its picks become a draft lineup;
   a tie at the cut is asked, never broken. Nobody is told unless the coach asks
   for invitations. A name that matches two courses is a question; a day that has
-  passed and a tournament already there are said on the card. Nothing deletes.
+  passed and a tournament already there are said on the card. A card confirmed
+  late checks again: a round that has started, a locked lineup or a passed reply
+  day stops it, and nothing is changed. Nothing deletes.
   What each wraps and who is told: `tasks/INVENTORY.md`. Also fixed: the squad
   card's "Next" line names the tournament a qualifier picks for (the link is to
   round 1's calendar event, not to the tournament's row).
@@ -119,7 +121,8 @@ Older plans and audits stay where they are; link them here when they matter.
   counts as done, how to split it) and the server counts it from every hole or
   shot logged, over the rounds Stats counts, with the sample beside each figure.
   The answer and its card say how it was counted. What was not logged is left
-  out and said, never counted as a miss. A stat a screen has still comes from
+  out and said, never counted as a miss; a player who had none is in the list
+  at 0. A stat a screen has still comes from
   that screen's read. Detail: `engine/CONTRACT_NOTES.md`, 2026-12-21 (WORK OUT).
 - 2026-12-21: three questions coaches asked that Ask could not answer.
   On coach surfaces `get_team_stats` and `get_player_stats` take a round
@@ -193,7 +196,10 @@ Older plans and audits stay where they are; link them here when they matter.
   and desktop, with no feature flag: it replaces the old page on the route
   (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask has
   the same look since 2026-12-21, with only their own data on it: no finding,
-  digest, roster or saved chat, and no live thinking title. Build notes and shots:
+  digest, roster or saved chat, and no live thinking title. It opens with
+  questions about their own golf (`buildPlayerSuggestions`): the last round
+  from one completed round, what costs shots and what to practice from three
+  that are in their figures (not practice or part rounds), then the week. Build notes and shots:
   `docs/clubhouse/coachhelm-ask/BUILD.md`.
 - 2026-12-16: Ask on the phone. A write held for a scheduled time (`held_until`
   more than a minute out) shows a clock and "Not saved yet." (with

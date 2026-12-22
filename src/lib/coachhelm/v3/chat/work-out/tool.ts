@@ -12,7 +12,7 @@ import type { ReadTool, ToolContext, ToolResult } from '../engine/tool';
 import { nowIso, readFigure, type CoverageState, type Measurement, type MeasurementSeries } from '../provenance';
 import { dayWords, empty, failed, nameOf, notice, ownOr, playerOf, say, sgAgainst, teamOf, withText, wordsFor } from '../reader-kit';
 import { lastSeasonDays, READ_WINDOWS, readScope, ROUND_TYPES, type ScopeInput } from '../stats-scope';
-import { seasonStartDate } from '../season-rule';
+import { newestRoundsFloor, seasonStartDate } from '../season-rule';
 import { computeStat, definitionOf, FEW, FEW_ROUNDS, fieldsUsed, MEASURES, problemWith, WHERE_OPS, type Computed, type Condition, type Figure, type Group, type StatSpec } from './compute';
 import { fieldList, fieldOf, type Source } from './fields';
 import { loadPlay, loadRounds, loadScale } from './load';
@@ -50,7 +50,8 @@ const inputFields = {
   to: Day.optional(),
 };
 
-const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+/** An id from words. The minus sign is kept as a word, or "−1" and "1" would be one figure; a group's label is given more room than a name. */
+const slug = (s: string, room = 40): string => s.toLowerCase().replace(/\u2212/g, 'minus ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, room);
 const count = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`;
 const NEWEST: Partial<Record<ScopeInput['window'], number>> = { last5: 5, last10: 10, last20: 20 };
 /** Numbers read against par or a yardstick carry their sign. */
@@ -105,7 +106,7 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
   if ('error' in scope) return notice(scope.error, { refused: true });
   const used = fieldsUsed(spec);
   const everyKind = !input.round_type && used.some((f) => f.id === 'round_type');
-  const days = input.from || input.to ? { from: scope.scope?.from ?? null, to: scope.scope?.to ?? null } : input.window === 'last_season' ? lastSeasonDays(new Date(), who.timezone) : { from: input.window === 'season' ? seasonStartDate(new Date(), who.timezone) : null, to: null };
+  const days = input.from || input.to ? { from: scope.scope?.from ?? null, to: scope.scope?.to ?? null } : input.window === 'last_season' ? lastSeasonDays(new Date(), who.timezone) : { from: input.window === 'season' ? seasonStartDate(new Date(), who.timezone) : newestRoundsFloor(new Date(), who.timezone), to: null };
   const newest = input.from || input.to ? null : (NEWEST[input.window] ?? null);
   const found = await loadRounds(ctx.sb, { players, team_id: me ? null : who.team_id, ...days, newest, round_type: input.round_type ?? null, every_kind: everyKind });
   if (!found) return failed('the rounds this needs');
@@ -168,7 +169,7 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
   const coverage: CoverageState = notes.length ? 'partial' : 'complete';
 
   if (computed.overall.n === 0 && computed.overall.value === null) {
-    return withText({ ...empty(`${input.name}: no ${spec.of} fit, over ${count(f.counts.length, 'round')} in ${window}.`), coverage_note: notes.join(' ') || null }, [`How it was counted: ${how}`, leftOut(computed, spec)], words);
+    return withText({ ...empty(`${input.name}: ${computed.left_out.length ? 'what it needs was not logged' : `no ${spec.of} fit`}, over ${count(f.counts.length, 'round')} in ${window}.`), coverage_note: notes.join(' ') || null }, [`How it was counted: ${how}`, leftOut(computed, spec)], words);
   }
 
   const direction: Measurement['direction'] = input.better === 'higher' ? 'higher_better' : input.better === 'lower' ? 'lower_better' : null;
@@ -206,7 +207,7 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
     ...(compared ? [] : [figure(computed.overall, entity, id, input.name)]),
     ...(overTime ? [] : groups.map((g) => {
       const rest = label(g, true);
-      return figure(g, entityOf(g), rest ? `${id}_${slug(rest)}` : id, rest ? `${input.name}, ${rest}` : input.name);
+      return figure(g, entityOf(g), rest ? `${id}_${slug(rest, 90)}` : id, rest ? `${input.name}, ${rest}` : input.name);
     })),
   ];
 
@@ -236,6 +237,7 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
     leftOut(computed, spec),
     f.newest !== null && f.players.length > 1 ? `The window is each player\u2019s own newest ${f.newest}.` : null,
     noRounds(f),
+    nothingToCount(f, computed, fields),
   ];
   return {
     ...withText(
@@ -261,23 +263,31 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
       text,
       words,
     ),
-    progress_detail: count(spec.of === 'holes' ? holesOf(computed, spec) : computed.overall.n, spec.of === 'holes' ? 'hole' : 'shot'),
+    progress_detail: count(computed.overall.n, spec.per_18 || spec.of === 'holes' ? 'hole' : 'shot'),
   };
 }
-
-const holesOf = (c: Computed, spec: StatSpec): number => (spec.measure === 'count' && !spec.per_18 ? (c.overall.value ?? 0) : c.overall.n);
 
 /** What the figures rest on nothing for: said by field, and never taken as a miss. */
 function leftOut(c: Computed, spec: StatSpec): string | null {
   if (c.left_out.length === 0) return null;
   const row = spec.of === 'holes' ? 'hole' : 'shot';
-  return `Left out, not counted as misses, because it was not logged: ${c.left_out.map((l) => `${l.label} (${count(l.rows, row)})`).join(', ')}.`;
+  return `Left out, not counted as misses, because it was not logged: ${c.left_out.map((l) => `${l.label} (${count(l.rows, row)})`).join(', ')}.${spec.per_18 && spec.of === 'shots' ? ' The holes they were on are out too.' : ''}`;
 }
 function noRounds(f: Facts): string | null {
   if (f.asked.length === 0) return null;
   const played = new Set(f.counts.map((r) => r.player_id));
   const none = f.players.filter((p) => !played.has(p.id)).map((p) => p.name);
   return none.length ? `No rounds that count for this: ${none.join(', ')}.` : null;
+}
+
+/** Players with rounds and no figure: said, so nobody is taken for the best, the worst or a zero by being missing. */
+function nothingToCount(f: Facts, c: Computed, fields: readonly string[]): string | null {
+  const at = fields.indexOf('player');
+  if (at === -1) return null;
+  const shown = new Set(c.groups.filter((g) => g.value !== null).map((g) => g.keys[at]!.value));
+  const played = new Set(f.counts.map((r) => r.player_id));
+  const none = f.players.filter((p) => played.has(p.id) && !shown.has(p.name)).map((p) => p.name);
+  return none.length ? `Played, but with nothing logged that fits, so no figure: ${none.join(', ')}.` : null;
 }
 
 /** The words and the fields, from the calculator's own list. `player`: no teammates, no player to name. */

@@ -124,6 +124,57 @@ describe('a figure per 18 holes', () => {
   });
 });
 
+describe('a true zero', () => {
+  const three = (n: number, of: number, over: Partial<Row> = {}): Row[] => holes(Array(of).fill(0), over).map((h, i) => ({ ...h, hole: i + 1, putts: i < n ? 3 : 2, three_putt: i < n }));
+  const ask = (over: Partial<StatSpec> = {}) => spec({ measure: 'count', where: [{ field: 'three_putt', op: 'eq', value: 'yes' }], ...over });
+  const rows = [...three(2, 18, { round_id: 'r1', player_id: 'p1', player: 'Ana', month: '2026-10' }), ...three(0, 18, { round_id: 'r2', player_id: 'p2', player: 'Bea', month: '2026-11' })];
+
+  it('keeps the player who had none, as a count and per 18 holes', () => {
+    expect(ok(computeStat(ask({ by: [{ field: 'player' }] }), rows, rows)).groups.map((g) => [g.keys[0]!.label, g.value])).toEqual([['Ana', 2], ['Bea', 0]]);
+    expect(ok(computeStat(ask({ per_18: true, by: [{ field: 'player' }] }), rows, rows)).groups.map((g) => [g.keys[0]!.label, g.value, g.n])).toEqual([['Ana', 2, 18], ['Bea', 0, 18]]);
+  });
+
+  it('keeps the month and the round with none', () => {
+    expect(ok(computeStat(ask({ by: [{ field: 'month' }] }), rows, rows)).groups.map((g) => g.value)).toEqual([2, 0]);
+  });
+
+  it('is a total of 0 when what was asked about never came up, over the holes that were looked at', () => {
+    const r = ok(computeStat(spec({ measure: 'total', field: 'putts', where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }), three(0, 18), three(0, 18)));
+    expect(r.overall).toMatchObject({ value: 0, n: 18 });
+  });
+
+  it('is not given to a player whose holes do not say: that is no answer, and is left out', () => {
+    const bare = rows.map((h) => (h.player_id === 'p2' ? { ...h, putts: null, three_putt: null } : h));
+    const r = ok(computeStat(ask({ by: [{ field: 'player' }] }), bare, bare));
+    expect(r.groups.map((g) => g.keys[0]!.label)).toEqual(['Ana']);
+    expect(r.left_out).toEqual([{ field: 'three_putt', label: 'three-putt or worse', rows: 18 }]);
+    const only = bare.filter((h) => h.player_id === 'p2');
+    expect(ok(computeStat(ask(), only, only)).overall.value).toBeNull();
+    expect(ok(computeStat(ask({ per_18: true }), only, only)).overall.value).toBeNull();
+    expect(ok(computeStat(spec({ measure: 'total', field: 'putts', per_18: true }), only, only)).overall.value).toBeNull();
+  });
+
+  it('never makes up a group for a bare number nobody asked about', () => {
+    const lengths = [...three(1, 1, { hole_yards: 400 }), ...three(0, 1, { hole_yards: 410 })];
+    expect(ok(computeStat(ask({ by: [{ field: 'hole_yards' }] }), lengths, lengths)).groups).toHaveLength(1);
+  });
+});
+
+describe('a figure per 18 holes with gaps in the record', () => {
+  it('is spread over the holes that say, not over the ones that were not logged', () => {
+    const rows = holes(Array(18).fill(0)).map((h, i) => ({ ...h, hole: i + 1, putts: i < 9 ? 3 : null, three_putt: i < 9 ? true : null }));
+    const r = ok(computeStat(spec({ measure: 'count', per_18: true, where: [{ field: 'three_putt', op: 'eq', value: 'yes' }] }), rows, rows));
+    expect(r.overall).toMatchObject({ value: 18, n: 9 });
+    expect(r.left_out).toEqual([{ field: 'three_putt', label: 'three-putt or worse', rows: 9 }]);
+  });
+
+  it('leaves a hole with no shots out of a figure that rests on shots', () => {
+    const scope = holes(Array(18).fill(0)).map((h, i) => ({ ...h, hole: i + 1, has_shots: i < 9 }));
+    const shots: Row[] = Array.from({ length: 9 }, (_, i) => ({ round_id: 'r1', player_id: 'p1', hole: i + 1, type: 'putt', holed: true }));
+    expect(ok(computeStat(spec({ of: 'shots', measure: 'count', per_18: true, where: [{ field: 'type', op: 'eq', value: 'putt' }] }), shots, scope)).overall).toMatchObject({ value: 18, n: 9 });
+  });
+});
+
 describe('an average', () => {
   it('is over the holes that have the number, with the rest said', () => {
     const rows = [...holes([0], { hole_yards: 400 }), ...holes([0], { hole_yards: 450 }), ...holes([0], { hole_yards: null })];

@@ -408,6 +408,13 @@ export const createTournamentTool: TaskTool<CreateInput, StoredProposal> = {
     try {
       const gone = s.entries.filter((e) => !who.roster.some((p) => p.id === e.playerId));
       if (gone.length) return stale(`${plural(gone.length, 'player')} in the lineup on this card ${gone.length === 1 ? 'is' : 'are'} no longer on your active roster.`);
+      // An invitation goes to an event that is still ahead, with time left to reply: both can pass while a card waits.
+      if (s.people.length) {
+        const opens = s.rounds[0]!;
+        const today = wallClock(now(), await zoneOf(ctx, who)).date;
+        if (opens.date < today || (!opens.allDay && Date.parse(opens.startAt) <= Date.now())) return stale(`${s.name} has begun since this card was made, so players cannot be invited to it.`, 'Ask for the tournament again without the invitation.');
+        if (s.deadline && Date.parse(s.deadline) <= Date.now()) return stale('The reply day on this card has passed.', 'Ask again with a later one.');
+      }
       const moved = await peopleChanged(ctx.sb, who, s.people, nothing);
       if (moved) return failed(NAME, moved, false, 'card_out_of_date');
       if (s.qualifier) {

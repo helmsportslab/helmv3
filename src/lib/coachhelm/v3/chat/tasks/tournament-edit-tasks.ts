@@ -313,6 +313,17 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
         if (!same(invited.roster, m.told!)) return stale(`Who is invited to round ${m.number} was changed`);
       }
     }
+    // What refused the change before the card was made refuses it now. A card can wait: a round may have started since, or the lineup been
+    // locked. A part that is already in place needs no check.
+    const begun = t.rounds.find((r) => started(r) || r.scored);
+    const newFormat = s.details.format && detailsOf(t).format !== s.details.format ? s.details.format : null;
+    if (begun && (newFormat || !courseIn(t))) return stale(`Round ${begun.number} of ${s.shown} started`);
+    if (newFormat && t.locked) return stale(`The lineup of ${s.shown} was locked`);
+    if (newFormat && newFormat !== 'individual' && t.seated > countsOf(newFormat).players) return stale(`The lineup of ${s.shown} was changed, and has more players than that format plays,`);
+    for (const m of s.moves) {
+      const r = roundOf(t, m);
+      if (r && !moved(t, m) && (started(r) || r.scored)) return stale(`Round ${m.number} of ${s.shown} started`);
+    }
 
     // One write at a time. A failure is looked for before it is believed, and the first real one stops the rest.
     const saved: string[] = [];
@@ -472,7 +483,7 @@ export const cancelTournamentTool: TaskTool<CancelInput, StoredProposal> = {
     const to = notice?.people.map((p) => p.name) ?? [];
     const cannot = notice?.missed.map((p) => p.name) ?? [];
     const kinds = new Set(scope.filter((r) => !r.cancelled).map((r) => r.asks));
-    const notes = one ? [] : ['One notice for the whole tournament. It gives the day of one round, normally the first.', ...(kinds.size > 1 ? ['Its rounds do not all ask for replies, so the app may tell nobody.'] : [])];
+    const notes = one ? [] : ['One notice for the whole tournament. It gives the day of the first round.', ...(kinds.size > 1 && !notice?.wholeTeam ? ['It goes to the players invited to that round.'] : [])];
     const email = notice ? { title: `Event cancelled: ${notice.title}`, body: `This event has been cancelled. ${notice.detail}` } : null;
     const facts: ProposalFact[] = [
       { label: 'Event', value: one ? `${one.title} · ${whenWords(one.start_time, one.all_day, zone, one.location)}` : eventWords(t) },
@@ -486,7 +497,7 @@ export const cancelTournamentTool: TaskTool<CancelInput, StoredProposal> = {
             { label: 'By e-mail they get', value: `${email!.title}\n${email!.body}\nSent to each of them who has an e-mail address on their account.` },
             ...(notes.length ? [{ label: 'About the notice', value: notes.join(' ') }] : []),
           ]
-        : [{ label: 'Told', value: notice ? 'Nobody: no player on the list has an account yet.' : `Nobody is notified: this ${one ? 'round' : 'tournament'} does not ask for replies. Players see it marked cancelled on their calendar.` }]),
+        : [{ label: 'Told', value: notice ? 'Nobody: no player on the list has an account yet.' : `Nobody is notified: ${one ? 'this round' : kinds.size > 1 ? 'the notice is for the first round, and it' : 'this tournament'} does not ask for replies. Players see it marked cancelled on their calendar.` }]),
       when,
     ];
     return {

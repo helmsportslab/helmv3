@@ -13,7 +13,10 @@
 import type { Measurement } from '../provenance';
 
 export type Cell = string | number | boolean | null;
-/** One hole or one shot. `round_id` and `player_id` are always there; every other key is a field below. */
+/**
+ * One hole or one shot. `round_id` and `player_id` are always there, and a hole says whether a shot was logged on it (`has_shots`; null
+ * when shots were not read). Every other key is a field below.
+ */
 export type Row = Record<string, Cell> & { round_id: string; player_id: string };
 
 export type Source = 'holes' | 'shots';
@@ -69,6 +72,9 @@ const PLACE_FIELDS: readonly Field[] = [
   n('par', 'par', null, false),
   n('hole_yards', 'hole length', 'yards', false),
 ];
+
+/** What a hole is before it is played: where on the card, its par, its length. */
+export const PLACE_IDS: ReadonlySet<string> = new Set(PLACE_FIELDS.map((f) => f.id));
 
 export const HOLE_FIELDS: readonly Field[] = [
   ...ROUND_FIELDS,

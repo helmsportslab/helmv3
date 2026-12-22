@@ -339,7 +339,15 @@ async function setTournamentCancelledImpl(tournamentId: string, roundEventId: st
   // Owner call 12.8 default (b): one notice per tournament, or one for a single round, only when RSVP is on, and only
   // for rounds that actually changed. A restore notifies nobody.
   if (cancelled && changed.length) {
-    const noticeOn = rid?.data && changed.includes(rid.data) ? rid.data : changed[0]!;
+    // The first of them on the card, by round number: the database gives them back in no set order, and the notice's day and whether it
+    // goes out at all come from the round it is on.
+    let noticeOn = changed[0]!;
+    if (rid?.data && changed.includes(rid.data)) noticeOn = rid.data;
+    else if (changed.length > 1) {
+      const { data: first, error: orderError } = await tourTable(g.supabase, 'golf_tournament_rounds').select('round_event_id').eq('tournament_id', tid.data).in('round_event_id', changed.slice(0, 50)).order('round_number', { ascending: true }).limit(1).maybeSingle();
+      if (orderError) await logServerError(`Tournament cancellation notice order read failed: ${describeError(orderError)}`, { action: 'golf.setTournamentCancelled.notices', featureArea: 'calendar' }, 'warning');
+      if (first) noticeOn = first.round_event_id;
+    }
     const { data: ev, error: eventReadError } = await g.supabase.from('golf_events').select('title, start_time, all_day, location, requires_rsvp').eq('id', noticeOn).maybeSingle();
     if (eventReadError) await logServerError(`Tournament cancellation notice read failed: ${describeError(eventReadError)}`, { action: 'golf.setTournamentCancelled.notices', featureArea: 'calendar' }, 'warning');
     if (ev) {

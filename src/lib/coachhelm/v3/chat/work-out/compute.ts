@@ -4,7 +4,7 @@
  * One rule runs through it: what was not logged is not a miss. A row is counted only when every field the question turns on is
  * known for it; the rest are left out and said, so a stat is never made better or worse by a gap in the record.
  */
-import { fieldOf, fieldsOf, RESULTS, valueWords, type Cell, type Field, type Row, type Source } from './fields';
+import { fieldOf, fieldsOf, PLACE_IDS, RESULTS, valueWords, type Cell, type Field, type Row, type Source } from './fields';
 
 export const WHERE_OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'has'] as const;
 export type WhereOp = (typeof WHERE_OPS)[number];
@@ -39,7 +39,7 @@ export const FEW_ROUNDS = 3;
 
 export interface Figure {
   value: number | null;
-  /** The rows the figure rests on: the chances of a rate, the rows averaged, the rows counted over. */
+  /** The rows the figure rests on: the chances of a rate, the rows averaged, the rows a count looked through. */
   n: number;
   /** For a rate: how many of `n` were done. */
   made: number | null;
@@ -166,17 +166,25 @@ function keyOf(row: Row, split: Split, field: Field): Key | null {
 const byOrder = (a: Key['order'], b: Key['order']): number => (typeof a === 'number' && typeof b === 'number' ? a - b : typeof a === 'number' ? -1 : typeof b === 'number' ? 1 : a < b ? -1 : a > b ? 1 : 0);
 const decimals = (v: number, d: number): number => Math.round((v + Number.EPSILON) * 10 ** d) / 10 ** d;
 
-/** One figure over rows already known to count. `holes18`: the holes the per-18 figure is spread over. */
-function figureOf(spec: StatSpec, counted: readonly Row[], holes: number): Figure {
-  const rounds = new Set(counted.map((r) => r.round_id)).size;
+const roundsOf = (rows: readonly Row[]): number => new Set(rows.map((r) => r.round_id)).size;
+
+/**
+ * One figure over rows already known to count. `holes`: the holes a per-18 figure is spread over. `looked`: every row a count or a total
+ * could have counted and was logged well enough to tell. None of those is no answer; some of those and nothing counted is a true zero.
+ */
+function figureOf(spec: StatSpec, counted: readonly Row[], holes: number, looked: readonly Row[]): Figure {
+  const rounds = roundsOf(counted);
   if (spec.measure === 'rate') {
     const made = counted.filter((r) => all(r, spec.made, spec.of) === true).length;
     return { value: counted.length ? decimals((made / counted.length) * 100, 1) : null, n: counted.length, made, rounds, few: counted.length < FEW };
   }
   const per18 = (v: number): number | null => (spec.per_18 ? (holes > 0 ? decimals((v / holes) * 18, 2) : null) : decimals(v, 2));
-  if (spec.measure === 'count') return { value: per18(counted.length), n: spec.per_18 ? holes : counted.length, made: null, rounds, few: spec.per_18 && holes < FEW_ROUNDS * 18 };
+  if (spec.measure === 'count') return { value: spec.per_18 || looked.length ? per18(counted.length) : null, n: spec.per_18 ? holes : looked.length, made: null, rounds: roundsOf(looked), few: spec.per_18 && holes < FEW_ROUNDS * 18 };
   const xs = counted.map((r) => Number(r[spec.field!])).sort((a, b) => a - b);
-  if (xs.length === 0) return { value: spec.measure === 'total' && holes > 0 ? 0 : null, n: 0, made: null, rounds: 0, few: true };
+  if (xs.length === 0) {
+    const over = spec.measure !== 'total' ? 0 : spec.per_18 ? holes : looked.length;
+    return { value: over > 0 ? 0 : null, n: over, made: null, rounds: over > 0 ? roundsOf(looked) : 0, few: spec.measure !== 'total' || (spec.per_18 && holes < FEW_ROUNDS * 18) };
+  }
   const sum = xs.reduce((a, b) => a + b, 0);
   const mid = Math.floor(xs.length / 2);
   if (spec.measure === 'total') return { value: per18(sum), n: spec.per_18 ? holes : xs.length, made: null, rounds, few: spec.per_18 && holes < FEW_ROUNDS * 18 };
@@ -192,12 +200,34 @@ export function computeStat(spec: StatSpec, rows: readonly Row[], scope: readonl
   const missing = new Map<string, number>();
   const splits = spec.by.map((b) => ({ split: b, field: fieldOf(spec.of, b.field)! }));
   const number = spec.field && spec.measure !== 'rate' && spec.measure !== 'count' ? fieldOf(spec.of, spec.field) : null;
-  const counted: Row[] = [];
-  const groups = new Map<string, { keys: Key[]; rows: Row[] }>();
+  let counted: Row[] = [];
+  const groups = new Map<string, { keys: Key[]; rows: Row[]; looked: Row[] }>();
+  const groupFor = (keys: Key[]) => {
+    const id = keys.map((k) => k.id).join('|');
+    let g = groups.get(id);
+    if (!g) groups.set(id, (g = { keys, rows: [], looked: [] }));
+    return g;
+  };
+
+  // A count or a total has true zeros: a player with no three-putts belongs in a list of who three-putts least. So every row that could
+  // have counted is looked at: one of the rounds, holes and bands asked about, whatever happened on it.
+  const tally = spec.measure === 'count' || spec.measure === 'total';
+  const setting = spec.where.filter((c) => fieldOf(spec.of, c.field)!.round || PLACE_IDS.has(c.field) || spec.by.some((b) => b.field === c.field));
+  const onShots = spec.of === 'shots' || fieldsUsed(spec).some((f) => f.shots);
+  const looked: Row[] = [];
+  /** Holes where the record cannot say: out of what a figure per 18 is spread over, or a gap in it would read as a zero. */
+  const unsaid = new Set<string>();
+  const holeOf = (r: Row): string => `${r.round_id}|${r.hole}`;
+  const lookAt = (row: Row) => {
+    if (tally && row.has_shots !== false && all(row, setting, spec.of) === true) looked.push(row);
+  };
   for (const row of rows) {
     // Not one of the holes or shots asked about: passed over, and nothing to say about it.
     const fits = all(row, spec.where, spec.of);
-    if (fits === false || fits === 'none') continue;
+    if (fits === false || fits === 'none') {
+      lookAt(row);
+      continue;
+    }
     const done = spec.made.length ? all(row, spec.made, spec.of) : true;
     if (done === 'none') continue;
     const keys = splits.map(({ split, field }) => keyOf(row, split, field));
@@ -209,15 +239,29 @@ export function computeStat(spec: StatSpec, rows: readonly Row[], scope: readonl
       splits.find((_s, i) => keys[i] === null)?.field.id ??
       null;
     if (gap !== null) {
-      if (!fieldOf(spec.of, gap)!.absent?.(row)) missing.set(gap, (missing.get(gap) ?? 0) + 1);
+      if (!fieldOf(spec.of, gap)!.absent?.(row)) {
+        missing.set(gap, (missing.get(gap) ?? 0) + 1);
+        unsaid.add(holeOf(row));
+      }
       continue;
     }
     counted.push(row);
-    if (splits.length === 0) continue;
-    const id = keys.map((k) => k!.id).join('|');
-    const g = groups.get(id);
-    if (g) g.rows.push(row);
-    else groups.set(id, { keys: keys as Key[], rows: [row] });
+    lookAt(row);
+  }
+  // Per 18, a hole is in or out whole: its other shots do not count over a hole that is not there.
+  if (spec.per_18) counted = counted.filter((r) => !unsaid.has(holeOf(r)));
+  if (splits.length > 0) {
+    const keysOf = (row: Row): Key[] | null => {
+      const keys = splits.map(({ split, field }) => keyOf(row, split, field));
+      return keys.every((k): k is Key => k !== null) ? keys : null;
+    };
+    for (const row of counted) groupFor(keysOf(row)!).rows.push(row);
+    // A bare number (a length, a distance) has no list of groups to fill in; everything else has: the players, months, pars and bands there were.
+    const listed = splits.every(({ split, field }) => field.kind !== 'number' || split.cuts?.length || field.id === 'par' || field.id === 'hole');
+    for (const row of looked) {
+      const keys = keysOf(row);
+      if (keys && (listed || groups.has(keys.map((k) => k.id).join('|')))) groupFor(keys).looked.push(row);
+    }
   }
   if (groups.size > GROUPS_MAX) {
     const wide = splits.find(({ split, field }) => field.kind === 'number' && !split.cuts?.length);
@@ -226,7 +270,7 @@ export function computeStat(spec: StatSpec, rows: readonly Row[], scope: readonl
 
   // A figure per 18 holes is spread over every hole of the rounds asked about: "birdies on par 5s" over all of them, "in tournaments" over those rounds.
   const ofRounds = spec.where.filter((c) => fieldOf(spec.of, c.field)!.round);
-  const spread = spec.per_18 ? scope.filter((h) => all(h, ofRounds, 'holes') === true) : [];
+  const spread = spec.per_18 ? scope.filter((h) => all(h, ofRounds, 'holes') === true && !unsaid.has(holeOf(h)) && !(onShots && h.has_shots === false)) : [];
   // A group that is a part of the rounds (a player, a month) is spread over its own holes; one that is a part of a round (a par, a band) over all of them.
   const holesFor = (keys: Key[]): number => {
     const whole = splits.flatMap(({ split, field }, i) => (field.round ? [{ split, field, id: keys[i]!.id }] : []));
@@ -234,10 +278,10 @@ export function computeStat(spec: StatSpec, rows: readonly Row[], scope: readonl
   };
   const out: Group[] = [...groups.values()]
     .sort((a, b) => a.keys.reduce((d, k, i) => d || byOrder(k.order, b.keys[i]!.order), 0))
-    .map((g) => ({ ...figureOf(spec, g.rows, holesFor(g.keys)), keys: g.keys.map((k, i) => ({ field: splits[i]!.field.id, value: k.value, label: k.label })) }));
+    .map((g) => ({ ...figureOf(spec, g.rows, holesFor(g.keys), g.looked), keys: g.keys.map((k, i) => ({ field: splits[i]!.field.id, value: k.value, label: k.label })) }));
 
   return {
-    overall: figureOf(spec, counted, spread.length),
+    overall: figureOf(spec, counted, spread.length, looked),
     groups: out,
     left_out: [...missing.entries()].map(([id, count]) => ({ field: id, label: fieldOf(spec.of, id)!.label, rows: count })).sort((a, b) => b.rows - a.rows),
   };

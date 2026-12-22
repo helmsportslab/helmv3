@@ -179,6 +179,7 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
       out.holes.push({
         ...about,
         ...place,
+        has_shots: shots === null ? null : list.length > 0,
         score: h.score,
         to_par: toPar,
         result: resultOf(toPar),

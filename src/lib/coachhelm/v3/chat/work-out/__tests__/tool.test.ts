@@ -115,6 +115,38 @@ describe('a stat worked out for a coach', () => {
   });
 });
 
+describe('what a coach would catch at once', () => {
+  it('who three-putts least is led by the player with none, who is not left off the list', async () => {
+    const none = card('r1', ELI, '2026-10-04', [0]);
+    const some = card('r2', MAYA, '2026-10-04', [0]);
+    some.holes = some.holes.map((h, i) => (i < 4 ? { ...h, putts: 3 } : h));
+    const { ctx } = ctxFor(world([none, some]));
+    const r = await ask(ctx, { name: 'Three-putts', where: [{ field: 'three_putt', op: 'eq', value: 'yes' }], measure: 'count', made: [], per_18: true, by: [{ field: 'player' }], better: 'lower' });
+    expect(r.model_text).toMatch(/1\. Eli Brandt: 0\.00 for every 18 holes[^\n]*\n\s*2\. Maya Ortiz: 4\.00/);
+  });
+
+  it('says who played and has nothing logged that fits, so nobody is taken for a zero', async () => {
+    const bare = card('r2', MAYA, '2026-10-04', [0]);
+    bare.holes = bare.holes.map((h) => ({ ...h, putts: null }));
+    const { ctx } = ctxFor(world([card('r1', ELI, '2026-10-04', [0]), bare]));
+    const r = await ask(ctx, { name: 'Three-putts', where: [{ field: 'three_putt', op: 'eq', value: 'yes' }], measure: 'count', made: [], by: [{ field: 'player' }] });
+    expect(r.model_text).toContain('no figure: Maya Ortiz.');
+  });
+
+  it('the newest rounds go back a year and no further, as on Stats', async () => {
+    const { ctx } = ctxFor(world([card('r1', ELI, '2026-10-04', [1, -1]), card('r2', ELI, '2025-12-22', [1, -1]), card('r3', ELI, '2025-12-20', [1, -1])]));
+    expect((await ask(ctx, { player_ids: [ELI], window: 'last10' })).summary).toContain('(2 rounds)');
+  });
+
+  it('one under and one over are two figures, never one', async () => {
+    const { ctx } = ctxFor(world([card('r1', ELI, '2026-10-04', [1, -1, 0])]));
+    const r = await ask(ctx, { name: 'Holes', where: [], measure: 'count', made: [], by: [{ field: 'to_par' }] });
+    const ids = r.measurements.map((m) => m.metric_id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(['worked_holes_minus_1', 'worked_holes_1']));
+  });
+});
+
 describe('when it cannot be worked out', () => {
   const cards = [card('r1', ELI, '2026-10-04', [1, -1])];
 

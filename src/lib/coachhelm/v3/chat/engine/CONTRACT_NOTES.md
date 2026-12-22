@@ -1768,6 +1768,12 @@ threads (cannot be combined with compaction); the memory tool (the coach's notes
 - **Not logged is not a miss.** A hole or shot without the field is left out
   and said, with how many. A field a hole cannot have (a fairway on a par 3) is
   not called a gap.
+- **None is a figure.** A count or a total looks through every hole or shot
+  asked about, so a player, month or band with none is in the answer at 0. When
+  nothing they logged can say, there is no figure, and they are named as such.
+  Per 18 holes is spread only over the holes that can say.
+- **How far back.** Last 5, 10 and 20 stop a year back, the same day as the
+  Stats page (`newestRoundsFloor`, held to `lastTenFloor` by `season.test.ts`).
 - **Access.** `ctx.sb`, the caller's session, so row-level security applies.
   The coach's list has no player outside the roster; a player's has no player
   ids and no split by player, and reads their own rounds only.

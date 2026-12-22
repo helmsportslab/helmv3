@@ -110,17 +110,18 @@ export function buildAskSuggestions(input: { openers: readonly string[]; recentC
   return out.slice(0, 5);
 }
 
-/** The completed rounds a player needs before "what is costing me shots" has more than one good or bad day behind it. */
+/** The rounds in their figures a player needs before "what is costing me shots" has more than one good or bad day behind it. */
 export const ASK_MIN_OWN_ROUNDS = 3;
 
 /**
  * A player's openers: their own golf first, each only when they have the rounds to answer it, then the week. Never a team question.
- * `rounds` is how many completed rounds they have, counted no further than `ASK_MIN_OWN_ROUNDS`.
+ * `rounds` is how many completed rounds they have, of any kind; `counting` is how many of those are in their figures (practice and part
+ * rounds are not), which is what the questions about their game are answered from.
  */
-export function buildPlayerSuggestions(rounds: number): ChAskSuggestion[] {
+export function buildPlayerSuggestions(rounds: number, counting: number): ChAskSuggestion[] {
   const out: ChAskSuggestion[] = [];
   if (rounds >= 1) out.push({ id: 'my_last', text: 'How did my last round go?', title: 'My last round', sub: 'what helped and what hurt' });
-  if (rounds >= ASK_MIN_OWN_ROUNDS) {
+  if (counting >= ASK_MIN_OWN_ROUNDS) {
     out.push({ id: 'my_shots', text: 'What is costing me the most shots?', title: 'Costing me shots', sub: 'where my strokes go' });
     out.push({ id: 'my_practice', text: 'What should I practice this week?', title: 'What to practice', sub: 'from my own rounds' });
   }

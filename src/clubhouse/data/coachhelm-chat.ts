@@ -13,12 +13,14 @@ import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
 import { stampCreated } from './coachhelm-chat-days';
 import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, type AnswerRatingValue } from '@/lib/coachhelm/v3/chat/feedback';
 import type { ChatMessage, ChatMessageStatus, ChatRole, ToolCallRecord, ToolResultRecord } from '@/lib/coachhelm/v3/chat/types';
+import { isCountableRound } from '@/lib/golf/round-countable';
+import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { loadAskDigestCard } from './ask-digest';
 import { askLinkHref } from './coachhelm-chat-links';
+import { countsForScoring, lastTenFloor } from './season';
 import { pulseItemsThatStand, pulseMissing } from './coachhelm-shape';
 import {
-  ASK_MIN_OWN_ROUNDS,
   buildAskSuggestions,
   buildPlayerSuggestions,
   conversationTitle,
@@ -258,17 +260,30 @@ async function playerFocus(sb: Awaited<ReturnType<typeof createClient>>, playerI
   return (data ?? []).map((f) => ({ text: f.title, ask: `How is ${f.title} going for me?`, trend: f.outcome_status === 'improved' ? 'up' : f.outcome_status === 'worsened' ? 'warn' : undefined }));
 }
 
+/** The newest rounds looked through for the openers: enough to find three that count behind a run of practice. */
+const OWN_ROUNDS_READ = 40;
+
 /**
- * How many completed rounds the player has, no further than the openers need. A failed read counts none, and is logged: the home then
- * offers only the week, never a question the data may not answer.
+ * The player's rounds of the last twelve months, as far as the openers need them: how many completed, and how many of those are in their
+ * figures (the rounds "last 10" reads). A failed read counts none, and is logged: the home then offers only the week, never a question the
+ * data may not answer.
  */
-async function playerRounds(sb: Awaited<ReturnType<typeof createClient>>, playerId: string): Promise<number> {
-  const { data, error } = await sb.from('golf_rounds').select('id').eq('player_id', playerId).eq('status', 'completed').eq('is_test', false).limit(ASK_MIN_OWN_ROUNDS);
+async function playerRounds(sb: Awaited<ReturnType<typeof createClient>>, playerId: string, timezone: string): Promise<{ all: number; counting: number }> {
+  const { data, error } = await sb
+    .from('golf_rounds')
+    .select('id, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts')
+    .eq('player_id', playerId)
+    .eq('status', 'completed')
+    .eq('is_test', false)
+    .gte('round_date', lastTenFloor(new Date(), timezone))
+    .order('round_date', { ascending: false })
+    .limit(OWN_ROUNDS_READ);
   if (error) {
     log('player rounds', error);
-    return 0;
+    return { all: 0, counting: 0 };
   }
-  return data?.length ?? 0;
+  const rounds = data ?? [];
+  return { all: rounds.length, counting: rounds.filter((r) => countsForScoring(r) && isCountableRound(withCanonicalRoundTotal(r))).length };
 }
 
 /** Tone and facts, only with Ask v2 on; a missing column or table (HM2 held) is null and the controls stay hidden. */
@@ -296,7 +311,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
     log('player bucket', new Error('the weekly Ask allowance did not read'));
     return { status: 'failed' };
   }
-  const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id), playerFocus(sb, ctx.player_id)]);
+  const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id, ctx.timezone), playerFocus(sb, ctx.player_id)]);
   return {
     status: 'ready',
     data: {
@@ -304,7 +319,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       timezone: ctx.timezone,
       nowIso: new Date().toISOString(),
       players: [],
-      suggestions: buildPlayerSuggestions(rounds),
+      suggestions: buildPlayerSuggestions(rounds.all, rounds.counting),
       pulse: null,
       noRounds: false,
       conversations: { list: [], error: false },

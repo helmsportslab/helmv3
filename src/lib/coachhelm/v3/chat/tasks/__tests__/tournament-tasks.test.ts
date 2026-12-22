@@ -318,6 +318,16 @@ describe('create_tournament: invitations', () => {
     expect(fact(team, 'Replies')).toBe('Asked for each round');
   });
 
+  it('a card confirmed late invites nobody to a tournament that has begun, or to one whose reply day has passed', async () => {
+    const { sb } = db();
+    const p = await createTournamentTool.plan(ctx(sb), input({ invite: 'team', reply_by: '2027-01-08' }));
+    vi.setSystemTime(new Date('2027-01-10T15:00:00Z'));
+    expect(await createTournamentTool.commit(ctx(sb), stored(p))).toMatchObject({ status: 'failed', summary: expect.stringContaining('The reply day on this card has passed. Nothing was saved and nobody was told.') });
+    vi.setSystemTime(new Date('2027-01-25T15:00:00Z'));
+    expect(await createTournamentTool.commit(ctx(sb), stored(p))).toMatchObject({ status: 'failed', summary: expect.stringContaining('has begun since this card was made') });
+    expect(a.create).not.toHaveBeenCalled();
+  });
+
   it('the words on the card are the ones the action sends', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/app/golf/actions/tournaments-calendar.ts'), 'utf8');
     expect(src).toContain("const message = `${range}${where ? ` at ${where}` : ''}. Reply for each round.`;");

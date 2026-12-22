@@ -42,6 +42,15 @@ export function seasonStartDate(now: Date, timeZone: string): string {
   return `${month >= 8 ? year : year - 1}-08-01`;
 }
 
+/**
+ * How far back "last 10" (and last 5, and last 20) reaches: a year, on the team's calendar. Older rounds are not what a player is playing
+ * like now. The same day as `lastTenFloor` in src/clubhouse/data/season.ts, which every Stats read takes its newest rounds from.
+ */
+export function newestRoundsFloor(now: Date, timeZone: string): string {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now).split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1 - 12, d!)).toISOString().slice(0, 10);
+}
+
 export function isFull18(r: Pick<SeasonRound, 'holes_played' | 'total_score'>): boolean {
   return (r.holes_played ?? 18) === 18 && r.total_score != null;
 }
