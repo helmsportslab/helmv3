@@ -6,7 +6,7 @@
     "via": "direct",
     "note": null
   },
-  "anchor_sha": "4bbe5d090d34",
+  "anchor_sha": "ecd0f2db0df9",
   "current_contract": [
     {
       "id": "c1-status",
@@ -15,7 +15,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 437,
+        "line": 439,
         "heading": "golf_round_lifecycle"
       },
       "date": null,
@@ -34,7 +34,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 438,
+        "line": 440,
         "heading": "golf_round_lifecycle"
       },
       "date": null,
@@ -53,7 +53,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 441,
+        "line": 443,
         "heading": "golf_round_lifecycle"
       },
       "date": null,
@@ -72,7 +72,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 457,
+        "line": 459,
         "heading": "code.routes"
       },
       "date": null,
@@ -93,7 +93,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 461,
+        "line": 463,
         "heading": "code.components"
       },
       "date": null,
@@ -114,7 +114,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 463,
+        "line": 465,
         "heading": "code.api"
       },
       "date": null,
@@ -135,7 +135,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 464,
+        "line": 466,
         "heading": "code.api"
       },
       "date": null,
@@ -156,7 +156,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 468,
+        "line": 470,
         "heading": "code.actions"
       },
       "date": null,
@@ -177,7 +177,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 469,
+        "line": 471,
         "heading": "code.actions"
       },
       "date": null,
@@ -198,7 +198,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 470,
+        "line": 472,
         "heading": "code.actions"
       },
       "date": null,
@@ -219,7 +219,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 471,
+        "line": 473,
         "heading": "code.actions"
       },
       "date": null,
@@ -240,7 +240,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 472,
+        "line": 474,
         "heading": "code.actions"
       },
       "date": null,
@@ -261,7 +261,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 473,
+        "line": 475,
         "heading": "code.actions"
       },
       "date": null,
@@ -282,7 +282,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 474,
+        "line": 476,
         "heading": "code.actions"
       },
       "date": null,
@@ -303,7 +303,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 475,
+        "line": 477,
         "heading": "code.actions"
       },
       "date": null,
@@ -324,7 +324,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 477,
+        "line": 479,
         "heading": "code.services"
       },
       "date": null,
@@ -345,7 +345,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 478,
+        "line": 480,
         "heading": "code.services"
       },
       "date": null,
@@ -366,7 +366,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 479,
+        "line": 481,
         "heading": "code.services"
       },
       "date": null,
@@ -387,7 +387,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 481,
+        "line": 483,
         "heading": "code.services"
       },
       "date": null,
@@ -408,7 +408,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 482,
+        "line": 484,
         "heading": "code.services"
       },
       "date": null,
@@ -429,7 +429,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 483,
+        "line": 485,
         "heading": "code.services"
       },
       "date": null,
@@ -450,7 +450,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 484,
+        "line": 486,
         "heading": "code.services"
       },
       "date": null,
@@ -471,7 +471,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 486,
+        "line": 488,
         "heading": "code.db"
       },
       "date": null,
@@ -492,7 +492,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 487,
+        "line": 489,
         "heading": "code.db"
       },
       "date": null,
@@ -513,7 +513,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 488,
+        "line": 490,
         "heading": "code.db"
       },
       "date": null,
@@ -534,7 +534,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 490,
+        "line": 492,
         "heading": "code.db"
       },
       "date": null,
@@ -555,7 +555,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 494,
+        "line": 496,
         "heading": "code.db"
       },
       "date": null,
@@ -576,7 +576,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 496,
+        "line": 498,
         "heading": "code.db"
       },
       "date": null,
@@ -597,7 +597,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 497,
+        "line": 499,
         "heading": "code.db"
       },
       "date": null,
@@ -618,7 +618,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 498,
+        "line": 500,
         "heading": "code.db"
       },
       "date": null,
@@ -639,7 +639,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 499,
+        "line": 501,
         "heading": "code.db"
       },
       "date": null,
@@ -660,7 +660,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 500,
+        "line": 502,
         "heading": "code.db"
       },
       "date": null,
@@ -681,7 +681,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 501,
+        "line": 503,
         "heading": "code.db"
       },
       "date": null,
@@ -702,7 +702,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 502,
+        "line": 504,
         "heading": "code.db"
       },
       "date": null,
@@ -723,7 +723,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 503,
+        "line": 505,
         "heading": "code.db"
       },
       "date": null,
@@ -744,7 +744,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 504,
+        "line": 506,
         "heading": "code.db"
       },
       "date": null,
@@ -765,7 +765,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 506,
+        "line": 508,
         "heading": "code.db"
       },
       "date": null,
@@ -786,7 +786,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 507,
+        "line": 509,
         "heading": "code.db"
       },
       "date": null,
@@ -807,7 +807,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 508,
+        "line": 510,
         "heading": "code.db"
       },
       "date": null,
@@ -828,7 +828,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 509,
+        "line": 511,
         "heading": "code.db"
       },
       "date": null,
@@ -849,7 +849,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 510,
+        "line": 512,
         "heading": "code.db"
       },
       "date": null,
@@ -870,7 +870,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 511,
+        "line": 513,
         "heading": "code.db"
       },
       "date": null,
@@ -891,7 +891,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 512,
+        "line": 514,
         "heading": "code.db"
       },
       "date": null,
@@ -912,7 +912,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 513,
+        "line": 515,
         "heading": "code.db"
       },
       "date": null,
@@ -933,7 +933,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 514,
+        "line": 516,
         "heading": "code.db"
       },
       "date": null,
@@ -954,7 +954,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 515,
+        "line": 517,
         "heading": "code.db"
       },
       "date": null,
@@ -975,7 +975,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 516,
+        "line": 518,
         "heading": "code.db"
       },
       "date": null,
@@ -996,7 +996,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 517,
+        "line": 519,
         "heading": "code.db"
       },
       "date": null,
@@ -1017,7 +1017,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 518,
+        "line": 520,
         "heading": "code.db"
       },
       "date": null,
@@ -1038,7 +1038,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 519,
+        "line": 521,
         "heading": "code.db"
       },
       "date": null,
@@ -1059,7 +1059,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 520,
+        "line": 522,
         "heading": "code.db"
       },
       "date": null,
@@ -1080,7 +1080,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 521,
+        "line": 523,
         "heading": "code.db"
       },
       "date": null,
@@ -1101,7 +1101,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 523,
+        "line": 525,
         "heading": "code.tests"
       },
       "date": null,
@@ -1122,7 +1122,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 524,
+        "line": 526,
         "heading": "code.tests"
       },
       "date": null,
@@ -1143,7 +1143,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 525,
+        "line": 527,
         "heading": "code.tests"
       },
       "date": null,
@@ -1164,7 +1164,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 526,
+        "line": 528,
         "heading": "code.tests"
       },
       "date": null,
@@ -1185,7 +1185,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 537,
+        "line": 539,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -1204,7 +1204,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 538,
+        "line": 540,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -1223,7 +1223,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 539,
+        "line": 541,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -1242,7 +1242,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 527,
+        "line": 529,
         "heading": "golf_round_lifecycle"
       },
       "date": null,
@@ -1280,7 +1280,7 @@
       "source": {
         "kind": "feature_registry_ts",
         "path": "src/lib/admin/feature-registry.ts",
-        "line": 496,
+        "line": 497,
         "heading": "course_library"
       },
       "date": null,
@@ -1570,7 +1570,7 @@
     {
       "id": "c75-core_data",
       "kind": "core_data",
-      "text": "Use `memory/context/golfhelm-database.md` for exact columns.",
+      "text": "Use `docs/generated/database/COLUMNS.md` for exact columns.",
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/golf-round-lifecycle.md",
@@ -1581,7 +1581,7 @@
       "sha": null,
       "refs": {
         "paths": [
-          "memory/context/golfhelm-database.md"
+          "docs/generated/database/COLUMNS.md"
         ],
         "globs": [],
         "identifiers": []
@@ -1884,7 +1884,7 @@
     {
       "id": "c88-other",
       "kind": "other",
-      "text": "Round entry and tracking chrome are safe-area-native in the Capacitor shell:\n`FairwayScorecardHeader` accounts for `env(safe-area-inset-top)` through\npadding or its resumed-round sticky offset (publishing `--scorecard-height`\ninclusive of the inset), both `FairwayNewRoundEntry`\nstep wrappers fold the inset into top padding, and the course-picker close\ncontrol sits below the status bar. The shared `Segmented` control renders an\naccent-green selected thumb in dark scope. Presentation layer only — no\nlifecycle contract change. Ledger: the round-lifecycle file under\n`memory/ledgers/changes/`\n(2026-08-26 entries); evidence: `docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`\n(course picker, tee step, setup band, and scorecard header captures).",
+      "text": "Round entry and tracking chrome are safe-area-native in the Capacitor shell:\n`FairwayScorecardHeader` accounts for `env(safe-area-inset-top)` through\npadding or its resumed-round sticky offset (publishing `--scorecard-height`\ninclusive of the inset), both `FairwayNewRoundEntry`\nstep wrappers fold the inset into top padding, and the course-picker close\ncontrol sits below the status bar. The shared `Segmented` control renders an\naccent-green selected thumb in dark scope. Presentation layer only — no\nlifecycle contract change. Ledger: the round-lifecycle file under\n`memory/ledgers/changes/`\n(2026-08-26 entries); evidence: `~/helm-archive/design-screenshots/docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`\n(course picker, tee step, setup band, and scorecard header captures).",
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/golf-round-lifecycle.md",
@@ -1895,8 +1895,7 @@
       "sha": null,
       "refs": {
         "paths": [
-          "memory/ledgers/changes/",
-          "docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/"
+          "memory/ledgers/changes/"
         ],
         "globs": [],
         "identifiers": []
@@ -2125,7 +2124,7 @@
     {
       "id": "c100-ledger_entry",
       "kind": "ledger_entry",
-      "text": "## 2026-08-25 — durable checkpoint, recovery, and lifecycle repair\n\n- Release candidate: round-lifecycle reliability promotion (final promoted SHA\n  is recorded in `memory/ledgers/deployments.md`).\n- Change: completed-hole checkpoints retain valid emergency saves without a\n  time expiry; recovery is scoped to the active player and no longer prompts\n  for data already durable on the server. Qualifier setup/manual closure and\n  saved-round identity rules now fail with actionable messages instead of\n  mutating or stranding a player's existing round.\n- Database: restores the protected round save/submit lifecycle contract,\n  replaces the invalid generic active-round DELETE trigger with typed trigger\n  functions, and permits only a coach/player-authorized editorial recap write\n  on completed rounds.\n- Why: a stale migration could break roster/qualifier administration, while\n  older recovery and recap paths could surface misleading errors despite the\n  player's shots being intact.",
+      "text": "## 2026-08-25 — durable checkpoint, recovery, and lifecycle repair\n\n- Release candidate: round-lifecycle reliability promotion (final promoted SHA\n  is recorded in `docs/archive/deployments-2026-08/README.md`).\n- Change: completed-hole checkpoints retain valid emergency saves without a\n  time expiry; recovery is scoped to the active player and no longer prompts\n  for data already durable on the server. Qualifier setup/manual closure and\n  saved-round identity rules now fail with actionable messages instead of\n  mutating or stranding a player's existing round.\n- Database: restores the protected round save/submit lifecycle contract,\n  replaces the invalid generic active-round DELETE trigger with typed trigger\n  functions, and permits only a coach/player-authorized editorial recap write\n  on completed rounds.\n- Why: a stale migration could break roster/qualifier administration, while\n  older recovery and recap paths could surface misleading errors despite the\n  player's shots being intact.",
       "source": {
         "kind": "ledger_changes",
         "path": "memory/ledgers/changes/golf_round_lifecycle.md",
@@ -2136,7 +2135,7 @@
       "sha": null,
       "refs": {
         "paths": [
-          "memory/ledgers/deployments.md"
+          "docs/archive/deployments-2026-08/README.md"
         ],
         "globs": [],
         "identifiers": []
@@ -2662,10 +2661,10 @@
     {
       "id": "c127-architecture_decision",
       "kind": "architecture_decision",
-      "text": "## Decision\n\n### 1. One owner per kind of truth\n\nAuthority runs top-down. When two sources disagree, the higher one wins and the\nlower one is the thing to fix.\n\n<!-- markdownlint-disable MD013 -->\n\n| # | Kind of truth | Authority |\n| --- | --- | --- |\n| 1 | Live / generated mechanism truth | production, `src/lib/types/database.ts`, generated enforcement + tool-authority docs, and the code itself |\n| 2 | Durable repository policy | `AGENTS.md`, then scoped `.claude/rules/*.md` |\n| 3 | Semantic routing — which files belong to which feature | `memory/registry.yml` |\n| 4 | Current feature behaviour | `memory/features/<feature>.md` |\n| 5 | Runtime observability vocabulary | `src/lib/admin/feature-registry.ts` |\n| 6 | Confirmed product defects | `memory/incidents/<feature_id>/INC-*.md` |\n| 7 | Repair execution state | `memory/operations/release-queue.yml` |\n| 8 | Semantic history | `memory/ledgers/changes/**`, `tests/**`, `deployments.md` |\n| 9 | Consciously accepted control limitations | `config/control-plane-gaps.json` |\n| 10 | Architectural decisions | `memory/decisions/ADR-*.md` |\n| 11 | \"Is production healthy right now\" | Mission Control — **synthesis only** |\n| 12 | What was true on a past date | dated snapshots, audits, plans, `docs/archive/**` |\n\n<!-- markdownlint-enable MD013 -->\n\n### 2. Projections summarise; they never become second copies\n\nThis is the load-bearing rule, and the one every failure above violates. A\ngenerated file naming its generator is a projection. A hand-written table\nrestating what a registry holds is a second authority that will drift, and the\ndrift will be invisible because both copies look equally confident.\n\nConcretely: Mission Control reads from the authorities and stores no independent\nnarrative of what an issue is, which feature owns it, or whether it is fixed.\n`docs/HELM_OS.md` maps authorities and duplicates none of their mutable\ncontents.\n\n### 3. Identity and name normalization\n\nOne canonical identifier per semantic feature: the *",
+      "text": "## Decision\n\n### 1. One owner per kind of truth\n\nAuthority runs top-down. When two sources disagree, the higher one wins and the\nlower one is the thing to fix.\n\n<!-- markdownlint-disable MD013 -->\n\n| # | Kind of truth | Authority |\n| --- | --- | --- |\n| 1 | Live / generated mechanism truth | production, `src/lib/types/database.ts`, generated enforcement + tool-authority docs, and the code itself |\n| 2 | Durable repository policy | `AGENTS.md`, then scoped `.claude/rules/*.md` |\n| 3 | Semantic routing — which files belong to which feature | `memory/registry.yml` |\n| 4 | Current feature behaviour | `memory/features/<feature>.md` |\n| 5 | Runtime observability vocabulary | `src/lib/admin/feature-registry.ts` |\n| 6 | Confirmed product defects | `memory/incidents/<feature_id>/INC-*.md` |\n| 7 | Repair execution state | `memory/operations/release-queue.yml` |\n| 8 | Semantic history | `memory/ledgers/changes/**`, `tests/**`, `deployments.md` |\n| 9 | Consciously accepted control limitations | `config/control-plane-gaps.json` |\n| 10 | Architectural decisions | `docs/decisions/ADR-*.md` |\n| 11 | \"Is production healthy right now\" | Mission Control — **synthesis only** |\n| 12 | What was true on a past date | dated snapshots, audits, plans, `docs/archive/**` |\n\n<!-- markdownlint-enable MD013 -->\n\n### 2. Projections summarise; they never become second copies\n\nThis is the load-bearing rule, and the one every failure above violates. A\ngenerated file naming its generator is a projection. A hand-written table\nrestating what a registry holds is a second authority that will drift, and the\ndrift will be invisible because both copies look equally confident.\n\nConcretely: Mission Control reads from the authorities and stores no independent\nnarrative of what an issue is, which feature owns it, or whether it is fixed.\n`docs/HELM_OS.md` maps authorities and duplicates none of their mutable\ncontents.\n\n### 3. Identity and name normalization\n\nOne canonical identifier per semantic feature: the **`",
       "source": {
         "kind": "adr",
-        "path": "memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md",
+        "path": "docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md",
         "line": 1,
         "heading": "ADR-2026-08-30 — Helm knowledge authority"
       },
@@ -5167,7 +5166,7 @@
       "kind": "database_types"
     },
     {
-      "path": "memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md",
+      "path": "docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md",
       "kind": "adr"
     },
     {
@@ -5436,6 +5435,10 @@
     },
     {
       "path": "supabase/migrations/20261116150000_golf_demo_owner_editors.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261221230300_golf_demo_sessions_rescan.sql",
       "kind": "migration"
     }
   ]
