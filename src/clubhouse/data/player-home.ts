@@ -102,6 +102,8 @@ export interface ChPlayerHome {
   asksError?: true;
   /** The round not posted yet, whatever its age (home-02, `pickOpenRound`); null when there is none. Absent: it didn't load, or a fixture. */
   openRound?: ChUnfinishedRound | null;
+  /** Finished rounds not to be offered Post round (`loadOpenRound`'s `held`): the live card says Resume round for them. Absent: none. */
+  heldRounds?: string[];
   /** The open rounds didn't load: the page's notice says so. Absent: they loaded. */
   openRoundError?: true;
   /** P-14: schedule changes the coach made in the last 72 hours, newest first, for "Since you last looked". Optional for fixtures. */
@@ -266,6 +268,7 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     // loadPlayerAsks answers null only when a read failed (nothing waiting is zeros): the row says so (CH-2225).
     ...(asks === null ? { asksError: true as const } : {}),
     ...(open.error ? { openRoundError: true as const } : { openRound: open.round }),
+    ...(open.held.length ? { heldRounds: open.held } : {}),
     changes: changes.rows,
     ...(changes.error ? { changesError: true as const } : {}),
     marks: input.marks ?? [],

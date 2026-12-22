@@ -68,6 +68,7 @@ export function OwnLiveCard({
   playerId,
   legs,
   openRound,
+  held,
   today,
   frozen = false,
   now: frozenNow,
@@ -77,6 +78,8 @@ export function OwnLiveCard({
   legs?: OwnLegs | null;
   /** The round not posted yet (ChPlayerHome.openRound). Undefined: it wasn't read, and the live lanes alone decide. */
   openRound?: ChUnfinishedRound | null;
+  /** Finished rounds whose course and day already has a posted one (ChPlayerHome.heldRounds): never offered Post round. */
+  held?: readonly string[];
   /** The team's today (yyyy-mm-dd). */
   today?: string;
   frozen?: boolean;
@@ -141,7 +144,7 @@ export function OwnLiveCard({
   const f = now == null ? { kind: 'fresh' as const } : laneFreshness(lane, now);
   const minutes = now == null ? null : Math.max(0, Math.floor((now - Date.parse(lane.heardAt)) / 60_000));
   const showLegs = lane.roundType === 'practice' && legs != null;
-  const done = lane.phase === 'finished';
+  const done = lane.phase === 'finished' && !held?.includes(lane.roundId);
   const marks = recent.map((h) => `hole ${h.n}, ${KIND_WORDS[holeKind(h.score, h.par)]}`).join('; ');
 
   return (

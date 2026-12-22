@@ -124,8 +124,11 @@ async function loadUnfinished(supabase: Supabase, playerId: string, postedOn: (d
   };
 }
 
-/** The one round Home keeps up, or null; `error`: the open rounds didn't load, which is never "no round". */
-export async function loadOpenRound(supabase: Supabase, playerId: string): Promise<{ round: ChUnfinishedRound | null; error: boolean }> {
+/**
+ * The one round Home keeps up, or null; `error`: the open rounds didn't load, which is never "no round". `held`: the finished
+ * rounds that must not be offered Post, since that course and day already has a posted round or the posted ones didn't load.
+ */
+export async function loadOpenRound(supabase: Supabase, playerId: string): Promise<{ round: ChUnfinishedRound | null; held: string[]; error: boolean }> {
   const open = await loadUnfinished(supabase, playerId, async (dates) => {
     const res = await supabase.from('golf_rounds').select('course_name, round_date').eq('player_id', playerId).eq('is_test', false).eq('status', 'completed').not('total_score', 'is', null).in('round_date', dates).limit(100);
     if (res.error) log('open-posted', res.error);
@@ -133,7 +136,8 @@ export async function loadOpenRound(supabase: Supabase, playerId: string): Promi
   });
   const round = pickOpenRound(open.list);
   // A finished round that couldn't be checked against the posted ones is a failed read, not "no round".
-  return { round, error: open.error || (!round && open.list.some((r) => r.submitUnchecked)) };
+  const held = open.list.filter((r) => !r.holesError && r.played.length >= r.holes && !r.readyToSubmit).map((r) => r.id);
+  return { round, held, error: open.error || (!round && open.list.some((r) => r.submitUnchecked)) };
 }
 
 /**

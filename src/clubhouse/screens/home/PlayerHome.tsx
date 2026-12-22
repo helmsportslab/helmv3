@@ -97,7 +97,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
     live && playerId ? (
       <SectionBoundary surface="home.live" label="Round in progress">
         <div className={phone ? undefined : 'ch-lv-deskwrap'}>
-          <OwnLiveCard initial={live.snapshot} playerId={playerId} legs={live.legs} openRound={data.openRound} today={data.clock?.day} frozen={frozen !== undefined} now={stamp} />
+          <OwnLiveCard initial={live.snapshot} playerId={playerId} legs={live.legs} openRound={data.openRound} held={data.heldRounds} today={data.clock?.day} frozen={frozen !== undefined} now={stamp} />
           <TeammatesLiveCard initial={live.snapshot} playerId={playerId} frozen={frozen !== undefined} now={stamp} />
         </div>
       </SectionBoundary>

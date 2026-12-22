@@ -22,6 +22,9 @@ Held items:     a reminder to the player: not built, it waits for the owner
   finished" and Continue. Both name the course, the day and the holes scored.
 - Today's live card says "Ready to post" and Post round once every hole is in,
   not "Round in progress" and Resume round.
+- The live card never offers Post round for a finished round whose course and
+  day already has a posted one. It says Resume round, as the Rounds page's
+  check already does for saved rounds.
 - One card, never two: the round being played comes first, then a round that
   only needs posting, then the last one touched. A round with no hole scored,
   and one on a course and day already posted, are left to the Rounds page.

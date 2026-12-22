@@ -63,6 +63,14 @@ describe('Player Home · the round not posted yet (CH-16686, CH-16687, CH-16688)
     expect(screen.queryByRole('link', { name: 'Resume round' })).toBeNull();
   });
 
+  it('never offers Post round for a finished round whose course and day already has a posted one', () => {
+    const done = { ...lane, phase: 'finished' as const, thru: 18 };
+    draw({ initial: { ...playing, lanes: [done] }, openRound: null, held: [lane.roundId], today: lane.roundDate });
+    expect(screen.queryByRole('heading', { name: 'Ready to post' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Post round' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Resume round' })).toBeTruthy();
+  });
+
   it('yesterday’s round is the saved round, not one in progress', () => {
     const old = { ...lane, roundDate: '2026-10-07', roundId: ID, heardAt: '2026-10-07T22:00:00Z', lastHoleAt: '2026-10-07T22:00:00Z' };
     draw({ initial: { ...playing, lanes: [old] }, openRound: round(9) });

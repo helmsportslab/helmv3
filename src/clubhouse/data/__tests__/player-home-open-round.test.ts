@@ -61,7 +61,10 @@ describe('player Home · the round not posted yet (home-02)', () => {
 
   it('never asks for a second post of a course and day that already has one', async () => {
     tables.current = base([open('u1')], holes('u1', 18), [{ course_name: 'Hope Valley CC', round_date: '2026-10-07', total_score: 74 }]);
-    expect((await load()).openRound).toBeNull();
+    const data = await load();
+    expect(data.openRound).toBeNull();
+    // The live card reads this, so today's copy of the same round is not offered either.
+    expect(data.heldRounds).toEqual(['u1']);
   });
 
   it('says so when the read fails, never "no round"', async () => {
