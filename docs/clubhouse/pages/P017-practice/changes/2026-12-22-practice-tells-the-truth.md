@@ -7,8 +7,8 @@ Design package: none (root causes PRAC-C3, C6, C7, C8, C16, C17)
 PR/commit:      agent/practice-scores-and-plans
 Contract IDs:   none
 Actions:        practice publish
-Data impact:    one migration, held
-Held items:     20261223070200
+Data impact:    none in this change
+Held items:     the database half, 20261223070200, in its own draft
 ```
 
 ### Changed
@@ -25,4 +25,4 @@ Held items:     20261223070200
 
 ### Verification
 
-- Unit tests beside each change; pgTAP for the migration on a local Postgres.
+- Unit tests beside each change.
