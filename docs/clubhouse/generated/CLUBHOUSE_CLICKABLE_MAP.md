@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1971 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1947,7 +1947,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-327 controls.
+329 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2304,16 +2304,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/file/cards.tsx`
 
-- CTL-P013-158 83 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
-- CTL-P013-159 103 `button` "Open the read: {title}" (button, onClick)
-- CTL-P013-160 186 `Button` "Message {first}" (button, href)
-- CTL-P013-161 213 `Button` "{Assigning|Assign as focus}" (button, onClick)
-- CTL-P013-162 428 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
-- CTL-P013-163 444 `button` "{word} {title} {join}" (button, onClick)
-- CTL-P013-164 491 `button` "{Undoing|Undo}" (button, onClick)
-- CTL-P013-165 527 `button` "Working {title} {meta}" (button, onClick)
-- CTL-P013-166 568 `button` "Edit plan" (button, onClick)
-- CTL-P013-167 578 `Button` "Set a plan" (button, onClick)
+- CTL-P013-158 84 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
+- CTL-P013-159 104 `button` "Open the read: {title}" (button, onClick)
+- CTL-P013-160 187 `Button` "Message {first}" (button, href)
+- CTL-P013-161 214 `Button` "{Assigning|Assign as focus}" (button, onClick)
+- CTL-P013-162 429 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
+- CTL-P013-163 445 `button` "{word} {title} {join}" (button, onClick)
+- CTL-P013-350 478 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
+- CTL-P013-351 487 `button` "{learningText}" (button, onClick)
+- CTL-P013-164 546 `button` "{Undoing|Undo}" (button, onClick)
+- CTL-P013-165 583 `button` "Working {title} {meta}" (button, onClick)
+- CTL-P013-166 624 `button` "Edit plan" (button, onClick)
+- CTL-P013-167 634 `Button` "Set a plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/parts.tsx`
 

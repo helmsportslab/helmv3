@@ -388,6 +388,8 @@ export interface ChFileCards {
   cleared: ChDiveCleared[];
   dismissed: ChFileDismissed[];
   working: ChDeepInsight[];
+  /** The player's reads still learning, for the closed group under the others (the coach's are in `reads`). */
+  learning?: ChDeepInsight[];
   /** Reads past the Board's caps, for the player's card note. */
   more: number;
   sg: ChFileSg | null;
