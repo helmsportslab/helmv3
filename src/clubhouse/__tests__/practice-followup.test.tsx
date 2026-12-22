@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMyMakeups, loadPlanFollowUp, type ChPlanFollowUp } from '../data/practice-followup';
+import { clearAllKeptScores, keptKey, readKept } from '../lib/kept-scores';
+import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
+import { PlayerScores } from '../screens/practice/ScoreEntry';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
 
 const done = vi.fn();
@@ -20,6 +23,8 @@ vi.mock('@/app/golf/actions/practice-makeups', () => ({
   completePracticeMakeup: (...a: unknown[]) => complete(...a),
   createPracticeMakeup: (...a: unknown[]) => create(...a),
 }));
+const record = vi.fn();
+vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: (...a: unknown[]) => record(...a), clearDrillScore: vi.fn(), setDrillScoreFormat: vi.fn() }));
 vi.mock('../ui/Toast', () => ({ useToast: () => toast }));
 
 beforeAll(() => {
@@ -31,6 +36,8 @@ beforeAll(() => {
   };
 });
 beforeEach(() => {
+  clearAllKeptScores();
+  record.mockReset();
   done.mockReset();
   complete.mockReset();
   create.mockReset();
@@ -184,5 +191,98 @@ describe('make-up reads (CH-17215, CH-17216)', () => {
     const none = await loadPlanFollowUp('pl');
     expect(none?.makeupsError).toBeUndefined();
     expect(none?.makeups).toEqual([]);
+  });
+});
+
+describe('with no signal, a player’s own entries are kept on this phone (PRAC-C6)', () => {
+  const KEPT = 'Saved on this phone. It sends when you have signal.';
+  const noSignal = () => Promise.reject(new TypeError('Load failed'));
+  const drill = { blockId: 'b1', drillId: 'd1', name: 'Six-footers', format: { type: 'makes' as const, attempts: 10 }, outcomes: [] };
+  const scores = <PlayerScores planId="pl" playerId="me" drills={[drill]} results={[]} userId="u1" />;
+  const field = () => screen.getByRole('textbox', { name: 'Your score for Six-footers' }) as HTMLInputElement;
+
+  it('keeps a score, shows it again when the page is opened again, and sends it once', async () => {
+    record.mockImplementation(noSignal);
+    const first = render(scores);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(KEPT)).toBeTruthy();
+    expect(toast).not.toHaveBeenCalled();
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(readKept(keptKey('u1', 'pl'))).toEqual([expect.objectContaining({ blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 })]);
+    first.unmount();
+
+    const again = render(scores);
+    expect(field().value).toBe('8');
+    expect(screen.getByText(KEPT)).toBeTruthy();
+    again.unmount();
+
+    record.mockReset().mockResolvedValue({ success: true, id: 'r1' });
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ planId: 'pl', blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8, keptAt: expect.any(Number) }));
+    expect(field().value).toBe('8');
+    expect(screen.getByText('Saved')).toBeTruthy();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('says a kept score the server refused, on its own row', async () => {
+    record.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(KEPT);
+    record.mockReset().mockResolvedValue({ success: false, error: 'This practice was taken down.' });
+    fireEvent(window, new Event('online'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Your 8/10 wasn’t saved. This practice was taken down.');
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(field().value).toBe('');
+  });
+
+  it('keeps an own work tick and a make-up, and sends both from Practice home', async () => {
+    done.mockImplementation(noSignal);
+    complete.mockImplementation(noSignal);
+    const items = [{ blockId: 'o2', line: 'Lag putts', done: false }];
+    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
+    const page = <><OwnWorkCheck planId="pl" items={items} userId="u1" /><MakeupCards items={makeup} userId="u1" /></>;
+    const first = render(page);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+    await waitFor(() => expect(screen.getAllByText(KEPT)).toHaveLength(2));
+    expect(toast).not.toHaveBeenCalled();
+    first.unmount();
+
+    done.mockReset().mockResolvedValue({ success: true, doneAt: 'x' });
+    complete.mockReset().mockResolvedValue({ success: true });
+    render(<><KeptSender userId="u1" />{page}</>);
+    await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true });
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true });
+    expect(screen.getByText('1 of 1 done')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not done yet' })).toBeTruthy();
+  });
+
+  it('puts a kept tick back when the server refuses it, and says so', async () => {
+    done.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" /><OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" /></>);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
+    await screen.findByText(KEPT);
+    done.mockReset().mockResolvedValue({ success: false, error: 'That isn’t on your plan any more.' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'That isn’t on your plan any more.' })));
+    expect(screen.getByText('0 of 1 done')).toBeTruthy();
+  });
+
+  it('sign-out leaves nothing behind for the next person', async () => {
+    done.mockImplementation(noSignal);
+    render(<OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
+    await screen.findByText(KEPT);
+    clearAllKeptScores();
+    expect(window.localStorage.length).toBe(0);
   });
 });

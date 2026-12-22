@@ -37,6 +37,7 @@ import { DrillScoring } from '../screens/practice/ScoreFormatField';
 import { loadMyMakeups, loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
+import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import '../styles/coachhelm-plan.css';
 import '../styles/practice.css';
@@ -92,7 +93,12 @@ export async function PracticeHomeRoute({ newPlan, template, event }: { newPlan?
     // PRAC-6: the next practice's own work sits on the card, checked off there (F3). Unread or none, the card has none.
     const nextPlan = load.data.next?.planId ?? null;
     const [makeups, ownWork] = await Promise.all([loadMyMakeups(team.teamId, team.playerId), nextPlan ? loadOwnWork(nextPlan, team.playerId) : Promise.resolve(null)]);
-    return <PlayerPracticeHome data={load.data} makeups={<MakeupCards items={makeups} />} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} /> : null} />;
+    return (
+      <>
+        <KeptSender userId={session.userId} />
+        <PlayerPracticeHome data={load.data} makeups={<MakeupCards items={makeups} userId={session.userId} />} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+      </>
+    );
   }
   // New plan starts from the team's templates and fills groups from its saved ones (RULES R3, R7): both are read with the page, and
   // either failing only takes its own starts away (the sheet says so for templates), never the page.
@@ -291,7 +297,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
     // This practice's scores and the few before it, so the page never carries a season of them.
     const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
     const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
-    if (practice.status === 'ready') return <PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} /> : null} scores={scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} /> : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} />;
+    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} userId={session.userId} /> : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.

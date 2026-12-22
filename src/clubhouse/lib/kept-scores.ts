@@ -56,6 +56,18 @@ export function keptKey(userId: string | null | undefined, planId: string | null
   return `${CH_KEPT_PREFIX}${userId}:${planId}`;
 }
 
+/** The plans this person has kept scores for on this phone, so a page can send them without knowing which practice it was. */
+export function keptPlans(userId: string | null | undefined): string[] {
+  const s = userId ? store() : null;
+  if (!s) return [];
+  const prefix = `${CH_KEPT_PREFIX}${userId}:`;
+  try {
+    return Array.from({ length: s.length }, (_, i) => s.key(i)).flatMap((k) => (k?.startsWith(prefix) ? [k.slice(prefix.length)] : []));
+  } catch {
+    return [];
+  }
+}
+
 const valid = (s: unknown): s is KeptScore => {
   const k = s as Partial<KeptScore> | null;
   return !!k && typeof k.blockId === 'string' && typeof k.drillId === 'string' && typeof k.playerId === 'string' && Number.isInteger(k.value) && typeof k.keptAt === 'number';
