@@ -61,6 +61,8 @@ export interface ChCalEvent {
    * may reply (as production allows, golf_event_attendance_insert_self). Their reply puts them on it.
    */
   openReply?: boolean;
+  /** A player's data only: the coach invited a list and they are not on it. Still shown, but it isn't theirs to get ready for. */
+  notInvited?: true;
   /** Class blocks: the player whose schedule this is. */
   owner: string | null;
   /** Classes a viewer may only see as Busy carry no title or room. */

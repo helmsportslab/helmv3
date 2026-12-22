@@ -228,7 +228,8 @@ export const attentionHeading = (role: InspCtx['role'], overlaps: number) => (ro
 export function Summary({ ctx }: { ctx: InspCtx }) {
   const { now, events, role } = ctx;
   const clock = useChClock();
-  const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled);
+  // A player's day is the events they are part of: one whose list leaves them out is on the grid, not on their plate.
+  const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
   const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.start ?? -1) - (b.start ?? -1);
   const today = team.filter((e) => e.date === now.date).sort(byStart);
   // #2855: the next event is looked for across the loaded range, not only today, so an empty or finished day still
@@ -721,6 +722,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         ) : (
           e.location && <Fact icon={MapPin}>{e.location}</Fact>
         )}
+        {e.notInvited && <Fact icon={Users}>Not on your list</Fact>}
         <LinkedTrip eventId={e.id} preview={ctx.preview} />
         {e.recurring && <Fact icon={Repeat}>{e.recurring}</Fact>}
         {e.notes && <Fact icon={Text}>{e.notes}</Fact>}

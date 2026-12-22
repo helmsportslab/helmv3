@@ -478,6 +478,79 @@ describe('Calendar parity · an event that asks for replies and invites no one i
   });
 });
 
+describe('Calendar parity · a player is told which events they are not on (CAL-C16)', () => {
+  const player = { role: 'player' as const, viewerPlayerId: 'sofia' };
+  const at = (id: string, title: string, hour: number, o: Partial<ChCalEvent> = {}) =>
+    ev({ id, title, type: 'practice', date: '2026-10-14', start: hour, end: hour + 1, allDay: false, span: null, startIso: '2026-10-14T20:00:00Z', people: [], rsvpRequired: false, ...o });
+
+  const listed = () => {
+    serve([
+      row('open', { event_type: 'practice', requires_rsvp: false, created_at: '2026-10-01T12:00:00Z' }),
+      row('others', { event_type: 'practice', requires_rsvp: false, created_at: '2026-10-01T12:00:00Z' }),
+      row('mine', { event_type: 'practice', requires_rsvp: false, created_at: '2026-10-01T12:00:00Z' }),
+    ]);
+    // A player reads only their own rows; the count function says which events have a list at all.
+    tables.current.golf_event_attendance = { data: [{ id: 'a1', event_id: 'mine', player_id: 'p1', status: 'pending', notified_at: '2026-10-01T12:00:00Z' }] };
+    tables.current['rpc:golf_event_attendance_counts'] = {
+      data: [
+        { event_id: 'others', invited: 5, accepted: 0, declined: 0, pending: 5, coach_invited: 5 },
+        { event_id: 'mine', invited: 5, accepted: 0, declined: 0, pending: 5, coach_invited: 5 },
+      ],
+    };
+  };
+  const joined = (iso: string) => {
+    tables.current.golf_team_members = { data: [{ joined_at: iso, player_id: 'p1', player: { id: 'p1', first_name: 'Theo', last_name: 'Park', graduation_year: 2028 } }] };
+  };
+  const flags = (d: Awaited<ReturnType<typeof load>>) => Object.fromEntries(d.events.map((e) => [e.id, e.notInvited === true]));
+
+  it('the loader: an event with a list that leaves them out is marked; an open one and their own are not; a coach never gets it', async () => {
+    freezeClock();
+    listed();
+    joined('2026-08-20T12:00:00Z');
+    expect(flags(await load({ role: 'player', viewerPlayerId: 'p1', coachId: null }))).toEqual({ open: false, others: true, mine: false });
+    expect(flags(await load())).toEqual({ open: false, others: false, mine: false });
+  });
+
+  it('the loader: a player who joined after the event was made is not told they were left off it', async () => {
+    freezeClock();
+    listed();
+    joined('2026-10-05T12:00:00Z');
+    expect(flags(await load({ role: 'player', viewerPlayerId: 'p1', coachId: null })).others).toBe(false);
+  });
+
+  it('the loader: nothing is marked when who is invited could not be read', async () => {
+    freezeClock();
+    listed();
+    joined('2026-08-20T12:00:00Z');
+    tables.current['rpc:golf_event_attendance_counts'] = { data: null, error: { message: 'timeout', code: '57014' } } as never;
+    expect(flags(await load({ role: 'player', viewerPlayerId: 'p1', coachId: null })).others).toBe(false);
+  });
+
+  it('the Today plate names the player’s next event and counts only theirs', async () => {
+    freezeClock();
+    wrap(cal([at('x', 'Short game group', 16, { notInvited: true }), at('y', 'Team practice', 18)], player));
+    const plate = (await waitFor(() => {
+      const el = document.querySelector('.ch-in__today');
+      if (!el) throw new Error('no plate');
+      return el;
+    })) as HTMLElement;
+    expect(plate.querySelector('.ch-in__next')!.textContent).toMatch(/Team practice/);
+    expect(plate.textContent).toMatch(/1 team event today/);
+    expect(plate.textContent).not.toMatch(/Short game group/);
+  });
+
+  it('the event itself says "Not on your list", and one they are on doesn’t', async () => {
+    freezeClock();
+    const view = wrap(cal([at('x', 'Short game group', 16, { notInvited: true })], player), 'x');
+    await screen.findByRole('heading', { name: 'Short game group' });
+    expect(document.querySelector('.ch-in__facts')!.textContent).toMatch(/Not on your list/);
+    view.unmount();
+    wrap(cal([at('y', 'Team practice', 18)], player), 'y');
+    await screen.findByRole('heading', { name: 'Team practice' });
+    expect(document.querySelector('.ch-in__facts')!.textContent).not.toMatch(/Not on your list/);
+  });
+});
+
 describe('Calendar parity · the loader reads every event that overlaps its window, not only those that start in it', () => {
   it('the read asks for events that start before the window ends and end on or after it starts (the replies follow those events)', async () => {
     freezeClock();

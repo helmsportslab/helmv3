@@ -30,6 +30,7 @@ export interface PersonalFeedEvent {
   end_time: string | null;
   all_day: boolean | null;
   status: string | null;
+  created_at?: string | null;
   change?: unknown;
 }
 
@@ -39,7 +40,7 @@ export interface PersonalFeedWindow {
   end: string;
 }
 
-const EVENT_COLUMNS = 'id, title, description, location, event_type, start_time, end_time, all_day, status, change:metadata->change';
+const EVENT_COLUMNS = 'id, title, description, location, event_type, start_time, end_time, all_day, status, created_at, change:metadata->change';
 
 type Answer<T> = { data: T; error: { message: string } | null };
 
@@ -58,11 +59,13 @@ export async function loadPersonalFeed(supabase: Admin, userId: string, window: 
 
   const [coachTeams, playerTeams] = await Promise.all([
     coachId ? supabase.from('golf_team_coach_staff').select('team_id').eq('coach_id', coachId).order('team_id') : null,
-    playerId ? supabase.from('golf_team_members').select('team_id').eq('player_id', playerId).eq('status', 'active').order('team_id') : null,
+    playerId ? supabase.from('golf_team_members').select('team_id, joined_at').eq('player_id', playerId).eq('status', 'active').order('team_id') : null,
   ]);
   const ids = (rows: { team_id: string | null }[] | null) => [...new Set((rows ?? []).flatMap((r) => (r.team_id ? [r.team_id] : [])))];
   const coached = coachTeams ? ids(must('coaching staff', coachTeams)) : [];
-  const playsOn = playerTeams ? ids(must('team member', playerTeams)) : [];
+  const memberships = playerTeams ? (must('team member', playerTeams) ?? []) : [];
+  const playsOn = ids(memberships);
+  const joinedAt = new Map(memberships.map((m) => [m.team_id, m.joined_at]));
   const firstTeam = coached[0] ?? playsOn[0];
   if (!firstTeam) return { events: [], timezone: getValidTimezone(null) };
 
@@ -72,7 +75,7 @@ export async function loadPersonalFeed(supabase: Admin, userId: string, window: 
   const parts = await Promise.all([
     coachId && coached.length ? eventsRunBy(supabase, coachId, coached, window) : [],
     coachId && coached.length ? busyTimeOf(supabase, coachId, window, timezone) : [],
-    playerId && playsOn.length ? eventsForPlayer(supabase, playerId, playsOn, window) : [],
+    playerId && playsOn.length ? eventsForPlayer(supabase, playerId, joinedAt, window) : [],
     playerId && playsOn.length ? classesOf(supabase, playerId, playsOn, window) : [],
   ]);
   const events = [...new Map(parts.flat().map((e) => [e.id, e])).values()];
@@ -96,12 +99,12 @@ async function eventsRunBy(supabase: Admin, coachId: string, teamIds: string[], 
   return must('events', res) ?? [];
 }
 
-async function eventsForPlayer(supabase: Admin, playerId: string, teamIds: string[], window: PersonalFeedWindow): Promise<PersonalFeedEvent[]> {
+async function eventsForPlayer(supabase: Admin, playerId: string, joinedAt: Map<string, string | null>, window: PersonalFeedWindow): Promise<PersonalFeedEvent[]> {
   const res = await fetchAllRowsResult((from, to) =>
     supabase
       .from('golf_events')
-      .select(EVENT_COLUMNS)
-      .in('team_id', teamIds)
+      .select(`${EVENT_COLUMNS}, team_id`)
+      .in('team_id', [...joinedAt.keys()])
       .neq('event_type', CLASS_EVENT_TYPE)
       .gte('start_time', window.start)
       .lte('start_time', window.end)
@@ -109,7 +112,7 @@ async function eventsForPlayer(supabase: Admin, playerId: string, teamIds: strin
       .order('id', { ascending: true })
       .range(from, to),
   );
-  const events: PersonalFeedEvent[] = must('events', res) ?? [];
+  const events = must('events', res) ?? [];
 
   // Who the coach invited (`notified_at`), and which rows are this player's own.
   const hasList = new Set<string>();
@@ -123,7 +126,13 @@ async function eventsForPlayer(supabase: Admin, playerId: string, teamIds: strin
       if (a.player_id === playerId) mine.add(a.event_id);
     }
   }
-  return events.filter((e) => mine.has(e.id) || (!isMeetingEvent(e) && !hasList.has(e.id)));
+  // Inviting everyone writes a list too, so someone who joined after the event was made isn't on it and still goes. Only a
+  // player who was already on the team was left off (the calendar page's `notInvited`).
+  const leftOff = (e: { id: string; team_id: string | null; created_at: string | null }) => {
+    const joined = e.team_id ? joinedAt.get(e.team_id) : null;
+    return hasList.has(e.id) && !!joined && !!e.created_at && Date.parse(joined) <= Date.parse(e.created_at);
+  };
+  return events.filter((e) => mine.has(e.id) || (!isMeetingEvent(e) && !leftOff(e)));
 }
 
 async function classesOf(supabase: Admin, playerId: string, teamIds: string[], window: PersonalFeedWindow): Promise<PersonalFeedEvent[]> {

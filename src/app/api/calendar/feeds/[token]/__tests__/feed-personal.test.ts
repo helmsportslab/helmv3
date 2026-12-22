@@ -17,6 +17,7 @@ type Row = Record<string, unknown>;
 const DAY = 86_400_000;
 const soon = new Date(Date.now() + 3 * DAY).toISOString();
 const soonDay = soon.slice(0, 10);
+const LONG_AGO = new Date(Date.now() - 100 * DAY).toISOString();
 const MINE = '11111111-1111-4111-8111-111111111111';
 const THEIRS = '22222222-2222-4222-8222-222222222222';
 
@@ -80,6 +81,7 @@ const event = (id: string, over: Row = {}): Row => ({
   all_day: false,
   status: 'confirmed',
   created_by: 'coach-1',
+  created_at: new Date(Date.now() - 10 * DAY).toISOString(),
   change: null,
   ...over,
 });
@@ -88,7 +90,7 @@ beforeEach(() => {
   failing = null;
   db = {
     golf_players: [{ id: 'p1', user_id: 'user-1' }],
-    golf_team_members: [{ player_id: 'p1', team_id: 'team-1', status: 'active' }],
+    golf_team_members: [{ player_id: 'p1', team_id: 'team-1', status: 'active', joined_at: LONG_AGO }],
     golf_player_classes: [{ id: MINE, player_id: 'p1' }, { id: THEIRS, player_id: 'p2' }],
     golf_team_settings: [{ team_id: 'team-1', timezone: 'America/New_York' }],
     golf_events: [
@@ -124,6 +126,13 @@ describe("a player's My schedule link", () => {
   it("never sends a teammate's class, an event they are not on, a meeting they are not in or another team's event", async () => {
     const { text } = await feed();
     for (const title of ['Chemistry', 'Short game group', 'Captains', 'Other team practice']) expect(text).not.toContain(title);
+  });
+
+  it('sends the events made before they joined: inviting everyone could not list them', async () => {
+    db.golf_team_members![0]!.joined_at = new Date(Date.now() - 2 * DAY).toISOString();
+    const { text } = await feed();
+    expect(text).toContain('SUMMARY:Short game group');
+    expect(text).not.toContain('SUMMARY:Captains');
   });
 
   it('sends nothing once they have left the team', async () => {
