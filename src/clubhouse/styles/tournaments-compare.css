@@ -238,8 +238,8 @@
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
-  box-shadow: 0 0 0 1px var(--ch-border-control);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: var(--ch-type-15-medium);
   letter-spacing: var(--ch-track-15);
   line-height: var(--ch-lead-tight);

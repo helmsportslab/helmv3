@@ -525,8 +525,8 @@ html[data-fw-theme='dark'] .ch-cpv-full {
   padding: 6px 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-accent-strong);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
@@ -738,7 +738,8 @@ html[data-fw-theme='dark'] .ch-cpv-full {
   align-items: center;
   padding: 8px 8px 8px 12px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-grouped-bg);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-cpv-sheet .ask-in input {
   flex: 1;
@@ -1881,7 +1882,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 
 /* MOB-ASK-4: 16 or larger, or iOS zooms the page on focus. MOB-ASK-17: a ring on the field and a 44 send key. */
 .ch-cpv .fr .inp, .ch-cpv-sheet .ask-in input { font: var(--ch-type-headline); font-weight: var(--ch-fw-400); letter-spacing: var(--ch-track-17); }
-.ch-cpv-sheet .ask-in:focus-within { box-shadow: 0 0 0 2px var(--ch-border-focus); }
+.ch-cpv-sheet .ask-in:focus-within { box-shadow: var(--ch-input-ring-focus); }
 .ch-cpv-sheet .ask-in button { position: relative; }
 .ch-cpv-sheet .ask-in button::after { position: absolute; inset: -8px; content: ''; }
 

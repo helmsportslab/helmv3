@@ -389,12 +389,13 @@
   width: 100%;
   min-height: 44px;
   padding: var(--ch-space-2);
-  border: var(--ch-hairline-w) solid var(--ch-border-focus);
+  border: 0;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-detail);
   outline: none;
+  box-shadow: var(--ch-input-ring-focus);
 }
 @media (hover: hover) {
   .ch-ask-hist__row:hover {
@@ -538,8 +539,8 @@
   gap: 16px;
   padding: 16px 16px 12px;
   border-radius: var(--ch-radius-xl);
-  background: var(--ch-sheet-bg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-control), var(--ch-elevation-raised);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring), var(--ch-elevation-raised);
   transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-ask-cmp__box:focus-within {
