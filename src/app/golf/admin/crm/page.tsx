@@ -82,6 +82,9 @@ import { READY_LISTS } from './components/segments/ready-lists';
 import { applySegmentDefinition, SavedSegmentsRail, type CoachList } from './components/segments/SavedSegmentsRail';
 import { SaveSegmentDialog } from './components/segments/SaveSegmentDialog';
 import { useSavedLists } from './components/segments/use-saved-lists';
+import type { CoachUpdate } from '@/app/golf/actions/crm-coach-pages';
+import { withUpdates } from './components/updates/coach-checks';
+import { useUpdatesCount } from './components/updates/use-updates-count';
 import { InboxView } from './components/inbox/InboxView';
 import { SequencesView } from './components/sequences/SequencesView';
 import { TemplateManager } from './components/TemplateManager';
@@ -128,13 +131,14 @@ import styles from './crm-shell.module.css';
 // page component — extra named exports fail next build's page validation).
 
 // Results is read now and then, so its code loads when it is opened, not with the coach list.
+const UpdatesView = dynamic(() => import('./components/updates/UpdatesView').then((m) => m.UpdatesView), { ssr: false, loading: () => <div className="crm-card"><SkeletonList rows={6} label="Loading the updates" /></div> });
 const loadingResults = () => <SkeletonList rows={6} label="Loading the results" />;
 const PipelineResults = dynamic(() => import('./components/results/PipelineResults').then((m) => m.PipelineResults), { loading: loadingResults, ssr: false });
 const EmailResults = dynamic(() => import('./components/results/EmailResults').then((m) => m.EmailResults), { loading: loadingResults, ssr: false });
 const DeliveryResults = dynamic(() => import('./components/results/DeliveryResults').then((m) => m.DeliveryResults), { loading: loadingResults, ssr: false });
 
-/** What `crm_coaches` can hold: `blocked` and the owner are not written this way. */
-type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status'>;
+/** What `crm_coaches` can hold: `blocked`, the owner and the page check are not written this way. cell_phone is, and joins the generated types once its migration is applied. */
+type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status' | 'page_check' | 'cell_phone'>;
 
 // ============================================================================
 // MAIN COMPONENT
@@ -337,6 +341,11 @@ export default function CRMPage() {
     writeAddress({ view });
   }, []);
 
+  // What the schools' pages say that the CRM doesn't. Decided one by one, so the count follows without a reload.
+  const [updatesDecided, setUpdatesDecided] = useState(0);
+  const updatesCount = useUpdatesCount(updatesDecided);
+  const coachViews = COACH_VIEWS.map((view) => (view.id === 'updates' ? { ...view, count: updatesCount, countLabel: 'to look at' } : view));
+
   // Register the keyboard shortcut once, using a ref so we don't churn
   // listeners on every tab change. Shortcuts bind to STABLE tab ids via a
   // key→id lookup (not array index) so regrouping never re-points a key.
@@ -463,6 +472,7 @@ export default function CRMPage() {
     'title',
     'email',
     'phone',
+    'cell_phone',
     'school',
     'conference',
     'division',
@@ -865,6 +875,12 @@ export default function CRMPage() {
     });
     return () => { cancelled = true; };
   }, [loading, error, selectedCoachId, selectedCoach, supabase, fetchAllCoaches]);
+  const applyUpdates = useCallback((approved: CoachUpdate[]) => {
+    setUpdatesDecided((n) => n + 1);
+    // A new coach has to be loaded, and a new address may be on the do-not-email list.
+    if (approved.some((u) => u.kind === 'new_coach' || u.kind === 'email')) void fetchAllCoaches();
+    else setAllCoaches((all) => withUpdates(all, approved));
+  }, [fetchAllCoaches]);
   const bringBack = async (coachId: string) => {
     try {
       await restoreCoach(coachId);
@@ -1224,7 +1240,8 @@ export default function CRMPage() {
               <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
             ) : (
               <div className="space-y-3">
-                <CoachFilters
+                {coachView === 'updates' && <CrmSegmented label="Coach views" value={coachView} options={coachViews} onChange={setCoachView} />}
+                {coachView !== 'updates' && <CoachFilters
                   filters={filters}
                   setFilters={setFilters}
                   conferences={conferences}
@@ -1236,10 +1253,13 @@ export default function CRMPage() {
                   onSave={() => setSavingList(true)}
                 >
                   <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
-                    <CrmSegmented label="Coach views" value={coachView} options={COACH_VIEWS} onChange={setCoachView} />
+                    <CrmSegmented label="Coach views" value={coachView} options={coachViews} onChange={setCoachView} />
                     {coachView !== 'board' && <TableViewMenu view={tableView} onChange={setTableView} grouping={coachView === 'table'} />}
                   </div>
-                </CoachFilters>
+                </CoachFilters>}
+                {coachView === 'updates' && (loading ? <div className="crm-card"><SkeletonList rows={6} label="Loading the updates" /></div> : (
+                  <UpdatesView coaches={allCoaches} onOpenCoach={openCoachById} onMerged={() => { void fetchAllCoaches(); }} onDecided={applyUpdates} />
+                ))}
                 {coachView === 'table' && (
                   <div className="crm-card overflow-clip">
                     <CoachTable {...coachTable} group={tableView.bySchool ? 'school' : null} />
