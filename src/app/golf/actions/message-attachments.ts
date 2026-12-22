@@ -306,8 +306,11 @@ async function sendGolfMessageWithAttachmentsImpl(
     // submit path fixed; same after() idiom golf.ts documents for it. The
     // fan-out has its own internal try/catch and never throws.
     const fanoutPreview = buildAttachmentPreview(content, attachments);
+    // A resend of a text that had landed. With files, a resend gets this far only when the first try stopped before its files were saved, so
+    // before anyone was alerted.
+    const duplicate = replayedMessage && !hasAttachments;
     after(async () => {
-      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview);
+      await notifyGolfMessageRecipients(conversationId, user.id, fanoutPreview, { messageId: message.id, ...(duplicate ? { duplicate } : {}) });
     });
 
     if (attachmentsFailed) {

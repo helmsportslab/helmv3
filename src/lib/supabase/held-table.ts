@@ -51,6 +51,8 @@ export type HeldTables = {
   };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
+  /** The generated row plus the column 20261223040000 adds: the message a bell row is about. */
+  golf_calendar_notifications: Rows['golf_calendar_notifications']['Row'] & { message_id: string | null };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
 };

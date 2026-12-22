@@ -1,6 +1,7 @@
 import { recipientsWhoBlocked } from '@/lib/golf/user-blocks';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { heldTable } from '@/lib/supabase/held-table';
 import { notifyNewMessage } from '@/lib/notifications';
 import { sendPushNotification } from '@/lib/notifications/push';
 import { logServerError } from '@/lib/server-error-logger';
@@ -43,8 +44,11 @@ export async function notifyGolfMessageRecipients(
    * P-10 Notify anyway: this message was stored with `notify_anyway` (the database kept the coach's flag). Its pushes are never held for class, and
    * once one has gone out the message is stamped `notify_anyway_pushed_at`, which is what the thread's "Notified anyway" caption keys on: the claim
    * is made only after a push was actually dispatched, never because the coach asked for one.
+   *
+   * `messageId` goes on the bell row, one per person per message, and the bell is written first: only the people it was written for are emailed
+   * and pushed. `duplicate` says the database recognised this send as one that had already landed, so with no bell to ask, nobody is alerted.
    */
-  opts?: { titleFor?: (senderName: string) => string; pushBody?: string; notifyAnyway?: boolean; messageId?: string | null },
+  opts?: { titleFor?: (senderName: string) => string; pushBody?: string; notifyAnyway?: boolean; messageId?: string | null; duplicate?: boolean },
 ): Promise<void> {
   try {
     const supabase = await createClient();
@@ -99,7 +103,7 @@ export async function notifyGolfMessageRecipients(
       { data: senderCoach },
       { data: senderPlayer },
       { data: senderUser },
-      { data: recipientProfiles, error: recipientLookupError },
+      { data: foundProfiles, error: recipientLookupError },
     ] = await Promise.all([
       supabase.from('golf_coaches').select('full_name').eq('user_id', senderId).maybeSingle(),
       supabase.from('golf_players').select('first_name, last_name').eq('user_id', senderId).maybeSingle(),
@@ -117,7 +121,7 @@ export async function notifyGolfMessageRecipients(
     // each did nothing — the failure mode that hid this bug. An empty list here
     // now means something is genuinely wrong (participants exist, but none of
     // them resolve to a user row), so it is LOUD rather than a silent return.
-    if (!recipientProfiles || recipientProfiles.length === 0) {
+    if (!foundProfiles || foundProfiles.length === 0) {
       // Distinguish the two causes. supabase-js RESOLVES network/Postgrest
       // failures as { data: null, error } rather than throwing, so a genuine
       // query failure never reaches the outer catch — reporting it as "0 user
@@ -134,6 +138,34 @@ export async function notifyGolfMessageRecipients(
       );
       return;
     }
+
+    // In-app notifications (golf_calendar_notifications) — DELIBERATELY not
+    // gated. This is the in-product bell, not an outbound channel: it is how a
+    // recipient discovers the message at all, and suppressing it would hide
+    // mail rather than quiet it. The complaint was about email volume.
+    //
+    // Written BEFORE the email and the push: the rows it writes say who has not
+    // been alerted about this message yet. A second send of the same message
+    // then reaches only the people the first one never got to.
+    //
+    // P260: deep-link to the conversation that fired the notification via
+    // ?conversation=<id> (NotificationCenter does router.push(action_url),
+    // and FairwayMessages pre-selects from this param). Mirrors the existing
+    // ?event= / ?task= deep-link convention used elsewhere in this codebase.
+    const toAlert = await writeBell(
+      adminClient,
+      foundProfiles.map(r => ({
+        user_id: r.id,
+        notification_type: 'message',
+        title: opts?.titleFor ? opts.titleFor(senderName) : `Message from ${senderName}`,
+        message: opts?.pushBody ?? previewText,
+        action_url: `/golf/dashboard/messages?conversation=${conversationId}`,
+      })),
+      opts?.messageId ?? null,
+      opts?.duplicate === true,
+    );
+    const recipientProfiles = foundProfiles.filter(r => toAlert.has(r.id));
+    if (recipientProfiles.length === 0) return;
 
     // Per-recipient delivery preferences. `users.notification_preferences` is
     // the store the settings panel already writes (updateNotificationPreferences),
@@ -203,39 +235,40 @@ export async function notifyGolfMessageRecipients(
         await logServerError(`[notifyGolfMessageRecipients] Notify anyway stamp failed: ${stampError.message}`, { action: 'notifications.notifyGolfMessageRecipients' });
       }
     }
-
-    // In-app notifications (golf_calendar_notifications) — DELIBERATELY not
-    // gated. This is the in-product bell, not an outbound channel: it is how a
-    // recipient discovers the message at all, and suppressing it would hide
-    // mail rather than quiet it. The complaint was about email volume.
-    // In-app notifications (golf_calendar_notifications)
-    // P260: deep-link to the conversation that fired the notification via
-    // ?conversation=<id> (NotificationCenter does router.push(action_url),
-    // and FairwayMessages pre-selects from this param). Mirrors the existing
-    // ?event= / ?task= deep-link convention used elsewhere in this codebase.
-    const inAppNotifs = recipientProfiles.map(r => ({
-      user_id: r.id,
-      notification_type: 'message',
-      title: opts?.titleFor ? opts.titleFor(senderName) : `Message from ${senderName}`,
-      message: opts?.pushBody ?? previewText,
-      action_url: `/golf/dashboard/messages?conversation=${conversationId}`,
-    }));
-    // Reuses the admin client created above — inserting bell rows for OTHER
-    // users needs RLS bypass. The error was previously discarded, so a failed
-    // insert looked identical to a successful one.
-    const { error: inAppError } = await adminClient
-      .from('golf_calendar_notifications')
-      .insert(inAppNotifs);
-    if (inAppError) {
-      await logServerError(
-        `[notifyGolfMessageRecipients] In-app notification insert failed: ${inAppError.message}`,
-        { action: 'notifications.notifyGolfMessageRecipients' },
-      );
-    }
   } catch (notifErr) {
     // Never block message delivery on notification failure
     await logServerError(`[notifyGolfMessageRecipients] Notification error (non-fatal): ${describeError(notifErr)}`, { action: 'notifications.notifyGolfMessageRecipients' });
   }
+}
+
+type BellRow = { user_id: string; notification_type: string; title: string; message: string; action_url: string };
+
+/** The answers of a database that does not have the bell's message id yet: no such column (PostgREST, Postgres) or no unique index on it. */
+const NO_MESSAGE_ID = new Set(['PGRST204', '42703', '42P10']);
+
+/**
+ * Writes the bell and answers who still has to be emailed and pushed. With a message id that is exactly the people a row was written for. With
+ * none, or before migration 20261223040000, a first send alerts everyone, as it always did, and a duplicate alerts nobody: the first try did.
+ * A failed write is reported, and never silences a first send. Inserting rows for OTHER users needs the service role.
+ */
+async function writeBell(admin: ReturnType<typeof createAdminClient>, rows: BellRow[], messageId: string | null, duplicate: boolean): Promise<Set<string>> {
+  const everyone = new Set(duplicate ? [] : rows.map((r) => r.user_id));
+  if (messageId) {
+    const { data, error } = await heldTable(admin, 'golf_calendar_notifications')
+      .upsert(rows.map((r) => ({ ...r, message_id: messageId })), { onConflict: 'user_id,message_id', ignoreDuplicates: true })
+      .select('user_id');
+    if (!error) return new Set((data ?? []).flatMap((r) => (r.user_id ? [r.user_id] : [])));
+    if (!NO_MESSAGE_ID.has(error.code ?? '')) {
+      await logServerError(`[notifyGolfMessageRecipients] In-app notification insert failed: ${error.message}`, { action: 'notifications.notifyGolfMessageRecipients' });
+      return everyone;
+    }
+  }
+  if (duplicate) return everyone;
+  const { error } = await admin.from('golf_calendar_notifications').insert(rows);
+  if (error) {
+    await logServerError(`[notifyGolfMessageRecipients] In-app notification insert failed: ${error.message}`, { action: 'notifications.notifyGolfMessageRecipients' });
+  }
+  return everyone;
 }
 
 /**

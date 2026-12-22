@@ -217,9 +217,10 @@ async function sendMessageCore({
         // this call would have stored. A retry of a row written by an older
         // sanitizer would therefore fail rather than short-circuit; failing
         // closed is the right direction, and the caller retains the message.
+        // Golf reads the whole row: the fan-out below also needs its time and the stored Notify anyway flag.
         const { data: existing, error: existingError } = await (supabase
           .from(messagesTable as any) as any)
-          .select(sport === 'golf' ? 'id, conversation_id, sender_id, content, reply_to_id' : 'id, conversation_id, sender_id, content')
+          .select(sport === 'golf' ? '*' : 'id, conversation_id, sender_id, content')
           .eq('id', validatedData.client_message_id)
           .maybeSingle();
 
@@ -232,7 +233,12 @@ async function sendMessageCore({
           (sport !== 'golf' || (existing.reply_to_id ?? null) === validatedReplyId);
 
         if (alreadySentByThisUser) {
-          return { success: true };
+          return {
+            success: true,
+            ...(sport === 'golf'
+              ? { message: { id: existing.id as string, createdAt: (existing.created_at as string | undefined) ?? null, notifyAnyway: existing.notify_anyway === true, duplicate: true } }
+              : {}),
+          };
         }
 
         await logServerError('[Security] Duplicate message id is not this sender\'s message', {
@@ -327,11 +333,11 @@ async function sendMessageCore({
     // (the nosemgrep suppression for this lives on the function declaration)
 
     // `message` is what the golf fan-out needs: the stored id and time, and the Notify anyway flag as the database kept it (the trigger resets it for
-    // anyone but a coach of the conversation's team). Absent on the duplicate-key path above, where the row was written by an earlier attempt.
+    // anyone but a coach of the conversation's team). The duplicate-key path above answers with the row an earlier attempt wrote.
     const stored = insertedMessage as { id?: string; created_at?: string; notify_anyway?: boolean };
     return {
       success: true,
-      ...(sport === 'golf' ? { message: { id: stored.id ?? null, createdAt: stored.created_at ?? null, notifyAnyway: wantsNotifyAnyway && stored.notify_anyway === true } } : {}),
+      ...(sport === 'golf' ? { message: { id: stored.id ?? null, createdAt: stored.created_at ?? null, notifyAnyway: wantsNotifyAnyway && stored.notify_anyway === true, duplicate: false } } : {}),
     };
   } catch (err) {
     return formatSafeErrorResponse(err);
@@ -802,15 +808,15 @@ async function sendGolfMessageImpl(conversationId: string, content: string, clie
 
     if (user) {
       const preview = content.length > 80 ? content.substring(0, 80) + '…' : content;
-      // The flag as stored (not as asked for): a duplicate-key success carries none, which reads as "not flagged" here, and a push that goes
-      // out normally is the fail-open direction.
+      // The flag as stored, not as asked for. A send the database recognised as a duplicate still goes to the fan-out: it alerts only the people
+      // the first try never reached.
       const stored = 'message' in result ? result.message : undefined;
       await notifyGolfMessageRecipients(
         conversationId,
         user.id,
         preview,
         // The message id lets a held push be dropped at release if the player read the message in the app first.
-        { notifyAnyway: stored?.notifyAnyway === true, messageId: stored?.id ?? clientMessageId },
+        { notifyAnyway: stored?.notifyAnyway === true, messageId: stored?.id ?? clientMessageId, ...(stored?.duplicate ? { duplicate: true } : {}) },
       );
     }
   }

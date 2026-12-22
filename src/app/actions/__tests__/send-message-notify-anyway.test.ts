@@ -81,9 +81,9 @@ describe('sendGolfMessage with Notify anyway', () => {
     expect(fanout.notify).toHaveBeenCalledWith(CONVERSATION, USER, CONTENT, { notifyAnyway: false, messageId: MESSAGE });
   });
 
-  it('an idempotent duplicate carries no stored flag: the fan-out runs as a plain message', async () => {
+  it('a resend of a message that landed tells the fan-out it is one, so nobody is alerted twice; the caller sees a plain success', async () => {
     const { result } = await send('duplicate', { notifyAnyway: true });
-    expect(result.success).toBe(true);
-    expect(fanout.notify).toHaveBeenCalledWith(CONVERSATION, USER, CONTENT, { notifyAnyway: false, messageId: MESSAGE });
+    expect(result).toEqual({ success: true });
+    expect(fanout.notify).toHaveBeenCalledWith(CONVERSATION, USER, CONTENT, { notifyAnyway: false, messageId: MESSAGE, duplicate: true });
   });
 });
