@@ -501,12 +501,12 @@ export async function loadTeamStats(input: {
         fairwayRows: cur,
         doubleRounds: holeWindow.map((r) => ({ holes_played: r.holes_played, doubles: doublesOf(cache.byRound.get(r.id)) })),
         teamSgWeeks: weekKeys.map((wk) => avgOf(inWeek(sgWindow, wk), sgOf)),
-        weekStarts: weekKeys,
+        sgWeekRounds: weekKeys.map((wk) => effectiveCount(inWeek(sgWindow, wk), sgOf)),
         legTotals: teamSg.legs,
         playerLegChanges: players.map((p) => {
           // Oldest first, as the grid's change reads a player's rounds.
           const mine = holeRounds(roundsInFilter(byPlayer.get(p.id) ?? [], f, start)).slice().sort((a, b) => a.round_date.localeCompare(b.round_date));
-          return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i])) };
+          return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i], i)) };
         }),
       }),
       ...(await events),
