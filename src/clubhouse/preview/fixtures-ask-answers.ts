@@ -187,10 +187,11 @@ const worked = (o: { name: string; how: string; unit: 'score' | 'percent'; figur
     summary: `${o.name}, ${(o.lineOf ?? o.figures[0]?.who ?? TEAM).label}, this season.`,
     measurements: o.figures.map((f) => ({ ...base, denominator: o.unit === 'percent' ? f.n : null, metric_id: id, metric_label: f.name ?? o.name, value: f.value, entity: f.who, sample_size: f.n, sample_unit: 'holes', source: 'holes logged' })),
     series: o.points ? [{ ...base, metric_id: id, metric_label: o.name, entity: o.lineOf ?? TEAM, points: o.points.map((p) => ({ at: p.at ?? '2026-09-29', value: p.value, bucket: p.bucket, sample_size: p.n })), source: 'holes and shots logged' }] : [],
-    detail: { kind: 'worked_stat', split_by: o.split ?? [], name: o.name, how: o.how, rows: o.rows ?? [], window: 'this season' },
+    detail: { kind: 'worked_stat', split_by: o.split ?? [], name: o.name, who: (o.lineOf ?? o.figures[0]?.who ?? TEAM).label, how: o.how, rows: o.rows ?? [], window: 'this season' },
     coverage: 'complete',
     coverage_note: null,
     as_of: WINDOW.as_of,
+    window_label: 'this season',
   } as unknown as ToolEnvelope;
 };
 const BANDS = [{ bucket: '10 feet or less', value: 2, n: 168 }, { bucket: '10 to 30 feet', value: 9, n: 152 }, { bucket: 'Over 30 feet', value: 34, n: 82 }];

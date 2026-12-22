@@ -61,6 +61,8 @@ export interface CardCopy {
   hold: (seconds: number) => string;
   /** After Undo. */
   undone: string;
+  /** How things stand when the card is set aside: `undone` without its first word ("The event is still on, and nobody was told."). */
+  asItWas: string;
   /** What a failure leaves behind, when the receipt does not say. */
   untouched: string;
   /** Where Open goes, in the app's words. Null: the receipt has no link yet (CAPABILITIES E-12). */
@@ -153,6 +155,9 @@ const PAST: Record<NonNullable<Row['verb']>, { not: string; soon: string }> = {
   published: { not: 'Not published yet', soon: 'Publishes' },
 };
 
+const NOTHING_DONE = 'Undone. Nothing was saved, and nobody was told.';
+const asItWas = (undone: string): string => undone.replace(/^Undone\.\s*/, '');
+
 /** The tools this table knows: every `kind: 'task'` tool in the registry (a test holds the two lists together). */
 export const CARD_TOOLS: readonly string[] = Object.keys(ROWS);
 
@@ -162,7 +167,7 @@ export function cardCopy(tool: string, proposal: ActionProposal): CardCopy {
     // A task this table has not met: the plan's own words, and the cautious reading of its reach.
     const truth = reachOf(proposal, tellsSomebody(proposal) ? 'sends' : 'private');
     const told = truth.reach === 'sends' ? (proposal.recipients?.length ?? toldInLine(proposal)) : 0;
-    return { head: proposal.action, icon: ClipboardCheck, primary: 'Confirm', busy: 'Working…', badge: 'Done', reach: truth.reach, mark: truth.mark ?? (truth.reach === 'sends' ? 'Sends' : truth.reach === 'visible' ? MARK.visible : 'Nobody is told'), told, hold: holdLine('saved', told), undone: 'Undone. Nothing was saved, and nobody was told.', untouched: 'Nothing was saved.', home: null, immediate: proposal.undo?.window === false, dismiss: 'Not now' };
+    return { head: proposal.action, icon: ClipboardCheck, primary: 'Confirm', busy: 'Working…', badge: 'Done', reach: truth.reach, mark: truth.mark ?? (truth.reach === 'sends' ? 'Sends' : truth.reach === 'visible' ? MARK.visible : 'Nobody is told'), told, hold: holdLine('saved', told), undone: NOTHING_DONE, asItWas: asItWas(NOTHING_DONE), untouched: 'Nothing was saved.', home: null, immediate: proposal.undo?.window === false, dismiss: 'Not now' };
   }
   // The plan's own word on who is sent something and who can see it outranks the catalogue's reading of an older card.
   const read = typeof row.reach === 'function' ? row.reach(proposal) : row.reach;
@@ -180,7 +185,8 @@ export function cardCopy(tool: string, proposal: ActionProposal): CardCopy {
     mark: truth.mark ?? (reach === 'private' ? (row.mark ?? MARK.private) : MARK[reach]),
     told,
     hold: holdLine(verb, told),
-    undone: row.undone ?? 'Undone. Nothing was saved, and nobody was told.',
+    undone: row.undone ?? NOTHING_DONE,
+    asItWas: asItWas(row.undone ?? NOTHING_DONE),
     untouched: verb === 'saved' ? 'Nothing was saved.' : `Nothing was ${verb}.`,
     home: row.home,
     immediate: proposal.undo ? !proposal.undo.window : !!row.immediate,

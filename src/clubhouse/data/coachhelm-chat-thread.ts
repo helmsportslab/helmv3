@@ -444,11 +444,40 @@ export function describeWork(steps: AskStep[], envelopes: ToolEnvelope[]): strin
  * A player's own next steps: read-only and about their own game, never a write (focus areas, practices, reminders) and never
  * a teammate comparison, which the player Ask can't do (01-BRIEF decision 1: stats and visuals only, Tour and team averages).
  */
-export function playerFollowUps(followUps: readonly string[], envelopes: ToolEnvelope[]): string[] {
+export function playerFollowUps(followUps: readonly string[], envelopes: ToolEnvelope[], question = ''): string[] {
   if (followUps.length === 0) return [];
-  const putting = envelopes.some((e) => e.coverage !== 'unavailable' && e.measurements.some((m) => /putt/i.test(m.metric_id)));
-  const out = putting ? ['Break my putting down by distance', 'How does my putting compare with the Tour?'] : ['How does this compare with the Tour?', 'How has this changed over my last 10 rounds?'];
-  return out.slice(0, 3);
+  const read = envelopes.filter((e) => e.coverage !== 'unavailable');
+  const area = playerArea(question, read);
+  // Every one stands on its own: a player's Ask keeps no conversation, so the model reads the question that is sent and nothing before it.
+  const out = [
+    ...(area === 'putting' && !read.some(byDistance) ? ['Break my putting down by distance'] : []),
+    `How does my ${area} compare with the Tour?`,
+    `How has my ${area} changed over my last 10 rounds?`,
+  ];
+  const asked = question.trim().toLowerCase();
+  return out.filter((line) => line.toLowerCase() !== asked).slice(0, 2);
+}
+
+/** The parts of a player's game, by the words a question uses and by the ids a read's figures carry, in the words the next question uses. */
+const PLAYER_AREAS: ReadonlyArray<{ area: string; said: RegExp; read: RegExp }> = [
+  { area: 'putting', said: /putt|\blag\b/i, read: /putt|make_/i },
+  { area: 'approach play', said: /\bapproach|\birons?\b|\bwedges?\b|\bgir\b|\bgreens in reg|\bhit(?:ting)? (?:the |my )?greens?\b/i, read: /approach|gir/i },
+  { area: 'driving', said: /\bdriv(?:e|es|er|ing)\b|\btee (?:shots?|ball)\b|\boff the tee\b|\bfairways?\b/i, read: /_tee|driv|fairway/i },
+  { area: 'short game', said: /\bshort game\b|\bchip|\bpitch|\bscrambl|\bup[- ]and[- ]downs?\b|\bbunkers?\b|\bsand\b|\baround the greens?\b/i, read: /around|scrambl|sand/i },
+];
+
+/** The one part of the game an answer is about: what the player asked, or else what every figure read is about. "Game" when it is more than one. */
+function playerArea(question: string, read: ToolEnvelope[]): string {
+  const said = PLAYER_AREAS.filter((a) => a.said.test(question));
+  if (said.length > 0) return said.length === 1 ? said[0]!.area : 'game';
+  const valued = read.flatMap((e) => e.measurements.filter((m) => m.value !== null));
+  return (valued.length > 0 && PLAYER_AREAS.find((a) => valued.every((m) => a.read.test(m.metric_id)))?.area) || 'game';
+}
+
+/** A read already split by how far away: two bands of feet or more, on a line or as figures of their own. */
+function byDistance(e: ToolEnvelope): boolean {
+  const feet = /\b(?:feet|ft)\b/i;
+  return (e.series ?? []).some((s) => s.points.filter((p) => feet.test(p.bucket ?? '')).length > 1) || e.measurements.filter((m) => feet.test(m.metric_label)).length > 1;
 }
 
 /**
@@ -538,6 +567,8 @@ const READ_NAME: Record<string, string> = {
   // The rebuilt chat's reads (registry.ts, 11 Nov). Missing here, each was listed as "Read" in an answer's Sources (preview, 12 Nov).
   get_team_stats: 'Team stats',
   get_player_stats: 'Stats',
+  get_distance_report: 'Distance report',
+  explain_change: 'Scoring change',
   get_season: 'Season scoring',
   get_rounds: 'Rounds',
   get_round: 'Round',
@@ -614,28 +645,31 @@ export function windowDates(m: Pick<Measurement, 'window_start' | 'window_end'> 
 /**
  * A source's name says what was read: the read's kind, whose it is when it is one player's, and its window when the read names one
  * ("Team stats, this season", "Cole Bennett's stats, last 10 rounds", "This season against last"). A tool with no name in the table
- * is named by its own summary rather than the bare "Read".
+ * is named by its own summary rather than the bare "Read". `own`: the reader is the player it is about ("Your stats").
  */
-export function readNameOf(tool: string, envelope: ToolEnvelope): string {
-  const detail = envelope.detail as { kind?: unknown } | undefined;
+export function readNameOf(tool: string, envelope: ToolEnvelope, own = false): string {
+  const { window_label: window, verified } = envelope as ToolEnvelope & { window_label?: string; verified?: { basis?: unknown } };
+  const detail = envelope.detail as { kind?: unknown; name?: unknown; who?: unknown } | undefined;
   if (detail?.kind === 'season_compare') return 'This season against last';
-  const base = READ_NAME[tool];
+  // A stat worked out for this question has the name it was asked for, then whose it is.
+  if (detail?.kind === 'worked_stat' && typeof detail.name === 'string' && typeof detail.who === 'string') return [detail.name, own ? null : detail.who, window].filter(Boolean).join(', ');
+  // A verified answer is the figures of a page, and is named by the page.
+  const base = typeof verified?.basis === 'string' ? `${verified.basis.charAt(0).toUpperCase()}${verified.basis.slice(1)}` : READ_NAME[tool];
   if (!base) return envelope.summary?.split(/[.:]/)[0]?.trim().slice(0, 60) || 'Read';
   const people = [...new Map(envelope.measurements.filter((m) => m.entity.kind === 'player').map((m) => [m.entity.id, m.entity.label])).values()];
   const teamWide = envelope.measurements.some((m) => m.entity.kind === 'team');
-  const whose = people.length === 1 && !teamWide ? `${people[0]}’s ${base.charAt(0).toLowerCase()}${base.slice(1)}` : base;
-  const window = (envelope as ToolEnvelope & { window_label?: string }).window_label;
+  const whose = people.length === 1 && !teamWide ? `${own ? 'Your' : `${people[0]}’s`} ${base.startsWith('CoachHelm') ? base : `${base.charAt(0).toLowerCase()}${base.slice(1)}`}` : base;
   return window ? `${whose}, ${window}` : whose;
 }
 
-function turnReadsOf(parts: ReadonlyArray<Record<string, unknown> & { type: string }>): AskTurnRead[] {
+function turnReadsOf(parts: ReadonlyArray<Record<string, unknown> & { type: string }>, own = false): AskTurnRead[] {
   const out: AskTurnRead[] = [];
   for (const p of parts) {
     if (p.type !== 'data-evidence') continue;
     const d = dataOf<{ tool?: string; envelope?: ToolEnvelope; ref?: string; via?: string }>(p);
     if (!d?.envelope || !d.ref) continue;
     const tool = d.tool ?? '';
-    const name = readNameOf(tool, d.envelope);
+    const name = readNameOf(tool, d.envelope, own);
     // The dates the read covers, never a count of days ("By player · 111 days" said nothing a coach could check); no window, just the read's name.
     const win = windowDates(readBasis(d.envelope));
     out.push({ ref: d.ref, tool, name, chip: win ? `${name} · ${win}` : name, envelope: d.envelope, ...(d.via === 'code' ? { via: 'code' as const } : {}) });
@@ -711,7 +745,7 @@ export function focusComparison(envelope: ToolEnvelope, question: string | null 
   return kept.length ? { ...envelope, measurements: kept } : envelope;
 }
 
-export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; busy: boolean; question?: string | null }): AskAssistantTurn {
+export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; busy: boolean; question?: string | null; /** Every read is the reader's own (a player's Ask). */ own?: boolean }): AskAssistantTurn {
   const parts = partsOf(message);
   // A read that failed and was made again with success is the model's own recovery: the coach is not shown the failure (its field names mean
   // nothing to them). It stays in the steps, worded plainly. A failure nothing recovered from is still shown, as a plain sentence.
@@ -849,6 +883,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     return plotted.size > 0 && e.series.length === 0 && valued.length > 0 && valued.every((m) => plotted.has(`${m.entity.id}|${m.metric_id}`));
   };
   const coveredRefs = new Set([...[...artifacts.values()].flatMap((a) => a.evidenceRefs), ...[...compositions.values()].flatMap((c) => c.evidenceRefs)]);
+  const drew = artifacts.size > 0 || compositions.size > 0;
+  const acted = parts.some((p) => p.type === 'data-action-proposal' || p.type === 'data-action-receipt');
   for (const p of parts) {
     if (p.type !== 'data-evidence') continue;
     const d = dataOf<{ ref?: string; envelope?: ToolEnvelope }>(p);
@@ -856,7 +892,8 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
     // A turn that drew a visual answers with it. A list read beside it (a calendar, a thread: no figures, only rows) stays in
     // Sources, where it opens, not as a card under the visual: on the preview (12 Nov) a team-trends dashboard came with the
     // calendar card of a schedule read the answer never used. A figure read the visual left out still shows, as before.
-    else if (d?.ref && d.envelope && (artifacts.size > 0 || compositions.size > 0) && d.envelope.measurements.length === 0 && d.envelope.series.length === 0 && d.envelope.detail != null) coveredRefs.add(d.ref);
+    // A turn that ends at a card answers with the card: the list read to find the thing it acts on would say that thing twice.
+    else if (d?.ref && d.envelope && (drew || acted) && d.envelope.measurements.length === 0 && d.envelope.series.length === 0 && d.envelope.detail != null) coveredRefs.add(d.ref);
   }
   // A turn whose visual is a chart the model designed (2026-12-11) answers with that chart alone: every read is a source under
   // it, opened from Sources, instead of the same stock card under every answer. A hidden read's caveat stays, at the foot of
@@ -975,7 +1012,7 @@ export function buildAssistantTurn(message: UIMessage, ctx: { isLast: boolean; b
       return fromServer ? { followUps: fromServer.map((s) => s.label), followUpPrompts: fromServer.map((s) => s.prompt) } : { followUps: followUpsFor(envelopes) };
     })(),
     active,
-    reads: turnReadsOf(parts),
+    reads: turnReadsOf(parts, ctx.own),
     durationMs: turnMetaOf(parts as never)?.duration_ms ?? null,
     artifacts: artifactsOf(parts as never),
     pendingVisual: pendingVisualOf(parts),
@@ -1002,8 +1039,9 @@ export function drawsFigures(envelope: ToolEnvelope): boolean {
 /**
  * The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. `titles: false` (a player's Ask): a live
  * thinking title is not read at all, so no part of the page can show one. The server sends a player none; this holds if one arrives.
+ * `own` (a player's Ask too): the reads are the reader's own, so a source says "Your stats" and not their name.
  */
-export function buildTurns(messages: UIMessage[], opts: { busy: boolean; titles?: boolean }): AskTurn[] {
+export function buildTurns(messages: UIMessage[], opts: { busy: boolean; titles?: boolean; own?: boolean }): AskTurn[] {
   const out: AskTurn[] = [];
   let question: string | null = null;
   messages.forEach((m, i) => {
@@ -1014,7 +1052,7 @@ export function buildTurns(messages: UIMessage[], opts: { busy: boolean; titles?
         out.push({ role: 'user', id: m.id, text });
       }
     } else if (m.role === 'assistant') {
-      const turn = buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question });
+      const turn = buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question, own: opts.own });
       if (opts.titles === false) delete turn.thought;
       out.push(turn);
     }

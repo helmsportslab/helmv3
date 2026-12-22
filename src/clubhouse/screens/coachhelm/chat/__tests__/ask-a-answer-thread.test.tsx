@@ -85,7 +85,7 @@ describe('Ask option A, step 4: a settled answer in the real thread', () => {
       { id: 'a1', role: 'assistant', parts: [step, { type: 'text', text: 'Thursday is blocked. Want Friday instead?' }] },
     ] as unknown as typeof ASK_MSGS_ANSWER);
     const line = document.querySelector('.ch-aka-work .hd')!;
-    expect(line.querySelector('.t')?.textContent).toBe(words);
+    expect(line.querySelector('.t')?.textContent).toBe(`${words}\u00a0· 1 step`);
     expect(line.querySelector('.mk')?.classList.contains(mark)).toBe(true);
   });
 

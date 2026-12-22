@@ -49,9 +49,11 @@ export function sentence(text: string): string {
 
 /**
  * The reach sentence: from the plan when it lists who is sent something, else the body's own reading of an older card.
- * A plan that lists nobody says so in the catalogue's word, whatever the older reading was.
+ * A plan that lists nobody says so in the catalogue's word, whatever the older reading was. Empty when nothing was saved
+ * and nobody was to be sent anything: who would have seen it is not true of a card that was undone, so it is not said.
  */
 export function reachLine(copy: CardCopy, phase: CardPhase, proposal: ActionProposal | undefined, lede: string): string {
+  if (copy.reach !== 'sends' && isWithdrawn(phase)) return '';
   if (proposal?.recipients === undefined) return (copy.reach !== 'sends' && proposal?.visible_note) || lede;
   if (copy.reach !== 'sends') return proposal.visible_note ?? (proposal.recipients.length === 0 && /^(Sends|Sent|Not sent)\b/.test(lede) ? copy.mark : lede);
   const people = proposal.recipients;
@@ -483,8 +485,9 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
         ...(card.copy.reach === 'sends' && how.length ? [{ label: 'Tells them', value: `${how.length > 1 ? `${how.slice(0, -1).join(', ')} and ${how[how.length - 1]}` : how[0]}, right away` }] : []),
       ];
   const hasMore = rest.length > 0 || !!channels || !!after || panelled;
+  const hasKeys = (canEdit && !open) || canTime || hasMore;
   return (
-    <div ref={root} className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
+    <div ref={root} className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label) || sentence(p.summary)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
       {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && phase !== 'unclear' && (
         <Warning first>
           <b>This happens the moment you press.</b> There is no Undo.
@@ -497,40 +500,44 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
       {!panelled && <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>}
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}
-      <div className={'ch-akc-foot' + (panelled ? ' is-panelled' : '')}>
-        <p className="ch-akc-told" data-withdrawn={isWithdrawn(phase) ? '' : undefined}>
-          {told}
-          {note && <span> {note}</span>}
-        </p>
-        {final && <p className="ch-akc-final">{final}</p>}
-        {((canEdit && !open) || canTime || hasMore) && (
-          <div className="ch-akc-keys">
-            {canEdit && !open && (
-              <Button data-ctl="CTL-P013-052" variant="ghost" size="sm" leftIcon={Pencil} onClick={() => setOpen(true)} data={{ 'data-ch-card-edit': '' }}>
-                Edit
-              </Button>
-            )}
-            {canTime && (
-              <Button data-ctl="CTL-P013-325" variant="ghost" size="sm" leftIcon={Clock} onClick={() => openTime(true)} data={{ 'data-ch-card-time': '' }}>
-                Change time
-              </Button>
-            )}
-            {hasMore && (
-              <Button data-ctl="CTL-P013-053" variant="ghost" size="sm" rightIcon={ChevronDown} aria={{ expanded: more, controls: moreId }} onClick={() => setMore((v) => !v)} data={{ 'data-ch-card-more': '' }}>
-                {assumed > 0 ? `Details · ${count(assumed)} assumed` : 'Details'}
-              </Button>
-            )}
-          </div>
-        )}
-        {more && hasMore && (
-          <div id={moreId} className="ch-akc-more">
-            {panelled && <CardWas.Provider value={null}>{children}</CardWas.Provider>}
-            <Rows facts={rest} density={density} subject={p.summary} />
-            {channels && <p className="ch-akc-after">{channels}</p>}
-            {after && <p className="ch-akc-after">{after}</p>}
-          </div>
-        )}
-      </div>
+      {(told || final || hasKeys) && (
+        <div className={'ch-akc-foot' + (panelled ? ' is-panelled' : '')}>
+          {told && (
+            <p className="ch-akc-told" data-withdrawn={isWithdrawn(phase) ? '' : undefined}>
+              {told}
+              {note && <span> {note}</span>}
+            </p>
+          )}
+          {final && <p className="ch-akc-final">{final}</p>}
+          {hasKeys && (
+            <div className="ch-akc-keys">
+              {canEdit && !open && (
+                <Button data-ctl="CTL-P013-052" variant="ghost" size="sm" leftIcon={Pencil} onClick={() => setOpen(true)} data={{ 'data-ch-card-edit': '' }}>
+                  Edit
+                </Button>
+              )}
+              {canTime && (
+                <Button data-ctl="CTL-P013-325" variant="ghost" size="sm" leftIcon={Clock} onClick={() => openTime(true)} data={{ 'data-ch-card-time': '' }}>
+                  Change time
+                </Button>
+              )}
+              {hasMore && (
+                <Button data-ctl="CTL-P013-053" variant="ghost" size="sm" rightIcon={ChevronDown} aria={{ expanded: more, controls: moreId }} onClick={() => setMore((v) => !v)} data={{ 'data-ch-card-more': '' }}>
+                  {assumed > 0 ? `Details · ${count(assumed)} assumed` : 'Details'}
+                </Button>
+              )}
+            </div>
+          )}
+          {more && hasMore && (
+            <div id={moreId} className="ch-akc-more">
+              {panelled && <CardWas.Provider value={null}>{children}</CardWas.Provider>}
+              <Rows facts={rest} density={density} subject={p.summary} />
+              {channels && <p className="ch-akc-after">{channels}</p>}
+              {after && <p className="ch-akc-after">{after}</p>}
+            </div>
+          )}
+        </div>
+      )}
       {lookA && when && timeOpen && (
         <TimeSheetA
           open

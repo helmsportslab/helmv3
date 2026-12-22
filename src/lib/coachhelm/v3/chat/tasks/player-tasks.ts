@@ -195,7 +195,7 @@ export const acknowledgeAnnouncementTool: TaskTool<AckInput, StoredProposal> = {
       idempotency_key: keyOf(['acknowledge_announcement', a.id]),
       ...NOTHING_SENT,
       visible_note: 'Your coaches see that you acknowledged it, and when. Nobody gets a notification.',
-      undo: { window: true, after: 'None after the window: an acknowledgement cannot be taken back in the app.' },
+      undo: { window: true, after: 'Once saved, an acknowledgement cannot be taken back in the app.' },
       tool: 'acknowledge_announcement',
       input: { announcement_id: a.id, player_id: me.player_id, title: a.title, asked: input },
       planned_at: now(),

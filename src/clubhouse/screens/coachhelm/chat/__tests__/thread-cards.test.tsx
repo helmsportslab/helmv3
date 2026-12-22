@@ -184,7 +184,8 @@ describe('cards approved together, in option A', () => {
     expect(document.querySelectorAll('.receipt.is-hold')).toHaveLength(2);
     expect(document.querySelectorAll('.cd .n')).toHaveLength(0);
     await waitFor(() => expect(bar().querySelector('b')?.textContent).toBe('Undone. Neither was saved'));
-    expect(document.activeElement).toBe(bar());
+    // Focus moves in an effect after the words are drawn, so it is waited for too.
+    await waitFor(() => expect(document.activeElement).toBe(bar()));
     expect(scrolled).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

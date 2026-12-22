@@ -257,11 +257,25 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
   it('a card a new question set aside says so, and one the coach cancelled says that', () => {
     show(view({ status: 'abandoned', approvalId: null }));
     expect(card().dataset.phase).toBe('superseded');
-    expect(screen.getByText('Set aside when you asked something else. Nothing was created.')).toBeTruthy();
+    expect(screen.getByText('Set aside when you asked something else. The focus area was not created, and nobody was told.')).toBeTruthy();
     cleanup();
     show(view({ status: 'cancelled' }));
     expect(card().dataset.phase).toBe('cancelled');
-    expect(screen.getByText('Cancelled. Nothing was created.')).toBeTruthy();
+    expect(screen.getByText('Set aside. The focus area was not created, and nobody was told.')).toBeTruthy();
+  });
+
+  it.each([
+    ['cancel_event', 'Set aside. The event is still on, and nobody was told.'],
+    ['close_poll', 'Set aside. The poll is still open.'],
+    ['rsvp_event', 'Set aside. Your reply is as it was.'],
+    ['send_message', 'Set aside. Nothing was sent.'],
+  ])('a card for %s set aside says how that thing stands, not that nothing was created', (tool, line) => {
+    show(planned(tool, { status: 'cancelled' }));
+    expect(card().dataset.phase).toBe('cancelled');
+    expect(card().querySelector('.cxl')?.textContent).toBe(line);
+    // The card already says "Cancel" of the thing it is about, so the card itself is never "Cancelled".
+    expect(card().textContent).not.toContain('Cancelled.');
+    expect(card().textContent).not.toContain('Nothing was created');
   });
 
   it('says "Cancel" nowhere: the quiet key is "Not now", or the task\'s own word where setting it aside needs saying', () => {

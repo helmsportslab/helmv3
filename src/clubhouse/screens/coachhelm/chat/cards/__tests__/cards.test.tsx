@@ -46,6 +46,15 @@ describe('the catalogue covers the registry', () => {
     expect(CAP_TASKS.map((t) => t.tool).sort()).toEqual(tasks);
   });
 
+  it('says of every task how things stand once its card is set aside, in the words Undo uses', () => {
+    for (const t of CAP_TASKS) {
+      const copy = cardCopy(t.tool, t.proposal);
+      expect(copy.undone, t.tool).toBe(`Undone. ${copy.asItWas}`);
+      expect(copy.asItWas, t.tool).toMatch(/^[A-Z].*\.$/);
+    }
+    expect(cardCopy('archive_season', { action: 'Archive the season', summary: 'Fall 2026', facts: [], affects: [], notifications: [], missing: [], idempotency_key: 'k' }).asItWas).toBe('Nothing was saved, and nobody was told.');
+  });
+
   it('gives a tool it has not met the plan’s own words and every fact', () => {
     const proposal: ActionProposal = { action: 'Archive the season', summary: 'Fall 2026', facts: [{ label: 'Rounds', value: '212' }], affects: [], notifications: ['Nobody is told.'], missing: [], idempotency_key: 'k' };
     render(<CardBody tool="archive_season" proposal={proposal} receipt={null} phase="proposed" density="full" />);
@@ -74,6 +83,49 @@ describe('every body draws every state, from the real plan and receipt types', (
         unmount();
       }
     }
+  });
+});
+
+describe('a card that sends nothing', () => {
+  const quiet = CASES.filter((c) => cardCopy(c.cap.tool, c.proposal).reach !== 'sends');
+
+  it('says who sees it while that is still to come, and once it is saved', () => {
+    expect(quiet.map((c) => c.cap.tool)).toEqual(expect.arrayContaining(['rsvp_event', 'acknowledge_announcement', 'create_drill', 'close_poll', 'add_round_note']));
+    for (const c of quiet) {
+      for (const phase of ['proposed', 'saved'] as const) {
+        const { container, unmount } = draw(c, phase);
+        expect(container.querySelector('.ch-akc-told')?.textContent?.length ?? 0, `${c.id} ${phase}`).toBeGreaterThan(5);
+        unmount();
+      }
+    }
+  });
+
+  it('says nothing about who sees it when it was undone, set aside or refused, and draws no empty foot', () => {
+    for (const c of quiet) {
+      for (const phase of ['undone', 'cancelled', 'superseded', 'failed', 'expired'] as const) {
+        const { container, unmount } = draw(c, phase);
+        expect(container.querySelector('.ch-akc-told'), `${c.id} ${phase}`).toBeNull();
+        if (c.proposal.visible_note) expect(container.querySelector('.ch-akc-foot > p')?.textContent ?? '', `${c.id} ${phase}`).not.toContain(c.proposal.visible_note);
+        const foot = container.querySelector('.ch-akc-foot');
+        if (foot) expect(foot.children.length, `${c.id} ${phase}: an empty foot`).toBeGreaterThan(0);
+        // Still named for a screen reader, by what the card was about.
+        expect(container.querySelector('[data-ch-card-body]')!.getAttribute('aria-label')!.length, `${c.id} ${phase}`).toBeGreaterThan(8);
+        unmount();
+      }
+    }
+  });
+
+  it('a line about what cannot be taken back reads on its own', () => {
+    for (const c of CASES) {
+      const { container, unmount } = draw(c);
+      expect(container.querySelector('.ch-akc-final')?.textContent ?? '', c.id).not.toMatch(/^(None|No|Not|Never)\b/);
+      unmount();
+    }
+    const ack = CASES.find((c) => c.id === 'acknowledge_announcement')!;
+    const { container } = draw(ack);
+    expect(container.querySelector('.ch-akc-final')!.textContent).toBe('Once saved, an acknowledgement cannot be taken back in the app.');
+    // What the player says by pressing, and no more: Home's own key is "Got it".
+    expect(container.querySelector('.ch-akc-subject')!.textContent).toBe('You have read it.');
   });
 });
 

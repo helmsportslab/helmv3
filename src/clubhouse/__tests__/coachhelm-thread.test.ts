@@ -165,6 +165,28 @@ describe('buildTurns: a thread as it is drawn', () => {
   });
 });
 
+describe('a turn that ends at a card answers with the card', () => {
+  const calendar = { summary: '1 event in the next 60 days.', measurements: [], series: [], coverage: 'complete', detail: [{ title: 'Short game practice', when: 'Dec 24, 3 PM' }] };
+  const read = (ref: string, name: string, envelope: unknown) => ({ type: 'data-evidence', id: `ev-${ref}`, data: { ref, tool: name, envelope } });
+  const drawn = (ps: unknown[], busy = false) => asst(buildTurns([msg('u1', 'user', [{ type: 'text', text: 'Reply to the next event, I’m going' }]), msg('a1', 'assistant', ps)], { busy })).blocks.map((b) => (b.kind === 'evidence' ? `evidence ${b.ref}` : b.kind));
+
+  it('the list it read to find the thing is a source, not a second card under the first', () => {
+    const ps = [read('e1', 'get_schedule', calendar), proposal('k1', 'Jackson')];
+    expect(drawn(ps)).toEqual(['proposal']);
+    const t = asst(buildTurns([msg('a1', 'assistant', ps)], { busy: false }));
+    expect(t.reads?.map((r) => r.ref)).toEqual(['e1']);
+    expect(drawn([...ps, { type: 'data-action-receipt', id: 'receipt-k1', data: ASK_RECEIPT_DONE }])).not.toContain('evidence e1');
+  });
+
+  it('without a card the list is the answer', () => {
+    expect(drawn([read('e1', 'get_schedule', calendar)])).toEqual(['evidence e1']);
+  });
+
+  it('figures read on the way to a card still show: they are why the card says what it says', () => {
+    expect(drawn([read('e1', 'get_player_stats', ASK_EV_JONAH), proposal('k1', 'Jonah')])).toEqual(['evidence e1', 'proposal']);
+  });
+});
+
 describe('followUpsFor: only what the evidence supports, at most three', () => {
   it('nothing without evidence, and nothing from a failed read', () => {
     expect(followUpsFor([])).toEqual([]);

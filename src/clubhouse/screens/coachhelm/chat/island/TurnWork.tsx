@@ -70,19 +70,20 @@ export function TurnWork({ model, summary, meta, words, instead = null, open, al
         {title && (
           <span key={title} className="t" aria-hidden={lines || undefined}>
             {title}
+            {/* What it came to keeps to the last word: a title on two lines never leaves it alone at the far edge. */}
+            {over && !model.live && meta && (
+              <span className="m is-meta ch-num" aria-hidden="true">
+                {`\u00a0\u00b7 ${meta}`}
+              </span>
+            )}
           </span>
         )}
         {tally ? (
           <span className="m ch-num" aria-hidden="true">
             {tally}
           </span>
-        ) : over ? (
-          !model.live && meta && (
-            <span className="m is-meta ch-num" aria-hidden="true">
-              {meta}
-            </span>
-          )
         ) : (
+          !over &&
           since !== null && (
             <span className="m ch-num" aria-hidden="true">
               <Clock since={since} after={3} />

@@ -267,8 +267,8 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
           {lookA && quietKey}
         </div>
       )}
-      {phase === 'cancelled' && <p className="cxl">Cancelled. Nothing was created.</p>}
-      {phase === 'superseded' && <p className="cxl">Set aside when you asked something else. Nothing was created.</p>}
+      {phase === 'cancelled' && <p className="cxl">Set aside. {copy.asItWas}</p>}
+      {phase === 'superseded' && <p className="cxl">Set aside when you asked something else. {copy.asItWas}</p>}
       {receipt && (
         <Receipt
           receipt={receipt}

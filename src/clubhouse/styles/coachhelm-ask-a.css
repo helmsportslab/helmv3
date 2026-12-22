@@ -666,9 +666,6 @@
   margin-inline-start: 0;
   padding-inline-start: 0;
 }
-.ch-ask.ch-ask-a .ch-aka-work .hd .m.is-meta::before {
-  content: '· ';
-}
 .ch-ask.ch-ask-a .ch-aka-work .hd .chev {
   color: var(--ch-ask-a-ink3);
 }

@@ -188,7 +188,7 @@ describe('the turn a coach stops', () => {
     expect(first!.querySelector('[data-ch-code="CH-13251"]')).toBeNull();
     expect(within(first!).getByRole('button', { name: 'Copy' })).toBeTruthy();
     // Its work did not come to anything, so it takes no tick.
-    expect(first!.querySelector('.ch-aka-work .hd .t')?.textContent).toBe('Stopped');
+    expect(first!.querySelector('.ch-aka-work .hd .t')?.textContent).toBe('Stopped\u00a0· 1 step · 6s');
     expect(seen(second!)).not.toContain('Stopped');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });

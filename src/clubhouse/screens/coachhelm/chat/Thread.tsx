@@ -139,7 +139,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
 export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, rejoining = false, openAt = null, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
-  const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player' }), [messages, busy, viewer]);
+  const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player', own: viewer === 'player' }), [messages, busy, viewer]);
   const planVersions = useMemo(() => turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'plan' ? [b.plan] : [])) : [])), [turns]);
   const names = useMemo(() => players.map((p) => p.name), [players]);
   const playersByName = useMemo(() => Object.fromEntries(players.map((p) => [p.name, p.id])), [players]);
@@ -443,9 +443,9 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
                   );
                 }
                 const isLast = turn.id === lastAssistantId && lastPage;
-                const followUps = viewer === 'player' ? playerFollowUps(turn.followUps, turn.envelopes) : turn.followUps;
-                const showFollowUps = isLast && !busy && !pending && !error && followUps.length > 0;
                 const question = page.turns[turnIndex - 1];
+                const followUps = viewer === 'player' ? playerFollowUps(turn.followUps, turn.envelopes, question?.role === 'user' ? question.text : '') : turn.followUps;
+                const showFollowUps = isLast && !busy && !pending && !error && followUps.length > 0;
                 // The turn that answers the page's question keeps one identity from the moment the question is sent, so the island that
                 // waited is the island that works: nothing remounts when the server opens the turn.
                 const answersQuestion = question?.role === 'user' && turnIndex === 1;

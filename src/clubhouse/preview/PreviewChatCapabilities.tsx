@@ -192,8 +192,8 @@ function StandInCard({ cap, proposal, roster, phase, density, left, running, onC
             </span>
           </div>
         )}
-        {phase === 'cancelled' && <p className="ch-akg-card__line">Cancelled. Nothing was created.</p>}
-        {phase === 'superseded' && <p className="ch-akg-card__line">Set aside when you asked something else. Nothing was created.</p>}
+        {phase === 'cancelled' && <p className="ch-akg-card__line">Set aside. {copy.asItWas}</p>}
+        {phase === 'superseded' && <p className="ch-akg-card__line">Set aside when you asked something else. {copy.asItWas}</p>}
         {phase === 'expired' && <p className="ch-akg-card__line">This draft can’t be confirmed any more. Ask again and I’ll prepare it.</p>}
       </div>
     </section>

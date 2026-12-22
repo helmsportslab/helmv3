@@ -50,6 +50,8 @@ describe('a stat worked out for a coach', () => {
   it('gives the figure, the sample and how it was counted, best player first', async () => {
     const r = await ask(ctxFor(world(cards)).ctx, { by: [{ field: 'player' }], better: 'higher' });
     expect(r.summary).toBe('Bounce-back, Rini University, this season (4 rounds).');
+    // Its name in the answer's sources is made of these.
+    expect(r.detail).toMatchObject({ kind: 'worked_stat', name: 'Bounce-back', who: 'Rini University' });
     expect(r.model_text).toContain('How it was counted: Of the holes where score to par on the hole before is at least 1, the share where score to par is at most \u22121.');
     expect(r.model_text).toContain('Whole team, every player\u2019s holes together: 50.0%, 18 of 36 holes');
     expect(r.model_text).toMatch(/1\. Eli Brandt: 100\.0%, 18 of 18 holes\n\s+2\. Maya Ortiz: 0\.0%, 0 of 18 holes/);
@@ -85,6 +87,7 @@ describe('a stat worked out for a coach', () => {
     const mixed = [...cards, card('r5', ELI, '2026-10-12', [1, 0], { team_id: '22222222-2222-4222-8222-222222222222' }), card('r6', ELI, '2026-10-13', [1, 0], { team_id: null })];
     const r = await ask(ctxFor(world(mixed)).ctx, { player_ids: [ELI] });
     expect(r.summary).toBe('Bounce-back, Eli Brandt, this season (3 rounds).');
+    expect(r.detail).toMatchObject({ name: 'Bounce-back', who: 'Eli Brandt' });
   });
 
   it('counts the rounds Stats counts: practice, test, unfinished and last season\u2019s are out, and the last 5 are each player\u2019s own', async () => {

@@ -46,7 +46,7 @@ export function AckBody(props: BodyProps) {
   return (
     <Body label={lede} card={props} rows={restOf(p, ['Announcement', 'Posted', 'Who sees it'])}>
       <Thing title={valueOf(p, 'Announcement') ?? p.summary} meta={[valueOf(p, 'Posted') && `Posted ${valueOf(p, 'Posted')}`]} />
-      <p className="ch-akc-subject">{tense(phase, { will: 'You have read it and will act on it.', did: 'Acknowledged.', not: 'Not acknowledged.' })}</p>
+      <p className="ch-akc-subject">{tense(phase, { will: 'You have read it.', did: 'Acknowledged.', not: 'Not acknowledged.' })}</p>
     </Body>
   );
 }

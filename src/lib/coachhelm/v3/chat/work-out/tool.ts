@@ -289,6 +289,7 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
           kind: 'worked_stat',
           split_by: fields,
           name: input.name,
+          who: one ? one.name : entity.label,
           how,
           overall: { value: computed.overall.value, sample: voice.sample(computed.overall), few: computed.overall.few },
           rows: groups.map((g) => ({ ...Object.fromEntries(g.keys.map((k) => [k.field, k.field === 'round' ? label({ ...g, keys: [k] }) : k.label])), value: g.value, ...(g.made === null ? {} : { made: g.made }), [counted]: g.n, rounds: g.rounds, few: g.few })),
