@@ -97,7 +97,7 @@ describe('create_tournament: the card', () => {
 
   it('a round with no time given is a gap in the list, and the day after keeps its own', async () => {
     const { sb } = db();
-    const days = { end_date: '2027-01-23', round_dates: ['2027-01-22', '2027-01-22', '2027-01-23'], tee_times: ['08:30', null, '08:30'], start_type: 'shotgun' };
+    const days = { end_date: '2027-01-23', round_dates: ['2027-01-22', '2027-01-22', '2027-01-23'], tee_times: ['08:30', null, '08:30'], start_type: 'shotgun' as const };
     expect(createTournamentTool.input.safeParse(input(days)).success).toBe(true);
     const p = await createTournamentTool.plan(ctx(sb), input(days));
     expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri 22 Jan, 8:30 AM shotgun\nRound 2: Fri 22 Jan, no time yet\nRound 3: Sat 23 Jan, 8:30 AM shotgun');
