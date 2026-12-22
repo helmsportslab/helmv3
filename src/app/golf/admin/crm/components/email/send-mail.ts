@@ -10,6 +10,8 @@ export interface SendReport {
   details: Array<{ name: string; email: string; status: 'sent' | 'skipped' | 'failed'; reason?: string }>;
   /** Why it stopped, or why some didn't go. */
   problem: string | null;
+  /** Went out, but the CRM couldn't write it down. */
+  unlogged: number;
 }
 
 const ROUTE = '/api/admin/crm/send-email';
@@ -46,6 +48,7 @@ export async function sendFromHelm(
     failed: 0,
     details: outside.map((c) => ({ name: c.name, email: c.email!, status: 'skipped' as const, reason: 'Not in the CRM. Add them first.' })),
     problem: null,
+    unlogged: 0,
   };
   let done = outside.length;
   for (const [i, { to, draft }] of jobs.entries()) {
@@ -57,6 +60,7 @@ export async function sendFromHelm(
         report.sent += data.sent ?? 0;
         report.skipped += data.skipped ?? 0;
         report.failed += data.failed ?? 0;
+        report.unlogged += data.unlogged ?? 0;
         if (Array.isArray(data.details)) report.details.push(...data.details);
       } else {
         stop = [401, 403, 429].includes(res.status);
@@ -89,11 +93,4 @@ export async function logGmailSend(coaches: readonly Coach[], subject: string): 
     else missed += ((await res.json()) as { failed?: string[] }).failed?.length ?? 0;
   }
   if (missed > 0) throw new Error(`${missed} of ${coaches.length} weren’t marked as emailed.`);
-}
-
-export function gmailBccUrl(coaches: readonly Coach[], { subject, body }: Draft): string {
-  const params = new URLSearchParams({ view: 'cm', fs: '1', bcc: coaches.map((c) => c.email!).join(',') });
-  if (subject.trim()) params.set('su', subject.trim());
-  if (body.trim()) params.set('body', body.trim());
-  return `https://mail.google.com/mail/?${params.toString()}`;
 }

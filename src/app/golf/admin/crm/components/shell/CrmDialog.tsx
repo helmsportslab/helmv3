@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CRM_DANGER_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { goBack, openedFrom, remember } from './focus-return';
 
 const WIDTH = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' } as const;
 
@@ -32,6 +33,8 @@ export function CrmDialog({ title, note, onClose, children, footer, start, width
   locked?: boolean;
 }) {
   const [leaving, setLeaving] = useState(false);
+  const [from] = useState(openedFrom);
+  const box = useCallback((el: HTMLDivElement | null) => remember(el, from), [from]);
   const asking = leaving && !!unsaved;
   const parts = (
     <>
@@ -52,7 +55,7 @@ export function CrmDialog({ title, note, onClose, children, footer, start, width
   );
   return (
     <Dialog open onOpenChange={(open) => { if (open || locked) return; if (unsaved && !leaving) setLeaving(true); else onClose(); }}>
-      <DialogContent className={cn('crm-dialog crm-dialog--parts', WIDTH[width])} {...(note ? {} : { 'aria-describedby': undefined })}>
+      <DialogContent ref={box} onCloseAutoFocus={(e) => { if (goBack(from)) e.preventDefault(); }} className={cn('crm-dialog crm-dialog--parts', WIDTH[width])} {...(note ? {} : { 'aria-describedby': undefined })}>
         <div className="crm-dialog__head">
           <DialogTitle>{title}</DialogTitle>
           {note && <DialogDescription>{note}</DialogDescription>}

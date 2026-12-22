@@ -6,6 +6,7 @@ import { SkeletonList } from '@/components/fairway';
 import { Button, IconButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { getStageAges, type StageAge } from '@/app/golf/actions/crm-stage-ages';
+import { signsOf, type CoachSigns, type SignsByCoach } from '@/lib/crm/coach-signs';
 import { cn } from '@/lib/utils';
 import { PRIORITY_CONFIG, STATUS_CONFIG, type Coach, type CoachStatus, type PipelineStage } from '../crm-config';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
@@ -22,6 +23,7 @@ interface PipelineViewProps {
   onBulkUpdate: (ids: string[], updates: Partial<Coach>) => Promise<boolean>;
   onRefresh: () => void;
   loading?: boolean;
+  signs?: SignsByCoach;
   /** With onSelectionChange, each card gets a checkbox and the x key. */
   selectedIds?: Set<string>;
   onSelectionChange?: (ids: Set<string>) => void;
@@ -41,7 +43,7 @@ function nextStatusAfter(stages: PipelineStage[], id: string): CoachStatus | nul
 
 /** The coaches by stage. Drag a card, use its stage menu, or press Space on it to move it on. */
 export function PipelineView({
-  coaches, pipelineStages, onCoachClick, onStatusChange, onToggleStar, onBulkUpdate, onRefresh, loading = false, selectedIds, onSelectionChange,
+  coaches, pipelineStages, onCoachClick, onStatusChange, onToggleStar, onBulkUpdate, onRefresh, loading = false, signs, selectedIds, onSelectionChange,
 }: PipelineViewProps) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -127,6 +129,7 @@ export function PipelineView({
                 <StageCard
                   key={coach.id}
                   coach={coach}
+                  signs={signs?.[coach.id]}
                   age={stage.id === 'closed' ? null : daysBetween(ages[coach.id]?.stageSince ?? coach.updated_at)}
                   roughAge={ages[coach.id]?.isSeed}
                   nudge={stage.id !== 'new'}
@@ -178,9 +181,10 @@ export function PipelineView({
 }
 
 function StageCard({
-  coach, age, roughAge, nudge, nextStatus, dragging, onDrag, onDragEnd, onOpen, onStatusChange, onToggleStar, selected, selecting, onToggleSelect,
+  coach, signs, age, roughAge, nudge, nextStatus, dragging, onDrag, onDragEnd, onOpen, onStatusChange, onToggleStar, selected, selecting, onToggleSelect,
 }: {
   coach: Coach;
+  signs?: CoachSigns;
   /** Days in this stage. Null once closed: nobody ages there. */
   age: number | null;
   roughAge?: boolean;
@@ -197,6 +201,7 @@ function StageCard({
   selecting: boolean;
   onToggleSelect?: (coachId: string) => void;
 }) {
+  const [did] = signsOf(signs);
   const keys = [nextStatus && 'Press Space to move them on.', onToggleSelect && 'Press x to select.'].filter(Boolean).join(' ');
   return (
     <article
@@ -239,7 +244,8 @@ function StageCard({
       </div>
       <p className="crm-row-line mt-1.5" title={roughAge ? 'Roughly: stage changes have been tracked since July 20, 2026' : undefined}>
         {age !== null && <span className={nudge && agingTier(age) === 'stale' ? 'crm-late' : undefined}>{age === 0 ? 'New here today' : `${age === 1 ? '1 day' : `${age} days`} here`}, </span>}
-        {coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'}
+        {/* What they did says more than when we last wrote. */}
+        {did ? `${did.short.toLowerCase()} ${daysAgo(did.at).toLowerCase()}` : coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'}
       </p>
       <div className="mt-1 flex items-center">
         <StageMenu stage={coach.status} who={coach.name} onChange={(s) => onStatusChange(coach.id, s)} className="crm-stage--small relative z-1 -ml-2" />

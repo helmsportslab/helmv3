@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/server-error-logger', () => ({ logServerException: vi.fn(async () => {}) }));
+vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}), logServerException: vi.fn(async () => {}) }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
@@ -29,7 +29,7 @@ const COACH = '22222222-2222-4222-8222-222222222222';
 function from(table: string) {
   const result = () => mocks.results[table]?.shift() ?? { data: null, error: null };
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'or', 'in', 'order', 'range', 'insert', 'update', 'single']) {
+  for (const method of ['select', 'eq', 'or', 'in', 'order', 'range', 'insert', 'update', 'upsert', 'single']) {
     chain[method] = (...args: unknown[]) => {
       mocks.calls.push({ table, method, args });
       return chain;
@@ -128,6 +128,25 @@ describe('unmatched mail', () => {
     mocks.results.crm_unmatched_inbound = [{ data: { message_id: 'm-1' }, error: null }];
     mocks.results.crm_replies = [{ error: { message: 'duplicate', code: '23505' } }, { data: { coach_id: 'someone-else' }, error: null }];
     expect(await linkUnmatchedToCoach(MAIL, COACH)).toEqual({ error: expect.stringContaining('already filed under another coach') });
+    expect(args('crm_unmatched_inbound', 'update')).toEqual([]);
+  });
+
+  it('stops the email to a coach who asked from another address, before it clears the message', async () => {
+    const mail = { data: { message_id: 'm-1', subject: 'Re: Golf stats', body_text: 'Please remove me from your list.' }, error: null };
+    mocks.results.crm_unmatched_inbound = [mail, { error: null }];
+    mocks.results.crm_replies = [{ error: null }];
+    mocks.results.crm_coaches = [{ data: { email: 'Pat@example.edu' }, error: null }, { error: null }];
+    mocks.results.crm_email_suppressions = [{ data: [{ id: 'new' }], error: null }];
+    await linkUnmatchedToCoach(MAIL, COACH);
+    expect(args('crm_email_suppressions', 'upsert')[0]![0]).toMatchObject({ email: 'pat@example.edu', reason: 'unsubscribed' });
+
+    // If that can't be saved, the message stays, so somebody sees it.
+    mocks.calls = [];
+    mocks.results.crm_unmatched_inbound = [mail];
+    mocks.results.crm_replies = [{ error: null }];
+    mocks.results.crm_coaches = [{ data: { email: 'Pat@example.edu' }, error: null }];
+    mocks.results.crm_email_suppressions = [{ data: null, error: { message: 'timeout' } }];
+    await expect(linkUnmatchedToCoach(MAIL, COACH)).rejects.toThrow('ask you to stop');
     expect(args('crm_unmatched_inbound', 'update')).toEqual([]);
   });
 

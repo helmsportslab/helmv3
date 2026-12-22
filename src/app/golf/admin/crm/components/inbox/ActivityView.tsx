@@ -110,7 +110,7 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search activity"
-              placeholder="Coach, school or subject"
+              placeholder="Search"
               className="min-w-0 flex-1"
             />
             <NativeSelect aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="crm-select">

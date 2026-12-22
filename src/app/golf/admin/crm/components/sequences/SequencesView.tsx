@@ -10,12 +10,13 @@ import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page
 import { MailFrame } from '../inbox/MailFrame';
 import { count } from '../results/numbers';
 import { useLoad } from '../results/use-load';
+import type { CoachList } from '../segments/SavedSegmentsRail';
 import { CrmCard } from '../shell/parts';
 import { SequenceDialog } from './SequenceDialog';
 import { SequencePane } from './SequencePane';
 import { CrmNotice } from '../shell/CrmNotice';
 
-export function SequencesView() {
+export function SequencesView({ lists }: { lists: readonly CoachList[] }) {
   const list = useLoad(useCallback(() => listSequencesWithCounts(), []));
   const [chosen, setChosen] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -29,7 +30,7 @@ export function SequencesView() {
   const found = list.data.find((s) => s.id === chosen);
   const shown = found ?? list.data[0];
   const add = (
-    <Button variant="primary" onClick={() => setAdding(true)} className={CRM_PRIMARY_ACTION_CLASS}>
+    <Button variant={shown ? 'ghost' : 'primary'} onClick={() => setAdding(true)} className={shown ? CRM_SECONDARY_ACTION_CLASS : CRM_PRIMARY_ACTION_CLASS}>
       <IconPlus size={16} aria-hidden /> New sequence
     </Button>
   );
@@ -59,14 +60,14 @@ export function SequencesView() {
                         <span className="crm-row-name flex-1">{s.name}</span>
                         {!s.is_active && <span className="crm-row-when">Off</span>}
                       </span>
-                      <span className="crm-row-line">{count(s.steps, 'email')}, {s.counts.active.toLocaleString()} in it now</span>
+                      <span className="crm-row-line">{count(s.steps, 'email')}, {s.counts.due > 0 ? `${s.counts.due.toLocaleString()} due one` : `${s.counts.active.toLocaleString()} in it now`}</span>
                     </span>
                   </Button>
                 </li>
               ))}
             </ul>
           }
-          pane={<SequencePane key={shown.id} sequence={shown} onChanged={list.reload} onDeleted={() => { setChosen(null); setOpen(false); list.reload(); }} />}
+          pane={<SequencePane key={shown.id} sequence={shown} lists={lists} onChanged={list.reload} onDeleted={() => { setChosen(null); setOpen(false); list.reload(); }} />}
         />
       )}
       {adding && <SequenceDialog onClose={() => setAdding(false)} onSaved={(saved) => { setAdding(false); setChosen(saved.id); setOpen(true); list.reload(); }} />}

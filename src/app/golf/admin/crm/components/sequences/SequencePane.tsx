@@ -10,31 +10,36 @@ import {
   pauseEnrollment,
   resumeEnrollment,
   stopEnrollment,
+  stopStalledEnrollments,
   updateSequence,
   type CrmSequenceEnrollment,
   type CrmSequenceStep,
   type SequencePerformanceStep,
   type SequenceSummary,
 } from '@/app/golf/actions/crm-sequences';
-import { listTemplates } from '@/app/golf/actions/crm-templates';
 import { SkeletonList } from '@/components/fairway';
-import { IconMoreHorizontal } from '@/components/icons';
+import { IconMail, IconMoreHorizontal } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/sonner';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
-import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
+import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
+import { useEmailKit } from '../email/email-kit';
+import { GMAIL_BATCH } from '../email/GmailBatchDialog';
 import { STALLED_AFTER_DAYS } from '../enrollment-state';
 import { errorText } from '../error-text';
 import { PaneHead } from '../inbox/MailFrame';
 import { count, share } from '../results/numbers';
 import { Fold } from '../results/parts';
 import { useLoad } from '../results/use-load';
+import type { CoachList } from '../segments/SavedSegmentsRail';
 import { CrmConfirm } from '../shell/CrmConfirm';
 import { Facts } from '../shell/Facts';
 import { AddListDialog } from './AddListDialog';
+import { ReadThroughDialog } from './ReadThroughDialog';
 import { SequenceDialog } from './SequenceDialog';
+import { SequenceSendDialog } from './SequenceSendDialog';
 import { SequenceStepEditor } from './SequenceStepEditor';
 import { JOINS, progressWords, waitWords } from './sequence-words';
 import { CrmNotice } from '../shell/CrmNotice';
@@ -55,8 +60,10 @@ async function loadPeople(sequenceId: string): Promise<Person[]> {
   return rows.map((r) => ({ ...r, name: coaches.get(r.coach_id)?.name ?? 'A coach who was removed', email: coaches.get(r.coach_id)?.email ?? null }));
 }
 
-export function SequencePane({ sequence, onChanged, onDeleted }: {
+export function SequencePane({ sequence, lists, onChanged, onDeleted }: {
   sequence: SequenceSummary;
+  /** Coaches to add, as Coaches lists them. */
+  lists: readonly CoachList[];
   /** Something the list shows has changed. */
   onChanged: () => void;
   onDeleted: () => void;
@@ -65,8 +72,8 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
   const steps = useLoad(useCallback(async () => (await getSequence(id)).steps, [id]));
   const people = useLoad(useCallback(() => loadPeople(id), [id]));
   const performance = useLoad(useCallback(() => getSequencePerformance(id), [id]));
-  const templates = useLoad(useCallback(() => listTemplates(), []));
-  const [dialog, setDialog] = useState<'add' | 'rename' | 'delete' | { step?: CrmSequenceStep } | null>(null);
+  const { templates, gmail } = useEmailKit();
+  const [dialog, setDialog] = useState<'add' | 'rename' | 'delete' | 'send' | 'read' | 'stop-stalled' | { step?: CrmSequenceStep } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const run = async (work: () => Promise<unknown>, done: string, failed: string) => {
@@ -85,10 +92,12 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
   };
 
   const totals = performance.data?.totals;
+  const canSend = sequence.is_active && counts.due > 0 && gmail.data?.configured === true && !!steps.data?.length;
   return (
     <article>
       <PaneHead name={sequence.name} avatar={false} line={[sequence.description ?? JOINS[sequence.trigger_kind], !sequence.is_active && 'off'].filter(Boolean).join(', ')}>
         <Button variant="ghost" onClick={() => setDialog('add')} className={CRM_SECONDARY_ACTION_CLASS}>Add coaches</Button>
+        {canSend && <Button variant="primary" onClick={() => setDialog('send')} className={CRM_PRIMARY_ACTION_CLASS}><IconMail size={16} aria-hidden className="max-md:hidden" /> Send the next {Math.min(GMAIL_BATCH, counts.due)}</Button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <IconButton variant="default" disabled={busy} aria-label={`More for ${sequence.name}`} className={CRM_ICON_ACTION_CLASS}><IconMoreHorizontal size={18} aria-hidden /></IconButton>
@@ -101,9 +110,16 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
         </DropdownMenu>
       </PaneHead>
       <div className="crm-mail__body">
-        {counts.stalled > 0 && (
-          <CrmNotice tone="warning" title={`${count(counts.stalled, 'coach is', 'coaches are')} due an email that never went`}>
-            It was due more than {STALLED_AFTER_DAYS} days ago. Sequences don&rsquo;t send by themselves, and nothing sends from this page.
+        {counts.due > 0 && (
+          <CrmNotice
+            tone={counts.stalled > 0 ? 'warning' : 'info'}
+            title={`${count(counts.due, 'coach is', 'coaches are')} due an email`}
+            action={counts.stalled > 0 && <Button variant="ghost" onClick={() => setDialog('stop-stalled')} className={CRM_SECONDARY_ACTION_CLASS}>Take out {counts.stalled === counts.due ? 'all' : ''} {counts.stalled.toLocaleString()}</Button>}
+          >
+            {counts.stalled > 0 && `${counts.stalled === counts.due ? 'All of them have' : `${counts.stalled.toLocaleString()} of them have`} waited more than ${STALLED_AFTER_DAYS} days, so read the emails again before you send. `}
+            {!sequence.is_active ? 'The sequence is off. Turn it on to send.'
+              : gmail.data?.configured === false ? 'Nothing can go from here until sending from Gmail is set up. Settings, Sending says what’s missing.'
+              : `Sequences don’t send by themselves. You send them ${GMAIL_BATCH} at a time.`}
           </CrmNotice>
         )}
         <Facts
@@ -120,8 +136,11 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
         <section aria-label="Emails">
           <div className="flex items-center justify-between gap-3">
             <h3 className="crm-card__title">Emails</h3>
-            {/* Its place is counted from the steps, so it waits for them. */}
-            <Button variant="ghost" disabled={!steps.data || steps.loading || !!steps.error} onClick={() => setDialog({})} className={cn(CRM_TERTIARY_ACTION_CLASS, '-mr-3')}>Add a step</Button>
+            <div className="-mr-3 flex items-center">
+              {!!steps.data?.length && <Button variant="ghost" onClick={() => setDialog('read')} className={CRM_TERTIARY_ACTION_CLASS}>Read them</Button>}
+              {/* Its place is counted from the steps, so it waits for them. */}
+              <Button variant="ghost" disabled={!steps.data || steps.loading || !!steps.error} onClick={() => setDialog({})} className={CRM_TERTIARY_ACTION_CLASS}>Add a step</Button>
+            </div>
           </div>
           {steps.error ? (
             <CrmNotice tone="danger" title="Couldn’t load the emails" action={<Button variant="ghost" onClick={steps.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{steps.error}</CrmNotice>
@@ -157,20 +176,32 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
           ) : !people.data ? (
             <SkeletonList rows={4} label="Loading the coaches" />
           ) : people.data.length === 0 ? (
-            <p className="crm-sub">Nobody yet. Add a saved list, or pick coaches on the Coaches page.</p>
+            <p className="crm-sub">Nobody yet. Add a list, or select coaches on the Coaches page.</p>
           ) : (
             <>
               {counts.total > people.data.length && <p className="crm-sub">The newest {people.data.length} of {counts.total.toLocaleString()}.</p>}
               <Fold rows={people.data} first={8}>
-                {(shown) => <ul className="crm-rows">{shown.map((p) => <PersonRow key={p.id} person={p} onChanged={() => { people.reload(); onChanged(); }} />)}</ul>}
+                {(shown) => <ul className="crm-rows crm-rows--flush">{shown.map((p) => <PersonRow key={p.id} person={p} onChanged={() => { people.reload(); onChanged(); }} />)}</ul>}
               </Fold>
             </>
           )}
         </section>
       </div>
 
-      {dialog === 'add' && <AddListDialog sequenceId={id} sequenceName={sequence.name} onClose={() => setDialog(null)} onAdded={() => { setDialog(null); people.reload(); onChanged(); }} />}
+      {dialog === 'add' && <AddListDialog sequenceId={id} sequenceName={sequence.name} lists={lists} onClose={() => setDialog(null)} onAdded={() => { setDialog(null); people.reload(); onChanged(); }} />}
       {dialog === 'rename' && <SequenceDialog sequence={sequence} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); onChanged(); }} />}
+      {dialog === 'send' && steps.data && <SequenceSendDialog sequenceId={id} steps={steps.data} onClose={() => { setDialog(null); people.reload(); performance.reload(); onChanged(); }} />}
+      {dialog === 'read' && steps.data && <ReadThroughDialog name={sequence.name} steps={steps.data} onClose={() => setDialog(null)} />}
+      {dialog === 'stop-stalled' && (
+        <CrmConfirm
+          title={`Take out ${count(counts.stalled, 'coach', 'coaches')}?`}
+          note={`Everyone who has waited more than ${STALLED_AFTER_DAYS} days leaves the sequence. You can add them again, and they start from the first email.`}
+          confirm="Take them out"
+          busy={busy}
+          onClose={() => setDialog(null)}
+          onConfirm={() => void run(() => stopStalledEnrollments(id), 'They’re out of the sequence', 'Nobody was taken out').then((ok) => { if (ok) { setDialog(null); people.reload(); } })}
+        />
+      )}
       {dialog === 'delete' && (
         <CrmConfirm
           title={`Delete “${sequence.name}”?`}

@@ -7,27 +7,32 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { Textarea } from '@/components/ui/textarea';
+import { withFix, type Audience, type Fix } from '@/lib/crm/spam-compliance';
 import { errorText } from '../error-text';
 import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
 import { CrmCheck } from '../shell/parts';
 import { DetailKeys } from './DetailKeys';
 import { EmailChecks } from './EmailChecks';
 import { EmailPreview } from './EmailPreview';
-import { FORMATS, insertAt, PURPOSES, purposeWords, tokensIn } from './template-words';
+import { FORMATS, insertAt, isConversation, PURPOSES, purposeWords, tokensIn } from './template-words';
 import { CrmNotice } from '../shell/CrmNotice';
 
 export type TemplateDraft = Pick<CrmEmailTemplate, 'name' | 'category' | 'subject' | 'body' | 'format' | 'is_default'>;
 
 export const NEW_TEMPLATE: TemplateDraft = { name: '', category: 'cold_outreach', subject: '', body: '', format: 'text', is_default: false };
 
-export function TemplateDialog({ id, initial, onClose, onSaved }: {
+export function TemplateDialog({ id, initial, fix, audience, onClose, onSaved }: {
   /** Left out for a new one. */
   id?: string;
   initial: TemplateDraft;
+  /** Already made when it opens, to look over and save. */
+  fix?: Fix;
+  /** Everyone it could go to, to say who it would read wrong to. */
+  audience?: Audience;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState(() => withFix(initial, fix));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -85,7 +90,7 @@ export function TemplateDialog({ id, initial, onClose, onSaved }: {
             </CrmField>
           </div>
           <p id="tpl-format-help" className="-mt-2 crm-card__note">{FORMATS.find((f) => f.id === draft.format)?.help}</p>
-          <CrmField label="Subject" htmlFor="tpl-subject"><Input id="tpl-subject" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="A free semester for {school}" /></CrmField>
+          <CrmField label="Subject" htmlFor="tpl-subject"><Input id="tpl-subject" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="Golf stats at {school}" /></CrmField>
           <CrmField label="Message" htmlFor="tpl-body">
             <Textarea id="tpl-body" ref={bodyRef} rows={12} value={draft.body} onChange={(e) => set({ body: e.target.value })} placeholder={draft.format === 'html' ? '<!doctype html>' : 'Hi {first_name},'} className="resize-y" />
           </CrmField>
@@ -96,9 +101,9 @@ export function TemplateDialog({ id, initial, onClose, onSaved }: {
         <div className="space-y-5">
           <div>
             <p className="crm-label">What a coach reads</p>
-            <EmailPreview subject={draft.subject} body={draft.body} format={draft.format} />
+            <EmailPreview words={draft} />
           </div>
-          <EmailChecks subject={draft.subject} body={draft.body} format={draft.format} />
+          <EmailChecks words={draft} conversation={isConversation(draft.category)} audience={audience} onFix={(next) => setDraft((d) => withFix(d, next))} />
         </div>
       </div>
     </CrmDialog>

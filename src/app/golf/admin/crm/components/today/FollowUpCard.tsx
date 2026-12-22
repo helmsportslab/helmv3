@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { IconCheck, IconChevronDown } from '@/components/icons';
+import { IconCheck, IconChevronDown, IconMoreHorizontal } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/sonner';
@@ -10,13 +10,15 @@ import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
 import { completeCrmTask } from '@/app/golf/actions/crm-foundations';
 import type { Coach } from '../../crm-config';
 import type { CrmTask } from '../../types/foundations';
-import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { CRM_SECONDARY_ACTION_CLASS, isSuppressedEmailStatus } from '../../page-contracts';
+import { useEmailKit } from '../email/email-kit';
 import { errorText } from '../error-text';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { lateness, morningIn } from './today-plan';
 import { CrmNotice } from '../shell/CrmNotice';
 
 const SHOWN = 5;
+const canEmail = (c: Coach) => !!c.email && !isSuppressedEmailStatus(c.email_status);
 const WHEN = [
   { days: 3, label: 'In 3 days' },
   { days: 7, label: 'In a week' },
@@ -39,6 +41,7 @@ interface FollowUpCardProps {
 /** What you said you would do: tasks due today and follow-ups that came due. Coaches with no date at all fold in below. */
 export function FollowUpCard(props: FollowUpCardProps) {
   const { tasks, tasksError, followUps, noNextStep, coachById, loading, onOpenCoach, onFollowUpSet } = props;
+  const { write } = useEmailKit();
   const [all, setAll] = useState(false);
   const [undated, setUndated] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -65,7 +68,10 @@ export function FollowUpCard(props: FollowUpCardProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" disabled={busy === coach.id} aria-label={`${label} for ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 gap-1 px-3')}>
-          {label} <IconChevronDown size={14} aria-hidden />
+          {/* A phone keeps the room for their name. */}
+          <span className="max-md:hidden">{label}</span>
+          <IconChevronDown size={14} aria-hidden className="max-md:hidden" />
+          <IconMoreHorizontal size={18} aria-hidden className="md:hidden" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="crm-menu">
@@ -86,6 +92,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
         </span>
         {late && <span className="crm-row-when crm-late max-md:hidden">{late}</span>}
       </Button>
+      {canEmail(coach) && <Button variant="ghost" onClick={() => write({ coachId: coach.id })} aria-label={`Write to ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3')}>Write</Button>}
       {whenMenu(coach, label)}
     </li>
   );
@@ -114,13 +121,18 @@ export function FollowUpCard(props: FollowUpCardProps) {
       </li>
     );
   });
+  const toWrite = followUps.filter(canEmail);
   const rows = [
     ...taskRows,
     ...followUps.map((c) => person(c, c.school, lateness(c.next_follow_up_at!, now), 'Move')),
   ];
 
   return (
-    <CrmCard title="Follow up" note={rows.length > 0 ? `${rows.length} due` : undefined}>
+    <CrmCard
+      title="Follow up"
+      note={rows.length > 0 ? `${rows.length} due` : undefined}
+      action={toWrite.length > 1 && <Button variant="ghost" onClick={() => write(toWrite.map((c) => ({ coachId: c.id })))} className={CRM_SECONDARY_ACTION_CLASS}>Write to all {toWrite.length}, one by one</Button>}
+    >
       {tasksError && (
         <div className="px-4 pb-3">
           <CrmNotice tone="danger" title="Couldn’t load your tasks" action={<Button variant="ghost" onClick={props.onRetryTasks} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>

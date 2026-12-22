@@ -46,7 +46,7 @@ describe('OtherMailView', () => {
     const onChanged = vi.fn();
     render(<OtherMailView coaches={coaches} onChanged={onChanged} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'File under Head Coach, Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'File Head Coach, Example' }));
     await waitFor(() => expect(mocks.link).toHaveBeenCalledWith('a', 'c1'));
     await waitFor(() => expect(screen.queryByText('Vendor form')).toBeNull());
     expect(onChanged).toHaveBeenCalled();
@@ -56,14 +56,14 @@ describe('OtherMailView', () => {
     render(<OtherMailView coaches={coaches} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'File under a coach' }), { target: { value: 'lakes' } });
-    expect(screen.getByRole('button', { name: 'File under Robin Vale, Lakeside' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'File Robin Vale, Lakeside' })).toBeTruthy();
   });
 
   it('keeps the message when filing fails', async () => {
     mocks.link.mockRejectedValueOnce(new Error('offline'));
     render(<OtherMailView coaches={coaches} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'File under Head Coach, Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'File Head Coach, Example' }));
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
     expect(list().getByText('Vendor form')).toBeTruthy();
   });

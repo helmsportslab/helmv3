@@ -281,6 +281,19 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   font: 600 12px/1 var(--fw-font-sans);
   font-variant-numeric: tabular-nums;
 }
+/* How many are on a list, which is not something waiting. */
+.crm-nav__n--quiet {
+  color: var(--fw-color-nav-text-dim);
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-nav__row .crm-nav {
+    padding-right: 8px;
+  }
+  .crm-nav__row:is(:hover, :focus-within, :has([data-state='open'])) .crm-nav__n {
+    visibility: hidden;
+  }
+}
 .crm-nav__head {
   padding: 12px 8px 6px;
   color: var(--fw-color-nav-accent);
@@ -405,7 +418,7 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
 .crm-tab__n {
   position: absolute;
   top: -5px;
-  left: 19px;
+  left: 23px;
   min-width: 17px;
   padding: 0 4px;
   border-radius: 999px;
@@ -503,7 +516,8 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
 .crm-person-row {
   display: flex;
   align-items: center;
-  padding-right: 12px;
+  gap: 8px;
+  padding-right: 16px;
 }
 .crm-person {
   display: flex;
@@ -582,6 +596,17 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   inset: 0 16px auto;
   height: 1px;
   background: var(--fw-color-border-subtle);
+}
+/* The one whose email is shown beside the list. */
+.crm-reading[data-on] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  background: var(--fw-color-accent-50);
+}
+/* Rows in a window or a pane that has its own margins. */
+.crm-rows--flush > *::before {
+  inset-inline: 0 !important;
 }
 .crm-rows--fold {
   max-height: 420px;
@@ -749,6 +774,11 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
     height: calc(100dvh - 252px);
     min-height: 520px;
   }
+  /* A notice above takes its room from the list, or the page would scroll as well. */
+  :has(> .crm-inbox-tools > .crm-notice) > .crm-mail {
+    height: calc(100dvh - 344px);
+    min-height: 440px;
+  }
   .crm-mail__list {
     overflow-y: auto;
     border-right: 1px solid var(--fw-color-border-subtle);
@@ -878,7 +908,7 @@ html:has([data-crm]) select.crm-select.crm-select {
   display: none;
 }
 .crm-table :is(td, th):first-child {
-  padding: 0 0 0 4px;
+  padding: 0 0 0 14px;
 }
 .crm-table :is(td, th):last-child {
   padding-right: 10px;
@@ -934,7 +964,7 @@ html:has([data-crm]) select.crm-select.crm-select {
   text-align: left;
 }
 .crm-table .crm-table__group > td {
-  padding: 0 0 0 4px;
+  padding: 0 0 0 14px;
 }
 /* A tick box with a finger's room around it, without moving what is beside it. */
 .crm-checkkey {
@@ -973,6 +1003,7 @@ html:has([data-crm]) select.crm-select.crm-select {
   font: 600 13px/18px var(--fw-font-sans);
 }
 .crm-chip.crm-chip {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
@@ -1140,6 +1171,9 @@ html:has([data-crm]) select.crm-select.crm-select {
   font: 600 20px/26px var(--fw-font-sans);
   letter-spacing: -0.01em;
 }
+.crm-dialog .crm-section {
+  font: 600 17px/24px var(--fw-font-sans);
+}
 .crm-dialog p {
   color: var(--fw-color-text-secondary);
 }
@@ -1261,11 +1295,12 @@ html:has([data-crm]) select.crm-select.crm-select {
 }
 /* A one-line link in running text keeps its line and gets a finger-sized target around it. */
 .crm-panel__top .crm-plain,
+.crm-facts .crm-plain,
 .crm-details .crm-plain {
   position: relative;
   overflow: visible;
 }
-:is(.crm-panel__top, .crm-details) .crm-plain::after {
+:is(.crm-panel__top, .crm-facts, .crm-details) .crm-plain::after {
   content: '';
   position: absolute;
   inset: -12px 0;
@@ -1433,6 +1468,44 @@ html:has([data-crm]) select.crm-select.crm-select {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The whole row is the key. */
+.crm-bars > li:has(.crm-bars__pick) {
+  position: relative;
+}
+/* Every row the same height, a finger's where there are fingers. */
+@media (pointer: coarse) {
+  .crm-bars:has(.crm-bars__pick) > li {
+    min-height: 44px;
+  }
+}
+.crm-bars__pick {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  color: var(--fw-color-accent-700);
+  font-weight: 600;
+}
+.crm-bars__pick::after {
+  position: absolute;
+  inset: 0 -8px;
+  border-radius: 8px;
+  content: '';
+}
+.crm-bars > li:has(.crm-bars__pick:hover) .crm-bars__pick::after {
+  background: var(--fw-color-surface-tint);
+  mix-blend-mode: multiply;
+}
+.crm-bars__pick:hover {
+  background: none;
+}
+.crm-bars__pick:focus-visible {
+  outline: none;
+}
+.crm-bars__pick:focus-visible::after {
+  outline: 2px solid var(--fw-color-accent-650);
+  outline-offset: -2px;
+}
 .crm-bars__track {
   overflow: hidden;
   height: 8px;
@@ -1566,6 +1639,9 @@ html:has([data-crm]) select.crm-select.crm-select {
   }
   .crm-figures thead th:not(:first-child) button {
     justify-content: flex-end;
+  }
+  .crm-figures :is(th, td):not(:first-child) {
+    padding-left: 8px;
   }
 }
 
@@ -1717,6 +1793,10 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
 .crm-cal__pick[aria-pressed='true'] {
   background: rgb(28 25 18 / 0.07);
 }
+.crm-cal__pick[data-outside] .crm-cal__date:not([data-today]) {
+  color: var(--fw-color-text-tertiary);
+  font-weight: 450;
+}
 .crm-cal__pick .crm-cal__date {
   margin: 0;
   font-size: 16px;
@@ -1804,6 +1884,12 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
   background: var(--fw-color-surface-sunken);
   color: var(--fw-color-text-secondary);
   font: 600 13px/18px var(--fw-font-sans);
+}
+/* Cancelled, and still there to put back. */
+.crm-cal__line[data-off],
+.crm-hours__event[data-off] {
+  opacity: 0.6;
+  text-decoration: line-through;
 }
 .crm-hours__title {
   display: block;

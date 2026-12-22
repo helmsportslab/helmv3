@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byWeek } from '../DeliveryResults';
-import { mailings, outreachTotals, stepOf, type OutreachEmail } from '../outreach-math';
+import { mailings, outreachTotals, stepOf, waitsToOpen, type OutreachEmail } from '../outreach-math';
 import { count, share } from '../numbers';
 
 const email = (id: string, events: string[], over: Partial<OutreachEmail> = {}): OutreachEmail => ({
@@ -19,6 +19,14 @@ describe('outreach numbers', () => {
     expect(outreachTotals([email('a', ['clicked']), email('b', ['delivered']), email('g', [], { resend_message_id: null })])).toMatchObject({
       all: 3, gmail: 1, tracked: 2, delivered: 2, opened: 1, clicked: 1, bounced: 0, coaches: 3,
     });
+  });
+  it('counts a spam report as delivered, and never as a bounce', () => {
+    const emails = [email('spam', ['delivered', 'opened', 'complained']), email('back', ['delivered', 'opened', 'bounced'])];
+    expect(emails.map(stepOf)).toEqual(['spam', 'bounced']);
+    const totals = outreachTotals(emails);
+    expect(totals).toMatchObject({ delivered: 1, opened: 1, bounced: 1, spam: 1 });
+    // The two cards side by side count the same opens.
+    expect(waitsToOpen(emails).reduce((sum, w) => sum + w.value, 0)).toBe(totals.opened);
   });
   it('makes one mailing of the same subject within an hour', () => {
     const rows = mailings([

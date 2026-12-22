@@ -33,6 +33,7 @@ interface CalendarViewProps {
   coaches?: readonly Coach[];
   onOpenCoach?: (coachId: string) => void;
   onEventClick?: (event: CRMEvent) => void;
+  /** Midnight when only a day was pressed. */
   onSlotClick?: (date: Date) => void;
   googleConnected?: boolean;
   onConnectGoogle?: () => void;
@@ -100,7 +101,7 @@ export function CalendarView({ coaches = NO_COACHES, onOpenCoach, onEventClick, 
         <div className="flex flex-wrap items-center gap-2">
           <CrmSegmented label="Show" value={view} options={VIEWS} onChange={setView} />
           {!phone && connect}
-          <Button variant="primary" onClick={() => onSlotClick?.(view === 'day' || phone ? date : new Date())} className={cn(CRM_PRIMARY_ACTION_CLASS, 'max-md:ml-auto')}>
+          <Button variant="primary" onClick={() => onSlotClick?.(startOfDay(view === 'day' || phone ? date : new Date()))} className={cn(CRM_PRIMARY_ACTION_CLASS, 'max-md:ml-auto')}>
             <IconPlus size={16} aria-hidden />
             Schedule
           </Button>

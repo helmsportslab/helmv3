@@ -1,6 +1,6 @@
 'use client';
 
-/** Search, from the top bar or ⌘K: a coach, a school, a tab, or something to do. */
+/** Search, from the top bar or ⌘K: a coach, a school, a list, a tab, or something to do. */
 import { useMemo, useRef, useState } from 'react';
 import { Command } from 'cmdk';
 import { IconSearch, IconX } from '@/components/icons';
@@ -10,7 +10,7 @@ import { CRM_ICON_ACTION_CLASS } from '../page-contracts';
 import { count } from './results/numbers';
 import { CrmAvatar } from './shell/parts';
 
-interface FoundCoach { id: string; name: string; school: string; email: string | null }
+interface FoundCoach { id: string; name: string; school: string; email?: string | null }
 
 interface CrmCommandPaletteProps {
   open: boolean;
@@ -23,13 +23,15 @@ interface CrmCommandPaletteProps {
   coaches: FoundCoach[];
   onSelectCoach: (id: string) => void;
   onOpenSchool: (school: string) => void;
+  lists: ReadonlyArray<{ id: string; name: string; count: number | null }>;
+  onOpenList: (id: string) => void;
 }
 
 /** The best matches first: a name that starts with it, then a word in it that does, then anywhere. */
-export function findCoaches(coaches: readonly FoundCoach[], typed: string, limit = 8): FoundCoach[] {
+export function findCoaches<C extends FoundCoach>(coaches: readonly C[], typed: string, limit = 8): C[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
-  const found: Array<{ coach: FoundCoach; rank: number }> = [];
+  const found: Array<{ coach: C; rank: number }> = [];
   for (const coach of coaches) {
     const name = coach.name.toLowerCase();
     const all = `${name} ${coach.school.toLowerCase()} ${coach.email?.toLowerCase() ?? ''}`;
@@ -55,7 +57,7 @@ export function CrmCommandPalette(props: CrmCommandPaletteProps) {
   return props.open ? <Palette {...props} /> : null;
 }
 
-function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose, onImport, coaches, onSelectCoach, onOpenSchool }: CrmCommandPaletteProps) {
+function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose, onImport, coaches, onSelectCoach, onOpenSchool, lists, onOpenList }: CrmCommandPaletteProps) {
   const [typed, setTyped] = useState('');
   // A phone's dialogs keep the keyboard down when they open. This one is only for typing in.
   const field = useRef<HTMLInputElement>(null);
@@ -68,6 +70,8 @@ function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose
     { label: 'Import coaches', run: onImport },
   ].filter((a) => has(a.label));
   const places = destinations.filter((d) => has(d.label));
+  // Only once something is typed: the menu beside it already lists them.
+  const found = typed.trim() ? lists.filter((l) => has(l.name)) : [];
   const pick = (run: () => void) => () => { onOpenChange(false); run(); };
 
   return (
@@ -101,6 +105,16 @@ function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose
                   <Command.Item key={s.school} value={`school ${s.school}`} onSelect={pick(() => onOpenSchool(s.school))}>
                     <span className="min-w-0 flex-1 truncate">{s.school}</span>
                     <span className="crm-row-when">{count(s.coaches, 'coach', 'coaches')}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+            {found.length > 0 && (
+              <Command.Group heading="Lists">
+                {found.map((l) => (
+                  <Command.Item key={l.id} value={`list ${l.id}`} onSelect={pick(() => onOpenList(l.id))}>
+                    <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                    {l.count !== null && <span className="crm-row-when">{count(l.count, 'coach', 'coaches')}</span>}
                   </Command.Item>
                 ))}
               </Command.Group>

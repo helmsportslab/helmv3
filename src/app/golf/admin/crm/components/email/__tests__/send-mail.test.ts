@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Coach } from '../../../crm-config';
 import { pickedCoaches, sortOut } from '../recipients';
-import { gmailBccUrl, logGmailSend, sendFromHelm } from '../send-mail';
+import { logGmailSend, sendFromHelm } from '../send-mail';
 
 const coach = (id: string, over: Partial<Coach> = {}) => ({ id, name: `Coach ${id}`, email: `${id}@x.edu`, school: 'S', is_primary_contact: true, ...over }) as Coach;
 const many = (n: number) => Array.from({ length: n }, (_, i) => coach(String(i)));
@@ -53,6 +53,11 @@ describe('sendFromHelm', () => {
     expect(report).toMatchObject({ sent: 1, skipped: 1, failed: 0, details: [{ name: 'New', email: 'new@y.edu', status: 'skipped', reason: 'Not in the CRM. Add them first.' }] });
   });
 
+  it('adds up the ones that went but were not written down', async () => {
+    post.mockResolvedValueOnce(reply(200, { sent: 100, unlogged: 2 })).mockResolvedValue(reply(200, { sent: 50, unlogged: 1 }));
+    expect(await sendFromHelm({ ...options, coaches: many(150), own: new Map() }, vi.fn())).toMatchObject({ sent: 150, unlogged: 3 });
+  });
+
   it('carries on past one bad batch and counts it as failed', async () => {
     post.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(reply(200, { sent: 100 }));
     const report = await sendFromHelm({ ...options, coaches: many(200), own: new Map() }, vi.fn());
@@ -61,10 +66,6 @@ describe('sendFromHelm', () => {
 });
 
 describe('sending from Gmail', () => {
-  it('hides everyone from each other', () => {
-    const url = new URL(gmailBccUrl([coach('a'), coach('b')], message));
-    expect([url.searchParams.get('bcc'), url.searchParams.get('to'), url.searchParams.get('su')]).toEqual(['a@x.edu,b@x.edu', null, 'Hello']);
-  });
   it('says how many it could not mark as emailed', async () => {
     post.mockResolvedValueOnce(reply(200, { logged: 98, failed: ['1@x.edu', '2@x.edu'] })).mockResolvedValueOnce(reply(500, {}));
     await expect(logGmailSend(many(130), '')).rejects.toThrow('32 of 130 weren’t marked as emailed.');

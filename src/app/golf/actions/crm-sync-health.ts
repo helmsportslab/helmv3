@@ -2,15 +2,16 @@
 
 /**
  * What feeds the CRM and whether each feed is alive: the hourly Gmail job, the
- * Resend webhook, the engagement refresh and Google Calendar. Also lists
+ * Resend webhook and Google Calendar. Also lists
  * coaches who already have a Helm account but are not marked Won, because
  * signing up does not change the CRM.
  */
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
+import { isGmailSendConfigured } from '@/lib/crm/gmail-send';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
-import { canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
+import { canSignUnsubLinks } from '@/lib/crm/unsubscribe-token';
 
 export interface JobHealth {
   lastOkAt: string | null;
@@ -28,10 +29,7 @@ export interface CalendarConnection {
 
 export interface CrmSyncHealth {
   gmail: JobHealth;
-  engagement: JobHealth;
   resendLastEventAt: string | null;
-  /** Why every send is refused, or null when the CRM can send. */
-  cannotSend: string | null;
   calendar: CalendarConnection;
   signedUp: Array<{ id: string; name: string; school: string; status: string }>;
 }
@@ -127,18 +125,32 @@ export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
   const { userId } = await requireAdmin();
   try {
     const admin = createAdminClient();
-    const [gmail, engagement, resend, calendar, signedUp] = await Promise.all([
+    const [gmail, resend, calendar, signedUp] = await Promise.all([
       jobHealth(admin, 'ingest-gmail-replies'),
-      jobHealth(admin, 'refresh-engagement'),
       admin.from('email_events').select('created_at').order('created_at', { ascending: false }).limit(1).maybeSingle(),
       calendarConnection(admin, userId),
       signedUpNotWon(admin),
     ]);
     if (resend.error) throw new Error(`Could not read Resend events: ${resend.error.message}`);
-    return { gmail, engagement, resendLastEventAt: resend.data?.created_at ?? null, cannotSend: canSignUnsubLinks() ? null : NO_UNSUB_KEY, calendar, signedUp };
+    return { gmail, resendLastEventAt: resend.data?.created_at ?? null, calendar, signedUp };
   } catch (error) {
     fail(error, 'getCrmSyncHealth');
   }
+}
+
+export interface SendingHealth {
+  /** Signs the unsubscribe links. Every send is refused without it. */
+  unsubKey: boolean;
+  /** A key for Resend, which sends to many. */
+  resend: boolean;
+  /** A Gmail account the CRM can send from. */
+  gmail: boolean;
+}
+
+/** Which of the settings that sending needs are there. Never their values. */
+export async function getSendingHealth(): Promise<SendingHealth> {
+  await requireAdmin();
+  return { unsubKey: canSignUnsubLinks(), resend: !!process.env.RESEND_API_KEY, gmail: isGmailSendConfigured() };
 }
 
 /** Only the Gmail job, for the Inbox: whether new replies are still arriving. */

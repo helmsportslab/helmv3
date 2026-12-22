@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { toast } from '@/components/ui/sonner';
-import { addLeadToCrm, getWaiting, markHandled, restoreCoach } from '@/app/golf/actions/crm-activity';
-import { buildGmailComposeUrl } from '@/lib/crm/gmail-compose';
+import { addLeadToCrm, getWaiting, markHandled, restoreCoach, stopEmailingSender } from '@/app/golf/actions/crm-activity';
 import type { WaitingItem, WaitingKind } from '@/lib/crm/activity-model';
+import { ownWords } from '@/lib/crm/opt-out';
 import { errorText } from '../error-text';
 import { orderWaiting } from '../today/today-plan';
-import { gmailLink } from './gmail-link';
 
 export interface InboxCoach {
   id: string;
@@ -17,11 +16,17 @@ export interface InboxCoach {
   email: string | null;
 }
 
-export const WAITING_WORDS: Record<WaitingKind, string> = {
+const WAITING_WORDS: Record<WaitingKind, string> = {
   request: 'Asked for a demo',
   reply: 'Wrote back',
   visit: 'Toured the demo',
 };
+
+/** "Wrote back", or what they asked for. */
+export const askOf = (item: WaitingItem) => (item.stop ? 'Asked you to stop' : WAITING_WORDS[item.kind]);
+
+/** What they wrote, on one line, without the email they answered. */
+export const saidBy = (item: WaitingItem) => ownWords(item.text).own.replace(/\s+/g, ' ');
 
 export const waitingKey = (item: WaitingItem) => `${item.kind}-${item.id}`;
 
@@ -30,11 +35,6 @@ export const age = (iso: string) => formatDistanceToNowStrict(new Date(iso));
 
 export function whoIs(item: WaitingItem, coach: InboxCoach | undefined) {
   return { name: coach?.name ?? item.name ?? item.email, school: coach?.school ?? item.school };
-}
-
-/** Their message in Gmail, or a new one to them when they asked through the site and there is no message to reply to. */
-export function answerHref(item: WaitingItem): string {
-  return gmailLink(item.messageId) ?? buildGmailComposeUrl({ to: item.email, subject: 'Your GolfHelm demo', body: '' });
 }
 
 /**
@@ -82,6 +82,13 @@ export function useWaiting({ refreshKey, onChanged, onCoachAdded }: {
         await markHandled(item.kind, item.id, outcome);
         setWaiting((prev) => (prev ?? []).filter((w) => waitingKey(w) !== waitingKey(item)));
       }, outcome === 'answered' ? 'Marked as answered' : 'Taken off the list'),
+    stopEmailing: (item: WaitingItem) =>
+      run(item, async () => {
+        await stopEmailingSender(item.id);
+        await markHandled(item.kind, item.id, 'not_a_lead');
+        setWaiting((prev) => (prev ?? []).filter((w) => waitingKey(w) !== waitingKey(item)));
+        onCoachAdded?.();
+      }, 'They’re on the do-not-email list'),
     add: (item: WaitingItem) =>
       run(item, async () => {
         if (item.kind === 'reply') return;
@@ -98,3 +105,9 @@ export function useWaiting({ refreshKey, onChanged, onCoachAdded }: {
 }
 
 export type WaitingList = ReturnType<typeof useWaiting>;
+
+/** The one button for somebody who asked us to stop. */
+export const stopButton = (item: WaitingItem, list: WaitingList) =>
+  item.unlisted
+    ? { label: 'Stop emailing them', run: () => void list.stopEmailing(item) }
+    : { label: 'Done', run: () => void list.handle(item, 'not_a_lead') };

@@ -105,6 +105,8 @@ function makeQueryBuilder(table: Table) {
       filters.push({ col, op: 'eq', val });
       return chain;
     }),
+    // The one use is on the coach, whom these rows don't carry: nobody here is archived.
+    not: vi.fn(() => chain),
     neq: vi.fn((col: string, val: unknown) => {
       filters.push({ col, op: 'neq', val });
       return chain;
@@ -178,6 +180,7 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }));
 
+vi.mock('@/lib/crm/require-crm-admin', () => ({ requireAdmin: async () => ({ userId: 'admin-1' }) }));
 vi.mock('@/lib/server-error-logger', () => ({
   logServerException: vi.fn(async () => undefined),
 }));
@@ -444,8 +447,8 @@ describe('listSequencesWithCounts', () => {
     ]);
     const rows = await listSequencesWithCounts();
     expect(Object.fromEntries(rows.map((r) => [r.name, [r.steps, r.counts]]))).toEqual({
-      Intro: [2, { active: 2, completed: 1, stopped: 0, paused: 0, total: 3, stalled: 1 }],
-      Empty: [0, { active: 0, completed: 0, stopped: 0, paused: 0, total: 0, stalled: 0 }],
+      Intro: [2, { active: 2, completed: 1, stopped: 0, paused: 0, total: 3, stalled: 1, due: 1 }],
+      Empty: [0, { active: 0, completed: 0, stopped: 0, paused: 0, total: 0, stalled: 0, due: 0 }],
     });
   });
 });

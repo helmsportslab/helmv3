@@ -31,6 +31,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { SAMPLE_COACH } from '@/lib/crm/sample-coach';
 import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
 
@@ -85,7 +86,7 @@ async function getAuthedClient() {
   }
   // Explicit admin gate (defense-in-depth beyond RLS) — these actions can trigger
   // a real send via sendTestTemplate, so don't rely on the table policy alone.
-  // Mirrors requireAdmin in crm-engagement.ts and the send-email route check.
+  // Mirrors the send-email route check.
   const { data: profile } = await supabase
     .from('users')
     .select('role')
@@ -496,8 +497,7 @@ export async function setDefaultTemplate(
 // `toEmail`) so the operator can preview the real rendering. We POST a single
 // recipient to /api/admin/crm/send-email with the template's resolved format,
 // so the test goes through the exact same shell/verbatim/text branch as a
-// production send. Merge data comes from a representative sample coach (most
-// complete row) so {first_name}/{school}/etc. render with real-looking values.
+// production send, filled in with the same made-up coach as the preview.
 //
 // The internal fetch forwards the caller's auth cookies so the route's
 // admin gate passes; without that the route would 401.
@@ -526,45 +526,9 @@ export async function sendTestTemplate(input: {
       throw new Error('No destination email — pass toEmail or set an email on your account');
     }
 
-    // 3) Pick a representative sample coach for merge data (a fully-populated row
-    //    so the test renders with real-looking values). Fall back to the admin's
-    //    own details when no coach data is available.
-    const { data: sample } = await client
-      .from('crm_coaches')
-      .select('name, title, school, conference, division, program, team_size, current_software')
-      .not('school', 'is', null)
-      .not('conference', 'is', null)
-      .or('is_archived.is.null,is_archived.eq.false')
-      .order('priority', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const coach = (sample ?? null) as {
-      name?: string | null;
-      title?: string | null;
-      school?: string | null;
-      conference?: string | null;
-      division?: string | null;
-      program?: string | null;
-      team_size?: number | null;
-      current_software?: string | null;
-    } | null;
-
-    // The send route's Recipient contract — `id` is the merge identity. We use a
-    // synthetic id (this is a one-off test, not a tracked coach send) so it never
-    // collides with a real crm_coaches row or writes a misattributed contact log.
-    const recipient = {
-      id: `test-${user.id}`,
-      email: toEmail,
-      name: coach?.name ?? 'Coach Sample',
-      title: coach?.title ?? 'Head Coach',
-      school: coach?.school ?? 'State University',
-      conference: coach?.conference ?? 'Atlantic Coast',
-      division: coach?.division ?? 'D1',
-      program: coach?.program ?? 'mens',
-      team_size: coach?.team_size ?? 10,
-      current_software: coach?.current_software ?? 'spreadsheets',
-    };
+    // 3) Someone made up. It used to borrow the highest-priority real coach, so a test forwarded to a colleague carried
+    //    that coach's name. The id is made up too, so the test is never logged against anyone.
+    const recipient = { ...SAMPLE_COACH, id: `test-${user.id}`, email: toEmail };
 
     const format = normalizeFormat(template.format);
 

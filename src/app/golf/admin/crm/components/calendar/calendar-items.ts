@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { addDays, format, isSameDay, setHours, startOfDay } from 'date-fns';
 import type { Coach } from '../../crm-config';
 
 export type CRMEventType = 'demo' | 'follow_up' | 'call' | 'meeting' | 'email_reminder' | 'other';
@@ -37,6 +37,14 @@ export const KINDS: Record<CRMEventType, { label: string; color: string }> = {
   other: { label: 'Other', color: '#8a8371' },
 };
 
+/** When a new event starts: the hour that was pressed, or for a whole day 10 AM, or the next full hour once 10 has gone. */
+export function startFor(pressed: Date | undefined, now = new Date()): Date {
+  if (!pressed) return setHours(startOfDay(addDays(now, 1)), 10);
+  if (pressed.getHours() > 0 || pressed.getMinutes() > 0) return pressed;
+  const ten = setHours(startOfDay(pressed), 10);
+  return isSameDay(pressed, now) && ten <= now ? setHours(startOfDay(now), now.getHours() + 1) : ten;
+}
+
 export const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
 const NOTHING: DayPlan = { events: [], followUps: [] };
 export const planFor = (plans: ReadonlyMap<string, DayPlan>, date: Date) => plans.get(dayKey(date)) ?? NOTHING;
@@ -52,7 +60,10 @@ export function plansByDay(events: readonly CRMEvent[], coaches: readonly Coach[
   };
   for (const event of [...events].sort((a, b) => a.start_time.localeCompare(b.start_time))) on(event.start_time).events.push(event);
   for (const coach of coaches) {
-    if (coach.next_follow_up_at && coach.status !== 'won' && coach.status !== 'lost') on(coach.next_follow_up_at).followUps.push(coach);
+    if (!coach.next_follow_up_at || coach.status === 'won' || coach.status === 'lost') continue;
+    const plan = on(coach.next_follow_up_at);
+    // Booking a call also makes it their next step. The call is already on that day.
+    if (!plan.events.some((e) => e.coach_id === coach.id && e.status !== 'cancelled')) plan.followUps.push(coach);
   }
   return plans;
 }

@@ -55,6 +55,8 @@ export interface Bar {
   value: number;
   /** Beside the number: its share of the whole. */
   note?: string;
+  /** Shows who is behind the number. */
+  onPick?: () => void;
 }
 
 /** Named bars on one scale. */
@@ -64,7 +66,9 @@ export function Bars({ bars, max }: { bars: readonly Bar[]; max?: number }) {
     <ul className="crm-bars">
       {bars.map((bar) => (
         <li key={bar.label}>
-          <span className="crm-bars__label">{bar.label}</span>
+          {bar.onPick
+            ? <Button variant="ghost" onClick={bar.onPick} aria-label={`${bar.label}: ${bar.value.toLocaleString()}. See who`} className="crm-bars__label crm-bars__pick">{bar.label}</Button>
+            : <span className="crm-bars__label">{bar.label}</span>}
           <span aria-hidden className="crm-bars__track">
             <span style={{ width: `${Math.min(100, (bar.value / top) * 100)}%`, minWidth: bar.value > 0 ? 4 : 0 }} />
           </span>
@@ -104,8 +108,10 @@ export interface FigureColumn<T> {
 }
 
 /** A name and its numbers, sortable by any of them. */
-export function Figures<T>({ rows, name, nameLabel, columns, first = 6 }: { rows: readonly T[]; name: (row: T) => string; nameLabel: string; columns: ReadonlyArray<FigureColumn<T>>; first?: number }) {
+export function Figures<T>({ rows, name, id = name, nameLabel, columns, first = 6 }: { rows: readonly T[]; name: (row: T) => string; /** Tells two rows with one name apart. */ id?: (row: T) => string; nameLabel: string; columns: ReadonlyArray<FigureColumn<T>>; first?: number }) {
   const [sort, setSort] = useState({ id: columns[0]!.id, down: true });
+  /** The last one a phone shows keeps the card's margin. */
+  const edge = columns.findLast((c) => !c.wide);
   const by = columns.find((c) => c.id === sort.id) ?? columns[0]!;
   const sorted = [...rows].sort((a, b) => (sort.down ? by.value(b) - by.value(a) : by.value(a) - by.value(b)));
   return (
@@ -116,7 +122,7 @@ export function Figures<T>({ rows, name, nameLabel, columns, first = 6 }: { rows
             <tr>
               <th scope="col">{nameLabel}</th>
               {columns.map((c) => (
-                <th key={c.id} scope="col" aria-sort={c.id === by.id ? (sort.down ? 'descending' : 'ascending') : undefined} className={cn(c.wide && 'max-sm:hidden')}>
+                <th key={c.id} scope="col" aria-sort={c.id === by.id ? (sort.down ? 'descending' : 'ascending') : undefined} className={cn(c.wide && 'max-sm:hidden', c === edge && 'max-sm:pr-4!')}>
                   <Button variant="ghost" onClick={() => setSort({ id: c.id, down: c.id === by.id ? !sort.down : true })}>{c.label}</Button>
                 </th>
               ))}
@@ -124,9 +130,9 @@ export function Figures<T>({ rows, name, nameLabel, columns, first = 6 }: { rows
           </thead>
           <tbody>
             {shown.map((row) => (
-              <tr key={name(row)}>
+              <tr key={id(row)}>
                 <th scope="row">{name(row)}</th>
-                {columns.map((c) => <td key={c.id} className={cn(c.wide && 'max-sm:hidden', c.warn?.(row) && 'crm-late')}>{c.text ? c.text(row) : c.value(row).toLocaleString()}</td>)}
+                {columns.map((c) => <td key={c.id} className={cn(c.wide && 'max-sm:hidden', c === edge && 'max-sm:pr-4!', c.warn?.(row) && 'crm-late')}>{c.text ? c.text(row) : c.value(row).toLocaleString()}</td>)}
               </tr>
             ))}
           </tbody>

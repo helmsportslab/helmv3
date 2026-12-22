@@ -22,6 +22,8 @@ COMMENT ON COLUMN "public"."crm_email_templates"."format" IS 'Body format. plain
 
 COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of the most recent email sent with this template (any send path). Maintained by the send paths alongside usage_count (which counts emails sent, not send-clicks).';
 
+COMMENT ON TABLE "public"."crm_settings" IS 'One row: the sign-off, booking link and postal address that CRM outreach carries.';
+
 COMMENT ON TABLE "public"."crm_unmatched_inbound" IS 'Inbound email from senders who are not in crm_coaches. Written by the service-role ingest path and protected from public access with restrictive RLS.';
 
 COMMENT ON COLUMN "public"."crm_unmatched_inbound"."id" IS 'Stable internal surrogate key separate from the external RFC 822 message identifier.';

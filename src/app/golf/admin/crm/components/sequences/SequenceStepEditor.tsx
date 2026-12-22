@@ -1,33 +1,33 @@
 'use client';
 
 /** One email of a sequence: when it goes, and what it says. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { deleteSequenceStep, upsertSequenceStep, type CrmSequenceStep } from '@/app/golf/actions/crm-sequences';
-import type { CrmEmailTemplate, TemplateFormat } from '@/app/golf/actions/crm-templates';
+import type { CrmEmailTemplate } from '@/app/golf/actions/crm-templates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import type { Words } from '@/lib/crm/compose-email';
+import { stepWords } from '@/lib/crm/sequence-step';
 import { CRM_DANGER_ACTION_CLASS } from '../../page-contracts';
+import { useEmailKit } from '../email/email-kit';
 import { errorText } from '../error-text';
 import { CrmConfirm } from '../shell/CrmConfirm';
 import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
+import { outreachAudience } from '../templates/audience';
 import { EmailChecks } from '../templates/EmailChecks';
 import { EmailPreview } from '../templates/EmailPreview';
 import { TemplateOptions } from '../templates/TemplateOptions';
 import { waitHours, waitParts } from './sequence-words';
 import { CrmNotice } from '../shell/CrmNotice';
 
-/** What the step sends. Your own words win over the template's, the same as scripts/crm/process-sequence-batch.mjs. */
+/** What the step sends, as it is being edited. */
 export function resolveStepPreview(
   overrides: { subjectOverride: string; bodyOverride: string },
   template: CrmEmailTemplate | null,
-): { subject: string; body: string; format: TemplateFormat } {
-  return {
-    subject: overrides.subjectOverride.trim() || template?.subject || '',
-    body: overrides.bodyOverride.trim() || template?.body || '',
-    format: template?.format ?? 'text',
-  };
+): Words {
+  return stepWords({ subject_override: overrides.subjectOverride, body_override: overrides.bodyOverride }, template);
 }
 
 export function SequenceStepEditor({ sequenceId, step, taken, templates, onClose, onSaved }: {
@@ -52,6 +52,8 @@ export function SequenceStepEditor({ sequenceId, step, taken, templates, onClose
   const [deleting, setDeleting] = useState(false);
   const template = templates?.find((t) => t.id === templateId) ?? null;
   const email = resolveStepPreview({ subjectOverride: subject, bodyOverride: body }, template);
+  const { coaches } = useEmailKit();
+  const audience = useMemo(() => outreachAudience(coaches), [coaches]);
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -132,9 +134,19 @@ export function SequenceStepEditor({ sequenceId, step, taken, templates, onClose
         <div className="space-y-5">
           <div>
             <p className="crm-label">What a coach reads</p>
-            <EmailPreview {...email} />
+            <EmailPreview words={email} />
           </div>
-          {(email.subject || email.body) && <EmailChecks {...email} />}
+          {(email.subject || email.body) && (
+            // The fix is this step's own: its template stays as it is for everything else that uses it.
+            <EmailChecks
+              words={email}
+              audience={audience}
+              onFix={(fix) => {
+                if (fix.subject !== undefined && fix.subject !== email.subject) setSubject(fix.subject);
+                if (fix.body !== undefined && fix.body !== email.body) setBody(fix.body);
+              }}
+            />
+          )}
         </div>
       </div>
     </CrmDialog>
