@@ -45,6 +45,13 @@ describe('SyncStatusPanel', () => {
     expect(screen.queryByRole('button', { name: 'Import older mail' })).toBeNull();
   });
 
+  it('sends you to the settings, not to Google, when the Gmail account is missing', async () => {
+    mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'gmail-env-missing' } });
+    render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText(/Add GMAIL_SA_CLIENT_EMAIL/)).toBeTruthy();
+    expect(screen.queryByText(/admin\.google\.com/)).toBeNull();
+  });
+
   it('says why nothing can be sent, even while deliveries still come in', async () => {
     mocks.health.mockResolvedValue({ ...healthy, cannotSend: 'The CRM can’t send email yet.' });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);

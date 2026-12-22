@@ -56,7 +56,7 @@ export function GmailTemplatePicker({
   ].filter((f): f is { text: string; why: string; warn: boolean } => !!f);
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 max-lg:w-full max-lg:justify-start">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 max-lg:w-full! max-lg:justify-start">
       {facts.map((f) => (
         <span key={f.text} title={f.why} className={cn('crm-card__note', f.warn ? 'text-fw-warning-ink' : 'text-text-tertiary')}>
           {f.text}

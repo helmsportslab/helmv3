@@ -32,6 +32,12 @@ function isLate(iso: string | null, maxAgeMs: number): boolean {
   return !iso || Date.now() - Date.parse(iso) > maxAgeMs;
 }
 
+/** Why the hourly Gmail job can't read, by the reason it records, and who can fix it. */
+const BLOCKED: Record<string, string> = {
+  'not-armed': 'Google won’t let the CRM read the mailbox, so nothing new comes in. A Google Workspace admin fixes it at admin.google.com: Security, API controls, Domain-wide delegation, then add the gmail.readonly scope to the CRM’s entry.',
+  'gmail-env-missing': 'The CRM has no Gmail account to read with, so nothing new comes in. Add GMAIL_SA_CLIENT_EMAIL, GMAIL_SA_PRIVATE_KEY and GMAIL_SEND_AS to the production settings, then deploy.',
+};
+
 export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string) => void }) {
   const [health, setHealth] = useState<CrmSyncHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +110,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
                 'Replies, bounces and mail you send by hand, every hour.',
                 last('run', health.gmail.lastOkAt),
                 health.gmail.failuresThisWeek > 0 && `${health.gmail.failuresThisWeek} failed this week.`,
-                health.gmail.blockedReason && 'Google won’t let the CRM read the mailbox, so nothing new comes in. A Google Workspace admin fixes it at admin.google.com: Security, API controls, Domain-wide delegation, then add the gmail.readonly scope to the CRM’s entry.',
+                health.gmail.blockedReason && (BLOCKED[health.gmail.blockedReason] ?? 'The CRM can’t read the mailbox, so nothing new comes in.'),
               ]}
               action={!health.gmail.blockedReason &&
                 <Button variant="ghost" disabled={importing !== null} onClick={() => void importMail()} className={CRM_SECONDARY_ACTION_CLASS}>
