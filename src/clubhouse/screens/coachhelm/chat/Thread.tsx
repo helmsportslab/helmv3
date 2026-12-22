@@ -137,7 +137,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
 export function AskThread({ viewer = 'coach', team, stoppedTurn = null, stoppedRestored = false, onArtifact, messages, busy, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
-  const turns = useMemo(() => buildTurns(messages, { busy }), [messages, busy]);
+  const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player' }), [messages, busy, viewer]);
   const planVersions = useMemo(() => turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'plan' ? [b.plan] : [])) : [])), [turns]);
   const names = useMemo(() => players.map((p) => p.name), [players]);
   const playersByName = useMemo(() => Object.fromEntries(players.map((p) => [p.name, p.id])), [players]);

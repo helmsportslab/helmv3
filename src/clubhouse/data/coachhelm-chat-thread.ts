@@ -985,8 +985,11 @@ export function drawsFigures(envelope: ToolEnvelope): boolean {
   });
 }
 
-/** The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. */
-export function buildTurns(messages: UIMessage[], opts: { busy: boolean }): AskTurn[] {
+/**
+ * The whole thread. A user turn with no text (an approval resubmit carries none) is not drawn. `titles: false` (a player's Ask): a live
+ * thinking title is not read at all, so no part of the page can show one. The server sends a player none; this holds if one arrives.
+ */
+export function buildTurns(messages: UIMessage[], opts: { busy: boolean; titles?: boolean }): AskTurn[] {
   const out: AskTurn[] = [];
   let question: string | null = null;
   messages.forEach((m, i) => {
@@ -997,7 +1000,9 @@ export function buildTurns(messages: UIMessage[], opts: { busy: boolean }): AskT
         out.push({ role: 'user', id: m.id, text });
       }
     } else if (m.role === 'assistant') {
-      out.push(buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question }));
+      const turn = buildAssistantTurn(m, { isLast: i === messages.length - 1, busy: opts.busy, question });
+      if (opts.titles === false) delete turn.thought;
+      out.push(turn);
     }
   });
   return out;

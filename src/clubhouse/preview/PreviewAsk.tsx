@@ -246,7 +246,7 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
   }, [name]);
   const load = useMemo<ChAskLoad>(() => {
     let data: ChAskData = { ...PREVIEW_ASK_DATA };
-    if (role === 'player') data = { ...data, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' as ChAskData['allowance'], knows: undefined, focus: [{ text: 'Approach from 125 to 150, set by Coach Reyes', ask: 'How is my approach from 125 to 150 doing?' }, { text: 'Putting gained strokes at Hilltop', ask: 'How did my putting go at Hilltop?' }] } as ChAskData;
+    if (role === 'player') data = playerPreview(data);
     else data = { ...data, firstName: 'Maya' };
     return { status: 'ready', data };
   }, [role]);
@@ -269,11 +269,35 @@ function PreviewAskPlay({ name, role, look }: { name?: string; role?: 'player'; 
  * rejected | readfail | partial | verified (a verified answer, its mark in the leaf head) | long | reads (an answer that names Jonah's reads, each a link to his Deep dive) | readsother
  * (the same reads for a player not on the team: no links) | the new answer shape of fixtures-ask-answers.ts: shape (verdict, why, this week) | few (points that
  * rest on two or three putts) | mixed (a read that failed beside ones that came back) | waiting and titled (the wait: a running step, and the model's live
- * title). Nothing reaches the server.
+ * title) | trend3 and trend20 (one player's trend at its shortest and longest). With `coachhelm-ask-v2?viewer=player&look=a`, the player's page: any
+ * of these, own and ownwait (their own question answered, and on its way), low, out and ownout (the week's Ask word, and out of it on the home and in a thread), nofocus. Nothing reaches the server.
  */
 export function PreviewAsk(props: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
   if (props.state === 'play') return <PreviewAskPlay name={props.kind} role={props.role} look={props.look} />;
   return <PreviewAskStill {...props} />;
+}
+
+/** What the player's route reads (`loadAskPlayer`): their own name, focus and allowance; no roster, pulse, digest, facts or chats. */
+function playerPreview(data: ChAskData, allowance: ChAskData['allowance'] = 'plenty', focused = true): ChAskData {
+  return {
+    ...data,
+    role: 'player',
+    firstName: 'Jonah',
+    players: [],
+    pulse: null,
+    digest: undefined,
+    knows: undefined,
+    noRounds: false,
+    conversations: { list: [], error: false },
+    suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS,
+    allowance,
+    focus: focused
+      ? [
+          { text: 'Approach from 125 to 150, set by Coach Reyes', ask: 'How is my approach from 125 to 150 doing?' },
+          { text: 'Putting gained strokes at Hilltop', ask: 'How did my putting go at Hilltop?', trend: 'up' },
+        ]
+      : [],
+  };
 }
 
 function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: string; kind?: string; messages?: UIMessage[]; busy?: boolean; role?: 'player'; look?: string }) {
@@ -324,13 +348,13 @@ function PreviewAskStill({ state, kind, messages, busy, role, look }: { state?: 
       start = { busy: t.busy };
       init.evidence = t.focus ?? null;
     }
-    if (role === 'player') data = { ...data, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' as ChAskData['allowance'], focus: [{ text: 'Approach from 125 to 150, set by Coach Reyes', ask: 'How is my approach from 125 to 150 doing?' }, { text: 'Putting gained strokes at Hilltop', ask: 'How did my putting go at Hilltop?' }] };
+    if (role === 'player') data = playerPreview(data, state === 'low' || state === 'out' ? state : state === 'ownout' ? 'out' : 'plenty', state !== 'nofocus');
     if (role !== 'player') data = { ...data, firstName: 'Maya' };
     if (!data.knows && role !== 'player') data = { ...data, knows: { tone: 'straight', teamId: 'preview', facts: [{ id: 'k1', text: 'Practice runs 2h 30m on weekdays' }, { id: 'k2', text: 'Team goal: under +2 a round by spring' }] } };
     const load: ChAskLoad = state === 'noroster' ? { status: 'noRoster', teamName: 'Finley University' } : state === 'failed' ? { status: 'failed' } : { status: 'ready', data };
     return { load, chat: fakeChat(start), initial: init };
   }, [state, kind, messages, busy, role]);
 
-  if (state === 'loading') return <AskSkeleton />;
+  if (state === 'loading') return <AskSkeleton player={role === 'player'} />;
   return <Ask load={load} chat={chat} initial={initial} rate={previewRate} look={look === 'a' ? 'a' : undefined} />;
 }

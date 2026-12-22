@@ -12,6 +12,7 @@ import { AskDigestCard } from './DigestCard';
 import { chatToResume, findingFigure, findingTone, homeStarters, setupRows, stepsLeft, worthLabel } from './home-a';
 import { whenLabel } from './HistoryA';
 import { zoneHour } from './Home';
+import { AllowanceMeter } from './parts/Allowance';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 
 /**
@@ -22,20 +23,25 @@ import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
  *
  * A team with players and no round yet gets the first-time card instead: what is set up, what is left, and questions that need no
  * stats. On a desk the composer sits under the greeting, the findings are cards in a row, and the questions are chips.
+ *
+ * A player's home (`role: 'player'`) reads only their own data: their focus, the week's Ask word, and questions about their own game.
+ * It never reads the pulse, the digest, the roster or the chats, so nothing about a teammate can be drawn here.
  */
-export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode; /** The coach's chats as they stand now (renamed and deleted ones applied). */ recent?: readonly ChAskConversation[]; onOpenChat?: (id: string) => void }) {
+export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode; /** The coach's chats as they stand now (renamed and deleted ones applied). */ recent?: readonly ChAskConversation[]; onOpenChat?: (id: string) => void; /** A player is out of this week's Ask: the card that says so. Nothing on the page then offers a question, as none would be answered. */ paused?: ReactNode }) {
   // On a desk the composer sits in the page.
   const desk = heroComposer !== undefined;
-  const name = data.firstName ?? 'Coach';
+  const player = data.role === 'player';
+  const name = data.firstName ?? (player ? null : 'Coach');
   const greeting = getGreeting(timeOfDayForHour(zoneHour(data.nowIso, data.timezone)));
-  const findings = data.noRounds ? [] : (data.pulse?.findings ?? []).slice(0, 3);
-  const digest = data.digest;
-  const rows = data.noRounds ? setupRows(data.setup) : [];
+  const findings = player || data.noRounds ? [] : (data.pulse?.findings ?? []).slice(0, 3);
+  const digest = player ? null : data.digest;
+  const focus = player ? (data.focus ?? []) : [];
+  const rows = !player && data.noRounds ? setupRows(data.setup) : [];
   const done = rows.filter((r) => r.done).length;
-  const starters = homeStarters(data);
+  const starters = paused ? [] : homeStarters(data);
   // The desk has the chats beside the page; the phone keeps them behind a key, so the newest is offered here.
-  const resume = !desk && onOpenChat ? chatToResume(recent ?? data.conversations.list, data.nowIso) : null;
-  const leads = findings.length > 0 || !!digest;
+  const resume = !desk && !player && onOpenChat ? chatToResume(recent ?? data.conversations.list, data.nowIso) : null;
+  const leads = findings.length > 0 || !!digest || focus.length > 0 || !!paused;
   const askFinding = (f: ChAskFinding) => onAsk(f.ask ?? `${f.headline}. What’s behind it, and what should I do?`);
 
   return (
@@ -53,14 +59,18 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { da
           <>
             <h2>
               <span>
-                {greeting}, {name}.
+                {greeting}
+                {name && `, ${name}`}.
               </span>
-              {(desk || !leads) && <span> What should we look at?</span>}
+              {(desk || !leads) && !paused && <span> What should we look at?</span>}
             </h2>
-            {!leads && <NothingFound data={data} />}
+            {player && <p>I read your rounds and shots. Only you and your coaches see this.</p>}
+            {!player && !leads && <NothingFound data={data} />}
           </>
         )}
       </div>
+
+      {paused}
 
       {desk && heroComposer}
 
@@ -94,6 +104,28 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { da
             })}
           </ul>
           <Gaps data={data} />
+        </section>
+      )}
+
+      {focus.length > 0 && (
+        <section className={'ch-aka-cards is-focus' + (desk ? ' is-desk' : '')} aria-labelledby="ch-aka-focus">
+          <header>
+            <h3 id="ch-aka-focus">Your focus</h3>
+          </header>
+          <ul>
+            {focus.map((l) => (
+              <li key={l.text}>
+                <button data-ctl="CTL-P013-346" type="button" data-ch-ask-source="" data-ch-code="CH-13721" disabled={!l.ask || !!paused} onClick={() => l.ask && onAsk(l.ask)}>
+                  {/* A focus area with no outcome yet has no dot, so nothing on the row claims a direction. */}
+                  {l.trend && <i className="ch-aka-cards__dot" data-tone={l.trend === 'up' ? 'gain' : 'loss'} aria-hidden="true" />}
+                  <span className="ch-aka-cards__t">
+                    <b>{l.text}</b>
+                  </span>
+                  {l.ask && !paused && <Icon icon={ChevronRight} size={16} />}
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -134,6 +166,8 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { da
         </section>
       )}
 
+      {player && data.allowance && !paused && <AllowanceMeter bucket={data.allowance} />}
+
       {(starters.length > 0 || resume) && (
         <div className={'ch-aka-starters' + (desk ? ' is-desk' : '')}>
           <h3>Ask</h3>
@@ -169,7 +203,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat }: { da
         </div>
       )}
 
-      {!data.noRounds && data.pulse?.coverage && <p className="ch-aka-home__cover">{data.pulse.coverage}</p>}
+      {!player && !data.noRounds && data.pulse?.coverage && <p className="ch-aka-home__cover">{data.pulse.coverage}</p>}
     </div>
   );
 }

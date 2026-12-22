@@ -82,6 +82,10 @@ const sameWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
  * up" gives way when the pulse already says who moved. Nothing here is a claim: each is a question the coach can send.
  */
 export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
+  if (data.role === 'player') {
+    // Of the shared suggestions only the week is a player's: the others are about the team.
+    return data.suggestions.filter((s) => s.id === 'week').map(({ id, text }) => ({ id, text }));
+  }
   if (data.noRounds) return FIRST_TIME_STARTERS.map(({ id, text }) => ({ id, text }));
   const findings = data.pulse?.findings ?? [];
   const taken = new Set([...findings.map((f) => f.ask ?? ''), ...(data.digest?.lines ?? []).map((l) => l.question)].map(sameWords));

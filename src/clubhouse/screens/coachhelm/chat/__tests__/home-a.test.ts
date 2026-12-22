@@ -92,6 +92,11 @@ describe('option A home: the questions', () => {
   it('a team with no rounds gets the questions that need none', () => {
     expect(texts(PREVIEW_ASK_NOROUNDS)).toEqual(FIRST_TIME_STARTERS.map((s) => s.text));
   });
+  it('a player’s questions are about their own game, whatever else the data holds', () => {
+    const asked = texts({ ...withFindings(ASK_PULSE_FINDINGS), role: 'player', digest: PREVIEW_ASK_DIGEST }).join(' ');
+    for (const { name } of PREVIEW_ASK_DATA.players) expect(asked).not.toContain(name.split(' ')[0]!);
+    expect(asked).not.toMatch(/team|Qualifier/);
+  });
 });
 
 describe('option A home: the chat to pick up', () => {

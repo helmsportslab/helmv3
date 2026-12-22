@@ -83,3 +83,44 @@ describe('option A home on the phone: it leads with what changed', () => {
     expect(container.querySelector('.ch-aka-cards')).toBeNull();
   });
 });
+
+describe('option A home for a player: only their own data', () => {
+  const hostile: ChAskData = {
+    ...PREVIEW_ASK_DATA,
+    role: 'player',
+    firstName: 'Jonah',
+    allowance: 'plenty' as ChAskData['allowance'],
+    pulse: { ...pulse, findings: ASK_PULSE_FINDINGS },
+    digest: PREVIEW_ASK_DIGEST,
+    focus: [{ text: 'Approach from 125 to 150', ask: 'How is my approach from 125 to 150 doing?', trend: 'up' }],
+  };
+
+  it('draws no teammate, finding, digest, coverage or chat, even when the data holds them', () => {
+    const { container, text } = home(hostile, { recent: PREVIEW_ASK_DATA.conversations.list });
+    for (const { name } of PREVIEW_ASK_DATA.players) if (!name.startsWith('Jonah')) expect(text()).not.toContain(name.split(' ')[0]!);
+    expect(container.querySelector('.ch-ak-digest')).toBeNull();
+    expect(text()).not.toContain('worth a look');
+    expect(text()).not.toContain(PREVIEW_ASK_DATA.pulse!.coverage!);
+    expect(text()).not.toContain(PREVIEW_ASK_DATA.conversations.list[0]!.title);
+  });
+
+  it('leads with their focus, each line a question, and the week’s word', () => {
+    const { onAsk, text } = home(hostile);
+    fireEvent.click(screen.getByRole('button', { name: 'Approach from 125 to 150' }));
+    expect(onAsk).toHaveBeenCalledWith('How is my approach from 125 to 150 doing?');
+    expect(text()).toContain('Only you and your coaches see this.');
+    expect(text()).toContain('Plenty left');
+  });
+
+  it('out of the week’s Ask: the card that says so follows the greeting, and nothing below it offers a question', () => {
+    const { container, onAsk } = home({ ...hostile, allowance: 'out' }, { paused: <p data-testid="out">Out of Ask</p> });
+    expect(container.querySelector('.ch-aka-home__hi')!.nextElementSibling).toBe(screen.getByTestId('out'));
+    const line = screen.getByRole('button', { name: 'Approach from 125 to 150' });
+    expect(line).toBeDisabled();
+    fireEvent.click(line);
+    expect(onAsk).not.toHaveBeenCalled();
+    expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
+    // The card says it is out and when it comes back; the meter would say it twice.
+    expect(container.querySelector('.ch-ak-meter')).toBeNull();
+  });
+});

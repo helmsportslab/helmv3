@@ -1206,9 +1206,16 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(starters.map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
   });
 
-  it('a player never gets option A’s home', () => {
+  // 21 Dec 2026: this pinned "a player never gets option A's home", from when the design was the coach's alone. The player's page wears
+  // the same look now, so what is pinned is what the old test protected: nothing of the team's is on it, whatever the read holds.
+  it('a player gets option A’s home with none of the team’s things on it', () => {
     phoneState.on = true;
-    render(homeTree(ready({ role: 'player' }), fakeChat(), 'a'));
-    expect(document.querySelector('.ch-aka-home')).toBeNull();
+    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat(), 'a'));
+    const page = document.querySelector('.ch-aka-home')!;
+    expect(page.textContent).toContain('Only you and your coaches see this.');
+    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
+    for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
   });
 });

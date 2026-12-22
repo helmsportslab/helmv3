@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1965 controls in 447 files; 20 forward their caller's id.
+1966 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1947,7 +1947,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-323 controls.
+324 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -1978,14 +1978,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
 - CTL-P013-345 409 `button` "Chat settings" (button, onClick)
-- CTL-P013-012 569 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-333 584 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 588 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-013 594 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-334 595 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 634 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 640 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 654 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-012 572 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-333 587 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 591 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-013 597 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-334 598 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 637 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 643 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 659 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2038,10 +2038,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-326 80 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
-- CTL-P013-316 127 `Link` "{action}: {title}" (link, href)
-- CTL-P013-317 143 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-343 151 `button` "Back to {title} {whenL…" (button, onClick) CH-13820
+- CTL-P013-326 90 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
+- CTL-P013-346 118 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-316 159 `Link` "{action}: {title}" (link, href)
+- CTL-P013-317 177 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-343 185 `button` "Back to {title} {whenL…" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 

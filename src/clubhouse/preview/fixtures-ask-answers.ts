@@ -171,6 +171,24 @@ const trendTurn = (n: number): UIMessage[] => [
   ]),
 ];
 
+/** A player's own question, about their own rounds: the player's Ask with an answer in it (`viewer=player&state=own`). */
+const ASK_MSGS_OWN: UIMessage[] = [
+  user('u1', 'How are my last 20 rounds trending?'),
+  assistant('a1', [
+    done('w1', 'Reading your rounds', 'Read your rounds', '20 rounds', 'e1', 'get_player_trend'),
+    ev('w1', 'e1', toPar(20), 'get_player_trend'),
+    text('You are scoring better than you were in August. [e1] Your last five rounds average about a shot over par, against five over in your first five. [e1]\n\n**This week**\n\n- Keep the approach work Coach Reyes set, 125 to 150 yards.\n- Write down the three holes that cost you most in your next round.'),
+  ]),
+];
+/** Their question on its way. A thinking title is in the messages on purpose: a player's page must not show it. */
+const ASK_MSGS_OWN_WAIT: UIMessage[] = [
+  user('u1', 'How are my last 20 rounds trending?'),
+  assistant('a1', [
+    { type: 'data-progress', id: 'w1', data: { label: 'Reading your rounds', tool: 'get_player_trend', state: 'running', seq: 1 } } as unknown as UIMessage['parts'][number],
+    { type: 'data-progress', id: 'thinking-title', data: { label: 'A thinking title that must not be on a player’s page', tool: 'note', seq: 9 } } as unknown as UIMessage['parts'][number],
+  ]),
+];
+
 /** Added to the thread states the preview knows (`PreviewAsk.tsx`). */
 export const ASK_ANSWER_STATES: Record<string, { messages: UIMessage[]; busy?: boolean }> = {
   shape: { messages: ASK_MSGS_SHAPE },
@@ -181,4 +199,7 @@ export const ASK_ANSWER_STATES: Record<string, { messages: UIMessage[]; busy?: b
   mixed: { messages: ASK_MSGS_MIXED },
   trend3: { messages: trendTurn(3) },
   trend20: { messages: trendTurn(20) },
+  own: { messages: ASK_MSGS_OWN },
+  ownout: { messages: ASK_MSGS_OWN },
+  ownwait: { messages: ASK_MSGS_OWN_WAIT, busy: true },
 };
