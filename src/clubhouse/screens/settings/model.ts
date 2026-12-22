@@ -1,3 +1,4 @@
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { ChClock } from '../../lib/clock-cookie';
@@ -483,7 +484,8 @@ export interface ChSettingsWrites {
   setCoachHelmTeam: (enabled: boolean) => Promise<ChResult>;
   /** Creates the philosophy row on first save; returns its id. */
   savePhilosophy: (id: string | null, patch: Partial<CoachPhilosophy>) => Promise<ChResult<{ id: string }>>;
-  deleteAccount: () => Promise<ChResult>;
+  /** Deletes the account, or answers `soleCoachOf` with nothing removed when a team would be left with no coach; `anyway` is the answer to that. */
+  deleteAccount: (anyway?: boolean) => Promise<ChResult & { soleCoachOf?: SoleCoachTeam[] }>;
   signOut: () => Promise<void>;
   /** After a successful delete: clear this device's session and caches, then leave. */
   cleanupAfterDelete: () => Promise<void>;

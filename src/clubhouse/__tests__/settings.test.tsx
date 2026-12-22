@@ -639,6 +639,44 @@ describe('Settings · 85xx confirm', () => {
     expect(writes.deleteAccount).not.toHaveBeenCalled();
   });
 
+  it('CH-8512 the only coach of a team is asked once more: invite another coach, or delete anyway', async () => {
+    const onDeleted = vi.fn();
+    const sole = () => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] });
+    const deleteAccount = vi.fn((anyway?: boolean) => (anyway ? okw() : sole()));
+    const { user } = setup({ onDeleted, writes: { deleteAccount } });
+    const ask = async () => {
+      await user.click(screen.getByRole('button', { name: 'Delete account' }));
+      const dialog = code('CH-8501') as HTMLElement;
+      await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+      await waitFor(() => expect(code('CH-8512')).not.toBeNull());
+      return code('CH-8512') as HTMLElement;
+    };
+    const question = await ask();
+    expect(question.textContent).toMatch(/You’re the only coach of Women’s Golf \(12 players\)\./);
+    expect(document.activeElement?.textContent).toMatch(/only coach/);
+    // Nothing was deleted, and nothing says it was.
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(screen.queryByText('Your account was deleted')).toBeNull();
+    // Delete anyway goes through.
+    await user.click(within(question).getByRole('button', { name: 'Delete anyway' }));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    expect(deleteAccount.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('CH-8512 Invite another coach closes the question and opens Team, with nothing deleted', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }));
+    const { user } = setup({ writes: { deleteAccount } });
+    await user.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dialog = code('CH-8501') as HTMLElement;
+    await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+    await waitFor(() => expect(code('CH-8512')).not.toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Invite another coach' }));
+    await waitFor(() => expect(card('Invite players')).toBeTruthy());
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
+  });
+
   it('CH-8502 leave team asks first', async () => {
     const { user, writes } = setup({ data: playerData(true), section: 'golf' });
     await user.click(screen.getByRole('button', { name: 'Leave team' }));
@@ -2489,6 +2527,45 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.click(within(typed).getByRole('button', { name: 'Delete' }));
       await waitFor(() => expect(writes.deleteAccount).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    });
+
+    it('81901 CH-8512 the only coach of a team is asked in the same sheet: invite another coach, or delete anyway', async () => {
+      const onDeleted = vi.fn();
+      const deleteAccount = vi.fn((anyway?: boolean) =>
+        anyway ? okw() : Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }),
+      );
+      const { user } = phone({ onDeleted, writes: { deleteAccount } });
+      await openRow(user, /^Account/);
+      const ask = async () => {
+        await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+        await user.click(within(await openSheet('CH-8501')).getByRole('button', { name: 'Delete account' }));
+        const typed = await openSheet('CH-8510');
+        await user.type(within(typed).getByLabelText('Type delete to confirm'), 'delete');
+        await user.click(within(typed).getByRole('button', { name: 'Delete' }));
+        return openSheet('CH-8512');
+      };
+      const question = await ask();
+      expect(question.textContent).toMatch(/You’re the only coach of Women’s Golf \(12 players\)\./);
+      // The button that was just pressed is off, so a second tap can't answer the question.
+      expect(within(question).getByRole('button', { name: 'Delete' })).toBeDisabled();
+      expect(onDeleted).not.toHaveBeenCalled();
+      await user.click(within(question).getByRole('button', { name: 'Delete anyway' }));
+      await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+      expect(deleteAccount.mock.calls).toEqual([[false], [true]]);
+    });
+
+    it('81901 CH-8512 Invite another coach opens the Team screen, with nothing deleted', async () => {
+      const deleteAccount = vi.fn(() => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }));
+      const { user } = phone({ writes: { deleteAccount } });
+      await openRow(user, /^Account/);
+      await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+      await user.click(within(await openSheet('CH-8501')).getByRole('button', { name: 'Delete account' }));
+      const typed = await openSheet('CH-8510');
+      await user.type(within(typed).getByLabelText('Type delete to confirm'), 'delete');
+      await user.click(within(typed).getByRole('button', { name: 'Delete' }));
+      await user.click(within(await openSheet('CH-8512')).getByRole('button', { name: 'Invite another coach' }));
+      await waitFor(() => expect(document.getElementById('ch-setm-title')?.textContent).toBe('Team'));
+      expect(deleteAccount).toHaveBeenCalledTimes(1);
     });
 
     it('81901 CH-8023 a delete that fails says why and leaves the typed sheet open', async () => {

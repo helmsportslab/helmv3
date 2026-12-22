@@ -10641,6 +10641,17 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 81109,
+    "page": "P008",
+    "category": 11,
+    "item": 9,
+    "name": "DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE",
+    "chCode": "CH-8512",
+    "meaning": "Delete account, when the person is the only coach of a team with players",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 81201,
     "page": "P008",
     "category": 12,

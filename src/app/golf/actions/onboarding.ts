@@ -3,6 +3,7 @@
 import { randomInt } from 'crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { schoolHasGolfCoach } from '@/lib/golf/coachless-teams';
 import { z } from 'zod';
 import { formatSafeErrorResponse } from '@/lib/validation/server-action-validator';
 import { revalidatePath } from 'next/cache';
@@ -184,6 +185,22 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
         // the one that works: go back and enter the team code, which now joins
         // this program as an assistant coach outright. Anyone already stuck
         // reaches the fix by re-running signup with the code.
+        //
+        // Unless there is nobody left to ask: every coach of that school's golf teams has gone (an only coach can delete
+        // their account), or it has no golf team. Then we tell ourselves, and say so. A failed check gives the usual answer.
+        const staffed = await schoolHasGolfCoach(createAdminClient(), orgName);
+        if (staffed.error) {
+          await logServerError(`[Onboarding] Could not check for a coach at an existing school: ${describeError(staffed.error)}`, { action: 'onboarding.completeCoachOnboarding', userId: user.id });
+        } else if (!staffed.data) {
+          await logServerError(
+            `[Onboarding] A coach asked to take over a school with no golf coach on Helm: "${orgName}". Check who they are, then add them to its team.`,
+            { action: 'onboarding.coachTakeoverRequest', userId: user.id },
+          );
+          return {
+            success: false,
+            error: `${orgName} is already set up on Helm, but no golf coach is there now. We’ve been told you’d like to take it over. Email admin@helmsportslabs.com from your school address and we’ll add you.`,
+          };
+        }
         return {
           success: false,
           // A roster code no longer makes a coach (players only, 2026-09-30); the way in for staff is the head coach's

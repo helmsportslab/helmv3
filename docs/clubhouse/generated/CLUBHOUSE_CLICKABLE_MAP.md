@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1973 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1101,21 +1101,23 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-103 controls.
+107 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
-- CTL-P008-001 73 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
-- CTL-P008-002 78 `Button` "Remove" (button, onClick)
-- CTL-P008-003 251 `button` "Report a problem Tell us what w…" (button, onClick)
-- CTL-P008-004 258 `a` "Privacy policy" (link, onClick, href)
-- CTL-P008-005 264 `a` "Terms of service" (link, onClick, href)
-- CTL-P008-099 310 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
-- CTL-P008-100 314 `Button` "Allow" (button, onClick)
-- CTL-P008-006 328 `Button` "{Signing out…|Sign out}" (button, onClick)
-- CTL-P008-007 348 `Button` "Delete account" (button, onClick)
-- CTL-P008-008 372 `Button` "Keep my account" (button, onClick) CH-8501
-- CTL-P008-009 375 `Button` "{Deleting…|Delete accou…" (button, onClick) CH-8501
+- CTL-P008-001 85 `Button` "{Uploading…|{Replace photo|Add p…" (button, onClick)
+- CTL-P008-002 90 `Button` "Remove" (button, onClick)
+- CTL-P008-003 263 `button` "Report a problem Tell us what w…" (button, onClick)
+- CTL-P008-004 270 `a` "Privacy policy" (link, onClick, href)
+- CTL-P008-005 276 `a` "Terms of service" (link, onClick, href)
+- CTL-P008-099 322 `Button` "{Withdrawing…|Withdraw}" (button, onClick)
+- CTL-P008-100 326 `Button` "Allow" (button, onClick)
+- CTL-P008-006 340 `Button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P008-007 365 `Button` "Delete account" (button, onClick)
+- CTL-P008-104 391 `Button` "{Deleting…|Delete anyway}" (button, onClick)
+- CTL-P008-105 394 `Button` "Invite another coach" (button, onClick)
+- CTL-P008-008 407 `Button` "Keep my account" (button, onClick)
+- CTL-P008-009 410 `Button` "{Deleting…|Delete account}" (button, onClick)
 
 ### `src/clubhouse/screens/settings/BlockedPeople.tsx`
 
@@ -1194,14 +1196,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/AccountPhone.tsx`
 
-- CTL-P008-053 51 `NavRow` "Name and photo" (onClick)
-- CTL-P008-054 55 `NavRow` "Email" (onClick)
-- CTL-P008-055 56 `NavRow` "Password" (onClick)
-- CTL-P008-056 61 `NavRow` "Delete account" (onClick)
-- CTL-P008-101 138 `NavRow` "CoachHelm and Anthropic" (onClick)
-- CTL-P008-057 205 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
-- CTL-P008-058 209 `button` "Remove photo" (button, onClick)
-- CTL-P008-059 253 `button` "{email} Change" (button, onClick)
+- CTL-P008-053 56 `NavRow` "Name and photo" (onClick)
+- CTL-P008-054 60 `NavRow` "Email" (onClick)
+- CTL-P008-055 61 `NavRow` "Password" (onClick)
+- CTL-P008-056 66 `NavRow` "Delete account" (onClick)
+- CTL-P008-106 110 `NavRow` "Invite another coach" (onClick)
+- CTL-P008-107 118 `NavRow` "{Deleting…|Delete anyway}" (onClick)
+- CTL-P008-101 161 `NavRow` "CoachHelm and Anthropic" (onClick)
+- CTL-P008-057 228 `button` "{Uploading…|{Replace photo|Add …" (button, onClick)
+- CTL-P008-058 232 `button` "Remove photo" (button, onClick)
+- CTL-P008-059 276 `button` "{email} Change" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/GolfPhone.tsx`
 
@@ -1229,12 +1233,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/SettingsPhone.tsx`
 
-- CTL-P008-072 335 `button` "{name} {line}" (button, onClick)
-- CTL-P008-073 353 `NavRow` "{label}" (onClick)
-- CTL-P008-074 359 `ActionRow` "Report a problem" (onClick)
-- CTL-P008-075 360 `LinkRow` "Privacy policy" (href)
-- CTL-P008-076 361 `LinkRow` "Terms of service" (href)
-- CTL-P008-077 367 `button` "{Signing out…|Sign out}" (button, onClick)
+- CTL-P008-072 336 `button` "{name} {line}" (button, onClick)
+- CTL-P008-073 354 `NavRow` "{label}" (onClick)
+- CTL-P008-074 360 `ActionRow` "Report a problem" (onClick)
+- CTL-P008-075 361 `LinkRow` "Privacy policy" (href)
+- CTL-P008-076 362 `LinkRow` "Terms of service" (href)
+- CTL-P008-077 368 `button` "{Signing out…|Sign out}" (button, onClick)
 
 ### `src/clubhouse/screens/settings/phone/StaffPhone.tsx`
 

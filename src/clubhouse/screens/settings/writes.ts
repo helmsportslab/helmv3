@@ -1,5 +1,6 @@
 'use client';
 
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { createClient } from '@/lib/supabase/client';
 import { updateNotificationPreferences } from '@/app/actions/notification-preferences';
 import { setAllChannels, setCategoryChannel, setQuietMode } from '@/app/golf/actions/v3/notification-prefs';
@@ -264,10 +265,12 @@ export function createLiveWrites(ctx: {
       return { success: true, data: { id: data.id } };
     },
 
-    async deleteAccount() {
-      const r = await fetch('/api/account/delete', { method: 'DELETE' });
+    async deleteAccount(anyway = false) {
+      const r = await fetch(anyway ? '/api/account/delete?anyway=1' : '/api/account/delete', { method: 'DELETE' });
       // A body that is not JSON (a proxy's error page): the status goes into the error the toast shows.
-      const body = (await r.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      const body = (await r.json().catch(() => ({}))) as { success?: boolean; error?: string; soleCoachOf?: SoleCoachTeam[] };
+      // Nothing was removed yet: they are the only coach, and are asked about it (hooks.ts, useDeleteAccount).
+      if (r.status === 409 && body.soleCoachOf?.length) return { success: true, soleCoachOf: body.soleCoachOf };
       return r.ok && body.success ? { success: true } : { success: false, error: body.error || `Delete failed (${r.status})` };
     },
 

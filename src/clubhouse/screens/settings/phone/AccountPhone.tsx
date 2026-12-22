@@ -12,6 +12,7 @@ import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
 import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
+import { SoleCoachQuestion } from '../SoleCoachQuestion';
 import { BlockedPeopleGroup } from '../BlockedPeople';
 
 /**
@@ -26,6 +27,7 @@ export function AccountPhone({
   onEmail,
   onPassword,
   onDeleted,
+  onInvite,
 }: {
   data: ChSettingsData;
   writes: ChSettingsWrites;
@@ -34,6 +36,8 @@ export function AccountPhone({
   onEmail: () => void;
   onPassword: () => void;
   onDeleted: () => void;
+  /** Opens the Team screen, where a coach invites another coach. */
+  onInvite: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -42,6 +46,7 @@ export function AccountPhone({
     setTyping(false);
     onDeleted();
   });
+  const alone = del.soleCoachOf;
   return (
     <>
       <Group title="Profile" note={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'}>
@@ -80,6 +85,7 @@ export function AccountPhone({
             onClick: () => {
               setAsking(false);
               setTyped('');
+              del.clearSoleCoach();
               setTyping(true);
             },
           },
@@ -88,18 +94,35 @@ export function AccountPhone({
       <FormSheet
         open={typing}
         onClose={() => setTyping(false)}
-        code="CH-8510"
+        code={alone ? 'CH-8512' : 'CH-8510'}
         title="Delete account"
         actionLabel={del.pending ? 'Deleting…' : 'Delete'}
         danger
         busy={del.pending}
-        actionDisabled={typed.trim().toLowerCase() !== 'delete'}
-        onAction={() => void del.run()}
-        note="Type delete to confirm. Your account and everything tied to it goes right away."
+        actionDisabled={!!alone || typed.trim().toLowerCase() !== 'delete'}
+        onAction={() => void del.run(false)}
+        note={alone ? undefined : 'Type delete to confirm. Your account and everything tied to it goes right away.'}
       >
-        <div className="ch-setm-card">
-          <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        </div>
+        {alone ? (
+          <>
+            <SoleCoachQuestion teams={alone} />
+            <Group>
+              <NavRow data-ctl="CTL-P008-106"
+                label="Invite another coach"
+                disabled={del.pending}
+                onClick={() => {
+                  setTyping(false);
+                  onInvite();
+                }}
+              />
+              <NavRow data-ctl="CTL-P008-107" label={del.pending ? 'Deleting…' : 'Delete anyway'} danger disabled={del.pending} onClick={() => void del.run(true)} />
+            </Group>
+          </>
+        ) : (
+          <div className="ch-setm-card">
+            <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </div>
+        )}
       </FormSheet>
     </>
   );

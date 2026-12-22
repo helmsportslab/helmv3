@@ -165,7 +165,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
+| P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 9 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 146 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
@@ -1144,6 +1144,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81106 | CH-8509 | 11 Destructive | `PHONE_CLOSING_AN_EDIT_SHEET_WITH_UNSAVED` | implemented | Phone: closing an edit sheet (Cancel, swiping it down, Esc, tapping outside, or the browser's Back or the iOS edge swipe while it is open over a section) with unsaved changes |
 | 81107 | CH-8510 | 11 Destructive | `PHONE_DELETE_ACCOUNT_AFTER_DELETE_ACCOUNT_IS` | implemented | Phone: Delete account, after Delete account is chosen in the CH-8501 action sheet |
 | 81108 | CH-8511 | 11 Destructive | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | implemented | Decline an assistant coach request (Team, head coach) |
+| 81109 | CH-8512 | 11 Destructive | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | implemented | Delete account, when the person is the only coach of a team with players |
 | 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |

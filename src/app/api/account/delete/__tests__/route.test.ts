@@ -76,6 +76,40 @@ let avatarRemoveError: DbError = null;
 let chatFilePaths: string[] = [];
 let chatFileReadError: DbError = null;
 let chatFileRemoveError: DbError = null;
+/** Golf teams this person coaches, their other coaches and their active players. Empty: not a golf coach. */
+let golfTeams: { id: string; name: string; otherCoaches: number; players: number }[] = [];
+let golfStaffError: DbError = null;
+const GOLF_COACH_ID = 'gcoach-1';
+
+/** The reads behind the only-coach question: they answer from `golfTeams`, whatever order the filters come in. */
+function makeGolfChain(table: string) {
+  const f: { eqCoach?: unknown; neqCoach?: unknown; ids?: string[] } = {};
+  const rows = () => {
+    const teams = golfTeams.filter((t) => !f.ids || f.ids.includes(t.id));
+    if (table === 'golf_teams') return teams.map(({ id, name }) => ({ id, name }));
+    if (table === 'golf_team_members') return teams.flatMap((t) => Array.from({ length: t.players }, () => ({ team_id: t.id })));
+    if (f.eqCoach === GOLF_COACH_ID) return teams.map((t) => ({ team_id: t.id }));
+    return teams.flatMap((t) => Array.from({ length: t.otherCoaches }, () => ({ team_id: t.id })));
+  };
+  const chain = {
+    eq: (c: string, v: unknown) => {
+      if (c === 'coach_id') f.eqCoach = v;
+      return chain;
+    },
+    neq: () => chain,
+    in: (_c: string, ids: string[]) => {
+      f.ids = ids;
+      return chain;
+    },
+    order: () => chain,
+    limit: () => chain,
+    maybeSingle: async () => ({ data: golfTeams.length ? { id: GOLF_COACH_ID } : null, error: null }),
+    then: (resolve: (r: { data: unknown; error: DbError }) => unknown) =>
+      resolve(table === 'golf_team_coach_staff' && golfStaffError ? { data: null, error: golfStaffError } : { data: rows(), error: null }),
+  };
+  return chain;
+}
+const GOLF_READS = new Set(['golf_coaches', 'golf_team_coach_staff', 'golf_teams', 'golf_team_members']);
 
 function makeSelectChain(table: string, column?: string, value?: unknown) {
   const chain = {
@@ -111,7 +145,7 @@ function makeSelectChain(table: string, column?: string, value?: unknown) {
 
 function makeTable(table: string) {
   return {
-    select: () => makeSelectChain(table),
+    select: () => (GOLF_READS.has(table) ? makeGolfChain(table) : makeSelectChain(table)),
     update: () => ({
       eq: async (column: string, value: unknown) => {
         calls.push({ kind: 'update', table, column, value });
@@ -185,6 +219,8 @@ describe('/api/account/delete', () => {
     chatFilePaths = [];
     chatFileReadError = null;
     chatFileRemoveError = null;
+    golfTeams = [];
+    golfStaffError = null;
     vi.stubEnv('DEMO_COACH_EMAIL', GOLF_DEMO_EMAIL);
     vi.stubEnv('DEMO_BASEBALL_COACH_EMAIL', '');
     signedIn();
@@ -201,6 +237,54 @@ describe('/api/account/delete', () => {
 
     expect(res.status).toBe(401);
     expect(deleteUserMock).not.toHaveBeenCalled();
+  });
+
+  describe('the only coach of a team with players', () => {
+    const url = 'https://helm.test/api/account/delete';
+    const removed = () => calls.filter((c) => c.kind !== 'read' && c.kind !== 'page' && c.kind !== 'count');
+
+    it('is told which team, and nothing is removed', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: 'You’re the only coach of Women’s Golf (12 players).', soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] });
+      expect(removed()).toEqual([]);
+    });
+
+    it('deletes when they say delete anyway', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      const res = await DELETE(new Request(`${url}?anyway=1`, { method: 'DELETE' }));
+      expect(res.status).toBe(200);
+      expect(deleteUserMock).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it.each([
+      ['another coach is on the team', { otherCoaches: 1, players: 12 }],
+      ['the team has no players', { otherCoaches: 0, players: 0 }],
+    ])('deletes at once when %s', async (_why, team) => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', ...team }];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(200);
+      expect(deleteUserMock).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it('names only the team that would be left with nobody', async () => {
+      golfTeams = [
+        { id: 't1', name: 'Men’s Golf', otherCoaches: 1, players: 9 },
+        { id: 't2', name: 'Women’s Golf', otherCoaches: 0, players: 1 },
+      ];
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect((await res.json()).error).toBe('You’re the only coach of Women’s Golf (1 player).');
+    });
+
+    it('stops with a retry message when the teams can’t be read', async () => {
+      golfTeams = [{ id: 't1', name: 'Women’s Golf', otherCoaches: 0, players: 12 }];
+      golfStaffError = { message: 'connection reset' };
+      const res = await DELETE(new Request(url, { method: 'DELETE' }));
+      expect(res.status).toBe(500);
+      expect(removed()).toEqual([]);
+      expect(logServerError).toHaveBeenCalled();
+    });
   });
 
   // Every table that used to block the delete, or that the route used to probe

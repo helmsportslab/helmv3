@@ -283,6 +283,7 @@ export function SettingsPhone({
                       onEmail={() => setEmailOpen(true)}
                       onPassword={() => setPasswordOpen(true)}
                       onDeleted={onDeleted}
+                      onInvite={() => open('team')}
                     />
                   )}
                   {section === 'notifications' && <NotificationsPhone data={data} writes={writes} device={device} />}
