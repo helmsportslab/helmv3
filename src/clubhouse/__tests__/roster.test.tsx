@@ -1094,7 +1094,7 @@ describe('Roster · data truth', () => {
     // 21:00 Eastern on 14 Oct is 01:00 UTC on the 15th: the last round was on the 7th, so 7 team-local days.
     const now = new Date('2026-10-15T01:00:00Z');
     const quiet = summary({ lastRoundDate: '2026-10-07' });
-    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No rounds in 7 days' });
+    expect(attentionFor(quiet, now, 'available', NY)).toEqual({ tone: 'warning', text: 'No scoring round in 7 days' });
     // Six days is not quiet.
     expect(attentionFor(summary({ lastRoundDate: '2026-10-08' }), now, 'available', NY)).toBeNull();
     // A day earlier it is 6 team-local days.

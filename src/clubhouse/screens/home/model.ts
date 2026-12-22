@@ -140,10 +140,10 @@ function namerFor(roster: readonly string[]): Namer {
 function reason(r: ChSublineRow, who: Namer): Parts {
   const quiet = r.quietDays != null && r.quietDays >= QUIET_DAYS;
   const name = who(r);
-  if (r.none && quiet) return [name, ' hasn’t posted a round this season'];
-  if (r.status === 'slipping' && quiet) return [name, ` is slipping and hasn’t posted a round in ${r.quietDays} days`];
+  if (r.none && quiet) return [name, ' hasn’t posted a scoring round this season'];
+  if (r.status === 'slipping' && quiet) return [name, ` is slipping and hasn’t posted a scoring round in ${r.quietDays} days`];
   if (r.status === 'slipping') return [name, ' is slipping'];
-  return [name, ` hasn’t posted a round in ${r.quietDays} days`];
+  return [name, ` hasn’t posted a scoring round in ${r.quietDays} days`];
 }
 
 function list(items: Parts[]): Parts {
@@ -159,6 +159,53 @@ function byNeed(a: ChSublineRow, b: ChSublineRow): number {
   return rank(b) - rank(a) || (b.quietDays ?? 0) - (a.quietDays ?? 0);
 }
 
+const since = (rows: readonly ChSublineRow[]) => Math.min(...rows.map((r) => r.quietDays ?? Infinity));
+
+/** Several quiet players in one sentence, with the longest named: what Home's brief and Roster's line above the list both say (roster-02). */
+function quietSentence(rows: readonly ChSublineRow[], who: Namer): Parts {
+  const ranked = [...rows].sort((a, b) => (b.quietDays ?? 0) - (a.quietDays ?? 0));
+  const longest = ranked[0]!;
+  const floor = since(ranked);
+  // DF-C-04: players with no round this season are said as that, never as "the longest at" a count from the season's start.
+  const none = ranked.filter((r) => r.none);
+  if (none.length === ranked.length) return [`${ranked.length} players haven’t posted a scoring round this season.`];
+  if (none.length) {
+    // F-13 (audit 2026-11-19): the days are counted over the players who have posted; those who never have are the
+    // second sentence, not inside the first ("8 players … 53+ days. Audit hasn't posted one" read as 8 + 1).
+    const quiet = ranked.filter((r) => !r.none);
+    const days = since(quiet);
+    const same = quiet.every((r) => r.quietDays === days);
+    const head: Parts = quiet.length === 1 ? [who(quiet[0]!), ` hasn’t posted a scoring round in ${days} days`] : [`${quiet.length} players haven’t posted a scoring round in ${days}${same ? '' : '+'} days`];
+    const tail: Parts = none.length === 1 ? [who(none[0]!), ' hasn’t posted one this season'] : [`${none.length} more haven’t posted one this season`];
+    // L-067: two sentences, so a narrow line breaks at the full stop, not mid-clause on a semicolon.
+    return [...head, '. ', ...tail, '.'];
+  }
+  // F-0016: a longest is named only when one player is strictly longest; all tied, the team's line says the one figure.
+  if (longest.quietDays === floor) return [`${ranked.length} players haven’t posted a scoring round in ${floor} days.`];
+  // Prod audit 2026-11-15, HOME-P-01: "Mason the longest at 50" while Roster showed four players at 50. Several at the top are
+  // counted, never one of them named.
+  const atTop = ranked.filter((r) => r.quietDays === longest.quietDays).length;
+  if (atTop > 1) return [`${ranked.length} players haven’t posted a scoring round in ${floor}+ days, ${atTop} of them for ${longest.quietDays}.`];
+  return [`${ranked.length} players haven’t posted a scoring round in ${floor}+ days, `, who(longest), ` the longest at ${longest.quietDays}.`];
+}
+
+/**
+ * roster-02: the team itself has gone quiet (a winter break), so it is said once and not beside each player: four or more of the
+ * players who can play are quiet, and they are two thirds of them. Home's brief and Roster read this one test.
+ */
+const TEAM_QUIET_MIN = 4;
+function teamIsQuiet(rows: readonly Pick<ChSublineRow, 'quietDays' | 'availability'>[]): boolean {
+  const here = rows.filter((r) => !isOut(r.availability));
+  const quiet = here.filter((r) => r.quietDays != null && r.quietDays >= QUIET_DAYS).length;
+  return quiet >= TEAM_QUIET_MIN && quiet * 3 >= here.length * 2;
+}
+
+/** The line Roster shows above its list when the team has gone quiet, in Home's own words; null when it hasn't. `rows` are the active players. */
+export function teamQuietLine(rows: readonly ChSublineRow[]): string | null {
+  if (!teamIsQuiet(rows)) return null;
+  return briefText(quietSentence(rows.filter((r) => !isOut(r.availability) && isQuiet(r)), namerFor(rows.map((r) => r.name))));
+}
+
 /**
  * Three or more flagged (W5, owner's preview, 11 Nov 2026: "7 players need a look: Cole, Mason, Owen, Ethan, Jackson, Dylan and
  * Tyler" named seven of eight and said nothing). A team-wide quiet spell is one sentence about the team, with the longest named;
@@ -166,38 +213,13 @@ function byNeed(a: ChSublineRow, b: ChSublineRow): number {
  */
 function manyFlagged(flagged: ChSublineRow[], who: Namer): Parts {
   const ranked = [...flagged].sort(byNeed);
-  const since = (rows: ChSublineRow[]) => Math.min(...rows.map((r) => r.quietDays ?? Infinity));
-  if (ranked.every((r) => r.status !== 'slipping')) {
-    const longest = ranked[0]!;
-    const floor = since(ranked);
-    // DF-C-04: players with no round this season are said as that, never as "the longest at" a count from the season's start.
-    const none = ranked.filter((r) => r.none);
-    if (none.length === ranked.length) return [`${ranked.length} players haven’t posted a round this season.`];
-    if (none.length) {
-      // F-13 (audit 2026-11-19): the days are counted over the players who have posted; those who never have are the
-      // second sentence, not inside the first ("8 players … 53+ days. Audit hasn't posted one" read as 8 + 1).
-      const quiet = ranked.filter((r) => !r.none);
-      const days = since(quiet);
-      const same = quiet.every((r) => r.quietDays === days);
-      const head: Parts = quiet.length === 1 ? [who(quiet[0]!), ` hasn’t posted a round in ${days} days`] : [`${quiet.length} players haven’t posted a round in ${days}${same ? '' : '+'} days`];
-      const tail: Parts = none.length === 1 ? [who(none[0]!), ' hasn’t posted one this season'] : [`${none.length} more haven’t posted one this season`];
-      // L-067: two sentences, so a narrow line breaks at the full stop, not mid-clause on a semicolon.
-      return [...head, '. ', ...tail, '.'];
-    }
-    // F-0016: a longest is named only when one player is strictly longest; all tied, the team's line says the one figure.
-    if (longest.quietDays === floor) return [`${ranked.length} players haven’t posted a round in ${floor} days.`];
-    // Prod audit 2026-11-15, HOME-P-01: "Mason the longest at 50" while Roster showed four players at 50. Several at the top are
-    // counted, never one of them named.
-    const atTop = ranked.filter((r) => r.quietDays === longest.quietDays).length;
-    if (atTop > 1) return [`${ranked.length} players haven’t posted a round in ${floor}+ days, ${atTop} of them for ${longest.quietDays}.`];
-    return [`${ranked.length} players haven’t posted a round in ${floor}+ days, `, who(longest), ` the longest at ${longest.quietDays}.`];
-  }
+  if (ranked.every((r) => r.status !== 'slipping')) return quietSentence(ranked, who);
   const lead = list(ranked.slice(0, 2).map((r) => reason(r, who)));
   const rest = ranked.slice(2);
   const tail = rest.every((r) => r.status === 'slipping')
     ? `${rest.length} more ${rest.length === 1 ? 'is' : 'are'} slipping.`
     : rest.every((r) => r.status !== 'slipping')
-      ? `${rest.length} ${rest.length === 1 ? 'other hasn’t' : 'others haven’t'} posted a round in ${since(rest)}+ days.`
+      ? `${rest.length} ${rest.length === 1 ? 'other hasn’t' : 'others haven’t'} posted a scoring round in ${since(rest)}+ days.`
       : `${rest.length} more need a look.`;
   return [...capital(lead), '. ', tail];
 }
@@ -220,7 +242,7 @@ type SublineOpts = {
 };
 
 /**
- * The line under the greeting, in parts (HOME-7): who needs a look (slipping form, or no round in QUIET_DAYS), then the
+ * The line under the greeting, in parts (HOME-7): who needs a look (slipping form, or no scoring round in QUIET_DAYS; a team gone quiet is one sentence, roster-02), then the
  * week's next competition, then the rest. Early-read players are never counted as on track. Each player it names is a
  * part of its own, with their id, so the page can open them; `briefText` joins the parts into `homeSubline`'s words. Null
  * when the rounds read failed.
@@ -232,14 +254,20 @@ export function homeBrief(allRows: ChSublineRow[], opts: SublineOpts): ChBriefPa
   const rows = allRows.filter((r) => !isOut(r.availability));
   const unposted = (opts.unposted ?? []).filter((r) => !isOut(r.availability));
   const quietUnposted: ChSublineRow[] = unposted.flatMap((r) => (r.quietDays != null && r.quietDays >= QUIET_DAYS ? [{ ...r, status: 'early' as const, quietDays: r.quietDays }] : []));
-  const flagged = [...rows.filter((r) => r.status === 'slipping' || (r.quietDays != null && r.quietDays >= QUIET_DAYS)), ...quietUnposted];
+  const flagged = [...rows.filter((r) => r.status === 'slipping' || isQuiet(r)), ...quietUnposted];
   const onTrack = rows.filter((r) => !flagged.includes(r) && r.status !== 'early');
   const early = rows.filter((r) => !flagged.includes(r) && r.status === 'early');
   const out: Parts[] = [];
   // Not everyone has a read: say "with enough rounds", never "the team".
   const partial = early.length > 0 || unposted.length > 0;
 
-  if (flagged.length === 0) {
+  if (teamIsQuiet([...rows, ...unposted.map((r) => ({ ...r, quietDays: r.quietDays ?? null }))])) {
+    // roster-02: the team's quiet spell once, as Roster says it, then who is slipping (said without repeating the days).
+    out.push(quietSentence(flagged.filter(isQuiet), who));
+    const slipping = flagged.filter((r) => r.status === 'slipping').sort(byNeed).map((r) => ({ ...r, quietDays: null }));
+    if (slipping.length > 0 && slipping.length <= 2) out.push([...list(slipping.map((r) => reason(r, who))), '.']);
+    else if (slipping.length > 2) out.push(manyFlagged(slipping, who));
+  } else if (flagged.length === 0) {
     if (onTrack.length > 0) out.push([partial ? 'Everyone with enough rounds is on track.' : 'The team is on track.']);
   } else if (flagged.length <= 2) {
     out.push([...capital(list(flagged.map((r) => reason(r, who)))), '.']);
