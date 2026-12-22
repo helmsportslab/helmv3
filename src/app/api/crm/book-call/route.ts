@@ -75,7 +75,6 @@ import { BOOKING_LINK, bookingPage } from '@/lib/crm/booking-link';
 import { classifyEngagement } from '@/lib/crm/engagement-quality';
 import { readCrmSettings } from '@/lib/crm/settings';
 import { resolveClientIp } from '@/lib/security/client-ip';
-import { fromUntyped } from '@/lib/supabase/untyped';
 import { isUuid } from '@/lib/utils/uuid';
 import { logServerError, logServerException } from '@/lib/server-error-logger';
 import { getRuntimeEnv, shouldPersistAdminTables } from '@/lib/telemetry-gate';
@@ -175,9 +174,9 @@ async function recordForCoach(admin: ReturnType<typeof createAdminClient>, url: 
   if (unread) throw new Error(`The coach couldn't be looked up: ${unread.message}`);
   if (!coach.data) return;
   const { verdict } = classifyEngagement({ occurredAt, referenceAt: last.data?.contact_date ?? null, userAgent, ip });
-  const { error } = (await fromUntyped(admin, 'crm_booking_opens').insert({
+  const { error } = await admin.from('crm_booking_opens').insert({
     coach_id: id, source: source ?? 'email', traffic_quality: verdict, opened_at: occurredAt.toISOString(),
-  })) as { error: { message: string } | null };
+  });
   if (error) throw new Error(`Opening the booking page wasn't saved: ${error.message}`);
 }
 

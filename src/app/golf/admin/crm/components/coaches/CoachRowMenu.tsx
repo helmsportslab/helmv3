@@ -39,15 +39,15 @@ export function CoachRowMenu({ coach, actions }: { coach: Coach; actions: CoachR
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="crm-menu w-60">
-        {(coach.email || coach.phone) && (
+        {(coach.email || coach.phone || coach.cell_phone) && (
           <DropdownMenuLabel className="space-y-0.5 font-normal">
             {coach.email && <span className="block truncate">{coach.email}</span>}
-            {coach.phone && <span className="block truncate">{coach.phone}</span>}
+            {(coach.cell_phone || coach.phone) && <span className="block truncate">{coach.cell_phone ? `Cell ${coach.cell_phone}` : coach.phone}</span>}
           </DropdownMenuLabel>
         )}
         {coach.email && <DropdownMenuItem onSelect={() => actions.onWrite(coach)}>Write an email</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => actions.onLogContact(coach)}>Log a contact</DropdownMenuItem>
-        {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
+        {(coach.cell_phone || coach.phone) && <DropdownMenuItem asChild><a href={`tel:${coach.cell_phone || coach.phone}`}>{coach.cell_phone ? 'Call their cell' : 'Call'}</a></DropdownMenuItem>}
         {onSchoolClick && coach.school && <DropdownMenuItem onSelect={() => onSchoolClick(coach.school)}>Everyone at this school</DropdownMenuItem>}
         <DropdownMenuSeparator />
         <DropdownMenuSub>
