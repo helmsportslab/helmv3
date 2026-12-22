@@ -45,6 +45,8 @@ export function rangeOf(start: string, end: string): string {
 export interface TableItem {
   title: string;
   state: string | null;
+  /** The figure the record is about (`AskTable.lead`): "300 ft away". */
+  figure?: string;
   line: string;
 }
 
@@ -61,14 +63,14 @@ export function itemsOf(table: AskTable): TableItem[] {
   return table.rows.map((row) => {
     const parts: string[] = [];
     heads.forEach((head, c) => {
-      if (c === 0 || c === state || c === end) return;
+      if (c === 0 || c === state || c === end || c === table.lead) return;
       const value = (row[c] ?? '').trim();
       if (c === start) {
         const when = rangeOf(value, end >= 0 ? (row[end] ?? '').trim() : NONE);
         if (when) parts.push(when);
         return;
       }
-      if (!value || value === NONE) return;
+      if (!value || value === NONE || value === '\u2013') return;
       // A label and a sentence: the sentence needs no heading in front of it.
       if (heads.length === 2) return void parts.push(value);
       const h = head.trim();
@@ -79,7 +81,8 @@ export function itemsOf(table: AskTable): TableItem[] {
       if (until && until !== NONE) parts.push(`Until ${until}`);
     }
     const chip = state >= 0 ? (row[state] ?? '').trim() : '';
-    return { title: (row[0] ?? '').trim() || NONE, state: chip && chip !== NONE ? chip : null, line: parts.join(' · ') };
+    const figure = table.lead === undefined ? '' : (row[table.lead] ?? '').trim();
+    return { title: (row[0] ?? '').trim() || NONE, state: chip && chip !== NONE ? chip : null, ...(figure && figure !== NONE && figure !== '\u2013' ? { figure } : {}), line: parts.join(' · ') };
   });
 }
 
@@ -114,6 +117,7 @@ export function DataTable({ table, labelledBy }: { table: AskTable; labelledBy?:
           <li key={i}>
             <span className="ch-th-item__top">
               <b>{item.title}</b>
+              {item.figure && <span className="ch-th-item__figure">{item.figure}</span>}
               {item.state && <Badge tone={stateTone(item.state)}>{item.state}</Badge>}
             </span>
             {item.line && <span className="ch-th-item__line">{item.line}</span>}

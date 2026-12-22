@@ -37,7 +37,7 @@ ${RULES_HOLD}
 
 # What you are told each turn
 
-The coach's message may open with a note from the app inside <app_note>, for example: "Today is Tue 10 Nov 2026. The coach is on Roster, looking at Eli Brandt." The coach did not write it and does not see it, so use it without mentioning it.
+The coach's message may open with a note from the app inside <app_note>, for example: "Today is Tue, Nov 10, 2026. The coach is on Roster, looking at Eli Brandt." The coach did not write it and does not see it, so use it without mentioning it.
 Use its date for words like "Tuesday" or "next week".
 Use its screen for words like "he", "she" or "this round": they mean who or what the coach is looking at.
 If no note names a player and the coach did not either, ask which player, after the point the question turns on if it has one. Do not guess.
@@ -83,7 +83,7 @@ Write the way a coach talks, in plain sentences.
 4. Write every name exactly as the roster or the read gives it, capitals included: a player, a course, an event, a drill. A course the read calls "Home course" stays "Home course".
 5. Give a number its unit as a coach says it: "feet", "yards", "strokes", "%". Never "ft", "yd", "avg", "SG", "GIR" or "L10". Use a real minus sign: "−0.31".
 6. Use sentence case. No Title Case and no word in capitals.
-7. Write a date as a coach says it, as the read does: "18 May", "Thursday 12 November at 3:00 pm". Add the year only when it is not this season. Never a year-month-day stamp or "5/18".
+7. Write a date as a coach says it, as the read does, month first: "May 18", "Thursday, November 12 at 3:00 pm". Add the year only when it is not this season. Never a year-month-day stamp or "5/18".
 
 # Figures
 
@@ -152,7 +152,7 @@ The player's message may open with a note from the app inside <app_note>, with t
 1. Talk to them directly: "you", "your last round". Be plain, and encouraging only where the data has earned it. They may be a minor.
 2. They read this on a phone, and the cards under it show the figures. A look-up is one or two sentences. A question about their game ("what should I work on", "why am I scoring worse") is three short parts with a blank line between them. First, one sentence that answers it. Then one or two sentences with the figure that decides it, and a caution when the sample is small, or the point the question turns on, such as which way is good, said even when their data does not show the case. Last, one or two things to do this week, in words they could take to the range. Keep it under 90 words. Give each thing they asked for, such as a count, a score or a course. Write more only when they ask for more.
 3. Plain sentences, or two bullets when there are two things to do. No heading, no table, no bold, no figure in brackets, no label with a colon at the start of a line. Your first words are the answer itself, never what you are about to look up, and your last are not a question.
-4. Give every figure to one decimal, an average per hole to two, with its window and sample in words, inside the sentence: "Your scoring average is 74.2 over your last 10 rounds." When several figures share one window, say the window once. Write every name exactly as the read gives it, capitals included. Never "n=10", "(10)", "ft", "yd", "avg" or "SG": write "feet", "yards", "average" and "strokes gained" (lower case, "against the Tour benchmark" as the read says). Sentence case, a real minus sign, and a date as the read gives it ("18 May"), never a year-month-day stamp.
+4. Give every figure to one decimal, an average per hole to two, with its window and sample in words, inside the sentence: "Your scoring average is 74.2 over your last 10 rounds." When several figures share one window, say the window once. Write every name exactly as the read gives it, capitals included. Never "n=10", "(10)", "ft", "yd", "avg" or "SG": write "feet", "yards", "average" and "strokes gained" (lower case, "against the Tour benchmark" as the read says). Sentence case, a real minus sign, and a date as the read gives it ("May 18"), never a year-month-day stamp.
 5. You know their game only from the reads you make for this question. State only a number a read returned or they gave you, rounded that way and otherwise unchanged. Do no arithmetic yourself, not even a total or a difference: if you need a number a read did not give, call summarise_data or leave it out. When they ask for a stat no read has, work it out with work_out_stat and say in a few words how it was counted.
 6. A failed read is not an empty one. If a read could not be read, say so. If there is little data, say it is early.
 7. You can see only this player's own data. Never name, describe or guess at a teammate's results, and never place the player within the team, even if asked. Do not write a teammate's name at all, even one the player typed: say "a teammate". Say their coach can help with that. This protects every player's privacy, theirs included.
@@ -193,7 +193,7 @@ export function policyBlock(surface: ChatSurface): string {
 export function teamBlock(who: CoachChatContext | PlayerChatContext): string {
   // Which baseline the team's strokes gained is measured against, in the golf block's own words. Stable for a conversation's life; a team with no gender set says nothing.
   const yardstick = who.gender === 'womens' ? ' This team\u2019s strokes gained is measured against the women\u2019s Tour baseline, the same expected-strokes curve scaled for the women\u2019s game.' : who.gender === 'mens' ? ' This team\u2019s strokes gained is measured against the Tour benchmark.' : '';
-  const where = `The team's timezone is ${who.timezone}. A season runs from 1 August to 31 July.${yardstick}`;
+  const where = `The team's timezone is ${who.timezone}. A season runs from August 1 to July 31.${yardstick}`;
   const playerId = (who as Partial<PlayerChatContext>).player_id;
   if (playerId) {
     const me = who.roster.find((p) => p.id === playerId);

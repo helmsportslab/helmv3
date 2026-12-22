@@ -34,7 +34,7 @@ describe('the policy block', () => {
     expect(policy).toMatch(/If no note names a player and the coach did not either, ask which player, after the point the question turns on if it has one\. Do not guess\./);
     // The one date in it is inside the quoted example of such a note.
     expect(policy.match(/\b20\d\d\b/g)).toEqual(['2026']);
-    expect(policy).toContain('for example: "Today is Tue 10 Nov 2026.');
+    expect(policy).toContain('for example: "Today is Tue, Nov 10, 2026.');
   });
 
   it('says what the brief asks, one rule at a time', () => {
@@ -222,7 +222,7 @@ describe('the team block', () => {
 
   it('says when a season runs, as a rule and not as a date that turns', () => {
     const block = teamBlock(coach());
-    expect(block).toContain('A season runs from 1 August to 31 July.');
+    expect(block).toContain('A season runs from August 1 to July 31.');
     // Nothing that changes within the conversation's life: no year, no "today", no count of players.
     expect(block).not.toMatch(/\b20\d\d\b|[Tt]oday|\d+ (active )?players/);
   });
@@ -230,7 +230,7 @@ describe('the team block', () => {
   it('a player\'s block names only them: no roster, no ids', () => {
     const player: PlayerChatContext = { ...coach({ roster: [person(MAYA, 'Maya Ortiz')] }), player_id: MAYA };
     const block = teamBlock(player);
-    expect(block).toBe('You are talking with Maya, who plays for Rini University. The team\'s timezone is America/New_York. A season runs from 1 August to 31 July.');
+    expect(block).toBe('You are talking with Maya, who plays for Rini University. The team\'s timezone is America/New_York. A season runs from August 1 to July 31.');
   });
 });
 
@@ -321,10 +321,10 @@ describe('how answers read', () => {
 
   it('a date is written as a coach says it, and the rule holds no stamp itself', () => {
     const rules = rulesBlock('ask');
-    expect(rules).toMatch(/Write a date as a coach says it, as the read does: "18 May", "Thursday 12 November at 3:00 pm"/);
+    expect(rules).toMatch(/Write a date as a coach says it, as the read does, month first: "May 18", "Thursday, November 12 at 3:00 pm"/);
     expect(rules).toMatch(/Add the year only when it is not this season\. Never a year-month-day stamp or "5\/18"/);
     expect(rules).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(rulesBlock('player')).toMatch(/a date as the read gives it \("18 May"\), never a year-month-day stamp/);
+    expect(rulesBlock('player')).toMatch(/a date as the read gives it \("May 18"\), never a year-month-day stamp/);
   });
 
   it('an id in square brackets is for the next call and never for an answer', () => {

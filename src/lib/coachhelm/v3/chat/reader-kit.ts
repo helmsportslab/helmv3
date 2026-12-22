@@ -134,24 +134,24 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
 
-/** The year is said only for a day outside this season (1 August to 31 July, `seasonStartDate`). */
+/** The year is said only for a day outside this season (August 1 to July 31, `seasonStartDate`). */
 function yearWords(day: string, opts: WordsOptions): string {
   const start = seasonStartDate(opts.now ?? new Date(), opts.timeZone || 'UTC');
   const end = `${Number(start.slice(0, 4)) + 1}${start.slice(4)}`;
-  return day >= start && day < end ? '' : ` ${day.slice(0, 4)}`;
+  return day >= start && day < end ? '' : `, ${day.slice(0, 4)}`;
 }
 
-/** "2026-05-18" as "18 May": a day as a coach says it. Anything that is not a real day is returned as it came. */
+/** "2026-05-18" as "May 18": a day as a coach here says it, the month first (owner, 2026-12-22, on "2 July": "The second of July?"). Anything that is not a real day is returned as it came. */
 export function dayWords(iso: string, opts: WordsOptions = {}): string {
   const m = ISO_DAY.exec(iso);
   if (!m) return iso;
   const month = Number(m[2]);
   const day = Number(m[3]);
   if (month < 1 || month > 12 || day < 1 || day > 31) return iso;
-  return `${day} ${MONTHS[month - 1]}${yearWords(iso, opts)}`;
+  return `${MONTHS[month - 1]} ${day}${yearWords(iso, opts)}`;
 }
 
-/** An instant as "Tuesday 18 May, 3:00 pm" on the team's clock. With no clock to read it on, it is returned as it came: a time in the wrong zone is worse than a stamp. */
+/** An instant as "Tuesday, May 18, 3:00 pm" on the team's clock. With no clock to read it on, it is returned as it came: a time in the wrong zone is worse than a stamp. */
 export function instantWords(iso: string, opts: WordsOptions = {}): string {
   const at = new Date(iso);
   if (!opts.timeZone || !ISO_INSTANT.test(iso) || Number.isNaN(at.getTime())) return iso;
@@ -159,7 +159,7 @@ export function instantWords(iso: string, opts: WordsOptions = {}): string {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: opts.timeZone, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(at);
     const of = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
     const day = `${of('year')}-${of('month')}-${of('day')}`;
-    return `${of('weekday')} ${dayWords(day, opts)}, ${Number(of('hour'))}:${of('minute')} ${of('dayPeriod').toLowerCase()}`;
+    return `${of('weekday')}, ${dayWords(day, opts)}, ${Number(of('hour'))}:${of('minute')} ${of('dayPeriod').toLowerCase()}`;
   } catch {
     return iso;
   }

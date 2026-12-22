@@ -94,6 +94,19 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - The coach sees that list as one shot a line, the first eight. Any label with a
   sentence beside it is drawn so (`staysTable`): in a two-column table a phone
   squeezed the label to a word a line and cut the sentence off.
+  How far the shot finished stands on the right in the accent colour
+  (`AskTable.lead`), and the line under the title is quieter: in one weight,
+  nothing stood out (owner: "no contrast").
+- Ask writes a date with the month first ("July 2", "Thursday, November 12"), in
+  its answers, its reads and its rules, as its cards already did. "2 July" read as
+  a puzzle (owner: "The second of July?"). Home, the welcome and Messages still
+  write "Tuesday 14 October"; that is a change of its own.
+- A second review found the disagreement check could call two right figures a
+  clash: a count from 100 yards and one from 150 share an id. It now compares only
+  figures that ask the same thing. A list says which rounds it does not cover;
+  `get_shots` counts the approaches that drew a penalty; a Stats band keeps the
+  Stats edges beside any other band; "not in the window" is counted over the
+  rounds asked about.
 - When two reads of one figure disagree, Ask is told, with both samples, and its
   rules say to settle it before answering.
 - `ask-stats-parity.test.ts` runs both sides for every player of a generated

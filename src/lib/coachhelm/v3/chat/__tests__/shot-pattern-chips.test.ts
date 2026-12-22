@@ -91,6 +91,32 @@ describe('get_shots: what counts as a shot at the green', () => {
   });
 });
 
+describe('what a coach would miss if it were left out', () => {
+  const on = (id: string, n: number, yards: number, left: number, more: Record<string, unknown> = {}) => ({ ...shot(id, 'approach', yards, left, more as Partial<ShotRow>), hole_id: 'h-1', hole_number: 1, shot_number: n }) as ShotRow;
+  const read = { player_id: 'p-1', since_days: 60, last_rounds: 10 };
+
+  it('approaches that drew a penalty are counted, though the penalty row itself is no approach', async () => {
+    const shots = [on('a1', 2, 150, 200, { lie_after: 'water' }), on('x1', 3, 150, 0, { shot_type: 'penalty', is_penalty: true }), on('a2', 4, 150, 20)];
+    const env = await getShotPattern(sb(ROUNDS, shots, { 'h-1': 4 }), ctx, read);
+    expect((env.detail as { pattern: unknown }).pattern).toMatchObject({ total: 2, penalties: 1 });
+  });
+
+  it('a Stats band beside another band keeps the Stats edges and id, and no shot falls between or counts twice', async () => {
+    const shots = [on('a', 2, 125, 30), on('b', 2, 175, 60), on('c', 2, 200, 90)];
+    const env = await getProximityByBand(sb(ROUNDS, shots, { 'h-1': 4 }), ctx, { ...read, bands: [[50, 125], [125, 175], [175, 200]] });
+    expect((env.detail as { bands: Array<{ shots: number; avg_left_ft: number | null }> }).bands.map((b) => [b.shots, b.avg_left_ft])).toEqual([[0, null], [1, 30], [2, 75]]);
+    expect(env.measurements.map((m) => m.metric_id)).toEqual(['approach_proximity_125_175ft', 'proximity_175_200_yards']);
+    const below = await getProximityByBand(sb(ROUNDS, shots, { 'h-1': 4 }), ctx, { ...read, bands: [[100, 125], [125, 175]] });
+    expect((below.detail as { bands: Array<{ shots: number }> }).bands.map((b) => b.shots)).toEqual([0, 1]);
+  });
+
+  it('"not in the window" is what those rounds passed over, not a year of practice', async () => {
+    const rounds = [round('r-1', 'p-1', '2026-09-26'), round('old', 'p-1', '2026-03-01', { round_type: 'practice' }), round('new', 'p-1', '2026-10-09', { round_type: 'practice' })];
+    const env = await getShotPattern(sb(rounds), ctx, { ...read, last_rounds: 1 });
+    expect((env.detail as { how_counted: string }).how_counted).toContain('Not in the window: 1 practice round(s).');
+  });
+});
+
 describe('a lay-up is not a miss of the green', () => {
   // The Stats page's rule: a par 5 shot from 175 yards or more that missed the green and was left 50 yards or more short.
   const far = (id: string, par: number, leftFeet: number, more: Record<string, unknown> = {}) => ({ ...shot(id, 'approach', 240, leftFeet, { lie_after: 'fairway', miss_direction: 'short', ...more }), hole_id: `h-par${par}` }) as ShotRow;
@@ -107,6 +133,13 @@ describe('a lay-up is not a miss of the green', () => {
     const bands = await getProximityByBand(sb(ROUNDS, shots, PARS), ctx, { player_id: 'p-1', bands: [[175, 300]], since_days: 60, last_rounds: 10 });
     expect((bands.detail as { bands: unknown[] }).bands).toEqual([{ from_yards: 175, to_yards: 300, shots: 3, missing_finish: 0, layups_left_out: 1, avg_left_ft: 145 }]);
     expect(bands.measurements[0]).toMatchObject({ metric_id: 'approach_proximity_175_plus_ft', value: 145, sample_size: 3 });
+  });
+
+  it('is found by its hole number when the shot was logged without its hole\u2019s id', async () => {
+    const db = { ...far('lay', 5, 300), hole_id: null, hole_number: 7 } as ShotRow;
+    const holes = { from: (t: string) => { const q = (sb(ROUNDS, [db], PARS) as unknown as { from: (t: string) => Record<string, unknown> }).from(t); return t === 'golf_holes' ? { ...q, range: () => Promise.resolve({ data: [{ id: 'h-par5', par: 5, round_id: 'r-1', hole_number: 7 }], error: null }), ...Object.fromEntries(['select', 'order', 'in'].map((k) => [k, function (this: unknown) { return this; }])) } : q; } };
+    const env = await getShotPattern(holes as never, ctx, { player_id: 'p-1', since_days: 60, last_rounds: 10 });
+    expect((env.detail as { how_counted: string }).how_counted).toContain('left out: 1 lay-up');
   });
 
   it('agrees with the Stats page over the same shots', async () => {

@@ -53,7 +53,7 @@ describe('a player’s own rounds', () => {
       { type: 'tournament', finished: 3, in_progress: 0 },
     ]);
     const text = out.model_text ?? '';
-    expect(text).toContain('14 rounds recorded (6 September to 25 October). 11 finished and 3 still in progress. Source: your Rounds page.');
+    expect(text).toContain('14 rounds recorded (September 6 to October 25). 11 finished and 3 still in progress. Source: your Rounds page.');
     expect(text).toContain('10 of the 11 finished rounds are full rounds that count in an average. Their average score: 75.5.');
     expect(text).toContain('  practice: 7 rounds recorded, 4 finished, 3 in progress');
     expect(text).toContain('  qualifier: 4 rounds recorded, 4 finished');
@@ -72,19 +72,19 @@ describe('a player’s own rounds', () => {
       { round_id: 't2', date: '2026-10-21', course: 'Home course', type: 'tournament', holes: 18, score: 77, to_par: 5, putts: 30 },
     ]);
     const text = out.model_text ?? '';
-    expect(text).toContain('  21 October, Home course: 73, 1 over par, tournament [round t3]');
+    expect(text).toContain('  October 21, Home course: 73, 1 over par, tournament [round t3]');
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(text).not.toContain('By kind of round');
     expect(JSON.stringify(out.detail)).not.toContain('href');
     const windowed = await run({ from: '2026-09-25', to: '2026-09-30' });
     expect(windowed.detail).toMatchObject({ rounds_recorded: 4, rounds_finished: 4, rounds_in_progress: 0 });
-    expect(windowed.model_text).toContain('  26 September, Home course: 70, 2 under par, qualifier, total only [round q4]');
-    expect(windowed.model_text).toContain('  29 September, Home course: 68, 4 under par, practice [round p2]');
+    expect(windowed.model_text).toContain('  September 26, Home course: 70, 2 under par, qualifier, total only [round q4]');
+    expect(windowed.model_text).toContain('  September 29, Home course: 68, 4 under par, practice [round p2]');
   });
 
   it('a nine-hole round is listed as one and never averaged with the full rounds', async () => {
     const out = await run({ from: '2026-09-01', to: '2026-09-10' });
-    expect(out.model_text).toContain('  6 September, Home course (9 holes): 39');
+    expect(out.model_text).toContain('  September 6, Home course (9 holes): 39');
     expect(out.detail).toMatchObject({ rounds_recorded: 1, counted_rounds: 0, average_of_counted: null });
     expect(out.measurements).toEqual([]);
   });
@@ -110,7 +110,7 @@ describe('a player’s own rounds', () => {
     // Truly none in the range.
     const none = await run({ from: '2026-11-30' });
     expect(none.coverage).toBe('empty');
-    expect(none.summary).toBe('No rounds of yours: every round type, practice included, 30 November to today.');
+    expect(none.summary).toBe('No rounds of yours: every round type, practice included, November 30 to today.');
   });
 
   it('at the Rounds page’s own cap of in-progress cards the count is "at least"', async () => {

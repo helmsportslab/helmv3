@@ -78,6 +78,17 @@ export function resultOf(toPar: number | null): (typeof RESULTS)[number] | null 
 
 export const isPenaltyRow = (s: Pick<ShotDb, 'is_penalty' | 'shot_type'>): boolean => s.is_penalty === true || s.shot_type === 'penalty';
 
+/** The swings of one hole, in order, that drew a penalty: the last swing before each penalty row. */
+export function drewPenalty(hole: readonly Pick<ShotDb, 'id' | 'is_penalty' | 'shot_type'>[]): Set<string> {
+  const drew = new Set<string>();
+  let last: string | null = null;
+  for (const s of hole) {
+    if (!isPenaltyRow(s)) last = s.id;
+    else if (last) drew.add(last);
+  }
+  return drew;
+}
+
 /** The part of the game a shot is counted in: the rule of `calculate_round_strokes_gained` (a par 3 tee shot is an approach). */
 export function areaOf(s: Pick<ShotDb, 'shot_type'>, par: number): Area {
   const type = normalizeShotType(s.shot_type);
@@ -173,13 +184,7 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
       const firstPutt = swings.find((s) => normalizeShotType(s.shot_type) === 'putting');
       const gained = swings.flatMap((s) => (sg.has(s.id) ? [sg.get(s.id)!] : []));
       const approachLeft = played ? (played.approachProximity ?? played.approachProximityMiss) : null;
-      // The swing that drew each penalty: the last one before it.
-      const drew = new Set<string>();
-      list.forEach((s, i) => {
-        if (!isPenaltyRow(s)) return;
-        const cause = list.slice(0, i).reverse().find((x) => !isPenaltyRow(x));
-        if (cause) drew.add(cause.id);
-      });
+      const drew = drewPenalty(list);
 
       out.holes.push({
         ...about,

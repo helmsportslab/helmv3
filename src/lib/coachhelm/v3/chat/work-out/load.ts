@@ -129,14 +129,18 @@ export async function loadRounds(sb: Sb, scope: RoundScope): Promise<FoundRounds
       seen.set(r.player_id, n);
       return scope.newest === null || n <= scope.newest;
     });
+  // "The last 5 rounds" reach back as far as each player's fifth: what was left out is counted over those days, not over the whole year read.
+  const oldest = new Map<string, string>();
+  if (scope.newest !== null) for (const r of window) oldest.set(r.player_id, r.round_date);
+  const inSpan = (r: RoundDb) => scope.newest === null || r.round_date >= (oldest.get(r.player_id) ?? '');
   const info = (r: RoundDb): RoundInfo => ({ id: r.id, player_id: r.player_id, player: names.get(r.player_id) ?? 'A player', date: r.round_date.slice(0, 10), round_type: kind(r), course: r.course_name });
   const holed = window.filter(isCountableRound);
   return {
     rounds: holed.slice(0, ROUNDS_MAX).map(info),
     totals: window.filter((r) => !isCountableRound(r)).map(info),
     more: Math.max(0, holed.length - ROUNDS_MAX),
-    practice: scope.round_type || scope.every_kind ? 0 : scored.filter((r) => !wanted(r)).length,
-    nine: nine.filter(wanted).length,
+    practice: scope.round_type || scope.every_kind ? 0 : scored.filter((r) => !wanted(r) && inSpan(r)).length,
+    nine: nine.filter((r) => wanted(r) && inSpan(r)).length,
   };
 }
 

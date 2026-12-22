@@ -47,27 +47,27 @@ const line = async (who: unknown, raw: unknown) => (await turnContext(db().sb, w
 
 describe('the screen context a coach sends', () => {
   it('names the roster player on the screen, with the date in the team’s timezone', async () => {
-    expect(await line(coachWho(), { screen: 'roster', player_id: AVERY })).toBe('Today is Tue 10 Nov 2026. The coach is on Roster, looking at Avery Lane.');
+    expect(await line(coachWho(), { screen: 'roster', player_id: AVERY })).toBe('Today is Tue, Nov 10, 2026. The coach is on Roster, looking at Avery Lane.');
   });
 
   it('says the Stats window in words', async () => {
-    expect(await line(coachWho(), { screen: 'stats', player_id: AVERY, window: 'last10' })).toBe('Today is Tue 10 Nov 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.');
+    expect(await line(coachWho(), { screen: 'stats', player_id: AVERY, window: 'last10' })).toBe('Today is Tue, Nov 10, 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.');
   });
 
   it('names a round by player, date, course and score', async () => {
-    expect(await line(coachWho(), { screen: 'rounds', round_id: ROUND })).toBe('Today is Tue 10 Nov 2026. The coach is on Rounds, looking at Avery Lane’s round on 3 Nov 2026 at Pine Hills GC (74).');
+    expect(await line(coachWho(), { screen: 'rounds', round_id: ROUND })).toBe('Today is Tue, Nov 10, 2026. The coach is on Rounds, looking at Avery Lane’s round on Nov 3, 2026 at Pine Hills GC (74).');
   });
 
   it('names an event, a qualifier, a plan and the coach’s own thread by their titles', async () => {
-    expect(await line(coachWho(), { screen: 'calendar', event_id: EVENT })).toContain('looking at the practice “Short game with Blake Ortiz” on Thu 12 Nov 2026.');
-    expect(await line(coachWho(), { screen: 'qualifiers', qualifier_id: QUALIFIER })).toContain('on Qualifiers, looking at the qualifier “Fall qualifier 2” starting 14 Nov 2026.');
-    expect(await line(coachWho(), { screen: 'practice', tab: 'plan', plan_id: PLAN })).toContain('looking at the practice plan “Wedges for Blake Ortiz” for 12 Nov 2026.');
+    expect(await line(coachWho(), { screen: 'calendar', event_id: EVENT })).toContain('looking at the practice “Short game with Blake Ortiz” on Thu, Nov 12, 2026.');
+    expect(await line(coachWho(), { screen: 'qualifiers', qualifier_id: QUALIFIER })).toContain('on Qualifiers, looking at the qualifier “Fall qualifier 2” starting Nov 14, 2026.');
+    expect(await line(coachWho(), { screen: 'practice', tab: 'plan', plan_id: PLAN })).toContain('looking at the practice plan “Wedges for Blake Ortiz” for Nov 12, 2026.');
     expect(await line(coachWho(), { screen: 'messages', thread_id: THREAD })).toContain('on Messages, looking at the thread “Travel squad”.');
   });
 
   it('does not repeat a thread title somebody else typed', async () => {
     const out = await line(coachWho(), { screen: 'messages', thread_id: PLAYER_THREAD });
-    expect(out).toBe('Today is Tue 10 Nov 2026. The coach is on Messages, looking at a thread.');
+    expect(out).toBe('Today is Tue, Nov 10, 2026. The coach is on Messages, looking at a thread.');
   });
 
   it('drops an id from another team: a player, a round, an event', async () => {
@@ -76,7 +76,7 @@ describe('the screen context a coach sends', () => {
     expect(resolved).toMatchObject({ player: null, round: null, event: null });
     expect(resolved?.dropped.sort()).toEqual(['event_id', 'player_id', 'round_id']);
     const out = renderTurnContext(coachWho() as never, resolved, NOW);
-    expect(out).toBe('Today is Tue 10 Nov 2026. The coach is on Stats.');
+    expect(out).toBe('Today is Tue, Nov 10, 2026. The coach is on Stats.');
     expect(out).not.toMatch(/Rival/);
   });
 
@@ -102,57 +102,57 @@ describe('the screen context a player sends', () => {
     ]) {
       const out = await line(playerWho(), raw);
       expect(out).not.toMatch(/Blake|Ortiz/);
-      expect(out.startsWith('Today is Tue 10 Nov 2026. The player is on ')).toBe(true);
+      expect(out.startsWith('Today is Tue, Nov 10, 2026. The player is on ')).toBe(true);
     }
   });
 
   it('says their own round by date and course, and their own window', async () => {
-    expect(await line(playerWho(), { screen: 'rounds', round_id: ROUND })).toBe('Today is Tue 10 Nov 2026. The player is on Rounds, looking at their own round on 3 Nov 2026 at Pine Hills GC.');
-    expect(await line(playerWho(), { screen: 'stats', player_id: AVERY, window: 'last5' })).toBe('Today is Tue 10 Nov 2026. The player is on My stats, looking at their own figures over the last 5 rounds.');
+    expect(await line(playerWho(), { screen: 'rounds', round_id: ROUND })).toBe('Today is Tue, Nov 10, 2026. The player is on Rounds, looking at their own round on Nov 3, 2026 at Pine Hills GC.');
+    expect(await line(playerWho(), { screen: 'stats', player_id: AVERY, window: 'last5' })).toBe('Today is Tue, Nov 10, 2026. The player is on My stats, looking at their own figures over the last 5 rounds.');
   });
 
   it('a teammate’s round is dropped, and the event is a kind and a date only', async () => {
-    expect(await line(playerWho(), { screen: 'rounds', round_id: TEAMMATE_ROUND })).toBe('Today is Tue 10 Nov 2026. The player is on Rounds.');
-    expect(await line(playerWho(), { screen: 'calendar', event_id: EVENT })).toBe('Today is Tue 10 Nov 2026. The player is on Calendar, looking at a practice on Thu 12 Nov 2026.');
+    expect(await line(playerWho(), { screen: 'rounds', round_id: TEAMMATE_ROUND })).toBe('Today is Tue, Nov 10, 2026. The player is on Rounds.');
+    expect(await line(playerWho(), { screen: 'calendar', event_id: EVENT })).toBe('Today is Tue, Nov 10, 2026. The player is on Calendar, looking at a practice on Thu, Nov 12, 2026.');
   });
 
   it('an address with no screen of its own is not called by another screen’s name', async () => {
-    expect(await line(coachWho(), { screen: 'other' })).toBe('Today is Tue 10 Nov 2026.');
-    expect(await line(coachWho(), { screen: 'other', tab: 'whats-new' })).toBe('Today is Tue 10 Nov 2026. The coach is on What’s new.');
-    expect(await line(coachWho(), { screen: 'rounds', tab: 'live' })).toBe('Today is Tue 10 Nov 2026. The coach is on Live.');
-    expect(await line(coachWho(), { screen: 'settings' })).toBe('Today is Tue 10 Nov 2026. The coach is on Settings, Account.');
-    expect(await line(coachWho(), { screen: 'coachhelm', tab: 'deep-dive', player_id: AVERY })).toBe('Today is Tue 10 Nov 2026. The coach is on CoachHelm, a player’s Deep dive, looking at Avery Lane.');
+    expect(await line(coachWho(), { screen: 'other' })).toBe('Today is Tue, Nov 10, 2026.');
+    expect(await line(coachWho(), { screen: 'other', tab: 'whats-new' })).toBe('Today is Tue, Nov 10, 2026. The coach is on What’s new.');
+    expect(await line(coachWho(), { screen: 'rounds', tab: 'live' })).toBe('Today is Tue, Nov 10, 2026. The coach is on Live.');
+    expect(await line(coachWho(), { screen: 'settings' })).toBe('Today is Tue, Nov 10, 2026. The coach is on Settings, Account.');
+    expect(await line(coachWho(), { screen: 'coachhelm', tab: 'deep-dive', player_id: AVERY })).toBe('Today is Tue, Nov 10, 2026. The coach is on CoachHelm, a player’s Deep dive, looking at Avery Lane.');
   });
 
   it('is never told about a coach’s screen', async () => {
-    expect(await line(playerWho(), { screen: 'recruiting' })).toBe('Today is Tue 10 Nov 2026.');
-    expect(await line(playerWho(), { screen: 'team_stats' })).toBe('Today is Tue 10 Nov 2026.');
+    expect(await line(playerWho(), { screen: 'recruiting' })).toBe('Today is Tue, Nov 10, 2026.');
+    expect(await line(playerWho(), { screen: 'team_stats' })).toBe('Today is Tue, Nov 10, 2026.');
   });
 });
 
 describe('a context that is wrong', () => {
   it.each([[undefined], [null], ['roster'], [42], [{ screen: 'nowhere' }], [{ player_id: AVERY }], [[{ screen: 'roster' }]]])('%j is ignored and the turn still gets its date', async (raw) => {
-    expect(await line(coachWho(), raw)).toBe('Today is Tue 10 Nov 2026.');
+    expect(await line(coachWho(), raw)).toBe('Today is Tue, Nov 10, 2026.');
   });
 
   it('one unusable field drops that field only', async () => {
     expect(parseScreenContext({ screen: 'stats', player_id: 'not-an-id', window: 'forever', tab: 'DROP TABLE' })).toEqual({ screen: 'stats', player_id: null, window: null, tab: null });
-    expect(await line(coachWho(), { screen: 'stats', player_id: 'not-an-id', window: 'last20' })).toBe('Today is Tue 10 Nov 2026. The coach is on Stats, looking at the last 20 rounds.');
+    expect(await line(coachWho(), { screen: 'stats', player_id: 'not-an-id', window: 'last20' })).toBe('Today is Tue, Nov 10, 2026. The coach is on Stats, looking at the last 20 rounds.');
   });
 
   it('a failed read drops what it was reading, never the turn', async () => {
     const { sb } = fakeSb({ golf_rounds: { error: { message: 'boom' } }, golf_events: { error: { code: '42P01', message: 'missing' } } });
     const out = (await turnContext(sb, coachWho() as never, { screen: 'rounds', round_id: ROUND, event_id: EVENT }, NOW)).line;
-    expect(out).toBe('Today is Tue 10 Nov 2026. The coach is on Rounds.');
+    expect(out).toBe('Today is Tue, Nov 10, 2026. The coach is on Rounds.');
   });
 
   it('a client that throws still gives the date', async () => {
     const broken = { from: () => { throw new Error('down'); } } as never;
-    expect((await turnContext(broken, coachWho() as never, { screen: 'rounds', round_id: ROUND }, NOW)).line).toBe('Today is Tue 10 Nov 2026. The coach is on Rounds.');
+    expect((await turnContext(broken, coachWho() as never, { screen: 'rounds', round_id: ROUND }, NOW)).line).toBe('Today is Tue, Nov 10, 2026. The coach is on Rounds.');
   });
 
   it('a timezone the runtime does not know falls back to UTC instead of throwing', async () => {
-    expect((await turnContext(db().sb, { ...coachWho(), timezone: 'Mars/Olympus' } as never, null, NOW)).line).toBe('Today is Tue 10 Nov 2026.');
+    expect((await turnContext(db().sb, { ...coachWho(), timezone: 'Mars/Olympus' } as never, null, NOW)).line).toBe('Today is Tue, Nov 10, 2026.');
   });
 });
 

@@ -1251,6 +1251,8 @@ export interface AskTable {
   caption: string;
   columns: string[];
   rows: string[][];
+  /** The column an item leads with, set apart on its right: how far each shot finished. A table that stays a table leaves it where it is. */
+  lead?: number;
 }
 
 interface EvBase {
@@ -2066,7 +2068,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
     const { columns, cells, how, name, who, matches } = envelope.detail as Record<string, unknown>;
     if (isTextRow(columns) && Array.isArray(cells) && cells.every(isTextRow)) {
       const cut = Number(matches) > TABLE_ROWS ? `The first ${TABLE_ROWS} of ${matches}.` : null;
-      return [{ kind: 'table', title: [textOf(name), textOf(who)].filter(Boolean).join(', '), source: null, note: [cut, textOf(how)].filter(Boolean).join(' ') || null, bench: null, table: { caption: envelope.summary, columns, rows: cells.slice(0, TABLE_ROWS) } }];
+      return [{ kind: 'table', title: [textOf(name), textOf(who)].filter(Boolean).join(', '), source: null, note: [cut, textOf(how)].filter(Boolean).join(' ') || null, bench: null, table: { caption: envelope.summary, columns, rows: cells.slice(0, TABLE_ROWS), ...(columns.includes('Left') ? { lead: columns.indexOf('Left') } : {}) } }];
     }
   }
 

@@ -55,8 +55,8 @@ describe('readScope: what was asked, in words and as the filter the loader takes
   it('days take the place of the window, in either order, and one that is not on the calendar is refused', () => {
     const r = scopeOf({ from: '2026-10-31', to: '2026-10-01' });
     expect(loaderArgs(r)).toEqual(['season', { from: '2026-10-01', to: '2026-10-31' }]);
-    expect(r.words).toBe('from 1 October to 31 October');
-    expect(scopeOf({ from: '2026-10-01', round_type: 'practice' }).words).toBe('practice rounds since 1 October');
+    expect(r.words).toBe('from October 1 to October 31');
+    expect(scopeOf({ from: '2026-10-01', round_type: 'practice' }).words).toBe('practice rounds since October 1');
     expect(readScope({ window: 'last10', from: '2026-02-30' }, TZ, NOW)).toEqual({ error: '2026-02-30 is not a day on the calendar.' });
   });
 });

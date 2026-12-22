@@ -32,13 +32,13 @@ export interface ReadScope {
   window: StatsWindow;
   /** The filter laid over it; null when nothing was asked beyond the window. */
   scope: StatsScope | null;
-  /** The label a figure carries: "last 10 rounds", "last 10 tournament rounds", "tournament rounds last season", "since 1 September". */
+  /** The label a figure carries: "last 10 rounds", "last 10 tournament rounds", "tournament rounds last season", "since September 1". */
   words: string;
   /** "over 8 rounds", "over 8 tournament rounds". */
   over: (rounds: number) => string;
   /** "8 rounds", "1 tournament round". */
   count: (rounds: number) => string;
-  /** The days it reaches, inside a sentence: "this season", "in the past year", "since 3 September". */
+  /** The days it reaches, inside a sentence: "this season", "in the past year", "since September 3". */
   when: string;
   /** The sentence for a window with nothing in it. */
   none: string;
@@ -48,7 +48,7 @@ export interface ReadScope {
   past: boolean;
 }
 
-/** Last season's days on the team's calendar: 1 August to 31 July. */
+/** Last season's days on the team's calendar: August 1 to July 31. */
 export function lastSeasonDays(now: Date, timeZone: string): { from: string; to: string } {
   const year = Number(seasonStartDate(now, timeZone).slice(0, 4));
   return { from: `${year - 1}-08-01`, to: `${year}-07-31` };

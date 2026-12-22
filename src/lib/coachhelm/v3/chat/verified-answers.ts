@@ -22,7 +22,7 @@
  * that reads something else instead, is an ordinary turn with no mark.
  *
  * The catalogue was chosen from the production question log (aggregates only, 11 Dec 2026: 135 coach messages in 92
- * conversations from 8 coaches since 28 May; putting 35, "what to work on / weakness" 31, "who is struggling" 16,
+ * conversations from 8 coaches since May 28; putting 35, "what to work on / weakness" 31, "who is struggling" 16,
  * schedule 13, recent rounds 11, approach and greens 9, driving 4, short game 2), with the eval's data questions
  * (`scripts/coachhelm/ask-eval.mjs`) as the second source for the rankings and the season figure. No entry compares a
  * team or player with a division, a level or high school.

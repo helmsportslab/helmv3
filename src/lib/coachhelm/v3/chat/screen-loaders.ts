@@ -210,7 +210,7 @@ export interface TeamStatsScreen {
   puttsError: boolean;
 }
 
-/** Roster (`loadRoster`): each player's season, by Roster's rule (full rounds that count since 1 August, practice out). */
+/** Roster (`loadRoster`): each player's season, by Roster's rule (full rounds that count since August 1, practice out). */
 export interface RosterScreen {
   teamName: string;
   season: string | null;

@@ -2,7 +2,7 @@
  * CoachHelm chat: a player's own rounds, from their own Rounds page.
  *
  * Why it exists. A player's Ask had no read of their round list: only the Stats page, which leaves practice rounds out
- * and lists the rounds of one window. Asked "how many rounds have I recorded since 1 September" it counted the lines of
+ * and lists the rounds of one window. Asked "how many rounds have I recorded since September 1" it counted the lines of
  * that page and answered 7 where the player had recorded 14 (first full eval run, 11 Nov 2026). This read is the
  * player's Rounds page: every round they posted, practice included, and the ones still in progress, with the counts
  * worked out here so the model never adds rows up.

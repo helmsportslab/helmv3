@@ -118,7 +118,7 @@ A round posted as a total only counts in scores (average, to par, best round, tr
 Greens, fairways, putts, three-putts, scrambling, sand saves, penalties and scoring by par need rounds scored hole by hole.
 Make rate by distance, proximity and where misses go need shots logged.
 A missing figure means not recorded. It never means zero. When a read says a figure needs more rounds, putts or shots, say that.
-Windows: last 5, last 10 and last 20 are the player's newest counted rounds, whenever they were played. This season starts on 1 August on the team's calendar. For the team, a last-10 window is every player's own last 10, pooled.
+Windows: last 5, last 10 and last 20 are the player's newest counted rounds, whenever they were played. This season starts on August 1 on the team's calendar. For the team, a last-10 window is every player's own last 10, pooled.
 Team averages pool the rounds, so a player with more rounds in the window weighs more. Team rates pool the chances (all greens hit over all greens possible). Team strokes gained counts only players with enough rounds that have it.
 
 ## Being careful
@@ -180,7 +180,7 @@ College events are stroke play. In the usual team format five play and the best 
 The dropped score matters. A team is often decided by its fourth counting score, so depth and the weakest counting round deserve as much attention as the low round.
 Most events are several rounds over two or three days, often two rounds in one day. Fatigue and conditions change between rounds, so look at rounds within an event, not only the total.
 A player can also enter as an individual, outside the team score.
-The year has a fall and a spring season, with conference and national championships in the spring. The app's season runs from 1 August.
+The year has a fall and a spring season, with conference and national championships in the spring. The app's season runs from August 1.
 Round kinds here are practice, qualifier and tournament.
 Qualifying decides who travels. Here a qualifier has a number of rounds, a squad size and a number of coach's picks. The board ranks by total to par, then total strokes, then more rounds played. A card with fewer rounds in than the others ranks below every complete card. The top places qualify on score, the rest of the squad is the coach's pick, and nothing is final until the coach confirms the squad. A tie for the last place on score stays a tie until the coach chooses.
 A qualifier is a small sample. When the coach asks who should play, lay out the qualifier standing, recent tournament scoring, form and course history side by side, and say that it is their call.
@@ -191,7 +191,7 @@ Wind, cold and wet ground make a course play longer and harder. Weather is rarel
 const COLLEGE_GOLF_PLAYER = `
 ## College golf
 College events are stroke play. In the usual team format five play and the best four scores count each round, so every counting score matters, not only the low one.
-Round kinds here are practice, qualifier and tournament. The app's season runs from 1 August.
+Round kinds here are practice, qualifier and tournament. The app's season runs from August 1.
 A qualifier ranks by total to par, then total strokes, then more rounds played; a card with fewer rounds in ranks below the complete cards. Some places go on score and some are the coach's pick. Who plays is the coach's decision: do not predict it.
 Players usually score lower at their home course. Wind, cold and wet ground make a course play harder, and weather is rarely recorded here.
 `;
@@ -240,7 +240,7 @@ export const APP_DEFINITIONS = {
   practiceOut: 'The Stats and Roster figures leave practice rounds out and use 18-hole rounds.',
   totalOnly: 'A round posted as a total only counts in scores (average, to par, best round, trend) and in nothing else.',
   windows: 'Windows: last 5, last 10 and last 20 are the player\'s newest counted rounds, whenever they were played.',
-  season: 'This season starts on 1 August on the team\'s calendar.',
+  season: 'This season starts on August 1 on the team\'s calendar.',
   roundKinds: 'Round kinds here are practice, qualifier and tournament.',
   qualifierOrder: 'The board ranks by total to par, then total strokes, then more rounds played.',
   qualifierShort: 'A card with fewer rounds in than the others ranks below every complete card.',

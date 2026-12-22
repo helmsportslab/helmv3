@@ -59,7 +59,7 @@ describe('get_practice, part plan: what is already in this plan', () => {
     const { out, lines } = await run({ plan_id: PLAN });
     expect(out.coverage).toBe('complete');
     expect(out.summary).toBe('Tuesday short game: 5 blocks, 120 minutes, a draft.');
-    expect(lines).toContain('Tuesday 17 November, 3:00 pm to 5:00 pm, 120 minutes. The blocks add up to 120.');
+    expect(lines).toContain('Tuesday, November 17, 3:00 pm to 5:00 pm, 120 minutes. The blocks add up to 120.');
     expect(lines).toContain('A draft: players have not been sent it.');
     expect(lines).toContain('Focus: Short game under time');
     expect(lines).toContain('Place: Pine Hill. Players arrive 10 minutes before. Bring: 4 Alignment sticks.');
@@ -119,12 +119,12 @@ describe('get_practice, part plan: what is already in this plan', () => {
     const withPlan = (over: object) => run({ plan_id: PLAN }, { tables: tables({ golf_practice_plans: { rows: [plan(over)] } }) });
     expect((await withPlan({ status: 'published', published_version: 3 })).lines).toContain('Published: players have this version.');
     expect((await withPlan({ status: 'published', published_version: 2, edited_after_publish: true })).lines).toContain('Published, then edited: players still have the version before these edits.');
-    expect((await withPlan({ publish_at: '2026-11-16T13:00:00Z' })).lines).toContain('A draft: players have not been sent it. It is set to publish on Monday 16 November, 8:00 am.');
+    expect((await withPlan({ publish_at: '2026-11-16T13:00:00Z' })).lines).toContain('A draft: players have not been sent it. It is set to publish on Monday, November 16, 8:00 am.');
   });
 
   it('the plan\u2019s own time wins over its practice\u2019s, and an overrun is worked out', async () => {
     const { lines } = await run({ plan_id: PLAN }, { windows: [{ event_id: EVENT, starts_at: '2026-11-17T20:30:00Z', ends_at: '2026-11-17T22:00:00Z' }] });
-    expect(lines).toContain('Tuesday 17 November, 3:30 pm to 5:00 pm, 90 minutes. The blocks add up to 120, 30 more than the practice has.');
+    expect(lines).toContain('Tuesday, November 17, 3:30 pm to 5:00 pm, 90 minutes. The blocks add up to 120, 30 more than the practice has.');
     expect(lines.some((l) => l.startsWith('2. 3:45 pm'))).toBe(true);
   });
 
@@ -156,7 +156,7 @@ describe('get_practice, part plan: what is already in this plan', () => {
     const only = [{ ...blocks[0] }];
     const row = plan({ kind: 'makeup', event_id: null, for_player_id: MAYA, due_on: '2026-11-20', body: body({ players: [MAYA], groups: [], variants: { main: { blocks: only }, rain: null } }) });
     const { out, lines } = await run({ plan_id: PLAN }, { tables: tables({ golf_practice_plans: { rows: [row] } }) });
-    expect(lines).toContain('A make-up plan for Maya Ortiz, due 20 November.');
+    expect(lines).toContain('A make-up plan for Maya Ortiz, due November 20.');
     expect(lines).toContain(`1. 15 minutes: Warm-up, Maya Ortiz, at Putting green. Drill: Gate drill [ref team:${GATE}]. Coach: Coach Lin. Note: Start short`);
     expect(out.model_text).not.toContain('whole team');
     expect(out.model_text).not.toContain('not on this plan');

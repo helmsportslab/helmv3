@@ -20,7 +20,7 @@ describe('the golf block of the cached prompt', () => {
       const text = golfBlock(s);
       expect(text).not.toMatch(/\b(19|20)\d\d\b/);
       expect(text).not.toMatch(/\b\d{1,2}:\d\d\b/);
-      expect(text.replace(/1 August/g, '')).not.toMatch(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/);
+      expect(text.replace(/August 1/g, '')).not.toMatch(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/);
     }
   });
 

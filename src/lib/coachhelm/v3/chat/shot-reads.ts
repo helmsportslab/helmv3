@@ -8,7 +8,7 @@ import { MISS_DIRECTIONS, type MissDirection } from './miss-directions';
 import { UI_ONLY_KEY } from './ui-only';
 import { newestRoundsFloor } from './season-rule';
 import { loadPlay, loadRounds } from './work-out/load';
-import { areaOf, isPenaltyRow, type RoundInfo, type ShotDb } from './work-out/rows';
+import { areaOf, drewPenalty, isPenaltyRow, type RoundInfo, type ShotDb } from './work-out/rows';
 
 type Sb = SupabaseClient<Database>;
 
@@ -167,8 +167,8 @@ export function missShotsOf(shots: readonly ShotRow[], rounds: ReadonlyMap<strin
   return { cap, directions };
 }
 
-/** A swing as logged, with the par of its hole. */
-type Swing = ShotDb & { par: number | null };
+/** A swing as logged, with the par of its hole and whether a penalty came of it. */
+type Swing = ShotDb & { par: number | null; drew: boolean };
 
 /**
  * The shots of a question, over the rounds Stats counts: chosen and read by the two functions `work_out_stat` uses, so the two tools
@@ -185,8 +185,13 @@ async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: strin
   const [rounds, totals] = [found.rounds, found.totals].map((list) => (named ? list.filter((r) => named.has(r.id)) : list)) as [RoundInfo[], RoundInfo[]];
   const play = rounds.length ? await loadPlay(sb, rounds, true) : { holes: [], shots: [] };
   if (!play?.shots) return null;
-  const parOf = new Map(play.holes.map((h) => [h.id, h.par] as const));
-  const shots: Swing[] = play.shots.map((s) => ({ ...s, par: (s.hole_id && parOf.get(s.hole_id)) || null }));
+  // A shot logged without its hole's id still says which hole it was, as `work-out/rows.ts` reads it.
+  const holeKey = (h: { round_id: string; hole_number: number }) => `${h.round_id}|${h.hole_number}`;
+  const parOf = new Map(play.holes.flatMap((h) => [[h.id, h.par], [holeKey(h), h.par]] as const));
+  const byHole = new Map<string, ShotDb[]>();
+  for (const s of play.shots) byHole.set(holeKey(s), [...(byHole.get(holeKey(s)) ?? []), s]);
+  const drew = new Set([...byHole.values()].flatMap((list) => [...drewPenalty([...list].sort((a, b) => a.shot_number - b.shot_number || (a.id < b.id ? -1 : 1)))]));
+  const shots: Swing[] = play.shots.map((s) => ({ ...s, par: (s.hole_id && parOf.get(s.hole_id)) || (parOf.get(holeKey(s)) ?? null), drew: drew.has(s.id) }));
   const dates = [...rounds, ...totals].map((r) => r.date).sort();
   const window = rounds.length + totals.length;
   const byNumber = newest !== null || named !== null;
@@ -273,7 +278,8 @@ export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { pla
     if (input.to_yards != null && (from == null || from >= input.to_yards * 3)) return false;
     return true;
   }));
-  const pattern = missPatternOf(list);
+  // The penalty itself is a row of its own, never one of these swings: counted here as the swings that drew one.
+  const pattern = { ...missPatternOf(list), penalties: list.filter((s) => s.drew).length };
   const shotCount = (metric_id: string, metric_label: string, value: number) => readFigure({ metric_id, metric_label, unit: 'count', value, entity: read.entity, window_start: read.since, window_end: read.until, sample_size: pattern.total, sample_unit: 'shots', source: 'shots', method: 'count_of_logged_shots' });
   const measurements = pattern.total ? [shotCount('shots_logged', 'Shots logged', pattern.total), shotCount('shots_inside_15ft', 'Left inside 15 ft', pattern.inside_15), shotCount('shots_inside_25ft', 'Left inside 25 ft', pattern.inside_25)] : [];
   const drawer = input.drawer && pattern.total > 0 ? { [UI_ONLY_KEY]: { miss_shots: missShotsOf(list, missRounds(read.roundsById, 'team_scope' in read.scope ? ctx.roster : null)) } } : {};
@@ -285,31 +291,32 @@ const statsBandOf = ([lo, hi]: readonly [number, number]) => APPROACH_BANDS.find
 
 /**
  * Average distance left by approach band, from where the approach was played.
- * Asked for in the Stats page's bands, it is the Stats page's figure: the same edges (125 yards is in 125 to 175) and the same id, so two
- * reads of one figure can be told to be one. Any other band owns its top yardage and not its bottom (">75 to 100"), except the first of
- * a contiguous run, which owns both, so a swing at exactly 100 yards is counted once and one at exactly 150 is not dropped.
+ * A band the Stats page has is the Stats page's figure, whatever is asked beside it: the same edges (125 yards is in 125 to 175) and the
+ * same id, so two reads of one figure can be told to be one. Any other band owns its top yardage and not its bottom (">75 to 100"),
+ * except where no band below it owns that yardage, so a swing at exactly 100 yards is counted once and one at exactly 150 is not dropped.
  * `shots` is the sample behind `avg_left_ft`: swings with a logged finish. Swings without one are `missing_finish`, never averaged.
  */
 export async function getProximityByBand(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; bands: Array<[number, number]>; since_days: number; round_ids?: readonly string[]; last_rounds?: number }): Promise<ToolEnvelope> {
   const read = await shotsOf(sb, ctx, input);
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed.');
   const pages = input.bands.map(statsBandOf);
-  const asStats = pages.every((b) => b !== null);
   const all = { layups: 0, slips: 0 };
   const rows = input.bands.map(([lo, hi], i) => {
-    const ownsBottom = asStats || !input.bands.some(([, otherHi]) => otherHi === lo);
-    const top = asStats ? (pages[i]!.max ?? Infinity) : hi;
+    const page = pages[i];
+    const ownsBottom = page || !input.bands.some(([, otherHi], j) => otherHi === lo && !pages[j]);
+    const top = page ? (page.max ?? Infinity) : hi;
+    const ownsTop = !page && !input.bands.some(([otherLo], j) => otherLo === hi && pages[j]);
     const { counted, layups, slips } = sorted(read.shots.filter((s) => {
       if (!isAsked(s, { chipping: hi <= CHIP_YARDS, driver: false })) return false;
       const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
-      return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && (asStats ? from < top * 3 : from <= top * 3);
+      return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && (ownsTop ? from <= top * 3 : from < top * 3);
     }));
     all.layups += layups;
     all.slips += slips;
     const lefts = counted.map((s) => toFeet(s.distance_to_hole_after, s.distance_unit_after)).filter((v): v is number => v != null);
     return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: counted.length - lefts.length, ...(layups ? { layups_left_out: layups } : {}), avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
   });
-  const measurements = rows.flatMap((r, i) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: asStats ? pages[i]!.metric_id : `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: asStats ? `Proximity ${pages[i]!.label}` : `Average left from ${r.from_yards} to ${r.to_yards} yards, misses included`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: read.until, sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
+  const measurements = rows.flatMap((r, i) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: pages[i] ? pages[i]!.metric_id : `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: pages[i] ? `Proximity ${pages[i]!.label}` : `Average left from ${r.from_yards} to ${r.to_yards} yards, misses included`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: read.until, sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
   const any = rows.some((r) => r.shots);
   return {
     summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, ${input.round_ids?.length ? `${read.rounds} chosen rounds` : windowWords(input, read)}.`,

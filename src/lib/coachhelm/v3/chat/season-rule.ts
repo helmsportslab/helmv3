@@ -34,7 +34,7 @@ export function countsForScoring(r: { round_type: string | null }): boolean {
   return r.round_type == null || roundTypeFromDb(r.round_type) !== 'practice';
 }
 
-/** 1 August of this year from August on, else of last year, on the team's calendar. */
+/** August 1 of this year from August on, else of last year, on the team's calendar. */
 export function seasonStartDate(now: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric' }).formatToParts(now);
   const year = Number(parts.find((x) => x.type === 'year')!.value);

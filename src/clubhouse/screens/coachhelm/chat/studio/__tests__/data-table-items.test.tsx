@@ -93,6 +93,16 @@ describe('a grid of figures, or a label and its value, stays a table', () => {
     expect(item).not.toHaveTextContent('What happened');
   });
 
+  it('the figure a record is about stands on its own, not in the line (owner, 2026-12-22: "no contrast")', () => {
+    const shots: AskTable = { caption: 'Shots', columns: ['Shot', 'From', 'Finished', 'Left'], lead: 3, rows: [['July 9, hole 15', '190 yd, rough', 'in the fairway', '300 ft away'], ['July 2, hole 4', '180 yd', '\u2013', '\u2013']] };
+    expect(itemsOf(shots)).toEqual([
+      { title: 'July 9, hole 15', state: null, figure: '300 ft away', line: '190 yd, rough · Finished in the fairway' },
+      { title: 'July 2, hole 4', state: null, line: '180 yd' },
+    ]);
+    render(<DataTable table={shots} />);
+    expect(screen.getByText('300 ft away')).toHaveClass('ch-th-item__figure');
+  });
+
   it('a table with no rows stays a table: an empty list would read "list, 0 items" (review, 12 Nov)', () => {
     render(<DataTable table={{ ...events, rows: [] }} />);
     expect(screen.getByRole('table')).toBeInTheDocument();

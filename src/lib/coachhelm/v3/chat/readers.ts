@@ -742,7 +742,7 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
     if (page.season.rounds === 0 || page.season.avg === null) return empty('No full rounds that count this season yet.');
     const me = { kind: 'player' as const, id: playerId as string, label: nameOf(ctx, playerId as string) };
     return withText({ summary: `${me.label}: this season.`, measurements: [figure(me, page.season.avg, page.season.rounds, SOURCE_STATS)], series: [], detail: { rounds: page.season.rounds, scoring_average: round(page.season.avg, 1), to_par: page.season.toPar === null ? null : round(page.season.toPar, 1) }, coverage: 'complete', coverage_note: null, as_of: nowIso(), window_label: 'this season' }, [
-      `Scoring average ${say(page.season.avg, '', 1)}${page.season.toPar === null ? '' : ` (${say(page.season.toPar, '', 1, true)} to par)`} over ${page.season.rounds} full rounds that count, since 1 August. Source: ${SOURCE_STATS}.`,
+      `Scoring average ${say(page.season.avg, '', 1)}${page.season.toPar === null ? '' : ` (${say(page.season.toPar, '', 1, true)} to par)`} over ${page.season.rounds} full rounds that count, since August 1. Source: ${SOURCE_STATS}.`,
     ]);
   }
   if (!loaders.roster) return failed('the season', 'The Roster page is not connected to this chat.');
@@ -755,7 +755,7 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
   return withText(
     { summary: `${playerId ? nameOf(ctx, playerId) : who.team_name}: this season${page.season ? ` (${page.season})` : ''}.`, measurements, series: [], detail: { season: page.season, team_average: playerId ? undefined : page.teamAvg === null ? null : round(page.teamAvg, 1), players: order.map((p) => ({ place: p.place, player_id: p.id, player: p.name, rounds: p.rounds, scoring_average: p.value === null ? null : round(p.value, 1), sg_per_round: p.sgPerRound === null ? null : round(p.sgPerRound, 2), form: p.form })) }, coverage: 'complete', coverage_note: null, as_of: nowIso(), window_label: 'this season' },
     [
-      `This season${page.season ? ` (${page.season})` : ''}: full rounds that count since 1 August, practice left out. Source: Roster page.`,
+      `This season${page.season ? ` (${page.season})` : ''}: full rounds that count since August 1, practice left out. Source: Roster page.`,
       page.teamAvg === null || playerId ? null : `${who.team_name} team scoring average this season: ${say(page.teamAvg, '', 1)}.`,
       ...order.map((p) => `  ${p.place === null ? 'no place' : `place ${p.place}`}: ${p.name}, scoring average this season ${p.value === null ? 'none yet (no rounds)' : `${say(p.value, '', 1)} ${sampleWords(p.rounds)}`}${p.sgPerRound === null ? '' : `, strokes gained ${say(p.sgPerRound, '', 2, true)} a round ${sgAgainst(ctx)}`}, form ${p.form} [player ${p.id}]`),
     ],
@@ -765,7 +765,7 @@ async function seasonNow(ctx: ToolContext, playerId: string | undefined): Promis
 export const getSeason: ReadTool<SeasonInput> = {
   kind: 'read',
   name: 'get_season',
-  description: 'Scoring this season as the Roster page shows it (full rounds that count since 1 August, practice left out): the team average and every player, or one player. With compare_last_season, also this season against last.',
+  description: 'Scoring this season as the Roster page shows it (full rounds that count since August 1, practice left out): the team average and every player, or one player. With compare_last_season, also this season against last.',
   input: z.object({ player_id: PlayerId.optional(), compare_last_season: z.boolean().default(false) }),
   progress: (i) => (i.compare_last_season ? 'Comparing the seasons' : 'Reading the season'),
   run: async (ctx, input) => {
@@ -781,7 +781,7 @@ export const getSeason: ReadTool<SeasonInput> = {
     return last[1].coverage === 'unavailable' || !last[1].detail || typeof last[1].detail !== 'object' ? both : { ...both, detail: { ...(last[1].detail as Record<string, unknown>), season_table: now[1].detail ?? null } };
   },
 };
-export const getMySeason: ReadTool<SeasonInput> = { ...getSeason, description: 'Your scoring this season (full rounds that count since 1 August, practice left out). With compare_last_season, also this season against last.', input: z.object({ compare_last_season: z.boolean().default(false) }), progress: () => 'Reading your season' };
+export const getMySeason: ReadTool<SeasonInput> = { ...getSeason, description: 'Your scoring this season (full rounds that count since August 1, practice left out). With compare_last_season, also this season against last.', input: z.object({ compare_last_season: z.boolean().default(false) }), progress: () => 'Reading your season' };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Qualifiers

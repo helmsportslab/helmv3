@@ -83,19 +83,19 @@ describe('a date the way a coach says it', () => {
   const words = { now, timeZone: 'America/New_York' };
 
   it('a day is the day and the month, with the year only outside this season', () => {
-    expect(dayWords('2026-10-21', words)).toBe('21 October');
-    expect(dayWords('2026-08-01', words)).toBe('1 August');
-    expect(dayWords('2027-07-31', words)).toBe('31 July');
-    expect(dayWords('2026-05-18', words)).toBe('18 May 2026');
-    expect(dayWords('2027-08-01', words)).toBe('1 August 2027');
+    expect(dayWords('2026-10-21', words)).toBe('October 21');
+    expect(dayWords('2026-08-01', words)).toBe('August 1');
+    expect(dayWords('2027-07-31', words)).toBe('July 31');
+    expect(dayWords('2026-05-18', words)).toBe('May 18, 2026');
+    expect(dayWords('2027-08-01', words)).toBe('August 1, 2027');
     expect(dayWords('not a day', words)).toBe('not a day');
     expect(dayWords('2026-13-40', words)).toBe('2026-13-40');
   });
 
   it('an instant is the weekday, the day and the time on the team\u2019s clock', () => {
-    expect(instantWords('2026-11-12T20:00:00Z', words)).toBe('Thursday 12 November, 3:00 pm');
-    expect(instantWords('2026-11-13T02:30:00.000Z', words)).toBe('Thursday 12 November, 9:30 pm');
-    expect(instantWords('2026-11-07T02:20:00+00:00', words)).toBe('Friday 6 November, 9:20 pm');
+    expect(instantWords('2026-11-12T20:00:00Z', words)).toBe('Thursday, November 12, 3:00 pm');
+    expect(instantWords('2026-11-13T02:30:00.000Z', words)).toBe('Thursday, November 12, 9:30 pm');
+    expect(instantWords('2026-11-07T02:20:00+00:00', words)).toBe('Friday, November 6, 9:20 pm');
   });
 
   it('an instant with no clock to read it on is left as it came, never said in the wrong zone', () => {
@@ -104,18 +104,18 @@ describe('a date the way a coach says it', () => {
 
   it('every stamp in a line is said in words, and an id is left alone', () => {
     expect(datesInWords('Fall Opener (2026-09-12 to 2026-09-13), last round 2026-05-18, starts 2026-11-12T20:00:00Z [round 20261112-2026-4111-8111-202611122026]', words)).toBe(
-      'Fall Opener (12 September to 13 September), last round 18 May 2026, starts Thursday 12 November, 3:00 pm [round 20261112-2026-4111-8111-202611122026]',
+      'Fall Opener (September 12 to September 13), last round May 18, 2026, starts Thursday, November 12, 3:00 pm [round 20261112-2026-4111-8111-202611122026]',
     );
   });
 
   it('a field that is a day or an instant is said in words; a date inside stored words is left as written', () => {
     const lines = inWords(envelope({ detail: { events: [{ title: 'Tuesday range', start_time: '2026-11-12T20:00:00Z', date: '2026-11-12', notes: 'Moved from 2026-11-11.' }] } }), words);
-    expect(lines).toEqual(['events:', '  Tuesday range: start time: Thursday 12 November, 3:00 pm; date: 12 November; notes: Moved from 2026-11-11.']);
+    expect(lines).toEqual(['events:', '  Tuesday range: start time: Thursday, November 12, 3:00 pm; date: November 12; notes: Moved from 2026-11-11.']);
   });
 
   it('a hand-written line and a summary lose their stamps too', () => {
-    expect(withText(envelope({ summary: 'Rounds since 2026-08-01.' }), ['2026-11-02 Eli Brandt, Pine Hill: 74'], words).model_text).toBe('Rounds since 1 August.\n2 November Eli Brandt, Pine Hill: 74');
-    expect(plain(envelope({ summary: 'Class times on 2026-11-11.' }), words).model_text).toBe('Class times on 11 November.');
+    expect(withText(envelope({ summary: 'Rounds since 2026-08-01.' }), ['2026-11-02 Eli Brandt, Pine Hill: 74'], words).model_text).toBe('Rounds since August 1.\nNovember 2 Eli Brandt, Pine Hill: 74');
+    expect(plain(envelope({ summary: 'Class times on 2026-11-11.' }), words).model_text).toBe('Class times on November 11.');
   });
 });
 

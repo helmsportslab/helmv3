@@ -29,6 +29,19 @@ describe('two reads of one figure', () => {
     expect(disagreements(new Map(), now)).toBeNull();
   });
 
+  it('two questions under one id are not a disagreement: a count of shots, another kind of round, a stat defined another way', () => {
+    const logged = (value: number) => read(figure({ metric_id: 'shots_logged', unit: 'count', value, method: 'count_of_logged_shots' }));
+    expect(disagreements(new Map([['e1', logged(44)]]), logged(31))).toBeNull();
+    const gir = (value: number, window_label: string): ToolEnvelope => ({ ...read(figure({ metric_id: 'gir_pct', value })), window_label });
+    expect(disagreements(new Map([['e1', gir(61, 'this season')]]), gir(55, 'tournament rounds this season'))).toBeNull();
+    expect(disagreements(new Map([['e1', gir(61, 'this season')]]), gir(55, 'this season'))).not.toBeNull();
+    const worked = (value: number, method: string) => read(figure({ metric_id: 'worked_up_and_down', unit: 'percent', value, method }));
+    expect(disagreements(new Map([['e1', worked(40, 'from the rough')]]), worked(52, 'from the sand'))).toBeNull();
+    expect(disagreements(new Map([['e1', worked(40, 'from the rough')]]), worked(52, 'from the rough'))).not.toBeNull();
+    const rounds = read(figure({ metric_id: 'scoring_average', value: 75, method: 'mean_of_full_counting_rounds' }));
+    expect(disagreements(new Map([['e1', read(figure({ metric_id: 'scoring_average', value: 74 }))]]), rounds)).toBeNull();
+  });
+
   it('names the latest read it disagrees with, once, and at most three figures', () => {
     const ids = ['a', 'b', 'c', 'd'];
     const was = read(...ids.map((metric_id) => figure({ metric_id, value: 1 })));

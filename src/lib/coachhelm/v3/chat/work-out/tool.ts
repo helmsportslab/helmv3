@@ -135,7 +135,7 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
   if (counts.length === 0) return empty(`None of ${theRounds(found.rounds.length, scope, newest)} has shots logged, and ${input.name} needs them.`);
   const inScope = new Set(counts.map((r) => r.id));
   const holes = built.holes.filter((h) => inScope.has(h.round_id));
-  if (spec.measure === 'list') return listOf(ctx, input, spec, rowsThatFit(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), input.better === 'lower'), { rounds: counts.length, window: everyKind ? `${scope.words}, practice rounds included` : scope.words, one: players.length === 1 ? players[0]! : null });
+  if (spec.measure === 'list') return listOf(ctx, input, spec, rowsThatFit(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), input.better === 'lower'), { rounds: counts.length, missing: notCovered({ totals: found.totals.length, counts: counts.length, all: found.rounds.length, more: found.more }), window: everyKind ? `${scope.words}, practice rounds included` : scope.words, one: players.length === 1 ? players[0]! : null });
   const computed = computeStat(spec, spec.of === 'holes' ? holes : built.shots.filter((s) => inScope.has(s.round_id)), holes);
   if ('error' in computed) return notice(computed.error, { refused: true });
 
@@ -144,6 +144,13 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
 
 /** Holes or shots one list shows. Enough to see what is going on, and no more than a phone or an answer can hold. */
 const LIST_MAX = 40;
+/** What the figure does not rest on, said with it: rounds with no holes or no shots, and rounds past the cap. */
+const notCovered = (f: { totals: number; counts: number; all: number; more: number }): string[] =>
+  [
+    f.totals > 0 ? `${count(f.totals, 'round')} posted as a total only, with no holes, ${f.totals === 1 ? 'is' : 'are'} not in this.` : null,
+    f.counts < f.all ? `${f.counts} of ${f.all} rounds have shots logged; the others are not in this.` : null,
+    f.more > 0 ? `Only the newest ${count(f.all, 'round')} were read; ${f.more} older ones were not.` : null,
+  ].filter((x): x is string => x !== null);
 const twin = (r: Row): string => (r.twin_score == null ? '' : ` (the ${r.twin_score})`);
 /** One hole or shot in full, for the model: where it was, and what happened. */
 function rowWords(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named: boolean): string {
@@ -164,23 +171,22 @@ function rowWords(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named:
 }
 /** The same row for the coach's table: a phone fits three short columns, and a long one is cut before the figure that matters. */
 const FINISHED: Record<string, string> = { fairway: 'in the fairway', rough: 'in the rough', sand: 'in the sand', green: 'on the green', penalty: 'with a penalty' };
-const LIST_COLUMNS: Record<Source, string[]> = { holes: ['Hole', 'Score', 'Putts'], shots: ['Shot', 'From', 'Finished'] };
+const LIST_COLUMNS: Record<Source, string[]> = { holes: ['Hole', 'Score', 'Putts'], shots: ['Shot', 'From', 'Finished', 'Left'] };
 function rowCells(r: Row, of: Source, words: ReturnType<typeof wordsFor>, named: boolean, year: string): string[] {
   const has = (k: string) => r[k] !== null && r[k] !== undefined;
   const day = dayWords(String(r.round), words);
-  const where = `${named ? `${r.player}, ` : ''}${String(r.round).startsWith(year) ? day.replace(` ${year}`, '') : day}${twin(r)}, hole ${r.hole}`;
+  const where = `${named ? `${r.player}, ` : ''}${String(r.round).startsWith(year) ? day.replace(`, ${year}`, '') : day}${twin(r)}, hole ${r.hole}`;
   if (of === 'holes') return [`${where} (par ${r.par})`, has('score') ? String(r.score) : '\u2013', has('putts') ? String(r.putts) : '\u2013'];
   const start = has('from_feet') ? `${r.from_feet} ft` : has('from_yards') ? `${r.from_yards} yd` : null;
-  const finish = [FINISHED[String(r.finish)] ?? null, has('left_feet') ? `${r.left_feet} ft away` : null].filter(Boolean).join(', ');
-  return [where, [start, has('from_feet') || !has('lie') || r.lie === 'other' ? null : r.lie].filter(Boolean).join(', ') || '\u2013', r.holed ? 'in the hole' : finish || '\u2013'];
+  return [where, [start, has('from_feet') || !has('lie') || r.lie === 'other' ? null : r.lie].filter(Boolean).join(', ') || '\u2013', r.holed ? '\u2013' : (FINISHED[String(r.finish)] ?? '\u2013'), r.holed ? 'Holed' : has('left_feet') ? `${r.left_feet} ft away` : '\u2013'];
 }
-function listOf(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, rows: readonly Row[], f: { rounds: number; window: string; one: { id: string; name: string } | null }): ToolResult {
+function listOf(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, rows: readonly Row[], f: { rounds: number; missing: string[]; window: string; one: { id: string; name: string } | null }): ToolResult {
   const words = wordsFor(ctx);
   const who = f.one?.name ?? teamOf(ctx).team_name;
   const one = spec.of === 'holes' ? 'hole' : 'shot';
   const summary = `${input.name}, ${who}, ${f.window} (${count(f.rounds, 'round')}): ${count(rows.length, one)}.`;
   const how = `${definitionOf(spec)}${spec.field ? ` In order of ${fieldOf(spec.of, spec.field)!.label}, ${input.better === 'lower' ? 'lowest' : 'highest'} first.` : ''}`;
-  if (rows.length === 0) return withText(empty(summary), [`How it was counted: ${how}`], words);
+  if (rows.length === 0) return withText({ ...empty(summary), ...(f.missing.length ? { coverage_note: f.missing.join(' ') } : {}) }, [`How it was counted: ${how}`], words);
   const shown = rows.slice(0, LIST_MAX);
   const year = rows.map((r) => String(r.round)).sort().at(-1)!.slice(0, 4);
   const cut = rows.length > shown.length ? `The ${spec.field ? 'first' : 'newest'} ${shown.length} of ${rows.length} are listed. For a figure over all of them, use a rate, a count or an average.` : null;
@@ -191,8 +197,8 @@ function listOf(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, rows: rea
         measurements: [],
         series: [],
         detail: { kind: 'worked_rows', name: input.name, who, how, window: f.window, rounds: f.rounds, matches: rows.length, columns: LIST_COLUMNS[spec.of], cells: shown.map((r) => rowCells(r, spec.of, words, !f.one, year)), ...(f.one ? { player_id: f.one.id } : { team_scope: true }) },
-        coverage: cut ? 'partial' : 'complete',
-        coverage_note: cut,
+        coverage: cut || f.missing.length ? 'partial' : 'complete',
+        coverage_note: [cut, ...f.missing].filter(Boolean).join(' ') || null,
         as_of: nowIso(),
         window_label: f.window,
       },
@@ -203,7 +209,7 @@ function listOf(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, rows: rea
   };
 }
 
-/** "the 14 rounds this season", "the newest 10 rounds", "the one round since 3 September". */
+/** "the 14 rounds this season", "the newest 10 rounds", "the one round since September 3". */
 const theRounds = (n: number, scope: ReadScope, newest: number | null): string =>
   newest === null ? `the ${n === 1 ? 'one round' : count(n, 'round')} ${scope.when}` : `the newest ${n === 1 ? 'round' : count(n, 'round')}`;
 
@@ -263,11 +269,7 @@ function answer(ctx: ToolContext, input: WorkOutInput, spec: StatSpec, computed:
   const id = `worked_${slug(input.name)}${unit.unit === 'score' && unit.signed ? '_to_par' : ''}`;
   const label = (g: Group, skipPlayer = false): string => g.keys.filter((k) => !(skipPlayer && k.field === 'player')).map((k) => (k.field === 'round' ? k.label.replace(/^\d{4}-\d{2}-\d{2}/, (d) => dayWords(d, words)) : k.label)).join(', ');
 
-  const notes = [
-    f.totals.length > 0 ? `${count(f.totals.length, 'round')} posted as a total only, with no holes, ${f.totals.length === 1 ? 'is' : 'are'} not in this.` : null,
-    f.counts.length < f.all ? `${f.counts.length} of ${f.all} rounds have shots logged; the others are not in this.` : null,
-    f.more > 0 ? `Only the newest ${count(f.all, 'round')} were read; ${f.more} older ones were not.` : null,
-  ].filter((x): x is string => x !== null);
+  const notes = notCovered({ totals: f.totals.length, counts: f.counts.length, all: f.all, more: f.more });
   const coverage: CoverageState = notes.length ? 'partial' : 'complete';
 
   if (computed.overall.n === 0 && computed.overall.value === null) {
