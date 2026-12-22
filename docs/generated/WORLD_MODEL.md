@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -316,7 +316,7 @@ Team Communications · active · criticality high · owner product
 
 Team Operations · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
 - **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
@@ -426,7 +426,6 @@ Team Operations · active · criticality high · owner product
 | `calendar_events` | `auth_onboarding_join` | import_graph (weak) |
 | `calendar_events` | `coachhelm_ai` | import_graph (weak) |
 | `calendar_events` | `golf_round_lifecycle` | import_graph (weak) |
-| `calendar_events` | `team_operations` | import_graph (weak) |
 | `clubhouse` | `admin_platform` | import_graph (weak) |
 | `clubhouse` | `auth_onboarding_join` | import_graph (weak) |
 | `clubhouse` | `calendar_events` | import_graph (weak) |
