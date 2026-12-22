@@ -3345,9 +3345,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/PickerHost.tsx`
 
-- CTL-P000-034 266 `button` "{label}, {shown}" (button, onClick)
-- CTL-P000-035 288 `input` "{undefined|label}" (onClick)
-- CTL-P000-036 345 `button` "{pickLabel}" (button, onClick)
+- CTL-P000-034 268 `button` "{label}, {shown}" (button, onClick)
+- CTL-P000-035 299 `input` "{undefined|label}" (onClick)
+- CTL-P000-036 356 `button` "{pickLabel}" (button, onClick)
 
 ### `src/clubhouse/ui/Retry.tsx`
 
