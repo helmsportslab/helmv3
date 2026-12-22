@@ -26,6 +26,22 @@ describe('an HTML template', () => {
   });
 });
 
+// Google can't say who opened its booking page, so an older template's bare link has to become ours.
+describe('a link to book a call', () => {
+  const OURS = `https://helmsportslabs.com/book?c=${COACH.id}`;
+  it.each(['text', 'plain', 'html'] as const)('is the one that knows whose it is, in %s', (format) => {
+    const { html, text } = composeEmail({ subject: 'Hi', body: '<a href="https://calendar.app.google/s9DBb3bKD2teLLBT7">Book</a> or https://calendar.app.google/8b3kwUaiMpprbnxR9.', format }, COACH, footer);
+    expect(`${html}${text}`).not.toContain('calendar.app.google');
+    expect(html ?? text).toContain(`${OURS}.`);
+  });
+
+  it('is the same one when the template has ours already, and leaves other pages alone', () => {
+    const words = { subject: 'Hi', body: 'https://helmsportslabs.com/book. https://helmsportslabs.com/books https://helmsportslabs.com/book/x', format: 'text' as const };
+    expect(composeEmail(words, COACH).text).toBe(`${OURS}. https://helmsportslabs.com/books https://helmsportslabs.com/book/x`);
+    expect(composeEmail(words, { ...COACH, id: '' }).text).toBe(words.body);
+  });
+});
+
 describe('a Helm letter', () => {
   const words = { subject: 'Hello', body: 'Is 5 < 6 at {school}?', format: 'plain' as const };
 

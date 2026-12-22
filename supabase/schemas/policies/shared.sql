@@ -252,6 +252,10 @@ CREATE POLICY "Admins can view emails" ON "public"."emails" FOR SELECT USING ((E
    FROM "public"."users"
   WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role")))));
 
+CREATE POLICY "Admins can view booking page opens" ON "public"."crm_booking_opens" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."users"
+  WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role")))));
+
 CREATE POLICY "Admins can view own calendar tokens" ON "public"."crm_google_calendar_tokens" FOR SELECT USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
    FROM "public"."users"
   WHERE (("users"."id" = ( SELECT "auth"."uid"() AS "uid")) AND ("users"."role" = 'admin'::"public"."user_role"))))));

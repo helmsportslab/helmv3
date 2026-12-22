@@ -2,9 +2,10 @@ import 'server-only';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { fromUntyped } from '@/lib/supabase/untyped';
 import type { Json } from '@/lib/types';
 import {
-  findWaiting, type CoachRef, type LogRow, type ReplyRow, type RequestRow, type VisitRow, type WaitingItem,
+  findWaiting, type BookingRow, type CoachRef, type LogRow, type ReplyRow, type RequestRow, type VisitRow, type WaitingItem,
 } from './activity-model';
 
 /**
@@ -29,7 +30,7 @@ function textAt(json: Json | null, key: string): string | null {
 
 /** Everything a person sent us or did, plus the coaches to match it against. Automated visits are left out. */
 export async function loadInbound(admin: Admin) {
-  const [requests, replies, visits, coaches, closings] = await Promise.all([
+  const [requests, replies, visits, coaches, closings, bookings] = await Promise.all([
     loadAll<RequestRow>('demo requests', (from, to) =>
       admin
         .from('demo_requests')
@@ -63,11 +64,20 @@ export async function loadInbound(admin: Admin) {
         .order('changed_at', { ascending: true })
         .order('id', { ascending: true })
         .range(from, to)),
+    loadAll<BookingRow>('meetings', (from, to) =>
+      fromUntyped(admin, 'crm_events')
+        .select('id, coach_id, booked_at, created_at')
+        .not('coach_id', 'is', null)
+        .in('event_type', ['demo', 'meeting'])
+        .neq('status', 'cancelled')
+        .order('id', { ascending: true })
+        .range(from, to) as Page<BookingRow>),
   ]);
   // Oldest first, so the last one to land in the map is the newest.
   const closedAt = new Map(closings.map((c) => [c.coach_id, c.changed_at] as const));
   return {
     requests,
+    bookings,
     replies: replies.map(({ raw_payload, ...r }): ReplyRow => ({ ...r, handled_at: textAt(raw_payload, 'handled_at') })),
     visits: visits.map(({ metadata, ...v }): VisitRow => ({ ...v, handled_at: textAt(metadata, 'handled_at') })),
     coaches: coaches.map(({ archived_at, is_archived, ...c }): CoachRef => ({

@@ -4,6 +4,7 @@
  * adding one to Templates makes a copy to edit.
  */
 import type { TemplateCategory } from '@/app/golf/actions/crm-templates';
+import { BOOK_IN_EMAIL } from './booking-link';
 import type { Words } from './compose-email';
 import type { CrmSettings } from './settings';
 
@@ -38,7 +39,7 @@ export interface Starter {
 }
 
 const signed = ({ signOff }: CrmSettings) => (signOff ? `${signOff}\nGolfHelm` : 'GolfHelm\nhelmsportslabs.com');
-const book = ({ bookingUrl }: CrmSettings, otherwise: string) => (bookingUrl ? `Pick a time that suits you: ${bookingUrl}` : otherwise);
+const BOOK = `Pick a time that suits you: ${BOOK_IN_EMAIL}`;
 /** What the law asks of an email nobody asked for. */
 const outreach = ({ postalAddress }: CrmSettings) => [postalAddress, 'If you’d rather not hear from me, reply STOP.'].filter(Boolean).join('\n');
 const letter = (...parts: string[]) => parts.join('\n\n');
@@ -88,7 +89,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         `Thanks for asking to see GolfHelm${late ? ', and I’m sorry it took me this long to answer' : ''}. I’d like to show it to you myself.`,
-        book(s, 'What day and time would suit you?'),
+        BOOK,
         `If you want to look around first, this opens a live team:\n${THEIR_DEMO}`,
         'It would help me to know what you use for stats and scheduling now, so I show you the parts that matter.',
         signed(s),
@@ -105,7 +106,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         `Thanks for asking${late ? ', and I’m sorry it took me this long to answer' : ''}. We work with programs at every level and every budget, so the price depends on yours.`,
         'How many players do you have, and what do you use for stats and scheduling now? With that I can tell you what it would cost.',
-        book(s, 'If it’s easier to talk, tell me a time and I’ll call.'),
+        BOOK,
         signed(s),
       ),
   },
@@ -120,7 +121,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         `Thank you for taking a look around the GolfHelm demo${late ? ' a while back' : ''}. What did you think?`,
         'Was there something you hoped to find and didn’t, or a part you’d like to see with your own team in mind? I’m glad to walk you through it.',
-        book(s, 'Tell me a day and time that suit you.'),
+        BOOK,
         signed(s),
       ),
   },
@@ -157,7 +158,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'Is GolfHelm still something you’d like for your team?',
-        `If a look at it together would help: ${s.bookingUrl || 'tell me a day and time that suit you.'}`,
+        `If a look at it together would help, pick a time that suits you: ${BOOK_IN_EMAIL}`,
         'If now isn’t the moment, tell me when to ask again and I’ll leave you to your season until then.',
         signed(s),
       ),

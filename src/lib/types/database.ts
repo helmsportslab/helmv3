@@ -9856,6 +9856,7 @@ export type Database = {
       }
       crm_email_templates: {
         Row: {
+          archived_at: string | null
           body: string
           category: string
           created_at: string | null
@@ -9872,6 +9873,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           body: string
           category?: string
           created_at?: string | null
@@ -9887,6 +9889,7 @@ export type Database = {
           usage_count?: number | null
         }
         Update: {
+          archived_at?: string | null
           body?: string
           category?: string
           created_at?: string | null
@@ -10458,7 +10461,10 @@ export type Database = {
       crm_settings: {
         Row: {
           booking_url: string
+          daily_goal: number
           id: boolean
+          older_mail_read_to: string | null
+          older_mail_tries: number
           postal_address: string
           sign_off: string
           updated_at: string
@@ -10467,7 +10473,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           booking_url?: string
+          daily_goal?: number
           id?: boolean
+          older_mail_read_to?: string | null
+          older_mail_tries?: number
           postal_address?: string
           sign_off?: string
           updated_at?: string
@@ -10475,7 +10484,10 @@ export type Database = {
         }
         Update: {
           booking_url?: string
+          daily_goal?: number
           id?: boolean
+          older_mail_read_to?: string | null
+          older_mail_tries?: number
           postal_address?: string
           sign_off?: string
           updated_at?: string

@@ -105,6 +105,8 @@ describe('a follow-up', () => {
     ['They wrote back, so answer them yourself', { answers: [{ coach_id: 'a', kind: 'reply' }] }],
     ['They asked for a demo, so answer them yourself', { answers: [{ coach_id: 'a', kind: 'request' }] }],
     ['They toured the demo, so write to them yourself', { answers: [{ coach_id: 'a', kind: 'visit' }] }],
+    ['They looked at your times, so write to them yourself', { answers: [{ coach_id: 'a', kind: 'times' }] }],
+    ['They have had a meeting or have one coming, so write to them yourself', { answers: [{ coach_id: 'a', kind: 'visit' }, { coach_id: 'a', kind: 'booked' }] }],
     ['A sequence is emailing them', { enrolled: [{ coach_id: 'a', status: 'active', next_send_at: new Date(Date.now() + 86_400_000).toISOString() }] }],
     ['They never had an email to follow up on', { logs: [] }],
     ['They never had an email to follow up on', { logs: [{ ...email(10), contact_type: 'call' }] }],

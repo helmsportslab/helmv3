@@ -113,11 +113,25 @@ UNION ALL
     "d"."entered_at" AS "answered_at"
    FROM ("public"."golf_demo_sessions" "d"
      LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("d"."email"))))
-  WHERE ("d"."traffic_quality" IS DISTINCT FROM 'automated'::"text");
+  WHERE ("d"."traffic_quality" IS DISTINCT FROM 'automated'::"text")
+UNION ALL
+ SELECT 'times'::"text" AS "kind",
+    "o"."id",
+    "o"."coach_id",
+    "o"."opened_at" AS "answered_at"
+   FROM "public"."crm_booking_opens" "o"
+  WHERE (("o"."coach_id" IS NOT NULL) AND ("o"."traffic_quality" <> 'automated'::"text"))
+UNION ALL
+ SELECT 'booked'::"text" AS "kind",
+    "e"."id",
+    "e"."coach_id",
+    COALESCE("e"."booked_at", "e"."created_at") AS "answered_at"
+   FROM "public"."crm_events" "e"
+  WHERE (("e"."coach_id" IS NOT NULL) AND ("e"."event_type" = ANY (ARRAY['demo'::"public"."crm_event_type", 'meeting'::"public"."crm_event_type"])) AND ("e"."status" IS DISTINCT FROM 'cancelled'::"text"));
 
 ALTER VIEW "public"."v_crm_answers" OWNER TO "postgres";
 
-COMMENT ON VIEW "public"."v_crm_answers" IS 'What people did in answer to outreach: asked for a demo, wrote back, or toured it. Automatic replies and automated visits are left out; a visit nobody could classify counts.';
+COMMENT ON VIEW "public"."v_crm_answers" IS 'What people did in answer to outreach: asked for a demo, wrote back, toured it, opened the booking page or have a meeting. Automatic replies and automated visits are left out; a visit nobody could classify counts.';
 
 CREATE OR REPLACE VIEW "public"."v_crm_coach_activity" WITH ("security_invoker"='true') AS
  SELECT "l"."coach_id",

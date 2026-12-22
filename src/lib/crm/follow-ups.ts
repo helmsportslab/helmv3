@@ -18,19 +18,21 @@ export interface LastEmail { gmailId: string | null; subject: string | null }
 export type FollowUpState = LastEmail | { skip: string };
 
 type Contact = { coach_id: string | null; contact_type: string; contact_date: string; subject: string | null; metadata: Json | null };
-type Answer = { coach_id: string | null; kind: 'request' | 'reply' | 'visit' };
+type Answer = { coach_id: string | null; kind: 'booked' | 'request' | 'reply' | 'visit' | 'times' };
 type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
 const DID: Record<Answer['kind'], string> = {
+  booked: 'They have had a meeting or have one coming, so write to them yourself',
   reply: 'They wrote back, so answer them yourself',
   request: 'They asked for a demo, so answer them yourself',
   visit: 'They toured the demo, so write to them yourself',
+  times: 'They looked at your times, so write to them yourself',
 };
 
 const isFollowUp = ({ metadata }: Contact) => !!metadata && typeof metadata === 'object' && !Array.isArray(metadata) && metadata.follow_up === true;
 
 function stateOf(contacts: readonly Contact[], answers: readonly Answer[], busy: boolean, lastContactedAt: string | null, now: number): FollowUpState {
-  const did = (['reply', 'request', 'visit'] as const).find((kind) => answers.some((a) => a.kind === kind));
+  const did = (['booked', 'reply', 'request', 'visit', 'times'] as const).find((kind) => answers.some((a) => a.kind === kind));
   if (did) return { skip: DID[did] };
   if (busy) return { skip: 'A sequence is emailing them' };
   const past = contacts.filter((c) => Date.parse(c.contact_date) <= now).sort((a, b) => Date.parse(b.contact_date) - Date.parse(a.contact_date));

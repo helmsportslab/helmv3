@@ -224,6 +224,8 @@ ALTER TABLE "public"."crm_email_suppressions" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_email_templates" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_booking_opens" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_events" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
