@@ -219,6 +219,11 @@ The owner calls this "depth like the toggles". Use it for every recessed, raised
 The CoachHelm screen is still in iteration and is **not** included. Sidebar links to `CoachHelm.html` will 404 in this bundle.
 
 ## Screenshots (`screenshots/`)
+
+The pictures left the repo on 2026-12-22. They are on Nick's Mac in
+`~/helm-archive/design-screenshots/design/handoff/screenshots/`, or
+`git show 033e121d9:design/handoff/screenshots/<name>`.
+
 There are 42 reference captures at a 924px-wide viewport. Some tall sections were captured with the content above them hidden, so the part in question fills the frame.
 - **home:** 01 top, 02 leaderboard
 - **calendar:**

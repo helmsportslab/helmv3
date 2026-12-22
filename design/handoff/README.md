@@ -249,6 +249,11 @@ Term bar, travel conflicts, week grid, course cards, class detail, add a class, 
 The CoachHelm screen is still in iteration and is **not** included. Sidebar links to `CoachHelm.html` will 404 in this bundle.
 
 ## Screenshots (`screenshots/`)
+
+The pictures left the repo on 2026-12-22. They are on Nick's Mac in
+`~/helm-archive/design-screenshots/design/handoff/screenshots/`, or
+`git show 033e121d9:design/handoff/screenshots/<name>`.
+
 One capture per file, named after it. Desktop captures show the top of each screen in a 924px-wide window. Mobile captures show the first phones of each file at half size. They are for quick reference only; open the HTML files for every state and interaction.
 
 ## Files

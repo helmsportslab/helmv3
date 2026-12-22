@@ -75,7 +75,7 @@ Nick's answers from today, and the calls the design lane made, are in `DECISIONS
 ## How this package is organised
 
 These are the design lane's own calls, made because Nick said to handle any other questions:
-- The package is one `design/refresh/` folder at the root of helmv3, on the branch `claude/design-refresh-package` (it was a zip until 4 Nov). It has the same layout the plans already refer to, so every path in them works. `MANIFEST.md` lists every file with its SHA-256; `python3 design/refresh/tools/verify_manifest.py` proves a checkout is complete.
+- The package is one `design/refresh/` folder at the root of helmv3, on the branch `claude/design-refresh-package` (it was a zip until 4 Nov). It has the same layout the plans already refer to, so every path in them works. Its pictures and the file list of 4 Nov left the repo on 22 Dec 2026: they are on Nick's Mac in `~/helm-archive/design-screenshots/design/refresh/`, or `git show 033e121d9:<path>`.
 - Lane folders are copied exactly as their threads wrote them, minus old versions and duplicates.
 - Acceptance is written as numbered pass or fail facts per screen and per PR, with real numbers. The rules every lane shares are written once, as SHARED-n.
 - Files win in this order: the shared values table in START_HERE, then 05 to 08, then 04, then 02, then BUILD_BRIEF, then the hub.

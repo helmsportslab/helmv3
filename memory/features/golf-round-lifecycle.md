@@ -933,7 +933,7 @@ control sits below the status bar. The shared `Segmented` control renders an
 accent-green selected thumb in dark scope. Presentation layer only — no
 lifecycle contract change. Ledger: the round-lifecycle file under
 `memory/ledgers/changes/`
-(2026-08-26 entries); evidence: `docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`
+(2026-08-26 entries); evidence: `~/helm-archive/design-screenshots/docs/archive/audits-2026-08/evidence/ios-premium-2026-08-25/`
 (course picker, tee step, setup band, and scorecard header captures).
 
 ### Course picker viewport repair (2026-09-08)

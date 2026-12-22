@@ -17,7 +17,7 @@ plus a few unsorted helpers (`native-canvas.mjs`, `ios-dev.sh`,
 
 | Folder | What is in it |
 | --- | --- |
-| `checks/` | Repo and code gates: cycles, doc path and schema drift, env and flags, registry globs, row caps, vercelignore, settings ownership, the control-plane verifier and weekly report, orphan mounts, the CI lint gate, the mutation gate |
+| `checks/` | Repo and code gates: cycles, doc path and schema drift, env and flags, registry globs, row caps, vercelignore, settings ownership, the control-plane verifier and weekly report, orphan mounts, picture sizes, the CI lint gate, the mutation gate |
 | `ratchets/` | Count ratchets that may only fall: `any`, ESLint, Supabase lint, markdown, SQL and test location |
 | `audits/` | ESLint-backed census audits: fail-open, healthy-on-error, paginated reads, Supabase chunking and unchecked errors |
 | `gen/` | Generators for the enforcement inventory and the tool-authority matrix |

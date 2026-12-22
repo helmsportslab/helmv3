@@ -15,6 +15,7 @@ audit script. A count may only go down. They moved here from the repo root on
 | `.duplicate-exports-baseline.json` | `scripts/checks/check-duplicate-exports.mjs` |
 | `.fail-open-baseline.json` | `scripts/audits/fail-open-audit.mjs` |
 | `.healthy-on-error-baseline.json` | `scripts/audits/healthy-on-error-audit.mjs` |
+| `.large-images-baseline.json` | `scripts/checks/check-image-size.mjs` |
 | `.lint-baseline.json` | `scripts/ratchets/lint-ratchet.mjs` |
 | `.markdownlint-baseline.json` | `scripts/ratchets/markdown-lint-ratchet.mjs` |
 | `.migration-drift-baseline.json` | `scripts/db/migration-ledger-drift.mjs` |
