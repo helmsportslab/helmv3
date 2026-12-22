@@ -134,3 +134,6 @@ export function totals(s: HistorySummary): string | undefined {
     count(s.demoVisits, 'demo visit', 'demo visits'),
   ].filter(Boolean).join(', ') || undefined;
 }
+
+/** Mail text for a preview: the blank lines between paragraphs would use up the few lines it has. */
+export const oneParagraph = (text: string) => text.replace(/\s*\n\s*\n\s*/g, '\n').trim();

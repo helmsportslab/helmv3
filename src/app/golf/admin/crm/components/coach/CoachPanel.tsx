@@ -36,7 +36,7 @@ import { CrmSegmented } from '../shell/CrmSegmented';
 import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { ToDoCard } from '../tasks/ToDoCard';
-import { buildHistory, HISTORY_FILTERS, pickHistory, stageItems, summarizeHistory, totals, type HistoryFilter } from '../timeline/build-history';
+import { buildHistory, HISTORY_FILTERS, oneParagraph, pickHistory, stageItems, summarizeHistory, totals, type HistoryFilter } from '../timeline/build-history';
 import { HistoryList } from '../timeline/HistoryList';
 import { useHistory } from '../timeline/use-history';
 import { lateness } from '../today/today-plan';
@@ -164,7 +164,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           <Sheet.Title className="crm-section wrap-anywhere">{coach.name}</Sheet.Title>
           <p className="text-sm leading-5 text-text-secondary">
             {roleWords(coach) && `${roleWords(coach)}, `}
-            <Button variant="ghost" onClick={() => onOpenSchool(coach.school)} aria-label={`Everyone at ${coach.school}`} className="crm-plain inline">{coach.school}</Button>
+            <Button variant="ghost" onClick={() => onOpenSchool(coach.school)} aria-label={`Everyone at ${coach.school}`} className="crm-plain">{coach.school}</Button>
           </p>
           <p className="text-sm leading-5 text-text-tertiary">{[divisionWords(coach.division), programWords(coach.program), coach.conference].filter(Boolean).join(', ')}</p>
         </div>
@@ -173,7 +173,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           aria-label={coach.is_starred ? 'Remove star' : 'Star'}
           aria-pressed={coach.is_starred}
           onClick={() => update({ is_starred: !coach.is_starred })}
-          className={cn(CRM_ICON_ACTION_CLASS, '-my-1.5 mr-10 lg:-my-0.5')}
+          className={cn(CRM_ICON_ACTION_CLASS, 'crm-panel__star')}
         >
           <IconStar size={18} aria-hidden className={coach.is_starred ? 'fill-fw-warning text-fw-warning' : undefined} />
         </IconButton>
@@ -184,13 +184,13 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           <StageMenu stage={coach.status} who={coach.name} onChange={(status) => update({ status })} />
           <Choice label={`Owner of ${coach.name}`} value={coach.assigned_to ?? 'No owner'} options={[...CRM_ASSIGNEES, null].map((who) => [who, who ?? 'Nobody'])} current={coach.assigned_to ?? null} onChange={(who) => props.onSetAssignee(coach.id, who as CrmAssignee | null)} />
           <Choice label={`Priority of ${coach.name}`} value={coach.priority > 0 ? `${PRIORITY_CONFIG[coach.priority]?.label ?? 'High'} priority` : 'Normal priority'} options={[0, 1, 2].map((p) => [p, PRIORITY_CONFIG[p]!.label])} current={coach.priority} onChange={(priority) => update({ priority })} />
-          {engagement && engagement.temperature !== 'cold' && <span className="px-2"><EngagementBadge engagement={engagement} /></span>}
+          {engagement && engagement.temperature !== 'cold' && <span className="flex items-center px-2"><EngagementBadge engagement={engagement} /></span>}
         </div>
 
         {waiting && (
           <section aria-label="Waiting for an answer" className="crm-waiting">
             <p className="text-[15px] font-semibold leading-5 text-text-primary">{WAITING_WORDS[waiting.kind]} {daysAgo(waiting.at).toLowerCase()}</p>
-            {waiting.text && <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere">{waiting.text}</p>}
+            {waiting.text && <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere">{oneParagraph(waiting.text)}</p>}
             <div className="flex flex-wrap gap-2">
               <a href={answerHref(waiting)} target="_blank" rel="noopener noreferrer" className={cn('inline-flex items-center justify-center', CRM_PRIMARY_ACTION_CLASS)}>
                 {waiting.messageId ? 'Reply in Gmail' : 'Write in Gmail'}

@@ -119,7 +119,7 @@ html:has([data-crm]) body {
 /* The body for what portals there (menus, dialogs); .fairway-ds because it sets the system font on itself. */
 html:has([data-crm]) body,
 [data-crm],
-[data-crm] .fairway-ds.fairway-ds {
+html:has([data-crm]) .fairway-ds.fairway-ds {
   font-family: var(--fw-font-sans);
   letter-spacing: 0;
 }
@@ -740,6 +740,10 @@ html:has([data-crm]) :where(input, select):not([type='checkbox'], [type='radio']
 }
 
 /* A menu of choices: it looks like a button, because it is not something you type in. */
+/* The shared select fills its parent; beside a title or a toggle it is as wide as its words. */
+html:has([data-crm]) div:has(> select.crm-select) {
+  width: auto;
+}
 html:has([data-crm]) select.crm-select.crm-select {
   padding: 6px 34px 6px 12px;
   border-color: var(--fw-color-border-subtle);
@@ -1144,6 +1148,7 @@ html:has([data-crm]) select.crm-select.crm-select {
   padding: 0 16px max(24px, env(safe-area-inset-bottom));
 }
 .crm-plain.crm-plain {
+  display: inline;
   min-height: 0;
   padding: 0;
   border-radius: 4px;
@@ -1158,6 +1163,25 @@ html:has([data-crm]) select.crm-select.crm-select {
   .crm-plain.crm-plain:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+}
+/* A one-line link in running text keeps its line and gets a finger-sized target around it. */
+.crm-panel__top .crm-plain,
+.crm-details .crm-plain {
+  position: relative;
+  overflow: visible;
+}
+:is(.crm-panel__top, .crm-details) .crm-plain::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.crm-panel__star.crm-panel__star {
+  margin: -10px 34px 0 0;
+}
+@media (max-width: 767px) {
+  .crm-panel__top {
+    padding-top: 4px;
   }
 }
 .crm-waiting {
@@ -1224,6 +1248,7 @@ html:has([data-crm]) select.crm-select.crm-select {
 }
 .crm-tick.crm-tick {
   position: relative;
+  margin-right: -4px;
   width: 44px;
   min-width: 0;
   height: 44px;
@@ -1264,4 +1289,182 @@ html:has([data-crm]) select.crm-select.crm-select {
   gap: 4px 10px;
   color: var(--fw-color-text-primary);
   font: 450 15px/20px var(--fw-font-sans);
+}
+.crm-person.crm-person--task {
+  min-height: 52px;
+  padding-left: 0;
+}
+
+/* ── Numbers: facts that wrap, bars, days and small tables. ── */
+@media (max-width: 767px) {
+  .crm-facts:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crm-facts:has(> :nth-child(4)) > :nth-child(odd) {
+    border-left: 0;
+  }
+  .crm-facts:has(> :nth-child(4)) > :nth-child(n + 3) {
+    border-top: 1px solid var(--fw-color-border-subtle);
+  }
+}
+@media (min-width: 768px) {
+  .crm-page .crm-facts > div {
+    padding: 14px 16px;
+  }
+  .crm-page .crm-facts__value {
+    font: 600 22px/28px var(--fw-font-sans);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.crm-bars {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr) auto auto;
+  gap: 0 12px;
+  padding: 0 16px 12px;
+}
+.crm-bars > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 36px;
+}
+.crm-bars__label {
+  overflow: hidden;
+  color: var(--fw-color-text-primary);
+  font: 450 15px/20px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-bars__track {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(28 25 18 / 0.06);
+}
+.crm-bars__track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fw-color-accent-650);
+}
+.crm-bars__value {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.crm-bars__note {
+  min-width: 36px;
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: right;
+}
+.crm-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 168px;
+}
+.crm-days > li {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+}
+.crm-days i {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 4px 4px 0 0;
+}
+.crm-days i[data-step='sent'],
+.crm-days__key i[data-step='sent'] {
+  background: #d8d2c2;
+}
+.crm-days i[data-step='delivered'],
+.crm-days__key i[data-step='delivered'] {
+  background: #a9c4b2;
+}
+.crm-days i[data-step='opened'],
+.crm-days__key i[data-step='opened'] {
+  background: var(--fw-color-accent-500);
+}
+.crm-days i[data-step='clicked'],
+.crm-days__key i[data-step='clicked'] {
+  background: var(--fw-color-accent-800);
+}
+.crm-days__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.crm-days__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crm-days__key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.crm-figures {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 450 15px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.crm-figures :is(th, td) {
+  height: 44px;
+  padding: 6px 0 6px 12px;
+  color: var(--fw-color-text-secondary);
+  font-weight: 450;
+  text-align: right;
+}
+.crm-figures :is(th, td):first-child {
+  width: 40%;
+  padding-left: 16px;
+  color: var(--fw-color-text-primary);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.crm-figures :is(th, td):last-child {
+  padding-right: 16px;
+}
+.crm-figures td.crm-late {
+  color: var(--fw-color-warning-ink);
+  font-weight: 600;
+}
+.crm-figures thead th,
+.crm-figures thead th:first-child {
+  height: 36px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+}
+.crm-figures thead th button {
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.crm-figures thead th[aria-sort] button {
+  color: var(--fw-color-text-primary);
+  font-weight: 600;
+}
+.crm-figures tbody :is(th, td) {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+@media (max-width: 767px) {
+  .crm-figures thead th button {
+    min-height: 44px;
+  }
+}
+
+/* While a list loads: quiet lines where the rows will be, not solid blocks. */
+html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex {
+  padding-inline: 0;
+  background: transparent;
 }

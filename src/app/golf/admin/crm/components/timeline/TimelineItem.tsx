@@ -16,7 +16,7 @@ import {
   IconExternalLink,
 } from '@/components/icons';
 import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/types/foundations';
-import { outcomeLabel, type EmailOutcome } from './build-history';
+import { oneParagraph, outcomeLabel, type EmailOutcome } from './build-history';
 import { TIMELINE_CONFIG, type TimelineIconKey } from './timeline-config';
 
 /** Things the coach did, which are what you scan a history for. */
@@ -119,7 +119,7 @@ export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) 
 
         {item.body && (
           <p className={cn('mt-0.5 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
-            {item.body}
+            {open ? item.body : oneParagraph(item.body)}
           </p>
         )}
         {item.body && item.body.length > LONG_BODY && (
@@ -130,7 +130,7 @@ export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) 
 
         {(metaBits.length > 0 || meetingUrl) && (
           <p className="mt-0.5 text-[13px] leading-[18px] text-text-tertiary first-letter:uppercase">
-            {metaBits.join(' · ')}
+            {metaBits.join(', ')}
             {meetingUrl && (
               <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent-700 lg:min-h-0">
                 Join meeting <IconExternalLink size={12} aria-hidden />

@@ -27,6 +27,7 @@ import {
 } from './crm-config';
 import {
   TABS,
+  LEGACY_OUTREACH,
   OUTREACH_SUBTABS,
   INBOX_SECTIONS,
   COACH_VIEWS,
@@ -47,7 +48,6 @@ import { CrmPageHead } from './components/shell/CrmPageHead';
 import { CrmSegmented } from './components/shell/CrmSegmented';
 import { GmailTemplatePicker, type ManualGmailTemplate } from './components/GmailTemplatePicker';
 import { TodayView } from './components/today/TodayView';
-import { CRMDashboard } from './components/CRMDashboard';
 import { CoachTable, type CoachTableProps } from './components/CoachTable';
 import type { CoachRowActions } from './components/coaches/CoachRowMenu';
 import { useTableView } from './components/coaches/table-view';
@@ -63,8 +63,10 @@ import { CrmCommandPalette } from './components/CrmCommandPalette';
 import { ImportModal } from './components/ImportModal';
 import { BulkActionsBar } from './components/BulkActionsBar';
 import { BulkEmailModal } from './components/BulkEmailModal';
-import { EmailTrackingView } from './components/EmailTrackingView';
-import { ResendActivityView } from './components/resend/ResendActivityView';
+import { DateMenu } from './components/results/parts';
+import { DELIVERY_DATES, EMAIL_DATES } from './components/results/dates';
+import type { InsightsWindow } from '@/app/golf/actions/crm-insights';
+import type { ActivityWindow } from '@/app/golf/actions/resend-activity';
 // FAB removed — actions available via sidebar buttons
 import { ScheduleEventModal } from './components/ScheduleEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
@@ -111,7 +113,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 // Fairway primitives — the CRM shell paints on the Fairway design system
 // (bg-canvas + `.fairway-ds` scope below), so chrome comes from here rather
 // than the pre-Fairway `@/components/ui` shells.
-import { Skeleton, EmptyState, Surface } from '@/components/fairway';
+import { SkeletonList, EmptyState, Surface } from '@/components/fairway';
 import { nextStepLabel } from './components/next-step-label';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { fairwayScope } from '@/lib/redesign/flag';
@@ -124,15 +126,11 @@ import styles from './crm-shell.module.css';
 // suppression gate live in ./page-contracts (a page.tsx may only export the
 // page component — extra named exports fail next build's page validation).
 
-// Recharts (~100KB gz) backs the Outreach → Analytics sub-tab only. Loading
-// it statically put the whole library in the shell's initial bundle even
-// though most sessions never open that sub-tab. next/dynamic + ssr:false
-// keeps it out of the first paint and off the server render entirely.
-// Mirrors the BusinessIntelligenceTab pattern in /golf/admin/page.tsx.
-const InsightsDashboard = dynamic(
-  () => import('./components/insights/InsightsDashboard').then((m) => ({ default: m.InsightsDashboard })),
-  { loading: () => <InsightsDashboardSkeleton />, ssr: false },
-);
+// Results is read now and then, so its code loads when it is opened, not with the coach list.
+const loadingResults = () => <SkeletonList rows={6} label="Loading the results" />;
+const PipelineResults = dynamic(() => import('./components/results/PipelineResults').then((m) => m.PipelineResults), { loading: loadingResults, ssr: false });
+const EmailResults = dynamic(() => import('./components/results/EmailResults').then((m) => m.EmailResults), { loading: loadingResults, ssr: false });
+const DeliveryResults = dynamic(() => import('./components/results/DeliveryResults').then((m) => m.DeliveryResults), { loading: loadingResults, ssr: false });
 
 // ── "Open in Gmail" manual-send ──
 // localStorage key for the currently-armed Gmail template (survives reloads).
@@ -166,6 +164,8 @@ export default function CRMPage() {
   // mirrored to the URL via ?outreach= (same history.replaceState pattern as
   // the main tab) so deep links land on the right surface.
   const [outreachSubTab, setOutreachSubTabState] = useState<OutreachSubTabId>('overview');
+  const [emailDates, setEmailDates] = useState<InsightsWindow>('30d');
+  const [deliveryDates, setDeliveryDates] = useState<ActivityWindow>('7d');
   /** Mirrored to ?inbox=, like ?outreach=. */
   const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
@@ -471,10 +471,9 @@ export default function CRMPage() {
       }
     }
     // Promote a deep-linked Outreach sub-tab / coach view as well.
-    const urlSub = searchParams.get('outreach') as OutreachSubTabId | null;
-    if (urlSub && OUTREACH_SUBTABS.some((s) => s.id === urlSub)) {
-      setOutreachSubTabState(urlSub);
-    }
+    const rawSub = searchParams.get('outreach') ?? '';
+    const urlSub = LEGACY_OUTREACH[rawSub] ?? OUTREACH_SUBTABS.find((s) => s.id === rawSub)?.id;
+    if (urlSub) setOutreachSubTabState(urlSub);
     const urlInbox = INBOX_SECTIONS.find((s) => s.id === searchParams.get('inbox'));
     if (urlInbox) setInboxSectionState(urlInbox.id);
     const urlView = searchParams.get('view') as CoachViewId | null;
@@ -1685,33 +1684,31 @@ export default function CRMPage() {
             )
           )}
 
-          {/* ── Results ── how outreach is doing: the overview, every email, delivery, and trends. */}
           {activeTab === 'outreach' && (
-            <div className="space-y-5">
-              <CrmSegmented label="Results" value={outreachSubTab} options={OUTREACH_SUBTABS} onChange={setOutreachSubTab} />
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CrmSegmented label="Results" value={outreachSubTab} options={OUTREACH_SUBTABS} onChange={setOutreachSubTab} />
+                {outreachSubTab === 'email' && <DateMenu value={emailDates} options={EMAIL_DATES} onChange={setEmailDates} />}
+                {outreachSubTab === 'resend' && <DateMenu value={deliveryDates} options={DELIVERY_DATES} onChange={setDeliveryDates} />}
+              </div>
               {outreachSubTab === 'overview' && (
                 error ? (
                   <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
                 ) : (
-                  <CRMDashboard
+                  <PipelineResults
                     loading={loading}
-                    allCoaches={allCoaches}
-                    stats={stats}
-                    pipelineStages={PIPELINE_STAGES}
-                    statusConfig={STATUS_CONFIG}
-                    onBulkUpdate={bulkUpdateCoaches}
-                    onRefresh={refreshData}
-                    onNavigate={(tab, view) => {
-                      setActiveTab(tab);
-                      if (view) setCoachView(view);
-                    }}
-                    onCoachClick={handleCoachClick}
+                    coaches={allCoaches}
+                    onOpenStages={() => { setCoachView('board'); setActiveTab('list'); }}
+                    onOpenNewLeads={() => { setFilters((f) => ({ ...f, status: 'new_lead' })); setCoachView('table'); setActiveTab('list'); }}
+                    onOpenToday={() => setActiveTab('today')}
+                    onOpenCoach={handleCoachClick}
                   />
                 )
               )}
-              {outreachSubTab === 'email' && <EmailTrackingView />}
-              {outreachSubTab === 'resend' && <ResendActivityView onSendFollowup={handleSendFollowup} />}
-              {outreachSubTab === 'insights' && <InsightsDashboard />}
+              {outreachSubTab === 'email' && <EmailResults dates={emailDates} onOpenCoach={openCoachById} />}
+              {outreachSubTab === 'resend' && (
+                <DeliveryResults dates={deliveryDates} coaches={allCoaches} onBlocked={() => { void fetchAllCoaches(); }} onSendFollowup={handleSendFollowup} />
+              )}
             </div>
           )}
 
@@ -2014,30 +2011,6 @@ function SequencesTabWrapper() {
           onChange={() => setRefreshKey((k) => k + 1)}
         />
       )}
-    </div>
-  );
-}
-
-// ============================================================================
-// InsightsDashboardSkeleton — loading fallback for the dynamic()-imported
-// InsightsDashboard (Outreach → Analytics). Referenced by the dynamic()
-// call up top; function declarations hoist, so definition order here vs.
-// there doesn't matter.
-// ============================================================================
-function InsightsDashboardSkeleton() {
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Surface key={i} padding="sm">
-            <Skeleton className="mb-3 h-3 w-2/3" />
-            <Skeleton className="h-7 w-1/2" />
-          </Surface>
-        ))}
-      </div>
-      <Surface>
-        <Skeleton className="h-56 w-full rounded-fw-md" />
-      </Surface>
     </div>
   );
 }

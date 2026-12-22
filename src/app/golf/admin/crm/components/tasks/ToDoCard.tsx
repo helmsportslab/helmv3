@@ -66,7 +66,7 @@ export function ToDoCard({ coachId, onFinished }: { coachId: string; onFinished:
             return (
               <li key={task.id} className="flex items-center pl-2">
                 <Button variant="ghost" onClick={() => void finish(task)} disabled={busy === task.id} className="crm-tick"><span className="sr-only">Finish {task.title}</span></Button>
-                <Button variant="ghost" onClick={() => setEditing(task)} className="crm-person min-h-14 pl-2">
+                <Button variant="ghost" onClick={() => setEditing(task)} className="crm-person crm-person--task">
                   <span className="min-w-0 flex-1">
                     <span className="crm-row-name">{task.title}</span>
                     {line && <span className="crm-row-line">{line}</span>}

@@ -84,20 +84,23 @@ export const LEGACY_TAB_ALIASES: Record<
   conferences: { tab: 'list', view: 'conferences' },
   email: { tab: 'outreach', outreach: 'email' },
   resend: { tab: 'outreach', outreach: 'resend' },
-  insights: { tab: 'outreach', outreach: 'insights' },
+  insights: { tab: 'outreach', outreach: 'email' },
   // Demo requests moved from an Outreach sub-tab into Inbox → Needs you.
   inbound: { tab: 'inbox' },
 };
 
-// ── Results sections ──
-// The four pages about how outreach is doing, behind one toggle. Demo requests
-// are not here: they are people waiting, so they live in the Inbox.
+// ── Results ──
+// Three questions about how outreach is doing, behind one toggle: where does everyone stand, did the emails work, did
+// they arrive. The ids are the old ones, so a saved ?outreach= link still opens. People waiting for an answer aren't
+// here: they are in the Inbox.
 export const OUTREACH_SUBTABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'email', label: 'Emails' },
+  { id: 'overview', label: 'Pipeline' },
+  { id: 'email', label: 'Email' },
   { id: 'resend', label: 'Delivery' },
-  { id: 'insights', label: 'Trends' },
 ] as const;
+
+/** Old ?outreach= ids that became part of another. Trends is the lower half of Email. */
+export const LEGACY_OUTREACH: Record<string, OutreachSubTabId> = { insights: 'email', dashboard: 'overview' };
 
 export type OutreachSubTabId = (typeof OUTREACH_SUBTABS)[number]['id'];
 
