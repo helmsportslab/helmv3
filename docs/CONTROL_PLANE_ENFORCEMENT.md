@@ -53,9 +53,9 @@ Exactly one hook can refuse a tool call: `no-prod-in-audit.mjs` under matcher `m
 
 | Kind | Count |
 | --- | --- |
-| `permissions.deny` total | 1 |
+| `permissions.deny` total | 0 |
 | …covering `mcp__` | 0 |
-| …covering `Bash(` | 1 |
+| …covering `Bash(` | 0 |
 | …other | 0 |
 
 Deny rules fire even under `bypassPermissions`, and a project-scope

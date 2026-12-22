@@ -92,7 +92,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="crm-menu">
-        {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
+        {(coach.cell_phone || coach.phone) && <DropdownMenuItem asChild><a href={`tel:${coach.cell_phone || coach.phone}`}>Call</a></DropdownMenuItem>}
         <DropdownMenuLabel>Remind me</DropdownMenuLabel>
         {WHEN.map((w) => (
           <DropdownMenuItem key={w.days} onSelect={() => void setDate(coach, w.days)}>{w.label}</DropdownMenuItem>

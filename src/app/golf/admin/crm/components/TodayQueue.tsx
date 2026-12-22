@@ -119,7 +119,7 @@ export function TodayQueue({
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="crm-menu">
-                  {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
+                  {(coach.cell_phone || coach.phone) && <DropdownMenuItem asChild><a href={`tel:${coach.cell_phone || coach.phone}`}>Call</a></DropdownMenuItem>}
                   <DropdownMenuItem onSelect={() => onLogTouch(coach)}>Log a contact</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => onCoachClick(coach)}>Open coach</DropdownMenuItem>
                   {onSetAssignee && (
