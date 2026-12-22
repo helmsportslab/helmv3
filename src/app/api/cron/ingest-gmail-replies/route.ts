@@ -809,7 +809,10 @@ async function existingGmailContactLogKeys(
  * Messages someone already logged by hand: an email to the same coach within a
  * day, in a row with no Gmail id, with the same subject or none (the log forms
  * don't ask for one). Mass emails don't count: a personal one can follow the
- * same day. Throws like the lookup above, for its reason.
+ * same day. Each hand-logged row stands for one message, the closest in time,
+ * so a second email that day is still logged; a message that already has its
+ * own row takes its hand-logged twin with it. Throws like the lookup above, for
+ * its reason.
  */
 async function loggedByHand<T extends { message: SentGmailMessage; coachId: string }>(
   supabase: ReturnType<typeof createAdminClient>,
@@ -818,22 +821,39 @@ async function loggedByHand<T extends { message: SentGmailMessage; coachId: stri
   const DAY_MS = 24 * 60 * 60 * 1000;
   const subject = (s: string | null) => (s ?? '').trim().toLowerCase();
   const found = new Set<T>();
+  if (rows.length === 0) return found;
+  const times = rows.map((r) => Date.parse(r.message.sentAt));
+  const from = new Date(Math.min(...times) - 2 * DAY_MS).toISOString();
+  const to = new Date(Math.max(...times) + 2 * DAY_MS).toISOString();
   for (const ids of chunkIds([...new Set(rows.map((r) => r.coachId))], 50)) {
     const { data, error } = await supabase
       .from('crm_contact_log')
-      .select('coach_id, contact_type, subject, notes, contact_date')
+      .select('coach_id, contact_type, subject, notes, contact_date, metadata')
       .in('coach_id', ids)
       .eq('contact_type', 'email')
-      .is('metadata->>gmail_message_id', null)
+      .gte('contact_date', from)
+      .lte('contact_date', to)
       .range(0, 999);
     if (error) throw new Error(`sent-sync hand-logged lookup failed: ${error.message}`);
-    for (const row of rows) {
-      const same = data.some((d) =>
-        d.coach_id === row.coachId
-        && !isMassEmail(d)
-        && (!d.subject || subject(d.subject) === subject(row.message.subject))
-        && Math.abs(Date.parse(d.contact_date) - Date.parse(row.message.sentAt)) < DAY_MS);
-      if (same) found.add(row);
+
+    const byHand = data.filter((d) => !readContactLogGmailId(d.metadata) && !isMassEmail(d));
+    const messages = [
+      ...rows.filter((r) => ids.includes(r.coachId))
+        .map((row) => ({ row, coachId: row.coachId, subject: row.message.subject, at: Date.parse(row.message.sentAt) })),
+      ...data.filter((d) => readContactLogGmailId(d.metadata))
+        .map((d) => ({ row: null, coachId: d.coach_id, subject: d.subject, at: Date.parse(d.contact_date) })),
+    ];
+    const pairs = byHand
+      .flatMap((log) => messages
+        .filter((m) => m.coachId === log.coach_id && (!log.subject || subject(log.subject) === subject(m.subject)))
+        .map((m) => ({ log, m, gap: Math.abs(Date.parse(log.contact_date) - m.at) })))
+      .filter((pair) => pair.gap < DAY_MS)
+      .sort((a, b) => a.gap - b.gap);
+    const used = new Set<unknown>();
+    for (const { log, m } of pairs) {
+      if (used.has(log) || used.has(m)) continue;
+      used.add(log).add(m);
+      if (m.row) found.add(m.row);
     }
   }
   return found;

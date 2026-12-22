@@ -25,7 +25,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: (table: string) => {
       let columns = '';
       const chain: Record<string, unknown> = {};
-      for (const m of ['in', 'eq', 'is', 'not', 'filter', 'limit', 'range', 'update', 'ilike', 'maybeSingle', 'or']) chain[m] = () => chain;
+      for (const m of ['in', 'eq', 'is', 'not', 'filter', 'limit', 'range', 'gte', 'lte', 'update', 'ilike', 'maybeSingle', 'or']) chain[m] = () => chain;
       chain.select = (c: string) => { columns = c; return chain; };
       const write = (rows: Row | Row[]) => { mocks.written.push({ table, rows: [rows].flat() }); return chain; };
       chain.insert = write;
@@ -46,7 +46,7 @@ import { GET } from '../route';
 const page = (messages: Row[], over: Row = {}) => ({ messages, listed: messages.length, skipped: 0, ...over });
 
 const run = (query = '') => GET(new Request(`http://localhost/api/cron/ingest-gmail-replies${query}`));
-const sentTo = (gmailId: string, subject: string) => ({ gmailId, toAddresses: ['pat@example.edu'], subject, sentAt: '2026-06-17T16:00:00Z' });
+const sentTo = (gmailId: string, subject: string, sentAt = '2026-06-17T16:00:00Z') => ({ gmailId, toAddresses: ['pat@example.edu'], subject, sentAt });
 const writtenTo = (table: string) => mocks.written.filter((w) => w.table === table).flatMap((w) => w.rows);
 
 beforeEach(() => {
@@ -92,6 +92,23 @@ describe('ingest-gmail-replies', () => {
     mocks.handLogged = [{ ...byHand, notes: 'Sent via Gmail (BCC): "Introducing GolfHelm"' }];
     await run();
     expect(writtenTo('crm_contact_log')).toHaveLength(1);
+  });
+
+  it('lets one hand-logged email stand for one message, the closest in time', async () => {
+    const byHand = { coach_id: 'coach-1', contact_type: 'email', subject: null, notes: null, contact_date: '2026-06-17T16:05:00Z' };
+    const first = sentTo('g1', 'Demo times');
+    const answer = sentTo('g2', 'Re: Demo times', '2026-06-17T21:00:00Z');
+    mocks.handLogged = [byHand];
+    mocks.sent.mockResolvedValue(page([answer, first]));
+    await run();
+    expect(writtenTo('crm_contact_log').map((r) => r.subject)).toEqual(['Re: Demo times']);
+
+    // The first message has its own row already, so the hand-logged one is taken.
+    mocks.written = [];
+    mocks.handLogged = [byHand, { ...byHand, subject: 'Demo times', contact_date: '2026-06-17T16:00:00Z', metadata: { gmail_message_id: 'g1' } }];
+    mocks.sent.mockResolvedValue(page([answer]));
+    await run();
+    expect(writtenTo('crm_contact_log').map((r) => r.subject)).toEqual(['Re: Demo times']);
   });
 
   it('acts on a bounce from this week, but not on one from an imported range', async () => {
