@@ -80,6 +80,19 @@ export function score(question, text) {
   };
 }
 
+/** What a card says to the coach, as words: the action, the sentence under it, each fact with its label, the dates of a series, and what is sent. */
+export function cardText(proposal) {
+  const facts = (proposal.facts ?? []).map((f) => `${f.label}: ${f.value}`);
+  return [proposal.action, proposal.summary, ...facts, ...(proposal.visual?.dates ?? []), ...(proposal.notifications ?? [])].filter(Boolean).join('\n');
+}
+
+/** A question that should end at a card: the turn stopped there for the task it names, and the card or the words carry its facts. */
+export function scoreCard(question, text, state) {
+  const scored = score(question, [text, ...state.proposals.map(cardText)].join('\n'));
+  const stopped = verdictOf(state) === 'card' && state.tools.includes(question.card);
+  const results = [{ label: `stops at the ${question.card} card`, optional: false, status: stopped ? 'correct' : 'missing', detail: stopped ? '' : `ended ${verdictOf(state)}` }, ...scored.results];
+  return { ...scored, results, correct: scored.correct + (stopped ? 1 : 0), missing: scored.missing + (stopped ? 0 : 1), allRight: scored.allRight && stopped };
+}
 
 /**
  * What one turn's answer stream has said so far. The stream is the chat's wire protocol (`ChatEvent` in
@@ -87,7 +100,7 @@ export function score(question, text) {
  * `tools` is every read the turn ran, by name, once each: the ones the model asked for itself and the ones its code called
  * (`code_execution` is the code step itself). The protocol does not carry a read's input, so `toolCalls[].input` is null.
  */
-export const newTurnState = () => ({ texts: [], dropped: [], tokens: null, open: false, conversationId: null, status: null, durationMs: null, declined: false, error: null, errorKind: null, evidence: 0, tools: [], evidenceParts: [], toolCalls: [], failedReads: [], cards: 0 });
+export const newTurnState = () => ({ texts: [], dropped: [], tokens: null, open: false, conversationId: null, status: null, durationMs: null, declined: false, error: null, errorKind: null, evidence: 0, tools: [], evidenceParts: [], toolCalls: [], failedReads: [], cards: 0, proposals: [] });
 
 /** The words of the answer, without the read markers the engine appends to a sentence (" [e3]"): a marker's digit is not a figure. */
 export const answerText = (state) => state.texts.join('').replace(/[ \t]?\[e\d+\]/g, '');
@@ -158,6 +171,8 @@ export function applyEvent(state, ev) {
       const data = ev.part?.data ?? {};
       sawTool(data.tool);
       if (data.envelope) state.evidenceParts.push({ tool: data.tool ?? null, ref: data.ref ?? null, envelope: data.envelope, ...(data.via ? { via: data.via } : {}) });
+    } else if (ev.type === 'proposal') {
+      if (ev.part?.data) state.proposals.push(ev.part.data);
     } else if (ev.type === 'decision_needed') {
       sawTool(ev.tool);
       state.cards += 1;
@@ -397,7 +412,7 @@ export function reportLines({ report, asked, skipped, base, ref, team, maxUsd, s
   const golf = report.filter((r) => r.question.golfSense);
   // A degraded turn is never right, whatever it said: it did not run as configured.
   const right = (r) => r.verdict !== 'degraded' && (r.question.golfSense ? Boolean(r.sense?.sense.pass) : Boolean(r.scored?.allRight));
-  const notRight = report.filter((r) => r.verdict === 'complete' && !right(r));
+  const notRight = report.filter((r) => (r.verdict === 'complete' || (r.question.card && r.verdict === 'card')) && !right(r));
   const times = report.filter((r) => r.verdict === 'complete').map((r) => r.seconds).sort((a, b) => a - b);
   const ruleCounts = {};
   for (const r of report) for (const rule of r.sense?.writing.broken ?? []) ruleCounts[rule.replace(/ \(\d+\)$/, '')] = (ruleCounts[rule.replace(/ \(\d+\)$/, '')] ?? 0) + 1;

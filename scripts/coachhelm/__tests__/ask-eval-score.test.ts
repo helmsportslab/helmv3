@@ -5,7 +5,7 @@ import { encodeChatEvent, type ChatEvent } from '@/lib/coachhelm/v3/chat/engine/
 import { EVAL_GLOBAL_FORBID, golfSenseQuestions as compiled, judgementFaults as faultsOf, sentenceCount as sentencesOf } from '@/lib/coachhelm/v3/chat/knowledge/eval';
 import senseData from '@/lib/coachhelm/v3/chat/knowledge/eval/golf-sense.json';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
-import { EVERYDAY_WORDS, answerText, applyEvent, captureFixture, citesFromLog, dateRe, eventReader, figuresAt, golfSenseQuestions, judgementFaults, newTurnState, rejectionsFromLog, reportLines, score, scoreSense, sentenceCount, verdictOf, writingRules, withoutNames } from '../ask-eval-score.mjs';
+import { EVERYDAY_WORDS, answerText, cardText, scoreCard, applyEvent, captureFixture, citesFromLog, dateRe, eventReader, figuresAt, golfSenseQuestions, judgementFaults, newTurnState, rejectionsFromLog, reportLines, score, scoreSense, sentenceCount, verdictOf, writingRules, withoutNames } from '../ask-eval-score.mjs';
 
 const owen = {
   facts: [
@@ -119,6 +119,23 @@ describe('ask-eval stream reader (the chat wire protocol)', () => {
     const card = read([{ type: 'decision_needed', key: 'k', tool: 'create_event', tool_use_id: 't' }, { type: 'done', status: 'awaiting_decision' }]);
     expect(verdictOf(card)).toBe('card');
     expect(card).toMatchObject({ cards: 1, tools: ['create_event'] });
+  });
+
+  it('scores a question that should end at a card on the card and its words together, and only when it stopped there', () => {
+    const question = { card: 'create_event', facts: [{ label: 'time', kind: 'phrase', re: /\b8:30\b/ }, { label: 'name', kind: 'text', value: 'Spring Preview' }] };
+    const proposal = { action: 'Create an event', summary: 'Spring Preview, one day', facts: [{ label: 'Starts', value: '8:30 am' }], notifications: [], visual: { dates: ['2027-03-13'] } };
+    expect(cardText(proposal)).toBe('Create an event\nSpring Preview, one day\nStarts: 8:30 am\n2027-03-13');
+    const stream = (tool: string, end: 'awaiting_decision' | 'complete') => read([
+      { type: 'proposal', part: { type: 'data-action-proposal', id: 'proposal-k', data: proposal } },
+      { type: 'decision_needed', key: 'k', tool, tool_use_id: 't' },
+      { type: 'done', status: end },
+    ]);
+    const stopped = stream('create_event', 'awaiting_decision');
+    expect(scoreCard(question, answerText(stopped), stopped)).toMatchObject({ correct: 3, missing: 0, allRight: true });
+    // Another task's card, or no card at all, is not the answer, whatever the words say.
+    for (const state of [stream('create_task', 'awaiting_decision'), read([{ type: 'text_delta', delta: 'Spring Preview is set for 8:30.' }, { type: 'done', status: 'complete' }])]) {
+      expect(scoreCard(question, answerText(state), state)).toMatchObject({ missing: 1, allRight: false });
+    }
   });
 
   it('counts a read the model\'s code made, by the read\'s own name', () => {
