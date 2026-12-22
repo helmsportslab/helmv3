@@ -9,7 +9,7 @@ import { sgIsEstimate } from '../../../data/stats-sg-mix';
 import { changeChip, changeSentence, coverageLine, figureOf, sgTone, tourChip, tourLine, trendKey } from './ledger-model';
 import { LedgerChip } from './LedgerParts';
 import { LedgerTrend } from './LedgerTrend';
-import { WEEK_MIN_ROUNDS } from '../../../data/stats-ledger';
+import { WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
 
 /**
  * The hero (SPEC 3, Hero): where the team is against the Tour. The team's strokes gained a round (the page's own figure, as the

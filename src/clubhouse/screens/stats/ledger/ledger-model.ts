@@ -8,8 +8,7 @@ import { LEGS_LIST as LEGS } from '../legs';
 import type { ChSgTour } from '../../../lib/sg';
 import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
-import { deltaTone, SIGNAL_Z } from '../../../lib/stats-signal';
-import { WEEK_MIN_ROUNDS } from '../../../data/stats-ledger';
+import { deltaTone, SIGNAL_Z, WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
 import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
 
 export type LedgerTone = 'gain' | 'loss' | 'flat';
