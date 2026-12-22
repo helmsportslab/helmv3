@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { EmptyState, InlineNotice, SkeletonList } from '@/components/fairway';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
-import { CoachTimeline } from '../timeline/CoachTimeline';
+import { CoachHistory } from '../timeline/CoachHistory';
 import { MailFrame, MailRow, PaneHead } from './MailFrame';
 import { age, answerHref, useWaiting, waitingKey, WAITING_WORDS, whoIs, type InboxCoach, type WaitingList } from './use-waiting';
 
@@ -165,12 +165,7 @@ function WaitingPane({ item, coach, list, refreshKey, onBack, onOpenCoach, onLog
             ? `Only a mass email since, on ${format(new Date(item.massEmailSince), 'MMM d')}.`
             : 'Nothing sent since.'}
         </p>
-        {known && (
-          <section aria-label="History" className="space-y-3">
-            <h3 className="crm-section">History</h3>
-            <CoachTimeline coachId={known} refreshKey={refreshKey} />
-          </section>
-        )}
+        {known && <CoachHistory coachId={known} refreshKey={refreshKey} />}
       </div>
     </>
   );

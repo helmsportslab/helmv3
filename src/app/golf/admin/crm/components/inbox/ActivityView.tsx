@@ -16,7 +16,7 @@ import type { ActivityDirection, ActivityRow } from '@/lib/crm/activity-model';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { CrmAvatar } from '../shell/parts';
-import { CoachTimeline } from '../timeline/CoachTimeline';
+import { CoachHistory } from '../timeline/CoachHistory';
 import { MailFrame, MailRow, PaneHead } from './MailFrame';
 import type { InboxCoach } from './use-waiting';
 
@@ -192,10 +192,7 @@ function ActivityPane({ row, name, coachById, refreshKey, onBack, onOpenCoach, o
         </PaneHead>
         <div className="crm-mail__body">
           {summary}
-          <section aria-label="History" className="space-y-3">
-            <h3 className="crm-section">History</h3>
-            <CoachTimeline coachId={coach.id} refreshKey={refreshKey} />
-          </section>
+          <CoachHistory coachId={coach.id} refreshKey={refreshKey} />
         </div>
       </>
     );

@@ -48,3 +48,13 @@ export function CrmCard({
     </section>
   );
 }
+
+/** A tick with its words, all of it the target. */
+export function CrmCheck({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] leading-5 text-text-primary">
+      <input type="checkbox" className="crm-check" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}

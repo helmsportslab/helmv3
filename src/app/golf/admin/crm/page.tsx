@@ -57,7 +57,8 @@ import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
 import { CoachFilters, type Filters, type OwnerScope } from './components/CoachFilters';
 import { AddCoachModal } from './components/AddCoachModal';
-import { CoachDetailPanel } from './components/CoachDetailPanel';
+import { CoachPanel } from './components/coach/CoachPanel';
+import { LogContactDialog } from './components/coach/LogContactDialog';
 import { CrmCommandPalette } from './components/CrmCommandPalette';
 import { ImportModal } from './components/ImportModal';
 import { BulkActionsBar } from './components/BulkActionsBar';
@@ -65,7 +66,6 @@ import { BulkEmailModal } from './components/BulkEmailModal';
 import { EmailTrackingView } from './components/EmailTrackingView';
 import { ResendActivityView } from './components/resend/ResendActivityView';
 // FAB removed — actions available via sidebar buttons
-import { QuickActionsPanel } from './components/QuickActionsPanel';
 import { ScheduleEventModal } from './components/ScheduleEventModal';
 import { EventDetailModal } from './components/EventDetailModal';
 import { SavedSegmentsRail } from './components/segments/SavedSegmentsRail';
@@ -209,16 +209,15 @@ export default function CRMPage() {
   // anymore. CoachDetailPanel hydrates its own heavy/rarely-fetched columns
   // keyed off the id independently (see its `hydratedCoach` state), so
   // swapping the base coach reference here doesn't disturb that.
-  const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null);
+  const [selectedCoachId, setSelectedCoachId] = useState<string | null>(() => searchParams.get('coach'));
   // Derived — see the comment on selectedCoachId above. Recomputes only when
   // allCoaches or the selected id actually changes.
   const selectedCoach = useMemo(
     () => allCoaches.find((c) => c.id === selectedCoachId) ?? null,
     [allCoaches, selectedCoachId],
   );
-  const [detailPanelOpen, setDetailPanelOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
-  const [quickActionsCoach, setQuickActionsCoach] = useState<Coach | null>(null);
+  const [logCoach, setLogCoach] = useState<Coach | null>(null);
   const [scheduleModalCoach, setScheduleModalCoach] = useState<Coach | null>(null);
   const [scheduleModalDate, setScheduleModalDate] = useState<Date | undefined>(undefined);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
@@ -389,9 +388,9 @@ export default function CRMPage() {
     anyModalOpenRef.current =
       showAddModal ||
       showImportModal ||
-      detailPanelOpen ||
+      !!selectedCoachId ||
       !!selectedSchool ||
-      !!quickActionsCoach ||
+      !!logCoach ||
       showScheduleModal ||
       !!selectedEvent ||
       showBulkEmailModal ||
@@ -400,9 +399,9 @@ export default function CRMPage() {
   }, [
     showAddModal,
     showImportModal,
-    detailPanelOpen,
+    selectedCoachId,
     selectedSchool,
-    quickActionsCoach,
+    logCoach,
     showScheduleModal,
     selectedEvent,
     showBulkEmailModal,
@@ -1077,15 +1076,26 @@ export default function CRMPage() {
   const handleCoachClick = useCallback((coach: Coach) => {
     setSelectedSchool(null);
     setSelectedCoachId(coach.id);
-    setDetailPanelOpen(true);
   }, []);
   // One side panel at a time: a school replaces the coach it was opened from.
   const handlePriorityChange = useCallback((id: string, priority: number) => {
     updateCoach(id, { priority });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The open coach is in the address, so it can be reloaded, bookmarked or sent.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('coach') === selectedCoachId) return;
+    if (selectedCoachId) params.set('coach', selectedCoachId);
+    else params.delete('coach');
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [selectedCoachId]);
+  useEffect(() => {
+    if (loading || error || !selectedCoachId || selectedCoach) return;
+    toast.error('That coach isn’t in the list', 'They may be archived.');
+    setSelectedCoachId(null);
+  }, [loading, error, selectedCoachId, selectedCoach]);
   const handleSchoolClick = useCallback((school: string) => {
-    setDetailPanelOpen(false);
     setSelectedCoachId(null);
     setSelectedSchool(school);
   }, []);
@@ -1098,7 +1108,7 @@ export default function CRMPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const handleLogContact = useCallback((coach: Coach) => {
-    setQuickActionsCoach(coach);
+    setLogCoach(coach);
   }, []);
 
   // ── "Open in Gmail" ──
@@ -1825,17 +1835,20 @@ export default function CRMPage() {
         </BulkActionsBar>
       )}
 
-      {/* Detail Panel */}
-      {detailPanelOpen && selectedCoach && (
-        <CoachDetailPanel
+      {selectedCoach && (
+        <CoachPanel
+          key={selectedCoach.id}
           coach={selectedCoach}
-          onClose={() => { setDetailPanelOpen(false); setSelectedCoachId(null); refreshInboxBehindPanel(); }}
+          engagement={engagementMap[selectedCoach.id]}
+          onClose={() => { setSelectedCoachId(null); refreshInboxBehindPanel(); }}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
-          statusConfig={STATUS_CONFIG}
-          priorityConfig={PRIORITY_CONFIG}
-          onOpenInGmail={openInGmail}
-          gmailDirectSend={gmailDirectEnabled}
+          onSetAssignee={handleSetAssignee}
           onOpenSchool={handleSchoolClick}
+          onSchedule={(coach) => { setScheduleModalCoach(coach); setShowScheduleModal(true); }}
+          refreshKey={eventsVersion}
+          onOpenInGmail={activeManualTemplate ? openInGmail : undefined}
+          gmailDirectSend={gmailDirectEnabled}
+          onAnswered={refreshInboxCounts}
         />
       )}
       {selectedSchool && (
@@ -1844,21 +1857,16 @@ export default function CRMPage() {
           coaches={allCoaches}
           onClose={() => setSelectedSchool(null)}
           onCoachClick={handleCoachClick}
+          refreshKey={eventsVersion}
         />
       )}
-
-      {/* Quick Actions Panel */}
-      {quickActionsCoach && (
-        <QuickActionsPanel
-          coach={quickActionsCoach}
-          onClose={() => { setQuickActionsCoach(null); refreshInboxBehindPanel(); }}
-          onUpdate={(updates) => updateCoach(quickActionsCoach.id, updates)}
-          onRefreshEvents={refreshEvents}
-          statusConfig={STATUS_CONFIG}
+      {logCoach && (
+        <LogContactDialog
+          coach={logCoach}
+          onClose={() => { setLogCoach(null); refreshInboxBehindPanel(); }}
+          onLogged={(updates) => { if (Object.keys(updates).length > 0) void updateCoach(logCoach.id, updates); }}
         />
       )}
-
-      {/* FAB removed — actions available via sidebar + toolbar */}
 
       {/* Modals */}
       {showScheduleModal && (
@@ -1882,7 +1890,6 @@ export default function CRMPage() {
         <AddCoachModal
           onClose={() => setShowAddModal(false)}
           onSuccess={() => { setShowAddModal(false); refreshData(); }}
-          statusConfig={STATUS_CONFIG}
         />
       )}
       {showImportModal && (

@@ -1,22 +1,30 @@
 'use client';
 
 /**
- * SchoolPanel — one school: its coaches, and every contact with any of them in
+ * SchoolPanel: one school, its coaches, and every contact with any of them in
  * one history. Opened by a school's name anywhere in the CRM.
  */
 import { useMemo } from 'react';
-import { formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Sheet, StatusPill } from '@/components/fairway';
-import { STATUS_CONFIG, type Coach } from '../../crm-config';
+import { Sheet } from '@/components/fairway';
+import type { Coach } from '../../crm-config';
+import { daysAgo, divisionWords, roleWords } from '../coaches/coach-words';
+import { StageWord } from '../coaches/StageMenu';
 import { sameGroupKey } from '../group-coaches';
-import { CoachTimeline } from '../timeline/CoachTimeline';
+import { Facts } from '../shell/Facts';
+import { CrmAvatar, CrmCard } from '../shell/parts';
+import { buildHistory, pickHistory, summarizeHistory, totals } from '../timeline/build-history';
+import { HistoryList } from '../timeline/HistoryList';
+import { useHistory } from '../timeline/use-history';
 
 interface SchoolPanelProps {
   school: string;
   coaches: Coach[];
   onClose: () => void;
   onCoachClick: (coach: Coach) => void;
+  /** Bumped when something was logged. */
+  refreshKey?: number;
 }
 
 const ROLE_ORDER = ['head_coach', 'director', 'associate_head_coach', 'assistant_coach', 'volunteer'];
@@ -26,7 +34,7 @@ function roleRank(coach: Coach): number {
   return rank === -1 ? ROLE_ORDER.length : rank;
 }
 
-export function SchoolPanel({ school, coaches, onClose, onCoachClick }: SchoolPanelProps) {
+export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey }: SchoolPanelProps) {
   const staff = useMemo(
     () => coaches
       .filter((c) => sameGroupKey(c.school, school))
@@ -34,52 +42,52 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick }: SchoolPa
     [coaches, school],
   );
   const first = staff[0];
+  const names = useMemo(() => new Map(staff.map((c) => [c.id, c.name] as const)), [staff]);
+  const state = useHistory(staff.map((c) => c.id), refreshKey);
+  const entries = useMemo(() => pickHistory(buildHistory(state.history?.items ?? []), 'all'), [state.history]);
+  const summary = useMemo(() => summarizeHistory(state.history?.items ?? []), [state.history]);
+  const day = (iso: string | null) => (iso ? format(new Date(iso), 'MMM d, yyyy') : undefined);
+  const lastBy = (iso: string | null) => {
+    const who = names.get(state.history?.items.find((i) => i.occurred_at === iso)?.coach_id ?? '');
+    return [who, day(iso)].filter(Boolean).join(', ') || undefined;
+  };
 
   return (
-    <Sheet
-      open
-      onOpenChange={(open) => { if (!open) onClose(); }}
-      side="right"
-      mobileSide="bottom"
-      title={school}
-      description={[first?.conference, first?.division].filter(Boolean).join(' · ') || undefined}
-    >
-      <Sheet.Body className="space-y-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <section aria-labelledby="school-coaches">
-          <h3 id="school-coaches" className="text-sm font-semibold text-text-primary">
-            {staff.length === 1 ? '1 coach' : `${staff.length} coaches`}
-          </h3>
-          <ul className="mt-2 divide-y divide-border-subtle">
+    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} side="right" mobileSide="bottom" title={school} customTitle className="crm-panel">
+      <div className="crm-panel__top">
+        <div className="min-w-0 flex-1 pr-10">
+          <Sheet.Title className="crm-section wrap-anywhere">{school}</Sheet.Title>
+          <p className="text-sm leading-5 text-text-tertiary">{[divisionWords(first?.division), first?.conference].filter(Boolean).join(', ')}</p>
+        </div>
+      </div>
+      <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
+        <Facts
+          facts={[
+            { label: 'Last contacted', value: state.history ? daysAgo(summary.lastContactAt) : 'Loading', note: lastBy(summary.lastContactAt) },
+            { label: 'Last reply', value: state.history ? daysAgo(summary.lastReplyAt) : 'Loading', note: lastBy(summary.lastReplyAt) },
+          ]}
+        />
+        <CrmCard title={staff.length === 1 ? '1 coach' : `${staff.length} coaches`}>
+          <ul className="crm-rows">
             {staff.map((coach) => (
               <li key={coach.id}>
-                <Button
-                  variant="ghost"
-                  onClick={() => onCoachClick(coach)}
-                  className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 px-2 py-2.5 text-left hover:bg-surface-tint"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-text-primary">{coach.name}</span>
-                    <span className="block truncate text-xs font-normal text-text-secondary">
-                      {[
-                        coach.title,
-                        coach.last_contacted_at
-                          ? `Contacted ${formatDistanceToNow(new Date(coach.last_contacted_at), { addSuffix: true })}`
-                          : 'Never contacted',
-                      ].filter(Boolean).join(' · ')}
+                <Button variant="ghost" onClick={() => onCoachClick(coach)} className="crm-person">
+                  <CrmAvatar name={coach.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="crm-row-name">{coach.name}</span>
+                    <span className="crm-row-line">
+                      {[roleWords(coach), coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'].filter(Boolean).join(', ')}
                     </span>
                   </span>
-                  <StatusPill tone={coach.status === 'won' ? 'accent' : 'neutral'} size="sm" dot={false}>
-                    {STATUS_CONFIG[coach.status]?.label ?? coach.status}
-                  </StatusPill>
+                  <StageWord stage={coach.status} className="shrink-0" />
                 </Button>
               </li>
             ))}
           </ul>
-        </section>
-        <section aria-labelledby="school-history">
-          <h3 id="school-history" className="mb-3 text-sm font-semibold text-text-primary">Contact history</h3>
-          <CoachTimeline coaches={staff} initialRows={12} />
-        </section>
+        </CrmCard>
+        <CrmCard title="History" note={totals(summary)}>
+          <HistoryList state={state} entries={entries} names={names} initialRows={12} empty="Nobody here has been contacted." />
+        </CrmCard>
       </Sheet.Body>
     </Sheet>
   );

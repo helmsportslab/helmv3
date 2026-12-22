@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import {
   IconFileText,
   IconCheckCircle2,
   IconMonitor,
+  IconFlag,
   IconExternalLink,
 } from '@/components/icons';
 import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/types/foundations';
@@ -34,6 +35,7 @@ const ICON_MAP: Record<TimelineIconKey, typeof IconMail> = {
   IconFileText,
   IconCheckCircle2,
   IconMonitor,
+  IconFlag,
 };
 
 interface TimelineItemProps {
@@ -42,12 +44,14 @@ interface TimelineItemProps {
   outcome?: EmailOutcome | null;
   /** The coach, when the list covers a whole school. */
   who?: string;
+  /** A menu for the row: what you can do with a note. */
+  action?: ReactNode;
 }
 
 /** Longer than this and the text is folded behind "Show more". */
 const LONG_BODY = 220;
 
-export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
+export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) {
   const [open, setOpen] = useState(false);
   const cfg = TIMELINE_CONFIG[item.source];
   const Icon = ICON_MAP[cfg.iconKey];
@@ -75,15 +79,16 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
         metaBits.push(`due ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`);
       } catch { /* noop */ }
     }
-  } else if (item.source === 'contact_log' && outcome) {
-    const label = outcomeLabel(outcome);
+  } else if (item.source === 'contact_log') {
+    const label = outcome && outcomeLabel(outcome);
     if (label) metaBits.push(label);
+    if (typeof meta.next_action === 'string' && meta.next_action) metaBits.push(`next: ${meta.next_action}`);
   } else if (item.source === 'email_event') {
     if (typeof meta.recipient_email === 'string' && meta.recipient_email) {
       metaBits.push(meta.recipient_email);
     }
   } else if (item.source === 'note') {
-    if (meta.is_pinned === true) metaBits.push('pinned');
+    if (meta.is_pinned === true) metaBits.push('Kept at the top');
   } else if (item.source === 'reply') {
     // Who actually replied matters — a reply can arrive from an assistant or a
     // secondary address rather than the coach's address of record.
@@ -99,7 +104,7 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
 
   const theirs = FROM_THEM.has(item.source);
   return (
-    <li className="flex gap-3 py-3">
+    <li className="flex gap-3 px-4 py-3">
       <Icon size={16} aria-hidden className={cn('mt-0.5 shrink-0', theirs ? 'text-accent-700' : 'text-text-tertiary')} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
@@ -113,7 +118,7 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
         {who && <p className="text-[13px] font-medium leading-[18px] text-text-secondary">{who}</p>}
 
         {item.body && (
-          <p className={cn('mt-1 whitespace-pre-wrap text-[13px] leading-5 text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
+          <p className={cn('mt-0.5 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
             {item.body}
           </p>
         )}
@@ -134,6 +139,7 @@ export function TimelineItem({ item, outcome, who }: TimelineItemProps) {
           </p>
         )}
       </div>
+      {action && <div className="-my-2 -mr-3 shrink-0">{action}</div>}
     </li>
   );
 }

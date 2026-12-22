@@ -17,7 +17,8 @@ export type TimelineIconKey =
   | 'IconCheckCircle2'
   // Not contact_log's icon: a reply must not look like our own outreach.
   | 'IconMessage'
-  | 'IconMonitor';
+  | 'IconMonitor'
+  | 'IconFlag';
 
 export const TIMELINE_CONFIG: Record<TimelineSource, TimelineSourceConfig> = {
   contact_log: { iconKey: 'IconMessageSquare', label: 'Contact' },
@@ -27,4 +28,5 @@ export const TIMELINE_CONFIG: Record<TimelineSource, TimelineSourceConfig> = {
   task: { iconKey: 'IconCheckCircle2', label: 'Task' },
   reply: { iconKey: 'IconMessage', label: 'Reply' },
   demo_session: { iconKey: 'IconMonitor', label: 'Demo' },
+  stage: { iconKey: 'IconFlag', label: 'Stage' },
 };
