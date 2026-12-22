@@ -2,7 +2,7 @@
 
 /** The calendar: demos, calls and meetings by month, week or day, with the follow-ups due on each day. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { addDays, addMonths, addWeeks, endOfDay, endOfMonth, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import type { Coach } from '../crm-config';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { Agenda } from './calendar/Agenda';
-import { daysBetween, plansByDay, type CalendarViewMode, type CRMEvent } from './calendar/calendar-items';
+import { plansByDay, type CalendarViewMode, type CRMEvent } from './calendar/calendar-items';
 import { HourGrid } from './calendar/HourGrid';
 import { MonthGrid, MonthPicker } from './calendar/MonthGrid';
 import { CrmSegmented } from './shell/CrmSegmented';
@@ -71,7 +71,7 @@ export function CalendarView({ coaches = NO_COACHES, onOpenCoach, onEventClick, 
   useEffect(() => { void load(); }, [load, refreshKey]);
 
   const plans = useMemo(() => plansByDay(events, coaches), [events, coaches]);
-  const days = useMemo(() => daysBetween(new Date(from), new Date(to)), [from, to]);
+  const days = useMemo(() => eachDayOfInterval({ start: from, end: to }), [from, to]);
   const failed = state !== 'loading' && state !== 'ready';
   const openDay = (day: Date) => { setDate(day); setView('day'); };
   const shared = { plans, onEvent: (event: CRMEvent) => onEventClick?.(event), onCoach: (id: string) => onOpenCoach?.(id) };

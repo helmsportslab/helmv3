@@ -28,7 +28,8 @@ import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_
 import { STALLED_AFTER_DAYS } from '../enrollment-state';
 import { errorText } from '../error-text';
 import { PaneHead } from '../inbox/MailFrame';
-import { count, Fold, share } from '../results/parts';
+import { count, share } from '../results/numbers';
+import { Fold } from '../results/parts';
 import { useLoad } from '../results/use-load';
 import { CrmConfirm } from '../shell/CrmConfirm';
 import { Facts } from '../shell/Facts';

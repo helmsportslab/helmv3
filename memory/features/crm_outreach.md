@@ -38,26 +38,28 @@ products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
 the "tabs" are client state mirrored to the address (`?tab=`, `?outreach=`,
-`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes. `components/shell/address.ts`
-is the only writer: a new tab or an open item gets a history entry, so Back closes what
-is open and then returns to the tab before. A coach is a panel over
-the list; `/golf/admin/crm/coach/<id>` redirects to `?tab=list&coach=<id>`.
+`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes.
+`components/shell/address.ts` is the only writer: a new tab or an open item gets
+a history entry, so Back closes what is open and then returns to the tab before.
+A coach is a panel over the list; `/golf/admin/crm/coach/<id>` redirects to
+`?tab=list&coach=<id>`.
 
-**Eight places:** Today, Inbox, Coaches, Calendar, Templates, Sequences, Results and
-Settings. Results has one toggle (Pipeline, Email, Delivery) where four screens used to
-show the same numbers. Older `?tab=` values open the place that took over; the map is in
-`page-contracts.ts` and `page.test.ts` holds it.
+**Eight places:** Today, Inbox, Coaches, Calendar, Templates, Sequences, Results
+and Settings. Results has one toggle (Pipeline, Email, Delivery) where four
+screens used to show the same numbers. Older `?tab=` values open the place that
+took over; the map is in `page-contracts.ts` and `page.test.ts` holds it.
 
-**Today is a plan, not a set of lists.** `today/today-plan.ts` puts each coach in one
-place: waiting for an answer, a task or follow-up due today, or in play with no next
-step. The longest-waiting person is the one green card at the top.
+**Today is a plan, not a set of lists.** `today/today-plan.ts` puts each coach
+in one place: waiting for an answer, a task or follow-up due today, or in play
+with no next step. The longest-waiting person is the one green card at the top.
 
-**It looks like Clubhouse without importing it.** Code outside `src/clubhouse` may not
-import from it, so `crm-clubhouse.css` gives Fairway's tokens Clubhouse's values under
-`html:has([data-crm])` (dialogs render on `<body>`, so the scope has to be the page).
-`__tests__/crm-clubhouse-css.test.ts` fails when Clubhouse changes a colour the CRM
-copied. Parts shared by the screens are in `components/shell/`: `CrmDialog`,
-`CrmConfirm`, `CrmNotice`, `CrmSegmented`, `Facts`.
+**It looks like Clubhouse without importing it.** Code outside `src/clubhouse`
+may not import from it, so `crm-clubhouse.css` gives Fairway's tokens
+Clubhouse's values under `html:has([data-crm])` (dialogs render on `<body>`, so
+the scope has to be the page). `__tests__/crm-clubhouse-css.test.ts` fails when
+Clubhouse changes a colour the CRM copied. Parts shared by the screens are in
+`components/shell/`: `CrmDialog`, `CrmConfirm`, `CrmNotice`, `CrmSegmented`,
+`Facts`.
 
 **Inbox is the one place for who got in touch and what was sent.** Needs you lists
 demo requests, replies and demo visits with no personal email, call or meeting
@@ -179,14 +181,16 @@ lists coaches who have a Helm account but are not marked Won.
 hand, so one whose `next_send_at` passed more than 14 days ago is *stalled*
 (`components/enrollment-state.ts`): it no longer hides the school from Today.
 
-**The do-not-email list decides, and it is asked first.** Bulk email, Gmail included,
-waits for `getSuppressions` and sends to nobody when that read fails. Taking an address
-off the list also clears the coach's `email_status`, which blocks on its own.
+**The do-not-email list decides, and it is asked first.** Bulk email, Gmail
+included, waits for `getSuppressions` and sends to nobody when that read fails.
+Taking an address off the list also clears the coach's `email_status`, which
+blocks on its own.
 
-**Merging duplicates moves everything that points at the coach**, demo requests, demo
-visits, calendar events and email events included (`COACH_LINKS` in `crm-dedup.ts` goes
-through the service role, after the admin check, because row security lets nobody else
-change those tables). The duplicate is archived last, and only when all of it moved.
+**Merging duplicates moves everything that points at the coach**, demo requests,
+demo visits, calendar events and email events included (`COACH_LINKS` in
+`crm-dedup.ts` goes through the service role, after the admin check, because row
+security lets nobody else change those tables). The duplicate is archived last,
+and only when all of it moved.
 
 ## Integrations
 

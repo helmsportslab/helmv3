@@ -16,7 +16,7 @@ import { STATUS_CONFIG, type CoachStatus } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
 import { gmailStopped } from './gmail-stopped';
-import { count } from '../results/parts';
+import { count } from '../results/numbers';
 import { CrmNotice } from '../shell/CrmNotice';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { cn } from '@/lib/utils';

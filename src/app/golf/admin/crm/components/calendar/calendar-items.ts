@@ -1,4 +1,4 @@
-import { addDays, format } from 'date-fns';
+import { format } from 'date-fns';
 import type { Coach } from '../../crm-config';
 
 export type CRMEventType = 'demo' | 'follow_up' | 'call' | 'meeting' | 'email_reminder' | 'other';
@@ -55,12 +55,6 @@ export function plansByDay(events: readonly CRMEvent[], coaches: readonly Coach[
     if (coach.next_follow_up_at && coach.status !== 'won' && coach.status !== 'lost') on(coach.next_follow_up_at).followUps.push(coach);
   }
   return plans;
-}
-
-export function daysBetween(start: Date, end: Date): Date[] {
-  const days: Date[] = [];
-  for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
-  return days;
 }
 
 /** The hours a day or week shows: 7 AM to 8 PM, stretched so that no event falls outside. */

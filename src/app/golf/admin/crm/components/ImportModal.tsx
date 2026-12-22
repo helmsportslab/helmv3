@@ -14,7 +14,7 @@ import { programWords } from './coaches/coach-words';
 import { DuplicateReview } from './DuplicateReview';
 import { errorText } from './error-text';
 import { DIVISIONS, parseCoaches, type ImportedCoach } from './import/parse-coaches';
-import { count } from './results/parts';
+import { count } from './results/numbers';
 import { CrmDialog, CrmField } from './shell/CrmDialog';
 import { CrmNotice } from './shell/CrmNotice';
 

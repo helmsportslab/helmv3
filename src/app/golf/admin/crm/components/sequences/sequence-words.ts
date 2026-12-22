@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import type { CrmSequenceEnrollment, SequenceEnrollmentStopReason, SequenceTriggerKind } from '@/app/golf/actions/crm-sequences';
 import { isEnrollmentStalled } from '../enrollment-state';
-import { count } from '../results/parts';
+import { count } from '../results/numbers';
 
 const day = (iso: string) => format(new Date(iso), 'MMM d');
 

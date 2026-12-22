@@ -8,7 +8,7 @@ import { IconPlus } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { MailFrame } from '../inbox/MailFrame';
-import { count } from '../results/parts';
+import { count } from '../results/numbers';
 import { useLoad } from '../results/use-load';
 import { CrmCard } from '../shell/parts';
 import { SequenceDialog } from './SequenceDialog';

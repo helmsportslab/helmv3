@@ -6,7 +6,7 @@ import { enrollSegmentInSequence } from '@/app/golf/actions/crm-sequences';
 import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { errorText } from '../error-text';
-import { count } from '../results/parts';
+import { count } from '../results/numbers';
 import { useLoad } from '../results/use-load';
 import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
 import { CrmNotice } from '../shell/CrmNotice';

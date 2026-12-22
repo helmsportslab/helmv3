@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { byWeek } from '../DeliveryResults';
 import { mailings, outreachTotals, stepOf, type OutreachEmail } from '../outreach-math';
-import { count, share } from '../parts';
+import { count, share } from '../numbers';
 
 const email = (id: string, events: string[], over: Partial<OutreachEmail> = {}): OutreachEmail => ({
   id, contact_date: '2026-12-20T15:00:00Z', subject: 'Intro', resend_message_id: id,

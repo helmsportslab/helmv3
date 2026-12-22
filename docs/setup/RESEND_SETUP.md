@@ -62,21 +62,23 @@ Log in as an admin user and navigate to:
 /golf/admin/crm?tab=resend
 ```
 
-That opens **Results → Delivery**: totals for the period, sent and opened by day, the newest
-events as they arrive (Supabase Realtime), every email with a search and a status filter, the ones
-that failed with "Stop emailing", results by recipient domain, and the SPF/DKIM/DMARC check. It
-covers everything Helm sends through Resend, product mail included.
+That opens **Results → Delivery**: totals for the period, sent and opened by
+day, the newest events as they arrive (Supabase Realtime), every email with a
+search and a status filter, the ones that failed with "Stop emailing", results
+by recipient domain, and the SPF/DKIM/DMARC check. It covers everything Helm
+sends through Resend, product mail included.
 
-Clicking an email opens its timeline and every link that was clicked (`email_clicks`, through
-`getEmailClicks(resendMessageId)`). **Send follow-up** opens the bulk email dialog with that
-recipient picked: matched by `coach_id` first, then by address, and by address alone when nobody
-in the CRM has it.
+Clicking an email opens its timeline and every link that was clicked
+(`email_clicks`, through `getEmailClicks(resendMessageId)`). **Send follow-up**
+opens the bulk email dialog with that recipient picked: matched by `coach_id`
+first, then by address, and by address alone when nobody in the CRM has it.
 
 ## 6. Email status in the coach list
 
-The coach list's email column shows the last thing that happened to a coach's mail, from
-`crm_coaches.last_email_event_{type,at}` on the coach's own row. A bounce or a
-complaint outranks everything; otherwise clicked, opened, delivered, delayed, sent.
+The coach list's email column shows the last thing that happened to a coach's
+mail, from `crm_coaches.last_email_event_{type,at}` on the coach's own row. A
+bounce or a complaint outranks everything; otherwise clicked, opened, delivered,
+delayed, sent.
 
 ## 7. What's automatic vs. manual
 

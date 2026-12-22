@@ -7,7 +7,7 @@ import { IconSearch, IconX } from '@/components/icons';
 import { IconButton } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { CRM_ICON_ACTION_CLASS } from '../page-contracts';
-import { count } from './results/parts';
+import { count } from './results/numbers';
 import { CrmAvatar } from './shell/parts';
 
 interface FoundCoach { id: string; name: string; school: string; email: string | null }

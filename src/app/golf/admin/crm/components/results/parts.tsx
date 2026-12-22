@@ -10,15 +10,6 @@ import { CrmCard } from '../shell/parts';
 import type { Loaded } from './use-load';
 import { CrmNotice } from '../shell/CrmNotice';
 
-/** "45%". A share of nothing is a dash, and a few out of many is "<1%", never 0%. */
-export function share(part: number, whole: number): string {
-  if (whole <= 0) return '–';
-  const percent = Math.min(100, (part / whole) * 100);
-  if (percent > 0 && percent < 1) return '<1%';
-  return `${percent > 99 && percent < 100 ? 99 : Math.round(percent)}%`;
-}
-export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
 /** The one date control on Results. */
 export function DateMenu<V extends string>({ value, options, onChange }: { value: V; options: ReadonlyArray<{ id: V; label: string }>; onChange: (value: V) => void }) {
   return (

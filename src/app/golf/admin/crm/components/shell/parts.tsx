@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /** Two letters for a person, one for a single name. */
-export function initials(name: string): string {
+function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter((w) => /[a-z]/i.test(w));
   const first = words[0]?.[0] ?? '?';
   const last = words.length > 1 ? words[words.length - 1]![0] : '';

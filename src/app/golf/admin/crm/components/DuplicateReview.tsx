@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { STATUS_CONFIG, type CoachStatus } from '../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { errorText } from './error-text';
-import { count } from './results/parts';
+import { count } from './results/numbers';
 import { CrmDialog } from './shell/CrmDialog';
 import { CrmNotice } from './shell/CrmNotice';
 

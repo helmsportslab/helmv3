@@ -35,7 +35,8 @@ import { EmailDetailPanel, type FollowupRecipient } from '../resend/EmailDetailP
 import { getFailedEmailCounts } from '../resend/actions';
 import { deriveStatus, formatRelative, STATUS_WORDS, EVENT_WORDS } from '../resend/shared';
 import { Facts } from '../shell/Facts';
-import { Bars, count, Figures, Fold, LoadCard, share } from './parts';
+import { count, share } from './numbers';
+import { Bars, Figures, Fold, LoadCard } from './parts';
 import { useLoad } from './use-load';
 
 const SOURCE: Record<string, string> = { crm: 'Outreach from the CRM', transactional: 'Product mail', unknown: 'Not labelled' };

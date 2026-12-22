@@ -25,7 +25,8 @@ import { daysAgo } from '../coaches/coach-words';
 import { Facts } from '../shell/Facts';
 import { CrmCard } from '../shell/parts';
 import { mailings, outreachTotals, stepOf, type EmailStep, type Mailing, type OutreachEmail } from './outreach-math';
-import { Bars, count, Figures, Fold, LoadCard, share } from './parts';
+import { count, share } from './numbers';
+import { Bars, Figures, Fold, LoadCard } from './parts';
 import { useLoad } from './use-load';
 import { CrmNotice } from '../shell/CrmNotice';
 

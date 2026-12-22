@@ -17,11 +17,13 @@
 
 SET LOCAL lock_timeout = '3s';
 
-CREATE OR REPLACE FUNCTION public.get_crm_time_to_open(p_window text DEFAULT '30d'::text)
- RETURNS TABLE(bucket_min integer, bucket_max integer, count integer)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+CREATE OR REPLACE FUNCTION public.get_crm_time_to_open(
+    p_window text DEFAULT '30d'::text
+)
+RETURNS TABLE (bucket_min integer, bucket_max integer, count integer)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
   IF NOT EXISTS (

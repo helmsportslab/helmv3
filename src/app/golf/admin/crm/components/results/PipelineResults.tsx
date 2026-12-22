@@ -11,7 +11,8 @@ import { ALL_STAGES, StageWord } from '../coaches/StageMenu';
 import { deltaFor, sparkPoints, type WeeklyKpiMetricKey } from '../dashboard/weekly-pulse-math';
 import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
-import { Bars, count, Fold, LoadCard, share } from './parts';
+import { count, share } from './numbers';
+import { Bars, Fold, LoadCard } from './parts';
 import { useLoad } from './use-load';
 
 const WEEK = 7 * 86_400_000;

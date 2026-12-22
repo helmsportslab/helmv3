@@ -12,7 +12,7 @@ import { toast } from '@/components/ui/sonner';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { errorText } from './error-text';
 import { MailFrame, PaneHead } from './inbox/MailFrame';
-import { count } from './results/parts';
+import { count } from './results/numbers';
 import { useLoad } from './results/use-load';
 import { CrmConfirm } from './shell/CrmConfirm';
 import { CrmCard } from './shell/parts';

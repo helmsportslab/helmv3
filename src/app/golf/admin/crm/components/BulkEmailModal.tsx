@@ -17,7 +17,7 @@ import { pickedCoaches, recipientOf, sortOut, type PrefilledRecipient } from './
 import { gmailBccUrl, logGmailSend, sendFromHelm, type Draft, type SendReport } from './email/send-mail';
 import { SendReportList } from './email/SendReportList';
 import { errorText } from './error-text';
-import { count } from './results/parts';
+import { count } from './results/numbers';
 import { useLoad } from './results/use-load';
 import { CrmDialog, CrmField } from './shell/CrmDialog';
 import { CrmSegmented } from './shell/CrmSegmented';
