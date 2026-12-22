@@ -91,7 +91,7 @@ is a second thing to keep true.
 **CRM Outreach (NCAA cold email)** · active · criticality medium · owner founder
 
 - **Behaviour:** `memory/features/crm_outreach.md`
-- **Code:** `src/app/golf/admin/crm/**`, `src/app/api/crm/**`, `src/app/api/admin/crm/**`, `src/app/api/webhooks/resend/**`, `src/app/api/webhooks/resend-inbound/**`, `src/app/api/cron/process-sequences/**` … and 9 more in the registry
+- **Code:** `src/app/golf/admin/crm/**`, `src/app/api/crm/**`, `src/app/api/admin/crm/**`, `src/app/api/webhooks/resend/**`, `src/app/api/webhooks/resend-inbound/**`, `src/app/api/cron/process-sequences/**` … and 10 more in the registry
 - **Telemetry:** `crm_recruiting_pipeline` (golfhelm, low)
 - **Incidents:** `memory/incidents/crm_outreach/INC-2026-12-07-gmail-token-exchange-transient-500.md`
 - **Repair units:** `gmail-token-exchange-retry-2026-12-09` (verified)
