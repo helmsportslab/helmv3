@@ -8,6 +8,7 @@ import { getInsightsForPlayer, getTopInsightsForPlayers, type EvidenceInsight } 
 import { collapseParScoring, dedupeBySubject, mapRowToRankable, type RankableEvidenceInsight, type RawInsightRowForRanking } from '@/app/golf/actions/insight-delivery-ranking';
 import { isCoachHelmEnabledForPlayer } from '@/lib/coachhelm/core/gate';
 import { getCoachChatContext, getCoachProgramPulse } from '@/lib/coachhelm/v3/chat/request-cache';
+import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { isCountableRound } from '@/lib/golf/round-countable';
 import { getPlayerSignalSettings } from '@/lib/golf/player-signal-settings';
@@ -75,6 +76,17 @@ export async function loadVisible(supabase: Supabase, playerIds: string[]): Prom
   }
   const mapped = (res.data ?? []).map(mapRowToRankable).filter((r): r is NonNullable<typeof r> => r != null);
   return { rows: dedupeBySubject(collapseParScoring(mapped)), error: false };
+}
+
+/**
+ * One player's visible insights for whoever is signed in: the player's own pages, and a coach on that player's. A player's own
+ * sign-in doesn't read the table, so theirs come through the server's client once the session shows the player is them.
+ */
+export async function loadPlayerVisible(session: Supabase, playerId: string): ReturnType<typeof loadVisible> {
+  const reads = await readsClientFor(session, playerId);
+  if (reads) return loadVisible(reads, [playerId]);
+  log('visible', 'the signed-in player could not be looked up');
+  return { rows: [], error: true };
 }
 
 /** Insights this player dismissed themselves: the newest feedback row per insight decides (`getInsightsForPlayer` hides them). */
@@ -409,7 +421,7 @@ export async function loadPlayerCoachHelm(input: { playerId: string }): Promise<
     team.error ? { list: [], error: true } : loadProposals(supabase, input.playerId, team.teamId, insights);
   if (feed.length === 0) {
     // Empty: a real first run, or a swallowed failure? Rows the player has not dismissed themselves and the feed could draw say it failed.
-    const [visible, dismissed] = await Promise.all([loadVisible(supabase, [input.playerId]), loadPlayerDismissed(supabase, input.playerId)]);
+    const [visible, dismissed] = await Promise.all([loadPlayerVisible(supabase, input.playerId), loadPlayerDismissed(supabase, input.playerId)]);
     if (visible.error || dismissed.error || visible.rows.some((r) => !dismissed.ids.has(r.id))) return done(failed);
     const [proposals, rounds, toGo] = await Promise.all([proposalsOf([]), countCountableRounds(supabase, input.playerId), roundsToGo(supabase, input.playerId)]);
     return done({ off: null, proposals, insights: { list: [], error: false }, rounds, roundsToGo: toGo, ...plan });
