@@ -121,7 +121,7 @@ async function drillsChangedSincePublish(sb: Awaited<ReturnType<typeof createCli
   const none = { data: [], error: null };
   const [team, lib] = await Promise.all([
     // chunk-audit-bounded: drills referenced by one practice plan
-    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, kind, minutes, players, equipment, setup, goal, scoring, levels, tags, media_url, diagram').eq('team_id', teamId).in('id', teamIds) : Promise.resolve(none),
+    teamIds.length ? practiceTables(sb).from('golf_team_drills').select('id, name, area, kind, minutes, players, equipment, setup, goal, scoring, levels, tags, media_url, diagram, score_format').eq('team_id', teamId).in('id', teamIds) : Promise.resolve(none),
     // chunk-audit-bounded: drills referenced by one practice plan
     libIds.length ? practiceTables(sb).from('golf_drills').select('id, title, category, duration_min, description, tags, video_url').in('id', libIds) : Promise.resolve(none),
   ]);
@@ -129,7 +129,10 @@ async function drillsChangedSincePublish(sb: Awaited<ReturnType<typeof createCli
     await logServerError(`discard edits: reading the drills failed: ${(team.error ?? lib.error)?.message}`, { action: 'practice.discardEdits', featureArea: 'practice_plans' }, 'warning');
     return null;
   }
-  return !sameDrills(frozen, freezeDrills((team.data ?? []) as TeamDrillFreezeRow[], (lib.data ?? []) as LibDrillFreezeRow[]));
+  // A version from before scoring was frozen has no `scoreFormat` on its cards, and is still scored by the bank.
+  const cards = frozen as Record<string, { scoreFormat?: unknown } | undefined>;
+  const rows = ((team.data ?? []) as TeamDrillFreezeRow[]).map(({ score_format, ...row }) => ('scoreFormat' in (cards[`team:${row.id}`] ?? {}) ? { ...row, score_format: score_format ?? null } : row));
+  return !sameDrills(frozen, freezeDrills(rows, (lib.data ?? []) as LibDrillFreezeRow[]));
 }
 
 const observedPublish = withAdminObserved('publishPracticePlan', { sport: 'golf', feature: 'practice_plans' }, publishPracticePlanImpl);

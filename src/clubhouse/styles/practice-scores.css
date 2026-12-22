@@ -81,6 +81,12 @@
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
+.ch-prc-score__opens {
+  margin: 0;
+  font: var(--ch-type-callout);
+  letter-spacing: var(--ch-track-14);
+  color: var(--ch-text-secondary);
+}
 .ch-prc-score__row {
   display: grid;
   gap: var(--ch-space-2);

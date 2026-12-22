@@ -7,6 +7,7 @@ import { isUuid } from '@/lib/utils/uuid';
 import { createClient } from '@/lib/supabase/server';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
+import { planScores } from '@/lib/golf/practice-scores';
 import { chLogServer } from '../lib/track-server';
 import { PlanFormat } from '../screens/coachhelm/plan/format/PlanFormat';
 import { loadCoachPlan, loadPlanDrift, loadPlanDrills, loadPlayerPlan, loadPlayerPractice } from '../data/practice-plan';
@@ -287,7 +288,10 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
   if (!player && load.coach?.teamId !== team.teamId) notFound();
   if (player) {
     const [practice, scores, ownWork] = await Promise.all([loadPlayerPractice(planId, player.id), loadPlanScores(planId, { role: 'player', playerId: player.id }), loadOwnWork(planId, player.id)]);
-    if (practice.status === 'ready') return <PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} /> : null} scores={scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={scores.results} /> : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} />;
+    // This practice's scores and the few before it, so the page never carries a season of them.
+    const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
+    const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
+    if (practice.status === 'ready') return <PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} /> : null} scores={scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} /> : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} />;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.

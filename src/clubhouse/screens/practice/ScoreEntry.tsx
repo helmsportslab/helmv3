@@ -4,11 +4,12 @@ import { Minus, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clearDrillScore, recordDrillScore } from '@/app/golf/actions/practice-scores';
-import { checkScore, clampScore, formatWords, scoreText, type DrillResult, type ScoredDrill, type ScoreFormat } from '@/lib/golf/practice-scores';
+import { checkScore, clampScore, formatWords, planScores, sameFormat, savedWords, scoreText, type DrillResult, type ScoredDrill, type ScoreFormat } from '@/lib/golf/practice-scores';
 import { haptic } from '../../lib/haptics';
 import { clearRefused, dropKept, isNoSignal, keepScore, keptKey as keyFor, sendKeptScores, useKeptScores, useRefusedScores, type KeptSend } from '../../lib/kept-scores';
 import { chipNames } from '../../lib/names';
 import { plural } from '../../lib/plural';
+import { useNow } from '../../lib/use-now';
 import { chReport } from '../../lib/track';
 import { Button, IconButton } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
@@ -40,6 +41,9 @@ const typed = (s: string): number => (/^-?\d{1,4}$/.test(s.trim()) ? Number(s.tr
 
 /** What the value field shows for a score: the saved value, or blank when there is none yet (never a 0 that Save would record). */
 export const shown = (r: { value: number } | undefined): string => (r ? String(r.value) : '');
+
+/** The same for a saved score under the drill's scoring now: blank when it was scored another way (PRAC-C16), so 8 of 10 never reads as 8 of 20. */
+const shownFor = (format: ScoreFormat, r: DrillResult | undefined): string => (r && sameFormat(r, format) ? shown(r) : '');
 
 /** The value keys: −, the number, + ("of 10" for makes), and quick adds for a points drill's outcomes. */
 export function ScoreKeypad({ format, outcomes = [], text, onText, label }: { format: ScoreFormat; outcomes?: ScoredDrill['outcomes']; text: string; onText: (s: string) => void; label: string }) {
@@ -168,12 +172,13 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
   const refused = useRefusedScores(keptKey).filter((k) => k.blockId === drill.blockId && k.drillId === drill.drillId);
   const keptOf = (playerId: string) => kept.find((k) => k.playerId === playerId);
   const scoreOf = (playerId: string) => saved.get(key(drill.blockId, drill.drillId, playerId));
+  const fieldFor = (playerId: string) => shown(keptOf(playerId)) || shownFor(drill.format, scoreOf(playerId));
   const [who, setWho] = useState<string>(() => players.find((p) => !scoreOf(p.id))?.id ?? players[0]!.id);
-  const [text, setText] = useState(() => shown(keptOf(who) ?? scoreOf(who)));
+  const [text, setText] = useState(() => fieldFor(who));
   const [busy, setBusy] = useState(false);
   const pick = (id: string) => {
     setWho(id);
-    setText(shown(keptOf(id) ?? scoreOf(id)));
+    setText(fieldFor(id));
   };
   const value = typed(text);
   const bad = Number.isNaN(value) ? 'Enter a whole number.' : checkScore(drill.format, value);
@@ -284,30 +289,45 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
   );
 }
 
-/** A player's own scores on their plan: one row per scored drill, with their last few for that drill. */
-export function PlayerScores({ planId, playerId, drills, results, preview = false }: { planId: string; playerId: string; drills: ScoredDrill[]; results: DrillResult[]; preview?: boolean }) {
+/** When a player's scores open: the practice's start (epoch ms), its clock time in the team's zone, and the server's now for the first paint. */
+export interface ScoresOpen {
+  at: number;
+  time: string;
+  now: number;
+}
+
+/**
+ * A player's own scores on their plan: one row per scored drill, with their last few before this practice. Before it starts
+ * (PRAC-C17) the rows say what will be scored and nothing can be typed; they open by themselves at the start.
+ */
+export function PlayerScores({ planId, playerId, drills, results, opens = null, preview = false }: { planId: string; playerId: string; drills: ScoredDrill[]; results: DrillResult[]; opens?: ScoresOpen | null; preview?: boolean }) {
+  const ticking = useNow(15_000, { onVisible: true });
   if (!drills.length) return null;
+  const early = !!opens && (ticking?.getTime() ?? opens.now) < opens.at;
+  const { today, earlier } = planScores(results, { planId, startsAt: opens?.at ?? null });
   return (
     <section className="art ch-prc-score is-player" aria-label="Your scores" data-ch="player-scores">
       <h2 className="ch-prc-score__title">Your scores</h2>
+      {early && <p className="ch-prc-score__opens">Scores open at {opens.time}</p>}
       {drills.map((d) => (
-        <PlayerDrill key={`${d.blockId}:${d.drillId}`} planId={planId} playerId={playerId} drill={d} results={results.filter((r) => r.drillId === d.drillId)} preview={preview} />
+        <PlayerDrill key={`${d.blockId}:${d.drillId}`} planId={planId} playerId={playerId} drill={d} today={today.find((r) => r.drillId === d.drillId && r.blockId === d.blockId)} earlier={earlier.filter((r) => r.drillId === d.drillId)} early={early} preview={preview} />
       ))}
       <p className="ch-prc-score__note">Only you and your coaches see your scores.</p>
     </section>
   );
 }
 
-function PlayerDrill({ planId, playerId, drill, results, preview }: { planId: string; playerId: string; drill: ScoredDrill; results: DrillResult[]; preview: boolean }) {
+function PlayerDrill({ planId, playerId, drill, today, earlier, early, preview }: { planId: string; playerId: string; drill: ScoredDrill; today: DrillResult | undefined; earlier: DrillResult[]; early: boolean; preview: boolean }) {
   const toast = useToast();
   const alive = useAlive();
-  const today = results.find((r) => r.planId === planId && r.blockId === drill.blockId);
-  const [text, setText] = useState(() => shown(today));
-  const [savedValue, setSavedValue] = useState<number | null>(today?.value ?? null);
+  const [text, setText] = useState(() => shownFor(drill.format, today));
+  // The score as it is saved, with the scoring it was saved under: "Saved" needs both to match what is in the field.
+  const [saved, setSaved] = useState<Pick<DrillResult, 'format' | 'value' | 'attempts'> | null>(today ?? null);
   const [busy, setBusy] = useState(false);
   const value = typed(text);
   const bad = Number.isNaN(value) ? 'Enter a whole number.' : checkScore(drill.format, value);
-  const earlier = results.filter((r) => !(r.planId === planId && r.blockId === drill.blockId));
+  const current = !!saved && sameFormat(saved, drill.format);
+  const unchanged = current && saved.value === value;
   const enter = async () => {
     if (bad || busy) return;
     setBusy(true);
@@ -315,20 +335,24 @@ function PlayerDrill({ planId, playerId, drill, results, preview }: { planId: st
     setBusy(false);
     if (!r.ok) return toast({ tone: 'error', title: r.error });
     if (alive.current) haptic('success');
-    setSavedValue(value);
+    setSaved({ format: drill.format.type, value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null });
   };
   return (
     <div className="ch-prc-score__row">
       <p className="ch-prc-score__what">
         <b>{drill.name}</b> <span>{[formatWords(drill.format), drill.format.best].filter(Boolean).join(' · ')}</span>
       </p>
-      <ScoreKeypad format={drill.format} outcomes={drill.outcomes} text={text} onText={setText} label={`Your score for ${drill.name}`} />
-      <div className="ch-prc-score__act">
-        {savedValue !== null && savedValue === value && <span className="ch-prc-score__ok">Saved</span>}
-        <Button data-ctl="CTL-P017-115" variant={savedValue === null ? 'primary' : 'secondary'} busy={busy} disabled={!!bad || savedValue === value} onClick={() => void enter()}>
-          {savedValue === null ? 'Save' : 'Update'}
-        </Button>
-      </div>
+      {!early && <ScoreKeypad format={drill.format} outcomes={drill.outcomes} text={text} onText={setText} label={`Your score for ${drill.name}`} />}
+      {(!early || saved) && (
+        <div className="ch-prc-score__act">
+          {saved && (early || !current) ? <span className="ch-prc-score__ok ch-num">{savedWords(saved)}</span> : unchanged && <span className="ch-prc-score__ok">Saved</span>}
+          {!early && (
+            <Button data-ctl="CTL-P017-115" variant={saved ? 'secondary' : 'primary'} busy={busy} disabled={!!bad || unchanged} onClick={() => void enter()}>
+              {saved ? 'Update' : 'Save'}
+            </Button>
+          )}
+        </div>
+      )}
       {earlier.length > 0 && <p className="ch-prc-score__last ch-num">Last: {earlier.map(scoreText).join(' · ')}</p>}
     </div>
   );

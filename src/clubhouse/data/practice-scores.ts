@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
-import { parseScoreFormat, scoreText, type DrillResult, type ScoreFormat, type ScoredDrill } from '@/lib/golf/practice-scores';
+import { parseScoreFormat, playedAt, scoreText, type DrillResult, type ScoreFormat, type ScoredDrill } from '@/lib/golf/practice-scores';
 import { formatWith } from '../lib/dates';
 import { chLogServer } from '../lib/track-server';
 import { loadTeamZone } from './season';
@@ -13,7 +13,7 @@ import { loadTeamZone } from './season';
  * database without `20261201140000` answers null, and the page draws without scoring (a failure is logged; a missing table is not).
  */
 
-/** The plan's scored drills and the results the viewer may read: a coach, the plan's; a player, their own last few per drill. */
+/** The plan's scored drills and the results the viewer may read: a coach, the plan's; a player, their own for those drills (`planScores` picks the last few). */
 export interface ChPlanScores {
   drills: ScoredDrill[];
   results: DrillResult[];
@@ -21,7 +21,7 @@ export interface ChPlanScores {
   names: Record<string, string>;
 }
 
-/** A drill page's scoring: the format, and the team's recent results, newest first. */
+/** A drill page's scoring: the format, and the team's recent results, newest practice first. */
 export interface ChDrillScoring {
   format: ScoreFormat | null;
   results: Array<{ id: string; name: string; score: string; when: string }>;
@@ -36,8 +36,22 @@ function unread(read: string, error: { code?: string | null; message: string }):
   return null;
 }
 
-/** How many of a player's own results each drill shows them. */
-const MINE_PER_DRILL = 5;
+/** The most results one page reads: a player's own for the plan's drills, or a drill's newest. */
+const RESULTS_READ = 200;
+/** How many results a drill page lists. */
+const DRILL_RESULTS = 20;
+
+/**
+ * The results with their practices' start times (PRAC-C17), from `golf_practice_drill_result_dates`. Unread, or before migration
+ * 20261223030100, they go by when they were entered, as they always did.
+ */
+async function withPracticeDates(sb: Awaited<ReturnType<typeof createClient>>, results: DrillResult[]): Promise<DrillResult[]> {
+  if (!results.length) return results;
+  const { data, error } = await practiceRpc(sb, 'golf_practice_drill_result_dates', { p_plans: [...new Set(results.map((r) => r.planId))] });
+  if (error) unread('practice dates', error);
+  const at = new Map((!error && Array.isArray(data) ? (data as Array<{ plan_id: string; practice_at: string | null }>) : []).map((r) => [r.plan_id, r.practice_at]));
+  return results.map((r) => ({ ...r, practiceAt: at.get(r.planId) ?? null }));
+}
 
 export async function loadPlanScores(planId: string, viewer: { role: 'coach' } | { role: 'player'; playerId: string }): Promise<ChPlanScores | null> {
   const sb = await createClient();
@@ -55,11 +69,9 @@ export async function loadPlanScores(planId: string, viewer: { role: 'coach' } |
   if (viewer.role === 'player') {
     const ids = [...new Set(drills.map((d) => d.drillId))];
     // chunk-audit-bounded: the scored drills of one plan, a handful
-    const mine = await db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('player_id', viewer.playerId).in('drill_id', ids).order('entered_at', { ascending: false }).limit(ids.length * MINE_PER_DRILL + MINE_PER_DRILL);
+    const mine = await db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('player_id', viewer.playerId).in('drill_id', ids).order('entered_at', { ascending: false }).limit(RESULTS_READ);
     if (mine.error) return unread('my results', mine.error);
-    const results = ((mine.data ?? []) as ResultRow[]).map(toResult);
-    const kept = ids.flatMap((id) => results.filter((r) => r.drillId === id).slice(0, MINE_PER_DRILL));
-    return { drills, results: kept, names: {} };
+    return { drills, results: await withPracticeDates(sb, ((mine.data ?? []) as ResultRow[]).map(toResult)), names: {} };
   }
   const [plan, profiles] = await Promise.all([db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('plan_id', planId).limit(500), readGolfPlayerProfiles(sb, { teamIds: [teamId] })]);
   if (plan.error) return unread('plan results', plan.error);
@@ -76,17 +88,18 @@ export async function loadDrillScoring(teamId: string, drillId: string): Promise
   const db = practiceTables(sb);
   const [drill, results] = await Promise.all([
     db.from('golf_team_drills').select('score_format').eq('team_id', teamId).eq('id', drillId).maybeSingle(),
-    db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('team_id', teamId).eq('drill_id', drillId).order('entered_at', { ascending: false }).limit(20),
+    db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('team_id', teamId).eq('drill_id', drillId).order('entered_at', { ascending: false }).limit(RESULTS_READ),
   ]);
   if (drill.error) return unread('drill format', drill.error);
   if (results.error) return unread('drill results', results.error);
   if (!drill.data) return null;
-  const rows = (results.data ?? []) as ResultRow[];
-  const [profiles, zone] = await Promise.all([readGolfPlayerProfiles(sb, { playerIds: rows.map((r) => r.player_id) }), loadTeamZone(sb, teamId, 'practice.scores')]);
+  const dated = await withPracticeDates(sb, ((results.data ?? []) as ResultRow[]).map(toResult));
+  const rows = dated.sort((a, b) => Date.parse(playedAt(b)) - Date.parse(playedAt(a))).slice(0, DRILL_RESULTS);
+  const [profiles, zone] = await Promise.all([readGolfPlayerProfiles(sb, { playerIds: rows.map((r) => r.playerId) }), loadTeamZone(sb, teamId, 'practice.scores')]);
   if (profiles.error) chLogServer('practice.scores', 'names', profiles.error, 'practice_plans');
   const names = new Map((profiles.data ?? []).map((p) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ')]));
   return {
     format: parseScoreFormat((drill.data as { score_format: unknown }).score_format),
-    results: rows.map((r) => ({ id: r.id, name: names.get(r.player_id) || 'Player', score: scoreText(r), when: formatWith(new Date(r.entered_at), { month: 'short', day: 'numeric', timeZone: zone }) })),
+    results: rows.map((r) => ({ id: r.id, name: names.get(r.playerId) || 'Player', score: scoreText(r), when: formatWith(new Date(playedAt(r)), { month: 'short', day: 'numeric', timeZone: zone }) })),
   };
 }
