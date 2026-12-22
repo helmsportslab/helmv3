@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react';
  * `burst`: every flush of the stream paints as it arrives (the hook flushes every 50 ms), each burst fading in.
  * `smooth`: the stream fills a backlog and a frame clock releases it, whole words at a time, at a rate that follows the
  * backlog, so an uneven stream reads as an even one and the newest words are always the soft ones. Nothing is held once the
- * stream ends: the moment the turn is not live, everything that arrived is on the page.
+ * stream ends: the moment the turn is not live, everything that arrived is on the page. With `drain` (option A, whose
+ * figures sit under the words) the last lines run out in well under a second instead of landing at once and pushing them down.
  *
  * One switch, set once by the surface that mounts the thread. The default is the one the measurements chose (MOTION).
  */
@@ -48,20 +49,32 @@ export function wordEdge(text: string, pos: number): number {
 }
 
 /** The part of `text` to draw now. With `on` false (burst mode, or a turn that is not live) it is all of it. */
-export function useReveal(text: string, on: boolean, /** The block being written: a new one starts from its first word. */ id: string | null = null, /** Characters a second at most (option A); null for none. */ ceilCps: number | null = null): string {
-  const [shown, setShown] = useState(on ? 0 : text.length);
-  const pos = useRef(on ? 0 : text.length);
+export function useReveal(text: string, on: boolean, /** The block being written: a new one starts from its first word. */ id: string | null = null, /** Characters a second at most (option A); null for none. */ ceilCps: number | null = null, /** When the stream ends, let what is left run out with no ceiling; a page in the background is given it at once. */ drain = false): string {
+  // Words there when the answer is first drawn were read before it was: a finished answer, or one quick chat was part-way through
+  // when it was opened in Ask. Only what comes after them is released.
+  const [shown, setShown] = useState(text.length);
+  const pos = useRef(text.length);
   const target = useRef(text);
   target.current = text;
   const ceil = useRef(ceilCps);
-  ceil.current = ceilCps;
+  ceil.current = on ? ceilCps : null;
+  // Only words that were being released can still be running out; a restored answer, or a later change to a finished one, is whole.
+  const flowed = useRef(on);
+  if (on) flowed.current = true;
+  const running = on || (drain && flowed.current && shown < text.length);
+  if (!running) flowed.current = false;
   const block = useRef(id);
   if (block.current !== id) {
     block.current = id;
     pos.current = 0;
   }
   useEffect(() => {
-    if (!on) return;
+    if (!running) return;
+    if (!on && document.hidden) {
+      pos.current = target.current.length;
+      setShown(target.current.length);
+      return;
+    }
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -76,6 +89,6 @@ export function useReveal(text: string, on: boolean, /** The block being written
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [on]);
-  return on ? text.slice(0, Math.min(shown, text.length)) : text;
+  }, [on, running]);
+  return running ? text.slice(0, Math.min(shown, text.length)) : text;
 }

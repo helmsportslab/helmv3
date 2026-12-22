@@ -40,7 +40,7 @@ const ctx = { coach_id: 'c1', user_id: 'u1', team_id: TEAM, team_name: 'Finley U
 
 // Six rounds, newest last; 50 "right" misses (past the cap), a few of every other kind, putts and shots with no direction.
 // Two players' rounds, and the newest played by someone no longer on the active roster.
-const ROUNDS = ['2026-09-02', '2026-09-16', '2026-09-30', '2026-10-14', '2026-10-28', '2026-11-04'].map((round_date, i) => ({ id: `r-${i + 1}`, round_date, course_name: i % 2 ? 'Hilltop' : 'Pine Ridge', player_id: i === 5 ? 'p-gone' : `p-${(i % 2) + 1}` }));
+const ROUNDS = ['2026-09-02', '2026-09-16', '2026-09-30', '2026-10-14', '2026-10-28', '2026-11-04'].map((round_date, i) => ({ id: `r-${i + 1}`, round_date, course_name: i % 2 ? 'Hilltop' : 'Pine Ridge', player_id: i === 5 ? 'p-gone' : `p-${(i % 2) + 1}`, created_at: `${round_date}T20:00:00Z`, round_type: 'tournament', holes_played: 18, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, total_putts: 31, strokes_gained_total: null }));
 const SPREAD: Array<[string | null, number]> = [['right', 50], ['short_right', 11], ['short', 9], ['long', 4], ['left', 3], ['long_left', 1], [null, 6], ['sideways', 2]];
 const SHOTS: ShotRow[] = [];
 let n = 0;
@@ -52,22 +52,24 @@ for (const [dir, count] of SPREAD) {
   }
 }
 // Putts are not approach shots: never in the pattern, never in the lists.
-SHOTS.push({ id: 's-900', round_id: 'r-1', hole_id: 'h-1', miss_direction: 'right', distance_to_hole_before: 20, distance_unit_before: 'feet', distance_to_hole_after: 2, distance_unit_after: 'feet', lie_before: 'green', lie_after: 'green', club_type: 'putter', is_penalty: false, putt_distance_feet: 20, putt_made: false });
+SHOTS.push({ id: 's-900', shot_type: 'putting', round_id: 'r-1', hole_id: 'h-1', miss_direction: 'right', distance_to_hole_before: 20, distance_unit_before: 'feet', distance_to_hole_after: 2, distance_unit_after: 'feet', lie_before: 'green', lie_after: 'green', club_type: 'putter', is_penalty: false, putt_distance_feet: 20, putt_made: false });
 
-/** A Supabase double for the two reads getShotPattern makes: the team's completed rounds, then their shots, paged. */
+/** A Supabase double for what getShotPattern reads: the roster's completed rounds, then their holes and shots, each kept to the ids asked for, paged. */
 function fakeSb() {
-  const rounds = { select: () => rounds, eq: () => rounds, gte: () => rounds, then: (ok: (v: unknown) => unknown) => ok({ data: ROUNDS, error: null }) };
-  let ids: string[] = [];
-  const shots = {
-    select: () => shots,
-    in: (_c: string, v: string[]) => ((ids = v), shots),
-    order: () => shots,
-    range: (from: number, to: number) => Promise.resolve({ data: SHOTS.filter((s) => ids.includes(s.round_id!)).slice(from, to + 1), error: null }),
-  };
-  return { from: (t: string) => (t === 'golf_rounds' ? rounds : shots) } as never;
+  return {
+    from: (t: string) => {
+      let rows: Array<Record<string, unknown>> = t === 'golf_rounds' ? ROUNDS : t === 'golf_shots' ? (SHOTS as unknown as Array<Record<string, unknown>>) : [];
+      const q: Record<string, unknown> = {
+        in: (c: string, v: unknown[]) => ((rows = rows.filter((r) => v.includes(r[c]))), q),
+        range: (from: number, to: number) => Promise.resolve({ data: rows.slice(from, to + 1), error: null }),
+      };
+      for (const k of ['select', 'eq', 'gte', 'order']) q[k] = () => q;
+      return q;
+    },
+  } as never;
 }
 
-const read = (drawer: boolean) => getShotPattern(fakeSb(), ctx, { since_days: 90, mode: 'approach', ...(drawer ? { drawer } : {}) });
+const read = (drawer: boolean) => getShotPattern(fakeSb(), ctx, { since_days: 90, ...(drawer ? { drawer } : {}) });
 
 describe('truth: the lists agree with the pattern', () => {
   it('each direction’s count is getShotPattern’s wedge count; its list is min(count, 40), newest round first', async () => {
@@ -82,7 +84,8 @@ describe('truth: the lists agree with the pattern', () => {
       const dates = d.shots.map((s) => s.round_date ?? '');
       expect([...dates].sort().reverse()).toEqual(dates);
     }
-    expect(kept.directions.right.count).toBe(50);
+    // 50 were logged, 8 of them in the round of the player no longer on the team.
+    expect(kept.directions.right.count).toBe(42);
     expect(kept.directions.right.shots).toHaveLength(40);
     // No putt, no direction outside the eight, no shot with no direction is listed.
     const listed = MISS_DIRECTIONS.flatMap((d) => kept.directions[d].shots.map((s) => s.id));
@@ -121,7 +124,7 @@ describe('off: the read is exactly what it was', () => {
 });
 
 describe('whose shot: named on a team-wide read, from the roster, never on one player’s', () => {
-  it('a team read names each round’s player by the roster; a player no longer on it is null, never an id', async () => {
+  it('a team read is the active roster’s, as Team Stats is, each shot with its player’s name; one no longer on the team is not in it', async () => {
     const env = await read(true);
     const kept = (env.detail as Record<string, { miss_shots: ReturnType<typeof missShotsOf> }>)[UI_ONLY_KEY]!.miss_shots;
     const playerOf = new Map(ROUNDS.map((r) => [r.id, r.player_id]));
@@ -130,7 +133,8 @@ describe('whose shot: named on a team-wide read, from the roster, never on one p
     for (const d of MISS_DIRECTIONS)
       for (const s of kept.directions[d].shots) {
         expect(s).toHaveProperty('player');
-        expect(s.player).toBe(names.get(playerOf.get(s.round_id)!) ?? null);
+        expect(s.player).toBe(names.get(playerOf.get(s.round_id)!));
+        expect(playerOf.get(s.round_id)).not.toBe('p-gone');
         if (s.player) named++;
       }
     expect(named).toBeGreaterThan(0);
@@ -138,7 +142,7 @@ describe('whose shot: named on a team-wide read, from the roster, never on one p
   });
 
   it('a read of one player names no one: every row is theirs', async () => {
-    const env = await getShotPattern(fakeSb(), ctx, { player_id: 'p-1', since_days: 90, mode: 'approach', drawer: true });
+    const env = await getShotPattern(fakeSb(), ctx, { player_id: 'p-1', since_days: 90, drawer: true });
     const kept = (env.detail as Record<string, { miss_shots: ReturnType<typeof missShotsOf> }>)[UI_ONLY_KEY]!.miss_shots;
     for (const d of MISS_DIRECTIONS) for (const s of kept.directions[d].shots) expect(s).not.toHaveProperty('player');
   });
@@ -209,8 +213,8 @@ describe('“Ask about these shots”: a selection resolved against the stored r
     const reads = await stored();
     const got = aboutLine(reads, { evidence_ref: 'e4', key: 'shots:short_right' })!;
     expect(got.about).toEqual({ evidence_ref: 'e4', key: 'shots:short_right' });
-    expect(got.line).toContain('the 11 shots that missed short right, selected on the miss compass');
-    expect(got.line).toMatch(/2026-11-04 at (Hilltop|Pine Ridge) \[r-\d\]/);
+    expect(got.line).toContain('the 9 shots that missed short right, selected on the miss compass');
+    expect(got.line).toMatch(/2026-10-28 at (Hilltop|Pine Ridge) \[r-\d\]/);
     // Distances were never shown to the model: the line points at the read for them instead of carrying them.
     expect(got.line).not.toMatch(/\bfeet\b|\bft\b|\byards?\b|from_ft|left_ft/);
   });

@@ -762,6 +762,12 @@
   gap: 16px;
   padding: 16px 20px 0;
 }
+/* Where the room is narrow the head's keys go under its title. */
+@container (max-width: 560px) {
+  .ch-surface__head {
+    flex-wrap: wrap;
+  }
+}
 .ch-surface__title {
   margin: 0;
   font: var(--ch-type-headline);

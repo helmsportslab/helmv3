@@ -106,6 +106,24 @@ describe('the scripted-turn harness', () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it('Stop while a card counts down takes it back, as the server does: the card ends undone and nothing is saved', async () => {
+    const proposal = { ...ASK_PROPOSAL, idempotency_key: 'k-stopped', action: 'Create task', summary: 'Give Theo a task.' };
+    restore = installScriptedChat(taskScript({ question: 'Give Theo a task', lead: 'Here is the task.', proposal, receipt: ASK_RECEIPT_DONE, pace: 'fast' }));
+    const { result } = renderHook(() => useCoachHelmChat({ endpoint: SCRIPTED_CHAT_ENDPOINT }));
+    act(() => result.current.send('Give Theo a task'));
+    await run(3000);
+    act(() => result.current.approve('k-stopped'));
+    await run(1200);
+    const receipt = () => (partsOf(result).find((p) => p.type === 'data-action-receipt')?.data as { status: string } | undefined)?.status;
+    expect(receipt()).toBe('held');
+    act(() => result.current.stop());
+    expect(result.current.busy).toBe(false);
+    await run(100);
+    expect(receipt()).toBe('cancelled');
+    await run(SCRIPTED_HOLD_MS + 500);
+    expect(receipt()).toBe('cancelled');
+  });
+
   it('failures reach the hook as they would from the server: a dropped stream, a failed model, a refusal', async () => {
     const lost = play('lost');
     act(() => lost.result.current.send('q'));

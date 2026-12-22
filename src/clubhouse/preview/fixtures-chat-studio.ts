@@ -30,6 +30,23 @@ export interface StudioSpecimen {
 
 const make = <K extends StudioKindName>(id: string, kind: K, title: string, read: string, data: StudioData[K], note?: string): StudioSpecimen => ({ id, kind, title, read, part: { kind, data }, note });
 
+/** Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row. */
+const DISTANCE_MATRIX: StudioData['distance_profile'] = {
+    form: 'matrix',
+    matrix: {
+      title: 'Strokes to finish by distance and lie',
+      aside: 'Fewer is better, last 10 rounds',
+      rows: [
+        { id: 'a', label: '50–75', lies: [{ value: '3.40', sample: '5 shots', heat: 0.684 }, { value: '3.60', sample: '3 shots', few: true, heat: 0.789 }, { value: '3.00', sample: '1 shot', few: true, heat: 0.474 }], finish: { value: '22.0 ft', sample: '7 finishes', bar: 0.8765, heat: 0.8765 } },
+        { id: 'b', label: '>75–100', lies: [{ value: '3.10', sample: '20 shots', heat: 0.526 }, { value: '3.25', sample: '4 shots', few: true, heat: 0.605 }, { value: null, sample: 'No shots' }], finish: { value: '16.4 ft', sample: '21 finishes', bar: 0.6534, heat: 0.6534 } },
+        { id: 'c', label: '>100–125', lies: [{ value: '3.05', sample: '24 shots', heat: 0.500 }, { value: '3.80', sample: '8 shots', heat: 0.895 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '21.7 ft', sample: '22 finishes', bar: 0.8645, heat: 0.8645 } },
+        { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots', heat: 0.579 }, { value: '3.90', sample: '10 shots', heat: 0.947 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '25.1 ft', sample: '18 finishes', bar: 1.0000, heat: 1.0000 } },
+      ],
+      short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots', heat: 0.000 }, { value: '2.40', sample: '6 shots', heat: 0.158 }, { value: '2.50', sample: '2 shots', few: true, heat: 0.211 }] }],
+      scope: 'last 10 rounds', notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
+    },
+  };
+
 /** The first block of a kind a read's evidence gives, through the studio's adapter. */
 function fromRead(envelope: ToolEnvelope, want: AskEvidence['kind']): { kind: string; data: unknown } {
   const block = evidenceBlocks(envelope).find((b) => b.kind === want);
@@ -148,21 +165,7 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   { id: 'distance_profile', kind: 'distance_profile', title: 'Make rate by distance band', read: 'r7', part: fromRead(ASK_EV_SLOPE, 'bars') },
   make('distance_putts', 'distance_profile', 'Putts by distance, against the season', 'r7', { form: 'putts', putts: { type: 'putt_profile', buckets: [{ id: 'a', label: 'Inside 4 feet', attempts: 41, made: 39, rate: 95, season_rate: 96 }, { id: 'b', label: '4 to 8 feet', attempts: 34, made: 16, rate: 47, season_rate: 58 }, { id: 'c', label: '8 to 15 feet', attempts: 28, made: 6, rate: 21, season_rate: 24 }, { id: 'd', label: 'Outside 15 feet', attempts: 37, made: 2, rate: 5, season_rate: 6 }] } }),
   // Synthetic figures only: the shape of the Stats page's strokes-to-hole-out table, with one empty cell, one-shot cells and a short-game row.
-  make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', {
-    form: 'matrix',
-    matrix: {
-      title: 'Strokes to finish by distance and lie',
-      aside: 'Fewer is better, last 10 rounds',
-      rows: [
-        { id: 'a', label: '50–75', lies: [{ value: '3.40', sample: '5 shots', heat: 0.684 }, { value: '3.60', sample: '3 shots', few: true, heat: 0.789 }, { value: '3.00', sample: '1 shot', few: true, heat: 0.474 }], finish: { value: '22.0 ft', sample: '7 finishes', bar: 0.8765, heat: 0.8765 } },
-        { id: 'b', label: '>75–100', lies: [{ value: '3.10', sample: '20 shots', heat: 0.526 }, { value: '3.25', sample: '4 shots', few: true, heat: 0.605 }, { value: null, sample: 'No shots' }], finish: { value: '16.4 ft', sample: '21 finishes', bar: 0.6534, heat: 0.6534 } },
-        { id: 'c', label: '>100–125', lies: [{ value: '3.05', sample: '24 shots', heat: 0.500 }, { value: '3.80', sample: '8 shots', heat: 0.895 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '21.7 ft', sample: '22 finishes', bar: 0.8645, heat: 0.8645 } },
-        { id: 'd', label: '>125–150', lies: [{ value: '3.20', sample: '19 shots', heat: 0.579 }, { value: '3.90', sample: '10 shots', heat: 0.947 }, { value: '4.00', sample: '1 shot', few: true, heat: 1.000 }], finish: { value: '25.1 ft', sample: '18 finishes', bar: 1.0000, heat: 1.0000 } },
-      ],
-      short: [{ id: 's1', label: '0–10', lies: [{ value: '2.10', sample: '12 shots', heat: 0.000 }, { value: '2.40', sample: '6 shots', heat: 0.158 }, { value: '2.50', sample: '2 shots', few: true, heat: 0.211 }] }],
-      scope: 'last 10 rounds', notes: ['Strokes to finish count every stroke from the approach to the hole, penalties included.', 'Proximity is on green hits only. A miss is not in it, and a holed shot is zero feet.'],
-    },
-  }),
+  make('distance_matrix', 'distance_profile', 'Strokes to finish by distance and lie, with the shots behind each', 'r7', DISTANCE_MATRIX),
   make('schedule', 'schedule', 'Three days with their events', 'r8', {
     title: 'Thursday to Saturday',
     href: '#calendar',
@@ -182,6 +185,19 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   }),
   { id: 'schedule_read', kind: 'schedule', title: 'The calendar, from the schedule read', read: 'r8', part: fromReadOr(STUDIO_READ_SCHEDULE, 'schedule'), note: 'What a real answer draws: the read’s own events, in the team’s time zone.' },
   { id: 'board_read', kind: 'qualifier_board', title: 'A board, from the qualifier read', read: 'r9', part: fromReadOr(STUDIO_READ_BOARD, 'qualifier_board'), note: 'The read carries each card’s total, not each round, and the cut is the squad less the coach’s picks.' },
+  make('plan_saved', 'practice_plan', 'A saved practice plan, from the practice read', 'r10', {
+    form: 'saved',
+    sheet: {
+      title: 'Thursday practice',
+      status: 'Draft\u00a0· 90 minutes',
+      href: '#plan',
+      blocks: [
+        { id: '1', starts: '3:30 pm', minutes: 15, title: 'Warm-up', detail: 'Putting green\u00a0· Everyone' },
+        { id: '2', starts: '3:45 pm', minutes: 45, title: 'Wedge ladder, 50 to 100 yards', detail: '3 stations\u00a0· Range\u00a0· Groups A and B' },
+        { id: '3', starts: '4:30 pm', minutes: 30, title: 'Lag putting for score', detail: '40-foot ladder\u00a0· Putting green\u00a0· Everyone' },
+      ],
+    },
+  }),
   { id: 'round_read', kind: 'round', title: 'A round, from the round read', read: 'r5', part: fromReadOr(STUDIO_READ_ROUND, 'round') },
   make('round_strip', 'round', 'A round hole by hole, to par', 'r5', { title: null, strip: { type: 'hole_strip', holes: PAR.map((par, i) => ({ hole_number: i + 1, to_par: SHOT[i]! - par })) } }),
   make('distance_misses', 'distance_profile', 'Where the misses go', 'r7', { form: 'misses', misses: { type: 'miss_pattern', total: 64, no_direction: 6, inside_15: 14, inside_25: 31, wedges: [{ direction: 'long', count: 4, avg_left_ft: 31 }, { direction: 'long_right', count: 6, avg_left_ft: 34 }, { direction: 'right', count: 17, avg_left_ft: 38 }, { direction: 'short_right', count: 11, avg_left_ft: 42 }, { direction: 'short', count: 9, avg_left_ft: 36 }, { direction: 'short_left', count: 5, avg_left_ft: 29 }, { direction: 'left', count: 4, avg_left_ft: 27 }, { direction: 'long_left', count: 2, avg_left_ft: 24 }] } }),

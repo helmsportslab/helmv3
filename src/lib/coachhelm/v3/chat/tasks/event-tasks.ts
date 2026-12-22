@@ -180,7 +180,7 @@ export const sendEventReminder: TaskTool<ReminderInput, EventTaskProposal> = {
     const name = 'send_event_reminder';
     const who = coachOnly(ctx);
     const parsed = ReminderStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not sent. Nothing was sent.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not sent. Nothing was sent.', false, 'card_out_of_date');
     const stored = parsed.data;
     // Only players still on the roster: someone removed since the card was made gets nothing.
     const ids = stored.player_ids.filter((id) => who.roster.some((p) => p.id === id));
@@ -189,7 +189,7 @@ export const sendEventReminder: TaskTool<ReminderInput, EventTaskProposal> = {
     try {
       event = await ownEvent(ctx, who, stored.event_id);
       const words = await reminderWords(ctx, event);
-      if (words.title !== stored.title || words.message !== stored.message) return failed(name, 'The event changed after this card was made, so the reminder would no longer say what you approved. Nothing was sent. Ask for the reminder again.', false);
+      if (words.title !== stored.title || words.message !== stored.message) return failed(name, 'The event changed after this card was made, so the reminder would no longer say what you approved. Nothing was sent. Ask for the reminder again.', false, 'card_out_of_date');
     } catch (err) {
       return failed(name, `${err instanceof Error ? err.message : 'The event could not be read.'} Nothing was sent.`, true);
     }
@@ -200,7 +200,7 @@ export const sendEventReminder: TaskTool<ReminderInput, EventTaskProposal> = {
       // The action's checks all run before its one write; an error from the write itself leaves it unknown, and a second send lands on the same rows.
       return PRE_SEND_ERRORS.test(reason)
         ? failed(name, /nothing was sent/i.test(reason) ? reason : `${reason.replace(/[.\s]*$/, '.')} Nothing was sent.`, true, reason)
-        : failed(name, 'The reminder may or may not have gone out: the send did not confirm. Sending it again is safe, nobody gets it twice.', true, reason);
+        : { ...failed(name, 'The reminder may or may not have gone out: the send did not confirm. Sending it again is safe, nobody gets it twice.', true, reason), outcome_unknown: true };
     }
     const sent = result.data?.sent ?? 0;
     // Who the action wrote the reminder for (`sentPlayerIds`: active on the event's team, with an account). It is who was
@@ -313,7 +313,7 @@ export const recordAttendance: TaskTool<AttendanceInput, EventTaskProposal> = {
     const name = 'record_attendance';
     const who = coachOnly(ctx);
     const parsed = AttendanceStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not saved. Nothing was saved.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not saved. Nothing was saved.', false, 'card_out_of_date');
     const stored = parsed.data;
     const marks = stored.marks.filter((m) => who.roster.some((p) => p.id === m.player_id));
     if (marks.length === 0) return failed(name, 'None of those players is on your roster any more. Nothing was saved.', false);
@@ -337,7 +337,7 @@ export const recordAttendance: TaskTool<AttendanceInput, EventTaskProposal> = {
     const created = saved > 0 ? [{ kind: 'attendance', count: saved, href: `/golf/dashboard/calendar?event=${stored.event_id}`, label: stored.title }] : [];
     if (lost.length === 0) return { status: 'completed', action: name, summary: `Attendance is saved for ${plural(marks.length, 'player')} at ${stored.title}. Nothing was sent to players.`, created, notifications: [], partial_failures: [], retryable: false, at: now() };
     const reason = [...new Set(lost.map((m) => errors.get(m.player_id) as string))][0] ?? 'Failed to save attendance.';
-    if (unknown) return failed(name, `${reason.replace(/[.\s]*$/, '.')} I could not check which marks were saved: look at the event in the Calendar. Saving again is safe, it writes the same marks.`, true, reason);
+    if (unknown) return { ...failed(name, `${reason.replace(/[.\s]*$/, '.')} I could not check which marks were saved: look at the event in the Calendar. Saving again is safe, it writes the same marks.`, true, reason), outcome_unknown: true };
     if (saved === 0) return failed(name, `${reason.replace(/[.\s]*$/, '.')} Nothing was saved.`, true, reason);
     return { status: 'partial', action: name, summary: `Attendance is saved for ${plural(saved, 'player')} at ${stored.title}, and not for ${list(lost.map((m) => m.name))}.`, created, notifications: [], partial_failures: lost.map((m) => `${m.name}: ${errors.get(m.player_id)}`), error: reason, retryable: true, at: now() };
   },

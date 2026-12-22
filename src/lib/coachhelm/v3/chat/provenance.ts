@@ -224,6 +224,8 @@ export const MeasurementSeries = z.object({
       reference: z.number().nullable().optional(),
     }),
   ),
+  /** What the points' samples count (holes, shots). Left out by a read whose samples are attempts, and by one stored before 22 Dec 2026. */
+  sample_unit: Measurement.shape.sample_unit.optional(),
   window_start: z.string().nullable(),
   window_end: z.string().nullable(),
   as_of: z.string(),

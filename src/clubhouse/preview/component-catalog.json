@@ -7362,6 +7362,28 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/messages/overlays/safety-sheets.tsx",
+      "group": "screens",
+      "exports": [
+        "BlockSheet",
+        "RemoveMessageModal",
+        "ReportSheet"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/controls.css",
+        "src/clubhouse/styles/messages-overlays.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/recruiting.css",
+        "src/clubhouse/styles/rounds.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/messages/overlays/sheet-rows.tsx",
       "group": "screens",
       "exports": [
@@ -11626,6 +11648,19 @@
         "src/clubhouse/styles/stats.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/settings/BlockedPeople.tsx",
+      "group": "screens",
+      "exports": [
+        "BlockedPeopleCard",
+        "BlockedPeopleGroup"
+      ],
+      "styles": [
+        "src/clubhouse/styles/settings.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -28528,6 +28563,9 @@
         "ch-select",
         "ch-set",
         "ch-set-acts",
+        "ch-set-blocked",
+        "ch-set-blocked__none",
+        "ch-set-blocked__row",
         "ch-set-body",
         "ch-set-bulk",
         "ch-set-code",

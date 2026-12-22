@@ -56,7 +56,7 @@ describe('DomainAuthCard', () => {
     expect(await screen.findByText('Authenticated')).toBeInTheDocument();
     // The card is explicitly scoped to the Gmail-direct path (it cannot speak
     // for Resend's own domain verification) — pin that honest labeling.
-    expect(screen.getByText('Domain authentication (Gmail direct sends)')).toBeInTheDocument();
+    expect(screen.getByText(/when you send from Gmail/)).toBeInTheDocument();
     expect(screen.getByText('helmsportslabs.com', { exact: false })).toBeInTheDocument();
   });
 

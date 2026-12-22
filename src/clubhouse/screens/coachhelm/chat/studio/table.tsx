@@ -45,6 +45,8 @@ export function rangeOf(start: string, end: string): string {
 export interface TableItem {
   title: string;
   state: string | null;
+  /** The figure the record is about (`AskTable.lead`): "300 ft away". */
+  figure?: string;
   line: string;
 }
 
@@ -61,14 +63,16 @@ export function itemsOf(table: AskTable): TableItem[] {
   return table.rows.map((row) => {
     const parts: string[] = [];
     heads.forEach((head, c) => {
-      if (c === 0 || c === state || c === end) return;
+      if (c === 0 || c === state || c === end || c === table.lead) return;
       const value = (row[c] ?? '').trim();
       if (c === start) {
         const when = rangeOf(value, end >= 0 ? (row[end] ?? '').trim() : NONE);
         if (when) parts.push(when);
         return;
       }
-      if (!value || value === NONE) return;
+      if (!value || value === NONE || value === '\u2013') return;
+      // A label and a sentence: the sentence needs no heading in front of it.
+      if (heads.length === 2) return void parts.push(value);
       const h = head.trim();
       parts.push(BARE.test(h) ? value : AFTER.test(h) ? `${value} ${h.toLowerCase()}` : `${h} ${value}`);
     });
@@ -77,19 +81,25 @@ export function itemsOf(table: AskTable): TableItem[] {
       if (until && until !== NONE) parts.push(`Until ${until}`);
     }
     const chip = state >= 0 ? (row[state] ?? '').trim() : '';
-    return { title: (row[0] ?? '').trim() || NONE, state: chip && chip !== NONE ? chip : null, line: parts.join(' · ') };
+    const figure = table.lead === undefined ? '' : (row[table.lead] ?? '').trim();
+    return { title: (row[0] ?? '').trim() || NONE, state: chip && chip !== NONE ? chip : null, ...(figure && figure !== NONE && figure !== '\u2013' ? { figure } : {}), line: parts.join(' · ') };
   });
 }
 
+/** The longest second cell, in characters, that a phone shows beside its label. */
+const SHORT = 28;
+
 /**
  * Stays a table: a grid of figures to compare (most of its columns after the first are figures), or two columns, a label and
- * its value, which already read as a list. Anything else is a table of records, drawn as items.
+ * its value, which already read as a list. Anything else is a table of records, drawn as items. So is a label with a sentence
+ * beside it: on a phone the label was squeezed to one word a line and the sentence cut off (owner, 2026-12-22: "hard to read and smooshed").
  */
 export function staysTable(table: AskTable, numeric: boolean[]): boolean {
   // No rows: there is no record to draw as an item, and an empty list reads "list, 0 items". It stays the header-only table it was.
   if (table.rows.length === 0) return true;
   const after = table.columns.length - 1;
-  return after <= 1 || numeric.slice(1).filter(Boolean).length * 2 >= after;
+  if (after === 1) return table.rows.every((r) => (r[1] ?? '').trim().length <= SHORT);
+  return after < 1 || numeric.slice(1).filter(Boolean).length * 2 >= after;
 }
 
 /**
@@ -107,6 +117,7 @@ export function DataTable({ table, labelledBy }: { table: AskTable; labelledBy?:
           <li key={i}>
             <span className="ch-th-item__top">
               <b>{item.title}</b>
+              {item.figure && <span className="ch-th-item__figure">{item.figure}</span>}
               {item.state && <Badge tone={stateTone(item.state)}>{item.state}</Badge>}
             </span>
             {item.line && <span className="ch-th-item__line">{item.line}</span>}

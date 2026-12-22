@@ -5,9 +5,9 @@
  * is trusted. Here every id is checked against the signed-in person's own team, through their own session client (so
  * row-level security applies as well), and what survives is written as one short line for the model:
  *
- *   Today is Tue 10 Nov 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.
+ *   Today is Tue, Nov 10, 2026. The coach is on Stats, looking at Avery Lane over the last 10 rounds.
  *
- * The engine appends that line as a system message after the user's message. It is never part of the prompt or a tool
+ * The engine opens the user's message with that line, in a block of its own. It is never part of the prompt or a tool
  * definition: it changes every turn, and a changed prefix would invalidate the conversation's stored thinking.
  *
  * What the line may hold:
@@ -80,7 +80,7 @@ export function clean(text: string | null | undefined, max = 60): string | null 
 }
 
 const fmtDay = (at: Date, timeZone: string, weekday = true): string =>
-  new Intl.DateTimeFormat('en-GB', { ...(weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at).replace(/,/g, '');
+  new Intl.DateTimeFormat('en-US', { ...(weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(at);
 /** A calendar date column (`YYYY-MM-DD`) is a day, not an instant: it is formatted as written, in no timezone. */
 const fmtDate = (day: string | null | undefined): string | null => {
   if (!day || !/^\d{4}-\d{2}-\d{2}/.test(day)) return null;
@@ -99,7 +99,7 @@ function safeDay(at: Date | string, timeZone: string): string | null {
   }
 }
 
-/** "Today is Tue 10 Nov 2026." in the team's timezone. */
+/** "Today is Tue, Nov 10, 2026." in the team's timezone. */
 export function todayLine(now: Date, timeZone: string): string {
   return `Today is ${safeDay(now, timeZone) ?? fmtDay(new Date(), 'UTC')}.`;
 }

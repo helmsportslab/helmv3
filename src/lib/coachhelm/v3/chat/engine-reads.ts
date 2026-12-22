@@ -62,7 +62,7 @@ export async function getCourse(sb: Sb, ctx: CoachChatContext, input: { course_i
   if (tee.error) return unavailableEnvelope('Could not read that course.', 'The course query failed.');
   const holes = tee.data ? await sb.from('golf_course_tee_holes').select('hole_number, par, yardage, handicap_index').eq('tee_id', tee.data.id).order('hole_number') : { data: [], error: null };
   if (holes.error) return unavailableEnvelope('Could not read that course.', 'The holes query failed.');
-  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).limit(200);
+  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).order('round_date', { ascending: false }).order('id', { ascending: true }).limit(200);
   if (rounds.error) return unavailableEnvelope('Could not read that course.', 'The rounds query failed.');
   const ids = (rounds.data ?? []).map((r) => r.id);
   // Up to 200 rounds of 18 holes is 3,600 rows, past PostgREST's 1,000 a request: page it, on the primary key so pages
@@ -84,7 +84,7 @@ export async function getCourse(sb: Sb, ctx: CoachChatContext, input: { course_i
   const entity = { kind: 'team' as const, id: ctx.team_id, label: ctx.team_name };
   const points = list.flatMap((h) => (h.team.to_par == null ? [] : [{ at: `Hole ${h.hole_number}`, value: h.team.to_par, bucket: `Hole ${h.hole_number}`, sample_size: h.team.rounds }]));
   const series = points.length ? [{ metric_id: 'team_to_par_by_hole', metric_label: 'Team scoring to par by hole', unit: 'score' as const, entity, points, window_start: null, window_end: null, as_of: nowIso(), coverage: 'complete' as const, coverage_note: null, source: 'rounds', method: 'mean_hole_score_minus_par', benchmark: null, direction: 'lower_better' as const }] : [];
-  return { summary: `Course read: ${list.length} holes, ${ids.length} team rounds.`, measurements: [], series, detail: { kind: 'hole_strip', holes: list }, coverage: list.length ? 'complete' : 'empty', coverage_note: list.length ? null : 'No hole data for this course.', as_of: nowIso() };
+  return { summary: `Course read: ${list.length} holes, ${ids.length === 200 ? 'the newest 200' : ids.length} team rounds, practice included.`, measurements: [], series, detail: { kind: 'hole_strip', holes: list }, coverage: list.length ? 'complete' : 'empty', coverage_note: list.length ? null : 'No hole data for this course.', as_of: nowIso() };
 }
 
 /** This season against last, with last season's usual range: mean plus or minus one standard deviation of round values. The method is in the note. */

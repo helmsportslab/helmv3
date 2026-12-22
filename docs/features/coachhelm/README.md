@@ -89,6 +89,64 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
 ## Gaps and history
 Older plans and audits stay where they are; link them here when they matter.
 
+- 2026-12-22: Stop, a dropped line and Back. Stop now reaches the server, which
+  ends the answer and its cost there; a card still counting down is taken back.
+  A coach who locks the phone, reloads, leaves the page or loses the line finds
+  the answer finished, or still being written, when they come back; a stopped
+  answer keeps its words. "Try again" after either works at once. The browser
+  leaving no longer ends a coach's turn; a player's still ends, because a
+  player's Ask is not stored. Several cards can be approved together with one
+  Undo, and the batch stops at the first that fails and says which. A failed
+  card no longer offers "Try again" when nobody can tell whether it was saved.
+  Found on staging in WebKit with a stand-in for the API; no live model call
+  yet. Detail: `engine/CONTRACT_NOTES.md`, 2026-12-22 (REHEARSAL).
+- 2026-12-21: the coach's Ask runs on Claude Sonnet 5.6 and answers in a new
+  shape. A look-up is one or two sentences. A question that needs judgement gets
+  a one-sentence verdict, the figures behind it, then one to three things to do
+  this week (it was at most four sentences in one paragraph).
+  The golf block gained what each finding usually calls for, with no distance or
+  target in it: those come from a read. While Ask works, a coach sees a short
+  live title of what it is thinking about; titles are never stored, and a player
+  sees none. The read markers under an answer are placed by our own check of its
+  figures (`engine/marks.ts`), because the API's citations are off: they are
+  suspected of holding the words back until the end, which is not proven until a
+  live run. `@anthropic-ai/sdk` is 1.24.0, taken before the repo's seven-day
+  cooldown because it is the first release with the Sonnet 5.6 types. The eval
+  scores judgement questions on the new shape. Details and what was not adopted:
+  `src/lib/coachhelm/v3/chat/engine/CONTRACT_NOTES.md`, 2026-12-21.
+- 2026-12-21: Ask can create, change, cancel and restore a tournament
+  (`src/lib/coachhelm/v3/chat/tasks/tournament-tasks.ts`,
+  `tournament-edit-tasks.ts`), each on a card the coach confirms, through the
+  app's own actions. From a finished qualifier its picks become a draft lineup;
+  a tie at the cut is asked, never broken. Nobody is told unless the coach asks
+  for invitations. A name that matches two courses is a question; a day that has
+  passed and a tournament already there are said on the card. A card confirmed
+  late checks again: a round that has started, a locked lineup or a passed reply
+  day stops it, and nothing is changed. Nothing deletes.
+  What each wraps and who is told: `tasks/INVENTORY.md`. Also fixed: the squad
+  card's "Next" line names the tournament a qualifier picks for (the link is to
+  round 1's calendar event, not to the tournament's row).
+- 2026-12-21: Ask can work out a stat the app does not keep
+  (`work_out_stat`, `src/lib/coachhelm/v3/chat/work-out/`), for a coach and for
+  a player's own rounds. Ask decides the golf (which holes or shots count, what
+  counts as done, how to split it) and the server counts it from every hole or
+  shot logged, over the rounds Stats counts, with the sample beside each figure.
+  The answer and its card say how it was counted. What was not logged is left
+  out and said, never counted as a miss; a player who had none is in the list
+  at 0. A stat a screen has still comes from
+  that screen's read. Detail: `engine/CONTRACT_NOTES.md`, 2026-12-21 (WORK OUT).
+- 2026-12-21: three questions coaches asked that Ask could not answer.
+  On coach surfaces `get_team_stats` and `get_player_stats` take a round
+  type (tournaments, qualifiers or practice only), last season, or a day range;
+  rows, places, team average, samples and early reads are all over the filtered
+  rounds, and the label says the filter. `get_distance_report` reads the whole
+  active roster pooled when no player is named, lists who contributed, and can
+  set the table beside last season's with a verdict on each change (steady,
+  tentative, too few shots). `get_practice` part `plan` reads one saved plan
+  block by block (minutes, drill, stations, who it is for), by plan id,
+  practice event id, or the plan open on screen. It reads the saved draft, so
+  an edit made in the last moment may not be in it. Last season covers players
+  on the roster today. Detail: `src/lib/coachhelm/v3/chat/TOOLS.md`.
 - 2026-12-18: the SDK and the cost ledger (Ask accuracy plan, PR 07).
   `@anthropic-ai/sdk` 1.16.0 to 1.20.0, the newest release past the repo's
   seven-day cooldown (`.npmrc` `min-release-age`); 1.21 to 1.23 are not
@@ -110,11 +168,50 @@ Older plans and audits stay where they are; link them here when they matter.
   model (Opus 5.5 and Fable 5.2 are in the table, on no surface yet). The
   pre-flight admission estimate (`llm/types.ts`) keeps one-tenth for every model
   on purpose: it is a ceiling, and no model's real hit rate is above it.
+- 2026-12-19: the Ask accuracy flags are gone. `ask_influence_v1`,
+  `ask_metric_scope_v1` and `ask_distance_report_v1` were removed from
+  `config/feature-flags.yml`, along with their loader fields in the route, the
+  switched-off read, the plain table and the tests of those off paths. The
+  influence section, the distance report and the matrix are always on. There is
+  no kill switch: rollback is a deploy rollback.
+- 2026-12-18: Ask accuracy hardening (plan PR 10 and 12). A steady comparison
+  carries an experiment brief (`chat/practice-experiment.ts`: baseline, three
+  measures read separately, a station split in 5-minute steps, the review rule
+  and "Waiting for comparable shots."); a tentative one says what would settle
+  it. The brief is a line in the read, not a tool: the existing
+  `draft_practice_plan` makes the draft and `publish_practice_plan` publishes it
+  behind Confirm and Undo, and a test pins that no new write path was added.
+  Each contrast also carries `lie_change`, the same cell against the rounds
+  before it, which is how a practice is measured afterwards.
+  A tapped cell now reads the holes behind it (`get_distance_report` with `cell`,
+  `chat/distance-cell.ts`): the calculator keeps the round, hole and strokes of
+  every approach it counted (`approachCellHoles`), and the list is shown only if
+  it adds up to the cell. Each comparison is also repeated on the courses where
+  both lies were played (`matched_courses`). Runbook, release ladder, rollback
+  and support notes: `docs/features/coachhelm/ASK_ACCURACY_RELEASE.md`.
+- 2026-12-18: "What would change my mind?" for the strokes-to-hole-out table
+  (Ask accuracy plan, PR 08).
+  `get_distance_report` also returns how well each lie-against- fairway
+  comparison holds up (`chat/distance-influence.ts`): its 95% range, the gap
+  without the harder lie's single worst shot, the distance mix held fixed (a mix
+  that reverses the overall gap), and the rounds before the window (the next
+  wider Stats window minus this one, so no new data path). Each comparison is
+  steady, tentative (with its reasons), thin (under 5 shots in a cell) or not
+  supported, and prompt rule 12 makes the answer say so. The calculator's
+  approach cells now also carry sum of squares, smallest and largest value. The
+  flags this work registered were removed on 19 Dec 2026 (owner's request); it
+  is on wherever the code is deployed. Not done: per-shot
+  replay, and any live evaluation of the wording. Cells already come only from
+  shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
   and desktop, with no feature flag: it replaces the old page on the route
-  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask keeps
-  its old look until it has a design. Build notes and shots:
-  `docs/clubhouse/coachhelm-ask/BUILD.md`.
+  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask has
+  the same look since 2026-12-21, with only their own data on it: no finding,
+  digest, roster or saved chat, and no live thinking title. It opens with
+  questions about their own golf (`buildPlayerSuggestions`): the last round
+  from one completed round, what costs shots and what to practice from three
+  that are in their figures (not practice or part rounds), then the week.
+  Build notes and shots: `docs/clubhouse/coachhelm-ask/BUILD.md`.
 - 2026-12-16: Ask on the phone. A write held for a scheduled time (`held_until`
   more than a minute out) shows a clock and "Not saved yet." (with
   "Publishes Thu 2:00 PM" when it is within two weeks), never a seconds ring.
@@ -222,8 +319,17 @@ Older plans and audits stay where they are; link them here when they matter.
   through 150 yards and around the green, and feet left on green hits, each
   with its shots (`approachCells` and `atgCells` on the calculator output,
   from the same arrays as the displayed averages). It is drawn as a real table
-  (`distance_profile`, form `matrix`). `get_shots` bands are the separately
-  named all-attempts view (misses included) and take `last_rounds`; a band owns
+  (`distance_profile`, form `matrix`). `get_shots` counts approaches: chips
+  only for a range that ends inside 50 yards, tee shots only for the driver,
+  never a penalty row. Its `last_rounds` are each player's own newest rounds
+  that Stats counts (`loadRounds`, shared with `work_out_stat`). Its bands count
+  every approach, misses in and lay-ups out, by the Stats page's own rule
+  (`readApproach` in `leak-map-buckets.ts`, which `work_out_stat` calls too), and
+  its rounds, holes and shots come from `loadRounds` and `loadPlay`. The Stats
+  page's three bands carry its edges and metric ids. `ask-stats-parity.test.ts`
+  holds the tools to the page. `measure: list` shows the holes or shots behind a
+  figure (40 at most), and `engine/cross-check.ts` tells the model when two reads
+  of one figure disagree. Any other band owns
   its top yardage and a standalone penalty row is not a swing. A title may
   state the read's own limit ("150 yards", "10 rounds") and is reset if it
   names a block that was not drawn; after two refused drawings in a turn

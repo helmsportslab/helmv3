@@ -18,6 +18,7 @@ function template(overrides: Partial<CrmEmailTemplate> = {}): CrmEmailTemplate {
     format: 'html',
     merge_tags: null,
     is_default: false,
+    archived_at: null,
     usage_count: 0,
     last_used_at: null,
     ...overrides,

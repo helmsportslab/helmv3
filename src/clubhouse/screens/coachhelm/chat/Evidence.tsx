@@ -8,6 +8,7 @@ import { coachReadHref } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
 import { Icon } from '../../../ui/Icon';
 import { Studio, fillComposer, fromEvidence, fromRead } from './studio';
+import { SampleSaid, sampleOfProvenance } from './studio/sample-said';
 import { useLightPlace } from '../../../shell/light';
 
 /** The table of a read's figures: the studio's (chat/studio/table.tsx), named here for the files that read it from the thread. */
@@ -92,7 +93,9 @@ function Figure({ block, roster, ask }: { block: Exclude<AskEvidence, { kind: 'u
   return (
     <figure className="ch-aks-sec ch-aks-ev__fig" data-kind={block.kind}>
       {part ? (
-        <Studio part={part} size={phone ? 'compact' : 'full'} onAsk={ask ? fillComposer : undefined} />
+        <SampleSaid.Provider value={sampleOfProvenance(block.source ?? null)}>
+          <Studio part={part} size={phone ? 'compact' : 'full'} onAsk={ask ? fillComposer : undefined} />
+        </SampleSaid.Provider>
       ) : (
         block.kind === 'reads' && (
           <>

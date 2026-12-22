@@ -9,7 +9,7 @@
  * It also answers the three calls a task card makes about a held write (`/api/coachhelm/v3/chat/actions/<key>`: GET the
  * outcome, DELETE to undo, POST `?now=1` to save now), so the 8 seconds, Undo and the commit can be watched end to end.
  */
-import { encodeChatEvent, eventForPart, type ChatEvent, type ChatUIPart, type WireDataPart } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { encodeChatEvent, eventForPart, undoneReceipt, type ChatEvent, type ChatUIPart, type WireDataPart } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import {
   ASK_COMPOSITION,
@@ -23,6 +23,8 @@ import {
   ASK_RECEIPT_DONE,
   ASK_RECEIPT_FAILED,
 } from './fixtures-ask-thread';
+import { ASK_A_ELI, ASK_A_PUTTS, ASK_EV_FEW_PUTTS, ASK_EV_ROSTER_COUNT, ASK_Q_ELI, ASK_Q_PUTTS } from './fixtures-ask-answers';
+import { THINKING_TITLE_ID } from '../data/coachhelm-chat-thread';
 
 /** The endpoint the preview's hook posts to. Nothing serves it: the harness answers it in the page. */
 export const SCRIPTED_CHAT_ENDPOINT = '/__preview/coachhelm/chat/stream';
@@ -108,6 +110,8 @@ type Beat =
   | { kind: 'reads'; reads: ReadSpec[] }
   | { kind: 'work'; steps: StepSpec[] }
   | { kind: 'text'; text: string }
+  /** The model thinks for a while: its live titles, latest one wins (`thinking-title`), each `every` read times apart. */
+  | { kind: 'think'; titles: string[]; every?: number }
   | { kind: 'part'; part: WireDataPart; wait?: 'tool' }
   | { kind: 'discard' }
   | { kind: 'decision'; key: string; tool: string }
@@ -124,6 +128,11 @@ function timeline(pace: AskPace, beats: Beat[], opts: { status?: 'complete' | 'a
   for (const beat of beats) {
     if (beat.kind === 'wait') {
       t += beat.ms;
+    } else if (beat.kind === 'think') {
+      for (const text of beat.titles) {
+        out.push({ at: t, event: { type: 'note', id: THINKING_TITLE_ID, text } });
+        t += Math.round((beat.every ?? 1.6) * p.read[0]);
+      }
     } else if (beat.kind === 'reads') {
       let end = t;
       beat.reads.forEach((r, i) => {
@@ -202,7 +211,15 @@ function timeline(pace: AskPace, beats: Beat[], opts: { status?: 'complete' | 'a
   }
   out.push({ at: t + 40, event: { type: 'usage', input_tokens: 4200, output_tokens: 310, cache_read_input_tokens: 3900 } });
   out.push({ at: t + 60, event: { type: 'done', status: opts.status ?? 'complete' } });
-  return out.sort((a, b) => a.at - b.at);
+  // Every step event carries the turn's sequence number, in the order it is sent, as the engine's do.
+  let seq = 0;
+  const numbered = (event: ChatEvent): ChatEvent => {
+    if (event.type === 'read_started' || event.type === 'read_finished' || event.type === 'step_update' || event.type === 'note') return { ...event, seq: (seq += 1) };
+    if (event.type === 'part' && event.part.type === 'data-progress') return { ...event, part: { ...event.part, data: { ...(event.part.data as object), seq: (seq += 1) } } };
+    return event;
+  };
+  // Lazily, so the numbers follow the sending; every other event stays a plain value that a test can read.
+  return out.sort((a, b) => a.at - b.at).map(({ at, event }) => (typeof event === 'function' ? { at, event: () => numbered(event()) } : { at, event: /^(?:note|read_)/.test(event.type) ? () => numbered(event) : event }));
 }
 
 const proposalPart = (p: ActionProposal & { tool: string }): WireDataPart => ({ type: 'data-action-proposal', id: `proposal-${p.idempotency_key}`, data: p });
@@ -388,6 +405,41 @@ function scripts(pace: AskPace): Record<string, AskScript> {
     },
     /** The island, a long answer under finished steps: open a step while the words still arrive (`&isl=<ms>&islstep=<ms>`). */
     'isl-open': { question: 'Give me the full picture on our putting this month.', turn: { events: timeline(pace, [{ kind: 'work', steps: [{ id: 'l1', label: 'Reading putts from the last 30 days', kind: 'read', from: 0, to: 1.2, count: { unit: 'putts', to: 1412 }, subjects: squad.slice(0, 7), ev: { id: 'slope', ref: 'e1', envelope: ASK_EV_SLOPE } }, { id: 'l2', label: 'Finding who the misses come from', tool: 'compare_players', kind: 'find', from: 0.02, to: 1.7, detail: 'Per player, 4 to 6 feet', ev: { id: 'jonah', ref: 'e2', envelope: ASK_EV_JONAH } }] }, { kind: 'text', text: LONG }]) } },
+    /**
+     * The whole wait, as a data question runs: the model thinks aloud in short titles, reads the roster (one count, not worth a
+     * card), then three reads side by side, thinks again, and writes a verdict, a why and this week.
+     */
+    putts: {
+      question: ASK_Q_PUTTS,
+      turn: {
+        events: timeline(pace, [
+          { kind: 'think', titles: ['Working out which putts to look at'] },
+          { kind: 'work', steps: [{ id: 'w1', label: 'Reading your roster', done: 'Read your roster', tool: 'get_team_stats', kind: 'read', from: 0, to: 1, detail: '12 active players', ev: { id: 'w1', ref: 'e1', tool: 'get_team_stats', envelope: ASK_EV_ROSTER_COUNT } }] },
+          { kind: 'think', titles: ['Choosing between distance, slope and who is putting'], every: 1.2 },
+          {
+            kind: 'work',
+            steps: [
+              { id: 'w2', label: 'Comparing putts by slope', done: 'Compared putts by slope', tool: 'get_putting_distance_profile', kind: 'compare', from: 0, to: 1.4, count: { unit: 'putts', to: 126 }, ev: { id: 'w2', ref: 'e2', tool: 'get_putting_distance_profile', envelope: ASK_EV_SLOPE } },
+              { id: 'w3', label: 'Finding who the misses come from', done: 'Found who the misses come from', tool: 'get_team_metric_ranking', kind: 'find', from: 0.02, to: 2.6, detail: '3 players', ev: { id: 'w3', ref: 'e3', tool: 'get_team_metric_ranking', envelope: ASK_EV_RANKING } },
+              { id: 'w4', label: 'Reading Jonah’s downhill putts', done: 'Read Jonah’s downhill putts', tool: 'get_player_stats', kind: 'read', from: 0.04, to: 3.4, subjects: [jonahFace], detail: '9 putts', ev: { id: 'w4', ref: 'e4', tool: 'get_player_stats', envelope: ASK_EV_JONAH } },
+            ],
+          },
+          { kind: 'think', titles: ['Weighing slope against pace', 'Deciding what fits into Thursday’s practice'] },
+          { kind: 'text', text: ASK_A_PUTTS },
+        ]),
+      },
+    },
+    /** The same with no live titles at all: the status line stands on its own. A single read whose rounds are uneven. */
+    eli: {
+      question: ASK_Q_ELI,
+      turn: {
+        events: timeline(pace, [
+          { kind: 'work', steps: [{ id: 'w1', label: 'Reading Eli’s putts by round', done: 'Read Eli’s putts by round', tool: 'get_player_trend', kind: 'read', from: 0, to: 2, count: { unit: 'rounds', to: 7 }, ev: { id: 'w1', ref: 'e1', tool: 'get_player_trend', envelope: ASK_EV_FEW_PUTTS } }] },
+          { kind: 'wait', ms: 1500 },
+          { kind: 'text', text: ASK_A_ELI },
+        ]),
+      },
+    },
     /** A player's own question: their own reads, no cards. */
     player: { question: 'How is my approach from 125 to 150 doing?', turn: { events: timeline(pace, [{ kind: 'reads', reads: [{ id: 'p1', label: 'Reading your strokes gained', detail: '8 rounds', ev: { id: 'sg', ref: 'e1', envelope: ASK_EV_JONAH_SG } }, { id: 'p2', label: 'Reading your last 7 rounds', tool: 'get_player_trend', detail: '7 rounds', ev: { id: 'trend', ref: 'e2', tool: 'get_player_trend', envelope: ASK_EV_JONAH_TREND } }] }, { kind: 'text', text: 'It is getting better. Your scoring has come down over the last month [e2], and approach is the part with the most left to gain: about a stroke a round [e1]. The drill Coach Reyes set, 125 to 150 with a full finish, is aimed right at it.' }]) } },
   };
@@ -429,7 +481,7 @@ export function taskScript(o: { question: string; lead: string; proposal: Action
   };
 }
 
-export const ASK_SCRIPT_NAMES = ['quick', 'jonah', 'long', 'late', 'readfail', 'empty', 'discard', 'task', 'taskfail', 'taskslow', 'tasklost', 'lost', 'retry', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'gone', 'signedout', 'player', 'isl-one', 'isl-three', 'isl-team', 'isl-fail', 'isl-chart', 'isl-draft', 'isl-open', 'lumpy'] as const;
+export const ASK_SCRIPT_NAMES = ['quick', 'jonah', 'long', 'late', 'readfail', 'empty', 'discard', 'task', 'taskfail', 'taskslow', 'tasklost', 'lost', 'retry', 'model', 'declined', 'truncated', 'budget', 'off', 'rate', 'gone', 'signedout', 'player', 'isl-one', 'isl-three', 'isl-team', 'isl-fail', 'isl-chart', 'isl-draft', 'isl-open', 'lumpy', 'putts', 'eli'] as const;
 export type AskScriptName = (typeof ASK_SCRIPT_NAMES)[number];
 
 export function askScript(name: string | null | undefined, pace: AskPace = 'real'): AskScript {
@@ -440,7 +492,7 @@ export function askScript(name: string | null | undefined, pace: AskPace = 'real
 export const isAskPace = (v: string | null | undefined): v is AskPace => v === 'fast' || v === 'real' || v === 'worst';
 
 /** Play one flow as a response. `until`: events after this many milliseconds are never delivered and the stream stays open (a still frame of that instant). */
-function respond(flow: Flow, signal: AbortSignal | null | undefined, until: number | null, onEvent?: (event: ChatEvent) => void): Response {
+function respond(flow: Flow, signal: AbortSignal | null | undefined, until: number | null, /** The event to send in place of the scripted one, usually itself. */ as: (event: ChatEvent) => ChatEvent = (event) => event): Response {
   const ending = flow.ending ?? { kind: 'events' };
   if (ending.kind === 'refuse') return new Response(ending.body, { status: ending.status, headers: { 'content-type': 'application/json' } });
   const encoder = new TextEncoder();
@@ -467,9 +519,7 @@ function respond(flow: Flow, signal: AbortSignal | null | undefined, until: numb
         timers.push(
           setTimeout(() => {
             if (!open) return;
-            const event = typeof step.event === 'function' ? step.event() : step.event;
-            onEvent?.(event);
-            controller.enqueue(encoder.encode(encodeChatEvent(event)));
+            controller.enqueue(encoder.encode(encodeChatEvent(as(typeof step.event === 'function' ? step.event() : step.event))));
           }, step.at),
         );
       }
@@ -521,15 +571,28 @@ export function installScriptedChat(script: AskScript, opts: { until?: number | 
       return json({ receipt: null });
     }
     if (!url.includes(SCRIPTED_CHAT_ENDPOINT)) return real(input, init);
+    // Stop: a card inside its Undo window is taken back, as the server does.
+    if (init?.method === 'DELETE') {
+      const { cards = [] } = JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { cards?: string[] };
+      const back = cards.length > 0 && !hold.saved && (hold.until === null || Date.now() < hold.until);
+      if (back) hold.undone = true;
+      return json({ stopped: true, undone: back ? cards : [] });
+    }
+    // Nothing is stored here to come back to, so the chat keeps the line it is playing (a glance at another tab must not end it).
+    if (init?.method !== 'POST') return json({ error: 'A preview keeps no thread.' }, 403);
     const sent = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { message?: string; decision?: { approved: boolean } };
     if (sent.decision) {
       const flow = sent.decision.approved ? script.confirm : script.cancel;
-      // The card's clock is the server's `held_until`; the harness keeps the same instant for Undo and the outcome.
-      const onEvent = (event: ChatEvent) => {
-        const held = event.type === 'receipt' ? (event.part.data as ActionReceipt) : null;
-        if (held?.status === 'held' && held.held_until) hold.until = Date.parse(held.held_until);
+      // The card's clock is the server's `held_until`; the harness keeps the same instant for Undo and the outcome. A card taken back
+      // meanwhile ends as that, whatever the script had for it.
+      const asItStands = (event: ChatEvent): ChatEvent => {
+        if (event.type !== 'receipt') return event;
+        const receipt = event.part.data as ActionReceipt;
+        if (receipt.status !== 'held') return hold.undone ? { ...event, part: { ...event.part, data: undoneReceipt(receipt.action) } } : event;
+        if (receipt.held_until) hold.until = Date.parse(receipt.held_until);
+        return event;
       };
-      return respond(flow ?? { events: [{ at: 40, event: { type: 'done', status: 'complete' } }] }, init?.signal, until, onEvent);
+      return respond(flow ?? { events: [{ at: 40, event: { type: 'done', status: 'complete' } }] }, init?.signal, until, asItStands);
     }
     attempts += 1;
     const flow = attempts === 1 && script.firstAttempt ? script.firstAttempt : script.turn;

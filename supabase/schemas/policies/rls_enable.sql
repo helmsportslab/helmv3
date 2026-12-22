@@ -224,6 +224,8 @@ ALTER TABLE "public"."crm_email_suppressions" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_email_templates" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_booking_opens" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_events" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
@@ -239,6 +241,8 @@ ALTER TABLE "public"."crm_sequence_enrollments" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."crm_sequence_steps" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_sequences" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_settings" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_stage_transitions" ENABLE ROW LEVEL SECURITY;
 

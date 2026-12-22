@@ -13,16 +13,15 @@
  */
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { stopEmailing } from '@/lib/crm/do-not-email';
+import { UNSUB_MAILTO } from '@/lib/crm/outreach-headers';
 import { verifyUnsubToken } from '@/lib/crm/unsubscribe-token';
 import { logServerError } from '@/lib/server-error-logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Returns true only once the suppression row exists (or already existed) —
-// that row is the source of truth senders consult before sending. A failed
-// crm_coaches status update is logged but doesn't flip the result to false,
-// since the suppression itself already landed.
+// True only once the address is on the do-not-email list, which every send checks.
 async function suppress(coachId: string): Promise<boolean> {
   const supa = createAdminClient();
   const { data: coach, error: coachError } = await supa
@@ -38,55 +37,12 @@ async function suppress(coachId: string): Promise<boolean> {
     });
     return false;
   }
-  const email = coach?.email?.toLowerCase().trim();
-  if (!email) return false;
-
-  // check-then-insert (no reliance on a unique constraint existing)
-  const { data: existing, error: existingError } = await supa
-    .from('crm_email_suppressions')
-    .select('id')
-    .eq('email', email)
-    .maybeSingle();
-  if (existingError) {
-    await logServerError(`unsubscribe.suppress suppression lookup failed: ${existingError.message}`, {
-      action: 'crm.unsubscribe.suppress',
-      errorCode: existingError.code,
-      extra: { coachId },
-    });
-    return false;
-  }
-  if (!existing) {
-    const { error: insertError } = await supa.from('crm_email_suppressions').insert({
-      email,
-      reason: 'unsubscribed',
-      source: 'system',
-      metadata: { via: 'list-unsubscribe', coach_id: coachId },
-    });
-    if (insertError) {
-      await logServerError(`unsubscribe.suppress insert failed: ${insertError.message}`, {
-        action: 'crm.unsubscribe.suppress',
-        errorCode: insertError.code,
-        extra: { coachId },
-      });
-      return false;
-    }
-  }
-  const { error: updateError } = await supa
-    .from('crm_coaches')
-    .update({ email_status: 'unsubscribed', updated_at: new Date().toISOString() })
-    .eq('id', coachId);
-  if (updateError) {
-    await logServerError(`unsubscribe.suppress crm_coaches update failed: ${updateError.message}`, {
-      action: 'crm.unsubscribe.suppress',
-      errorCode: updateError.code,
-      extra: { coachId },
-    });
-  }
-  return true;
+  if (!coach?.email?.trim()) return false;
+  return (await stopEmailing(supa, { email: coach.email, coachId, via: 'list-unsubscribe' })) !== 'failed';
 }
 
-function page(msg: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title></head><body style="font-family:system-ui,-apple-system,sans-serif;background:#FFFEFA;color:#1c1917;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0"><div style="text-align:center;padding:2rem;max-width:30rem"><h1 style="font-size:1.25rem;margin:0 0 .5rem;font-weight:600">${msg}</h1><p style="color:#78716c;margin:0;font-size:.9rem">GolfHelm · helmsportslabs.com</p></div></body></html>`;
+function page(msg: string, more = 'GolfHelm · helmsportslabs.com'): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title></head><body style="font-family:system-ui,-apple-system,sans-serif;background:#FFFEFA;color:#1c1917;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0"><div style="text-align:center;padding:2rem;max-width:30rem"><h1 style="font-size:1.25rem;margin:0 0 .5rem;font-weight:600">${msg}</h1><p style="color:#78716c;margin:0;font-size:.9rem">${more}</p></div></body></html>`;
 }
 
 function escapeAttr(value: string): string {
@@ -136,7 +92,8 @@ export async function GET(request: Request) {
   const c = searchParams.get('c');
   const t = searchParams.get('t');
   if (!verifyUnsubToken(c, t)) {
-    return new NextResponse(page('This unsubscribe link is invalid or expired.'), {
+    // Whoever got here wants to stop hearing from us, so never leave them stuck.
+    return new NextResponse(page('This link no longer works', `Email <a href="mailto:${UNSUB_MAILTO}?subject=unsubscribe" style="color:#1c1917">${UNSUB_MAILTO}</a> and we’ll stop emailing you.`), {
       status: 400,
       headers: { 'Content-Type': 'text/html' },
     });

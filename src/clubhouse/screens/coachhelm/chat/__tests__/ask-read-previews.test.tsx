@@ -7,6 +7,7 @@ import { buildAssistantTurn, goalsTable, zeroBasedDomain, benchmarkBlock, compar
 import { AskEvidenceView } from '../Evidence';
 import { AskProse } from '../Prose';
 import { benchName, formatValue, windowDates } from '../../../../data/coachhelm-chat-thread';
+import { sentenceMarks } from '@/lib/coachhelm/v3/chat/engine/marks';
 import { rowsCaption } from '@/lib/coachhelm/v3/chat/rows-caption';
 import { lastTurnIsGeneral } from '../ask-scope-window';
 import type { ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
@@ -602,6 +603,18 @@ describe('what a read says about itself, in a coach’s words', () => {
     expect(chips).toEqual(['e1', 'e1', 'e2', 'e1']);
     expect(container.textContent).not.toMatch(/\[e\d\]/);
     expect(container.textContent).toContain('75, 33 putts.');
+  });
+
+  it('a table marked by the engine as it streams is a table, with its chip once, on the first player', () => {
+    const table = 'By player:\n\n| Player | SG a round |\n|---|---|\n| Tyler Hayes | −4.20 |\n| Dylan Brooks | −4.39 |\n\nTyler is first.';
+    const marks = sentenceMarks((sentence) => (/−4\.\d/.test(sentence) ? 'e1' : null));
+    const text = (table.match(/[\s\S]{1,7}/g) ?? []).map(marks.push).join('') + marks.end();
+    expect(text).toContain('| −4.20 | [e1]');
+    const chip = { known: new Set(['e1']), draw: (ref: string) => <sup data-chip={ref}>1</sup> };
+    const { container } = render(<AskProse text={text} playersByName={{}} chip={chip} />);
+    expect([...container.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent))).toEqual([['Tyler Hayes1', '−4.20'], ['Dylan Brooks', '−4.39']]);
+    expect(container.querySelectorAll('[data-chip]')).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/[|]|\[e\d/);
   });
 });
 

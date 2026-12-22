@@ -22,7 +22,8 @@ import type { ActionProposal, ActionReceipt } from '../action-types';
 import { ToolEnvelope } from '../provenance';
 import type { PendingDecision } from './loop';
 import type { ModelMessage } from './model';
-import { pendingDecisionKeys, type ChatUIPart } from './protocol';
+import { inTurnOrder } from '../turn-order';
+import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, wasStopped, type ChatUIPart } from './protocol';
 
 type Sb = SupabaseClient<Database>;
 
@@ -76,11 +77,39 @@ export async function loadConversation(sb: Sb, conversationId: string): Promise<
   const read = (columns: string) =>
     fromUntyped(sb, TABLE).select(columns).eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(HISTORY_ROW_LIMIT);
   const full = await read(MODEL_COLUMNS);
-  if (!full.error) return { mode: 'columns', rows: ((full.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse() };
+  if (!full.error) return { mode: 'columns', rows: inTurnOrder(((full.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse()) };
   if (!MISSING_COLUMN.has(String(full.error.code))) throw new Error(`chat history: ${full.error.message}`);
   const base = await read(BASE_COLUMNS);
   if (base.error) throw new Error(`chat history: ${base.error.message}`);
-  return { mode: 'legacy', rows: ((base.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse() };
+  return { mode: 'legacy', rows: inTurnOrder(((base.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse()) };
+}
+
+/** One turn's rows (its question, and its answer once there is one), without what the model was sent. Throws when they cannot be read. */
+export async function loadTurn(sb: Sb, conversationId: string, clientTurnId: string): Promise<TurnRow[]> {
+  const { data, error } = await fromUntyped(sb, TABLE).select(BASE_COLUMNS).eq('conversation_id', conversationId).eq('client_turn_id', clientTurnId);
+  if (error) throw new Error(`chat turn: ${error.message}`);
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(toRow);
+}
+
+/** Say on a failed answer's row that its question is being asked again (`TURN_RETRY_PART`). Best effort: the answer matters more. */
+export async function markRetried(sb: Sb, row: TurnRow): Promise<void> {
+  const parts = [...(row.ui_parts ?? []).filter((p) => p.type !== TURN_RETRY_PART), { type: TURN_RETRY_PART, id: 'turn-retry', data: { started_at: new Date().toISOString() } }];
+  await fromUntyped(sb, TABLE).update({ ui_parts: parts as never }).eq('id', row.id);
+}
+
+/** Leave word on a question's row that its answer is to stop, for the process that is writing it (`TURN_STOP_PART`). False when it could not be left. */
+export async function markStopped(sb: Sb, question: TurnRow): Promise<boolean> {
+  const parts = [...(question.ui_parts ?? []).filter((p) => p.type !== TURN_STOP_PART), { type: TURN_STOP_PART, id: 'turn-stop', data: { at: Date.now() } }];
+  const { error } = await fromUntyped(sb, TABLE).update({ ui_parts: parts as never }).eq('id', question.id);
+  return !error;
+}
+
+/** Whether such word has been left on a turn's question since `since` (an earlier one belongs to an earlier try). A read that fails says no. */
+export async function stopWasAsked(sb: Sb, turn: { conversationId: string; clientTurnId: string; since: number }): Promise<boolean> {
+  const { data, error } = await fromUntyped(sb, TABLE).select('ui_parts').eq('conversation_id', turn.conversationId).eq('role', 'user').eq('client_turn_id', turn.clientTurnId).maybeSingle();
+  if (error) return false;
+  const at = stopAskedAt((data as { ui_parts?: ChatUIPart[] | null } | null)?.ui_parts);
+  return at !== null && at >= turn.since;
 }
 
 /**
@@ -174,7 +203,8 @@ export function collectReads(loaded: LoadedConversation): { reads: Map<string, T
   const reads = new Map<string, ToolEnvelope>();
   let nextRef = 0;
   for (const row of loaded.rows) {
-    if (row.role !== 'assistant' || row.status === 'failed') continue;
+    // An answer the coach stopped stays on their screen with its figures: they can be asked about, and a later read never takes their names.
+    if (row.role !== 'assistant' || (row.status === 'failed' && !wasStopped(row.ui_parts))) continue;
     for (const part of row.ui_parts ?? []) {
       if (part.type !== 'data-evidence') continue;
       const data = part.data as { envelope?: unknown; ref?: unknown } | undefined;

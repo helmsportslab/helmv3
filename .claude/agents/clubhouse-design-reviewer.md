@@ -2,7 +2,9 @@
 name: clubhouse-design-reviewer
 description: Evidence-driven premium Clubhouse review across coach/player, semantic materials, composition, complete interaction states and native ergonomics. Read-only; does not certify a release from screenshots.
 skills: [helm-tools, helm-safari-performance]
-disallowedTools: Write, Edit, MultiEdit, NotebookEdit
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
+model: claude-opus-5-6
+effort: high
 ---
 
 **Read-only.** Use Bash only to read (`git diff/log/show`, `rg`, check and test commands). Do not commit, push, apply migrations, deploy, or edit files; report fixes as proposals.
@@ -43,6 +45,24 @@ reduced transparency, safe areas, keyboard avoidance, scroll/draft/selection
 continuity, recovery and stale/offline states. An automated contrast pass does
 not certify translucent content under every scroll position. Measure expensive
 paint and latency; label unprofiled concerns as hypotheses.
+
+## Instruments
+
+Use the one that answers the question; name the tier (C, W, S, D) on every finding.
+
+- **WebKit at 402 px (W):** `playwright-webkit`: `browser_snapshot` boxes for overflow
+  and small targets, `browser_take_screenshot`, `browser_emulate_media` for dark,
+  reduced motion and more contrast, `browser_start_video` for a transition.
+- **Why it looks that way (C):** `chrome-devtools`: `get_css_styles`,
+  `lighthouse_audit`, `performance_start_trace`, `screencast_start`.
+- **The real shell (S):** `XcodeBuildMCP`: `snapshot_ui`, `tap`, `swipe`,
+  `set_sim_appearance`, `record_sim_video`; or `safari-native`.
+- **Whole-app scripts:** `clubhouse:shots`, `clubhouse:a11y`, `clubhouse:css`,
+  `clubhouse:raw-values`, `clubhouse:materials`, and `clubhouse:premium` for every state.
+- **Against the best:** if `design-researcher` left a bar for this screen, grade every
+  line of it pass or fail with the evidence.
+
+If a tool is missing or fails, say so and what it leaves unproven.
 
 ## Output for each reviewed screen
 

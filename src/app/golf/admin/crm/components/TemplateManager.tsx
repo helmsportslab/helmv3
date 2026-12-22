@@ -1,897 +1,295 @@
 'use client';
 
-// ============================================================================
-// TemplateManager — in-app email template lifecycle (the headline surface)
-// ============================================================================
-// Premium management view for crm_email_templates: list (grouped by category,
-// with format badge + usage count + default star), create / edit with a FORMAT
-// selector + merge-tag helper + LIVE preview, plus Duplicate / Delete / Set-
-// default / Send-test-to-myself. All mutations go through the admin-gated
-// server actions in src/app/golf/actions/crm-templates.ts; previews run the
-// shared mergeTags() against a sample coach so what you see is what sends.
-// ============================================================================
-
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { cn } from '@/lib/utils';
+/**
+ * One shelf of emails, by the moment you need them: yours first, then the ready-written ones. The open one shows as a
+ * coach reads it, with what it led to. The ones put away are folded at the end.
+ */
+import { useCallback, useMemo, useState } from 'react';
+import { getEmailResults } from '@/app/golf/actions/crm-email-results';
+import { deleteTemplate, duplicateTemplate, putTemplateAway, sendTestTemplate, setDefaultTemplate, type CrmEmailTemplate, type TemplateCategory } from '@/app/golf/actions/crm-templates';
+import { SkeletonList } from '@/components/fairway';
+import { IconChevronDown, IconMoreHorizontal, IconPlus } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/sonner';
-import { mergeTags, MERGE_TOKENS, type Recipient } from '@/lib/crm/merge-tags';
-import {
-  IconFileText,
-  IconPlus,
-  IconX,
-  IconStar,
-  IconStarFilled,
-  IconCopy,
-  IconTrash,
-  IconPencil,
-  IconSend,
-  IconEye,
-  IconSparkles,
-  IconInfo,
-  IconCheck,
-} from '@/components/icons';
-import {
-  listTemplates,
-  createTemplate,
-  updateTemplate,
-  deleteTemplate,
-  duplicateTemplate,
-  setDefaultTemplate,
-  sendTestTemplate,
-  type CrmEmailTemplate,
-  type TemplateCategory,
-  type TemplateFormat,
-} from '@/app/golf/actions/crm-templates';
-import { SpamCompliancePanel } from './SpamCompliancePanel';
-import {
-  CRM_PRIMARY_ACTION_CLASS,
-  CRM_SECONDARY_ACTION_CLASS,
-  CRM_TERTIARY_ACTION_CLASS,
-  crmChoiceClass,
-} from '../page-contracts';
-import { EmptyState } from '@/components/fairway';
+import type { Words } from '@/lib/crm/compose-email';
+import type { EmailResult } from '@/lib/crm/email-results';
+import { lintTemplate, type Fix } from '@/lib/crm/spam-compliance';
+import { STARTERS, starterWords } from '@/lib/crm/starter-templates';
+import { cn } from '@/lib/utils';
+import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
+import { daysAgo } from './coaches/coach-words';
+import { useEmailKit } from './email/email-kit';
+import { readyId } from './email/what-to-write';
+import { errorText } from './error-text';
+import { MailFrame, PaneHead } from './inbox/MailFrame';
+import { share } from './results/numbers';
+import { useLoad } from './results/use-load';
+import { CoachPicker } from './shell/CoachPicker';
+import { CrmConfirm } from './shell/CrmConfirm';
+import { CrmDialog, CrmField } from './shell/CrmDialog';
+import { CrmNotice } from './shell/CrmNotice';
+import { Facts } from './shell/Facts';
+import { outreachAudience } from './templates/audience';
+import { EmailChecks } from './templates/EmailChecks';
+import { EmailPreview } from './templates/EmailPreview';
+import { NEW_TEMPLATE, TemplateDialog, type TemplateDraft } from './templates/TemplateDialog';
+import { formatWords, isConversation, MOMENTS, purposeWords } from './templates/template-words';
 
-// ── Category metadata (mirrors TemplatePicker's palette) ──
-const CATEGORY_LABELS: Record<TemplateCategory, string> = {
-  intro: 'Intro',
-  follow_up: 'Follow Up',
-  demo_invite: 'Demo Invite',
-  proposal: 'Proposal',
-  check_in: 'Check In',
-  general: 'General',
-  cold_outreach: 'Cold Outreach',
-  active_conversation: 'Active',
-  re_engage: 'Re-Engage',
-  close: 'Close',
-  post_close: 'Post-Close',
-};
-
-const CATEGORY_COLORS: Record<TemplateCategory, { bg: string; text: string }> = {
-  intro: { bg: 'bg-surface-tint', text: 'text-text-secondary' },
-  follow_up: { bg: 'bg-surface-tint', text: 'text-text-secondary' },
-  demo_invite: { bg: 'bg-accent-50', text: 'text-fw-success-ink' },
-  proposal: { bg: 'bg-fw-warning-bg', text: 'text-fw-warning-ink' },
-  check_in: { bg: 'bg-surface-tint', text: 'text-text-secondary' },
-  general: { bg: 'bg-surface-tint', text: 'text-text-secondary' },
-  cold_outreach: { bg: 'bg-accent-50', text: 'text-fw-success-ink' },
-  active_conversation: { bg: 'bg-accent-100', text: 'text-fw-success-ink' },
-  re_engage: { bg: 'bg-fw-warning-bg', text: 'text-fw-warning-ink' },
-  close: { bg: 'bg-fw-success-bg', text: 'text-fw-success-ink' },
-  post_close: { bg: 'bg-fw-success-bg', text: 'text-fw-success-ink' },
-};
-
-const CATEGORY_ORDER: TemplateCategory[] = [
-  'cold_outreach',
-  'intro',
-  'follow_up',
-  'demo_invite',
-  'proposal',
-  'check_in',
-  'active_conversation',
-  're_engage',
-  'close',
-  'post_close',
-  'general',
-];
-
-// ── Format metadata ──
-const FORMAT_META: Record<
-  TemplateFormat,
-  { label: string; help: string; badge: string }
-> = {
-  text: {
-    label: 'Plain text',
-    help: 'True text/plain — no shell, no logo. Best for personal cold outreach that should land in Gmail Primary. The body must carry its own greeting + sign-off.',
-    badge: 'bg-nav-bg text-nav-text',
-  },
-  plain: {
-    label: 'Branded shell',
-    help: 'Your paragraph text wrapped in the standard Helm greeting + signature shell. Good for warm follow-ups.',
-    badge: 'bg-nav-bg text-nav-text',
-  },
-  html: {
-    label: 'Full HTML',
-    help: 'Your HTML is sent verbatim as the entire email document — it replaces the greeting + signature shell. For designed campaigns.',
-    badge: 'bg-accent-800 text-text-on-accent',
-  },
-};
-
-const FORMAT_OPTIONS: TemplateFormat[] = ['text', 'plain', 'html'];
-
-// A representative sample coach used for the live preview (mirrors the merge
-// defaults the server action uses for a test send, so preview ≈ test).
-const SAMPLE_RECIPIENT: Recipient = {
-  id: 'preview',
-  email: 'coach.sample@stateu.edu',
-  name: 'Jordan Sample',
-  title: 'Head Coach',
-  school: 'State University',
-  conference: 'Atlantic Coast',
-  division: 'D1',
-  program: 'mens',
-  team_size: 10,
-  current_software: 'spreadsheets',
-};
-
-function getCategoryColor(cat: TemplateCategory) {
-  return CATEGORY_COLORS[cat] ?? CATEGORY_COLORS.general;
-}
-
-// ── Skeleton ──
-function TemplateListSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden>
-      {[0, 1].map((g) => (
-        <div key={g} className="space-y-2">
-          <div className="h-4 w-32 bg-surface-sunken rounded animate-pulse" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[0, 1].map((i) => (
-              <div
-                key={i}
-                className="bg-surface rounded-card p-4 animate-pulse"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-24 h-5 bg-surface-sunken rounded-full" />
-                  <div className="w-16 h-5 bg-surface-sunken rounded-full" />
-                </div>
-                <div className="w-3/4 h-3.5 bg-surface-sunken rounded mb-2" />
-                <div className="w-full h-3 bg-surface-sunken rounded" />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ── Live preview pane ──
-// Runs the shared mergeTags() against the sample coach. For HTML format we
-// render the merged markup in a sandboxed iframe (srcDoc) so template HTML
-// can't touch the admin app. For text/plain we render whitespace-preserved.
-function PreviewPane({
-  subject,
-  body,
-  format,
-}: {
-  subject: string;
-  body: string;
-  format: TemplateFormat;
-}) {
-  const mergedSubject = useMemo(() => mergeTags(subject, SAMPLE_RECIPIENT), [subject]);
-  const mergedBody = useMemo(() => mergeTags(body, SAMPLE_RECIPIENT), [body]);
-
-  return (
-    <div className="rounded-card border border-border-subtle border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] overflow-clip">
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border-subtle bg-surface-sunken/60">
-        <IconEye size={14} className="text-accent-ink" aria-hidden />
-        <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Live preview
-        </span>
-        <span className="ml-auto text-caption text-text-tertiary">
-          rendered for {SAMPLE_RECIPIENT.name}
-        </span>
-      </div>
-      <div className="px-4 py-3 border-b border-border-subtle">
-        <p className="text-caption text-text-tertiary mb-0.5">Subject</p>
-        <p className="text-sm font-semibold text-text-primary wrap-break-word">
-          {mergedSubject || <span className="text-text-tertiary italic">No subject</span>}
-        </p>
-      </div>
-      <div className="p-4 max-h-72 overflow-auto bg-canvas/50">
-        {format === 'html' ? (
-          mergedBody.trim() ? (
-            <iframe
-              title="HTML email preview"
-              sandbox=""
-              srcDoc={mergedBody}
-              className="w-full min-h-64 rounded-fw-sm border border-border-subtle bg-surface"
-            />
-          ) : (
-            <p className="text-sm text-text-tertiary italic">No HTML body yet</p>
-          )
-        ) : mergedBody.trim() ? (
-          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-text-secondary">
-            {mergedBody}
-          </pre>
-        ) : (
-          <p className="text-sm text-text-tertiary italic">No body yet</p>
-        )}
-      </div>
-      {format !== 'html' && (
-        <p className="px-4 py-2 text-caption text-text-tertiary border-t border-border-subtle">
-          {format === 'plain'
-            ? 'On send, this gets wrapped in the branded greeting + signature shell.'
-            : 'Sent as true text/plain — exactly as shown above.'}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ── Editor (create + edit share this form) ──
-interface EditorState {
-  id: string | null; // null = creating
+interface Row {
+  /** Its choice in the writing window (what-to-write.ts). */
+  id: string;
   name: string;
+  line: string;
   category: TemplateCategory;
-  subject: string;
-  body: string;
-  format: TemplateFormat;
-  merge_tags: string[];
-  is_default: boolean;
+  words: Words;
+  /** Left out for a ready-written one, which can't be changed, only copied. */
+  template?: CrmEmailTemplate;
 }
 
-function blankEditor(): EditorState {
-  return {
-    id: null,
-    name: '',
-    category: 'cold_outreach',
-    subject: '',
-    body: '',
-    // New cold templates default to 'text' (Gmail-Primary deliverability).
-    format: 'text',
-    merge_tags: [],
-    is_default: false,
+const draftOf = ({ name, category, words, template }: Row): TemplateDraft => ({ name, category, ...words, is_default: template?.is_default ?? false });
+
+export function TemplateManager({ start = null, onOpenSettings }: { /** The one to open on. */ start?: string | null; onOpenSettings: () => void }) {
+  const { coaches, templates: list, putAway = [], details, settings, write } = useEmailKit();
+  const results = useLoad(useCallback(() => getEmailResults(), []));
+  const [away, setAway] = useState(() => putAway.some((t) => t.id === start));
+  const [typed, setTyped] = useState('');
+  const [chosen, setChosen] = useState<string | null>(start);
+  const [open, setOpen] = useState(start !== null);
+  const [editing, setEditing] = useState<{ id?: string; draft: TemplateDraft; fix?: Fix } | null>(null);
+  const [deleting, setDeleting] = useState<CrmEmailTemplate | null>(null);
+  const [using, setUsing] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const audience = useMemo(() => outreachAudience(coaches), [coaches]);
+
+  const rows = useMemo<Row[]>(
+    () => [
+      ...[...(list.data ?? []), ...putAway].map((t) => ({ id: t.id, name: t.name, line: t.subject, category: t.category, words: { subject: t.subject, body: t.body, format: t.format }, template: t })),
+      ...STARTERS.map((s) => ({ id: readyId(s), name: s.name, line: s.when, category: s.category, words: starterWords(s, settings) })),
+    ],
+    [list.data, putAway, settings],
+  );
+  const { groups, stored } = useMemo(() => {
+    const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+    const some = rows.filter((r) => { const all = `${r.name} ${r.words.subject} ${r.words.body}`.toLowerCase(); return words.every((w) => all.includes(w)); });
+    const known = new Set<string>(MOMENTS.flatMap((m) => m.purposes));
+    const inUse = some.filter((r) => !r.template?.archived_at);
+    return {
+      stored: some.filter((r) => r.template?.archived_at),
+      groups: MOMENTS
+        .map((m) => ({ ...m, rows: inUse.filter((r) => m.purposes.includes(r.category) || (m.id === 'other' && !known.has(r.category))) }))
+        .filter((g) => g.rows.length > 0),
+    };
+  }, [rows, typed]);
+  /** What each of yours still needs. An address nobody has saved is one job in Settings, said above the list. */
+  const toFix = useMemo(
+    () => new Map(rows.filter((r) => r.template && !r.template.archived_at).map((r) => [
+      r.id,
+      lintTemplate({ ...r.words, conversation: isConversation(r.category), postalAddress: settings.postalAddress, audience })
+        .checks.filter((c) => c.level === 'fail' && (c.id !== 'address' || settings.postalAddress !== '')).length,
+    ])),
+    [rows, settings.postalAddress, audience],
+  );
+  const found = [...groups.flatMap((g) => g.rows), ...stored].find((r) => r.id === chosen);
+  const shown = found ?? groups[0]?.rows[0];
+  const template = shown?.template;
+  const resultOf = (r: Row | undefined) => (r?.template ? results.data?.find((x) => x.template_id === r.template!.id) : undefined);
+  const result = resultOf(shown);
+
+  const run = async (work: () => Promise<string>, failed: string) => {
+    setBusy(true);
+    try {
+      toast.success(await work());
+      list.reload();
+    } catch (err) {
+      toast.error(failed, errorText(err));
+    } finally {
+      setBusy(false);
+    }
   };
-}
+  const test = (t: CrmEmailTemplate) => run(async () => {
+    const sent = await sendTestTemplate({ id: t.id });
+    if (!sent.ok) throw new Error(sent.error);
+    return `Test sent to ${sent.to}`;
+  }, 'The test wasn’t sent');
 
-function TemplateEditor({
-  initial,
-  onSaved,
-  onCancel,
-}: {
-  initial: EditorState;
-  onSaved: () => void;
-  onCancel: () => void;
-}) {
-  const [state, setState] = useState<EditorState>(initial);
-  const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [error, setError] = useState('');
-  // Track the last-focused body field so a clicked token inserts there.
-  const [bodyEl, setBodyEl] = useState<HTMLTextAreaElement | null>(null);
+  const move = (t: CrmEmailTemplate, off: boolean) => run(async () => {
+    const saved = await putTemplateAway(t.id, off);
+    if ('error' in saved) throw new Error(saved.error);
+    if (off) setChosen(null);
+    return off ? `“${t.name}” is put away` : `“${t.name}” is back`;
+  }, off ? 'It wasn’t put away' : 'It wasn’t brought back');
 
-  const isEditing = initial.id !== null;
+  const row = (r: Row) => {
+    const fixes = toFix.get(r.id) ?? 0;
+    const sent = resultOf(r);
+    return (
+      <li key={r.id}>
+        <Button variant="ghost" aria-current={r === shown || undefined} onClick={() => { setChosen(r.id); setOpen(true); }} className="crm-mailrow crm-mailrow--short">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-2">
+              <span className="crm-row-name flex-1">{r.name}</span>
+              {fixes > 0 ? <span className="crm-row-when crm-late">{fixes} to fix</span>
+                : r.template?.is_default ? <span className="crm-row-when">Usual one</span>
+                : !r.template && <span className="crm-row-when">Ready-written</span>}
+            </span>
+            <span className="crm-row-line">{sent && sent.sent > 0 ? ledTo(sent) : r.line}</span>
+          </span>
+        </Button>
+      </li>
+    );
+  };
 
-  const insertToken = useCallback(
-    (token: string) => {
-      const snippet = `{${token}}`;
-      setState((prev) => {
-        // Insert at the textarea caret when we have it; else append.
-        if (bodyEl) {
-          const start = bodyEl.selectionStart ?? prev.body.length;
-          const end = bodyEl.selectionEnd ?? prev.body.length;
-          const next = prev.body.slice(0, start) + snippet + prev.body.slice(end);
-          // Restore caret just after the inserted token on next tick.
-          requestAnimationFrame(() => {
-            bodyEl.focus();
-            const caret = start + snippet.length;
-            bodyEl.setSelectionRange(caret, caret);
-          });
-          return { ...prev, body: next };
+  if (list.error && !list.data) {
+    return <CrmNotice tone="danger" title="Couldn’t load the templates" action={<Button variant="ghost" onClick={list.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{list.error}</CrmNotice>;
+  }
+  if (!list.data) return <SkeletonList rows={5} label="Loading the templates" />;
+
+  return (
+    <div className="space-y-4">
+      {details.data && !settings.postalAddress && (
+        <div className="crm-inbox-tools">
+          <CrmNotice title="Save your postal address once" action={<Button variant="ghost" onClick={onOpenSettings} className={CRM_SECONDARY_ACTION_CLASS}>Open Settings</Button>}>
+            The law asks for it in every sales email. Then it goes into the ready-written ones by itself, and into yours with one press.
+          </CrmNotice>
+        </div>
+      )}
+      <MailFrame
+        label="Templates"
+        title={shown?.name ?? ''}
+        onClose={() => setOpen(false)}
+        open={open && found !== undefined}
+        list={
+          <>
+            <div className="crm-mail__tools">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Input type="search" aria-label="Search templates" placeholder="Search" value={typed} onChange={(e) => setTyped(e.target.value)} />
+                <Button variant="primary" onClick={() => setEditing({ draft: NEW_TEMPLATE })} className={cn(CRM_PRIMARY_ACTION_CLASS, 'shrink-0')}>
+                  <IconPlus size={16} aria-hidden /> New
+                </Button>
+              </div>
+            </div>
+            {groups.length === 0 && stored.length === 0 && <p className="crm-card__empty pt-3!">Nothing matches.</p>}
+            {groups.map((g) => (
+              <section key={g.id} aria-label={g.label}>
+                <h3 className="crm-label mb-0! px-[18px] pt-3">{g.label}</h3>
+                <ul>{g.rows.map(row)}</ul>
+              </section>
+            ))}
+            {stored.length > 0 && (
+              <section aria-label="Put away" className="mt-3">
+                <Button variant="ghost" aria-expanded={away || typed.trim() !== ''} onClick={() => setAway((v) => !v)} className="crm-more">
+                  <span className="flex-1 text-left">Put away, {stored.length}</span>
+                  <IconChevronDown size={16} aria-hidden className={cn('transition-transform', (away || typed.trim()) && 'rotate-180')} />
+                </Button>
+                {(away || typed.trim() !== '') && <ul>{stored.map(row)}</ul>}
+              </section>
+            )}
+          </>
         }
-        return { ...prev, body: prev.body + snippet };
-      });
-    },
-    [bodyEl],
-  );
-
-  // The merge_tags chip set = tokens actually present in subject OR body, so the
-  // composer chips always reflect what this template will substitute (G14).
-  const detectedTokens = useMemo(() => {
-    const haystack = `${state.subject} ${state.body}`;
-    return MERGE_TOKENS.filter((t) => haystack.includes(`{${t}}`));
-  }, [state.subject, state.body]);
-
-  const handleSave = async () => {
-    if (!state.name.trim() || !state.subject.trim() || !state.body.trim()) {
-      setError('Name, subject, and body are required');
-      return;
-    }
-    setSaving(true);
-    setError('');
-    try {
-      if (state.id) {
-        await updateTemplate(state.id, {
-          name: state.name,
-          category: state.category,
-          subject: state.subject,
-          body: state.body,
-          format: state.format,
-          merge_tags: detectedTokens,
-          is_default: state.is_default,
-        });
-        toast.success('Template updated');
-      } else {
-        await createTemplate({
-          name: state.name,
-          category: state.category,
-          subject: state.subject,
-          body: state.body,
-          format: state.format,
-          merge_tags: detectedTokens,
-          is_default: state.is_default,
-        });
-        toast.success('Template created');
-      }
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save template');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSendTest = async () => {
-    if (!state.id) {
-      setError('Save the template before sending a test');
-      return;
-    }
-    setTesting(true);
-    setError('');
-    try {
-      const result = await sendTestTemplate({ id: state.id });
-      if (!result.ok) {
-        setError(result.error);
-        toast.error(result.error);
-        return;
-      }
-      toast.success(`Test sent to ${result.to}`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to send test';
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setTesting(false);
-    }
-  };
-
-  return (
-    <div className="rounded-card border border-accent-200/70 bg-surface [box-shadow:var(--fw-shadow-card)] p-5 space-y-5">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-base font-bold text-text-primary">
-          <IconSparkles size={18} className="text-accent-ink" aria-hidden />
-          {isEditing ? 'Edit template' : 'Create template'}
-        </h3>
-        <IconButton
-          variant="default"
-          onClick={onCancel}
-          aria-label="Close editor"
-          className="p-1.5 rounded-fw-md text-text-tertiary hover:text-text-secondary hover:bg-surface-sunken transition-colors"
-        >
-          <IconX size={18} aria-hidden />
-        </IconButton>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Left column — form */}
-        <div className="space-y-4">
-          <div>
-            <Input
-              id="tpl-name"
-              type="text"
-              label="Name"
-              value={state.name}
-              onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
-              placeholder="e.g. Founding 10 — First Touch"
-            />
-          </div>
-
-          <div>
-            <Select
-              options={CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
-              value={state.category}
-              onChange={(v) => setState((s) => ({ ...s, category: v as TemplateCategory }))}
-              label="Category"
-            />
-          </div>
-
-          {/* Format selector */}
-          <div>
-            <span className="block text-xs font-semibold text-text-secondary mb-1.5">Format</span>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Email format">
-              {FORMAT_OPTIONS.map((f) => {
-                const active = state.format === f;
-                return (
-                  <Button
-                    key={f}
-                    type="button"
-                    variant="ghost"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setState((s) => ({ ...s, format: f }))}
-                    className={cn('flex flex-col items-start gap-0.5 text-left', crmChoiceClass(active))}
-                  >
-                    <span className="text-xs font-bold">{FORMAT_META[f].label}</span>
-                  </Button>
-                );
-              })}
-            </div>
-            <p className="mt-2 flex items-start gap-1.5 text-caption text-text-tertiary leading-relaxed">
-              <IconInfo size={13} className="mt-px shrink-0 text-text-tertiary" aria-hidden />
-              <span>{FORMAT_META[state.format].help}</span>
-            </p>
-          </div>
-
-          <div>
-            <Input
-              id="tpl-subject"
-              type="text"
-              label="Subject"
-              value={state.subject}
-              onChange={(e) => setState((s) => ({ ...s, subject: e.target.value }))}
-              placeholder="Subject line — merge tokens allowed"
-            />
-          </div>
-
-          {/* Merge-tag helper */}
-          <div>
-            <span className="block text-xs font-semibold text-text-secondary mb-1.5">
-              Merge tags
-              <span className="ml-1.5 font-normal text-text-tertiary">— click to insert into the body</span>
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {MERGE_TOKENS.map((token) => {
-                const present = detectedTokens.includes(token);
-                return (
-                  <Button
-                    key={token}
-                    type="button"
-                    variant="ghost"
-                    onClick={() => insertToken(token)}
-                    aria-label={`Insert ${token} merge tag`}
-                    className={cn(
-                      'px-2.5 py-1 rounded-full text-xs font-mono font-medium border transition-colors min-h-0',
-                      present
-                        ? 'bg-accent-50 border-accent-200 text-accent-700'
-                        : 'bg-surface-sunken border-border-subtle text-text-secondary hover:bg-surface-sunken',
-                    )}
-                  >
-                    {present && <IconCheck size={11} className="mr-1 text-accent-ink" aria-hidden />}
-                    {`{${token}}`}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <Textarea
-              id="tpl-body"
-              label="Body"
-              ref={setBodyEl}
-              value={state.body}
-              onChange={(e) => setState((s) => ({ ...s, body: e.target.value }))}
-              placeholder={
-                state.format === 'html'
-                  ? 'Full HTML document — sent verbatim.'
-                  : 'Email body… include your own greeting + sign-off for plain text.'
-              }
-              rows={10}
-              className="resize-y font-mono leading-relaxed"
-            />
-          </div>
-
-          <label className="flex items-center gap-2.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={state.is_default}
-              onChange={(e) => setState((s) => ({ ...s, is_default: e.target.checked }))}
-              className="h-4 w-4 rounded border-border-strong text-accent-700 focus:ring-border-focus/30"
-            />
-            <span className="text-sm text-text-secondary">
-              Default for <span className="font-semibold">{CATEGORY_LABELS[state.category]}</span>
-              <span className="ml-1 text-text-tertiary">(unsets the current default)</span>
-            </span>
-          </label>
-        </div>
-
-        {/* Right column — live preview + compliance lint */}
-        <div className="space-y-3">
-          <PreviewPane subject={state.subject} body={state.body} format={state.format} />
-          <SpamCompliancePanel subject={state.subject} body={state.body} format={state.format} />
-        </div>
-      </div>
-
-      {error && <p className="text-xs text-fw-danger-ink">{error}</p>}
-
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-border-subtle">
-        {isEditing && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleSendTest}
-            isLoading={testing}
-            leftIcon={!testing ? <IconSend size={15} aria-hidden /> : undefined}
-            className="mr-auto"
-          >
-            Send test to myself
-          </Button>
-        )}
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
-          Cancel
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleSave}
-          isLoading={saving}
-          leftIcon={!saving ? <IconCheck size={15} aria-hidden /> : undefined}
-        >
-          {isEditing ? 'Save changes' : 'Create template'}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ── Template card (list item) ──
-function TemplateCard({
-  template,
-  busy,
-  onEdit,
-  onDuplicate,
-  onDelete,
-  onSetDefault,
-  onSendTest,
-}: {
-  template: CrmEmailTemplate;
-  busy: boolean;
-  onEdit: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onSetDefault: () => void;
-  onSendTest: () => void;
-}) {
-  const colors = getCategoryColor(template.category);
-  const fmt = FORMAT_META[template.format];
-
-  return (
-    <div className="group relative rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-4 transition duration-200 hover:bg-surface-tint hover:shadow-raise">
-      <div className="flex items-start gap-2 mb-1.5">
-        <span className="font-semibold text-sm text-text-primary truncate flex-1">{template.name}</span>
-        {template.is_default && (
-          <span
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-bold bg-accent-50 text-accent-700"
-            title="Default for this category"
-          >
-            <IconStarFilled size={10} className="text-accent-ink" aria-hidden />
-            Default
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 mb-2">
-        <span className={cn('px-2 py-0.5 rounded-full text-caption font-bold', colors.bg, colors.text)}>
-          {CATEGORY_LABELS[template.category]}
-        </span>
-        <span className={cn('px-2 py-0.5 rounded-full text-caption font-bold', fmt.badge)}>
-          {fmt.label}
-        </span>
-        {template.usage_count > 0 ? (
-          <span className="text-caption text-text-tertiary">
-            {template.usage_count} sent
-            {template.last_used_at
-              ? ` · last ${new Date(template.last_used_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-              : ''}
-          </span>
-        ) : (
-          <span className="text-caption text-text-tertiary">Never used</span>
-        )}
-      </div>
-
-      <p className="text-sm text-text-secondary truncate leading-relaxed">{template.subject}</p>
-      <p className="text-xs text-text-tertiary line-clamp-2 mt-1 leading-relaxed">
-        {template.format === 'html'
-          ? 'Full HTML email — replaces the standard greeting + signature shell.'
-          : template.body}
-      </p>
-
-      {/* Actions */}
-      <div className="flex items-center gap-1 mt-3 pt-3 border-t border-border-subtle">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onEdit}
-          disabled={busy}
-          leftIcon={<IconPencil size={14} aria-hidden />}
-          className={cn(CRM_TERTIARY_ACTION_CLASS, 'min-h-10 px-2.5 py-1.5 text-xs')}
-        >
-          Edit
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onSendTest}
-          disabled={busy}
-          leftIcon={<IconSend size={14} aria-hidden />}
-          className={cn(CRM_TERTIARY_ACTION_CLASS, 'min-h-10 px-2.5 py-1.5 text-xs')}
-        >
-          Test
-        </Button>
-        <div className="ml-auto flex items-center gap-0.5">
-          {!template.is_default && (
-            <IconButton
-              variant="default"
-              onClick={onSetDefault}
-              disabled={busy}
-              aria-label="Set as default for this category"
-              title="Set as default"
-              className="p-1.5 rounded-fw-sm text-text-tertiary hover:text-accent-700 hover:bg-accent-50 transition-colors"
+        pane={!shown ? <p className="crm-card__empty pt-4!">Pick a template to read it.</p> : (
+          <article key={shown.id}>
+            <PaneHead
+              name={shown.name}
+              avatar={false}
+              line={template
+                ? `${formatWords(template.format)}, ${result?.last_sent_at || template.last_used_at ? `last sent ${daysAgo(result?.last_sent_at ?? template.last_used_at).toLowerCase()}` : 'never sent'}`
+                : shown.line}
             >
-              <IconStar size={15} aria-hidden />
-            </IconButton>
-          )}
-          <IconButton
-            variant="default"
-            onClick={onDuplicate}
-            disabled={busy}
-            aria-label="Duplicate template"
-            title="Duplicate"
-            className="p-1.5 rounded-fw-sm text-text-tertiary hover:text-text-secondary hover:bg-surface-sunken transition-colors"
-          >
-            <IconCopy size={15} aria-hidden />
-          </IconButton>
-          <IconButton
-            variant="default"
-            onClick={onDelete}
-            disabled={busy}
-            aria-label="Delete template"
-            title="Delete"
-            className="p-1.5 rounded-fw-sm text-text-tertiary hover:text-fw-danger-ink hover:bg-fw-danger-bg/50 transition-colors"
-          >
-            <IconTrash size={15} aria-hidden />
-          </IconButton>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// TemplateManager — top-level surface
-// ============================================================================
-export function TemplateManager() {
-  const [templates, setTemplates] = useState<CrmEmailTemplate[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [editor, setEditor] = useState<EditorState | null>(null);
-  // id currently mutating (set-default / duplicate / delete) → disables its card.
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setTemplates(await listTemplates());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load templates');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  // Group templates by category in a stable display order.
-  const grouped = useMemo(() => {
-    const byCat = new Map<TemplateCategory, CrmEmailTemplate[]>();
-    for (const t of templates) {
-      const arr = byCat.get(t.category) ?? [];
-      arr.push(t);
-      byCat.set(t.category, arr);
-    }
-    const ordered: Array<{ category: TemplateCategory; items: CrmEmailTemplate[] }> = [];
-    for (const cat of CATEGORY_ORDER) {
-      const items = byCat.get(cat);
-      if (items && items.length) ordered.push({ category: cat, items });
-    }
-    // Any category not in CATEGORY_ORDER (defensive) appended last.
-    for (const [cat, items] of byCat) {
-      if (!CATEGORY_ORDER.includes(cat)) ordered.push({ category: cat, items });
-    }
-    return ordered;
-  }, [templates]);
-
-  const startCreate = () => setEditor(blankEditor());
-  const startEdit = (t: CrmEmailTemplate) =>
-    setEditor({
-      id: t.id,
-      name: t.name,
-      category: t.category,
-      subject: t.subject,
-      body: t.body,
-      format: t.format,
-      merge_tags: t.merge_tags ?? [],
-      is_default: t.is_default,
-    });
-
-  const handleSetDefault = async (t: CrmEmailTemplate) => {
-    setBusyId(t.id);
-    try {
-      await setDefaultTemplate(t.id, t.category);
-      toast.success(`“${t.name}” is now the ${CATEGORY_LABELS[t.category]} default`);
-      await refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to set default');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDuplicate = async (t: CrmEmailTemplate) => {
-    setBusyId(t.id);
-    try {
-      await duplicateTemplate(t.id);
-      toast.success('Template duplicated');
-      await refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to duplicate');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDelete = async (t: CrmEmailTemplate) => {
-    if (!window.confirm(`Delete “${t.name}”? This cannot be undone.`)) return;
-    setBusyId(t.id);
-    try {
-      await deleteTemplate(t.id);
-      toast.success('Template deleted');
-      await refresh();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleSendTest = async (t: CrmEmailTemplate) => {
-    setBusyId(t.id);
-    try {
-      const result = await sendTestTemplate({ id: t.id });
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(`Test sent to ${result.to}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to send test');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-fw-md bg-accent-50 flex items-center justify-center">
-            <IconFileText size={18} className="text-accent-700" aria-hidden />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-text-primary">Template library</h2>
-            <p className="text-xs text-text-tertiary">
-              {templates.length} template{templates.length === 1 ? '' : 's'} · author, preview & test in-app
-            </p>
-          </div>
-        </div>
-        {!editor && (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={startCreate}
-            leftIcon={<IconPlus size={16} aria-hidden />}
-            className={CRM_PRIMARY_ACTION_CLASS}
-          >
-            New template
-          </Button>
+              {template?.archived_at
+                ? <Button variant="ghost" disabled={busy} onClick={() => void move(template, false)} className={CRM_SECONDARY_ACTION_CLASS}>Bring back</Button>
+                : <Button variant="ghost" disabled={busy} onClick={() => setUsing(shown)} className={CRM_SECONDARY_ACTION_CLASS}>Write to a coach</Button>}
+              {template
+                ? <Button variant="ghost" disabled={busy} onClick={() => setEditing({ id: template.id, draft: draftOf(shown) })} className={CRM_SECONDARY_ACTION_CLASS}>Edit</Button>
+                : <Button variant="ghost" onClick={() => setEditing({ draft: draftOf(shown) })} className={CRM_SECONDARY_ACTION_CLASS}>Copy and edit</Button>}
+              {template && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <IconButton variant="default" disabled={busy} aria-label={`More for ${template.name}`} className={CRM_ICON_ACTION_CLASS}><IconMoreHorizontal size={18} aria-hidden /></IconButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="crm-menu">
+                    <DropdownMenuItem onSelect={() => void test(template)}>Send me a test</DropdownMenuItem>
+                    {!template.is_default && !template.archived_at && (
+                      <DropdownMenuItem onSelect={() => void run(async () => { await setDefaultTemplate(template.id, template.category); return `Now the default for “${purposeWords(template.category)}”`; }, 'That didn’t save')}>Use it by default</DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onSelect={() => void run(async () => { await duplicateTemplate(template.id); return 'Copy added'; }, 'Couldn’t copy it')}>Duplicate</DropdownMenuItem>
+                    {!template.archived_at && <DropdownMenuItem onSelect={() => void move(template, true)}>Put away</DropdownMenuItem>}
+                    <DropdownMenuItem onSelect={() => setDeleting(template)} className="text-fw-danger-ink">Delete</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </PaneHead>
+            <div className="crm-mail__body">
+              {result && <WhatItLedTo result={result} />}
+              {template && results.error && (
+                <CrmNotice tone="warning" title="Couldn’t load what it led to" action={<Button variant="ghost" onClick={results.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{results.error}</CrmNotice>
+              )}
+              <EmailPreview words={shown.words} />
+              <EmailChecks
+                words={shown.words}
+                conversation={isConversation(shown.category)}
+                audience={audience}
+                onFix={template && ((fix) => setEditing({ id: template.id, draft: draftOf(shown), fix }))}
+              />
+            </div>
+          </article>
         )}
-      </div>
-
-      {/* Editor (create / edit) */}
-      {editor && (
-        <TemplateEditor
-          key={editor.id ?? 'new'}
-          initial={editor}
-          onSaved={() => {
-            setEditor(null);
-            refresh();
-          }}
-          onCancel={() => setEditor(null)}
+      />
+      {using && (
+        <CrmDialog title="Who is it for?" note={`Opens “${using.name}” with their details filled in, to change before it goes.`} onClose={() => setUsing(null)}>
+          <CrmField label="Coach" htmlFor="use-coach">
+            <CoachPicker id="use-coach" coaches={coaches.filter((c) => c.email)} onPick={(c) => { setUsing(null); write({ coachId: c.id, start: using.id }); }} />
+          </CrmField>
+        </CrmDialog>
+      )}
+      {editing && (
+        <TemplateDialog
+          id={editing.id}
+          initial={editing.draft}
+          fix={editing.fix}
+          putAway={putAway.some((t) => t.id === editing.id)}
+          audience={audience}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); list.reload(); }}
         />
       )}
-
-      {/* List */}
-      {loading ? (
-        <TemplateListSkeleton />
-      ) : error ? (
-        <div className="rounded-card border border-fw-danger/25 bg-fw-danger-bg/60 p-6 text-center">
-          <p className="text-sm text-fw-danger-ink mb-3">{error}</p>
-          <Button type="button" variant="secondary" onClick={refresh} className={CRM_SECONDARY_ACTION_CLASS}>
-            Try again
-          </Button>
-        </div>
-      ) : templates.length === 0 && !editor ? (
-        <div className="rounded-card border border-dashed border-border-subtle bg-surface-tint">
-          <EmptyState
-            variant="subtle"
-            icon={<IconFileText size={20} aria-hidden />}
-            title="No templates yet"
-            description="Create your first reusable email — pick a format, add merge tags, preview, then test."
-            action={
-              <Button
-                type="button"
-                variant="primary"
-                onClick={startCreate}
-                leftIcon={<IconPlus size={16} aria-hidden />}
-                className={CRM_PRIMARY_ACTION_CLASS}
-              >
-                Create template
-              </Button>
-            }
-          />
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {grouped.map(({ category, items }) => {
-            const colors = getCategoryColor(category);
-            return (
-              <section key={category} className="space-y-2.5">
-                <div className="flex items-center gap-2">
-                  <span className={cn('px-2 py-0.5 rounded-full text-caption font-bold', colors.bg, colors.text)}>
-                    {CATEGORY_LABELS[category]}
-                  </span>
-                  <span className="text-caption text-text-tertiary">
-                    {items.length} template{items.length === 1 ? '' : 's'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {items.map((t) => (
-                    <TemplateCard
-                      key={t.id}
-                      template={t}
-                      busy={busyId === t.id}
-                      onEdit={() => startEdit(t)}
-                      onDuplicate={() => handleDuplicate(t)}
-                      onDelete={() => handleDelete(t)}
-                      onSetDefault={() => handleSetDefault(t)}
-                      onSendTest={() => handleSendTest(t)}
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+      {deleting && (
+        <CrmConfirm
+          title={`Delete “${deleting.name}”?`}
+          note="Emails already sent with it stay in every coach’s history."
+          confirm="Delete"
+          busy={busy}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => void run(async () => { await deleteTemplate(deleting.id); setDeleting(null); setOpen(false); return 'Template deleted'; }, 'Couldn’t delete it')}
+        />
       )}
     </div>
+  );
+}
+
+/** What it led to, in a line. The strongest sign first; an open says the least. */
+function ledTo({ sent, delivered, opens_reported, opened, visited, answered }: EmailResult): string {
+  return [
+    `${sent.toLocaleString()} sent`,
+    answered > 0 && `${answered.toLocaleString()} answered`,
+    visited > 0 && `${visited.toLocaleString()} toured`,
+    opens_reported && delivered > 0 && `${share(opened, delivered)} opened`,
+  ].filter(Boolean).join(', ');
+}
+
+function WhatItLedTo({ result }: { result: EmailResult }) {
+  const { sent, tracked, delivered, bounced, opens_reported, opened, clicked, visited, answered } = result;
+  return (
+    <Facts
+      facts={[
+        { label: 'Sent', value: sent.toLocaleString(), note: bounced > 0 && `${bounced.toLocaleString()} bounced` },
+        tracked === 0 ? { label: 'Opened', value: '–', note: 'Gmail doesn’t say' }
+          : opens_reported ? { label: 'Opened', value: share(opened, delivered), note: `${opened.toLocaleString()} people, ${clicked.toLocaleString()} clicked` }
+          : { label: 'Clicked', value: share(clicked, delivered), note: `${clicked.toLocaleString()} people. Opens weren’t reported` },
+        { label: 'Toured', value: visited.toLocaleString(), note: 'the demo' },
+        { label: 'Answered', value: answered.toLocaleString(), note: 'or asked for a demo' },
+      ]}
+    />
   );
 }

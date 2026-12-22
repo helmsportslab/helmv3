@@ -2,6 +2,7 @@ import 'server-only';
 import { importPKCS8, SignJWT } from 'jose';
 import type { Json } from '@/lib/types';
 import { logServerError } from '@/lib/server-error-logger';
+import { isOwnContact } from './activity-model';
 
 // ============================================================================
 // GMAIL API READ — mirror coach replies from the real admin@ mailbox into the
@@ -145,10 +146,11 @@ async function gmailGet<T>(token: string, path: string): Promise<T> {
     }
     if (res.ok) return (await res.json()) as T;
     const detail = (await res.text().catch(() => '')).slice(0, 300);
-    lastError = new Error(`Gmail API ${path} failed (${res.status}): ${detail}`);
+    // Without the search itself, which can name a coach.
+    lastError = new Error(`Gmail API ${path.split('?')[0]} failed (${res.status}): ${detail}`);
     if (!isRetryableGmailStatus(res.status)) throw lastError;
   }
-  throw lastError ?? new Error(`Gmail API ${path} failed`);
+  throw lastError ?? new Error(`Gmail API ${path.split('?')[0]} failed`);
 }
 
 /**
@@ -421,6 +423,28 @@ export function classifyInboundAutomation(
   return null;
 }
 
+/** One domain is the other, or part of it: mail.school.edu and school.edu. */
+const sameOrganization = (a: string, b: string) => a === b || (b.includes('.') && a.endsWith(`.${b}`)) || (a.includes('.') && b.endsWith(`.${a}`));
+
+/**
+ * Whether Gmail confirmed that a message came from the domain in its From line, which anybody can write anything in.
+ * DMARC answers it when the domain has a policy; otherwise a signature or a sending server of that same domain does.
+ */
+export function isSenderVerified(message: Pick<InboundGmailMessage, 'fromAddress' | 'authenticationResults'>): boolean {
+  const from = message.fromAddress?.split('@')[1];
+  // Quoted text and comments can hold words the sender chose.
+  const [server, ...results] = (message.authenticationResults ?? '').slice(0, 8192).replace(/"[^"]*"|\([^()]*\)/g, ' ').toLowerCase().split(';').map((part) => part.trim());
+  if (!from || server !== 'mx.google.com') return false;
+  const passed = (method: string, where: RegExp) => results.some((result) => {
+    const domain = result.startsWith(`${method}=pass `) ? result.match(where)?.[1] : undefined;
+    return !!domain && sameOrganization(domain, from);
+  });
+  if (results.some((result) => result.startsWith('dmarc='))) {
+    return !results.some((result) => /^dmarc=(?!pass )/.test(result)) && passed('dmarc', /\bheader\.from=([\w.-]+)/);
+  }
+  return passed('dkim', /\bheader\.[id]=(?:[^\s@]*@)?([\w.-]+)/) || passed('spf', /\bsmtp\.mailfrom=(?:[^\s@]*@)?([\w.-]+)/);
+}
+
 export interface InboundGmailMessage {
   gmailId: string;
   threadId: string;
@@ -450,6 +474,8 @@ export interface InboundGmailMessage {
    *  reliable machine-readable source for WHICH address bounced when a
    *  university mail server generates a standards-conformant DSN. */
   deliveryStatusText: string | null;
+  /** What Gmail found when it checked who sent this. Read by isSenderVerified. */
+  authenticationResults: string | null;
   /** Original Gmail API message, retained for lossless unmatched-mail recovery. */
   rawPayload: Json;
 }
@@ -470,9 +496,8 @@ export const DEFAULT_LOOKBACK_DAYS = 7;
  * to recover replies from. The actual runtime safety valve is MAX_MESSAGES
  * (500), NOT this constant — MAX_MESSAGES is independent of `days`, so
  * raising the day ceiling does not raise the worst-case GET count per run,
- * it only lets a wider window be requested. Recover a gap wider than one
- * page's worth of mail as consecutive narrower windows — both destination
- * tables enforce UNIQUE(message_id), so overlaps are free.
+ * it only lets a wider window be requested. Every `?days=` window ends now, so
+ * a narrower one never reaches older mail: for that, use a DateRange.
  */
 export const MAX_LOOKBACK_DAYS = 365;
 export const MIN_LOOKBACK_DAYS = 1;
@@ -516,6 +541,33 @@ export function resolveLookbackWindow(rawDays: string | null): {
   return { days, maxMessages: Math.min(MAX_MESSAGES, days * MESSAGES_PER_DAY) };
 }
 
+/** Mail between two moments (epoch ms), for reaching back past MAX_MESSAGES. */
+export interface DateRange {
+  after: number;
+  before: number;
+}
+
+const MAX_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
+
+/** Null when the pair is not a real range of at most 31 days. */
+export function resolveDateRange(after: string | null, before: string | null): DateRange | null {
+  const range = { after: Date.parse(after ?? ''), before: Date.parse(before ?? '') };
+  const length = range.before - range.after;
+  return length > 0 && length <= MAX_RANGE_MS ? range : null;
+}
+
+/** `listed` counts what Gmail found, `skipped` those that then could not be fetched. */
+export interface MailPage<T> {
+  messages: T[];
+  listed: number;
+  skipped: number;
+}
+
+function whenTerm(lookback: number | DateRange): string {
+  if (typeof lookback === 'number') return `newer_than:${lookback}d`;
+  return `after:${Math.floor(lookback.after / 1000)} before:${Math.ceil(lookback.before / 1000)}`;
+}
+
 /**
  * List inbound messages from the impersonated mailbox within the lookback
  * window (not sent by the mailbox itself). Read-only. Scans ALL mail, not
@@ -525,12 +577,11 @@ export function resolveLookbackWindow(rawDays: string | null): {
  * There is no pagination here on purpose: every listed message costs a second
  * GET and the cron's maxDuration is 120s. Message detail requests are fetched
  * in bounded parallel batches so a normal seven-day window does not serialize
- * hundreds of independent round trips. A backfill wider than one page's worth
- * of mail should still be run as several narrower `?days=` windows —
+ * hundreds of independent round trips. Reach older mail with several DateRanges;
  * crm_replies.message_id and crm_unmatched_inbound.message_id are both UNIQUE,
- * so overlapping windows are free.
+ * so overlapping ranges are free.
  */
-export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<InboundGmailMessage[]> {
+export async function listInboundMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<InboundGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
   // No `in:` qualifier searches ALL mail (archived, labelled, filtered —
@@ -538,7 +589,7 @@ export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<I
   // excludes Spam and Trash without an explicit -in:spam -in:trash (documented
   // Gmail search behavior). -in:drafts keeps an unsent draft in our own
   // Compose window from ever being read as "inbound".
-  const q = encodeURIComponent(`-from:me -in:drafts newer_than:${lookbackDays}d`);
+  const q = encodeURIComponent(`-from:me -in:drafts ${whenTerm(lookback)}`);
   const list = await gmailGet<{ messages?: Array<{ id: string }> }>(
     token,
     `/messages?q=${q}&maxResults=${max}`,
@@ -581,12 +632,14 @@ export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<I
           header(msg, 'X-Autoreply') !== null || header(msg, 'X-Autorespond') !== null,
         failedRecipients: header(msg, 'X-Failed-Recipients'),
         deliveryStatusText: extractDeliveryStatus(msg.payload),
+        // The first one is Gmail's own: it adds its headers on top of those a message came with.
+        authenticationResults: header(msg, 'Authentication-Results'),
         rawPayload: msg as unknown as Json,
       });
     }
   }
   await reportSkippedMessages('listInboundMessages', skippedInbound, firstInboundError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedInbound };
 }
 
 // ---------------------------------------------------------------------------
@@ -758,6 +811,7 @@ function scopedBounceParagraph(bodyText: string): string | null {
 
 export interface SentGmailMessage {
   gmailId: string;
+  threadId: string;
   /** Lowercased, via parseAddress — same normalization as InboundGmailMessage.fromAddress. */
   toAddresses: string[];
   subject: string | null;
@@ -775,10 +829,10 @@ export interface SentGmailMessage {
  * format=metadata + repeated metadataHeaders keeps each fetch small since
  * only the recipient and subject are read — no body decode needed.
  */
-export async function listSentMessages(lookbackDays = 2, max = 50): Promise<SentGmailMessage[]> {
+export async function listSentMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<SentGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
-  const q = encodeURIComponent(`in:sent newer_than:${lookbackDays}d`);
+  const q = encodeURIComponent(`in:sent ${whenTerm(lookback)}`);
   const list = await gmailGet<{ messages?: Array<{ id: string }> }>(
     token,
     `/messages?q=${q}&maxResults=${max}`,
@@ -800,6 +854,7 @@ export async function listSentMessages(lookbackDays = 2, max = 50): Promise<Sent
     for (const msg of messages) {
       out.push({
         gmailId: msg.id,
+        threadId: msg.threadId,
         toAddresses: (header(msg, 'To') ?? '')
           .split(',')
           .map((a) => parseAddress(a))
@@ -810,7 +865,7 @@ export async function listSentMessages(lookbackDays = 2, max = 50): Promise<Sent
     }
   }
   await reportSkippedMessages('listSentMessages', skippedSent, firstSentError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedSent };
 }
 
 /**
@@ -827,4 +882,75 @@ export function readContactLogGmailId(metadata: Json | null): string | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
   const value = (metadata as Record<string, Json>).gmail_message_id;
   return typeof value === 'string' ? value : null;
+}
+
+// ---------------------------------------------------------------------------
+// One message, one conversation
+// ---------------------------------------------------------------------------
+
+/** A sent message, whole. */
+export interface SentEmail {
+  gmailId: string;
+  threadId: string;
+  messageIdHeader: string | null;
+  subject: string | null;
+  text: string | null;
+  html: string | null;
+  /** Everybody it went to, BCC included. Lowercased. */
+  recipients: string[];
+}
+
+const addressesIn = (msg: GmailMessage, names: readonly string[]): string[] =>
+  names.flatMap((name) => (header(msg, name) ?? '').split(',')).map(parseAddress)
+    // A mass email can say only "undisclosed-recipients:;", which is nobody.
+    .filter((a): a is string => a !== null && a.includes('@'));
+
+async function sentEmail(token: string, id: string): Promise<SentEmail> {
+  const msg = await gmailGet<GmailMessage>(token, `/messages/${encodeURIComponent(id)}?format=full`);
+  return { gmailId: msg.id, threadId: msg.threadId, messageIdHeader: header(msg, 'Message-ID'), subject: header(msg, 'Subject'), ...extractBodies(msg.payload), recipients: addressesIn(msg, ['To', 'Cc', 'Bcc']) };
+}
+
+/** Null when it isn't in the mailbox any more. */
+export async function readSentEmail(gmailId: string): Promise<SentEmail | null> {
+  try {
+    return await sentEmail(await getReadToken(), gmailId);
+  } catch (err) {
+    if (/failed \(404\)/.test(String(err))) return null;
+    throw err;
+  }
+}
+
+/**
+ * The email behind a log entry that has no Gmail id: by its subject, in the day around the entry. One sent to many
+ * people in BCC can name none of them, so the subject alone finds it too. One that names other people and not this one
+ * is somebody else's email.
+ */
+export async function findSentEmail({ subject, at, to }: { subject: string; at: string; to: string | null }): Promise<SentEmail | null> {
+  const token = await getReadToken();
+  const second = (ms: number) => Math.floor(ms / 1000);
+  const day = `after:${second(Date.parse(at) - 86_400_000)} before:${second(Date.parse(at) + 86_400_000)}`;
+  // Quotes end a search term, and a subject is somebody's own words.
+  const about = `in:sent subject:"${subject.replace(/["\\]/g, ' ')}" ${day}`;
+  for (const q of [to && `${about} to:"${to.replace(/["\\\s]/g, '')}"`, about]) {
+    if (!q) continue;
+    const { messages } = await gmailGet<{ messages?: Array<{ id: string }> }>(token, `/messages?q=${encodeURIComponent(q)}&maxResults=5`);
+    for (const { id } of messages ?? []) {
+      const found = await sentEmail(token, id);
+      const others = found.recipients.filter((email) => !isOwnContact({ email }));
+      if (others.length > 0 && !others.includes((to ?? '').trim().toLowerCase())) continue;
+      // Gmail's search is loose: "Intro" also finds "Re: Intro call".
+      if ((found.subject ?? '').trim().toLowerCase() === subject.trim().toLowerCase()) return found;
+    }
+  }
+  return null;
+}
+
+/** Whom we wrote the email to that this one answers. Lowercased, and nobody when it answers none of ours. */
+export async function emailAnswered(threadId: string, inReplyTo: string): Promise<string[]> {
+  const thread = await gmailGet<{ messages?: Array<GmailMessage & { labelIds?: string[] }> }>(
+    await getReadToken(),
+    `/threads/${encodeURIComponent(threadId)}?format=metadata&metadataHeaders=To&metadataHeaders=Message-ID`,
+  );
+  const ours = (thread.messages ?? []).find((m) => m.labelIds?.includes('SENT') && header(m, 'Message-ID')?.trim() === inReplyTo.trim());
+  return ours ? [...new Set(addressesIn(ours, ['To']))] : [];
 }

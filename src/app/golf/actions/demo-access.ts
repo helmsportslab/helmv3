@@ -1,5 +1,6 @@
 'use server';
 
+import { after } from 'next/server';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -12,6 +13,10 @@ import {
   countsAsHumanEngagement,
   type EngagementClassification,
 } from '@/lib/crm/engagement-quality';
+import { LEAD_EMAIL } from '@/lib/crm/lead-email';
+import { placeOfSchool } from '@/lib/crm/school-place';
+import { oneLine, withoutLinks } from '@/lib/crm/typed-text';
+import { sendOpsAlert } from '@/lib/admin/digest/transport';
 import { checkRateLimit, RATE_LIMITS, formatTimeRemaining } from '@/lib/auth/rate-limit';
 import { isTransientAuthError, signInWithPasswordResilient } from '@/lib/auth/resilient-get-user';
 import { resetSessionIdleMarker } from '@/lib/auth/session-idle-server';
@@ -42,22 +47,16 @@ export type EnterDemoResult =
 // Validation helpers (no external dep — avoids adding zod bundle to this path)
 // ---------------------------------------------------------------------------
 
-function trimmed(value: string): string {
-  return value.trim();
-}
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function validateInput(input: EnterDemoInput): string | null {
-  const name = trimmed(input.name);
-  const email = trimmed(input.email);
-  const school = trimmed(input.school);
+  const name = oneLine(input.name);
+  const email = input.email.trim();
+  const school = oneLine(input.school);
 
   if (!name) return 'Please enter your name.';
   if (name.length > 120) return 'Name must be 120 characters or fewer.';
 
   if (!email) return 'Please enter your email address.';
-  if (!EMAIL_RE.test(email)) return 'Please enter a valid email address.';
+  if (!LEAD_EMAIL.test(email)) return 'Please enter a valid email address.';
   if (email.length > 254) return 'Email address is too long.';
 
   if (!school) return 'Please enter your school or program.';
@@ -195,13 +194,13 @@ async function findCoachByEmail(
     // nosemgrep: helmv3-server-action-missing-auth-check -- public demo gate; see JSDoc on enterDemoImpl.
     const { data, error } = await admin
       .from('crm_coaches')
-      .select('id, status, last_contacted_at')
+      .select('id, email, status, last_contacted_at')
       .ilike('email', escapeLikePattern(email))
       // `email` carries only a plain (non-unique) index, so duplicate rows are
       // possible; oldest-first makes "which row wins" deterministic rather than
       // dependent on heap order.
       .order('created_at', { ascending: true })
-      .limit(1);
+      .limit(5);
 
     if (error) {
       await logServerError(`Demo gate CRM coach lookup failed: ${describeError(error)}`, {
@@ -214,7 +213,8 @@ async function findCoachByEmail(
       return null;
     }
 
-    return data?.[0] ?? null;
+    // A `*` is a wildcard here too and can't be escaped, so the address is compared once more.
+    return data?.find((coach) => coach.email?.toLowerCase() === email) ?? null;
   } catch (error) {
     await logServerError(`Demo gate CRM coach lookup threw: ${describeError(error)}`, {
       action: 'enterDemo.findCoachByEmail',
@@ -305,6 +305,7 @@ async function createLeadFromGate(
   visit: DemoGateVisit,
 ): Promise<string | null> {
   try {
+    const place = await placeOfSchool(admin, visit.school);
     // nosemgrep: helmv3-server-action-missing-auth-check -- public demo gate; see JSDoc on enterDemoImpl.
     const { data, error } = await admin // nosemgrep: helmv3-action-missing-revalidate -- redirect-terminated demo flow
       .from('crm_coaches')
@@ -313,8 +314,7 @@ async function createLeadFromGate(
         name: visit.name,
         email: visit.email,
         school: visit.school,
-        conference: 'Unknown',
-        division: 'D3',
+        ...place,
         program: 'both',
         status: 'new_lead',
         source: 'demo_gate',
@@ -343,6 +343,57 @@ async function createLeadFromGate(
       metadata: { email: visit.email },
     });
     return null;
+  }
+}
+
+/** The alerts share a mailbox and a sender with the safety ones, so nobody can flood them from the demo page. */
+const ALERTS = { maxAttempts: 10, windowMs: 60 * 60 * 1000 };
+
+/** Whether they were in the demo in the last day. A mail filter that opened the link first isn't them. */
+async function cameLately(admin: ReturnType<typeof createAdminClient>, email: string): Promise<boolean> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the table isn't in the generated types
+  const { data, error } = await (admin as any)
+    .from('golf_demo_sessions')
+    .select('id')
+    .eq('email', email)
+    .or('traffic_quality.is.null,traffic_quality.neq.automated')
+    .gte('entered_at', new Date(Date.now() - 86_400_000).toISOString())
+    .limit(1);
+  // Two emails about one person are better than none.
+  if (error) await logServerError(`Demo visits could not be checked: ${error.message}`, { action: 'enterDemo.cameLately', sport: 'golf', feature: 'golf_demo_access', featureArea: 'golf-demo-access' });
+  return !error && data.length > 0;
+}
+
+/**
+ * Someone is in the demo now, which is the best moment to write to them. One email a day per person, only from the
+ * live site, and nothing here may keep them out of the demo.
+ */
+async function tellTeam(visit: DemoGateVisit, lead: 'known' | 'added' | 'failed'): Promise<void> {
+  try {
+    if (!(await checkRateLimit('demo-alert', ALERTS)).allowed) return;
+    const name = withoutLinks(visit.name);
+    const school = withoutLinks(visit.school);
+    const sent = await sendOpsAlert({
+      subject: `In the demo now: ${name}, ${school}`,
+      text: [
+        'Someone just opened the GolfHelm demo. What they typed:',
+        `Name: ${name}`,
+        `School: ${school}`,
+        `Email: ${visit.email}`,
+        '',
+        { known: 'They were in the CRM already.', added: 'They are new, and the CRM has added them.', failed: 'They are new, and adding them to the CRM failed. Add them from the Inbox.' }[lead],
+        '',
+        'Write to them: https://helmsportslabs.com/golf/admin/crm',
+      ].join('\n'),
+    });
+    if (!sent.sent && !sent.skipped) throw new Error(sent.reason);
+  } catch (error) {
+    await logServerError(`Demo visit alert failed: ${describeError(error)}`, {
+      action: 'enterDemo.tellTeam',
+      sport: 'golf',
+      feature: 'golf_demo_access',
+      featureArea: 'golf-demo-access',
+    });
   }
 }
 
@@ -397,6 +448,9 @@ async function captureDemoGateVisit(visit: DemoGateVisit): Promise<void> {
       : await createLeadFromGate(admin, visit);
   }
 
+  //    Asked before the row below is written, so it finds earlier visits only.
+  const tell = process.env.VERCEL_ENV === 'production' && classification.verdict !== 'automated' && !(await cameLately(admin, visit.email));
+
   // --- c. Persist the session row ------------------------------------------
   //    Written for automated entries too. They are the evidence that the
   //    invite link is being prefetched, and dropping them would only hide the
@@ -439,6 +493,10 @@ async function captureDemoGateVisit(visit: DemoGateVisit): Promise<void> {
       metadata: { email: visit.email, verdict: classification.verdict },
     });
   }
+
+  // --- d. Tell the team ----------------------------------------------------
+  //    Once they are in, so nobody waits for an email, and the wait can't show who has been here before.
+  if (tell) after(() => tellTeam(visit, existing ? 'known' : crmCoachId ? 'added' : 'failed'));
 }
 
 // ---------------------------------------------------------------------------
@@ -474,9 +532,9 @@ async function enterDemoImpl(input: EnterDemoInput): Promise<EnterDemoResult> {
     return { success: false, error: validationError };
   }
 
-  const name = trimmed(input.name);
-  const email = trimmed(input.email).toLowerCase();
-  const school = trimmed(input.school);
+  const name = oneLine(input.name);
+  const email = input.email.trim().toLowerCase();
+  const school = oneLine(input.school);
   const landingPath = input.destination === 'coachhelm' ? DEMO_COACHHELM_LANDING_PATH : DEMO_LANDING_PATH;
 
   // --- 2. Read request metadata -------------------------------------------

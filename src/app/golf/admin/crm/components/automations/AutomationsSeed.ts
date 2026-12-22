@@ -7,11 +7,8 @@
 // (open/click → status='engaged' when status='contacted').
 //
 // The SQL migration (20260429T2_crm_automations.sql) inserts these on apply.
-// The UI uses this constant to:
-//   1. Show "seeded" badges on rules that match this set (so admins know
-//      which rules came from the migration vs. which they created).
-//   2. Power the "Restore defaults" button (AutomationsList.tsx) that
-//      re-creates any seeded rule (by name) an admin has deleted.
+// The UI uses this constant to
+//   bring back any of these rules (by name) that was deleted (AutomationsList.tsx).
 //
 // Keep this in sync with the INSERT statements at the bottom of
 // 20260429T2_crm_automations.sql.
@@ -59,18 +56,13 @@ export const AUTOMATIONS_SEED: SeededAutomation[] = [
   },
 ];
 
-// Lookup helper — used by AutomationsList to render the "Seeded" badge.
-export function isSeededAutomation(name: string): boolean {
-  return AUTOMATIONS_SEED.some((s) => s.name === name);
-}
-
 // ----------------------------------------------------------------------------
 // Trigger event metadata — for the AutomationEditor select.
 // ----------------------------------------------------------------------------
 export const TRIGGER_EVENTS: ReadonlyArray<{
   value: CrmAutomationTrigger;
+  /** What has to happen, as the start of a sentence. */
   label: string;
-  description: string;
   // Whether a real call site evaluates this trigger today. The only caller
   // of evaluateAutomationsForEvent() is src/app/api/webhooks/resend/route.ts,
   // which only reaches it for TRACKED_EVENTS (email.sent/delivered/
@@ -84,104 +76,23 @@ export const TRIGGER_EVENTS: ReadonlyArray<{
   // "New automation" create dropdown until a real evaluator exists.
   wired: boolean;
 }> = [
-  {
-    value: 'email.opened',
-    label: 'Email opened',
-    description: 'Fires when a coach opens an outbound email.',
-    wired: true,
-  },
-  {
-    value: 'email.clicked',
-    label: 'Email clicked',
-    description: 'Fires when a coach clicks any link in an outbound email.',
-    wired: true,
-  },
-  {
-    value: 'email.bounced',
-    label: 'Email bounced',
-    description: 'Fires on hard or soft bounce from Resend.',
-    wired: true,
-  },
-  {
-    value: 'email.complained',
-    label: 'Email complained',
-    description: 'Fires when a coach marks an email as spam.',
-    wired: true,
-  },
-  {
-    value: 'email.unsubscribed',
-    label: 'Email unsubscribed',
-    description: 'Fires when a coach unsubscribes via the Resend list-unsubscribe header.',
-    wired: true,
-  },
-  {
-    value: 'email.replied',
-    label: 'Email replied',
-    description:
-      'Not yet available — /api/webhooks/resend-inbound does not evaluate automations yet.',
-    wired: false,
-  },
-  {
-    value: 'status_change.engaged',
-    label: 'Status changed to engaged',
-    description: 'Not yet available — no status-change evaluator is wired up yet.',
-    wired: false,
-  },
-  {
-    value: 'status_change.contacted',
-    label: 'Status changed to contacted',
-    description: 'Not yet available — no status-change evaluator is wired up yet.',
-    wired: false,
-  },
-  {
-    value: 'no_contact_30d',
-    label: 'No contact for 30 days',
-    description: 'Not yet available — no scheduler evaluates this trigger yet.',
-    wired: false,
-  },
+  { value: 'email.opened', label: 'A coach opens an email', wired: true },
+  { value: 'email.clicked', label: 'A coach clicks a link', wired: true },
+  { value: 'email.bounced', label: 'An email bounces', wired: true },
+  { value: 'email.complained', label: 'A coach marks an email as spam', wired: true },
+  { value: 'email.unsubscribed', label: 'A coach unsubscribes', wired: true },
+  { value: 'email.replied', label: 'A coach replies', wired: false },
+  { value: 'status_change.engaged', label: 'A coach moves to Engaged', wired: false },
+  { value: 'status_change.contacted', label: 'A coach moves to Contacted', wired: false },
+  { value: 'no_contact_30d', label: 'Nobody contacts a coach for 30 days', wired: false },
 ];
 
 // ----------------------------------------------------------------------------
-// Action kind metadata — for the AutomationEditor builder rows.
+// What a rule can do. `paramKey` is the name the webhook reads it by.
 // ----------------------------------------------------------------------------
-export const ACTION_KINDS: ReadonlyArray<{
-  value: CrmAutomationAction['kind'];
-  label: string;
-  description: string;
-  paramLabel: string;
-  paramKey: string;
-  paramPlaceholder: string;
-}> = [
-  {
-    value: 'set_coach_status',
-    label: 'Set coach status',
-    description: 'Change the coach’s pipeline status.',
-    paramLabel: 'New status',
-    paramKey: 'value',
-    paramPlaceholder: 'e.g. engaged',
-  },
-  {
-    value: 'add_tag',
-    label: 'Add tag',
-    description: 'Append a tag to the coach record.',
-    paramLabel: 'Tag',
-    paramKey: 'value',
-    paramPlaceholder: 'e.g. high-intent',
-  },
-  {
-    value: 'create_task',
-    label: 'Create task',
-    description: 'Create a CRM task assigned to the coach owner.',
-    paramLabel: 'Task title',
-    paramKey: 'title',
-    paramPlaceholder: 'e.g. Send follow-up',
-  },
-  {
-    value: 'enroll_in_sequence',
-    label: 'Enroll in sequence',
-    description: 'Enroll the coach in an email sequence (Phase 2).',
-    paramLabel: 'Sequence ID',
-    paramKey: 'sequence_id',
-    paramPlaceholder: 'uuid',
-  },
+export const ACTION_KINDS: ReadonlyArray<{ value: CrmAutomationAction['kind']; label: string; paramLabel: string; paramKey: string }> = [
+  { value: 'set_coach_status', label: 'Move them to a stage', paramLabel: 'Stage', paramKey: 'value' },
+  { value: 'add_tag', label: 'Add a tag', paramLabel: 'Tag', paramKey: 'value' },
+  { value: 'create_task', label: 'Create a task', paramLabel: 'Task', paramKey: 'title' },
+  { value: 'enroll_in_sequence', label: 'Add them to a sequence', paramLabel: 'Sequence', paramKey: 'sequence_id' },
 ];

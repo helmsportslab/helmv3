@@ -23,12 +23,11 @@ vi.mock('../lib/use-phone', () => ({ useChPhone: () => phoneState.on, CH_PHONE_Q
 // The conversation pieces are B's; here they are stand-ins that show what the frame hands them.
 const crash = vi.hoisted(() => ({ on: false }));
 vi.mock('../screens/coachhelm/chat/Thread', () => ({
-  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; stoppedTurn?: string | null; stoppedRestored?: boolean; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
+  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
     if (crash.on) throw new Error('the thread crashed');
     return (
     <div data-testid="thread">
       <pre data-testid="thread-props">{JSON.stringify({ error: p.error, offline: p.offline, phone: p.phone, count: p.messages.length })}</pre>
-      <pre data-testid="thread-stop">{JSON.stringify({ stoppedTurn: p.stoppedTurn ?? null, restored: p.stoppedRestored ?? false })}</pre>
       <button type="button" onClick={p.onRetry}>
         stub retry
       </button>
@@ -115,7 +114,7 @@ const tree = (load: ChAskLoad, chat: Fake, initial?: Parameters<typeof Ask>[0]['
           <div className="ch-root" data-ui="clubhouse">
             <SlotHost />
             <Probe />
-            <Ask load={load} chat={chat.hook} initial={initial} />
+            <Ask load={load} look={undefined} chat={chat.hook} initial={initial} />
           </div>
         </ClubhouseMarker>
       </PhoneChromeProvider>
@@ -130,7 +129,7 @@ const showUnderSwitch = (load: ChAskLoad = ready(), chat: Fake = fakeChat()) =>
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
         <ClubhouseMarker role="coach">
           <div className="ch-root" data-ui="clubhouse">
-            {underSwitch('ask', <Ask load={load} chat={chat.hook} />, 'coach')}
+            {underSwitch('ask', <Ask load={load} look={undefined} chat={chat.hook} />, 'coach')}
           </div>
         </ClubhouseMarker>
       </ToastProvider>
@@ -468,19 +467,22 @@ describe('the composer', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
   });
 
-  it('CH-13921 a send that failed puts its text back once, into an empty box, and never over what was typed since', async () => {
+  // A failure Try again cannot help: the daily limit. Its question would otherwise be lost.
+  const refused = () => fakeChat({ error: Object.assign(new Error('refused'), { statusCode: 429, responseBody: JSON.stringify({ error: 'That is all for today.', reason: 'daily' }) }) });
+
+  it('CH-13921 a send refused for good puts its text back once, into an empty box, and never over what was typed since', async () => {
     const chat = fakeChat();
     const view = show(ready(), chat);
     await userEvent.type(box(), 'Who should play?{Enter}');
     expect(box().value).toBe('');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     await waitFor(() => expect(box().value).toBe('Who should play?'));
     await userEvent.type(box(), ' Today.');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('Who should play? Today.');
     // Once it has come back, a box the coach emptied stays empty while the same failure is still showing.
     await userEvent.clear(box());
-    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('');
   });
 
@@ -488,8 +490,16 @@ describe('the composer', () => {
     const view = show(ready(), fakeChat());
     await userEvent.type(box(), 'First{Enter}');
     await userEvent.type(box(), 'Second');
-    view.rerenderWith(ready(), fakeChat({ error: new Error('x') }));
+    view.rerenderWith(ready(), refused());
     expect(box().value).toBe('Second');
+  });
+
+  it('CH-13921 a failure that offers Try again leaves the box empty: the question is asked again from one place (SPEC ST-3.failed-send)', async () => {
+    const view = show(ready(), fakeChat());
+    await userEvent.type(box(), 'Who should play?{Enter}');
+    view.rerenderWith(ready(), fakeChat({ error: new Error('Something went wrong') }));
+    await act(async () => {});
+    expect(box().value).toBe('');
   });
 });
 
@@ -684,11 +694,14 @@ describe('History: the standing panel (desktop)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New chat');
   });
 
-  it('CH-13323 no chats yet is its own state with a New chat button, not a search box over nothing', async () => {
+  // 21 Dec 2026: the empty state had a New chat of its own right under the rail's, so an empty list offered it twice. The rail's is the one.
+  it('CH-13323 no chats yet is its own state, not a search box over nothing, and New chat is offered once', async () => {
     const { chat } = show(ready({ conversations: { list: [], error: false } }));
-    expect(code('CH-13323')?.textContent).toMatch(/No chats yetAsk your first question and it will be kept here\./);
+    expect(code('CH-13323')?.textContent).toBe('No chats yetAsk your first question and it will be kept here.');
     expect(screen.queryByRole('searchbox', { name: 'Search chats' })).toBeNull();
-    await userEvent.click(within(code('CH-13323') as HTMLElement).getByRole('button', { name: 'New chat' }));
+    const keys = within(screen.getByRole('complementary', { name: 'Chats' })).getAllByRole('button', { name: 'New chat' });
+    expect(keys).toHaveLength(1);
+    await userEvent.click(keys[0]!);
     expect(chat.calls.newConversation).toHaveBeenCalled();
   });
 
@@ -764,6 +777,7 @@ describe('History: the phone drawer', () => {
   it('CH-13323 the drawer with no chats says No chats yet, with New chat', async () => {
     show(ready({ conversations: { list: [], error: false } }));
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
+    expect(within(drawer()).getAllByRole('button', { name: 'New chat' })).toHaveLength(1);
     expect(within(drawer()).getByText('No chats yet')).toBeInTheDocument();
     expect(within(drawer()).getByText('Ask your first question and it will be kept here.')).toBeInTheDocument();
   });
@@ -842,7 +856,10 @@ describe('the container', () => {
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
     expect(screen.queryByTestId('evidence')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
-    expect(screen.getByRole('complementary', { name: 'Evidence' })).toContainElement(screen.getByTestId('evidence'));
+    // 21 Dec 2026: the column is a plain box. The panel inside it (stubbed here) is the landmark and names itself; Ask wrapped it in a
+    // second one of the same name, so a screen reader met two "Evidence" regions, one inside the other.
+    expect(document.querySelector('.ch-ask-body > .ch-ask-ev')).toContainElement(screen.getByTestId('evidence'));
+    expect(screen.queryByRole('complementary', { name: 'Evidence' })).toBeNull();
     expect(screen.getByTestId('evidence')).toHaveAttribute('data-phone', 'false');
     expect(document.querySelector('.ch-ask-body')!.classList.contains('has-evidence')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
@@ -1037,21 +1054,14 @@ describe('finding 4 a reopened cut-off turn', () => {
     { id: 'a-cut', role: 'assistant', parts: [{ type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } }] },
   ] as unknown as UIMessage[];
 
-  const stop = () => JSON.parse(screen.getByTestId('thread-stop').textContent ?? '{}') as { stoppedTurn: string | null; restored: boolean };
-
-  it('hands the thread the cut-off turn as stopped-and-restored; Try again asks the hook to retry it and clears it', async () => {
-    const { calls } = (() => { const c = fakeChat(); show(ready({ thread: { id: 'c-cut', title: 'Cole putting', messages: cut } }), c); return c; })();
-    expect(stop()).toEqual({ stoppedTurn: 'a-cut', restored: true });
+  it('is not also said to have failed, and Try again on it (the thread draws it from the turn itself) asks the hook to retry', async () => {
+    const chat = fakeChat();
+    show(ready({ thread: { id: 'c-cut', title: 'Cole putting', messages: cut } }), chat);
+    expect(JSON.parse(screen.getByTestId('thread-props').textContent!)).toMatchObject({ error: null });
     await userEvent.click(screen.getByRole('button', { name: 'stub retry' }));
     // The hook's retry finds the stored question after a remount (useCoachHelmChat test) and replaces the cut-off answer.
-    expect(calls.retry).toHaveBeenCalledTimes(1);
-    expect(calls.send).not.toHaveBeenCalled();
-    expect(stop()).toEqual({ stoppedTurn: null, restored: false });
-  });
-
-  it('a chat whose last turn finished is not stopped', () => {
-    show(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }));
-    expect(stop()).toEqual({ stoppedTurn: null, restored: false });
+    expect(chat.calls.retry).toHaveBeenCalledTimes(1);
+    expect(chat.calls.send).not.toHaveBeenCalled();
   });
 });
 
@@ -1123,7 +1133,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(document.querySelector('.ch-ak-home')).not.toBeNull();
   });
 
-  it('look a on the desk (step 10): the page is option A’s, the composer in it, Since Monday three cards', () => {
+  it('look a on the desk (step 10): the page is option A’s, the composer in it, what changed three cards', () => {
     render(homeTree(ready(), fakeChat(), 'a'));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
     expect(document.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
@@ -1136,32 +1146,29 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(document.querySelector('.ch-ak-home')).not.toBeNull();
   });
 
-  it('look a on the phone: the greeting asks the question, the pill counts what moved, the starters are cards', () => {
+  it('look a on the phone: the greeting is one line, what changed is open under it, and the questions are whole rows', () => {
     phoneState.on = true;
     render(homeTree(ready({ firstName: 'Maya' }), fakeChat(), 'a'));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\. What should we look at\?$/);
-    const pill = screen.getByRole('button', { name: '3 things moved since Monday' });
-    expect(pill).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(pill).toHaveAttribute('aria-expanded', 'false');
-    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\.$/);
+    const found = screen.getByRole('region', { name: '3 things worth a look' });
+    expect(within(found).getAllByRole('button')).toHaveLength(3);
+    expect(document.querySelector('.ch-aka-home [aria-haspopup]')).toBeNull();
+    const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button').filter((b) => !b.classList.contains('is-resume'));
     expect(starters.length).toBe(PREVIEW_ASK_DATA.suggestions.slice(0, 4).length);
-    expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text + 'Team');
+    expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text);
     expect(document.querySelector('.ch-aka-setup')).toBeNull();
   });
 
-  it('the pill opens Since Monday; a line asks its own question and closes the sheet', async () => {
+  it('a line of what changed leads with its figure in its tone and asks its own question', async () => {
     phoneState.on = true;
     const fake = fakeChat();
     render(homeTree(ready(), fake, 'a'));
-    await userEvent.click(screen.getByRole('button', { name: '3 things moved since Monday' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Since Monday' });
-    const lines = within(sheet).getAllByRole('button').filter((b) => b.closest('.ch-aka-since'));
-    expect(lines.map((b) => b.querySelector('.ch-aka-since__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
-    expect(lines.map((b) => b.querySelector('.ch-aka-since__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
+    const lines = within(screen.getByRole('region', { name: '3 things worth a look' })).getAllByRole('button');
+    expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
+    expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
     await userEvent.click(lines[1]!);
     expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Since Monday' })).toBeNull());
   });
 
   it('a starter card sends its question', async () => {
@@ -1176,13 +1183,15 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
   it('no first name: the greeting says Coach', () => {
     phoneState.on = true;
     render(homeTree(ready({ firstName: undefined }), fakeChat(), 'a'));
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\. What should we look at\?$/);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\.$/);
   });
 
-  it('no findings (or a pulse that did not load): no pill', () => {
+  it('a pulse that did not load: nothing is listed, the greeting asks the question, and the page says why', () => {
     phoneState.on = true;
-    render(homeTree(ready({ pulse: null }), fakeChat(), 'a'));
-    expect(screen.queryByRole('button', { name: /moved since Monday/ })).toBeNull();
+    render(homeTree(ready({ pulse: null, firstName: 'Maya' }), fakeChat(), 'a'));
+    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\. What should we look at\?$/);
+    expect(document.querySelector('.ch-aka-home')!.textContent).toContain('I couldn’t check what’s new just now.');
   });
 
   it('first time: the setup card says what is done and what is left, with links that go somewhere, and starters that need no stats', () => {
@@ -1195,14 +1204,21 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.getByRole('link', { name: 'Log: Log the first round' })).toHaveAttribute('href', '/golf/dashboard/rounds/new');
     expect(screen.getByRole('link', { name: 'Add: Add this week’s schedule' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
     expect(screen.queryByRole('link', { name: /Add your roster/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /moved since Monday/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     const starters = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button');
     expect(starters.map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
   });
 
-  it('a player never gets option A’s home', () => {
+  // 21 Dec 2026: this pinned "a player never gets option A's home", from when the design was the coach's alone. The player's page wears
+  // the same look now, so what is pinned is what the old test protected: nothing of the team's is on it, whatever the read holds.
+  it('a player gets option A’s home with none of the team’s things on it', () => {
     phoneState.on = true;
-    render(homeTree(ready({ role: 'player' }), fakeChat(), 'a'));
-    expect(document.querySelector('.ch-aka-home')).toBeNull();
+    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat(), 'a'));
+    const page = document.querySelector('.ch-aka-home')!;
+    expect(page.textContent).toContain('Only you and your coaches see this.');
+    expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
+    for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
   });
 });

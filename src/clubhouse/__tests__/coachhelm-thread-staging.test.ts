@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildAssistantTurn, detailTable, evidenceBlocks, formatValue, headingOf, humanCell, parseProse } from '../data/coachhelm-chat-thread';
+import { settledText } from '../screens/coachhelm/chat/turn-timing';
 import { ASK_EV_EVENTS, ASK_EV_ROSTER, ASK_EV_TASKS, ASK_EV_TEAM_COMPARE, ASK_EV_TEAM_SG, ASK_MSGS_STAGING } from '../preview/fixtures-ask-thread';
 
 /** The 2026-10-29 staging transcript (owner: "its the coachhelm chat. its ass"), item by item. */
@@ -16,6 +17,36 @@ describe('1. an old answer’s pipe table is a table, not raw pipes', () => {
       ['Eli', '+0.3', '3'],
     ]);
     expect(t.numeric).toEqual([false, true, true]);
+  });
+
+  it('a row keeps the source mark the engine puts after its last pipe, on its own label', () => {
+    const [t] = parseProse('| Rank | Player | SG Total |\n|---|---|---|\n| 1 | Jonah | -0.4 | [e3]\n| 2 | Eli | +0.3 | [e3] [e4]');
+    if (t?.kind !== 'table') throw new Error('table expected');
+    expect(t.rows).toEqual([
+      ['1', 'Jonah [e3]', '-0.4'],
+      ['2', 'Eli [e3] [e4]', '+0.3'],
+    ]);
+    // Neither figure column is moved by a mark, and a mark inside a cell doesn't make its figure a word.
+    expect(t.numeric).toEqual([true, false, true]);
+    expect(parseProse('| Player | SG |\n|---|---|\n| Eli | +0.3 [e3] |')[0]).toMatchObject({ numeric: [false, true] });
+  });
+
+  it('while it streams it is a table from the start, never raw pipes, and a row that has been drawn is whole and stays', () => {
+    const whole = 'Here:\n\n| Player | SG |\n|---|---|\n| Jonah | -0.4 | [e3]\n| Eli | +0.3 | [e3]\n\nAfter that.';
+    const wholeRows = [['Jonah [e3]', '-0.4'], ['Eli [e3]', '+0.3']];
+    let most = 0;
+    for (let n = 1; n <= whole.length; n += 1) {
+      const at = whole.slice(0, n);
+      const drawn = parseProse(settledText(at));
+      expect(drawn.filter((b) => b.kind === 'paragraph' && /[|]|\[e/.test(b.text)), at).toEqual([]);
+      const t = drawn.find((b) => b.kind === 'table');
+      const rows = t?.kind === 'table' ? t.rows : [];
+      // Nothing half-written, and nothing taken away again: a row comes once, as it will stay.
+      expect(rows, at).toEqual(wholeRows.slice(0, rows.length));
+      expect(rows.length, at).toBeGreaterThanOrEqual(most);
+      most = rows.length;
+    }
+    expect(most).toBe(2);
   });
 
   it('a pipe line with no divider under it stays text', () => {

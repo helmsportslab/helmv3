@@ -109,10 +109,13 @@ export interface SegmentDefinition {
   noContact30Days: boolean;
   // Primary-contact filter: when true, only coaches with is_primary_contact=true are enrolled
   primaryOnly?: boolean;
+  hasPhone?: boolean;
   // Next-step follow-up tracking quick filters — mirrors CoachFilters.tsx
   // Filters in lockstep (see this file's header comment).
   overdueFollowUp?: boolean;
   noNextStep?: boolean;
+  interest?: 'all' | 'interested' | 'opened';
+  neverContacted?: boolean;
 }
 
 export interface CrmSegment {
@@ -125,20 +128,6 @@ export interface CrmSegment {
   pin_order: number | null;
   created_at: string;
   updated_at: string;
-}
-
-// ----------------------------------------------------------------------------
-// Engagement (T6 — owned by Stream B, contract lives here)
-// ----------------------------------------------------------------------------
-export type CoachTemperature = 'hot' | 'warm' | 'cold';
-
-export interface CoachEngagement {
-  coach_id: string;
-  score: number; // 0-100
-  temperature: CoachTemperature;
-  opens_90d: number;
-  clicks_90d: number;
-  last_event_at: string | null;
 }
 
 // ----------------------------------------------------------------------------
@@ -155,11 +144,17 @@ export type TimelineSource =
   // appeared on their timeline. Everything else here is outbound activity or our
   // own internal record-keeping.
   | 'reply'
-  // 2026-07-31: golf_demo_sessions, the other inbound source. 170 real coaches
-  // toured the demo and none of it reached the timeline. Only 'likely_human'
-  // (and not-yet-classified NULL) sessions are ever mapped to this source —
-  // see the traffic_quality guard in crm-timeline.ts.
-  | 'demo_session';
+  // golf_demo_sessions, the other inbound source. Visits marked 'automated' are
+  // never mapped to it — see the traffic_quality guard in crm-timeline.ts.
+  | 'demo_session'
+  // crm_coach_stage_history. crm-timeline.ts never returns it: one coach's history
+  // merges it in on the client (build-history.ts).
+  | 'stage'
+  // demo_requests: they asked for a demo on the website.
+  | 'demo_request'
+  // crm_booking_opens: they opened the page to book a time, from our own link.
+  | 'booking_open'
+  | 'app_mail';
 
 export interface TimelineItem {
   id: string;
@@ -169,5 +164,7 @@ export interface TimelineItem {
   title: string;
   body: string | null;
   actor_id: string | null;
+  /** Whose history this is part of; set by crm-timeline.ts. */
+  coach_id?: string | null;
   metadata: Record<string, unknown>;
 }

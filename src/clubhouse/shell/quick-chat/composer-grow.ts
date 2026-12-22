@@ -1,3 +1,5 @@
+import { markTall } from '../../lib/field-lines';
+
 /**
  * RD-006 I-10: the quick chat's field grows with the words up to five lines, then scrolls inside itself. The growth is eased on the
  * keyboard's own beat (`--ch-dur-keyboard-ios`, `--ch-ease-keyboard`), so it moves as one with the composer that rides the keys.
@@ -29,8 +31,13 @@ export function easeHeight(el: HTMLElement, from: number, to: number, reduced: b
 }
 
 export function growField(el: HTMLTextAreaElement, reduced: boolean): void {
-  const was = el.style.height ? parseFloat(el.style.height) : NaN;
+  // From where it is drawn, which is part-way while the last change is still easing. That ease ends here: measured through it, the
+  // words would seem as tall as the field was being drawn, and a field on its way down would stop there.
+  const easing = el.getAnimations?.() ?? [];
+  const was = easing.length ? el.offsetHeight : el.style.height ? parseFloat(el.style.height) : NaN;
+  for (const a of easing) a.cancel();
   el.style.height = 'auto';
+  markTall(el);
   const now = fieldHeight(el);
   el.style.height = `${now}px`;
   el.style.overflowY = el.scrollHeight - 1 > el.clientHeight ? 'auto' : 'hidden';

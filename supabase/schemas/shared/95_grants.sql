@@ -116,6 +116,10 @@ GRANT ALL ON TABLE "public"."crm_email_templates" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_email_templates" TO "service_role";
 
+GRANT ALL ON TABLE "public"."crm_booking_opens" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_booking_opens" TO "authenticated";
+
 GRANT ALL ON TABLE "public"."crm_events" TO "anon";
 
 GRANT ALL ON TABLE "public"."crm_events" TO "authenticated";
@@ -157,6 +161,10 @@ GRANT ALL ON TABLE "public"."crm_sequences" TO "anon";
 GRANT ALL ON TABLE "public"."crm_sequences" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_sequences" TO "service_role";
+
+GRANT SELECT,INSERT,UPDATE ON TABLE "public"."crm_settings" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_settings" TO "service_role";
 
 GRANT ALL ON TABLE "public"."crm_stage_transitions" TO "authenticated";
 
@@ -242,6 +250,8 @@ GRANT ALL ON TABLE "public"."users" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."users" TO "service_role";
 
+GRANT ALL ON TABLE "public"."v_crm_answers" TO "service_role";
+
 GRANT ALL ON TABLE "public"."v_crm_coach_activity" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."v_crm_coach_activity" TO "service_role";
@@ -253,6 +263,10 @@ GRANT ALL ON TABLE "public"."v_crm_coach_signal_summary" TO "service_role";
 GRANT SELECT,MAINTAIN ON TABLE "public"."v_crm_coaches_by_school" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."v_crm_coaches_by_school" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."v_crm_people_events" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."v_crm_people_events" TO "service_role";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
 

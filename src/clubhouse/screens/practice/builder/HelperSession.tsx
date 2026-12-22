@@ -32,9 +32,9 @@ export function readRun(messages: readonly RunMessage[]): { plan: PlanPartData |
  * The plan it answers with comes back as suggestions; Save stays the builder's. If it asks a question first, the same card Ask draws is drawn here. The thread is kept in
  * the coach's chats, as any Ask is.
  */
-export default function HelperSession({ request, onPlan, onDone }: { request: string; onPlan: (plan: PlanPartData) => void; onDone: (r: { failed: boolean; said: string; busy: boolean }) => void }) {
+export default function HelperSession({ request, planId, onPlan, onDone }: { request: string; /** The plan in the builder, so “this plan” is read as this one. */ planId?: string; onPlan: (plan: PlanPartData) => void; onDone: (r: { failed: boolean; said: string; busy: boolean }) => void }) {
   // The helper's own surface: the server picks the instructions and the tool set by it (not Ask's).
-  const chat = useCoachHelmChat({ surface: 'practice_helper' });
+  const chat = useCoachHelmChat({ surface: 'practice_helper', ...(planId ? { screen: { screen: 'practice', tab: 'plan', plan_id: planId } } : {}) });
   const sent = useRef<string | null>(null);
   useEffect(() => {
     if (sent.current === request) return;

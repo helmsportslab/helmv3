@@ -362,6 +362,18 @@ GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp wit
 
 GRANT ALL ON FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."get_crm_coach_signs"() FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_coach_signs"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") TO "authenticated";
@@ -383,6 +395,10 @@ REVOKE ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") FROM P
 GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "authenticated";
 
 GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_crm_weekly_kpis"("p_weeks" integer) FROM PUBLIC;
 

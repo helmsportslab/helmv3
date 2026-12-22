@@ -9856,6 +9856,7 @@ export type Database = {
       }
       crm_email_templates: {
         Row: {
+          archived_at: string | null
           body: string
           category: string
           created_at: string | null
@@ -9872,6 +9873,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           body: string
           category?: string
           created_at?: string | null
@@ -9887,6 +9889,7 @@ export type Database = {
           usage_count?: number | null
         }
         Update: {
+          archived_at?: string | null
           body?: string
           category?: string
           created_at?: string | null
@@ -10455,6 +10458,51 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_settings: {
+        Row: {
+          booking_url: string
+          daily_goal: number
+          id: boolean
+          older_mail_read_to: string | null
+          older_mail_tries: number
+          postal_address: string
+          sign_off: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_url?: string
+          daily_goal?: number
+          id?: boolean
+          older_mail_read_to?: string | null
+          older_mail_tries?: number
+          postal_address?: string
+          sign_off?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          booking_url?: string
+          daily_goal?: number
+          id?: boolean
+          older_mail_read_to?: string | null
+          older_mail_tries?: number
+          postal_address?: string
+          sign_off?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_stage_transitions: {
         Row: {
           changed_at: string
@@ -10878,6 +10926,13 @@ export type Database = {
             columns: ["email_event_id"]
             isOneToOne: false
             referencedRelation: "email_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_clicks_email_event_id_fkey"
+            columns: ["email_event_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_people_events"
             referencedColumns: ["id"]
           },
         ]
@@ -13297,6 +13352,86 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      golf_content_reports: {
+        Row: {
+          content_snapshot: string
+          content_type: string
+          conversation_id: string | null
+          created_at: string
+          id: string
+          message_created_at: string | null
+          message_id: string | null
+          note: string | null
+          reason: string
+          reported_user_id: string | null
+          reporter_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          snapshot_has_attachments: boolean
+          status: string
+          team_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content_snapshot?: string
+          content_type?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_created_at?: string | null
+          message_id?: string | null
+          note?: string | null
+          reason: string
+          reported_user_id?: string | null
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot_has_attachments?: boolean
+          status?: string
+          team_id?: string | null
+        }
+        Update: {
+          content_snapshot?: string
+          content_type?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_created_at?: string | null
+          message_id?: string | null
+          note?: string | null
+          reason?: string
+          reported_user_id?: string | null
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot_has_attachments?: boolean
+          status?: string
+          team_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "golf_content_reports_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "golf_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_content_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "golf_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "golf_content_reports_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "golf_teams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       golf_conversation_participants: {
         Row: {
@@ -21534,6 +21669,25 @@ export type Database = {
           },
         ]
       }
+      golf_user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       helm_lifting_athletes: {
         Row: {
           anonymized_at: string | null
@@ -24765,6 +24919,16 @@ export type Database = {
         }
         Relationships: []
       }
+      v_crm_answers: {
+        Row: {
+          answered_at: string | null
+          coach_id: string | null
+          id: string | null
+          kind: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_crm_coach_activity: {
         Row: {
           coach_id: string | null
@@ -24819,6 +24983,42 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_crm_people_events: {
+        Row: {
+          contact_log_id: string | null
+          event_type: string | null
+          id: string | null
+          occurred_at: string | null
+          recipient_email: string | null
+          resend_message_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_log_id?: string | null
+          event_type?: string | null
+          id?: string | null
+          occurred_at?: string | null
+          recipient_email?: string | null
+          resend_message_id?: string | null
+        }
+        Update: {
+          contact_log_id?: string | null
+          event_type?: string | null
+          id?: string | null
+          occurred_at?: string | null
+          recipient_email?: string | null
+          resend_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_events_contact_log_id_fkey"
+            columns: ["contact_log_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contact_log"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -25123,6 +25323,16 @@ export type Database = {
           subject: string
         }[]
       }
+      get_crm_coach_signs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          asked_at: string
+          coach_id: string
+          opened_at: string
+          replied_at: string
+          toured_at: string
+        }[]
+      }
       get_crm_coach_stage_history: {
         Args: { p_coach_id: string }
         Returns: {
@@ -25130,6 +25340,24 @@ export type Database = {
           from_status: string
           source: string
           to_status: string
+        }[]
+      }
+      get_crm_email_results: {
+        Args: { p_since?: string }
+        Returns: {
+          answered: number
+          bounced: number
+          clicked: number
+          delivered: number
+          last_sent_at: string
+          opened: number
+          opens_reported: boolean
+          sent: number
+          subject: string
+          template_id: string
+          template_name: string
+          tracked: number
+          visited: number
         }[]
       }
       get_crm_email_stats: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -25399,6 +25627,19 @@ export type Database = {
         Args: { p_announcement_id: string }
         Returns: boolean
       }
+      golf_block_user: { Args: { p_blocked: string }; Returns: boolean }
+      golf_blocked_between: {
+        Args: { p_a: string; p_b: string }
+        Returns: boolean
+      }
+      golf_blocked_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blocked_id: string
+          created_at: string
+          shares_conversation: boolean
+        }[]
+      }
       golf_change_marks_capability: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -25606,6 +25847,10 @@ export type Database = {
           seen_at: string
           user_id: string
         }[]
+      }
+      golf_moderate_delete_message: {
+        Args: { p_message_id: string }
+        Returns: boolean
       }
       golf_my_class_day: { Args: { p_on?: string }; Returns: Json }
       golf_my_join_requests: {
@@ -26088,6 +26333,10 @@ export type Database = {
       golf_reorder_conversation_pins: {
         Args: { p_order: string[]; p_team_id: string }
         Returns: Json
+      }
+      golf_report_message: {
+        Args: { p_message_id: string; p_note?: string; p_reason: string }
+        Returns: string
       }
       golf_round_canonical_total: {
         Args: {

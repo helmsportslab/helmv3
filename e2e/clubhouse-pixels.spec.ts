@@ -6,8 +6,8 @@ import { GATE_SCREENS } from './clubhouse-gate/screens';
  * Pixel regression on the gate screens: every phone screen in WebKit at 390 (3x, device pixels) and every desktop screen in Chromium at 1440,
  * light and dark, compared pixel for pixel with baselines rendered on the same OS and browser build.
  *
- * Baselines are never committed and never made on a PR. The nightly presentation run on `main` renders them
- * (`--update-snapshots=all`) and uploads the `clubhouse-pixel-baselines` artifact; a PR run downloads the newest one and
+ * Baselines are never committed and never made on a PR. A `baselines` run on `main` renders them (`gh workflow run
+ * clubhouse-quality.yml --ref main -f baselines=true`) and uploads `clubhouse-pixel-baselines`; a PR run downloads the newest one and
  * compares, advisory, uploading every diff image. A Mac and a Linux runner do not render alike, so a local comparison
  * needs local baselines:
  *
@@ -27,7 +27,7 @@ for (const screen of GATE_SCREENS) {
       test.skip(phone ? !screen.phone : !screen.desktop, 'Not on this size');
       const name = `${screen.id}-${theme}.png`;
       const updating = info.config.updateSnapshots === 'all' || info.config.updateSnapshots === 'changed';
-      test.skip(!updating && !existsSync(info.snapshotPath(name)), `No baseline yet for ${name}: the nightly run on main renders them.`);
+      test.skip(!updating && !existsSync(info.snapshotPath(name)), `No baseline yet for ${name}: a baselines run on main renders them (clubhouse-quality.yml).`);
       const response = await page.goto(screen.path, { waitUntil: 'load' }).catch(() => page.goto(screen.path, { waitUntil: 'load' }));
       expect(response?.status(), `${screen.path} did not render`).toBe(200);
       if (screen.tap && phone) await page.locator(screen.tap).first().click();

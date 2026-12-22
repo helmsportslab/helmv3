@@ -76,6 +76,63 @@ ALTER VIEW "public"."organizations_public_profile" OWNER TO "postgres";
 
 COMMENT ON VIEW "public"."organizations_public_profile" IS 'Anon-readable public org identity for the public team/program profile pages (id, name, type, logo_url, description, division, conference, website_url, location_city, location_state). No PII. Base table public.organizations stays authenticated-only via RLS; anon reads go through this view only.';
 
+CREATE OR REPLACE VIEW "public"."v_crm_people_events" WITH ("security_invoker"='true') AS
+ SELECT "id",
+    "contact_log_id",
+    "resend_message_id",
+    "event_type",
+    "recipient_email",
+    "occurred_at"
+   FROM "public"."email_events" "ev"
+  WHERE (("event_type" = ANY (ARRAY['email.opened'::"text", 'email.clicked'::"text"])) AND ("occurred_at" >= (( SELECT "min"("d"."occurred_at") AS "min"
+           FROM "public"."email_events" "d"
+          WHERE (("d"."resend_message_id" = "ev"."resend_message_id") AND ("d"."event_type" = 'email.delivered'::"text"))) + '00:02:00'::interval)));
+
+ALTER VIEW "public"."v_crm_people_events" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_crm_people_events" IS 'Email opens and clicks by a person: at least two minutes after delivery. Earlier ones are mail scanners.';
+
+CREATE OR REPLACE VIEW "public"."v_crm_answers" WITH ("security_invoker"='true') AS
+ SELECT 'request'::"text" AS "kind",
+    "q"."id",
+    COALESCE("q"."crm_coach_id", "c"."id") AS "coach_id",
+    "q"."created_at" AS "answered_at"
+   FROM ("public"."demo_requests" "q"
+     LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("q"."email"))))
+UNION ALL
+ SELECT 'reply'::"text" AS "kind",
+    "r"."id",
+    "r"."coach_id",
+    "r"."received_at" AS "answered_at"
+   FROM "public"."crm_replies" "r"
+  WHERE (COALESCE("r"."subject", ''::"text") !~* '^\s*(automatic (reply|response)|auto[- ]?reply|autoreply|accepted:|declined:|tentative:|undeliverable)|\yout of (the )?office\y'::"text")
+UNION ALL
+ SELECT 'visit'::"text" AS "kind",
+    "d"."id",
+    COALESCE("d"."crm_coach_id", "c"."id") AS "coach_id",
+    "d"."entered_at" AS "answered_at"
+   FROM ("public"."golf_demo_sessions" "d"
+     LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("d"."email"))))
+  WHERE ("d"."traffic_quality" IS DISTINCT FROM 'automated'::"text")
+UNION ALL
+ SELECT 'times'::"text" AS "kind",
+    "o"."id",
+    "o"."coach_id",
+    "o"."opened_at" AS "answered_at"
+   FROM "public"."crm_booking_opens" "o"
+  WHERE (("o"."coach_id" IS NOT NULL) AND ("o"."traffic_quality" <> 'automated'::"text"))
+UNION ALL
+ SELECT 'booked'::"text" AS "kind",
+    "e"."id",
+    "e"."coach_id",
+    COALESCE("e"."booked_at", "e"."created_at") AS "answered_at"
+   FROM "public"."crm_events" "e"
+  WHERE (("e"."coach_id" IS NOT NULL) AND ("e"."event_type" = ANY (ARRAY['demo'::"public"."crm_event_type", 'meeting'::"public"."crm_event_type"])) AND ("e"."status" IS DISTINCT FROM 'cancelled'::"text"));
+
+ALTER VIEW "public"."v_crm_answers" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_crm_answers" IS 'What people did in answer to outreach: asked for a demo, wrote back, toured it, opened the booking page or have a meeting. Automatic replies and automated visits are left out; a visit nobody could classify counts.';
+
 CREATE OR REPLACE VIEW "public"."v_crm_coach_activity" WITH ("security_invoker"='true') AS
  SELECT "l"."coach_id",
     'outbound_email'::"text" AS "signal",
@@ -100,7 +157,8 @@ UNION ALL
    FROM (("public"."email_events" "ev"
      LEFT JOIN "public"."crm_contact_log" "cl" ON (("cl"."id" = "ev"."contact_log_id")))
      LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("ev"."recipient_email"))))
-  WHERE (COALESCE("cl"."coach_id", "c"."id") IS NOT NULL)
+  WHERE ((COALESCE("cl"."coach_id", "c"."id") IS NOT NULL) AND (("ev"."event_type" <> ALL (ARRAY['email.opened'::"text", 'email.clicked'::"text"])) OR ("ev"."id" IN ( SELECT "p"."id"
+           FROM "public"."v_crm_people_events" "p"))))
 UNION ALL
  SELECT COALESCE("s"."crm_coach_id", "c"."id") AS "coach_id",
     'demo_entered'::"text" AS "signal",
@@ -110,7 +168,7 @@ UNION ALL
     "s"."school" AS "context"
    FROM ("public"."golf_demo_sessions" "s"
      LEFT JOIN "public"."crm_coaches" "c" ON (("lower"("c"."email") = "lower"("s"."email"))))
-  WHERE (COALESCE("s"."crm_coach_id", "c"."id") IS NOT NULL)
+  WHERE ((COALESCE("s"."crm_coach_id", "c"."id") IS NOT NULL) AND ("s"."traffic_quality" IS DISTINCT FROM 'automated'::"text"))
 UNION ALL
  SELECT "r"."coach_id",
     'reply_received'::"text" AS "signal",

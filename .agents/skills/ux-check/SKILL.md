@@ -5,7 +5,7 @@ description: Four UI/UX workflows that use the newest parts of next-devtools, Ch
 
 # UX check
 
-Four workflows. Pick the one that matches the ask; each ends with evidence that
+New or redesigned UI starts at step 0. Then four workflows: pick the one that matches the ask; each ends with evidence that
 names its tier (`.claude/rules/browsers.md`: **C** Chrome DevTools, the default
 for building, debugging and speed; **W** Playwright WebKit at phone width, the
 final check every UI change gets before it is done; **S** real Safari and **D**
@@ -16,6 +16,24 @@ Start a dev server first (`npm run dev`; it reads staging and refuses
 production, and `npm run dev:prod` is the deliberate way to real data).
 next-devtools finds it on its own: `nextjs_index` lists the port and the runtime
 tools, and every Next call below is `nextjs_call` with that port.
+
+## 0. Before you design: research, then a bar
+
+The standard is Apple's own apps, not "clean and consistent". For a new screen, a redesign, or
+anything that feels basic:
+
+1. **Research.** Run the `design-researcher` agent with the screen, its users and the one question it
+   answers. It studies real apps, then returns three directions, a recommendation and 8 to 12 checks.
+   A native iOS surface then goes to `native-designer` for the spec.
+2. **Nick picks the direction** when it changes an approved design. A small fix skips this step.
+3. **Build** with workflow 1.
+4. **Independent review.** `clubhouse-design-reviewer` (web) or `hig-critic` (iOS shots) grades every
+   check pass or fail, with evidence. The agent that built it does not grade it. Fix, then review again.
+5. **After it lands,** refresh what later PRs are compared with:
+   `gh workflow run clubhouse-quality.yml --ref main -f baselines=true`.
+
+These agents and the Playwright test agents are pinned to Opus 5.6 at high effort. They start only
+when called, so they cost nothing in other sessions. A typo or a one-token fix needs none of them.
 
 ## 1. While building a screen (minutes, no build)
 
@@ -46,7 +64,10 @@ tools, and every Next call below is `nextjs_call` with that port.
    `browser_snapshot` (its boxes show overflow and small targets),
    `browser_take_screenshot`, then `browser_emulate_media` with
    `colorScheme: "dark"` and screenshot again. The iOS app renders with WebKit,
-   so a screen seen only in Chrome is not done.
+   so a screen seen only in Chrome is not done. Then compare with production:
+   `npm run clubhouse:live -- <path>…` builds the live commit and this checkout,
+   puts the two side by side and lists what differs. Send Nick that pair, never
+   a dev-server picture, and name what is not live yet.
 9. **Lock it in once Nick approves (W).** Add a Playwright test with
    `expect(page).toMatchAriaSnapshot()` for the screen's structure (roles,
    names, order; 1.65 skips text the browser does not render) and

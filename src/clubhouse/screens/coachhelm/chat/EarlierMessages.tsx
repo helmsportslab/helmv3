@@ -24,8 +24,8 @@ export function EarlierMessages({
   conversationId: string;
   /** The oldest shown message's time; null: the chat starts here. */
   before: string | null;
-  /** Puts the page above the thread; false when it was refused (an answer is on its way), so the page was not shown. */
-  onLoaded: (messages: ChatUIMessage[]) => boolean;
+  /** Puts the page above the thread; false when it was refused (an answer is on its way), so the page was not shown. `next` is where the page before it begins. */
+  onLoaded: (messages: ChatUIMessage[], next: string | null) => boolean;
 }) {
   const [cursor, setCursor] = useState(before);
   const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
@@ -38,7 +38,8 @@ export function EarlierMessages({
       if (!res.ok) throw new Error(`earlier ${res.status}`);
       const body = (await res.json()) as { messages?: ChatMessage[]; has_more?: boolean; next_before?: string | null };
       // A page the thread refused (an answer started meanwhile) was never shown: the cursor stays on it, so the key reads it again.
-      if (onLoaded(stampCreated(restoreUIMessages(body.messages ?? [], { steps: true }), body.messages ?? []))) setCursor(body.has_more && body.next_before ? body.next_before : null);
+      const next = body.has_more && body.next_before ? body.next_before : null;
+      if (onLoaded(stampCreated(restoreUIMessages(body.messages ?? [], { steps: true }), body.messages ?? []), next)) setCursor(next);
       setState('idle');
     } catch {
       setState('failed');

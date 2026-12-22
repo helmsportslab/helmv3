@@ -28,8 +28,8 @@ describe('MODEL_FOR_TASK', () => {
   it('uses Haiku for hero_narrative', () => {
     expect(MODEL_FOR_TASK.hero_narrative).toBe('anthropic/claude-haiku-4-5');
   });
-  it('uses Claude Sonnet 5.5 for coach_chat and Claude Haiku 5.5 for the player (owner decision, 2026-11-10)', () => {
-    expect(MODEL_FOR_TASK.coach_chat).toBe('anthropic/claude-sonnet-5-5');
+  it('uses Claude Sonnet 5.6 for coach_chat (owner decision, 2026-12-21) and Claude Haiku 5.5 for the player', () => {
+    expect(MODEL_FOR_TASK.coach_chat).toBe('anthropic/claude-sonnet-5-6');
     expect(PLAYER_CHAT_MODEL).toBe('anthropic/claude-haiku-5-5');
     expect(hasKnownPricing(PLAYER_CHAT_MODEL)).toBe(true);
     // Reading a sample plan's layout keeps its own key, so a change to the chat's model never moves it.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { verifyOAuthState } from '@/lib/crm/oauth-state';
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await requireAdmin().then((a) => ({ id: a.userId }), () => null);
 
     if (!user) {
       redirectUrl.searchParams.set('gcal_error', 'unauthorized');
@@ -106,6 +107,8 @@ export async function GET(request: NextRequest) {
         calendar_name: calendarName,
         is_active: true,
         updated_at: new Date().toISOString(),
+        // It can be another account now, so its bookings are read from the start. (Not in the generated types yet.)
+        ...({ bookings_read_at: null } as object),
       }, {
         onConflict: 'user_id',
       });

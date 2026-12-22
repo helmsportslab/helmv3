@@ -847,6 +847,11 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         uses: ./.github/actions/setup-node-npm
 
+      # scripts/__tests__/review-gate-rules.test.mjs needs it. Without it that test skipped itself on every CI run.
+      - name: Install ast-grep
+        if: steps.gate.outputs.run == 'true'
+        run: bash .github/scripts/install-ast-grep.sh
+
       - name: Unit tests (shard ${{ matrix.shard }}/5)
         if: steps.gate.outputs.run == 'true' && steps.scope.outputs.mode == 'full'
         run: npm run test:run -- --shard=${{ matrix.shard }}/5

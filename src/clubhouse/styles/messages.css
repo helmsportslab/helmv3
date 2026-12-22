@@ -2484,8 +2484,7 @@
 .ch-seen-pop__title:focus {
   outline: none;
 }
-.ch-seen-pop__title svg,
-.ch-modal__titles svg {
+.ch-seen-pop__title svg {
   color: var(--ch-positive-600);
 }
 .ch-seen-pop__quote {
@@ -3323,11 +3322,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
     left: auto;
     transform: none;
   }
-}
-
-/* A pin at the limit: dimmed, its caption says why (PIN-SYNC D7). The caption keeps its own contrast. */
-.ch-menu__item:disabled > :not(small) {
-  opacity: 0.5;
 }
 
 /* Redesign: the announcements row is an inbox row, the search's empty card, the no-team card (06 S-MSG.announcements, 05 S-MSG.search, S-MSG.noteam). */

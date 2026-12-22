@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react';
 import { useChartWidth } from '../../../../ui/charts/use-chart-width';
+import { fewCount, fewKey } from '../../../../lib/few-sample';
 import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
 import { formatValue, type AskEvidence } from '../../../../data/coachhelm-chat-thread';
 import { ChartTable } from '../../../../ui/charts/ChartTable';
@@ -85,8 +86,10 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
   const down = Math.max(0, ...values.map((v) => -v));
   const k = Math.min(PER_STROKE, LONGEST / Math.max(up, down, 0.1));
   // Room over the baseline for the tallest gain and its figure; the sheet's own baseline (186) when the gain is its 0.2.
-  const zero = Math.max(170, Math.round(NAMES_END + 23 + up * k));
-  const height = Math.round(Math.max(zero + 24, zero + down * k + 26));
+  const zero = Math.max(170, Math.round(NAMES_END + 23 + (placed.some(({ leg }) => leg.few && leg.value >= 0) ? 18 : 0) + up * k));
+  // A part that rests on too few rounds prints its count past its figure, on the side the stem points.
+  const thin = placed.some(({ leg }) => leg.few && leg.value < 0) ? 14 : 0;
+  const height = Math.round(Math.max(zero + 24, zero + down * k + 26 + thin));
   const tee = placed.find((p) => p.at === 'tee');
   // The baseline's name sits at the left, on the side of the line the tee's stem is not.
   const nameAbove = !!tee && changeTone(tee.leg.value, false, 1) === 'is-loss';
@@ -124,7 +127,7 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
           const name = STATION_NAME[at];
           const nameX = at === 'tee' ? 8 : p.x;
           return (
-            <g key={at} className={'ch-aks-hole__part' + (tone ? ` ${tone}` : '') + (highlight === leg.key ? ' is-on' : '')}>
+            <g key={at} className={'ch-aks-hole__part' + (tone ? ` ${tone}` : '') + (highlight === leg.key ? ' is-on' : '') + (leg.few ? ' is-few' : '')}>
               <circle className="ch-aks-hole__station" cx={p.x} cy={p.y} r="3.5" />
               <path className="ch-aks-hole__lead" d={`M${p.x} ${p.y + 7}V${name.length > 1 ? 121 : 135}`} />
               <text className="ch-aks-hole__name" x={nameX} y={name.length > 1 ? 134 : 148} textAnchor={at === 'tee' ? 'start' : 'middle'}>
@@ -139,6 +142,11 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
               <text className="ch-num ch-aks-hole__value" x={p.x} y={tone === 'is-loss' ? end + 19 : end - 9} textAnchor="middle">
                 {leg.display}
               </text>
+              {leg.few && leg.sample && (
+                <text className="ch-num ch-aks-ruled__n" x={p.x} y={tone === 'is-loss' ? end + 33 : end - 25} textAnchor="middle">
+                  {leg.sample.replace(/^(?:over|from) /, '')}
+                </text>
+              )}
             </g>
           );
         })}
@@ -165,8 +173,9 @@ type TrendBlock = Extract<AskEvidence, { kind: 'trend' }>;
 const DEFAULT_W = 318;
 const LEFT = 40;
 const TOP = 30;
-const PLOT_H = 96;
-const H = 164;
+/** The rules' own depth, and the room under them for the dates. Paper across a desktop card is deeper, or the same rounds would read as a flat line. */
+const plotDepth = (W: number) => (W >= 520 ? 136 : 96);
+const FOOT = 38;
 
 /** The finest round step that rules the span in seven lines or fewer, and the rules the span runs between. */
 export function ruledSpan(lo: number, hi: number): { step: number; from: number; to: number } {
@@ -201,7 +210,8 @@ export function trendTone(block: TrendBlock): '' | 'is-gain' | 'is-loss' {
   const ref = block.reference;
   const values = block.points.map((p) => p.value);
   const last = values[values.length - 1];
-  if (!ref || !block.goodDirection || last == null || values.length < 3) return '';
+  // A newest round that rests on too few to read is not good or bad news.
+  if (!ref || !block.goodDirection || last == null || values.length < 3 || block.points[values.length - 1]!.few) return '';
   const spread = sampleSd(values) ?? 0;
   if (Math.abs(last - ref.value) <= spread) return '';
   return (block.goodDirection === 'up' ? last > ref.value : last < ref.value) ? 'is-gain' : 'is-loss';
@@ -223,17 +233,21 @@ export function roundAt(px: number, left: number, right: number, n: number): num
  * at the top of the paper, the way a finger runs along a column of a yardage book. The keyboard does the same with the
  * arrow keys (a slider over the rounds), and a screen reader still has every round in the table under it.
  *
+ * A round that rests on too few to read (lib/few-sample.ts) is a hollow point with its count beside it, reached by a dashed line, and
+ * the key under the paper says what hollow means: a fall to 0% on two putts looks like what it is.
+ *
  * One round is not a trend: it is said as its figure and its date, with what a line needs.
  */
 export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawIn?: boolean }) {
   const fmt = trendFormat(block);
   const values = block.points.map((p) => p.value);
   const n = values.length;
-  const [box, W] = useChartWidth(DEFAULT_W, { min: 240, max: 720 });
+  const [box, W] = useChartWidth(DEFAULT_W, { min: 240, max: 960 });
   const [at, setAt] = useState<number | null>(null);
   if (n === 0) return null;
   const down = block.goodDirection === 'down';
-  const summary = `${block.summary}${down ? ' Lower is better.' : ''}`;
+  const thin = block.points.filter((p) => p.few).length;
+  const summary = `${block.summary}${down ? ' Lower is better.' : ''}${thin > 0 && n > 1 ? ` ${thin} of them rest on too few to read.` : ''}`;
   if (n === 1) {
     const only = block.points[0]!;
     return (
@@ -248,6 +262,8 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
     );
   }
   const right = W - 19;
+  const PLOT_H = plotDepth(W);
+  const H = TOP + PLOT_H + FOOT;
   // The paper is ruled around the figures and the reference: a line is read by its position between named rules, not from a zero.
   const ref = block.reference;
   const span = ref ? [...values, ref.value] : values;
@@ -271,14 +287,23 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   // The first figure goes under its point unless the line leaves downward; the last goes left of its point, on the side the line does not come from.
   const firstBelow = y(values[1]!) <= y(values[0]!);
   const lastAbove = y(values[last - 1]!) >= y(values[last]!);
-  // A middle date when the paper is wide enough to hold three without crowding.
-  const mid = W >= 440 && n >= 5 ? Math.round(last / 2) : null;
+  // The dates between the first and the last: every round's where each has the room, else the middle one's on wide paper.
+  const between = n > 2 && (right - LEFT) / last >= 84 ? values.map((_, i) => i).slice(1, -1) : W >= 440 && n >= 5 ? [Math.round(last / 2)] : [];
   const point = (clientX: number, el: Element) => {
     const r = el.getBoundingClientRect();
     if (!(r.width > 0)) return;
     setAt(roundAt(((clientX - r.left) / r.width) * W, LEFT, right, n));
   };
   const inspected = at === null ? null : block.points[at] ?? null;
+  const rate = block.unit === 'percent';
+  const countOf = (i: number) => fewCount(values[i]!, block.points[i]!.n, rate);
+  const isThin = (i: number) => !!block.points[i]!.few;
+  // The line runs solid between rounds that can be read, and dashed to and from one that cannot.
+  const runs = thin === 0 ? null : values.slice(1).map((_, i) => ({ d: linePath([values[i]!, values[i + 1]!], (k) => x(i + k), y), thin: isThin(i) || isThin(i + 1) }));
+  // A count is printed where a round has room for one; every count is in the reading, the title and the table regardless.
+  const counted = (right - LEFT) / (n - 1) >= 34;
+  // On the open side of its point: under a low one, over a high one.
+  const countBelow = (i: number) => y(values[i]!) >= (y(values[i - 1]!) + y(values[i + 1]!)) / 2;
   return (
     <div className={'ch-aks-ruled' + (tone ? ` ${tone}` : '')} data-draw={drawIn ? '' : undefined} data-reading={inspected ? '' : undefined} ref={box}>
       <div className="ch-aks-ruled__plate">
@@ -293,29 +318,40 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           ))}
           {ref && <path className="ch-aks-ruled__mean" d={`M${LEFT - 8} ${Math.round(y(ref.value) * 10) / 10}H${right + 8}`} />}
           {inspected && <path className="ch-aks-ruled__guide" d={`M${x(at!)} ${TOP - 6}V${TOP + PLOT_H + 6}`} />}
-          <path className="ch-aks-ruled__path" d={linePath(values, x, y)} {...(drawIn ? { pathLength: 1 } : {})} />
+          <path className="ch-aks-ruled__path" d={runs ? runs.filter((r) => !r.thin).map((r) => r.d).join(' ') : linePath(values, x, y)} {...(drawIn ? { pathLength: 1 } : {})} />
+          {runs && <path className="ch-aks-ruled__path is-few" d={runs.filter((r) => r.thin).map((r) => r.d).join(' ')} />}
           {block.points.map((p, i) =>
             // A long run keeps its line and its newest round; a point for every round would be a second, dotted line.
             n > 24 && i !== last && i !== at ? null : (
-              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === last || i === at ? 4.5 : 3}>
-                <title>{`${p.label}: ${fmt(p.value)}`}</title>
+              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (p.few ? ' is-few' : '') + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === last || i === at ? 4.5 : p.few ? 3.5 : 4}>
+                <title>{`${p.label}: ${fmt(p.value)}${p.few ? `, ${countOf(i)}` : ''}`}</title>
               </circle>
             ),
           )}
+          {counted &&
+            block.points.map((p, i) =>
+              !p.few || i === 0 || i === last ? null : (
+                <text key={`n-${p.label}-${i}`} className="ch-num ch-aks-ruled__n" x={x(i)} y={countBelow(i) ? y(p.value) + 17 : y(p.value) - 9} textAnchor="middle">
+                  {countOf(i)}
+                </text>
+              ),
+            )}
           <text className="ch-num ch-aks-ruled__first" x={x(0)} y={firstBelow ? y(values[0]!) + 18 : y(values[0]!) - 9} textAnchor="middle">
             {fmt(values[0]!)}
+            {isThin(0) && <tspan className="ch-aks-ruled__n">{` ${countOf(0)}`}</tspan>}
           </text>
           <text className="ch-num ch-aks-ruled__last" x={x(last) - 10} y={lastAbove ? y(values[last]!) - 3 : y(values[last]!) + 14} textAnchor="end">
+            {isThin(last) && <tspan className="ch-aks-ruled__n">{`${countOf(last)} `}</tspan>}
             {fmt(values[last]!)}
           </text>
           <text className="ch-num ch-aks-ruled__axis" x={x(0)} y={H - 4} textAnchor="middle">
             {block.points[0]!.label}
           </text>
-          {mid !== null && (
-            <text className="ch-num ch-aks-ruled__axis" x={x(mid)} y={H - 4} textAnchor="middle">
-              {block.points[mid]!.label}
+          {between.map((i) => (
+            <text key={`d-${i}`} className="ch-num ch-aks-ruled__axis" x={x(i)} y={H - 4} textAnchor="middle">
+              {block.points[i]!.label}
             </text>
-          )}
+          ))}
           <text className="ch-num ch-aks-ruled__axis" x={W} y={H - 4} textAnchor="end">
             {block.points[last]!.label}
           </text>
@@ -330,7 +366,7 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           aria-valuemin={1}
           aria-valuemax={n}
           aria-valuenow={(at ?? last) + 1}
-          aria-valuetext={`${block.points[at ?? last]!.label}: ${fmt(values[at ?? last]!)}`}
+          aria-valuetext={`${block.points[at ?? last]!.label}: ${fmt(values[at ?? last]!)}${isThin(at ?? last) ? `, ${countOf(at ?? last)}` : ''}`}
           onPointerDown={(e) => point(e.clientX, e.currentTarget)}
           onPointerMove={(e) => {
             if (e.pointerType === 'mouse' || e.buttons > 0) point(e.clientX, e.currentTarget);
@@ -352,14 +388,31 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           {inspected && (
             <>
               <span>{inspected.label}</span> <b>{fmt(inspected.value)}</b>
+              {inspected.few && <span>{` ${countOf(at!)}`}</span>}
             </>
           )}
         </p>
       </div>
+      <FewKey found={block.points.map((p) => p.few)} />
       {/* Every round's figure, for a screen reader that asks for them after the summary (AX-17): the "Table" key's table, kept out of sight. */}
       <ChartTable caption={block.table.caption} columns={block.table.columns} rows={block.table.rows} />
     </div>
   );
+}
+
+/* ---------------------------------------------------------------- too few to read */
+
+/** The one line under a chart that says what its hollow marks mean; nothing when every mark is filled. */
+export function FewKey({ found }: { found: Parameters<typeof fewKey>[0] }) {
+  const words = fewKey(found);
+  return words ? (
+    <p className="ch-aks-few">
+      <svg width="10" height="10" viewBox="-5 -5 10 10" aria-hidden="true" focusable="false">
+        <circle r="4" />
+      </svg>
+      {words}
+    </p>
+  ) : null;
 }
 
 /* ---------------------------------------------------------------- a value as a bar */

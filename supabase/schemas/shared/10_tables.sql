@@ -320,11 +320,25 @@ CREATE TABLE IF NOT EXISTS "public"."crm_email_templates" (
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "format" "text" DEFAULT 'plain'::"text" NOT NULL,
     "last_used_at" timestamp with time zone,
+    "archived_at" timestamp with time zone,
+    CONSTRAINT "crm_email_templates_archived_not_default" CHECK ((("archived_at" IS NULL) OR ("is_default" IS NOT TRUE))),
     CONSTRAINT "crm_email_templates_category_check" CHECK (("category" = ANY (ARRAY['intro'::"text", 'follow_up'::"text", 'demo_invite'::"text", 'proposal'::"text", 'check_in'::"text", 'general'::"text", 'cold_outreach'::"text", 'active_conversation'::"text", 're_engage'::"text", 'close'::"text", 'post_close'::"text"]))),
     CONSTRAINT "crm_email_templates_format_check" CHECK (("format" = ANY (ARRAY['plain'::"text", 'html'::"text", 'text'::"text"])))
 );
 
 ALTER TABLE "public"."crm_email_templates" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_booking_opens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "coach_id" "uuid",
+    "source" "text" DEFAULT ''::"text" NOT NULL,
+    "traffic_quality" "text" DEFAULT 'unknown'::"text" NOT NULL,
+    "opened_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_booking_opens_source_check" CHECK (("char_length"("source") <= 40)),
+    CONSTRAINT "crm_booking_opens_traffic_quality_check" CHECK (("traffic_quality" = ANY (ARRAY['automated'::"text", 'likely_human'::"text", 'unknown'::"text"])))
+);
+
+ALTER TABLE "public"."crm_booking_opens" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."crm_events" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
@@ -352,7 +366,10 @@ CREATE TABLE IF NOT EXISTS "public"."crm_events" (
     "reminder_time" integer DEFAULT 30,
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
-    "created_by" "uuid"
+    "created_by" "uuid",
+    "source" "text" DEFAULT 'crm'::"text" NOT NULL,
+    "booked_at" timestamp with time zone,
+    CONSTRAINT "crm_events_source_check" CHECK (("source" = ANY (ARRAY['crm'::"text", 'google'::"text"])))
 );
 
 ALTER TABLE "public"."crm_events" OWNER TO "postgres";
@@ -370,7 +387,8 @@ CREATE TABLE IF NOT EXISTS "public"."crm_google_calendar_tokens" (
     "is_active" boolean DEFAULT true,
     "last_sync_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
-    "updated_at" timestamp with time zone DEFAULT "now"()
+    "updated_at" timestamp with time zone DEFAULT "now"(),
+    "bookings_read_at" timestamp with time zone
 );
 
 ALTER TABLE "public"."crm_google_calendar_tokens" OWNER TO "postgres";
@@ -455,6 +473,25 @@ CREATE TABLE IF NOT EXISTS "public"."crm_sequences" (
 );
 
 ALTER TABLE "public"."crm_sequences" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_settings" (
+    "id" boolean DEFAULT true NOT NULL,
+    "sign_off" "text" DEFAULT ''::"text" NOT NULL,
+    "booking_url" "text" DEFAULT ''::"text" NOT NULL,
+    "postal_address" "text" DEFAULT ''::"text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_by" "uuid",
+    "older_mail_read_to" timestamp with time zone,
+    "older_mail_tries" bigint DEFAULT 0 NOT NULL,
+    "daily_goal" bigint DEFAULT 20 NOT NULL,
+    CONSTRAINT "crm_settings_booking_url_check" CHECK ((("booking_url" = ''::"text") OR ("booking_url" ~ '^https://[^\s]+$'::"text"))),
+    CONSTRAINT "crm_settings_daily_goal_check" CHECK ((("daily_goal" >= 0) AND ("daily_goal" <= 50))),
+    CONSTRAINT "crm_settings_id_check" CHECK ("id"),
+    CONSTRAINT "crm_settings_postal_address_check" CHECK (("char_length"("postal_address") <= 200)),
+    CONSTRAINT "crm_settings_sign_off_check" CHECK (("char_length"("sign_off") <= 200))
+);
+
+ALTER TABLE "public"."crm_settings" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."crm_stage_transitions" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,

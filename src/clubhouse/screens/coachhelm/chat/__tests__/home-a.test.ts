@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_TIME_STARTERS, findingFigure, findingTone, movedLabel, setupRows } from '../home-a';
+import type { ChAskData, ChAskFinding } from '../../../../data/coachhelm-chat-shape';
+import { ASK_PULSE_FINDINGS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_NOROUNDS } from '../../../../preview/fixtures-ask';
+import { chatToResume, FIRST_TIME_STARTERS, findingFigure, findingTone, homeStarters, setupRows, stepsLeft, worthLabel } from '../home-a';
 
 describe('option A home: the Since Monday figure', () => {
   it('a percentage wins', () => {
@@ -26,8 +28,9 @@ describe('option A home: tone and label', () => {
     expect(findingTone('neutral')).toBe('info');
   });
   it('counts one thing and many', () => {
-    expect(movedLabel(1)).toBe('1 thing moved since Monday');
-    expect(movedLabel(3)).toBe('3 things moved since Monday');
+    // No "since Monday": the pulse's lines each cover their own span, so one day is not true of them.
+    expect(worthLabel(1)).toBe('1 thing worth a look');
+    expect(worthLabel(3)).toBe('3 things worth a look');
   });
 });
 
@@ -54,5 +57,66 @@ describe('option A home: the first-time rows', () => {
   });
   it('the first-time starters need no stats', () => {
     expect(FIRST_TIME_STARTERS.map((s) => s.text)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
+  });
+});
+
+describe('option A home: the questions', () => {
+  const texts = (d: ChAskData) => homeStarters(d).map((s) => s.text);
+  const withFindings = (findings: ChAskFinding[]): ChAskData => ({ ...PREVIEW_ASK_DATA, pulse: { ...PREVIEW_ASK_DATA.pulse!, findings } });
+
+  it('leads with this team’s own event and player, then the general ones', () => {
+    expect(texts(withFindings(ASK_PULSE_FINDINGS))).toEqual([
+      'What should we work on before Fall Qualifier 2?',
+      'What changed in Priya Natarajan’s last three rounds?',
+      'Brief me on Finley University',
+      'Where is the team losing the most strokes?',
+    ]);
+  });
+  it('"Who is trending up" gives way when the pulse already says who moved', () => {
+    expect(texts(withFindings(ASK_PULSE_FINDINGS.slice(1, 2)))).not.toContain('Who is trending up this month?');
+    expect(texts(withFindings([]))).toContain('Who is trending up this month?');
+  });
+  it('names a player only when the line names one who is on the roster', () => {
+    const line = { ...ASK_PULSE_FINDINGS[1]!, evidence: 'Priya Natarajanson +2.7 strokes' };
+    expect(texts(withFindings([line])).some((t) => t.includes('Priya'))).toBe(false);
+    expect(texts({ ...withFindings([ASK_PULSE_FINDINGS[1]!]), players: [] }).some((t) => t.includes('Priya'))).toBe(false);
+  });
+  it('never repeats a question the page already asks', () => {
+    const q = 'What should we work on before Fall Qualifier 2?';
+    const digest = { ...PREVIEW_ASK_DIGEST, lines: [{ id: 'x', text: 'x', question: q.toUpperCase() }] };
+    expect(texts({ ...withFindings(ASK_PULSE_FINDINGS), digest })).not.toContain(q);
+  });
+  it('a pulse that did not load still leaves the general questions', () => {
+    expect(texts({ ...PREVIEW_ASK_DATA, pulse: null })).toEqual(PREVIEW_ASK_DATA.suggestions.map((s) => s.text));
+  });
+  it('a team with no rounds gets the questions that need none', () => {
+    expect(texts(PREVIEW_ASK_NOROUNDS)).toEqual(FIRST_TIME_STARTERS.map((s) => s.text));
+  });
+  it('a player’s questions are about their own game, whatever else the data holds', () => {
+    const asked = texts({ ...withFindings(ASK_PULSE_FINDINGS), role: 'player', digest: PREVIEW_ASK_DIGEST }).join(' ');
+    for (const { name } of PREVIEW_ASK_DATA.players) expect(asked).not.toContain(name.split(' ')[0]!);
+    expect(asked).not.toMatch(/team|Qualifier/);
+  });
+});
+
+describe('option A home: the chat to pick up', () => {
+  const now = '2026-09-30T18:00:00.000Z';
+  it('is the newest one, whatever order the list is in', () => {
+    const list = [
+      { id: 'a', title: 'A', updatedAt: '2026-09-28T10:00:00.000Z' },
+      { id: 'b', title: 'B', updatedAt: '2026-09-29T10:00:00.000Z' },
+    ];
+    expect(chatToResume(list, now)?.id).toBe('b');
+  });
+  it('is nothing once a week has passed, or with no chats', () => {
+    expect(chatToResume([{ id: 'a', title: 'A', updatedAt: '2026-09-23T17:59:00.000Z' }], now)).toBeNull();
+    expect(chatToResume([], now)).toBeNull();
+  });
+});
+
+describe('option A home: what is left to set up', () => {
+  it('counts the steps still to do', () => {
+    expect(stepsLeft(setupRows({ rosterCount: 8, scheduledThisWeek: false }))).toBe('Two steps and I can start.');
+    expect(stepsLeft(setupRows({ rosterCount: 8, scheduledThisWeek: true }))).toBe('One step and I can start.');
   });
 });

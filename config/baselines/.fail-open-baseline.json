@@ -1,7 +1,7 @@
 {
-  "total": 46,
+  "total": 41,
   "byArea": {
-    "app/golf/actions": 20,
+    "app/golf/actions": 15,
     "lib/baseball/read-models": 9,
     "app/baseball/actions": 8,
     "lib/coachhelm/core": 6,

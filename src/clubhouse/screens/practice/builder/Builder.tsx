@@ -379,7 +379,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
     <>
       {helper.helper.k === 'running' && (
         <Suspense fallback={null}>
-          <HelperSession request={helper.helper.request} onPlan={helper.onPlan} onDone={helper.onDone} />
+          <HelperSession request={helper.helper.request} planId={data.planId} onPlan={helper.onPlan} onDone={helper.onDone} />
         </Suspense>
       )}
       <CallSheet

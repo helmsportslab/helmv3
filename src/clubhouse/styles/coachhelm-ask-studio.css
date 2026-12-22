@@ -253,8 +253,11 @@
 }
 .ch-aks-bar[data-hollow] > .ch-aks-bar__fill {
   box-sizing: border-box;
-  border: 1px solid var(--ch-ink-400);
+  border: 1.5px solid var(--ch-ink-400);
   background: none;
+}
+.ch-aks-bar[data-hollow][data-tone='loss'] > .ch-aks-bar__fill {
+  border-color: var(--ch-chart-loss-fill);
 }
 .ch-aks-bar[data-dot] > .ch-aks-bar__fill {
   left: calc(var(--ch-bar-to) - 4px);
@@ -439,12 +442,13 @@
 }
 
 /* The hole in plan, and the soundings under it. Label sizes are in drawing units (the drawing is 318 wide). */
-.ch-aks-hole,
-/* The drawing keeps a reading width on a wide leaf, and its head and its sentence keep to the same measure, so the
-   reference said in the head sits over the end of the line it describes. */
+.ch-aks-hole {
+  max-width: 440px;
+}
+/* The ruled paper is as wide as the card it is on (drawings.tsx draws it at that width, and deeper once it is wide). */
 .ch-aks-trend,
 .ch-aks-ruled {
-  max-width: 440px;
+  inline-size: 100%;
 }
 .ch-aks-ruled {
   position: relative;
@@ -631,6 +635,55 @@
 }
 .ch-aks-ruled.is-loss :is(.ch-aks-ruled__pt.is-last, .ch-aks-ruled__last) {
   fill: var(--ch-chart-loss);
+}
+/* A round that rests on too few to read (lib/few-sample.ts): a hollow point, a dashed line to and from it, its count beside it. */
+.ch-aks-ruled__pt.is-few,
+.ch-aks-ruled .ch-aks-ruled__pt.is-few.is-last {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 2;
+}
+.ch-aks-ruled__path.is-few {
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+}
+.ch-aks-ruled__n {
+  fill: var(--ch-text-secondary);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-11);
+}
+/* What the hollow marks mean, said once under the chart, after a mark drawn the same way. */
+.ch-aks-few {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  margin: var(--ch-space-1) 0 0;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-few > svg {
+  flex: none;
+  fill: none;
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 1.5;
+}
+.ch-aks-hole__part.is-few .ch-aks-hole__end {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-text-tertiary);
+  stroke-width: 2;
+}
+.ch-aks-hole__part.is-few .ch-aks-hole__stem {
+  stroke-dasharray: 1 5;
+}
+.ch-aks-cmp__table td[data-few] {
+  color: var(--ch-text-tertiary);
+}
+.ch-aks-cmp__n {
+  display: block;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
 }
 /* The reference the head names: the one dashed rule, no words on it (DESIGN_LANGUAGE S2.2). */
 .ch-aks-ruled__mean {
@@ -1635,7 +1688,8 @@
   margin-top: var(--ch-space-5);
 }
 .ch-aks-va > .ch-aks-src,
-.ch-aks-ev__fig > .ch-aks-src {
+.ch-aks-ev__fig > .ch-aks-src,
+.ch-aks-ev__fig > .ch-aks-part + .ch-aks-ev__note {
   margin-top: var(--ch-space-3);
 }
 .ch-aks-va__notes + .ch-aks-src {
@@ -1796,6 +1850,16 @@
   color: var(--ch-text-secondary);
   font: var(--ch-type-caption);
 }
+/* Small panels side by side share their rows: a note under one panel's name moves its neighbour's first bar down with its own. */
+.ch-aks-gc[data-panels] .ch-aks-gc__panel {
+  display: grid;
+  grid-template: subgrid / minmax(0, 1fr);
+  grid-row: span 2;
+  row-gap: 0;
+}
+.ch-aks-gc__ptitle > small {
+  font: var(--ch-type-caption);
+}
 .ch-aks-gc__ptitle > span {
   color: var(--ch-text-primary);
   font: var(--ch-type-footnote);
@@ -1881,6 +1945,17 @@
 }
 .ch-aks-gc__row[data-on] .ch-aks-gc__bar:not([data-tone]):not([data-s]) {
   --ch-gc-mark: var(--ch-gc-focus);
+}
+/* Too few to read: the bar is its outline, the dot a ring. */
+.ch-aks-gc__bar[data-few] > rect {
+  fill: none;
+  stroke: var(--ch-gc-mark);
+  stroke-width: 2;
+}
+.ch-aks-gc__dot[data-few] .ch-aks-gc__glyph {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-gc-c, var(--ch-gc-mark));
+  stroke-width: 2;
 }
 /* Two series in one row: each takes half the lane, in its series colour. */
 .ch-aks-gc__bar[data-g] {
@@ -2023,6 +2098,11 @@
 .ch-aks-gc__pt.is-last {
   stroke-width: 2;
 }
+.ch-aks-gc__pt.is-few {
+  fill: var(--ch-chart-paper);
+  stroke: var(--ch-gc-c);
+  stroke-width: 1.5;
+}
 .ch-aks-gc__end {
   fill: var(--ch-text-primary);
   font: var(--ch-type-caption);
@@ -2065,6 +2145,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ch-space-4) var(--ch-space-3);
 }
+/* A line needs the card's whole width to be read (Chart.tsx draws none under 240): half a phone drew one player's line over the next's. */
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__panels:has(.ch-aks-gc__plot) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__key {
   padding-block: var(--ch-space-1);
 }
@@ -2074,8 +2158,15 @@
 .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__vals {
   font-weight: var(--ch-fw-700);
 }
-.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__ptitle > small {
+.ch-aks-gc[data-panels][data-size='compact']:not([data-refs]) .ch-aks-gc__ptitle > small {
   display: none;
+}
+.ch-aks-gc[data-refs][data-size='compact'] .ch-aks-gc__ptitle {
+  flex-wrap: wrap;
+}
+.ch-aks-gc[data-refs][data-size='compact'] .ch-aks-gc__ptitle > small {
+  flex-basis: 100%;
+  order: 1;
 }
 /* In a live answer the bars grow from zero and the lines draw, on the same beats as every other section. */
 .ch-aks-cv[data-live] .ch-aks-gc__bar {
@@ -2179,6 +2270,71 @@
 .ch-aks-mx__table .ch-aks-mx__group + tr :is(th, td) {
   border-top: 0;
 }
+/* What moved since last season, under the table: where, both figures and their shots, and the change at the end of the row. */
+.ch-aks-mx__was {
+  margin-top: var(--ch-space-3);
+}
+.ch-aks-mx__was > p {
+  margin: 0;
+  color: var(--ch-ask-accent);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-aks-mx__was > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-aks-mx__was li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding-block: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-mx__was li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-aks-mx__was li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-aks-mx__was small {
+  display: block;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-mx__was b {
+  flex: none;
+  font-weight: var(--ch-fw-600);
+}
+
+/* A saved practice plan: the start, the block and what is in it, and its minutes. */
+.ch-aks-run__block {
+  display: grid;
+  grid-template-columns: calc(64 * var(--ch-type-k)) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  padding-block: var(--ch-space-3);
+}
+.ch-aks-run__block small {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-run__block > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-aks-run__block b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+}
+
 .ch-aks-mx__notes {
   display: flex;
   flex-direction: column;

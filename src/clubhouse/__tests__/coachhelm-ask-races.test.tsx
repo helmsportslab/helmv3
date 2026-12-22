@@ -79,7 +79,7 @@ const tree = (load: ChAskLoad, chat: Fake, scope = SCOPE) => (
         <ClubhouseMarker role="coach">
           <RouteScope value={scope}>
             <div className="ch-root" data-ui="clubhouse">
-              <Ask load={load} chat={chat.hook} />
+              <Ask load={load} look={undefined} chat={chat.hook} />
             </div>
           </RouteScope>
         </ClubhouseMarker>

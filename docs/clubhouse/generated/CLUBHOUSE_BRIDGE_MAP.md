@@ -1918,12 +1918,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 130702 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Assign as focus, Dismiss and Undo are refused while the browser is offline, before anything is sent: the shell's toast (CH-1903) names what did not happen (Couldn’t assign the focus to Jonah: you’re offline), the error haptic fires and Retry is offered. Dismiss's warning haptic has already fired when the refusal comes. |
 | 130703 | CH-13902 | 07 Network / offline | `A_PROPOSED_FOCUS_AREA_IS_ACCEPTED_OR` | implemented | A proposed focus area is accepted or declined |
 | 130704 | CH-13920 | 07 Network / offline | `ASK_SEND_WHILE_OFFLINE` | implemented | Ask: Send while offline |
-| 130705 | CH-13921 | 07 Network / offline | `ASK_A_SEND_FAILS` | implemented | Ask: A send fails |
+| 130705 | CH-13921 | 07 Network / offline | `ASK_A_SEND_FAILS` | implemented | Ask: A send is refused for good (no Try again) |
 | 130706 | CH-13922 | 07 Network / offline | `ASK_A_NEW_THREAD_STARTS` | implemented | Ask: A new thread starts |
 | 130707 | CH-13923 | 07 Network / offline | `ASK_THE_SUB_TAB_STRIP` | implemented | Ask: The sub-tab strip |
 | 130708 | CH-13950 | 07 Network / offline | `ASK_COPY_AN_ANSWER` | reserved | Ask: Copy an answer |
 | 130709 | CH-13951 | 07 Network / offline | `ASK_COACHHELM_PROPOSES_AN_ACTION` | implemented | Ask: CoachHelm proposes an action |
-| 130710 | CH-13952 | 07 Network / offline | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | reserved | Ask: A proposed action is cancelled |
+| 130710 | CH-13952 | 07 Network / offline | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | reserved | Ask: A proposed action is set aside |
 | 130711 | CH-13953 | 07 Network / offline | `ASK_A_CONFIRMED_ACTION_LANDS` | reserved | Ask: A confirmed action lands |
 | 130712 | CH-13930 | 07 Network / offline | `PLAYER_THE_SUB_NAVIGATION` | implemented | Player: the sub-navigation |
 | 130713 | CH-13931 | 07 Network / offline | `PLAYER_DEVELOPMENT` | reserved | Player: Development |

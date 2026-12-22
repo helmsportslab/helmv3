@@ -35,7 +35,7 @@ describe('the player turn’s gates', () => {
   it('CoachHelm off for the team answers nothing: 403, before the allowance is read or a model is called', async () => {
     m.isCoachHelmEnabledForPlayer.mockResolvedValue({ effectivelyEnabled: false });
     m.reservePlayerAllowance.mockResolvedValue(null);
-    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1' }, signal, () => ({}));
+    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1', arrivedAt: Date.now() }, signal, () => ({}));
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: 'CoachHelm is off for your team.', kind: 'off' });
     expect(m.isCoachHelmEnabledForPlayer).toHaveBeenCalledWith('me');
@@ -45,11 +45,11 @@ describe('the player turn’s gates', () => {
   it('a week with nothing left answers "out" and calls no model; an unreadable allowance keeps Ask off', async () => {
     m.isCoachHelmEnabledForPlayer.mockResolvedValue({ effectivelyEnabled: true });
     m.reservePlayerAllowance.mockResolvedValue({ allowed: false, bucket: 'out', reserved_micros: 0, week: '2026-11-09' });
-    const out = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1' }, signal, () => ({}));
+    const out = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1', arrivedAt: Date.now() }, signal, () => ({}));
     expect(out.status).toBe(200);
     expect(await out.text()).toContain('"state":"out"');
     m.reservePlayerAllowance.mockResolvedValue(null);
-    const off = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't2' }, signal, () => ({}));
+    const off = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't2', arrivedAt: Date.now() }, signal, () => ({}));
     expect(off.status).toBe(403);
     expect(await off.json()).toMatchObject({ kind: 'off' });
   });
@@ -60,7 +60,7 @@ describe('the player turn’s gates', () => {
     m.reservePlayerAllowance.mockResolvedValue({ allowed: true, bucket: 'out', reserved_micros: 100_000, week: '2026-11-09' });
     // The turn gets past the gate and fails to start: the whole claim must go back.
     m.turnContext.mockRejectedValue(new Error('screen context down'));
-    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1' }, signal, () => ({}));
+    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1', arrivedAt: Date.now() }, signal, () => ({}));
     expect(m.turnContext).toHaveBeenCalled();
     expect(res.status).toBe(500);
     expect(m.settlePlayerSpend).toHaveBeenCalledWith(expect.objectContaining({ reserved_micros: 100_000, usd: 0, week: '2026-11-09' }));
@@ -68,7 +68,7 @@ describe('the player turn’s gates', () => {
 
   it('someone who is not a player stays denied', async () => {
     m.resolvePlayerChatContext.mockRejectedValue(new CoachContextError('This surface is for players', 403));
-    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1' }, signal, () => ({}));
+    const res = await runPlayerTurn(sb, { text: 'How am I putting?', clientTurnId: 't1', arrivedAt: Date.now() }, signal, () => ({}));
     expect(res.status).toBe(403);
     expect(m.isCoachHelmEnabledForPlayer).not.toHaveBeenCalled();
   });

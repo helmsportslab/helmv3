@@ -15,8 +15,8 @@ export default function Error({
       reset={reset}
       route="/golf/admin/crm/coach/[id]"
       component="CRMCoachDetailPage"
-      title="Failed to load coach"
-      message="We couldn't load this coach record. Please try again."
+      title="Couldn’t load this coach"
+      message="Something went wrong while opening the record. Try again."
       homePath="/golf/admin/crm"
     />
   );
