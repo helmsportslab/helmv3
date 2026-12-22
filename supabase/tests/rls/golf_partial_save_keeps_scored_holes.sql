@@ -1,7 +1,7 @@
 -- A round save made from an older copy must never erase newer scored holes.
 --
 -- save_partial_round_atomic replaces the whole snapshot. Before the guard in
--- 20261223030000, a save with no expected time (the save a phone makes as it
+-- 20261223060000, a save with no expected time (the save a phone makes as it
 -- locks, or a restore) that held 3 of 9 scored holes left 3 and said it
 -- worked, and a save that left the tee out unlinked the round from its tee.
 -- These are real RPC calls as the player who owns the round.

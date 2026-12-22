@@ -54,7 +54,7 @@ wrong, and whether staging has kept up. Trust it over any count below.
 | Next class on the Details card | `20261107090400` | No code calls it yet | Apply with the feature |
 | Messages search in the database | `20261107090500` | No, optional | Apply if search is reworked |
 | Players read their practice reviews | `20261028120000` | No coach screen shares one yet | Apply with the feature |
-| A round save keeps scored holes and the tee | `20261223030000` | No, the app works without it, but the protection starts only once it is applied | Owner's yes, and **only after the app code that sends `reopened_holes` is live**: older app code that reopens a hole would have its save refused. Anchors match the live function (read only, 2026-12-22) |
+| A round save keeps scored holes and the tee | `20261223060000` | No, the app works without it, but the protection starts only once it is applied | Owner's yes, and **only after the app code that sends `reopened_holes` is live**: older app code that reopens a hole would have its save refused. Anchors match the live function (read only, 2026-12-22) |
 | Agent run log | `20260903150000` | No, the writer tolerates its absence | Not reviewed; do not apply |
 
 **Staging has everything production has** (the 19 files it was missing were applied on 2026-12-21). `npm run db:apply`

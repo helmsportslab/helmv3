@@ -77,7 +77,7 @@ BEGIN
       E'\\1' || $guard$  -- Keep scored holes: this save replaces the whole snapshot, so one built
   -- from an older copy would erase every newer hole. A hole scored here must
   -- be scored in the snapshot, or be named by the client as reopened
-  -- (20261223030000_partial_save_keeps_scored_holes_and_tee.sql).
+  -- (20261223060000_partial_save_keeps_scored_holes_and_tee.sql).
   DECLARE
     v_dropped jsonb;
   BEGIN

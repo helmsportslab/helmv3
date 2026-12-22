@@ -7,7 +7,7 @@ Design package: none (root causes rounds-01, 02, 05, 06, 10 and the round part o
 PR/commit:      claude/project-thread-kji3df
 Contract IDs:   CH-11905 moved from a toast to the Submitting card
 Actions:        ACT-P011-SUBMIT-ROUND (what a submit with no signal shows)
-Data impact:    migration 20261223030000 (held): a partial save that would take away a scored hole is refused, and one
+Data impact:    migration 20261223060000 (held): a partial save that would take away a scored hole is refused, and one
                 that leaves out the course, tee or qualifier keeps the saved ones. No saved round is changed.
 Held items:     the migration; the rounds that already lost their tee, or were saved one low, are not repaired here
 ```
