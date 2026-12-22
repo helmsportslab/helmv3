@@ -684,11 +684,14 @@ describe('History: the standing panel (desktop)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New chat');
   });
 
-  it('CH-13323 no chats yet is its own state with a New chat button, not a search box over nothing', async () => {
+  // 21 Dec 2026: the empty state had a New chat of its own right under the rail's, so an empty list offered it twice. The rail's is the one.
+  it('CH-13323 no chats yet is its own state, not a search box over nothing, and New chat is offered once', async () => {
     const { chat } = show(ready({ conversations: { list: [], error: false } }));
-    expect(code('CH-13323')?.textContent).toMatch(/No chats yetAsk your first question and it will be kept here\./);
+    expect(code('CH-13323')?.textContent).toBe('No chats yetAsk your first question and it will be kept here.');
     expect(screen.queryByRole('searchbox', { name: 'Search chats' })).toBeNull();
-    await userEvent.click(within(code('CH-13323') as HTMLElement).getByRole('button', { name: 'New chat' }));
+    const keys = within(screen.getByRole('complementary', { name: 'Chats' })).getAllByRole('button', { name: 'New chat' });
+    expect(keys).toHaveLength(1);
+    await userEvent.click(keys[0]!);
     expect(chat.calls.newConversation).toHaveBeenCalled();
   });
 
@@ -764,6 +767,7 @@ describe('History: the phone drawer', () => {
   it('CH-13323 the drawer with no chats says No chats yet, with New chat', async () => {
     show(ready({ conversations: { list: [], error: false } }));
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
+    expect(within(drawer()).getAllByRole('button', { name: 'New chat' })).toHaveLength(1);
     expect(within(drawer()).getByText('No chats yet')).toBeInTheDocument();
     expect(within(drawer()).getByText('Ask your first question and it will be kept here.')).toBeInTheDocument();
   });

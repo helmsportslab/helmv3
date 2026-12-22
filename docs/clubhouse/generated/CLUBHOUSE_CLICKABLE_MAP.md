@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1966 controls in 447 files; 20 forward their caller's id.
+1965 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1947,7 +1947,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-324 controls.
+323 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2016,14 +2016,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
-- CTL-P013-025 132 `Button` "New chat" (button, onClick) CH-13323
-- CTL-P013-026 176 `Link` "{{whenLabel}|{title}}" (link, onClick, href)
-- CTL-P013-303 216 `button` "Options for {title}" (button)
-- CTL-P013-027 257 `button` "Hide chats" (button, onClick) CH-13820
-- CTL-P013-028 262 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-029 288 `dialog` "{retainContent}" (onClick) CH-13822
-- CTL-P013-030 306 `aside` "Chats New chat" (onPointerDown) CH-13822
-- CTL-P013-031 312 `button` "New chat" (button, onClick) CH-13822
+- CTL-P013-026 173 `Link` "{{whenLabel}|{title}}" (link, onClick, href)
+- CTL-P013-303 213 `button` "Options for {title}" (button)
+- CTL-P013-027 254 `button` "Hide chats" (button, onClick) CH-13820
+- CTL-P013-028 259 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-029 285 `dialog` "{retainContent}" (onClick) CH-13822
+- CTL-P013-030 303 `aside` "Chats New chat" (onPointerDown) CH-13822
+- CTL-P013-031 309 `button` "New chat" (button, onClick) CH-13822
 
 ### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
 
@@ -2267,7 +2266,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
-- CTL-P013-304 358 `div` "{title}: read a round" (onPointerDown)
+- CTL-P013-304 361 `div` "{title}: read a round" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/visual/blocks.tsx`
 

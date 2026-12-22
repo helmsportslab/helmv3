@@ -100,8 +100,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--ch-space-10);
+  height: var(--ch-space-10);
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-md);
@@ -242,8 +242,8 @@
 .ch-ask-hist__iconbtn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--ch-space-10);
+  height: var(--ch-space-10);
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-md);
@@ -589,8 +589,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: var(--ch-space-10);
+  height: var(--ch-space-10);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -599,8 +599,8 @@
   color: var(--ch-text-primary);
   cursor: pointer;
 }
-/* Finding 6 (audit 2026-12-02): the + and dictate keys draw at 36px and the send key at 36 to 38px on a desk or a tablet, but
-   each answers a 44pt target. The bar's gap is 8px, so a 4px reach either side meets the next key's and never crosses it. */
+/* Finding 6 (audit 2026-12-02): the +, dictate and send keys draw at 38 to 40px on a desk or a tablet, but each answers a 44pt
+   target. The bar's gap is 8px, so the reach either side never crosses the next key's. */
 .ch-ask-cmp__round,
 .ch-ask-cmp__send {
   position: relative;
@@ -620,7 +620,7 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: var(--ch-space-10);
   padding: 0 12px;
   border: 0;
   border-radius: var(--ch-radius-full);
@@ -769,8 +769,8 @@
 .ch-ask-cmp.is-dock .ch-ask-cmp__send,
 .ch-ask-cmp.is-phone .ch-ask-cmp__send {
   order: 4;
-  width: 36px;
-  height: 36px;
+  width: var(--ch-space-10);
+  height: var(--ch-space-10);
 }
 .ch-ask-cmp.is-dock .ch-ask-cmp__grow,
 .ch-ask-cmp.is-phone .ch-ask-cmp__grow {
@@ -1120,10 +1120,10 @@ body.keyboard-open .ch-ask-hist.is-drawer {
     flex: 1;
     gap: var(--ch-space-5);
     margin-top: 0;
-    padding: calc(var(--ch-space-8) * 2) var(--ch-page-x-phone) var(--ch-space-5);
+    padding: calc(var(--ch-space-12) + var(--ch-space-1)) var(--ch-page-x-phone) var(--ch-space-5);
   }
   .ch-ask-sk__ph.is-lead .ch-ask-sk__phrows {
-    margin: auto 0 0;
+    margin: 0 0 auto;
   }
   .ch-ask-sk__ph.is-lead .ch-ask-sk__phrows li {
     min-height: var(--ch-space-12);
@@ -1233,6 +1233,22 @@ html:not([data-fw-theme='dark']) .ch-ask {
   --ch-ledger-ink: var(--ch-green-900);
   --ch-ledger-eyebrow: var(--ch-text-secondary);
   --ch-champagne-rule: rgb(28 25 18 / 0.2);
+}
+
+/* Ask's own keys and its search are 40px on a desk and 44 wherever a finger is the pointer, an iPad at its full width too (21 Dec 2026). */
+.ch-ask-hist .ch-ask-hist__search {
+  height: var(--ch-space-10);
+}
+@media (pointer: coarse) {
+  .ch-ask-head__btn,
+  .ch-ask-hist__iconbtn {
+    width: var(--ch-target-min);
+    height: var(--ch-target-min);
+  }
+  .ch-ask-cmp__chip,
+  .ch-ask-hist .ch-ask-hist__search {
+    height: var(--ch-target-min);
+  }
 }
 
 /* Phone: touch areas reach 44 x 44 without changing how they are drawn (W4b, 2026-10-19). */
@@ -1395,6 +1411,17 @@ html:not([data-fw-theme='dark']) .ch-ask {
 }
 .ch-ask-sk__ph .ch-ask-sk__lead {
   justify-content: flex-start;
+}
+/* A coach's home on a desk is drawn in the loaded home's own box (`.ch-aka-home.is-desk`): the chips start where its chips do. */
+.ch-aka-home > .ch-ask-sk__pills {
+  align-self: stretch;
+  justify-content: flex-start;
+}
+/* A heading's line over what it names, 8px apart, as the home's own groups are. */
+.ch-ask-sk__group {
+  display: grid;
+  gap: var(--ch-space-2);
+  width: 100%;
 }
 .ch-ask-sk__cards {
   display: grid;

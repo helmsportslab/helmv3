@@ -173,8 +173,9 @@ type TrendBlock = Extract<AskEvidence, { kind: 'trend' }>;
 const DEFAULT_W = 318;
 const LEFT = 40;
 const TOP = 30;
-const PLOT_H = 96;
-const H = 164;
+/** The rules' own depth, and the room under them for the dates. Paper across a desktop card is deeper, or the same rounds would read as a flat line. */
+const plotDepth = (W: number) => (W >= 520 ? 136 : 96);
+const FOOT = 38;
 
 /** The finest round step that rules the span in seven lines or fewer, and the rules the span runs between. */
 export function ruledSpan(lo: number, hi: number): { step: number; from: number; to: number } {
@@ -241,7 +242,7 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   const fmt = trendFormat(block);
   const values = block.points.map((p) => p.value);
   const n = values.length;
-  const [box, W] = useChartWidth(DEFAULT_W, { min: 240, max: 720 });
+  const [box, W] = useChartWidth(DEFAULT_W, { min: 240, max: 960 });
   const [at, setAt] = useState<number | null>(null);
   if (n === 0) return null;
   const down = block.goodDirection === 'down';
@@ -261,6 +262,8 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
     );
   }
   const right = W - 19;
+  const PLOT_H = plotDepth(W);
+  const H = TOP + PLOT_H + FOOT;
   // The paper is ruled around the figures and the reference: a line is read by its position between named rules, not from a zero.
   const ref = block.reference;
   const span = ref ? [...values, ref.value] : values;
@@ -284,8 +287,8 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   // The first figure goes under its point unless the line leaves downward; the last goes left of its point, on the side the line does not come from.
   const firstBelow = y(values[1]!) <= y(values[0]!);
   const lastAbove = y(values[last - 1]!) >= y(values[last]!);
-  // A middle date when the paper is wide enough to hold three without crowding.
-  const mid = W >= 440 && n >= 5 ? Math.round(last / 2) : null;
+  // The dates between the first and the last: every round's where each has the room, else the middle one's on wide paper.
+  const between = n > 2 && (right - LEFT) / last >= 84 ? values.map((_, i) => i).slice(1, -1) : W >= 440 && n >= 5 ? [Math.round(last / 2)] : [];
   const point = (clientX: number, el: Element) => {
     const r = el.getBoundingClientRect();
     if (!(r.width > 0)) return;
@@ -344,11 +347,11 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           <text className="ch-num ch-aks-ruled__axis" x={x(0)} y={H - 4} textAnchor="middle">
             {block.points[0]!.label}
           </text>
-          {mid !== null && (
-            <text className="ch-num ch-aks-ruled__axis" x={x(mid)} y={H - 4} textAnchor="middle">
-              {block.points[mid]!.label}
+          {between.map((i) => (
+            <text key={`d-${i}`} className="ch-num ch-aks-ruled__axis" x={x(i)} y={H - 4} textAnchor="middle">
+              {block.points[i]!.label}
             </text>
-          )}
+          ))}
           <text className="ch-num ch-aks-ruled__axis" x={W} y={H - 4} textAnchor="end">
             {block.points[last]!.label}
           </text>

@@ -153,6 +153,24 @@ export const ASK_MSGS_MIXED: UIMessage[] = [
   ]),
 ];
 
+/** One player's score to par over a short run and a long one: the trend card at both ends of what it is asked to draw. */
+const toPar = (n: number): ToolEnvelope => {
+  const values = [6, 4, 7, 3, 5, 2, 4, 8, 3, 1, 4, 2, 0, 3, 5, 1, 2, -1, 1, 0].slice(0, n);
+  const at = (i: number) => new Date(Date.UTC(2026, 8, 27 - (n - 1 - i) * 3)).toISOString().slice(0, 10);
+  const points = values.map((value, i) => ({ at: at(i), value, bucket: null, sample_size: 18 }));
+  const avg = values.reduce((t, v) => t + v, 0) / n;
+  const series = { ...FEW_PUTTS, metric_id: 'score_to_par', metric_label: 'Score to par', entity: { kind: 'player', id: 'p-jonah', label: 'Jonah Okafor' }, unit: 'strokes', points, window_start: at(0), window_end: at(n - 1), source: 'rounds', method: 'score to par by round', direction: 'lower_better' };
+  return { summary: `Jonah Okafor, score to par by round, average +${Math.round(avg * 10) / 10}`, measurements: [], series: [series], coverage: 'complete', coverage_note: null, as_of: WINDOW.as_of } as unknown as ToolEnvelope;
+};
+const trendTurn = (n: number): UIMessage[] => [
+  user('u1', `How have Jonah’s last ${n} rounds gone?`),
+  assistant('a1', [
+    done('w1', 'Reading his rounds', 'Read his rounds', `${n} rounds`, 'e1', 'get_player_trend'),
+    ev('w1', 'e1', toPar(n), 'get_player_trend'),
+    text(n < 5 ? 'Three rounds is too short a run to call a trend. [e1]' : 'He is scoring better than he was in August. [e1]'),
+  ]),
+];
+
 /** Added to the thread states the preview knows (`PreviewAsk.tsx`). */
 export const ASK_ANSWER_STATES: Record<string, { messages: UIMessage[]; busy?: boolean }> = {
   shape: { messages: ASK_MSGS_SHAPE },
@@ -161,4 +179,6 @@ export const ASK_ANSWER_STATES: Record<string, { messages: UIMessage[]; busy?: b
   waiting: { messages: ASK_MSGS_WAITING, busy: true },
   titled: { messages: ASK_MSGS_TITLED, busy: true },
   mixed: { messages: ASK_MSGS_MIXED },
+  trend3: { messages: trendTurn(3) },
+  trend20: { messages: trendTurn(20) },
 };

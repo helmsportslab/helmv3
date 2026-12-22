@@ -1,3 +1,7 @@
+// The skeleton is on screen before the page's own module is (loading.tsx), so it brings the sheets it is drawn with, in the page's order.
+import "../../../styles/coachhelm-ask.css";
+import "../../../styles/coachhelm-ask-v2.css";
+import "../../../styles/coachhelm-ask-a.css";
 import { SkelLine, Skeleton } from "../../../ui/States";
 
 /**
@@ -13,6 +17,9 @@ import { SkelLine, Skeleton } from "../../../ui/States";
  * greeting and its line in the middle of the pane, the question box, the starter chips, and the quiet list at the foot. A coach's
  * home (HomeA.tsx) leads with what changed, so theirs is the mark and the greeting on one line, the box, the cards and the chips;
  * on the phone, the greeting line, one card of three lines, and the question rows over the composer.
+ *
+ * It wears the look the page will have (`ch-ask-a`), so the phone's top bar is paper from the first frame: without it the shell's
+ * forest bar stood over the skeleton and turned to paper as the page landed (review, 21 Dec 2026). A player's page has no look yet.
  *
  * `thread`: the address opens a saved chat (`?c=`), so the wait is drawn as that chat, not as the new chat's home: the question
  * at the right, the answer's leaf (its two-line lead, the body and a card) and the composer docked under it. A coach opening a
@@ -51,7 +58,7 @@ export function AskSkeleton({
 }: { chained?: boolean; player?: boolean; thread?: boolean } = {}) {
   return (
     <main
-      className="ch-ask ch-ask-sk"
+      className={"ch-ask ch-ask-sk" + (player ? "" : " ch-ask-a")}
       aria-busy="true"
       aria-label="Loading Ask CoachHelm"
       data-skel={chained ? "chained" : undefined}
@@ -64,10 +71,10 @@ export function AskSkeleton({
           <aside className="ch-ask-hist" aria-hidden="true">
             <div className="ch-ask-hist__head">
               <Skeleton width={84} height={14} />
-              <Skeleton width={20} height={20} radius={5} />
+              <Skeleton width={40} height={40} radius={10} />
             </div>
-            <Skeleton width="100%" height={42} radius={12} />
-            <Skeleton width="100%" height={36} radius={10} />
+            <Skeleton width="100%" height={44} radius={22} />
+            <Skeleton width="100%" height={40} radius={10} />
             {[
               [44, [62, 60]],
               [52, [74, 82, 70]],
@@ -93,7 +100,7 @@ export function AskSkeleton({
                 className="ch-ask-scroll is-home ch-ask-sk__desk"
                 aria-hidden="true"
               >
-                <div className="ch-ak-home">
+                <div className={player ? "ch-ak-home" : "ch-aka-home is-desk"}>
                   {player ? (
                     <div className="hi">
                       <span className="ch-ask-sk__ball">
@@ -105,19 +112,22 @@ export function AskSkeleton({
                   ) : (
                     <div className="ch-ask-sk__lead">
                       <Skeleton width={36} height={36} radius={18} />
-                      <Skeleton width={520} height={26} radius={7} />
+                      <Skeleton width={600} height={30} radius={7} />
                     </div>
                   )}
                   <Skeleton width="100%" height={player ? 206 : 170} radius={26} shape="solid" />
                   {!player && (
-                    <div className="ch-ask-sk__cards">
-                      {[0, 1, 2].map((i) => (
-                        <Skeleton key={i} width="100%" height={150} radius={22} shape="solid" />
-                      ))}
+                    <div className="ch-ask-sk__group">
+                      <SkelLine line={19} bar={12} width={150} />
+                      <div className="ch-ask-sk__cards">
+                        {[0, 1, 2].map((i) => (
+                          <Skeleton key={i} width="100%" height={136} radius={22} shape="solid" />
+                        ))}
+                      </div>
                     </div>
                   )}
                   <div className="ch-ask-sk__pills">
-                    {[214, 318, 240, 172].map((w) => (
+                    {[230, 332, 252, 180].map((w) => (
                       <Skeleton key={w} width={w} height={44} radius={22} />
                     ))}
                   </div>
@@ -132,9 +142,11 @@ export function AskSkeleton({
                     </div>
                   )}
                 </div>
-                <span className="ch-ask-foot is-home ch-ask-sk__foot">
-                  <Skeleton width={420} height={10} />
-                </span>
+                {player && (
+                  <span className="ch-ask-foot is-home ch-ask-sk__foot">
+                    <Skeleton width={420} height={10} />
+                  </span>
+                )}
               </div>
               {/* The phone's shape (CSS shows one or the other): the opener and its three question rows at the foot, over the
               composer, as the new chat draws them. */}
@@ -151,11 +163,14 @@ export function AskSkeleton({
                       <Skeleton width={28} height={28} radius={14} />
                       <Skeleton width={214} height={20} radius={7} />
                     </div>
-                    <Skeleton width="100%" height={280} radius={22} shape="solid" />
+                    <div className="ch-ask-sk__group">
+                      <SkelLine line={19} bar={12} width={150} />
+                      <Skeleton width="100%" height={292} radius={22} shape="solid" />
+                    </div>
                   </>
                 )}
                 <ul className="ch-ask-sk__phrows">
-                  {[34, 46, 40].map((w, i) => (
+                  {(player ? [34, 46, 40] : [34, 66, 40, 22]).map((w, i) => (
                     <li key={i}>
                       <Skeleton width={`${player ? w : w + 22}%`} height={14} />
                       {player && <Skeleton width={`${w + 22}%`} height={11} />}

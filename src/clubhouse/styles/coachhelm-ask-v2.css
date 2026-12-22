@@ -171,9 +171,11 @@ html[data-fw-theme='dark'] .ch-ak-th {
 /* Three tones in a narrow rail: each label stays whole. */
 .ch-ak-knows .ch-seg__b { min-width: 0; padding-inline: 4px; white-space: nowrap; }
 .ch-ak-knows h3 { margin: 0; font: var(--ch-type-caption); font-weight: var(--ch-fw-600); color: var(--ch-text-secondary); }
-.ch-ak-knows ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  }
-.ch-ak-knows li { display: flex; gap: 6px; align-items: start; justify-content: space-between; }
-.ch-ak-knows li button { border: 0; background: none; color: var(--ch-text-secondary); font: var(--ch-type-caption); font-weight: var(--ch-fw-400); cursor: pointer; }
+.ch-ak-knows ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+/* A line and its Remove are one row: the two sit on one centre, and the key's words end where the row ends. */
+.ch-ak-knows li { display: flex; gap: var(--ch-space-3); align-items: center; justify-content: space-between; min-height: var(--ch-target-min); border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-ak-knows li > span { flex: 1; min-width: 0; padding-block: var(--ch-space-2); overflow-wrap: anywhere; }
+.ch-ak-knows li button.ch-btn { flex: none; min-height: var(--ch-target-min); padding-inline: var(--ch-space-3); margin-inline-end: calc(-1 * var(--ch-space-3)); border: 0; background: none; color: var(--ch-text-secondary); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); cursor: pointer; }
 .ch-ak-knows input { width: 100%; padding: 6px 8px; border: var(--ch-hairline-w) solid var(--ch-separator); border-radius: var(--ch-radius-sm); background: var(--ch-card-bg); color: var(--ch-text-primary); font: var(--ch-type-headline); font-weight: var(--ch-fw-400); letter-spacing: var(--ch-track-16); }
 /* AK11c: a draft that opens Messages. */
 .ch-ak-th .ch-ak-handoff .ch-ak-draftwords { margin: 8px 16px 0; padding: 12px; border-radius: var(--ch-radius-lg); background: var(--ch-well-bg-flat); font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
