@@ -1,7 +1,7 @@
 /**
  * Who goes where on Today. One person can be waiting for an answer, overdue for a follow-up and opening every email at
  * once, and used to be listed three times. Each person appears once, in the most urgent place they qualify for:
- * waiting, then follow up, then showing interest. Pure, so the rules can be tested without a screen.
+ * waiting, then follow up, then the calls (call-list.ts), then showing interest. Pure, so the rules can be tested without a screen.
  */
 import type { WaitingItem, WaitingKind } from '@/lib/crm/activity-model';
 import { isInterested, type SignsByCoach } from '@/lib/crm/coach-signs';

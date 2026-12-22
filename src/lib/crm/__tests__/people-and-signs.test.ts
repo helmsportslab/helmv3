@@ -22,6 +22,11 @@ describe('signs of interest', () => {
   it('does not take an opened email for interest', () => {
     expect([undefined, none, opened, toured].map(isInterested)).toEqual([false, false, false, true]);
   });
+  it('takes a booking, or a look at your times, for interest', () => {
+    const booked = { ...opened, times_at: '2026-06-01T00:00:00Z', booked_at: '2026-06-02T00:00:00Z' };
+    expect(signsOf(booked).map((s) => s.label)).toEqual(['Booked a meeting', 'Looked at your times', 'Opened an email']);
+    expect(isInterested({ ...none, times_at: '2026-06-01T00:00:00Z' })).toBe(true);
+  });
   it('puts an old tour before a new open', () => {
     expect(signsOf(toured).map((s) => s.label)).toEqual(['Toured the demo', 'Opened an email']);
     expect(signOrder(toured)!).toBeGreaterThan(signOrder(opened)!);

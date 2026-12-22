@@ -51,11 +51,11 @@ describe('Your details', () => {
   });
 
   it('keeps what was typed when it can’t be saved', async () => {
-    mocks.save.mockResolvedValue({ error: 'The booking link has to start with https:// and have no spaces.' });
+    mocks.save.mockResolvedValue({ error: 'That isn’t a booking page we can send people to.' });
     render(<EmailKitContext.Provider value={kit()}><YourDetails /></EmailKitContext.Provider>);
-    fireEvent.change(screen.getByLabelText('Link to book a call'), { target: { value: 'book.test' } });
+    fireEvent.change(screen.getByLabelText('Your booking page'), { target: { value: 'book.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText(/has to start with https/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Link to book a call')).toHaveValue('book.test');
+    expect(await screen.findByText(/isn’t a booking page/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Your booking page')).toHaveValue('book.test');
   });
 });

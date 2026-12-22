@@ -6,6 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
+  rounds: { data: [], error: null } as { data: unknown; error: { code?: string; message: string } | null },
+  roundFilters: [] as Array<[string, unknown]>,
   focus: { data: [], error: null } as { data: unknown; error: { code?: string; message: string } | null },
   filters: [] as Array<[string, unknown]>,
   log: vi.fn(),
@@ -22,6 +24,10 @@ vi.mock('@/lib/coachhelm/v3/chat/player-allowance', () => ({ readBucket: async (
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: (table: string) => {
+      if (table === 'golf_rounds') {
+        const r = { select: () => r, eq: (column: string, value: unknown) => (state.roundFilters.push([column, value]), r), gte: () => r, order: () => r, limit: async () => state.rounds };
+        return r;
+      }
       if (table !== 'golf_player_focus_areas') throw new Error(`unexpected table ${table}`);
       const q = {
         select: () => q,
@@ -45,6 +51,8 @@ async function ready() {
 beforeEach(() => {
   state.focus = { data: [], error: null };
   state.filters = [];
+  state.rounds = { data: [], error: null };
+  state.roundFilters = [];
   state.log.mockClear();
 });
 
@@ -80,5 +88,33 @@ describe('the player’s focus lines on Ask’s home', () => {
       { text: 'Wedges inside 100', ask: 'How is Wedges inside 100 going for me?', trend: 'warn' },
       { text: 'Tee shots', ask: 'How is Tee shots going for me?', trend: undefined },
     ]);
+  });
+});
+
+describe('the questions a player’s Ask home opens with', () => {
+  const round = (id: string, over: Record<string, unknown> = {}) => ({ id, round_type: 'tournament', holes_played: 18, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, total_putts: 30, ...over });
+  const asks = async () => (await ready()).suggestions.map((s) => s.text);
+
+  it('a player with rounds is asked about their own golf first, from their own completed rounds', async () => {
+    state.rounds = { data: [round('r1'), round('r2'), round('r3')], error: null };
+    expect(await asks()).toEqual(['How did my last round go?', 'What is costing me the most shots?', 'What should I practice this week?', 'What’s on this week?']);
+    expect(state.roundFilters).toEqual([['player_id', 'player-1'], ['status', 'completed'], ['is_test', false]]);
+  });
+
+  it('never offers a question the rounds cannot answer', async () => {
+    expect(await asks()).toEqual(['What’s on this week?']);
+    state.rounds = { data: [round('r1')], error: null };
+    expect(await asks()).toEqual(['How did my last round go?', 'What’s on this week?']);
+  });
+
+  it('practice and part rounds are not in their figures, so they do not open the questions about their game', async () => {
+    state.rounds = { data: [round('r1', { round_type: 'practice' }), round('r2', { round_type: 'practice' }), round('r3', { holes_played: 9, total_score: 38, back_nine: null }), round('r4')], error: null };
+    expect(await asks()).toEqual(['How did my last round go?', 'What’s on this week?']);
+  });
+
+  it('a failed read is logged and offers only the week', async () => {
+    state.rounds = { data: null, error: { code: '57014', message: 'timeout' } };
+    expect(await asks()).toEqual(['What’s on this week?']);
+    expect(state.log).toHaveBeenCalledWith('coachhelm.ask', 'player rounds', expect.objectContaining({ code: '57014' }), 'coachhelm');
   });
 });

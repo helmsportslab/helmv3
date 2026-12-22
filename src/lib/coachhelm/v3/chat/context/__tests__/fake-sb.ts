@@ -30,6 +30,7 @@ export function fakeSb(tables: Record<string, FakeTable>, opts: { userId?: strin
     const filters: Array<[string, unknown]> = [];
     const preds: Array<(r: Row) => boolean> = [];
     let cap = 1000;
+    let page: [number, number] | null = null;
     const where = (col: string, v: unknown, test: (r: Row) => boolean) => (filters.push([col, v]), preds.push(test), q);
     const q: Record<string, unknown> = {
       select: () => q,
@@ -43,9 +44,18 @@ export function fakeSb(tables: Record<string, FakeTable>, opts: { userId?: strin
       gte: (c: string, v: unknown) => where(c, v, (r) => (r[c] as never) >= (v as never)),
       lte: (c: string, v: unknown) => where(c, v, (r) => (r[c] as never) <= (v as never)),
       is: (c: string, v: unknown) => where(c, v, (r) => (v === null ? r[c] == null : r[c] === v)),
-      ilike: (c: string, v: string) => where(c, v, (r) => String(r[c] ?? '').toLowerCase() === v.toLowerCase()),
+      // `%` at either end is the wildcard it is in the database; a pattern without one is an exact match that ignores case.
+      ilike: (c: string, v: string) =>
+        where(c, v, (r) => {
+          const cell = String(r[c] ?? '').toLowerCase();
+          const want = v.toLowerCase().replace(/^%|%$/g, '');
+          return v.startsWith('%') && v.endsWith('%') ? cell.includes(want) : v.startsWith('%') ? cell.endsWith(want) : v.endsWith('%') ? cell.startsWith(want) : cell === want;
+        }),
       match: (m: Row) => (Object.entries(m).forEach(([c, v]) => where(c, v, (r) => r[c] === v)), q),
+      // PostgREST's `or` of `column.eq.value` and `column.is.null`, the two forms the reads use.
+      or: (expr: string) => where('or', expr, (r) => expr.split(',').some((part) => ((m) => (m ? (m[2] === 'is' ? r[m[1]!] == null : String(r[m[1]!]) === m[3]) : false))(/^(\w+)\.(eq|is)\.(.+)$/.exec(part)))),
       order: () => q,
+      range: (a: number, b: number) => ((page = [a, b]), q),
       limit: (n: number) => ((cap = n), q),
       maybeSingle: () => run().then((r) => ({ data: r.data?.[0] ?? null, error: r.error })),
       single: () => run().then((r) => ({ data: r.data?.[0] ?? null, error: r.error })),
@@ -70,7 +80,7 @@ export function fakeSb(tables: Record<string, FakeTable>, opts: { userId?: strin
         hit.forEach((r) => Object.assign(r, values as Row));
         return { data: hit, error: null };
       }
-      return { data: hit.slice(0, cap), error: null };
+      return { data: page ? hit.slice(page[0], Math.min(page[1] + 1, page[0] + 1000)) : hit.slice(0, cap), error: null };
     };
     return q;
   };

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { bookAfterRequest } from '@/lib/crm/booking-link';
 
 /**
  * Request Demo modal — accessible dialog with validation, sending, and
@@ -218,12 +219,20 @@ export function RequestDemoModal({ open, onClose }: RequestDemoModalProps) {
               Request received.
             </h3>
             <p className="mx-auto mt-2.5 max-w-[26em] text-body-sm leading-relaxed text-text-secondary">
-              Thanks — a member of the Helm team will reach out to schedule your GolfHelm walkthrough.
+              Pick a time for your GolfHelm walkthrough now, or we&apos;ll write to you to find one.
             </p>
+            <Button
+              asChild
+              variant="primary"
+              size="lg"
+              className="mt-[22px] w-full rounded-full bg-primary-700 text-[0.9375rem] font-semibold hover:bg-primary-800 shadow-[0_2px_8px_oklch(0.35_0.08_150/0.28)]"
+            >
+              <a href={bookAfterRequest('demo-form')} target="_blank" rel="noopener">Pick a time</a>
+            </Button>
             <Button
               variant="ghost"
               onClick={onClose}
-              className="mt-[22px] rounded-full bg-surface-tint px-[22px] text-[0.8125rem] font-medium text-text-primary hover:bg-surface-sunken"
+              className="mt-2 rounded-full bg-surface-tint px-[22px] text-[0.8125rem] font-medium text-text-primary hover:bg-surface-sunken"
             >
               Back to the page
             </Button>

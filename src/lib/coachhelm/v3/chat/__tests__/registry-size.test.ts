@@ -53,14 +53,16 @@ describe('the cached prefix: tool definitions and policy', () => {
     ['practice_helper', coach],
     ['quick_chat', coach],
     ['player', player],
-  ] as const)('%s stays under 26,000 tokens, and its own tools and rules under 12,720', (surface, who) => {
+  ] as const)('%s stays under 26,000 tokens, and its own tools and rules under 14,600', (surface, who) => {
     const size = sizeOf(surface, who);
     console.info(`prefix ${surface}: ${size.tools} tools, ${size.toolTokens} tokens of definitions + ${size.policyTokens} of policy (${size.rulesTokens} of rules, the rest golf and the data map) = ${size.total}; own tools and rules ${size.own}; largest ${size.largest.map(([n, t]) => `${n} ${t}`).join(', ')}`);
     // 12,300, the lead's allowance of 11 Nov 2026 (was 12,000, then 12,150), for the rules on how an answer is shaped, dates, bracketed
     // ids and "not tracked", and, after the first full eval run (44 of 99 answers broke a writing rule), the four-sentence limit, no
     // label or bold lead-in, no words before a read, and names as stored. Ask measured 12,285 before Tournaments' three tools
     // (get_tournaments, set_lineup and lock_lineup, about 420 tokens) were always on: the same brake, moved by what they weigh.
-    expect(size.own).toBeLessThan(12_720);
+    // 14,600, 21 Dec 2026, on purpose (was 12,720): `work_out_stat` (about 1,230), which lets Ask count a stat no screen keeps, and the
+    // rules that send it there instead of saying "missing" (about 300), after the reads by round type and the tournament tasks. Measured 14,421.
+    expect(size.own).toBeLessThan(14_600);
     // 26,000 by the lead's decision of 10 Nov 2026 (was 21,000): the knowledge blocks carry what strokes gained means and the writing rules.
     expect(size.total).toBeLessThan(26_000);
   });
@@ -68,7 +70,7 @@ describe('the cached prefix: tool definitions and policy', () => {
   it('a coach\'s Ask and quick chat stay clear of 24,000, where the next step is deferring rarely used tasks behind tool search', () => {
     for (const surface of ['ask', 'quick_chat'] as const) {
       const size = sizeOf(surface, coach);
-      expect(size.own).toBeLessThan(12_720);
+      expect(size.own).toBeLessThan(14_600);
       expect(size.total).toBeLessThan(24_000);
     }
   });

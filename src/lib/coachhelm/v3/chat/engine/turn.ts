@@ -20,12 +20,14 @@ import { aboutLine } from './about';
 import { isWhyQuestion, turnEffortFor, withoutTurnEffort, withTurnEffort, type TurnEffort } from './effort';
 import { codeOutputsOf, defaultGroundingCheck, type GroundingCheck } from './grounding';
 import { runModelLoop, toolResultsMessage, type LoopState, type LoopStop, type PendingDecision } from './loop';
+import { holdTurn, type Stoppable } from './running';
 import { emptyUsage, fallbackModelOf, profileFor, turnCostUsd, TURN_DEADLINE_MS, type ChatFeatures, type FeatureGroup, type ModelClient, type ModelMessage, type ModelProfile, type SystemPrompt, type ToolResultBlock, type UsageTotals } from './model';
-import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, textOfParts, TURN_MEASURE_PART, TURN_META_PART, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
+import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, receiptPart, textOfParts, TURN_INCOMPLETE_PART, TURN_MEASURE_PART, TURN_META_PART, TURN_STOPPED_NOTE, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
 import { suggestFor } from './suggestions';
 import { buildHistory, collectReads, findOpenDecision, saveCardState, saveResumeToLedger, saveTurn, type LoadedConversation, type OpenDecision } from './store';
 import { lastRowNumberOf, lastSeqOf, workOf } from './steps';
 import { declineTask, reviseTask, settleAbandonedTask, startConfirm, startConfirmAll, type DecisionOutcome, type TaskDeps } from './tasks';
+import { TITLE_ROW_ID } from './titles';
 import type { ChatTool, TaskTool, ToolContext } from './tool';
 
 /**
@@ -90,16 +92,22 @@ export interface TurnDeps {
   features?: ChatFeatures;
   /**
    * What the app tells the model about THIS turn: today's date, the screen the chat was opened from, and on a
-   * conversation's first turn the coach's standing notes. It is sent as a `role: 'system'` message straight after the
-   * user's message and stored with the turn, because nothing that changes during a conversation's life may sit in the
-   * system prompt (a thinking block is only valid while everything before it is unchanged). Never in the same block as
-   * the user's words.
+   * conversation's first turn the coach's standing notes. It opens the user's message as a block of its own, inside
+   * `<app_note>`, and is stored with the turn, because nothing that changes during a conversation's life may sit in the
+   * system prompt (a thinking block is only valid while everything before it is unchanged). Until 21 Dec 2026 it was a
+   * `role: 'system'` message after the question; Anthropic's guide for Sonnet 5.6 says a system message there can make the
+   * answer to a plain question wrong, and to put such text before the question in the user's message.
    */
   turnNote?: string | null;
   /** The screen the request's `screen` resolved to, echoed on `message_start` for the context chip. Words for people, never an id. */
   screen?: ChatScreenEcho | null;
-  /** The request's own signal: the browser going away stops the model and the spend. */
+  /**
+   * The request's own signal, for a turn nobody could come back to (a player's: it is not stored), which ends with its browser. Left
+   * undefined for a stored turn: that one is finished whoever is listening, and only Stop ends it (`stoppable`).
+   */
   requestSignal: AbortSignal | undefined;
+  /** Whose turn it is and when their request came in, so their Stop can find it (`engine/running.ts`). Left out, nothing can. */
+  stoppable?: Stoppable;
   /** Null: nothing is stored and nothing is replayed (a player's turn until player conversations exist). */
   store: { loaded: LoadedConversation; coachId: string } | null;
   clientTurnId: string;
@@ -121,15 +129,18 @@ export const SUGGESTIONS_TIMEOUT_MS = 8_000;
 
 const REFUSAL_NOTE = 'I can’t help with that one. Try asking it another way, or ask me about your team, your players or your schedule.';
 const TRUNCATED_NOTE = 'That answer ran too long to finish. Ask for a smaller piece of it.';
-const STOPPED_NOTE = 'Stopped before it finished.';
+/** What the model is told after the words of an answer the coach stopped. */
+const STOPPED_APP_NOTE = 'The person pressed Stop here, so your answer above was cut off and they saw no more of it.';
 const CARD_GONE_NOTE = 'This card can no longer be confirmed. Ask CoachHelm to prepare it again.';
 const CARD_RETRY_NOTE = 'That could not be confirmed just now. Try again, or ask CoachHelm to prepare it again.';
 const NOT_SAVED_NOTE = 'That answer could not be saved, so it may be gone after a reload. Please ask again.';
 
+/** The app's note as it opens the user's message. The instructions name the tag (`instructions.ts`). */
+export const appNote = (note: string): string => `<app_note>\n${note}\n</app_note>`;
+
 /** The words of a turn as stored and checked: the read markers are the thread's, not prose (the "3" in `[e3]` is not a figure). */
 const wordsOf = (parts: readonly ChatUIPart[]): string => stripReadMarkers(textOfParts(parts)).trim();
 
-const receiptPart = (key: string, receipt: unknown): WireDataPart => ({ type: 'data-action-receipt', id: `receipt-${key}`, data: receipt });
 
 const proposalKeysOf = (parts: readonly ChatUIPart[]): string[] =>
   parts.flatMap((p) => (p.type === 'data-action-proposal' && typeof (p.data as { idempotency_key?: unknown } | undefined)?.idempotency_key === 'string' ? [(p.data as { idempotency_key: string }).idempotency_key] : []));
@@ -150,9 +161,10 @@ export function chatTurnResponse(rawDeps: TurnDeps, input: TurnInput, headers: R
     },
   };
   const abort = new AbortController();
-  const onRequestAbort = () => abort.abort();
-  if (deps.requestSignal?.aborted) abort.abort();
-  else deps.requestSignal?.addEventListener('abort', onRequestAbort, { once: true });
+  const stop = () => abort.abort();
+  if (deps.requestSignal?.aborted) stop();
+  else deps.requestSignal?.addEventListener('abort', stop, { once: true });
+  const letGo = deps.stoppable ? holdTurn({ ...deps.stoppable, clientTurnId: deps.clientTurnId }, { conversationId: deps.toolContext.conversationId, stop }) : () => undefined;
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -167,8 +179,8 @@ export function chatTurnResponse(rawDeps: TurnDeps, input: TurnInput, headers: R
         }
       };
       const turn = runTurn(deps, input, abort.signal, send, tally);
-      // A confirmed action is written by this request even if the browser goes away during the Undo window: the platform keeps the
-      // function alive until the turn has finished.
+      // The turn is seen through even if the browser goes away, an answer half written and a confirmed action inside its Undo window
+      // alike: the platform keeps the function alive until the turn has finished.
       deps.tasks?.defer(() => turn.catch(() => undefined));
       void turn
         .catch((err) => {
@@ -206,7 +218,8 @@ export function chatTurnResponse(rawDeps: TurnDeps, input: TurnInput, headers: R
           ).catch(() => undefined);
         })
         .finally(() => {
-          deps.requestSignal?.removeEventListener('abort', onRequestAbort);
+          deps.requestSignal?.removeEventListener('abort', stop);
+          letGo();
           open = false;
           try {
             controller.close();
@@ -216,7 +229,9 @@ export function chatTurnResponse(rawDeps: TurnDeps, input: TurnInput, headers: R
         });
     },
     cancel() {
-      abort.abort();
+      // The browser has gone. A stored turn goes on without it and is there when the coach comes back; one that is not stored would be
+      // paid for and lost, so it ends here.
+      if (!deps.store) stop();
     },
   });
 
@@ -239,7 +254,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   let ui: ChatUIMessage = { id: crypto.randomUUID(), role: 'assistant', parts: [] };
   const emit = (event: ChatEvent) => {
     if (event.type === 'text_delta' && firstTextMs === null) firstTextMs = Date.now() - started;
-    ui = applyChatEvent(ui, event);
+    // A thinking title is the state of the wait: it goes to the screen and is no part of the turn that is stored.
+    if (event.type !== 'note' || event.id !== TITLE_ROW_ID) ui = applyChatEvent(ui, event);
     send(event);
   };
 
@@ -566,7 +582,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     if (stop.kind === 'refusal') refusalCategory = stop.category;
     await store(state.appended, null, stop.kind);
     const error = stop.kind === 'error' ? stop.error : null;
-    if (stop.kind !== 'complete') {
+    // The coach's own Stop is not a fault: the card is settled, and they did not want the words.
+    if (stop.kind !== 'complete' && stop.kind !== 'aborted') {
       void logServerError(`chat/stream: closing words after a decision did not arrive (${stop.kind})`, { action: 'v3.chat.stream.decision_tail', handled: true }, 'warning');
     }
     await finish('complete', stop.kind, error, ground(deps, ui, reads, '', state.messages), before);
@@ -632,13 +649,26 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   }
 
   // The coach's words are their own text block, after the result of any card they left: never inside a tool_result.
-  const userMessage: ModelMessage = { role: 'user', content: declined.length > 0 ? [...declined, { type: 'text', text: input.text }] : input.text };
+  const words = { type: 'text' as const, text: input.text };
+  // What a turn that fails leaves behind: the question, without a note that was only true of that moment.
+  const bareQuestion: ModelMessage = { role: 'user', content: declined.length > 0 ? [...declined, words] : input.text };
+  /**
+   * What a turn that ended early leaves for the next question. One that failed leaves the question alone, as its half answer comes off
+   * the coach's screen too. One the coach stopped leaves the words they were reading as well, so "and his lag putting?" still has a
+   * "his". Only the words: the thinking and the tool calls of a turn cut short have no place in a later request.
+   */
+  const leftBehind = (stopped: boolean): ModelMessage[] => {
+    const said = stopped ? wordsOf(ui.parts) : '';
+    if (!said) return [bareQuestion];
+    return [bareQuestion, { role: 'assistant', content: [{ type: 'text', text: said }] }, { role: 'user', content: [{ type: 'text', text: appNote(STOPPED_APP_NOTE) }] }];
+  };
   const note = [deps.turnNote?.trim(), tapped?.line].filter(Boolean).join('\n');
+  const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
   const history = buildHistory(loaded, { withoutTurn: deps.clientTurnId });
-  // A why question runs deeper for this turn only: the effort rides on the turn's system message, and the turn after one carries
+  // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.
   sentEffort = turnEffortFor({ why: isWhyQuestion(input.text), profile, features: state.features, history });
-  const asked: ModelMessage[] = withTurnEffort(note ? [userMessage, { role: 'system', content: note }] : [userMessage], sentEffort);
+  const asked: ModelMessage[] = withTurnEffort([userMessage], sentEffort);
   state.messages = [...history, ...asked];
   state.appended = [...asked];
 
@@ -658,11 +688,10 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
         content: failed ? '' : wordsOf(ui.parts),
         status,
         // `kind` lets a restored failed turn pick the same notice the live one showed. A turn the coach stopped has none.
-        ui_parts: failed ? [...ui.parts, { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: note ?? STOPPED_NOTE, ...(kind ? { kind } : {}) } }] : ui.parts,
-        // A failed turn leaves only the question behind: nothing half-finished is ever replayed to the model. Its system message is
-        // left out too: one may only stand last or before an assistant message, and the next thing stored will be another question.
-        // A turn that had to give up its per-message effort stores what its requests carried: the note without it.
-        model_messages: failed ? [userMessage] : appended(),
+        ui_parts: failed ? [...ui.parts, { type: TURN_INCOMPLETE_PART, id: 'turn-verdict', data: { note: note ?? TURN_STOPPED_NOTE, ...(kind ? { kind } : {}) } }] : ui.parts,
+        // Nothing half-finished is ever replayed to the model. An effort message is left out too: one may only stand last or before an
+        // assistant message, and the next thing stored will be another question.
+        model_messages: failed ? leftBehind(stop.kind === 'aborted') : appended(),
         pending,
         ...costOf(),
       });
@@ -718,7 +747,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     stop.kind === 'truncated'
       ? { message: TRUNCATED_NOTE, action: 'none', kind: 'truncated' }
       : stop.kind === 'aborted'
-        ? { message: STOPPED_NOTE, action: 'retry' }
+        ? { message: TURN_STOPPED_NOTE, action: 'retry' }
         : deps.describeError(stop.error);
   await store('failed', described.message, null, stop.kind === 'aborted' ? undefined : (described.kind ?? 'model'));
   if (stop.kind !== 'aborted') fail(described.message, described.action, described.kind ?? 'model');

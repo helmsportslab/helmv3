@@ -180,7 +180,8 @@ describe('the questions coaches ask most, recognised from the words alone', () =
   it('every catalogue entry reads through a read the coach’s Ask already offers, and the verified read is a coach’s only', () => {
     const ask = toolsFor('ask', coach).map((t) => t.name);
     for (const name of VERIFIED_READS) expect(ask).toContain(name);
-    expect(ask.at(-1)).toBe('get_verified_answer');
+    // Last but one since 21 Dec 2026: work_out_stat joined the end, so every definition before it keeps its place in the cached prefix.
+    expect(ask.slice(-2)).toEqual(['get_verified_answer', 'work_out_stat']);
     expect(toolsFor('player', maya).map((t) => t.name)).not.toContain('get_verified_answer');
     expect(VERIFIED_IDS.length).toBeGreaterThanOrEqual(10);
     expect(VERIFIED_IDS.length).toBeLessThanOrEqual(20);

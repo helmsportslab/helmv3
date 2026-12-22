@@ -141,7 +141,7 @@ export function DemoPricingNudge() {
       writeSessionFlag(DEMO_PRICING_NUDGED_STORAGE_KEY, '1');
 
       toast('Interested in pricing?', {
-        description: 'Grab a quick 15-minute call for your program.',
+        description: 'Pick a time and we’ll go through it for your program.',
         duration: Infinity,
         action: {
           label: 'Schedule a call',

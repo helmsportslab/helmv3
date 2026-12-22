@@ -4,6 +4,7 @@
  * letter without its greeting or signature.
  */
 import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
+import { withOurBookingLink } from './booking-link';
 import { htmlToText } from './html-to-text';
 import { escapeHtml, knownName, mergeTags, personName, type Recipient } from './merge-tags';
 
@@ -43,16 +44,18 @@ export function composeEmail(words: Words, to: Recipient, options: Options = {})
   // A subject is one line: a line break in a detail would end the header.
   const subject = mergeTags(words.subject, to, { keepMissing }).replace(/\s*[\r\n]+\s*/g, ' ').trim();
   const optOut = unsubscribeUrl ?? 'reply STOP';
+  // Google can't tell us who opened its booking page. Our own link can.
+  const written = withOurBookingLink(words.body, to.id);
 
   if (isHtmlBody(words)) {
-    const html = mergeTags(words.body, to, { html: true, keepMissing });
+    const html = mergeTags(written, to, { html: true, keepMissing });
     return {
       subject,
       html: unsubscribeUrl ? html.replace(UNSUB_TAG, () => escapeHtml(optOut)) : html,
       text: htmlToText(html).replace(UNSUB_TAG, () => optOut),
     };
   }
-  const body = mergeTags(words.body, to, { keepMissing }).replace(UNSUB_TAG, () => optOut).trim();
+  const body = mergeTags(written, to, { keepMissing }).replace(UNSUB_TAG, () => optOut).trim();
   if (words.format === 'text') return { subject, text: body, html: null };
   return { subject, text: letterText(body, to, options), html: letterHtml(body, to, options) };
 }

@@ -17,8 +17,10 @@ import { lockTournamentLineup, setTournamentEntries } from '@/app/golf/actions/t
 import { createTeamDrill } from '@/app/golf/actions/practice-library';
 import { saveTextDocument } from '@/app/golf/actions/documents';
 import { POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, POLL_OPTION_MAX, POLL_QUESTION_MAX } from '@/lib/golf/message-polls';
+import { escapeLikePattern } from '@/lib/utils/escape-like';
 import type { CoachChatContext } from './context';
 import { requireRosterPlayer } from './context';
+import { stableUuid } from './tasks/kit';
 import { askTables } from './ask-db';
 import { APPROVED_RUN_TTL_MS } from './action-runs';
 import { ActionPlanError, executeAnnouncement } from './action-planners';
@@ -242,7 +244,7 @@ const eventFlow: FlowDef<EventStored> = {
   editable: ['title', 'event_type', 'date', 'start', 'end', 'location', 'notes', 'invite_player_ids', 'requires_rsvp'],
   editLabels: { event_type: 'Type', date: 'When', start: 'Starts', end: 'Ends', location: 'Where', notes: 'Notes', invite_player_ids: 'Invited', requires_rsvp: 'Replies' },
   landed: { table: 'golf_events', done: eventDone },
-  description: 'Add one event to the team calendar, including a single practice. Ask for the type if two fit, the start if timed, the end if timed and not a practice, and who is invited to a meeting. A practice needs only its start: the card shows the usual length.',
+  description: 'Add one event to the team calendar, including a single practice. A tournament is create_tournament. Ask for the type if two fit, the start if timed, the end if timed and not a practice, and who is invited to a meeting. A practice needs only its start: the card shows the usual length.',
   input: eventInput,
   stored: eventInput.extend({ seen: z.object({ people: SeenPeople }).optional() }),
   prepare: async (sb, ctx, i) => ({ ...i, seen: { people: await seenPlayers(sb, ctx, i.invite_player_ids) } }),
@@ -949,12 +951,6 @@ const messageFlow: FlowDef<MessageStored> = {
   },
 };
 
-/** A v4-shaped id from a seed: the same seed, the same id. */
-function stableUuid(seed: string): string {
-  const hex = createHash('sha256').update(seed).digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
 const drillInput = z.object({
   name: z.string().min(1).max(80),
   area: z.enum(['putting', 'short_game', 'bunker', 'approach', 'tee', 'course', 'fitness', 'mental']),
@@ -966,6 +962,15 @@ const drillInput = z.object({
 const AREA_WORDS: Record<z.infer<typeof drillInput>['area'], string> = { putting: 'Putting', short_game: 'Short game', bunker: 'Bunker', approach: 'Approach', tee: 'Tee', course: 'On course', fitness: 'Fitness', mental: 'Mental' };
 const DRILLS_HREF = '/golf/dashboard/practice/drills';
 const KIND_WORDS: Record<z.infer<typeof drillInput>['kind'], string> = { skill: 'Skill', random: 'Random', pressure: 'Pressure' };
+/**
+ * Does the bank already hold an active drill by this name, as its own rule compares them (case and outer spaces aside)? A look that
+ * failed is not a yes: the bank refuses the second one itself.
+ */
+async function drillNamed(sb: Sb, ctx: CoachChatContext, name: string): Promise<boolean> {
+  const { data, error } = await askTables(sb).from('golf_team_drills').select('id').eq('team_id', ctx.team_id).is('archived_at', null).ilike('name', escapeLikePattern(name.trim())).limit(1);
+  return !error && (data ?? []).length > 0;
+}
+const drillTaken = (name: string) => `The drill bank already has “${name.trim()}”.`;
 /** TASK_FIELDS 5.14: one drill bank, N-00's `golf_team_drills`. Registered only with the practice plans flag, which waits on that held migration. */
 export const drillFlow: FlowDef<z.infer<typeof drillInput>> = {
   name: 'create_drill',
@@ -975,6 +980,12 @@ export const drillFlow: FlowDef<z.infer<typeof drillInput>> = {
   landed: { table: 'golf_team_drills', done: (i) => ({ summary: `${i.name} is in the drill bank.`, kind: 'drill', label: i.name, href: DRILLS_HREF }) },
   description: 'Add a new drill to the team drill bank. Players see it only when a published plan uses it.',
   input: drillInput,
+  // A name the bank already has can never be saved, so it is said before there is a card, and again when the coach changes the name on one.
+  prepare: async (sb, ctx, i) => {
+    if (await drillNamed(sb, ctx, i.name)) throw new ActionPlanError(`${drillTaken(i.name)} This one needs a different name.`);
+    return i;
+  },
+  stale: async (sb, ctx, i) => ((await drillNamed(sb, ctx, i.name)) ? `${drillTaken(i.name)} Nothing was saved.` : null),
   plan: (_ctx, i) => ({
     action: 'Add drill',
     summary: i.name,

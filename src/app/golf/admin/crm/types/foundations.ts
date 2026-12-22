@@ -152,6 +152,8 @@ export type TimelineSource =
   | 'stage'
   // demo_requests: they asked for a demo on the website.
   | 'demo_request'
+  // crm_booking_opens: they opened the page to book a time, from our own link.
+  | 'booking_open'
   | 'app_mail';
 
 export interface TimelineItem {

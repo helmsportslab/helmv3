@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadTeamZone, seasonStartDate } from '../season';
+import { newestRoundsFloor } from '@/lib/coachhelm/v3/chat/season-rule';
+import { lastTenFloor, loadTeamZone, seasonStartDate } from '../season';
 
 /** B13: the season turns on the team's calendar, not the server's. */
 describe('seasonStartDate', () => {
@@ -34,5 +35,15 @@ describe('loadTeamZone', () => {
     expect(await loadTeamZone(client({ data: { timezone: 'America/Los_Angeles' }, error: null }), 't1', 'stats')).toBe('America/Los_Angeles');
     expect(await loadTeamZone(client({ data: { timezone: 'Mars/Olympus' }, error: null }), 't1', 'stats')).toBe('America/New_York');
     expect(await loadTeamZone(client({ data: null, error: { message: 'boom' } }), 't1', 'stats')).toBe('America/New_York');
+  });
+});
+
+/** Ask's calculator may not import this folder, so it states the rule again: the two must give the same day. */
+describe('how far back the newest rounds go, on the screens and in Ask', () => {
+  it.each(['2026-12-21T17:00Z', '2027-01-01T03:00Z', '2028-02-29T12:00Z', '2026-08-01T06:00Z'])('is the same day at %s', (at) => {
+    for (const zone of ['America/New_York', 'America/Los_Angeles', 'Asia/Seoul']) expect(newestRoundsFloor(new Date(at), zone)).toBe(lastTenFloor(new Date(at), zone));
+  });
+  it('is a year back', () => {
+    expect(newestRoundsFloor(new Date('2026-12-21T17:00Z'), 'America/New_York')).toBe('2025-12-21');
   });
 });

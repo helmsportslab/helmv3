@@ -81,6 +81,7 @@
     "flags:generate": "node scripts/flags/generate-flags.mjs",
     "clubhouse:check": "node --test scripts/clubhouse/__tests__/*.test.mjs && node scripts/clubhouse/check.mjs",
     "clubhouse:shots": "node scripts/clubhouse/shots.mjs",
+    "clubhouse:live": "node scripts/clubhouse/audit/live-compare.mjs",
     "clubhouse:signed-in": "node scripts/clubhouse/audit/signed-in.mjs",
     "clubhouse:sheets-audit": "node scripts/clubhouse/audit/sheets-static.mjs",
     "clubhouse:a11y": "node scripts/clubhouse/a11y.mjs",
@@ -229,7 +230,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.118",
     "@ai-sdk/react": "^4.0.198",
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@base-ui/react": "^1.9.0",
     "@capacitor/android": "^9.1.1",
     "@capacitor/app": "^9.0.0",

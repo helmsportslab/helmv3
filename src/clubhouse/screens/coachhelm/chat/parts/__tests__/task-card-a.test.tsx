@@ -45,6 +45,17 @@ describe('the task card in option A (BUILD step 5)', () => {
     expect(card().querySelector('[data-ch-ask-cancel]')?.textContent).toBe('Not now');
   });
 
+  it('puts the verb before Not now in the page, as it is drawn, so the keyboard meets them in that order', () => {
+    show('a');
+    const [first, second] = [card().querySelector('[data-ch-ask-confirm]')!, card().querySelector('[data-ch-ask-cancel]')!];
+    expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('names itself with a heading, so a reader can move from card to card', () => {
+    show('a');
+    expect(card().querySelector('.tt [role="heading"][aria-level="3"]')?.textContent).toBeTruthy();
+  });
+
   it('draws exactly as today with the flag off', () => {
     show(undefined);
     expect(card().querySelector('.ch-akt-tile')).toBeNull();

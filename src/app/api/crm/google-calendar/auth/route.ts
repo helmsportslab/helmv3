@@ -58,7 +58,8 @@ export async function GET(_request: NextRequest) {
       response_type: 'code',
       scope: SCOPES,
       access_type: 'offline',
-      prompt: 'consent', // Force consent to get refresh token
+      // Choosing the account matters: bookings land on the calendar that owns the booking page. Consent gives a refresh token.
+      prompt: 'select_account consent',
       state,
     });
 
@@ -133,6 +134,8 @@ export async function POST(request: NextRequest) {
         scope: tokens.scope,
         is_active: true,
         updated_at: new Date().toISOString(),
+        // It can be another account now, so its bookings are read from the start. (Not in the generated types yet.)
+        ...({ bookings_read_at: null } as object),
       }, {
         onConflict: 'user_id',
       });

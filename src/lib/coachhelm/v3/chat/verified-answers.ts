@@ -13,7 +13,7 @@
  *      (recruiting, school, practice, lineups, events, the app), not a yes-or-no question, not a request to write
  *      something, not a why question, and one entry only. It leans hard toward no match: a missed verified answer costs
  *      nothing, a Verified mark on an answer to a different question costs the coach's trust.
- *   2. On a match, one sentence goes into the turn's own system message (`verifiedHint`), never the prompt: read the saved
+ *   2. On a match, one sentence goes into the turn's own note (`verifiedHint`), never the prompt: read the saved
  *      answer first. That message is stored with the turn like the date line it sits beside.
  *   3. The model calls `get_verified_answer` (a read like any other: a progress row, an evidence chip, citations) and
  *      answers, streaming, in its own words. The read's envelope carries `verified` (what was asked, what it is computed
@@ -22,7 +22,7 @@
  * that reads something else instead, is an ordinary turn with no mark.
  *
  * The catalogue was chosen from the production question log (aggregates only, 11 Dec 2026: 135 coach messages in 92
- * conversations from 8 coaches since 28 May; putting 35, "what to work on / weakness" 31, "who is struggling" 16,
+ * conversations from 8 coaches since May 28; putting 35, "what to work on / weakness" 31, "who is struggling" 16,
  * schedule 13, recent rounds 11, approach and greens 9, driving 4, short game 2), with the eval's data questions
  * (`scripts/coachhelm/ask-eval.mjs`) as the second source for the rankings and the season figure. No entry compares a
  * team or player with a division, a level or high school.
@@ -226,7 +226,7 @@ export function matchVerified(message: string, roster: CoachChatContext['roster'
   return { id: hit.id, playerId: hit.about === 'player' ? named[0]! : null, question: hit.question };
 }
 
-/** The sentence the turn's system message carries on a match: read the saved answer first. Ids only, never the coach's words. */
+/** The sentence the turn's note carries on a match: read the saved answer first. Ids only, never the coach's words. */
 export function verifiedHint(match: VerifiedMatch): string {
   const input = match.playerId ? `id "${match.id}" and player_id "${match.playerId}"` : `id "${match.id}"`;
   return `This question has a verified answer. Call get_verified_answer with ${input} first and answer from its figures, saying what they cover.`;

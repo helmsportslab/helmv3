@@ -10,17 +10,21 @@
  * or not, with their signatures; text with its citations; tool calls; a compaction block), in order. Nothing earlier is
  * ever edited, reordered or dropped. Reasoning is never sent to the browser.
  *
- * Grounding: a read goes back as a `search_result` block, one fact a line, with citations on. The API then attaches to
- * each sentence the read it drew on, and the loop appends that read's marker (` [e3]`) to the sentence as it streams:
- * the markers the thread already turns into evidence chips, now placed by the API instead of asked of the model.
+ * Grounding: a read goes back as text that begins with its ref, and as the answer streams the loop puts that read's marker
+ * (` [e3]`) after each sentence whose figures it holds (`marks.ts`): the markers the thread turns into evidence chips.
+ * With `citations` on, reads go back as `search_result` blocks instead and the API's own citations place the markers.
  */
 import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from '../context';
+import { inputProblems } from '../input-problems';
 import type { ToolEnvelope } from '../provenance';
 import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRequest, MODEL_CALL_MIN_MS, MODEL_CALL_TIMEOUT_MS, rejectionOf, withoutGroup, type ChatFeatures, type FeatureGroup, type ModelRejection, type ModelClient, type ModelMessage, type ModelProfile, type ModelResponse, type SearchResultBlock, type SystemPrompt, type ToolResultBlock, type ToolUseBlock, type UsageTotals } from './model';
+import { disagreements } from './cross-check';
 import { partialInput } from './draft';
 import { carriesTurnEffort } from './effort';
 import { COMPUTED_PART, eventForPart, type ChatComputed, type ChatEvent, type ChatStep, type ChatStepSubject, type ChatToolOutcome, type ChatToolOutcomeKind } from './protocol';
+import { sentenceMarks, readBehind } from './marks';
+import { titleForScreen, TITLE_ROW_ID } from './titles';
 import { countOfEnvelope, doneLabelOf, playersCovered, stepKindOf, subjectFields, subjectsDeclared, subjectsOfEnvelope, subjectsOfInput, withSubjects } from './steps';
 import { proposeTask, type TaskDeps } from './tasks';
 import type { ChatTool, ReadTool, TaskTool, ToolContext } from './tool';
@@ -83,6 +87,10 @@ export interface LoopState {
   toolOutcomes?: ChatToolOutcome[];
   /** The API's stop reason on the last model call of this request. */
   apiStop?: string | null;
+  /** The API's id of this request's last response, so the next call can ask why a cached prefix was missed. */
+  lastMessageId?: string | null;
+  /** Responses thrown away because they did not match an enforced schema. In memory only. */
+  mismatched?: number;
 }
 
 /** Note how one tool call ended (measurement only). */
@@ -130,6 +138,9 @@ export type LoopStop =
   | { kind: 'error'; error: unknown };
 
 const isToolUse = (block: ModelResponse['content'][number]): block is ToolUseBlock => block.type === 'tool_use';
+
+/** How many times a response that did not match an enforced schema is asked for again before the turn ends as an error. */
+const MAX_SCHEMA_RETRIES = 1;
 
 /** The text of a progress block that stands in for work a cut-off response did not finish: not a note for the coach. */
 const INTERRUPTED_NOTE = 'This part of the response was interrupted before it finished.';
@@ -276,9 +287,16 @@ function endDrafts(deps: LoopDeps, state: LoopState, ok: boolean, keep: Readonly
 
 /** One streamed model call, with the features given. Only an unparseable tool input is retried here (twice). */
 async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean): Promise<Call> {
-  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: state.messages, profile: state.profile, features: state.features, answerOnly, container: state.container });
+  const request = buildModelRequest({ tools: deps.tools, system: deps.system, messages: state.messages, profile: state.profile, features: state.features, answerOnly, container: state.container, previousMessageId: state.lastMessageId });
+  const names = deps.toolContext.who.roster.flatMap((p) => [p.name, p.first_name, p.last_name].filter((n): n is string => Boolean(n && n.trim().length > 1)));
   for (let attempt = 0; ; attempt += 1) {
     let streamedText = false;
+    // Which read stands behind each sentence, placed as the words go out. Null with citations on: the API says it then.
+    const marks = state.features.citations ? null : sentenceMarks((sentence) => readBehind(sentence, state.reads, names));
+    const say = (words: string) => {
+      const delta = marks ? marks.push(words) : words;
+      if (delta) deps.emit({ type: 'text_delta', delta });
+    };
     // Per content block: the reads its sentences cite, and (only with progress notes on) the model's own note.
     const cited = new Map<number, string[]>();
     const notes = new Map<number, string>();
@@ -357,7 +375,7 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           // that declined left between (its thinking, a tool call that is never run).
           if ((event.content_block.type as string) === 'fallback') continues = true;
           else if (event.content_block.type === 'text') {
-            if (streamedText && previousBlock !== 'text' && !continues) deps.emit({ type: 'text_delta', delta: '\n\n' });
+            if (streamedText && previousBlock !== 'text' && !continues) say('\n\n');
             continues = false;
           }
           if ((event.content_block.type as string) !== 'fallback') previousBlock = event.content_block.type;
@@ -365,7 +383,7 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           const delta = event.delta;
           if (delta.type === 'text_delta' && delta.text) {
             streamedText = true;
-            deps.emit({ type: 'text_delta', delta: delta.text });
+            say(delta.text);
           } else if (delta.type === 'citations_delta') {
             const ref = refOfSource((delta.citation as { source?: unknown }).source);
             if (ref && state.reads.has(ref)) cited.set(event.index, [...new Set([...(cited.get(event.index) ?? []), ref])]);
@@ -374,6 +392,10 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           } else if (delta.type === 'input_json_delta' && drafting.has(event.index)) {
             drafting.get(event.index)!.json += delta.partial_json;
             showDraft(event.index, false);
+          } else if (delta.type === 'thinking_delta' && state.features.thinkingTitles) {
+            // With `display: 'titles'` each delta is one whole title, or empty. The newest that may be shown is the line on screen.
+            const title = delta.thinking.trim() === INTERRUPTED_NOTE ? null : titleForScreen(delta.thinking);
+            if (title) deps.emit({ type: 'note', id: TITLE_ROW_ID, text: title });
           } else if (delta.type === 'thinking_delta' && state.features.progressNotes && delta.thinking) {
             // With `display: 'updates'` the only thinking text the API returns is the model's short note on what it is doing.
             notes.set(event.index, `${notes.get(event.index) ?? ''}${delta.thinking}`);
@@ -395,7 +417,10 @@ async function streamOnce(deps: LoopDeps, state: LoopState, answerOnly: boolean)
           if (note?.trim() && note.trim() !== INTERRUPTED_NOTE) deps.emit({ type: 'note', id: `note-${(state.nextProgress += 1)}`, text: note, seq: nextSeq(state) });
         }
       }
-      return { response: await stream.finalMessage(), streamedText };
+      const response = await stream.finalMessage();
+      const last = marks?.end();
+      if (last) deps.emit({ type: 'text_delta', delta: last });
+      return { response, streamedText };
     } catch (err) {
       // Whatever was being drafted in this call never became anything.
       endDrafts(deps, state, false);
@@ -450,10 +475,7 @@ const safeLabel = (tool: ChatTool, input: unknown): string => {
 
 const invalidInput = (issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): StoredToolResult => ({
   is_error: true,
-  content: `The input was not valid, so nothing was run. ${issues
-    .slice(0, 6)
-    .map((i) => `${i.path.map(String).join('.') || 'input'}: ${i.message}`)
-    .join('; ')}. Call it again with a corrected input.`,
+  content: `The input was not valid, so nothing was run. ${inputProblems(issues)}. Call it again with a corrected input.`,
 });
 
 /** What a read covered, in a few words, when the tool does not say: its first measurement's sample ("10 rounds", "1 round"). */
@@ -479,6 +501,7 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
     // `model_text` stays on the envelope: the grounding check reads the lines the model was shown.
     const { parts, evidence, end_turn, progress_detail, progress_picture, ...envelope } = await tool.run({ ...deps.toolContext, reads: state.reads }, input);
     const isEvidence = evidence !== false;
+    const clash = isEvidence ? disagreements(state.reads, envelope) : null;
     const ref = `e${refNumber}`;
     if (isEvidence) {
       state.reads.set(ref, envelope);
@@ -525,13 +548,14 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
     });
 
     noteTool(state, tool.name, finished ? 'ok' : 'unavailable');
-    const lines = typeof envelope.model_text === 'string' && envelope.model_text.trim() ? capToolText(envelope.model_text) : null;
-    const wholeEnvelope = (): string => capToolText(JSON.stringify(envelope));
+    const withClash = (text: string): string => (clash ? `${text}\n${clash}` : text);
+    const lines = typeof envelope.model_text === 'string' && envelope.model_text.trim() ? withClash(capToolText(envelope.model_text)) : null;
+    const wholeEnvelope = (): string => withClash(capToolText(JSON.stringify(envelope)));
     let content: StoredToolResult['content'];
     if (!isEvidence) content = lines ?? wholeEnvelope();
     // The model's code can only be handed text, and a read that failed has nothing to cite.
     else if (state.features.citations && !programmatic && envelope.coverage !== 'unavailable') content = searchResult(ref, envelope.summary || label, lines ?? wholeEnvelope());
-    else content = lines ? `[${ref}] ${lines}` : capToolText(JSON.stringify({ ...envelope, evidence_ref: ref }));
+    else content = lines ? `[${ref}] ${lines}` : withClash(capToolText(JSON.stringify({ ...envelope, evidence_ref: ref })));
     return { result: { content }, endTurn: end_turn === true };
   } catch (err) {
     if (deps.signal.aborted) throw err;
@@ -543,7 +567,7 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
   }
 }
 
-async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean): Promise<{ result: StoredToolResult | null; task: PendingTask | null; refused?: true }> {
+async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>, input: unknown, block: ToolUseBlock, progressId: string, codeWaiting: boolean, earlierShown: Promise<void>): Promise<{ result: StoredToolResult | null; task: PendingTask | null; refused?: true }> {
   if (!deps.tasks) return { result: { is_error: true, content: 'Changes cannot be made from here. Nothing was written.' }, task: null, refused: true };
   // A change is only ever asked for by the model itself, where it can be planned, shown and confirmed: never from its code.
   if (isProgrammatic(block)) return { result: { is_error: true, content: 'A change cannot be made from code. Ask for it directly, once, and the coach will be shown it to confirm. Nothing was written.' }, task: null, refused: true };
@@ -559,6 +583,7 @@ async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>
     return { result: { is_error: true, content: `Not prepared: ${proposed.message}` }, task: null };
   }
   const key = proposed.proposal.idempotency_key;
+  await earlierShown;
   // The draft gives way to the card it became.
   endDraft(deps, state, block.id, true);
   deps.emit({ type: 'proposal', part: { type: 'data-action-proposal', id: `proposal-${key}`, data: proposed.proposal } });
@@ -570,7 +595,7 @@ async function runTask(deps: LoopDeps, state: LoopState, tool: TaskTool<unknown>
 /**
  * Run the turn from where `state` stands until the model has answered, a card waits for the coach, or something stops it.
  * `state.messages` must end in a user message (the question, or the results of the tool calls that were pending) or in
- * the system message that follows the question.
+ * the effort message that follows the question.
  */
 export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<LoopStop> {
   const byName = new Map(deps.tools.map((t) => [t.name, t]));
@@ -589,7 +614,18 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     state.steps += 1;
     addUsage(state.usage, response, state.profile.modelId);
     state.apiStop = typeof response.stop_reason === 'string' ? response.stop_reason : null;
+    state.lastMessageId = response.id ?? null;
     if (response.container?.id) state.container = response.container.id;
+
+    // The response never matched a schema the request enforces: nothing in it may be used, and asking again can succeed. No tool is
+    // sent `strict` today, so this waits for the day one is.
+    if (response.stop_reason === 'schema_enforcement_failed') {
+      endDrafts(deps, state, false);
+      if (streamedText) deps.emit({ type: 'text_discard' });
+      state.mismatched = (state.mismatched ?? 0) + 1;
+      if (state.mismatched <= MAX_SCHEMA_RETRIES) continue;
+      return { kind: 'error', error: new Error('The model’s response did not match an enforced schema') };
+    }
 
     // A refusal can arrive after words were streamed and can cut a tool call off mid-input: the content is not read.
     if (response.stop_reason === 'refusal') {
@@ -623,11 +659,18 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     if (toolUses.length === 0 || answerOnly) return { kind: 'complete', truncated: response.stop_reason === 'max_tokens' };
 
     // Ids are reserved in call order before anything runs, so parallel reads get the same refs whichever returns first.
+    // Changes are planned side by side too, but their cards are shown in the order the model asked for them, whichever plan is
+    // ready first: that is the order its words name them in, and the order "Approve both" writes them in.
+    let shown: Promise<void> = Promise.resolve();
     const jobs = toolUses.map((block) => {
       const tool = byName.get(block.name);
       const progressId = `progress-${(state.nextProgress += 1)}`;
       const refNumber = tool?.kind === 'read' ? (state.nextRef += 1) : 0;
-      return { block, tool, progressId, refNumber };
+      const earlierShown = shown;
+      let settled = () => {};
+      // Every earlier card, not only the one before: a card that is refused at once must not let the next overtake a slow one.
+      if (tool?.kind === 'task') shown = Promise.all([earlierShown, new Promise<void>((resolve) => (settled = resolve))]).then(() => undefined);
+      return { block, tool, progressId, refNumber, earlierShown, settled };
     });
     const results: Record<string, StoredToolResult> = {};
     const tasks: PendingTask[] = [];
@@ -635,7 +678,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
     let endTurn = false;
     try {
       await Promise.all(
-        jobs.map(async ({ block, tool, progressId, refNumber }) => {
+        jobs.map(async ({ block, tool, progressId, refNumber, earlierShown, settled }) => {
           if (!tool) {
             noteTool(state, String(block.name ?? ''), 'unknown_tool');
             results[block.id] = { is_error: true, content: `There is no tool named ${block.name}.` };
@@ -648,6 +691,7 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             endDraft(deps, state, block.id, false);
             noteTool(state, tool.name, 'invalid');
             results[block.id] = invalidInput(parsed.error.issues);
+            settled();
             return;
           }
           if (tool.kind === 'read') {
@@ -662,7 +706,8 @@ export async function runModelLoop(deps: LoopDeps, state: LoopState): Promise<Lo
             if (ran.endTurn) endTurn = true;
             return;
           }
-          const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting);
+          // Shown, refused or fallen over: whatever became of this one, the next card is not left waiting for it.
+          const planned = await runTask(deps, state, tool, parsed.data, block, progressId, codeWaiting, earlierShown).finally(settled);
           noteTool(state, tool.name, planned.task ? 'proposed' : planned.refused ? 'refused' : 'not_prepared');
           // (An accepted draft is ended inside `runTask`, just before its card.) One that could not be planned failed.
           endDraft(deps, state, block.id, false);

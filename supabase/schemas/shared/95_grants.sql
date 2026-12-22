@@ -116,6 +116,10 @@ GRANT ALL ON TABLE "public"."crm_email_templates" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_email_templates" TO "service_role";
 
+GRANT ALL ON TABLE "public"."crm_booking_opens" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_booking_opens" TO "authenticated";
+
 GRANT ALL ON TABLE "public"."crm_events" TO "anon";
 
 GRANT ALL ON TABLE "public"."crm_events" TO "authenticated";

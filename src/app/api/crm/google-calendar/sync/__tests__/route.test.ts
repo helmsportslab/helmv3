@@ -102,7 +102,7 @@ describe('POST /api/crm/google-calendar/sync', () => {
       .mockResolvedValueOnce(Response.json({ id: 'g-new' }));
     const res = await call('upsert');
     expect(await res.json()).toMatchObject({ action: 'created', googleEventId: 'g-new' });
-    expect(methods()).toEqual(['PUT', 'POST']);
+    expect(methods()).toEqual(['PATCH', 'POST']);
   });
 
   it('marks the event when Google fails', async () => {
@@ -117,6 +117,39 @@ describe('POST /api/crm/google-calendar/sync', () => {
     expect(await (await call('upsert')).json()).toMatchObject({ action: 'deleted' });
     expect(methods()).toEqual(['POST', 'DELETE']);
     expect(google.mock.calls[1]![0]).toContain('/events/g-1');
+  });
+
+  describe('one a coach booked', () => {
+    const onGoogle = (more = {}) => Response.json({ start: { dateTime: '2027-01-05T10:00:00-05:00' }, end: { dateTime: '2027-01-05T10:30:00-05:00' }, ...more });
+    beforeEach(() => { Object.assign(mocks.event!, { google_event_id: 'g-1', source: 'google', description: 'Private note', title: 'Renamed' }); });
+
+    // Google emails the coach about every change.
+    it('is left alone when only our own words changed', async () => {
+      google.mockResolvedValueOnce(onGoogle());
+      expect((await call('upsert')).status).toBe(200);
+      expect(methods()).toEqual(['GET']);
+    });
+
+    it('moves with only its time, and tells the coach', async () => {
+      google.mockResolvedValueOnce(onGoogle({ start: { dateTime: '2027-01-04T15:00:00Z' } })).mockResolvedValueOnce(Response.json({ id: 'g-1' }));
+      expect((await call('upsert')).status).toBe(200);
+      const [url, init] = google.mock.calls[1]!;
+      expect(url).toContain('/events/g-1?sendUpdates=all');
+      expect(init.method).toBe('PATCH');
+      expect(JSON.parse(String(init.body))).toEqual({ start: { dateTime: '2027-01-05T15:00:00Z' }, end: { dateTime: '2027-01-05T15:30:00Z' } });
+    });
+
+    it('is not made again when it is gone', async () => {
+      google.mockResolvedValueOnce(new Response('gone', { status: 410 }));
+      expect((await call('upsert')).status).toBe(500);
+      expect(methods()).toEqual(['GET']);
+    });
+
+    it('tells the coach when it is called off', async () => {
+      google.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      expect((await call('delete')).status).toBe(200);
+      expect(google.mock.calls[0]![0]).toContain('sendUpdates=all');
+    });
   });
 
   it('does not put a cancelled event back when it is edited', async () => {

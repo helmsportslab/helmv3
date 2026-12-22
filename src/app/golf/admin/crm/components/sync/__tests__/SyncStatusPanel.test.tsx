@@ -73,6 +73,18 @@ describe('SyncStatusPanel', () => {
     await waitFor(() => expect(mocks.connect).toHaveBeenCalled());
   });
 
+  it('says so when the bookings stopped coming in', async () => {
+    const calendar = { connected: true, calendarName: 'Demos', pendingEvents: 0 };
+    mocks.health.mockResolvedValue({ ...healthy, calendar: { ...calendar, bookingsReadAt: minutesAgo(60 * 5) } });
+    const { unmount } = render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText('Late')).toBeInTheDocument();
+    unmount();
+    mocks.health.mockResolvedValue({ ...healthy, calendar: { ...calendar, bookingsReadAt: minutesAgo(10) } });
+    render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText(/times coaches book on it show up here/)).toBeInTheDocument();
+    expect(screen.queryByText('Late')).toBeNull();
+  });
+
   it('sends events that are not on Google yet', async () => {
     mocks.health.mockResolvedValue({ ...healthy, calendar: { connected: true, calendarName: null, pendingEvents: 2 } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);

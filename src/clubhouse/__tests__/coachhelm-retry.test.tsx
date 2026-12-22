@@ -42,7 +42,7 @@ const wrap = (node: React.ReactNode) => (
     </ToastProvider>
   </LazyMotion>
 );
-const ask = (load: ChAskLoad) => <Ask load={load} />;
+const ask = (load: ChAskLoad) => <Ask load={load} look={undefined} />;
 const ready = (over: Partial<ChAskData> = {}): ChAskLoad => ({ status: 'ready', data: { ...PREVIEW_ASK_DATA, ...over } });
 
 beforeEach(() => {

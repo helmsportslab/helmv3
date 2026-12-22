@@ -125,6 +125,10 @@
       "schedule": "20 * * * *"
     },
     {
+      "path": "/api/cron/crm-bookings",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/helm-debug-prune",
       "schedule": "30 4 * * *"
     },
