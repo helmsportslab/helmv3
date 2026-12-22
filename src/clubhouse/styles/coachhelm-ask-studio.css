@@ -2247,6 +2247,71 @@
 .ch-aks-mx__table .ch-aks-mx__group + tr :is(th, td) {
   border-top: 0;
 }
+/* What moved since last season, under the table: where, both figures and their shots, and the change at the end of the row. */
+.ch-aks-mx__was {
+  margin-top: var(--ch-space-3);
+}
+.ch-aks-mx__was > p {
+  margin: 0;
+  color: var(--ch-ask-accent);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-aks-mx__was > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-aks-mx__was li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding-block: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-mx__was li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-aks-mx__was li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-aks-mx__was small {
+  display: block;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-mx__was b {
+  flex: none;
+  font-weight: var(--ch-fw-600);
+}
+
+/* A saved practice plan: the start, the block and what is in it, and its minutes. */
+.ch-aks-run__block {
+  display: grid;
+  grid-template-columns: calc(64 * var(--ch-type-k)) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  padding-block: var(--ch-space-3);
+}
+.ch-aks-run__block small {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-aks-run__block > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-aks-run__block b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+}
+
 .ch-aks-mx__notes {
   display: flex;
   flex-direction: column;

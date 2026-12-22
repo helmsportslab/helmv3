@@ -17,7 +17,7 @@ import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import { FEW_ATTEMPTS } from '../../../../lib/few-sample';
 import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
-import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps } from './types';
+import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps, StudioRunSheet } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
 import { MissCompass } from './MissCompass';
@@ -515,6 +515,22 @@ function DistanceMatrix({ matrix, size, target }: { matrix: StudioMatrix; size: 
           )}
         </table>
       </ScrollRegion>
+      {!!matrix.changes?.length && (
+        <div className="ch-aks-mx__was">
+          <p>Against last season</p>
+          <ul>
+            {matrix.changes.map((c) => (
+              <li key={c.id}>
+                <span>
+                  {c.where}
+                  <small className="ch-num">{c.detail}</small>
+                </span>
+                <b className="ch-num">{c.change}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {matrix.notes.length > 0 && (
         <ul className="ch-aks-mx__notes">
           {matrix.notes.map((n) => (
@@ -722,7 +738,32 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
 
 /* ---------------------------------------------------------------- the forms other files already draw */
 
+/** A saved plan, read only: when each block starts, what it is and who has it. A block asks about itself; the whole plan opens in the builder. */
+function RunSheet({ sheet, size, target }: { sheet: StudioRunSheet; size: StudioProps['size']; target: AskTarget }) {
+  return (
+    <div className="ch-aks ch-aks-run" data-size={size}>
+      <Head title={sheet.title} aside={sheet.status} />
+      <ol className="ch-aks-rows" aria-label="Blocks">
+        {sheet.blocks.map((b) => (
+          <li key={b.id} className="ch-aks-row">
+            <AskKey target={target} id={b.id} className="ch-aks-run__block" words={`Ask about this: ${b.title}${b.starts ? ` at ${b.starts}` : ''}, ${plural(b.minutes, 'minute')}, in ${sheet.title}`}>
+              <small className="ch-num">{b.starts ?? b.id}</small>
+              <span>
+                <b>{b.title}</b>
+                {b.detail && <small>{b.detail}</small>}
+              </span>
+              <small className="ch-num">{b.minutes} min</small>
+            </AskKey>
+          </li>
+        ))}
+      </ol>
+      <OpenLine data-ctl="CTL-P013-346" href={sheet.href} label="Open the plan" />
+    </div>
+  );
+}
+
 export function PracticePlan(p: StudioProps<'practice_plan'>) {
+  if (p.data.form === 'saved') return <RunSheet sheet={p.data.sheet} size={p.size} target={targetOf('practice_plan', p)} />;
   return p.data.form === 'plan' ? <PlanCard plan={p.data.plan} onSend={(text) => p.onAsk?.({ kind: 'practice_plan', read: p.read, key: 'plan', words: text })} /> : <BriefBody brief={p.data.brief} density={p.size} />;
 }
 

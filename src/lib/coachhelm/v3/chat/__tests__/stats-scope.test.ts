@@ -115,6 +115,13 @@ describe('get_team_stats with a kind of round', () => {
     expect(out.model_text).not.toContain('Bests in the window');
   });
 
+  it('with no filter, a strokes gained place still rests on the rounds that carry strokes gained, and scoring on every round', async () => {
+    const sg = await run(coach, 'get_team_stats', { rank_by: 'sg_putting' }, { teamStats: async () => teamPage() });
+    expect(sg.measurements.find((m) => m.metric_id === 'sg_putting' && m.entity.id === ELI)).toMatchObject({ sample_size: 5 });
+    const avg = await run(coach, 'get_team_stats', { rank_by: 'scoring_average' }, { teamStats: async () => teamPage() });
+    expect(avg.measurements.find((m) => m.metric_id === 'scoring_average' && m.entity.id === ELI)).toMatchObject({ sample_size: 6 });
+  });
+
   it('says how many rounds were played when a player has no strokes gained yet', async () => {
     const page = teamPage();
     const out = await run(coach, 'get_team_stats', { rank_by: 'sg_putting', round_type: 'tournament' }, { teamStats: async () => ({ ...page, grid: [{ ...page.grid[0]!, rounds: 2, sgRounds: 0, legs: [null, null, null, null], total: null }] }) });

@@ -89,6 +89,15 @@ export interface StudioEvent {
   href?: string | null;
 }
 
+/** A practice plan as it is saved, read only: its blocks in order, each with its clock time when the practice has one. */
+export interface StudioRunSheet {
+  title: string;
+  /** "Draft · 90 minutes". */
+  status: string;
+  blocks: Array<{ id: string; starts: string | null; minutes: number; title: string; detail: string }>;
+  href?: string | null;
+}
+
 export interface StudioDay {
   /** ISO day. */
   date: string;
@@ -127,6 +136,8 @@ export interface StudioMatrix {
   rows: Array<{ id: string; label: string; lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell]; finish: StudioMatrixCell | null }>;
   /** The short-game rows (around the green), only those with a logged shot. */
   short: Array<{ id: string; label: string; lies: [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] }>;
+  /** What moved since last season, only the cells with enough shots in both to compare, the firmest first. Absent: last season was not asked for. */
+  changes?: Array<{ id: string; where: string; change: string; detail: string }>;
   /** What the table does and does not count, in the answer's own words. */
   notes: string[];
   /** The window the figures cover, in words ("last 10 rounds"): carried into a tapped cell's question so it asks about the same rounds. */
@@ -153,7 +164,7 @@ export interface StudioData {
   distance_profile: { form: 'bands'; bands: Extract<AskEvidence, { kind: 'bars' }> } | { form: 'putts'; putts: PuttProfileBlock } | { form: 'misses'; misses: MissPatternBlock } | { form: 'matrix'; matrix: StudioMatrix };
   schedule: { title: string | null; days: StudioDay[]; href?: string | null };
   qualifier_board: { title: string; rows: StudioBoardRow[]; /** Seats: the cut is drawn under this row. Null when the qualifier has none. */ cut: number | null; roundLabels: string[]; status: string | null; href?: string | null };
-  practice_plan: { form: 'plan'; plan: PlanPartData } | { form: 'brief'; brief: AskBriefData };
+  practice_plan: { form: 'plan'; plan: PlanPartData } | { form: 'saved'; sheet: StudioRunSheet } | { form: 'brief'; brief: AskBriefData };
   document: { form: 'document'; doc: DocDraft } | { form: 'handoff'; handoff: AskHandoffData };
   app_link: { link: AppLink };
   note: { form: 'visual'; claim: 'measured' | 'association' | 'hypothesis'; text: string } | { form: 'kept'; note: CoachNote };

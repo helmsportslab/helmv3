@@ -22,7 +22,7 @@ import { fewOf } from '../../../../lib/few-sample';
 import { changeTone, formatFixed, formatToPar } from '../../../../lib/format';
 import { plural } from '../../../../lib/plural';
 import { rebuiltHref } from '../../../../shell/nav';
-import type { StudioMatrixCell, StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioPart, StudioTone } from './types';
+import type { StudioMatrixCell, StudioBoardRow, StudioDay, StudioEvent, StudioFigure, StudioHole, StudioLeg, StudioMatrix, StudioPart, StudioTone } from './types';
 
 /** A player's Stats, once that screen is rebuilt: the address the answer's own words link a roster name to (Prose.tsx, a client module this one cannot read a value from). */
 const playerStatsHref = (id: string) => rebuiltHref(`/golf/dashboard/stats?player=${id}`);
@@ -306,6 +306,10 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
   const lie = (c: Cell): StudioMatrixCell => ({ ...cell(c, 2), heat: heatOf(c.value) });
   const lies = (s: Lies): [StudioMatrixCell, StudioMatrixCell, StudioMatrixCell] => [lie(s.fairway), lie(s.rough), lie(s.sand)];
   const words = envelope.window_label ? `, ${envelope.window_label}` : '';
+  // The whole team's table says so, here and in a tapped cell's question: it reads the same as one player's otherwise.
+  const team = strOf(d.team_id) !== null && !strOf(d.player_id);
+  const withShots = Array.isArray(d.players) ? (d.players as unknown[]).map(recOf).filter((p) => (numOf(p?.approaches) ?? 0) + (numOf(p?.short_game) ?? 0) > 0).length : 0;
+  const changes = changesOf(recOf(d.last_season));
   const longest = Math.max(0, ...report.rows.map((r) => r.proximity_green_hit.value ?? 0));
   return {
     kind: 'distance_profile',
@@ -313,14 +317,61 @@ function distanceOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
       form: 'matrix',
       matrix: {
         title: 'Strokes to finish by distance and lie',
-        aside: `Fewer is better${words}`,
+        aside: `${team ? `Whole team${withShots ? `, ${plural(withShots, 'player')}` : ''}\u00a0· ` : ''}Fewer is better${words}`,
         rows: report.rows.map((r) => ({ id: r.band, label: r.band, lies: lies(r.strokes), finish: { ...cell(r.proximity_green_hit, 1, ' ft', 'finish', 'finishes'), bar: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest, heat: r.proximity_green_hit.value == null || longest <= 0 ? null : r.proximity_green_hit.value / longest } })),
         short: (report.short_game ?? []).filter((r) => Object.values(r.strokes).some((c) => c.value != null)).map((r) => ({ id: `short ${r.band}`, label: r.band, lies: lies(r.strokes) })),
-        scope: envelope.window_label ?? '',
+        ...(changes.length ? { changes } : {}),
+        scope: [team ? 'the whole team' : null, envelope.window_label].filter(Boolean).join(', '),
         notes: [...(report.limitations ?? []), 'Warmer cells took more strokes, or finished farther from the hole. Paler cells have fewer than five shots behind them.'],
       },
     },
   };
+}
+
+/** Last season beside this one (`detail.last_season.changes`, distance-seasons.ts): a thin cell is left out there and here, and a tentative one says it is early. */
+function changesOf(last: Rec | null): NonNullable<StudioMatrix['changes']> {
+  if (!last || !Array.isArray(last.changes)) return [];
+  const rows = (last.changes as unknown[]).map(recOf).flatMap((c) => {
+    const now = numOf(c?.this_season);
+    const was = numOf(c?.last_season);
+    const change = numOf(c?.change);
+    const band = strOf(c?.band);
+    if (!c || now === null || was === null || change === null || !band || (c.verdict !== 'steady' && c.verdict !== 'tentative')) return [];
+    const feet = c.unit === 'feet';
+    const digits = feet ? 1 : 2;
+    const size = formatFixed(Math.abs(change), digits);
+    const flat = Number(size) === 0;
+    const where = `${band} yards${c.area === 'green_hit' ? ', finish on green hits' : `, ${strOf(c.lie) ?? 'any lie'}${c.area === 'around_green' ? ', around the green' : ''}`}`;
+    return [{
+      steady: c.verdict === 'steady',
+      size: Math.abs(change) / (feet ? 10 : 1),
+      row: {
+        id: `${c.area}:${band}:${strOf(c.lie) ?? ''}`,
+        where,
+        // Lower is better in every cell of this table: fewer strokes, or a shorter first putt.
+        change: flat ? 'No change' : `${size} ${feet ? (change < 0 ? 'ft closer' : 'ft farther') : change < 0 ? 'fewer' : 'more'}`,
+        detail: `${formatFixed(now, digits)}, was ${formatFixed(was, digits)}\u00a0· ${numOf(c.n_this) ?? 0} and ${numOf(c.n_last) ?? 0} shots${c.verdict === 'tentative' ? '\u00a0· early sign' : ''}`,
+      },
+    }];
+  });
+  return rows.sort((a, b) => Number(b.steady) - Number(a.steady) || b.size - a.size).slice(0, 6).map((r) => r.row);
+}
+
+/** `get_practice` with a plan (plan-contents.ts): the saved plan as its run sheet, read only. The builder is one tap away. */
+function savedPlanOf(d: Rec | null): StudioPart | null {
+  if (!d || d.kind !== 'practice_plan' || !Array.isArray(d.blocks)) return null;
+  const blocks = (d.blocks as unknown[]).map(recOf).flatMap((b, i) => {
+    const title = strOf(b?.title);
+    const minutes = numOf(b?.minutes);
+    if (!b || !title || minutes === null) return [];
+    const stations = Array.isArray(b.stations) ? b.stations.length : 0;
+    const detail = [strOf(b.drill), stations ? plural(stations, 'station') : null, strOf(b.place), strOf(b.coach), strOf(b.who)].filter(Boolean).join('\u00a0· ');
+    return [{ id: String(numOf(b.n) ?? i + 1), starts: strOf(b.starts), minutes, title, detail }];
+  });
+  if (blocks.length === 0) return null;
+  const total = numOf(d.total_minutes);
+  const status = [d.status === 'published' ? (d.edited_after_publish === true ? 'Published, edits not sent' : 'Published') : 'Draft', d.variant === 'rain' ? 'Rain plan' : null, total === null ? null : plural(total, 'minute')].filter(Boolean).join('\u00a0· ');
+  return { kind: 'practice_plan', data: { form: 'saved', sheet: { title: strOf(d.title) ?? 'Practice plan', status, blocks, href: linkOf(d.href) } } };
 }
 
 function roundOf(d: Rec | null, envelope: ToolEnvelope): StudioPart | null {
@@ -350,7 +401,7 @@ export function fromRead(envelope: ToolEnvelope): StudioPart | null {
   if (envelope.coverage === 'unavailable' || envelope.coverage === 'empty') return null;
   const d = recOf(envelope.detail);
   if (!d) return null;
-  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope) ?? distanceOf(d, envelope);
+  return scheduleOf(d) ?? scheduleOf(recOf(d.events)) ?? boardOf(d) ?? roundOf(d, envelope) ?? distanceOf(d, envelope) ?? savedPlanOf(d);
 }
 
 const isTable = (v: unknown): v is AskTable => !!v && typeof v === 'object' && Array.isArray((v as AskTable).columns) && Array.isArray((v as AskTable).rows) && typeof (v as AskTable).caption === 'string';

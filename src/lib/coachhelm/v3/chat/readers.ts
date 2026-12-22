@@ -577,7 +577,7 @@ async function runTeamStats(ctx: ToolContext, input: TeamStatsInput): Promise<To
   let rankNote: string | null = null;
   if ((GRID_COLUMNS as readonly string[]).includes(rankBy)) {
     const leg = ['sg_tee', 'sg_approach', 'sg_around_green', 'sg_putting'].indexOf(rankBy);
-    rows = page.grid.map((g) => ({ id: g.id, name: g.name, rounds: scope.scope && rankBy !== 'scoring_average' ? (g.sgRounds ?? g.rounds) : g.rounds, played: g.rounds, value: rankBy === 'scoring_average' ? g.avg : rankBy === 'sg_total' ? g.total : (g.legs[leg] ?? null) }));
+    rows = page.grid.map((g) => ({ id: g.id, name: g.name, rounds: rankBy !== 'scoring_average' ? (g.sgRounds ?? g.rounds) : g.rounds, played: g.rounds, value: rankBy === 'scoring_average' ? g.avg : rankBy === 'sg_total' ? g.total : (g.legs[leg] ?? null) }));
   } else {
     // No column for these on the Team Stats grid: Stats' own per-player calculation, for the same window.
     const figures = loaders.playerFigures ? await loaders.playerFigures(who.roster.map((p) => p.id), ...loaderArgs(scope)).catch(() => null) : null;

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1966 controls in 447 files; 20 forward their caller's id.
+1967 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1947,7 +1947,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-324 controls.
+325 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2150,18 +2150,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx`
 
-- CTL-P013-075 196 `button` "{value} {source}" (button, onClick)
-- CTL-P013-076 233 `Button` "Change" (button, onClick)
-- CTL-P013-077 314 `button` "See what this is based on" (button, onClick)
-- CTL-P013-078 322 `Button` "Cancel" (button, onClick)
-- CTL-P013-079 331 `Button` "{{action}|{verb}}" (button, onClick)
-- CTL-P013-330 365 `Button` "Try again" (button, onClick)
-- CTL-P013-331 368 `Button` "Not now" (button, onClick)
-- CTL-P013-080 573 `button` "Save now and open" (button, onClick)
-- CTL-P013-081 580 `Button` "{Undo|Undo, {when} left}" (button, onClick)
-- CTL-P013-082 605 `Button` "Ask again" (button, onClick)
-- CTL-P013-083 610 `Button` "Try again" (button, onClick)
-- CTL-P013-084 639 `a` "Open" (link, onClick, href)
+- CTL-P013-075 198 `button` "{value} {source}" (button, onClick)
+- CTL-P013-076 235 `Button` "Change" (button, onClick)
+- CTL-P013-077 316 `button` "See what this is based on" (button, onClick)
+- CTL-P013-078 324 `Button` "Cancel" (button, onClick)
+- CTL-P013-079 333 `Button` "{{action}|{verb}}" (button, onClick)
+- CTL-P013-330 367 `Button` "Try again" (button, onClick)
+- CTL-P013-331 370 `Button` "Not now" (button, onClick)
+- CTL-P013-080 575 `button` "Save now and open" (button, onClick)
+- CTL-P013-081 582 `Button` "{Undo|Undo, {when} left}" (button, onClick)
+- CTL-P013-082 607 `Button` "Ask again" (button, onClick)
+- CTL-P013-083 612 `Button` "Try again" (button, onClick)
+- CTL-P013-084 641 `a` "Open" (link, onClick, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/FollowUps.tsx`
 
@@ -2259,11 +2259,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-123 307 `OpenLine` "Open the round" (href)
 - CTL-P013-124 319 `a` "{label} {{purpose}|}" (link, href)
 - CTL-P013-125 331 `LinkRow` "{label}" (href)
-- CTL-P013-126 647 `OpenKey` "Open {title} on the Calendar" (href)
-- CTL-P013-127 655 `OpenLine` "Open the Calendar" (href)
-- CTL-P013-128 709 `OpenKey` "Open {name}’s rounds" (href)
-- CTL-P013-129 718 `OpenLine` "Open the board" (href)
-- CTL-P013-130 737 `LinkRow` "{label}" (href)
+- CTL-P013-126 663 `OpenKey` "Open {title} on the Calendar" (href)
+- CTL-P013-127 671 `OpenLine` "Open the Calendar" (href)
+- CTL-P013-128 725 `OpenKey` "Open {name}’s rounds" (href)
+- CTL-P013-129 734 `OpenLine` "Open the board" (href)
+- CTL-P013-346 760 `OpenLine` "Open the plan" (href)
+- CTL-P013-130 778 `LinkRow` "{label}" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
