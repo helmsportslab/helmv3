@@ -11,6 +11,8 @@ import { rebuiltHref } from '../../shell/nav';
 import { Button } from '../../ui/Button';
 import { NoData } from '../../ui/NoData';
 import type { OwnLegs } from '../../data/live-rounds';
+import type { ChUnfinishedRound } from '../../data/rounds-shape';
+import { shortDay } from '../rounds/parts';
 import { LiveReadFailed } from './LiveNowCard';
 import { liveReadFailed } from './model';
 import '../../styles/live.css';
@@ -56,17 +58,27 @@ export function lastHoles(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' 
  * card says the live score didn't load and keeps Resume round (CH-2226); otherwise "Live rounds didn’t load" with Try
  * again (CH-2222), the one line for the teammates' card too (TeammatesLiveCard draws nothing then). With teammates
  * still on screen, their card says it can't refresh, and this one draws nothing.
+ *
+ * `openRound` (home-02) is the round not posted yet, whatever its age: it keeps this place until it is posted or discarded, so a
+ * finished round can't drop off Home after a day. The round being played comes first; there is never a second card. An own lane
+ * from an earlier day that has gone quiet is that same saved round, so it is drawn as one and not as "in progress".
  */
 export function OwnLiveCard({
   initial,
   playerId,
   legs,
+  openRound,
+  today,
   frozen = false,
   now: frozenNow,
 }: {
   initial: LiveSnapshot;
   playerId: string;
   legs?: OwnLegs | null;
+  /** The round not posted yet (ChPlayerHome.openRound). Undefined: it wasn't read, and the live lanes alone decide. */
+  openRound?: ChUnfinishedRound | null;
+  /** The team's today (yyyy-mm-dd). */
+  today?: string;
   frozen?: boolean;
   /** The preview and the tests: a fixed clock (epoch ms). */
   now?: number;
@@ -74,7 +86,8 @@ export function OwnLiveCard({
   const live = useLiveRounds({ initial, role: 'player', playerId, frozen });
   const ticking = useNow();
   const now = frozenNow ?? ticking?.getTime() ?? null;
-  const lane = live.lanes.find((l) => l.playerId === playerId && (l.phase === 'on_course' || l.phase === 'finished')) ?? null;
+  const saved = (l: LiveLane) => openRound !== undefined && today != null && l.roundDate < today && (now == null || laneFreshness(l, now).kind === 'gone');
+  const lane = live.lanes.find((l) => l.playerId === playerId && (l.phase === 'on_course' || l.phase === 'finished') && !saved(l)) ?? null;
   const href = lane ? rebuiltHref(`/golf/dashboard/rounds/continue/${lane.roundId}`, 'player') : null;
   const recent = useMemo(() => (lane ? lastHoles(lane) : []), [lane]);
   const failed = liveReadFailed(live, frozen);
@@ -95,11 +108,21 @@ export function OwnLiveCard({
     };
   }, [looking, playerId]);
   if (!lane || !href) {
-    if (!failed) return null;
+    // The live read can know first that the round was posted or stopped; a refresh of Home then drops it too.
+    const over = live.lanes.some((l) => l.roundId === openRound?.id && (l.phase === 'posted' || l.phase === 'stopped'));
+    const kept = openRound && !over ? <OpenRoundCard round={openRound} /> : null;
+    if (!failed) return kept;
     const resume = deviceRound ? rebuiltHref(`/golf/dashboard/rounds/continue/${deviceRound}`, 'player') : null;
     // Teammates kept on screen carry "Can’t refresh right now" in their own card (TeammatesLiveCard): no second line here.
     const matesShown = now != null && live.lanes.some((l) => l.playerId !== playerId && l.share === 'team' && isOnCourse(l, now));
-    if (!resume) return matesShown ? null : <LiveReadFailed onRetry={live.refresh} />;
+    if (kept || !resume) {
+      return (
+        <>
+          {kept}
+          {!matesShown && <LiveReadFailed onRetry={live.refresh} />}
+        </>
+      );
+    }
     return (
       <section className="ch-lv-own" aria-labelledby="ch-lv-own-title">
         <h2 id="ch-lv-own-title" className="ch-lv-own__title" data-ch-code="CH-16680">
@@ -118,12 +141,13 @@ export function OwnLiveCard({
   const f = now == null ? { kind: 'fresh' as const } : laneFreshness(lane, now);
   const minutes = now == null ? null : Math.max(0, Math.floor((now - Date.parse(lane.heardAt)) / 60_000));
   const showLegs = lane.roundType === 'practice' && legs != null;
+  const done = lane.phase === 'finished';
   const marks = recent.map((h) => `hole ${h.n}, ${KIND_WORDS[holeKind(h.score, h.par)]}`).join('; ');
 
   return (
     <section className="ch-lv-own" aria-labelledby="ch-lv-own-title">
-      <h2 id="ch-lv-own-title" className="ch-lv-own__title" data-ch-code="CH-16680">
-        {OWN_COPY.title}
+      <h2 id="ch-lv-own-title" className="ch-lv-own__title" data-ch-code={done ? 'CH-16686' : 'CH-16680'}>
+        {done ? OWN_COPY.ready : OWN_COPY.title}
       </h2>
       <div className="ch-lv-own__figure">
         <span className={'ch-lv-own__par ch-num' + (lane.toPar != null && lane.toPar < 0 ? ' is-under' : '')} role="img" aria-label={toParWords(lane.toPar)}>
@@ -166,16 +190,37 @@ export function OwnLiveCard({
           ))}
         </dl>
       )}
-      <ResumeRound to={href} />
+      <ResumeRound to={href} label={done ? OWN_COPY.post : OWN_COPY.resume} />
     </section>
   );
 }
 
-/** Resume round, the card's one action: round entry's continue page for the round on screen or the one on this device. */
-function ResumeRound({ to }: { to: string }) {
+/** The round not posted yet, from the saved round: its course, its day, how many holes are in, and the one step left. */
+function OpenRoundCard({ round }: { round: ChUnfinishedRound }) {
+  const done = round.readyToSubmit;
+  const to = rebuiltHref(`/golf/dashboard/rounds/continue/${round.id}`, 'player');
+  if (!to) return null;
+  return (
+    <section className="ch-lv-own" aria-labelledby="ch-lv-own-title">
+      <h2 id="ch-lv-own-title" className="ch-lv-own__title" data-ch-code={done ? 'CH-16686' : 'CH-16687'}>
+        {done ? OWN_COPY.ready : OWN_COPY.unfinished}
+      </h2>
+      <div className="ch-lv-own__saved">
+        <p className="ch-lv-own__course">{round.course}</p>
+        <p className="ch-lv-own__meta ch-num" data-ch-code="CH-16688">
+          {OWN_COPY.openMeta(shortDay(round.date), { scored: round.played.length, holes: round.holes, failed: round.holesError })}
+        </p>
+      </div>
+      <ResumeRound to={to} label={done ? OWN_COPY.post : OWN_COPY.continue} />
+    </section>
+  );
+}
+
+/** The card's one action: round entry's continue page, for the round on screen, the saved one or the one on this device. */
+function ResumeRound({ to, label = OWN_COPY.resume }: { to: string; label?: string }) {
   return (
     <Button data-ctl="CTL-P002-057" variant="primary" href={to} className="ch-lv-own__resume">
-      {OWN_COPY.resume}
+      {label}
     </Button>
   );
 }

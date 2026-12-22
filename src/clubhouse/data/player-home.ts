@@ -8,6 +8,8 @@ import type { MarkEntries } from '../lib/marks-cookie';
 import type { ChHomeChange } from '../screens/home/change-rows';
 import { loadHomeChanges, withChange, withWas } from './home-changes';
 import { lastTenHoleRounds, playerScoringAverage, playerStrokesGained } from './figure-window';
+import { loadOpenRound } from './rounds';
+import type { ChUnfinishedRound } from './rounds-shape';
 import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, roundsForSpan, type ChRound } from './season';
 import { spanSince, type ChSpan } from './span';
 import { legRows, type ChPlayerLeg } from './leg-rows';
@@ -98,6 +100,10 @@ export interface ChPlayerHome {
   asks?: ChPlayerAsks | null;
   /** Some of what the coach is waiting on didn't load: the row says so (CH-2225) rather than hiding. Absent: it loaded. */
   asksError?: true;
+  /** The round not posted yet, whatever its age (home-02, `pickOpenRound`); null when there is none. Absent: it didn't load, or a fixture. */
+  openRound?: ChUnfinishedRound | null;
+  /** The open rounds didn't load: the page's notice says so. Absent: they loaded. */
+  openRoundError?: true;
   /** P-14: schedule changes the coach made in the last 72 hours, newest first, for "Since you last looked". Optional for fixtures. */
   changes?: ChHomeChange[];
   /** The changes didn't load: "Since you last looked" says so (CH-2224) and keeps the device's last-looked stamp. Absent: they loaded. */
@@ -193,7 +199,8 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     // Every meeting the player is invited to in the loaded window, not only the next one or today's.
     visibleMeetings: weekRead.then((w) => w.meetingIds),
   });
-  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes] = await Promise.all([
+  const openRead = loadOpenRound(supabase, input.playerId);
+  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open] = await Promise.all([
     readSpan('home.player', 'clock', clockRead),
     readSpan('home.player', 'week', weekRead),
     readSpan('home.player', 'rounds', roundsRead),
@@ -205,6 +212,7 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     readSpan('home.player', 'coach', coachRead),
     readSpan('home.player', 'asks', asksRead),
     readSpan('home.player', 'changes', changesRead),
+    readSpan('home.player', 'open', openRead),
   ]);
   if (playerRes.error) log('player', playerRes.error);
   if (teamRes.error) log('team', teamRes.error);
@@ -257,6 +265,7 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     asks,
     // loadPlayerAsks answers null only when a read failed (nothing waiting is zeros): the row says so (CH-2225).
     ...(asks === null ? { asksError: true as const } : {}),
+    ...(open.error ? { openRoundError: true as const } : { openRound: open.round }),
     changes: changes.rows,
     ...(changes.error ? { changesError: true as const } : {}),
     marks: input.marks ?? [],
