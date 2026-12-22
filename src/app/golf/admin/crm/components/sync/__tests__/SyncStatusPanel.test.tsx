@@ -17,6 +17,7 @@ const healthy = {
   gmail: { lastOkAt: minutesAgo(20), failuresThisWeek: 0, blockedReason: null as string | null },
   engagement: { lastOkAt: minutesAgo(100), failuresThisWeek: 0, blockedReason: null },
   resendLastEventAt: minutesAgo(300),
+  cannotSend: null as string | null,
   calendar: { connected: false, calendarName: null, pendingEvents: 0 },
   signedUp: [] as Array<{ id: string; name: string; school: string; status: string }>,
 };
@@ -40,6 +41,13 @@ describe('SyncStatusPanel', () => {
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText('Late')).toBeTruthy();
     expect(screen.getByText(/won’t let the CRM read the mailbox/)).toBeTruthy();
+  });
+
+  it('says why nothing can be sent, even while deliveries still come in', async () => {
+    mocks.health.mockResolvedValue({ ...healthy, cannotSend: 'The CRM can’t send email yet.' });
+    render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText('Can’t send')).toBeTruthy();
+    expect(screen.getByText(/The CRM can’t send email yet\. Deliveries/)).toBeTruthy();
   });
 
   it('shows how far the older-mail import has got', async () => {

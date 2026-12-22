@@ -114,8 +114,8 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
             />
             <Source
               name="Resend"
-              state={isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
-              detail={['Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
+              state={health.cannotSend ? 'Can’t send' : isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
+              detail={[health.cannotSend, 'Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
             />
             <Source
               name="Interest scores"
@@ -162,13 +162,13 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
 }
 
 /** One place the data comes from. */
-function Source({ name, state, detail, action }: { name: string; state: 'Working' | 'Late' | 'Not connected'; detail: ReadonlyArray<string | false | null>; action?: ReactNode }) {
+function Source({ name, state, detail, action }: { name: string; state: 'Working' | 'Late' | 'Can’t send' | 'Not connected'; detail: ReadonlyArray<string | false | null>; action?: ReactNode }) {
   return (
     <li className="crm-setting">
       <div className="min-w-0 flex-1 basis-60">
         <p className="flex items-baseline gap-2">
           <span className="crm-row-name">{name}</span>
-          <span className={cn('crm-row-when', state === 'Late' && 'crm-late')}>{state}</span>
+          <span className={cn('crm-row-when', (state === 'Late' || state === 'Can’t send') && 'crm-late')}>{state}</span>
         </p>
         <p className="crm-sub">{detail.filter(Boolean).join(' ')}</p>
       </div>

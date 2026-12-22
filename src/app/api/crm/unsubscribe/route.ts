@@ -13,6 +13,7 @@
  */
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { UNSUB_MAILTO } from '@/lib/crm/outreach-headers';
 import { verifyUnsubToken } from '@/lib/crm/unsubscribe-token';
 import { logServerError } from '@/lib/server-error-logger';
 
@@ -88,8 +89,8 @@ async function suppress(coachId: string): Promise<boolean> {
   return true;
 }
 
-function page(msg: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title></head><body style="font-family:system-ui,-apple-system,sans-serif;background:#FFFEFA;color:#1c1917;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0"><div style="text-align:center;padding:2rem;max-width:30rem"><h1 style="font-size:1.25rem;margin:0 0 .5rem;font-weight:600">${msg}</h1><p style="color:#78716c;margin:0;font-size:.9rem">GolfHelm · helmsportslabs.com</p></div></body></html>`;
+function page(msg: string, more = 'GolfHelm · helmsportslabs.com'): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe</title></head><body style="font-family:system-ui,-apple-system,sans-serif;background:#FFFEFA;color:#1c1917;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0"><div style="text-align:center;padding:2rem;max-width:30rem"><h1 style="font-size:1.25rem;margin:0 0 .5rem;font-weight:600">${msg}</h1><p style="color:#78716c;margin:0;font-size:.9rem">${more}</p></div></body></html>`;
 }
 
 function escapeAttr(value: string): string {
@@ -139,7 +140,8 @@ export async function GET(request: Request) {
   const c = searchParams.get('c');
   const t = searchParams.get('t');
   if (!verifyUnsubToken(c, t)) {
-    return new NextResponse(page('This unsubscribe link is invalid or expired.'), {
+    // Whoever got here wants to stop hearing from us, so never leave them stuck.
+    return new NextResponse(page('This link no longer works', `Email <a href="mailto:${UNSUB_MAILTO}?subject=unsubscribe" style="color:#1c1917">${UNSUB_MAILTO}</a> and we’ll stop emailing you.`), {
       status: 400,
       headers: { 'Content-Type': 'text/html' },
     });

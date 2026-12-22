@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
+import { canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
 
 export interface JobHealth {
   lastOkAt: string | null;
@@ -29,6 +30,8 @@ export interface CrmSyncHealth {
   gmail: JobHealth;
   engagement: JobHealth;
   resendLastEventAt: string | null;
+  /** Why every send is refused, or null when the CRM can send. */
+  cannotSend: string | null;
   calendar: CalendarConnection;
   signedUp: Array<{ id: string; name: string; school: string; status: string }>;
 }
@@ -132,7 +135,7 @@ export async function getCrmSyncHealth(): Promise<CrmSyncHealth> {
       signedUpNotWon(admin),
     ]);
     if (resend.error) throw new Error(`Could not read Resend events: ${resend.error.message}`);
-    return { gmail, engagement, resendLastEventAt: resend.data?.created_at ?? null, calendar, signedUp };
+    return { gmail, engagement, resendLastEventAt: resend.data?.created_at ?? null, cannotSend: canSignUnsubLinks() ? null : NO_UNSUB_KEY, calendar, signedUp };
   } catch (error) {
     fail(error, 'getCrmSyncHealth');
   }

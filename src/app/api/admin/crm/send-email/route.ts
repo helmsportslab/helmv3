@@ -4,7 +4,7 @@ import { checkSuperAdminAccess } from '@/lib/admin/require-super-admin';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { logServerError } from '@/lib/server-error-logger';
 import { mergeTags } from '@/lib/crm/merge-tags';
-import { applyUnsubTag } from '@/lib/crm/unsubscribe-token';
+import { applyUnsubTag, canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
 import { buildOutreachExtras } from '@/lib/crm/outreach-headers';
 import { describeError } from '@/lib/utils/describe-error';
 
@@ -158,6 +158,8 @@ export async function POST(request: Request) {
     if (!body?.trim()) {
       return NextResponse.json({ error: 'Message body is required for sending' }, { status: 400 });
     }
+
+    if (!canSignUnsubLinks()) return NextResponse.json({ error: NO_UNSUB_KEY }, { status: 503 });
 
     // ── Daily limit check ──
     const today = new Date();

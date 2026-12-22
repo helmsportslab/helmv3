@@ -28,22 +28,34 @@ beforeEach(() => {
   mocks.fetch.mockReset();
   vi.stubGlobal('fetch', mocks.fetch);
   vi.stubEnv('RESEND_API_KEY', 'test');
+  vi.stubEnv('CRM_UNSUB_SECRET', 'test');
   return () => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); };
 });
 
+const send = () => POST(new Request('http://localhost/api/admin/crm/send-email', {
+  method: 'POST',
+  body: JSON.stringify({ subject: 'Hello', body: 'Hi', recipients: [{ id: COACH, email: 'a@x.edu', name: 'A' }] }),
+}));
+const reason = async (response: Response) => ((await response.json()) as { error: string }).error;
+
 describe('sending', () => {
+  it('says what to fix when emails could not carry an unsubscribe link', async () => {
+    vi.stubEnv('CRM_UNSUB_SECRET', '');
+    const response = await send();
+    expect(response.status).toBe(503);
+    expect(await reason(response)).toContain('Add CRM_UNSUB_SECRET in Vercel');
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['crm_email_suppressions', 'do-not-email list'],
     ['crm_coaches', 'coaches'],
     ['crm_contact_log', 'day’s email count'],
   ])('sends to nobody when %s cannot be read', async (table, words) => {
     mocks.down = table;
-    const response = await POST(new Request('http://localhost/api/admin/crm/send-email', {
-      method: 'POST',
-      body: JSON.stringify({ subject: 'Hello', body: 'Hi', recipients: [{ id: COACH, email: 'a@x.edu', name: 'A' }] }),
-    }));
+    const response = await send();
     expect(response.status).toBe(503);
-    expect(((await response.json()) as { error: string }).error).toContain(`Nothing was sent, because the ${words}`);
+    expect(await reason(response)).toContain(`Nothing was sent, because the ${words}`);
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 });

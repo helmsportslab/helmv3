@@ -218,6 +218,9 @@ Background work is **Vercel Cron** only.
   `crm-engagement.ts` both say "every 5 minutes"; `vercel.json` schedules
   `10 */4 * * *`. `vercel.json` is what runs. Recorded rather than silently
   corrected, because which one is intended is a product question.
+- **Sending needs `CRM_UNSUB_SECRET`.** Without it no unsubscribe link can be
+  signed, so every send is refused, and Settings → Sync says so on the Resend
+  row. On 2026-12-21 it was not among production's settings.
 - **A dated cleanup**: `src/lib/crm/unsubscribe-token.ts` carries
   `TODO(2026-11-01)` to delete the `CRM_UNSUB_LEGACY_SECRET` fallback, tied to a
   hardcoded `LEGACY_VERIFY_UNTIL` cutoff.

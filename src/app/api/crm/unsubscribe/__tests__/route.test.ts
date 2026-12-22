@@ -2,9 +2,9 @@
 // or an address added by hand) can be allowed again later, and used to be taken as "already unsubscribed".
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ list: [] as Array<{ email: string; reason: string }>, status: null as string | null }));
+const db = vi.hoisted(() => ({ list: [] as Array<{ email: string; reason: string }>, status: null as string | null, linkWorks: true }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}) }));
-vi.mock('@/lib/crm/unsubscribe-token', async (original) => ({ ...(await original<object>()), verifyUnsubToken: () => true }));
+vi.mock('@/lib/crm/unsubscribe-token', async (original) => ({ ...(await original<object>()), verifyUnsubToken: () => db.linkWorks }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -25,13 +25,13 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 
-import { POST } from '../route';
+import { GET, POST } from '../route';
 
 const COACH = '11111111-1111-4111-8111-111111111111';
 const unsubscribe = () => POST(new Request(`http://localhost/api/crm/unsubscribe?c=${COACH}&t=0123456789abcdef`, { method: 'POST' }));
 const reasons = () => db.list.map((row) => row.reason).sort();
 
-beforeEach(() => { db.list = []; db.status = null; });
+beforeEach(() => { db.list = []; db.status = null; db.linkWorks = true; });
 
 describe('unsubscribing', () => {
   it.each([[[]], [['manual']], [['hard_bounce', 'manual']]])('is recorded when the list already holds %j', async (before) => {
@@ -45,5 +45,13 @@ describe('unsubscribing', () => {
     await unsubscribe();
     await unsubscribe();
     expect(reasons()).toEqual(['unsubscribed']);
+  });
+
+  it('tells someone with a link that no longer works how to stop the email', async () => {
+    db.linkWorks = false;
+    const response = await GET(new Request(`http://localhost/api/crm/unsubscribe?c=${COACH}&t=old`));
+    expect(response.status).toBe(400);
+    expect(await response.text()).toMatch(/mailto:[^"]+\?subject=unsubscribe/);
+    expect(db.list).toEqual([]);
   });
 });
