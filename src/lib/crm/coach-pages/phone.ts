@@ -7,7 +7,10 @@ export interface PageNumbers {
   unlabelled?: true;
 }
 
-const NUMBER = /(?<![\d-])(?:\+?1[\s.-]{0,2})?\(?([2-9]\d{2})\)?[\s./\u00a0–-]{0,3}([2-9]\d{2})[\s.\u00a0–-]{0,3}(\d{4})(?!\d)(?:[\s,;]{0,2}(?:x|ext\.?|extension)[\s.:]{0,2}(\d{1,6})\b)?/gi;
+const NUMBER = /(^|[^\d-])(?:\+?1[\s.-]{0,2})?\(?([2-9]\d{2})\)?[\s./\u00a0–-]{0,3}([2-9]\d{2})[\s.\u00a0–-]{0,3}(\d{4})(?!\d)(?:[\s,;]{0,2}(?:x|ext\.?|extension)[\s.:]{0,2}(\d{1,6})\b)?/gi;
+
+/** Where each number starts and ends. No lookbehind: a screen loads this file, and iPhones before iOS 16.4 can't read one. */
+const numbersOf = (text: string) => [...text.matchAll(NUMBER)].map(({ 0: all, 1: lead = '', 2: area, 3: exchange, 4: line, 5: extension, index }) => ({ start: index + lead.length, end: index + all.length, digits: [area, exchange, line], extension }));
 
 export const digitsOf = (phone: string | null | undefined) => (phone ?? '').replace(/(?:x|ext).*$/i, '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 
@@ -34,16 +37,14 @@ const AFTER = {
 export function readNumbers(all: string, column: 'phone' | 'cell' | null = null): PageNumbers {
   const text = all.slice(0, 1_000);
   const found: PageNumbers = { phone: null, cell: null };
-  const matches = [...text.matchAll(NUMBER)];
+  const matches = numbersOf(text);
   // A bare “C:” counts only on a page that also writes “O:” or “W:”.
   const shortLabels = /\b[ow]\s?[:.)]/i.test(text);
-  const tail = matches.length > 0 ? text.slice(matches.at(-1)!.index + matches.at(-1)![0].length) : '';
+  const tail = matches.length > 0 ? text.slice(matches.at(-1)!.end) : '';
   let labelsLead = false;
-  for (const [i, match] of matches.entries()) {
-    const number = `${match[1]}-${match[2]}-${match[3]}${match[4] ? ` ext. ${match[4]}` : ''}`;
-    const end = match.index + match[0].length;
-    const last = i > 0 ? matches[i - 1]!.index + matches[i - 1]![0].length : 0;
-    const before = text.slice(Math.max(last, match.index - 40), match.index);
+  for (const [i, { start, end, digits, extension }] of matches.entries()) {
+    const number = `${digits.join('-')}${extension ? ` ext. ${extension}` : ''}`;
+    const before = text.slice(Math.max(matches[i - 1]?.end ?? 0, start - 40), start);
     // What stands between two numbers may be about either, so only what follows the last one is its own.
     const after = i === matches.length - 1 ? text.slice(end, end + 40) : '';
     const leads = (label: RegExp) => label.test(before);
@@ -64,4 +65,4 @@ export function readNumbers(all: string, column: 'phone' | 'cell' | null = null)
 }
 
 /** Every number in a text, by its digits. */
-export const numbersIn = (text: string): Set<string> => new Set([...text.matchAll(NUMBER)].map((m) => `${m[1]}${m[2]}${m[3]}`));
+export const numbersIn = (text: string): Set<string> => new Set(numbersOf(text).map(({ digits }) => digits.join('')));

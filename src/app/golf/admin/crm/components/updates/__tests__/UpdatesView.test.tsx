@@ -146,6 +146,11 @@ describe('UpdatesView', () => {
     expect(card('From school pages').getByText(/Nothing waiting/)).toBeTruthy();
   });
 
+  it('doesn’t say that every coach matches while schools are still to be read', async () => {
+    await show({ updates: [], schoolsRead: ['hillside college'], unread: [] });
+    expect(screen.queryByText(/Every coach matches/)).toBeNull();
+  });
+
   it('says why a school couldn’t be read, and takes its site where that can help', async () => {
     const at = '2026-12-22T12:00:00Z';
     await show({ unread: [{ school_key: 'lakeside college', result: 'refused', page_url: null, tried_at: at }, { school_key: 'hillside college', result: 'no_site', page_url: null, tried_at: at }] });

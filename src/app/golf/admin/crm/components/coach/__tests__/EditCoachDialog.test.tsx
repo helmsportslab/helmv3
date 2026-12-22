@@ -26,10 +26,10 @@ describe('EditCoachDialog', () => {
     const props = { onClose: vi.fn(), onSave };
     const { user, getByLabelText, getByRole, rerender } = render(<EditCoachDialog coach={ROW} details="loading" {...props} />);
     expect(getByLabelText(/^Budget/)).toHaveProperty('disabled', true);
-    await user.type(getByLabelText(/^Office phone/), '555');
+    await user.type(getByLabelText(/^Phone/), '555');
     rerender(<EditCoachDialog coach={FULL} details="ready" {...props} />);
     expect(getByLabelText(/^Budget/)).toHaveProperty('value', '$2,000');
-    expect(getByLabelText(/^Office phone/)).toHaveProperty('value', '555');
+    expect(getByLabelText(/^Phone/)).toHaveProperty('value', '555');
     await user.clear(getByLabelText(/^Budget/));
     await user.click(getByRole('button', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ phone: '555', budget_range: null });

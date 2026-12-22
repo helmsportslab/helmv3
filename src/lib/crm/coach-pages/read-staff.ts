@@ -149,7 +149,8 @@ function peopleInTable(table: El): StaffPerson[] {
     const words = cells.map((cell) => textOf(cell));
     const filled = words.filter(Boolean);
     const named = words.map(columnOf);
-    const isHeading = named.includes('title') || named.filter((c) => c && c !== 'other').length >= 2;
+    // One word isn't enough in an ordinary row: a “Title IX Coordinator” is somebody's job.
+    const isHeading = named.filter((c) => c && c !== 'other').length >= 2 || (named.includes('title') && cells.every((cell) => cell.tag === 'th'));
     if (isHeading && !filled.some((text) => EMAIL.test(text))) {
       columns = named;
       continue;
@@ -158,12 +159,15 @@ function peopleInTable(table: El): StaffPerson[] {
       section = filled[0]!;
       continue;
     }
-    const at = (column: Column) => cells.find((cell, i) => (columns[i] ?? columnFromCell(cell)) === column);
+    const under = (column: Column) => cells.filter((cell, i) => (columns[i] ?? columnFromCell(cell)) === column);
+    const at = (column: Column) => under(column)[0];
     const nameCell = at('name') ?? (at('first') ? undefined : cells.find((cell) => looksLikeName(nameIn(cell))));
     const name = nameCell ? nameIn(nameCell) : tidyName([at('first'), at('last')].map((cell) => (cell ? textOf(cell) : '')).join(' '));
     if (!looksLikeName(name)) continue;
     const titleCell = at('title') ?? cells.find((cell) => cell !== nameCell && /coach|director/i.test(textOf(cell)));
-    const [phoneCell, cellCell] = [at('phone'), at('cell')];
+    // “Office” can be the room, with the number in a column of its own.
+    const phoneCell = under('phone').find((cell) => numbersIn(cell, 'phone').phone) ?? at('phone');
+    const cellCell = at('cell');
     const office = phoneCell ? numbersIn(phoneCell, 'phone') : columns.length > 0 ? { phone: null, cell: null } : numbersIn(row);
     const own = at('section');
     people.push({

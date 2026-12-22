@@ -151,3 +151,18 @@ it('puts somebody who also coaches another sport with the teams of the golf head
   const table = (heading: string) => `<h2>${heading}</h2><table><tr><th>Name</th><th>Title</th><th>E-Mail</th></tr>${row}</table>`;
   expect(golf(table('Basketball (M)') + table('Golf (M/W)')).map((coach) => [coach.name, coach.teams])).toEqual([['Kit Tee', ['mens', 'womens']]]);
 });
+
+it.each([
+  ['<th>Office</th><th>Office Phone</th>', '<td>Smith Hall 210</td><td>555-255-0114</td>'],
+  ['<th>Phone</th><th>Office</th>', '<td>555-255-0114</td><td>Smith Hall 210</td>'],
+  ['<th>Office</th>', '<td>555-255-0114</td>'],
+])('takes the number and not the room, under %s', (heads, cells) => {
+  const table = `<h2>Golf</h2><table><tr><th>Name</th><th>Title</th>${heads}</tr><tr><td>Kit Tee</td><td>Golf Head Coach</td>${cells}</tr></table>`;
+  expect(readStaff(table).map((person) => [person.name, person.phone, person.unlabelled])).toEqual([['Kit Tee', '555-255-0114', undefined]]);
+});
+
+it('keeps its columns below somebody whose job has “Title” in it', () => {
+  const row = (...cells: string[]) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+  const table = `<table><tr><th>Name</th><th>Title</th><th>Email Address</th><th>Phone</th><th>Office</th></tr>${row('Ann Rule', 'Associate A.D. / Title IX Coordinator', '', '555-255-0120', 'Hall 318')}${row('Kit Tee', 'Golf Head Coach', '', '555-255-0121', 'Hall 112')}</table>`;
+  expect(readStaff(table).map((person) => [person.name, person.title, person.phone])).toEqual([['Ann Rule', 'Associate A.D. / Title IX Coordinator', '555-255-0120'], ['Kit Tee', 'Golf Head Coach', '555-255-0121']]);
+});

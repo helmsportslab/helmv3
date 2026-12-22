@@ -103,7 +103,7 @@ export function schoolWords(school: string): string {
   return plain(school)
     .replace(/&/g, ' and ')
     .replace(/[’']/g, '')
-    .replace(/(?<=\w )st\.?(?= univ)/g, 'state')
+    .replace(/(\w )st\.?(?= univ)/g, '$1state')
     .replace(/\bst\.?(?= )/g, 'saint')
     .replace(/\bst\.?$/g, 'state')
     .replace(/\buniv\b\.?/g, 'university')

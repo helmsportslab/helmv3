@@ -33,7 +33,7 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit?
       </>
     ) : add('Add an email')],
     // One number can be both, once a likely cell was taken for theirs.
-    ['Office phone', coach.phone && digitsOf(coach.phone) === digitsOf(coach.cell_phone) ? null : coach.phone ? <a href={`tel:${coach.phone}`} className="crm-plain">{coach.phone}</a> : add('Add a phone number')],
+    ['Phone', coach.phone && digitsOf(coach.phone) === digitsOf(coach.cell_phone) ? null : coach.phone ? <a href={`tel:${coach.phone}`} className="crm-plain">{coach.phone}</a> : add('Add a phone number')],
     ['Cell', coach.cell_phone && <a href={`tel:${coach.cell_phone}`} className="crm-plain">{coach.cell_phone}</a>],
     ['Staff page', page ? (
       <>

@@ -135,7 +135,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
       no: 'Skip',
       lines: [
         <>{NOUN[u.kind]}: <b>{say(u.new_value)}</b></>,
-        ...(u.old_value ? [<span key="was" className="crm-sub">Now {u.kind === 'program' ? say(u.old_value)?.toLowerCase() : u.old_value}</span>] : isOffice ? [<span key="office" className="crm-sub">On file as their office number</span>] : []),
+        ...(u.old_value ? [<span key="was" className="crm-sub">Now {u.kind === 'program' ? say(u.old_value)?.toLowerCase() : u.old_value}</span>] : isOffice ? [<span key="office" className="crm-sub">On file as their phone</span>] : []),
         ...(unlabelled ? [<span key="label" className="crm-sub">The page doesn’t say what kind of number it is</span>] : []),
         ...(heldBy ? [holds(heldBy)] : []),
       ],
@@ -172,13 +172,15 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
 
   const schools = new Set(coaches.map((c) => schoolKey(c.school)));
   const read = state.data.schoolsRead.filter((key) => schools.has(key)).length;
+  const tried = new Set([...state.data.schoolsRead, ...state.data.unread.map((page) => page.school_key)]);
+  const toRead = [...schools].filter((key) => !tried.has(key)).length;
   const progress = `${read.toLocaleString()} of ${count(schools.size, 'school')} read so far, each about once a month. Nothing changes until you say so.`;
   return (
     <div className="space-y-4">
       <CrmSegmented kind="choice" label="Team" value={team} options={TEAMS} onChange={setTeam} />
       {updates.length === 0 && (
         <CrmCard title="From school pages" note={progress}>
-          <p className="crm-sub px-4 pb-4">{read === 0 ? 'The first pages are read within the hour.' : waiting.length > 0 ? 'Nothing waiting for this team.' : 'Nothing waiting. Every coach matches their school’s page, as far as it could be read.'}</p>
+          <p className="crm-sub px-4 pb-4">{read === 0 ? 'The first pages are read within the hour.' : waiting.length > 0 ? 'Nothing waiting for this team.' : toRead > 0 ? `Nothing waiting. ${count(toRead, 'school')} ${toRead === 1 ? 'is' : 'are'} still to be read.` : 'Nothing waiting. Every coach matches their school’s page, as far as it could be read.'}</p>
         </CrmCard>
       )}
       {fills.length > 0 && (
@@ -257,7 +259,7 @@ function OnFile({ coaches }: { coaches: Coach[] }) {
           <li key={team} className="crm-update">
             <div className="min-w-0 flex-1">
               <span className="crm-update__name">{programWords(team)} golf, {count(total, 'coach', 'coaches')}</span>
-              <span className="crm-sub block">{cell.toLocaleString()} with a cell, {phone.toLocaleString()} with only an office number, {neither.toLocaleString()} with neither</span>
+              <span className="crm-sub block">{cell.toLocaleString()} with a cell, {phone.toLocaleString()} with only another number, {neither.toLocaleString()} with neither</span>
             </div>
           </li>
         ))}
