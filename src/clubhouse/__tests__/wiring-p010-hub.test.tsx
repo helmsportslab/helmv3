@@ -205,6 +205,28 @@ describe('a player’s trips: the event comes from the itinerary, not the aggreg
     expect(JSON.stringify(off)).not.toMatch(/7:00|6:30/);
   });
 
+  // team-hub-29: once the database answers a player's own trips only, the others arrive by name and dates.
+  it('a trip told only by name and dates is “Not traveling”, and its itinerary is not asked for', async () => {
+    const [own, other] = summary([{ id: 'tr1' }, { id: 'tr2' }]).trips;
+    actions.summary.mockResolvedValue({ ...summary([]), trips: [own, { ...other, event_id: 'e2', elsewhere: true }] });
+    const asked: unknown[] = [];
+    tables.current = {
+      golf_teams: team,
+      golf_team_members: { data: [] },
+      golf_travel_itineraries: (filters) => {
+        asked.push(...filters.filter(([m]) => m === 'in').flatMap(([, args]) => args[1] as unknown[]));
+        return { data: [{ id: 'tr1', event_id: null, whole_team: true }] };
+      },
+      golf_events: { data: [] },
+    };
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(data.trips.rows.map((t) => [t.id, t.eventId, t.mine, t.wholeTeam, t.transport])).toEqual([
+      ['tr1', null, true, true, 'bus'],
+      ['tr2', 'e2', false, false, null],
+    ]);
+    expect(asked).not.toContain('tr2');
+  });
+
   it('a failed read leaves every trip unknown, never “Not traveling”, and is logged', async () => {
     actions.summary.mockResolvedValue(summary([{ id: 'tr1' }]));
     tables.current = { golf_teams: team, golf_team_members: { data: [] }, golf_travel_itineraries: { error: { message: 'down' } }, golf_events: { data: [] } };

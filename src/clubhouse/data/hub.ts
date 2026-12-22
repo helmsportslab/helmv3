@@ -474,7 +474,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // its event's invitees. The aggregate's trips carry no event_id (its select leaves it out), so the link is read here,
     // for those trips only; a failed read leaves every trip unknown (C-19).
     const playerTrips = without(summary?.trips ?? [], hidden.trips);
-    const playerTripIds = playerTrips.map((t) => t.id);
+    const playerTripIds = playerTrips.filter((t) => !t.elsewhere).map((t) => t.id);
     const [tripLinks, lists] = await Promise.all([tripEventIds(supabase, playerTripIds), tripLists(supabase, playerTripIds)]);
     const tripEvents = tripLinks ? [...new Set(tripLinks.values())] : [];
     // The aggregate lists every team event, with the player's own reply or null when they have no place on its invite
@@ -489,6 +489,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     ]);
     const playerTripRows = summary
       ? playerTrips.map((t) => {
+          // Its itinerary isn't theirs to read, so its name, place and dates are all there is.
+          if (t.elsewhere) return trip(awayTrip({ ...(t as unknown as TripRow), event_id: t.event_id ?? null }), f, today, { travelers: null, count: null, mine: false, wholeTeam: false });
           const eventId = tripLinks?.get(t.id) ?? null;
           const by = travelBy(lists, t.id, tripLinks ? eventId : undefined);
           const mine =

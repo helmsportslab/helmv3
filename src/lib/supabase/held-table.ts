@@ -61,7 +61,7 @@ export type HeldTables = {
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
 };
 
-export type HeldError = { code?: string; message?: string } | null;
+export type HeldError = { code?: string; message: string } | null;
 export type HeldResponse<Data> = { data: Data | null; error: HeldError };
 
 /**

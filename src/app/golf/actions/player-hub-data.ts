@@ -30,6 +30,50 @@ import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
 import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
+/**
+ * The team's trips this player isn't on, by name, place and dates: all the hub shows of them (team-hub-29). Their own are
+ * worth showing without these, so a failed read is logged and leaves them out. Until 20261223080200 is applied the function
+ * isn't there and the player's trips read still answers every trip.
+ */
+async function teamTripsElsewhere(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, playerId: string): Promise<TripData[]> {
+  type Brief = Pick<TripData, 'id' | 'return_date'> & { event_id: string | null; event_name: string | null; destination: string | null; departure_date: string | null };
+  // Not in the generated types until the migration is applied.
+  const call = supabase as unknown as { rpc: (name: string, args: { p_team_id: string }) => PromiseLike<{ data: Brief[] | null; error: { code?: string } | null }> };
+  const { data, error } = await call.rpc('golf_team_trips_in_brief', { p_team_id: teamId });
+  if (error) {
+    if (error.code !== 'PGRST202' && error.code !== '42883') {
+      await logServerError(
+        `[getPlayerHubSummaryData] the team's other trips failed to load; the player sees their own: ${describeError(error)}`,
+        { action: 'playerHub.summary', featureArea: 'player_hub', playerId, teamId },
+        'warning',
+      );
+    }
+    return [];
+  }
+  return (Array.isArray(data) ? data : []).map((t) => ({
+    id: t.id,
+    event_id: t.event_id,
+    event_name: t.event_name || '',
+    destination: t.destination || '',
+    transportation_type: 'bus',
+    departure_date: t.departure_date || '',
+    departure_time: null,
+    departure_location: null,
+    return_date: t.return_date,
+    return_time: null,
+    hotel_name: null,
+    hotel_address: null,
+    hotel_phone: null,
+    hotel_confirmation: null,
+    uniform_requirements: null,
+    gear_list: null,
+    room_assignments: null,
+    notes: null,
+    flight_info: null,
+    elsewhere: true,
+  }));
+}
+
 /** Matches `dashboard-data.ts:292` — the team zone used when none is stored. */
 const DEFAULT_TEAM_TIME_ZONE = 'America/New_York';
 
@@ -112,7 +156,7 @@ async function getPlayerHubSummaryDataImpl(
 
   // No CoachHelm insight is read here (prod launch-readiness 2026-11-15, DF-P-02): `getTopInsightForPlayer` records what it returns as
   // shown (`hub_signal`), and no screen draws it, so every Team Hub open counted a read nobody saw.
-  const [teamZoneResult, tripsResult, tasksRaw, eventsResult, announcementsResult] = await Promise.all([
+  const [teamZoneResult, tripsResult, tasksRaw, eventsResult, announcementsResult, tripsElsewhere] = await Promise.all([
     // Read for the task-overdue comparison below, not for display. This is a
     // server action, so its ambient clock is the deploy's zone (UTC on Vercel);
     // "overdue" is a claim about the team's wall-clock day. Same resolution and
@@ -139,6 +183,9 @@ async function getPlayerHubSummaryDataImpl(
     }),
 
     getPlayerHubAnnouncements(teamId, playerId),
+
+    // A coach's trips read answers every trip of the team; a player's answers only their own (20261223080200).
+    viewerIsPlayer ? teamTripsElsewhere(supabase, teamId, playerId) : Promise.resolve([]),
   ]);
 
   // The docstring above states the intended contract: a genuinely empty team
@@ -235,6 +282,11 @@ async function getPlayerHubSummaryDataImpl(
             ? JSON.stringify(item.flight_info)
             : null,
   }));
+  if (!failed.travel) {
+    const own = new Set(trips.map((t) => t.id));
+    trips.push(...tripsElsewhere.filter((t) => !own.has(t.id) && t.departure_date >= tripsSince));
+    trips.sort((a, b) => a.departure_date.localeCompare(b.departure_date));
+  }
 
   const rawAssignments = tasksRaw.data ?? [];
   const assignmentMap = new Map(rawAssignments.map((a) => [a.task_id, a]));
