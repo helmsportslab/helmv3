@@ -69,7 +69,7 @@ import '../styles/coachhelm-plan.css';
  */
 
 async function PlayerAskView() {
-  return <Ask load={await loadAskPlayer()} />;
+  return <Ask load={await loadAskPlayer()} look="a" />;
 }
 
 /**
@@ -88,7 +88,7 @@ async function CoachHelmView({ coachId, teamId, ask, conversationId, initialPlay
   // "did not load" notice, never with a chat that runs against a switch that is off.
   const gate = await loadCoachHelmGate(coachId, teamId);
   if (gate.status === 'off') return <CoachHelmOff off={gate.off} />;
-  // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask. A player's Ask above keeps the look it had: it has no design yet.
+  // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask, and since 21 Dec 2026 the player's above.
   if (gate.status === 'failed') return <Ask look="a" load={{ status: 'failed' }} />;
   return <Ask look="a" slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
 }

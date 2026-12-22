@@ -78,7 +78,7 @@ export function attendanceMarkOf(row: { attendance_status: string | null; checke
   return null;
 }
 
-/** This season's first instant: midnight on 1 August on the team's clock (`seasonStartDate`, the rule every season read here uses). */
+/** This season's first instant: midnight on August 1 on the team's clock (`seasonStartDate`, the rule every season read here uses). */
 function seasonStartsAt(now: Date, zone: string): { date: string; instant: string } {
   const date = seasonStartDate(now, zone);
   const offset = offsetMinutesFor(date, '00:00:00', zone) ?? 0;
@@ -103,7 +103,7 @@ const attendanceZero = (): AttendanceCount => ({ events: 0, attended: 0, late: 0
 const attendanceRate = (c: AttendanceCount): number | null => (c.attended + c.absent > 0 ? round1((c.attended / (c.attended + c.absent)) * 100) : null);
 
 /**
- * Attendance this season, from 1 August on the team's clock to now: what coaches marked on each event (`golf_event_attendance`), per
+ * Attendance this season, from August 1 on the team's clock to now: what coaches marked on each event (`golf_event_attendance`), per
  * player and for the team. Present and late are attended (late is also counted on its own); a no-show is absent; an event a player was
  * excused from and nobody marked is excused. The percentage is attended over attended plus absent, weighted over every mark (never a
  * mean of the players' percentages), as the attendance screen counts it (`getPlayerAttendanceStats`). Excused and unmarked events stay

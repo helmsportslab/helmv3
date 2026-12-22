@@ -202,8 +202,10 @@ button.ch-teamswitch {
     box-shadow: var(--ch-topbar-group-edge);
     color: var(--ch-on-green-ink);
   }
-  /* Each slice is a full-height part of its capsule, at least 44 wide, with a hairline between two slices. */
+  /* Each slice is a full-height part of its capsule, at least 44 wide, with a hairline between two slices. The bell is named as well: its own
+     disc (shell.css) weighs what `> *` does, and must not come back when that sheet loads last. */
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > *,
+  .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group > .ch-bell,
   .ch-root .ch-topbar:is([data-phone='root'], [data-phone='start']) .ch-topbar__group .ch-qck .hkey {
     position: relative;
     display: grid;
@@ -292,7 +294,7 @@ button.ch-teamswitch {
 }
 
 /* RD-001's call sheet on a desk (practice-builder-frame.css has the rest of its bar): the bar holds Saved, Print, Preview and Publish beside the
-   field, so while the builder is up the field joins the row after the crumbs and gives up width first. Other pages keep the centred field. */
+   field, so while the builder is up the field joins the row after the crumbs and gives up width first. CoachHelm's pages do the same (below); the rest keep the centred field. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
     position: static;
@@ -315,6 +317,82 @@ button.ch-teamswitch {
       width: calc(var(--ch-space-12) * 7 + var(--ch-space-1));
       margin-inline-start: 0;
       transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* CoachHelm's views put their switch in the bar (screens/coachhelm/SwitchStrip.tsx): Team and Ask for a coach, four views and a link for a
+   player. Centred, the field lay on top of them: at every width on a player's page, and on a coach's once the canvas is under 1224. Beside a
+   switch it joins the row after it, as wide as on any other page while there is room, and gives up width first, then its key hint, then
+   its words (its key still says Search), never its icon. A coach's page keeps it centred where it clears Team and Ask. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-topbar__find:has(~ .ch-topbar__dslot > .ch-hsw) {
+    position: static;
+    order: 1;
+    /* All of the giving up is the field's until it is down to its icon; only then does the switch beside it lose any. */
+    flex: 0 9999 min(44%, 560px);
+    min-width: 36px;
+    transform: none;
+    container: ch-find / inline-size;
+  }
+  .ch-topbar__find ~ .ch-topbar__dslot:has(> .ch-hsw) {
+    flex: 0 1 auto;
+  }
+  .ch-topbar__find ~ .ch-topbar__dslot:has(> .ch-hsw) ~ .ch-topbar__actions {
+    flex: none;
+    order: 2;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs:has(~ .ch-topbar__dslot > .ch-hsw) {
+    flex: none;
+  }
+  @container (min-width: 1224px) {
+    .ch-topbar__find:has(~ .ch-topbar__dslot > .ch-hsw[data-ch-switch='coach']) {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+  }
+  @container ch-find (max-width: 180px) {
+    .ch-topbar__find .ch-cmd-keys {
+      display: none;
+    }
+  }
+  @container ch-find (max-width: 96px) {
+    .ch-topbar__find .ch-topbar__search--wide {
+      justify-content: center;
+      gap: 0;
+      padding-inline: 0;
+    }
+    .ch-topbar__find .ch-topbar__search-t {
+      position: absolute;
+      width: var(--ch-space-px);
+      height: var(--ch-space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* A player's five keys need the room before the page's name does: the sidebar's lit row and the switch both say where this is. */
+  @media (max-width: 1100px) {
+    .ch-topbar__lead ~ .ch-topbar__crumbs:has(~ .ch-topbar__dslot > .ch-hsw[data-ch-switch='player']) {
+      display: none;
+    }
+  }
+  /* Narrower still (an iPad held upright) Development is its arrow, as on the phone, and a switch that is still too wide slides sideways in
+     its place, with room above and below for its focus ring. */
+  @media (max-width: 920px) {
+    .ch-topbar__find ~ .ch-topbar__dslot:has(> .ch-hsw[data-ch-switch='player']) {
+      overflow-x: auto;
+      margin-left: 0;
+      padding-block: var(--ch-space-1);
+      scrollbar-width: none;
+    }
+    .ch-topbar__find ~ .ch-topbar__dslot > .ch-hsw[data-ch-switch='player'] .ch-btn > span:not([class]) {
+      position: absolute;
+      width: var(--ch-space-px);
+      height: var(--ch-space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 }

@@ -4666,6 +4666,8 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   color: var(--ch-text-primary);
   text-wrap: balance;
 }
+/* From the page down, like the heading: `.ch-h-bhead > p` ties with the reset (base.css `.ch-root p`), which loads later and took the 4px away. */
+.ch-hm > .ch-h-bhead > p,
 .ch-h-bhead > .ch-brief,
 .ch-h-bhead > p {
   display: -webkit-box;

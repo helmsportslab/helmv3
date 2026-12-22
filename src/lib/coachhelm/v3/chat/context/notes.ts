@@ -8,8 +8,8 @@
  *
  * How they reach the model, and why not through the prompt: the prompt and the tool definitions must not change during
  * a conversation (a changed prefix invalidates the stored thinking), and a note can be saved at any moment. So:
- *   - `firstTurnNotes` is a system message for a conversation's FIRST turn, after the user's message;
- *   - `toneSentence` rides on every turn's system line (the tone switch can move mid-conversation);
+ *   - `firstTurnNotes` opens the user's message on a conversation's FIRST turn, inside the app's note (`turn.ts`);
+ *   - `toneSentence` rides on every turn's note (the tone switch can move mid-conversation);
  *   - a save or a removal answers with the full list as it now stands, so the conversation it happened in is current
  *     without another message.
  *
@@ -61,7 +61,7 @@ const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 const numbered = (facts: AskKnows['facts']): string => facts.map((f, i) => `${i + 1}. ${oneLine(f.text)}`).join('\n');
 
 /**
- * The system message for a conversation's first turn, or null when the coach has no notes (nothing is sent). The words
+ * The coach's notes for a conversation's first turn, or null when the coach has no notes (nothing is sent). The words
  * are the coach's own, so they are instructions about how to answer, unlike text inside the team's data.
  */
 export function firstTurnNotes(knows: AskKnows | null): string | null {
@@ -73,9 +73,10 @@ export function firstTurnNotes(knows: AskKnows | null): string | null {
 }
 
 const TONE_SENTENCE: Record<AskTone, string> = {
-  straight: 'Tone: straight. Short, plain sentences; lead with the answer, then the one caveat that matters. The facts, window and scope do not change with the tone.',
-  detailed: 'Tone: detailed. Walk through how you got there, with the reads in order, the definition applied and the competing explanation you checked. The facts, window and scope do not change with the tone.',
-  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked, and end with one practice cue. Use only facts the team may hear; the window and scope do not change with the tone.',
+  // Straight is the default and rides on nearly every turn, so it asks for nothing the prompt's own shape does not.
+  straight: 'Tone: straight. Plain and direct, with no softening and no padding. The facts, window and scope do not change with the tone.',
+  detailed: 'Tone: detailed. Keep the same three parts and take up to twice the length: in the why, give the definition applied, the figures behind each reason and the competing explanation you checked. The facts, window and scope do not change with the tone.',
+  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked, and end with one thing to practise. Use only facts the team may hear; the window and scope do not change with the tone.',
 };
 
 /** The tone for this turn, to follow the screen line, or null where there is no tone to read (no migration, a player). Reads and figures never change with it. */

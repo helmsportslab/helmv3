@@ -23,7 +23,10 @@ const ctx = { team_id: 'syn-team', team_name: 'Synthetic University', roster: [{
 
 /** Ten completed tournament rounds, newest first. Only the first three fall inside the default 60 days. */
 const ROUND_AGES = [10, 25, 40, 70, 85, 100, 115, 130, 145, 160];
-const ROUNDS = ROUND_AGES.map((age, i) => ({ id: `syn-r${i + 1}`, round_date: dayStr(age), course_name: 'Synthetic CC', player_id: PLAYER }));
+const ROUNDS = ROUND_AGES.map((age, i) => ({
+  id: `syn-r${i + 1}`, round_date: dayStr(age), course_name: 'Synthetic CC', player_id: PLAYER,
+  created_at: `${dayStr(age)}T20:00:00Z`, round_type: 'tournament', holes_played: 18, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, total_putts: 31, strokes_gained_total: null,
+}));
 const ids = (n: number) => ROUNDS.slice(0, n).map((r) => r.id);
 
 let seq = 0;
@@ -53,10 +56,10 @@ function clientFor(shots: ShotRow[]) {
     if (call.table === 'golf_rounds') {
       const arg = (m: string) => call.steps.find(([x]) => x === m)?.[1];
       const since = arg('gte')?.[1] as string | undefined;
-      const named = arg('in')?.[1] as string[] | undefined;
-      const limit = arg('limit')?.[0] as number | undefined;
-      const picked = ROUNDS.filter((r) => (!since || r.round_date >= since) && (!named || named.includes(r.id))).sort((a, b) => b.round_date.localeCompare(a.round_date));
-      return { data: limit ? picked.slice(0, limit) : picked, error: null };
+      const [column, named] = (arg('in') ?? []) as [('id' | 'player_id')?, string[]?];
+      const page = arg('range') as [number, number] | undefined;
+      const picked = ROUNDS.filter((r) => (!since || r.round_date >= since) && (!column || !named || named.includes(r[column]))).sort((a, b) => b.round_date.localeCompare(a.round_date));
+      return { data: page ? picked.slice(page[0], page[1] + 1) : picked, error: null };
     }
     const inIds = (call.steps.find(([m]) => m === 'in')?.[1][1] as string[] | undefined) ?? [];
     const range = call.steps.find(([m]) => m === 'range')?.[1] as [number, number] | undefined;

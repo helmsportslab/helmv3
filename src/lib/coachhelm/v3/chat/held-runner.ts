@@ -8,8 +8,9 @@ import { proposalIsSealed, sealOwnerOf } from './engine/tasks';
 import type { ChatTool, PlayerChatContext, TaskTool, ToolContext } from './engine/tool';
 import type { HeldCommit, HeldRow } from './undo-hold';
 
+/** A held row nothing can rebuild. Nothing is written, and the card's code says that only a new card can go through. */
 const unwritable = (tool: string): HeldCommit => ({
-  run: async () => ({ status: 'failed', action: tool, summary: 'That didn’t go through. Nothing was saved.', created: [], notifications: [], partial_failures: [], error: 'The held action could not be rebuilt.', retryable: false, at: new Date().toISOString() } satisfies ActionReceipt),
+  run: async () => ({ status: 'failed', action: tool, summary: 'It could not be run as it was confirmed. Nothing was saved.', created: [], notifications: [], partial_failures: [], error: 'card_out_of_date', retryable: false, at: new Date().toISOString() } satisfies ActionReceipt),
 });
 
 /**

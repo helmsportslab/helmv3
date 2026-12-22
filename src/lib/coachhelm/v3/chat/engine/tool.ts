@@ -55,6 +55,11 @@ export interface ToolContext {
    * figures are copied by the server and never typed by the model.
    */
   reads: ReadonlyMap<string, ToolEnvelope>;
+  /**
+   * What the coach has open where they are asking, already checked to be their team's (`turnContext`). Set by the route for a message,
+   * absent for a decision and whenever the screen names nothing: a tool falls back to it only when the model names no id itself.
+   */
+  open?: { plan_id?: string };
 }
 
 /** A UI part a tool wants in the thread besides its evidence chip: the stored `ui_parts` shapes (`data-visual-composition`, `data-artifact`, `data-brief`, …). */

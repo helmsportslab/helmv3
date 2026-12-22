@@ -34,6 +34,26 @@ describe('placeholder text', () => {
   });
 });
 
+describe('a coach’s own question in Ask', () => {
+  it('keeps the lines it was typed on, in every look and in quick chat: a list of names stays a list', () => {
+    expect(/\n\.ch-th-user \{[^}]*\}/.exec(read('coachhelm-thread.css'))?.[0]).toContain('white-space: pre-line;');
+    // Nothing later takes the lines away again.
+    for (const f of ['coachhelm-ask-v2.css', 'coachhelm-ask-a.css', 'quick-chat.css']) {
+      expect(read(f).split('}').filter((b) => /\.ch-th-user\b[^{]*\{[^}]*white-space/.test(b))).toEqual([]);
+    }
+  });
+});
+
+describe('a decided card in Ask (option A)', () => {
+  it('has no empty strip between its facts and the band that says what happened: a foot with nothing left in it goes', () => {
+    const css = read('coachhelm-ask-a.css');
+    const decided = ".ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled";
+    // Everything the foot held is hidden once the card is decided, but for Details when it was left open.
+    expect(css).toContain(`${decided} .ch-akc-keys,\n${decided} .ch-akc-after {\n  display: none;`);
+    expect(css).toContain(`${decided}:not(:has(.ch-akc-more)) {\n  display: none;`);
+  });
+});
+
 describe('weights', () => {
   it('stay on 400, 500, 600 and 700 outside the sign-in pages', () => {
     const off: string[] = [];

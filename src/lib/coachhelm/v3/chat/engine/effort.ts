@@ -8,18 +8,16 @@
  * `output_config: { effort }` on a `role: 'system'` message in `messages`, so the request's own `output_config`, the tools
  * and the system blocks (the cached prefix) never change.
  *
- * Where it goes. The turn already sends one system message straight after the coach's words (the date, the screen, the
- * tone: `TurnDeps.turnNote`), and two system messages side by side break the API's placement rule for a message with
- * content (it must follow a user message). So the effort rides on that message (the SDK's own type says an
- * `output_config` is accepted on a system message that carries content); a turn with no note gets an effort-only message
- * with `content: []` in the same place, the documented shape. Placed straight after a user turn with new input, it sets
- * the level for the reply to that turn.
+ * Where it goes. Straight after the coach's message, as an effort-only message with `content: []`, the documented shape:
+ * there it sets the level for the reply to that message. It never carries words: the app's note for the turn opens the
+ * coach's message instead (`turn.ts`). Conversations stored before 21 Dec 2026 hold the note as a system message with the
+ * effort on it, and are replayed as they are.
  *
  * The level then HOLDS until another such message changes it (same reference). So "for that turn only" means: the turn
  * after a raised one carries a message back to the profile's own level, and any other turn carries nothing. What level a
  * conversation stands at is read from its stored messages, never remembered elsewhere.
  *
- * The message is stored with the turn, as the note always was, and replayed byte for byte on every later turn (the
+ * The message is stored with the turn and replayed byte for byte on every later turn (the
  * history is append-only). If the API rejects it (a 400 naming `output_config`), the loop gives up the `turn_effort`
  * group: every request of the rest of the turn is sent without any per-message effort, earlier turns' included, and the
  * turn's own message is stored without it, so what is replayed later is what this turn's thinking was produced against.
@@ -114,15 +112,9 @@ export function turnEffortFor(args: { why: boolean; profile: ModelProfile; featu
   return standing !== 'unknown' && want === standing ? null : want;
 }
 
-/**
- * The turn's opening messages (the coach's message, then its system note when there is one) with the effort on them: on the note
- * when there is one, else as an effort-only system message after the coach's message. Unchanged when `effort` is null.
- */
+/** The coach's message, then the effort-only system message when the turn carries a level. Unchanged when `effort` is null. */
 export function withTurnEffort(asked: readonly ModelMessage[], effort: TurnEffort | null): ModelMessage[] {
-  if (!effort) return [...asked];
-  const last = asked.at(-1);
-  if (last?.role === 'system') return [...asked.slice(0, -1), { ...last, output_config: { effort } } as ModelMessage];
-  return [...asked, { role: 'system', content: [], output_config: { effort } } as ModelMessage];
+  return !effort ? [...asked] : [...asked, { role: 'system', content: [], output_config: { effort } } as ModelMessage];
 }
 
 /**

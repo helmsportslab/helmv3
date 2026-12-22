@@ -1,7 +1,11 @@
 <!-- markdownlint-disable MD013 -->
 # Tournament from a qualifier: what step 12 needs
 
-Status: plan, 2026-12-17. Nothing in this step is built. It needs a new server task, so it is not a styling pass, and a card
+Status, 2026-12-21: item 1 (`create_tournament`) is built, in `src/lib/coachhelm/v3/chat/tasks/tournament-tasks.ts`, on the
+general plan card; its own catalogue row, body and date range drawing are not. No flag: the Ask flags were removed on 19 Dec. The
+finding below is settled: the link is round 1's `golf_events` id, and the "feeds" line now reads it that way. Items 2 to 7 are open.
+
+Original status: plan, 2026-12-17. Nothing in this step is built. It needs a new server task, so it is not a styling pass, and a card
 with no task behind it cannot ship (see "Why not client first"). The look is `prototype/tournament.html`, the copy is
 `STATES.md` "Tournament from a qualifier", the beats are `TASKS.md` "Tournament from a qualifier" and `MOTION.md`. Own flag:
 `clubhouse_coachhelm_tournament` (OPEN-DECISIONS 10), registered with the task that reads it, not before.

@@ -64,7 +64,10 @@ when called, so they cost nothing in other sessions. A typo or a one-token fix n
    `browser_snapshot` (its boxes show overflow and small targets),
    `browser_take_screenshot`, then `browser_emulate_media` with
    `colorScheme: "dark"` and screenshot again. The iOS app renders with WebKit,
-   so a screen seen only in Chrome is not done.
+   so a screen seen only in Chrome is not done. Then compare with production:
+   `npm run clubhouse:live -- <path>…` builds the live commit and this checkout,
+   puts the two side by side and lists what differs. Send Nick that pair, never
+   a dev-server picture, and name what is not live yet.
 9. **Lock it in once Nick approves (W).** Add a Playwright test with
    `expect(page).toMatchAriaSnapshot()` for the screen's structure (roles,
    names, order; 1.65 skips text the browser does not render) and

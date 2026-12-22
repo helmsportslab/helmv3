@@ -157,6 +157,11 @@ describe('the builder’s helper', () => {
     expect(onPlan).toHaveBeenCalledTimes(1);
     expect(onPlan.mock.calls[0]![0].draft.body.variants.main.blocks.length).toBeGreaterThan(0);
   });
+  it('tells the server which plan is open, so “this plan” is read as that one', () => {
+    chat.mockReturnValue({ messages: [], send: vi.fn(), busy: false, error: undefined });
+    render(<HelperSession request="Tighten this plan" planId="plan-9" onPlan={vi.fn()} onDone={vi.fn()} />);
+    expect(chat).toHaveBeenCalledWith({ surface: 'practice_helper', screen: { screen: 'practice', tab: 'plan', plan_id: 'plan-9' } });
+  });
   it('a failed run reports itself and hands over no plan', () => {
     chat.mockReturnValue({ messages: [], send: vi.fn(), busy: false, error: new Error('x') });
     const onPlan = vi.fn();

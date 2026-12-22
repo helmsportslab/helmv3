@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capTask } from '../../../../../preview/fixtures-chat-capabilities';
 import { AskLook } from '../../look';
 import { ApproveAll, batchPlan, type WaitingCard } from '..';
+import { batchWords, stoppedWords, type BatchCount } from '../ApproveAll';
+import { batchPhaseOf } from '../shell';
 
 afterEach(cleanup);
 
@@ -63,7 +65,7 @@ describe('approve all · the bar', () => {
   });
 
   it('says where a batch stopped and that the rest wait again', () => {
-    render(<ApproveAll cards={FOUR} phase="stopped" stoppedAt={{ head: 'Team announcement', reopened: 1 }} />);
+    render(<ApproveAll cards={FOUR} phase="stopped" stoppedAt={{ head: 'Team announcement', place: 2, reopened: 1 }} />);
     expect(screen.getByText(/Stopped at “Team announcement”/)).toBeTruthy();
     expect(screen.getByText(/nothing after it was tried\. 1 card is waiting for you again\./)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
@@ -94,6 +96,75 @@ describe('approve all in option A (the design’s "Approve both")', () => {
     expect(screen.queryByRole('button', { name: 'Review one by one' })).toBeNull();
     expect(container.querySelector('.ch-akc-all__list')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Approve these 2' })).toBeTruthy();
+  });
+
+  const at = (over: Partial<BatchCount>): BatchCount => ({ held: 0, saved: 0, partly: 0, failed: 0, undone: 0, waiting: 0, ...over });
+
+  it.each([
+    ['held', 2, at({ held: 2 }), 6, 'Both save in 6 seconds', 'Undo both'],
+    ['held', 3, at({ held: 3 }), 1, 'All 3 save in 1 second', 'Undo all 3'],
+    // One was taken back on its own card: what is left is said, not "both".
+    ['held', 2, at({ held: 1, undone: 1 }), 5, '1 of 2 saves in 5 seconds', 'Undo'],
+    ['held', 3, at({ held: 2, undone: 1 }), 5, '2 of 3 save in 5 seconds', 'Undo these 2'],
+    // The ring has ended and the server is at work: nothing is claimed.
+    ['held', 2, at({ held: 2 }), 0, 'Saving…', 'Undo both'],
+    ['saved', 2, at({ saved: 2 }), 0, 'Both saved', null],
+    ['saved', 2, at({ saved: 1, undone: 1 }), 0, '1 saved, 1 undone', null],
+    ['saved', 3, at({ saved: 1, partly: 1, waiting: 1 }), 0, '1 saved, 1 partly saved, 1 still waiting', null],
+    ['undone', 2, at({ undone: 2 }), 0, 'Undone. Neither was saved', null],
+    ['undone', 3, at({ undone: 3 }), 0, 'Undone. None of the 3 was saved', null],
+  ] as const)('says where the cards are (%s of %i)', (phase, n, count, seconds, title, undo) => {
+    expect(batchWords(phase, n, count, seconds)).toMatchObject({ title, undo });
+  });
+
+  it('stopped: names the card by its place, since several can be a "New drill", and counts what became of the others', () => {
+    expect(stoppedWords(at({ saved: 1, failed: 1, waiting: 1 }), 2)).toEqual({ title: 'Stopped at the second card', sub: 'That card says why. 1 saved, 1 still waiting.' });
+    // Nothing came before it and nothing after: there is nothing to count.
+    expect(stoppedWords(at({ failed: 1 }), 1).sub).toBe('That card says why.');
+    // Nobody could check it: the bar does not say it was not saved.
+    expect(stoppedWords(at({ saved: 1, failed: 1 }), 2, true)).toEqual({ title: 'Not sure the second card went through', sub: 'That card says where to look. 1 saved.' });
+  });
+
+  it('a batch is over once every card is: one undone and one saved is not still being approved', () => {
+    expect(batchPhaseOf(['undone', 'saved'], false)).toBe('saved');
+    expect(batchPhaseOf(['undone', 'held'], false)).toBe('held');
+    expect(batchPhaseOf(['undone', 'undone'], false)).toBe('undone');
+    expect(batchPhaseOf(['partly', 'saved'], false)).toBe('saved');
+    expect(batchPhaseOf([null, null], false)).toBe('confirming');
+    // The server has answered and one card was never run (another request has it): the bar does not wait for it.
+    expect(batchPhaseOf(['saved', null], true)).toBe('saved');
+    expect(batchPhaseOf(['saved', 'failed', null], true)).toBe('stopped');
+  });
+
+  it('while the cards are sent both keys stay where they were, and neither takes a press', () => {
+    const onApproveAll = vi.fn();
+    const { container } = render(
+      <AskLook.Provider value="a">
+        <ApproveAll cards={two} phase="confirming" onApproveAll={onApproveAll} />
+      </AskLook.Provider>,
+    );
+    const [review, approve] = [...container.querySelectorAll<HTMLButtonElement>('.ch-akc-all__keys button')];
+    expect(review!.disabled).toBe(true);
+    expect(approve!.getAttribute('aria-busy')).toBe('true');
+    fireEvent.click(approve!);
+    expect(onApproveAll).not.toHaveBeenCalled();
+  });
+
+  it('held: one ring and one Undo, which takes no press once the ring has ended', () => {
+    const onUndoAll = vi.fn();
+    const bar = (seconds: number) => (
+      <AskLook.Provider value="a">
+        <ApproveAll cards={two} phase="held" until={new Date(Date.now() + 6000).toISOString()} seconds={seconds} onUndoAll={onUndoAll} />
+      </AskLook.Provider>
+    );
+    const { container, rerender } = render(bar(6));
+    expect(container.querySelector('.cd .n')?.textContent).toBe('6');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo both' }));
+    expect(onUndoAll).toHaveBeenCalledTimes(1);
+    rerender(bar(0));
+    expect(screen.getByText('Saving…')).toBeTruthy();
+    expect(container.textContent).not.toContain('0');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo both' }).disabled).toBe(true);
   });
 
   it('today’s look keeps its own words', () => {

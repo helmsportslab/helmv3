@@ -1,13 +1,14 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
-import { chunkIds } from '@/lib/supabase/chunk-ids';
-import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { PUTT_DISTANCE_BUCKETS, puttBucketFor } from '@/lib/golf/putt-distance-buckets';
+import { APPROACH_BANDS, readApproach } from '@/lib/golf/leak-map-buckets';
 import { requireRosterPlayer, type CoachChatContext } from './context';
 import { nowIso, readFigure, unavailableEnvelope, type Measurement, type ToolEnvelope } from './provenance';
 import { MISS_DIRECTIONS, type MissDirection } from './miss-directions';
 import { UI_ONLY_KEY } from './ui-only';
+import { newestRoundsFloor } from './season-rule';
+import { loadPlay, loadRounds } from './work-out/load';
+import { areaOf, drewPenalty, isPenaltyRow, type RoundInfo, type ShotDb } from './work-out/rows';
 
 type Sb = SupabaseClient<Database>;
 
@@ -27,7 +28,12 @@ export interface ShotRow {
   lie_after: string | null;
   club_type: string | null;
   is_penalty: boolean | null;
-  putt_distance_feet: number | null;
+  /** tee, approach, around_green, putting or penalty, as logged. */
+  shot_type?: string | null;
+  /** Where it finished, as logged, and the hole's par: what tells a lay-up from a go at the green. */
+  result?: string | null;
+  par?: number | null;
+  putt_distance_feet?: number | null;
   putt_made: boolean | null;
 }
 
@@ -161,66 +167,86 @@ export function missShotsOf(shots: readonly ShotRow[], rounds: ReadonlyMap<strin
   return { cap, directions };
 }
 
-export interface PuttProfile {
-  attempts: number;
-  buckets: Array<{ id: string; label: string; attempts: number; made: number; rate: number | null }>;
-}
+/** A swing as logged, with the par of its hole and whether a penalty came of it. */
+type Swing = ShotDb & { par: number | null; drew: boolean };
 
-/** Make rate by the Stats page's six buckets, left-inclusive. */
-export function puttProfileOf(shots: ReadonlyArray<Pick<ShotRow, 'putt_distance_feet' | 'putt_made'>>): PuttProfile {
-  const n = new Map<string, { a: number; m: number }>();
-  let attempts = 0;
-  for (const s of shots) {
-    if (s.putt_distance_feet == null) continue;
-    const b = puttBucketFor(s.putt_distance_feet);
-    const e = n.get(b.id) ?? { a: 0, m: 0 };
-    e.a++;
-    if (s.putt_made) e.m++;
-    n.set(b.id, e);
-    attempts++;
-  }
-  return { attempts, buckets: PUTT_DISTANCE_BUCKETS.map((b) => ({ id: b.id, label: b.label, attempts: n.get(b.id)?.a ?? 0, made: n.get(b.id)?.m ?? 0, rate: n.get(b.id)?.a ? Math.round((n.get(b.id)!.m / n.get(b.id)!.a) * 1000) / 10 : null })) };
-}
-
-const SHOT_COLUMNS = 'id, round_id, hole_id, miss_direction, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, lie_before, lie_after, club_type, is_penalty, putt_distance_feet, putt_made';
-
-/** Team-scoped, only reads: never a write to `golf_shots`, `golf_rounds` or the round RPCs (SHARED-10). */
-async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; since_days: number; round_ids?: readonly string[]; last_rounds?: number }): Promise<{ shots: ShotRow[]; rounds: number; roundsById: Map<string, { round_date: string | null; course: string | null; player_id: string | null }>; since: string; playerName: string | null; entity: Measurement['entity']; scope: { player_id: string } | { team_scope: true } } | null> {
+/**
+ * The shots of a question, over the rounds Stats counts: chosen and read by the two functions `work_out_stat` uses, so the two tools
+ * cannot be asked one thing and count another. Reads only: never a write to `golf_shots`, `golf_rounds` or the round RPCs (SHARED-10).
+ */
+async function shotsOf(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; since_days: number; round_ids?: readonly string[]; last_rounds?: number }) {
   const player = input.player_id ? requireRosterPlayer(ctx, input.player_id) : null;
-  const since = new Date(Date.now() - input.since_days * 86_400_000).toISOString().slice(0, 10);
-  // One scope for every read of a question: the rounds a caller names, else the newest N, else the calendar window. Team, status and
-  // test filters apply to all three, so naming an id that is not this team's completed round reads nothing of it.
-  let q = sb.from('golf_rounds').select('id, round_date, course_name, player_id').eq('team_id', ctx.team_id).eq('status', 'completed').eq('is_test', false);
-  if (input.round_ids?.length) q = q.in('id', [...input.round_ids]);
-  else if (!input.last_rounds) q = q.gte('round_date', since);
-  if (player) q = q.eq('player_id', player.id);
-  if (input.last_rounds && !input.round_ids?.length) q = q.order('round_date', { ascending: false }).limit(input.last_rounds);
-  const rounds = await q;
-  if (rounds.error) return null;
-  const ids = (rounds.data ?? []).map((r) => r.id);
-  // The date, course and player of each round, so a listed shot says where it was played and whose it was (the same rows, no second query).
-  const roundsById = new Map((rounds.data ?? []).map((r) => [r.id, { round_date: r.round_date ?? null, course: r.course_name ?? null, player_id: r.player_id ?? null }] as const));
-  const shots: ShotRow[] = [];
-  for (const chunk of chunkIds(ids)) {
-    // PostgREST stops at 1000 rows a response, so a long chunk is paged rather than silently cut short.
-    const res = await fetchAllRowsResult<ShotRow>((from, to) => sb.from('golf_shots').select(SHOT_COLUMNS).in('round_id', chunk).order('id').range(from, to) as never);
-    if (res.error) return null;
-    shots.push(...(res.data ?? []));
-  }
+  const days = new Date(Date.now() - input.since_days * 86_400_000).toISOString().slice(0, 10);
+  // One scope for every read of a question: the rounds a caller names, else each player's newest N, else the calendar window.
+  const named = input.round_ids?.length ? new Set(input.round_ids) : null;
+  const newest = named ? null : (input.last_rounds ?? null);
+  const found = await loadRounds(sb, { players: player ? [player] : ctx.roster, from: named ? null : newest ? newestRoundsFloor(new Date(), ctx.timezone) : days, to: null, newest, round_type: null, every_kind: named !== null });
+  if (!found) return null;
+  const [rounds, totals] = [found.rounds, found.totals].map((list) => (named ? list.filter((r) => named.has(r.id)) : list)) as [RoundInfo[], RoundInfo[]];
+  const play = rounds.length ? await loadPlay(sb, rounds, true) : { holes: [], shots: [] };
+  if (!play?.shots) return null;
+  // A shot logged without its hole's id still says which hole it was, as `work-out/rows.ts` reads it.
+  const holeKey = (h: { round_id: string; hole_number: number }) => `${h.round_id}|${h.hole_number}`;
+  const parOf = new Map(play.holes.flatMap((h) => [[h.id, h.par], [holeKey(h), h.par]] as const));
+  const byHole = new Map<string, ShotDb[]>();
+  for (const s of play.shots) byHole.set(holeKey(s), [...(byHole.get(holeKey(s)) ?? []), s]);
+  const drew = new Set([...byHole.values()].flatMap((list) => [...drewPenalty([...list].sort((a, b) => a.shot_number - b.shot_number || (a.id < b.id ? -1 : 1)))]));
+  const shots: Swing[] = play.shots.map((s) => ({ ...s, par: (s.hole_id && parOf.get(s.hole_id)) || (parOf.get(holeKey(s)) ?? null), drew: drew.has(s.id) }));
+  const dates = [...rounds, ...totals].map((r) => r.date).sort();
+  const window = rounds.length + totals.length;
+  const byNumber = newest !== null || named !== null;
   return {
     shots,
-    rounds: ids.length,
-    roundsById,
-    since,
+    rounds: window,
+    // The date, course and player of each round, so a listed shot says where it was played and whose it was (no second query).
+    roundsById: new Map(rounds.map((r) => [r.id, { round_date: r.date, course: r.course, player_id: r.player_id }] as const)),
+    // Rounds chosen by number or by id are not bounded by the calendar: their window runs from the oldest of them to the newest.
+    since: byNumber ? (dates[0] ?? days) : days,
+    until: byNumber ? (dates[dates.length - 1] ?? today()) : today(),
+    note: [
+      totals.length ? `${totals.length} of these ${window} rounds ${totals.length === 1 ? 'was' : 'were'} posted as a total only and ${totals.length === 1 ? 'has' : 'have'} no shots.` : null,
+      found.more ? `Only the newest ${rounds.length} rounds were read; ${found.more} older ones were not.` : null,
+    ].filter(Boolean).join(' ') || null,
+    left_out: [found.practice ? `${found.practice} practice` : null, found.nine ? `${found.nine} nine-hole` : null].filter(Boolean).join(' and '),
     playerName: player?.name ?? null,
-    entity: player ? { kind: 'player', id: player.id, label: player.name } : { kind: 'team', id: ctx.team_id, label: ctx.team_name },
+    entity: (player ? { kind: 'player', id: player.id, label: player.name } : { kind: 'team', id: ctx.team_id, label: ctx.team_name }) as Measurement['entity'],
     // Every figure in `detail` belongs to this one player or to the team, so the claim audit can't let it stand for anyone else.
     scope: player ? { player_id: player.id } : { team_scope: true },
   };
 }
+type Read = NonNullable<Awaited<ReturnType<typeof shotsOf>>>;
 
-const SEASON_DAYS = 270;
+/** Up to here a shot is short game; an approach starts beyond it (the Stats page's first proximity band). */
+const CHIP_YARDS = 50;
 const whose = (name: string | null, team: string) => name ?? team;
+/** The window as said: "last 10 rounds" for a player; for the team it is each player's own, with how many that came to. */
+const windowWords = (input: { since_days: number; last_rounds?: number }, read: { rounds: number; playerName: string | null }) =>
+  !input.last_rounds ? `last ${input.since_days} days` : read.playerName ? `last ${read.rounds} rounds` : `each player's last ${input.last_rounds} rounds, ${read.rounds} in all`;
+
+/**
+ * A swing at the green from out where approaches start. A chip from beside the green is not one: mixed in, sixty short shots made a
+ * player look three times as close from "150 and in" (22 Dec 2026). A drive is not one either: its miss is a fairway missed. Chips
+ * count when the yardage asked for ends where chipping does, tee shots only when the driver is the club asked about. A penalty row
+ * and a putt are never one.
+ */
+const isAsked = (s: Swing, asked: { chipping: boolean; driver: boolean }): boolean => {
+  if (isPenaltyRow(s)) return false;
+  const area = areaOf(s, s.par ?? 0);
+  return area === 'approach' || (area === 'around_the_green' && asked.chipping) || (area === 'off_the_tee' && asked.driver);
+};
+
+/** The asked swings by the Stats page's rule (`readApproach`): the ones that count, and how many were lay-ups or entries that cannot be right. */
+function sorted(list: readonly Swing[]): { counted: Swing[]; layups: number; slips: number } {
+  const kinds = list.map((s) => (areaOf(s, s.par ?? 0) === 'approach' ? readApproach(s).kind : 'counts'));
+  return { counted: list.filter((_s, i) => kinds[i] === 'counts' || kinds[i] === 'no_distance'), layups: kinds.filter((k) => k === 'layup').length, slips: kinds.filter((k) => k === 'slip').length };
+}
+
+/** What was counted and what was not, said with every read: a figure whose rule cannot be seen cannot be checked against another. */
+const howCounted = (read: Read, what: string, out: { layups: number; slips: number }): string => {
+  const withShots = new Set(read.shots.map((s) => s.round_id)).size;
+  const left = [out.layups ? `${out.layups} lay-up${out.layups === 1 ? '' : 's'}` : null, out.slips ? `${out.slips} mis-entered` : null].filter(Boolean).join(' and ');
+  return `${what}, by the Stats page's rule, from the ${withShots} round${withShots === 1 ? '' : 's'} with shots logged, misses included${left ? `; left out: ${left}` : ''}.${read.left_out ? ` Not in the window: ${read.left_out} round(s).` : ''}`;
+};
 const today = () => nowIso().slice(0, 10);
 
 /**
@@ -238,53 +264,67 @@ function missRounds(rounds: ReadonlyMap<string, { round_date: string | null; cou
  * the Miss Compass to list and open. They are the app's alone: never in `measurements`, never read out to the model, never a
  * figure an answer is checked against (ui-only.ts). Without it the envelope is exactly what it was.
  */
-export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; since_days: number; mode?: 'approach' | 'putting'; drawer?: boolean; last_rounds?: number }): Promise<ToolEnvelope> {
+export async function getShotPattern(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; club_type?: string; from_yards?: number; to_yards?: number; since_days: number; drawer?: boolean; last_rounds?: number }): Promise<ToolEnvelope> {
   const read = await shotsOf(sb, ctx, input);
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed. This is not the same as having none.');
   const who = whose(read.playerName, ctx.team_name);
-  if (input.mode === 'putting') {
-    const window = puttProfileOf(read.shots);
-    // The season tick on each bar (ASK_REDESIGN 3.4): the same player over the season. A failed second read just draws no tick.
-    const seasonRead = (input.since_days ?? 0) < SEASON_DAYS ? await shotsOf(sb, ctx, { ...input, since_days: SEASON_DAYS }).catch(() => null) : null;
-    const season = seasonRead ? puttProfileOf(seasonRead.shots) : null;
-    const profile = { ...window, buckets: window.buckets.map((b) => ({ ...b, season_rate: season?.buckets.find((x) => x.id === b.id)?.rate ?? null })) };
-    const measurements = profile.buckets.flatMap((b) => (b.rate == null ? [] : [readFigure({ metric_id: `putt_make_rate_${b.id}`, metric_label: `Make rate, ${b.label}`, unit: 'percent', value: b.rate, entity: read.entity, window_start: read.since, window_end: today(), sample_size: b.attempts, sample_unit: 'attempts', denominator: b.attempts, direction: 'higher_better', source: 'shots', method: 'putts_made_over_attempts_by_stats_bucket' })]));
-    return { summary: `${who}: putting by distance, last ${input.since_days} days.`, measurements, series: [], detail: { ...read.scope, metric_scope: 'putt_make_rate', kind: 'putt_profile', profile, rounds: read.rounds, since: read.since, since_days: input.since_days }, coverage: profile.attempts ? 'complete' : 'empty', coverage_note: profile.attempts ? null : 'No putts with a distance in this window.', as_of: nowIso() };
-  }
-  const list = read.shots.filter((s) => {
-    if (s.putt_distance_feet != null) return false;
+  const chipping = input.to_yards != null && input.to_yards <= CHIP_YARDS;
+  const driver = input.club_type === 'driver';
+  const { counted: list, ...out } = sorted(read.shots.filter((s) => {
+    if (!isAsked(s, { chipping, driver })) return false;
     if (input.club_type && s.club_type !== input.club_type) return false;
     const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
     if (input.from_yards != null && (from == null || from < input.from_yards * 3)) return false;
     if (input.to_yards != null && (from == null || from >= input.to_yards * 3)) return false;
     return true;
-  });
-  const pattern = missPatternOf(list);
-  const shotCount = (metric_id: string, metric_label: string, value: number) => readFigure({ metric_id, metric_label, unit: 'count', value, entity: read.entity, window_start: read.since, window_end: today(), sample_size: pattern.total, sample_unit: 'shots', source: 'shots', method: 'count_of_logged_shots' });
+  }));
+  // The penalty itself is a row of its own, never one of these swings: counted here as the swings that drew one.
+  const pattern = { ...missPatternOf(list), penalties: list.filter((s) => s.drew).length };
+  const shotCount = (metric_id: string, metric_label: string, value: number) => readFigure({ metric_id, metric_label, unit: 'count', value, entity: read.entity, window_start: read.since, window_end: read.until, sample_size: pattern.total, sample_unit: 'shots', source: 'shots', method: 'count_of_logged_shots' });
   const measurements = pattern.total ? [shotCount('shots_logged', 'Shots logged', pattern.total), shotCount('shots_inside_15ft', 'Left inside 15 ft', pattern.inside_15), shotCount('shots_inside_25ft', 'Left inside 25 ft', pattern.inside_25)] : [];
   const drawer = input.drawer && pattern.total > 0 ? { [UI_ONLY_KEY]: { miss_shots: missShotsOf(list, missRounds(read.roundsById, 'team_scope' in read.scope ? ctx.roster : null)) } } : {};
-  return { summary: `${who}: ${pattern.total} shots, last ${input.since_days} days.`, measurements, series: [], detail: { ...read.scope, kind: 'miss_pattern', pattern, rounds: read.rounds, since: read.since, since_days: input.since_days, ...drawer }, coverage: pattern.total ? 'complete' : 'empty', coverage_note: pattern.total ? null : 'No shots logged in this window.', as_of: nowIso() };
+  return { summary: `${who}: ${pattern.total} ${driver ? 'tee shot' : chipping ? 'shot' : 'approach shot'}${pattern.total === 1 ? '' : 's'}, ${windowWords(input, read)}.`, measurements, series: [], detail: { ...read.scope, kind: 'miss_pattern', pattern, how_counted: howCounted(read, driver ? 'Tee shots' : chipping ? 'Short shots' : 'Approach shots', out), rounds: read.rounds, since: read.since, ...(input.last_rounds ? { last_rounds: input.last_rounds } : { since_days: input.since_days }), ...drawer }, coverage: !pattern.total ? 'empty' : read.note ? 'partial' : 'complete', coverage_note: [pattern.total ? null : 'No shots logged in this window.', read.note].filter(Boolean).join(' ') || null, as_of: nowIso() };
 }
+
+/** The Stats page's own band for a pair of yardages, or null. Its longest is open: 175 to 300 or further asks for it. */
+const statsBandOf = ([lo, hi]: readonly [number, number]) => APPROACH_BANDS.find((b) => b.min === lo && (b.max === null ? hi >= 300 : b.max === hi)) ?? null;
 
 /**
  * Average distance left by approach band, from where the approach was played.
- * A band owns its top yardage and not its bottom (">75 to 100"), except the first band of a contiguous run, which owns both, so a
- * swing at exactly 100 yards is counted once and one at exactly 150 is not dropped. A standalone penalty row is not a swing.
+ * A band the Stats page has is the Stats page's figure, whatever is asked beside it: the same edges (125 yards is in 125 to 175) and the
+ * same id, so two reads of one figure can be told to be one. Any other band owns its top yardage and not its bottom (">75 to 100"),
+ * except where no band below it owns that yardage, so a swing at exactly 100 yards is counted once and one at exactly 150 is not dropped.
  * `shots` is the sample behind `avg_left_ft`: swings with a logged finish. Swings without one are `missing_finish`, never averaged.
  */
 export async function getProximityByBand(sb: Sb, ctx: CoachChatContext, input: { player_id?: string; bands: Array<[number, number]>; since_days: number; round_ids?: readonly string[]; last_rounds?: number }): Promise<ToolEnvelope> {
   const read = await shotsOf(sb, ctx, input);
   if (!read) return unavailableEnvelope('Could not read those shots.', 'The shots query failed.');
-  const swings = read.shots.filter((s) => !s.is_penalty && s.putt_distance_feet == null);
-  const rows = input.bands.map(([lo, hi]) => {
-    const ownsBottom = !input.bands.some(([, otherHi]) => otherHi === lo);
-    const inBand = swings.filter((s) => {
+  const pages = input.bands.map(statsBandOf);
+  const all = { layups: 0, slips: 0 };
+  const rows = input.bands.map(([lo, hi], i) => {
+    const page = pages[i];
+    const ownsBottom = page || !input.bands.some(([, otherHi], j) => otherHi === lo && !pages[j]);
+    const top = page ? (page.max ?? Infinity) : hi;
+    const ownsTop = !page && !input.bands.some(([otherLo], j) => otherLo === hi && pages[j]);
+    const { counted, layups, slips } = sorted(read.shots.filter((s) => {
+      if (!isAsked(s, { chipping: hi <= CHIP_YARDS, driver: false })) return false;
       const from = toFeet(s.distance_to_hole_before, s.distance_unit_before);
-      return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && from <= hi * 3;
-    });
-    const lefts = inBand.map((s) => toFeet(s.distance_to_hole_after, s.distance_unit_after)).filter((v): v is number => v != null);
-    return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: inBand.length - lefts.length, avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
+      return from != null && (ownsBottom ? from >= lo * 3 : from > lo * 3) && (ownsTop ? from <= top * 3 : from < top * 3);
+    }));
+    all.layups += layups;
+    all.slips += slips;
+    const lefts = counted.map((s) => toFeet(s.distance_to_hole_after, s.distance_unit_after)).filter((v): v is number => v != null);
+    return { from_yards: lo, to_yards: hi, shots: lefts.length, missing_finish: counted.length - lefts.length, ...(layups ? { layups_left_out: layups } : {}), avg_left_ft: lefts.length ? Math.round((lefts.reduce((a, b) => a + b, 0) / lefts.length) * 10) / 10 : null };
   });
-  const measurements = rows.flatMap((r) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: `Average left from ${r.from_yards} to ${r.to_yards} yards, all attempts (misses included)`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: today(), sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
-  return { summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, all attempts with a logged finish (misses included; not the Stats page's green-hit figure), ${input.round_ids?.length ? `${read.rounds} chosen rounds` : input.last_rounds ? `last ${read.rounds} rounds` : `last ${input.since_days} days`}.`, measurements, series: [], detail: { ...read.scope, bands: rows, rounds: read.rounds }, coverage: rows.some((r) => r.shots) ? 'complete' : 'empty', coverage_note: rows.some((r) => r.shots) ? null : rows.some((r) => r.missing_finish) ? 'Approach shots were logged, but none has a finish distance.' : 'No approach shots in this window.', as_of: nowIso() };
+  const measurements = rows.flatMap((r, i) => (r.avg_left_ft == null ? [] : [readFigure({ metric_id: pages[i] ? pages[i]!.metric_id : `proximity_${r.from_yards}_${r.to_yards}_yards`, metric_label: pages[i] ? `Proximity ${pages[i]!.label}` : `Average left from ${r.from_yards} to ${r.to_yards} yards, misses included`, unit: 'feet', value: r.avg_left_ft, entity: read.entity, window_start: read.since, window_end: read.until, sample_size: r.shots, sample_unit: 'shots', direction: 'lower_better', source: 'shots', method: 'mean_distance_to_hole_after_by_approach_band' })]));
+  const any = rows.some((r) => r.shots);
+  return {
+    summary: `${whose(read.playerName, ctx.team_name)}: proximity by band, ${input.round_ids?.length ? `${read.rounds} chosen rounds` : windowWords(input, read)}.`,
+    measurements,
+    series: [],
+    detail: { ...read.scope, bands: rows, how_counted: howCounted(read, 'Approach shots with a logged finish', all), rounds: read.rounds, ...(input.last_rounds && !input.round_ids?.length ? { last_rounds: input.last_rounds } : {}) },
+    coverage: !any ? 'empty' : read.note ? 'partial' : 'complete',
+    coverage_note: [any ? null : rows.some((r) => r.missing_finish) ? 'Approach shots were logged, but none has a finish distance.' : 'No approach shots in this window.', read.note].filter(Boolean).join(' ') || null,
+    as_of: nowIso(),
+  };
 }

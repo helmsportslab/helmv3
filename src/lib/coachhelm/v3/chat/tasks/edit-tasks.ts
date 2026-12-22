@@ -113,7 +113,7 @@ export const unpublishPracticePlanTool: TaskTool<TakeDownInput, StoredProposal> 
     const name = 'unpublish_practice_plan';
     coachOnly(ctx);
     const parsed = TakeDownStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,
@@ -127,7 +127,7 @@ export const unpublishPracticePlanTool: TaskTool<TakeDownInput, StoredProposal> 
         return row.status !== 'published' && Number(row.version) === s.version + 1;
       },
       write: () => takeDownPracticePlan({ planId: s.plan_id, expectedVersion: s.version, notify: s.tell, title: s.title }),
-      refusal: (a) => ((a as { stale?: boolean }).stale || /stale|changed/i.test(a.error ?? '') ? 'The plan was saved or changed after this card was made. Ask to take it down again' : null),
+      refusal: (a) => ((a as { stale?: boolean }).stale || /stale|changed/i.test(a.error ?? '') ? { outOfDate: 'The plan was saved or changed after this card was made. Ask to take it down again' } : null),
       receipt: () => done(name, `${s.title} is taken down${s.tell && s.told.length ? `, and ${plural(s.told.length, 'person is', 'people are')} told` : ''}.`, [{ kind: 'practice_plan', count: 1, href: planHref(s.plan_id), label: s.title }], s.tell && s.told.length ? (['push', 'in_app'] as const).map((channel) => ({ channel, recipients: s.told.length, status: 'queued' as const, to: s.told })) : []),
     });
   },
@@ -197,7 +197,7 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
     const name = 'update_recruit_stage';
     const who = coachOnly(ctx);
     const parsed = StageStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,

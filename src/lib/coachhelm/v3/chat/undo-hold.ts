@@ -3,7 +3,7 @@ import type { Database } from '@/lib/types/database';
 import { askTables } from './ask-db';
 import type { ActionReceipt } from './action-types';
 import { logServerError } from '@/lib/server-error-logger';
-import { ownerColumn, recordOutcome, type RunOwner } from './action-runs';
+import { interruptedReceipt, ownerColumn, recordOutcome, type RunOwner } from './action-runs';
 
 type Sb = SupabaseClient<Database>;
 const TABLE = 'golf_coachhelm_action_runs';
@@ -76,11 +76,27 @@ export async function takeHeldMany(sb: Sb, args: { run_ids: string[] }): Promise
 /** Write a row this request has already taken, and record what happened. */
 export const runTaken = (sb: Sb, args: { run_id: string; run: () => Promise<ActionReceipt> }): Promise<ActionReceipt> => execute(sb, args.run_id, args.run);
 
-const waitUntil = (at: string) => new Promise<void>((r) => setTimeout(r, Math.max(0, Date.parse(at) - Date.now())));
+/** How often a held write looks at whether it has been taken back. */
+const UNDO_LOOK_MS = 750;
 
-/** Runs once `run_at` passes, only if still held. A run that failed its action but whose row a read-back finds is `completed`: never offered Try again. */
+/**
+ * Resolves when the Undo window closes, or as soon as every one of these rows has been undone. A coach who takes something back
+ * usually has more to say, and the turn cannot close (nor the box take a question) while it waits. Only `cancelled` ends it early:
+ * a row opened ahead of time is still being written, and a look that failed says nothing, so both wait the window out.
+ */
+export async function windowOver(sb: Sb, args: { run_ids: readonly string[]; run_at: string }): Promise<void> {
+  const end = Date.parse(args.run_at);
+  for (let left = end - Date.now(); left > 0; left = end - Date.now()) {
+    await new Promise<void>((r) => setTimeout(r, Math.min(left, UNDO_LOOK_MS)));
+    if (Date.now() >= end) return;
+    const { data, error } = await askTables(sb).from(TABLE).select('id').eq('status', 'cancelled').in('id', [...args.run_ids]);
+    if (!error && Array.isArray(data) && data.length === args.run_ids.length) return;
+  }
+}
+
+/** Runs once `run_at` passes, only if still held (an Undo ends the wait early, and leaves nothing to run). A run that failed its action but whose row a read-back finds is `completed`: never offered Try again. */
 export async function releaseHeld(sb: Sb, args: { run_id: string; run_at: string; run: () => Promise<ActionReceipt>; readBack?: () => Promise<ActionReceipt | null> }): Promise<ActionReceipt | null> {
-  await waitUntil(args.run_at);
+  await windowOver(sb, { run_ids: [args.run_id], run_at: args.run_at });
   const id = await takeHeld(sb, { run_id: args.run_id });
   if (!id) return null;
   return execute(sb, id, args.run, args.readBack);
@@ -91,7 +107,7 @@ async function execute(sb: Sb, run_id: string, run: () => Promise<ActionReceipt>
   try {
     receipt = await run();
   } catch (err) {
-    receipt = { status: 'failed', action: '', summary: 'Could not finish that.', created: [], notifications: [], partial_failures: [], error: err instanceof Error ? err.message : String(err), retryable: false, at: new Date().toISOString() };
+    receipt = interruptedReceipt('', err instanceof Error ? err.message : String(err));
   }
   if (receipt.status === 'failed' && readBack) {
     const found = await readBack().catch(() => null);
@@ -117,6 +133,33 @@ export async function cancelHeld(sb: Sb, args: RunOwner & { idempotency_key: str
     .maybeSingle();
   if (error) return 'error';
   return data ? 'cancelled' : 'late';
+}
+
+/** How often a stopped Confirm is looked at until it reaches its hold, and for how long. */
+const STOP_LOOK_MS = 400;
+const STOP_PATIENCE_MS = 10_000;
+
+/**
+ * Stop while a card is going through is its Undo: the coach has said not to go on. The Confirm may still be on its way to the hold, so a
+ * card that has not reached it is waited for; one that is being written by then, or that was never confirmed, stays as it is. Returns the
+ * cards that were taken back.
+ */
+export async function undoStopped(sb: Sb, owner: RunOwner, keys: readonly string[], patienceMs = STOP_PATIENCE_MS): Promise<string[]> {
+  const end = Date.now() + patienceMs;
+  const undone: string[] = [];
+  let left = [...keys];
+  for (;;) {
+    const waiting: string[] = [];
+    for (const idempotency_key of left) {
+      const card = { ...owner, idempotency_key };
+      const status = (await cancelHeld(sb, card)) === 'cancelled' ? 'cancelled' : (await receiptFor(sb, card))?.status;
+      if (status === 'cancelled') undone.push(idempotency_key);
+      else if (status === 'proposed' || status === 'approved') waiting.push(idempotency_key);
+    }
+    left = waiting;
+    if (left.length === 0 || Date.now() >= end) return undone;
+    await new Promise((r) => setTimeout(r, STOP_LOOK_MS));
+  }
 }
 
 /** Open (`due_only` off): commits now. The ring ending (`due_only`): commits only once `run_at` has passed, if `after()` died. The losing `after()` then finds nothing to take. */

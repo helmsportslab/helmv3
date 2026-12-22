@@ -105,7 +105,7 @@ export const publishLineupTool: TaskTool<PublishInput, StoredProposal> = {
     const name = 'publish_lineup';
     const who = coachOnly(ctx);
     const parsed = PublishStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was published and nobody was told.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was published and nobody was told.', false, 'card_out_of_date');
     const s = parsed.data;
     const nothing = 'Nothing was published and nobody was told.';
     const before = await savedNow(ctx.sb, s.tournament_id);

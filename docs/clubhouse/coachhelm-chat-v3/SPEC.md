@@ -168,14 +168,14 @@ coach, this screen, today.
 
 | State | What is on screen |
 | --- | --- |
-| `ST-3.idle` | Field with its hint ("Ask about your team", player: "Ask about your game", in a thread: "Ask a follow-up"). `+` (starters), `@` (mention), send key dimmed (not hidden: the key's place never changes). |
+| `ST-3.idle` | Field with its hint ("Ask about your team", player: "Ask about your game", in a thread: "Ask a follow-up"; in a player's thread "Ask another question", because each of a player's questions stands alone). `+` (starters), `@` (mention), send key dimmed (not hidden: the key's place never changes). |
 | `ST-3.typing` | The field grows a line at a time to six lines, then scrolls inside itself. Height changes without animating. The send key is full strength from the first non-space character. The scope line above ("Reading Varsity · this season") follows the text. |
 | `ST-3.mention` / `ST-3.slash` | The existing pickers (`@` players, rounds, events; `/` jobs). Unchanged. |
 | `ST-3.dictating` | The mic (where the platform has one) replaces `@` while listening; the words arrive in the field as typed text. Unchanged from `useDictation`. |
 | `ST-3.sent` | The field is empty in the same frame as the tap. The send key is the stop key (ink disc, rounded square) in the same frame. The question is on its way to the top of the page (Rule P). The keyboard stays up; focus stays in the field. |
 | `ST-3.busy` | Stop key. The coach can type the next question; Return does not send while a turn runs (the key is Stop), and the field says so only by the key. |
 | `ST-3.card-waiting` | A task card waits. The field is **open** (v3; it was blocked). Hint: "Ask, or answer the card" (short enough for the phone's field). Sending cancels the card first (the engine declines it, "Nothing was written"), and the card shows `ST-7.superseded`. |
-| `ST-3.offline` | Sending is refused before anything leaves: the shell's offline toast and the text stays in the field (existing CH-1903). |
+| `ST-3.offline` | In Ask the question waits in the thread as its own row, "Sends when you're online", and goes by itself when the line is back (`offline-queue.tsx`; kept in this tab only). In quick chat sending is refused before anything leaves: the shell's offline toast, and the text stays in the field (existing CH-1903). |
 | `ST-3.paused` | Player out of allowance: the field is disabled with "Ask is paused until Monday" (existing). |
 | `ST-3.failed-send` | The request never left or was refused: the question stays at the top of its page with the turn notice under it (`ST-10.*`); the text is not put back in the field (v3: the notice's Try again resends; putting it back made two places to act). |
 
@@ -186,7 +186,9 @@ coach, this screen, today.
   question that has not been answered yet, and Stop is what the key does from
   that instant.
 - Stop: the turn ends where it is; what arrived stays (`ST-10.stopped`). The key
-  is the send key in the same frame.
+  is the send key in the same frame. The server is told too (22 Dec 2026): it
+  stops the model, keeps the words that had arrived, and takes back a card that
+  is still counting down, which then reads `ST-7.undone`.
 
 ## Moment 4. Waiting and reading (send to first word, and the work after it)
 
@@ -385,9 +387,10 @@ the receipt does not show.
 | `ST-7.committing` | The ring reached zero and the result has not come back: the ring is full and still, "Saving…". Appears only if the result takes more than 300 ms. |
 | `ST-7.done` | The ring's place holds the check. Summary. "Open" (goes to the row; see Moment 8). Badge: the flow's past tense ("Added"). Under it, when people were told: "Told 6 by push". |
 | `ST-7.done.partial` | Check in amber ring: what was done and what was not, each named; "Open". No Try again (a second run could double what worked). |
-| `ST-7.failed` | The write did not happen. Amber ring with a bar, the reason in one sentence, "Nothing was saved." (or, when the server could not check: "Look in Calendar before trying again."), and **Try again** inside the card when a retry is safe. The draft stays readable. |
-| `ST-7.cancelled` | "Cancelled. Nothing was created." Draft dimmed, buttons gone. |
-| `ST-7.superseded` | The coach asked something else while it waited: "Set aside when you asked something else. Nothing was created." Same look as cancelled. |
+| `ST-7.failed` | The write did not happen. Amber ring with a bar, the reason in one sentence, "Nothing was saved.", and **Try again** inside the card when a retry is safe. The draft stays readable. |
+| `ST-7.unclear` | Nobody can say whether the write happened. "Not sure this went through" and where to look, with **Take a look**. Never "Nothing was saved", and no Try again. |
+| `ST-7.cancelled` | "Set aside." and what is still true, in the card's own words: "Set aside. The poll is still open.", "Set aside. Nothing was saved, and nobody was told." Draft dimmed, buttons gone. |
+| `ST-7.superseded` | The coach asked something else while it waited: "Set aside when you asked something else." and the same second sentence. Same look as cancelled. |
 | `ST-7.returned` | The coach came back (reload, History) and the card still waits: the draft draws at rest (no arrival), buttons live, work line "Waiting for you". If the server can no longer take the answer: `ST-7.expired`, "This draft can't be confirmed any more. Ask again and I'll prepare it." |
 | `ST-7.returned.hold` | Came back inside the 8 seconds: the ring starts at the time that is left. Past it: `ST-7.done` or `ST-7.failed` from the stored receipt. |
 | `ST-7.late-undo` | Undo pressed as the window closed and the server had already saved: "Too late to undo. It's saved. Open it to change it." |
@@ -443,8 +446,9 @@ at. Amber, not red (red means under par and nothing else).
 
 | State | When | Sentence (server's where it sends one) | Offer |
 | --- | --- | --- | --- |
-| `ST-10.offline` | The device is offline when the turn fails, or goes offline mid-answer | "You're offline. What arrived is above." | Try again, disabled until the device is back online; then enabled with "Back online." |
-| `ST-10.lost` | The connection dropped: the request failed, or the stream ended without its last event | "The answer stopped before it finished." | Try again |
+| `ST-10.rejoin` | A coach's line dropped, the phone was locked, or the page was opened mid-answer: the server is still answering, so this is a wait and not a failure (22 Dec 2026) | "Getting your answer", or "Getting the rest of your answer" with some of it on screen. Offline: "You're offline. This picks up when you're back." After 20 s: "No answer yet. You can stop and ask again." / "The rest hasn't come yet. You can stop and ask again." | Stop |
+| `ST-10.offline` | The device is offline and the turn has failed (a player's turn, or a coach's the server has no answer for) | "You're offline. What arrived is above." | Try again, disabled until the device is back online; then enabled with "Back online." |
+| `ST-10.lost` | The connection dropped and there is no answer to pick up: a player's turn, or a coach's the server never finished | "The answer stopped before it finished." | Try again |
 | `ST-10.model` | The model failed mid-answer (`error`, action `retry`) | the server's sentence; default "Something went wrong while answering." | Try again |
 | `ST-10.declined` | The model declined. Not an error: the engine ends a COMPLETE turn marked `declined: true` in `data-turn-meta` | the turn itself, as an answer: the server's sentence under the name, no amber notice, no Try again, no sources row, follow-ups if the server sent any | none; the composer is the way on |
 | `ST-10.truncated` | The answer hit its length limit | the server's sentence | none; "Ask for the rest" as a follow-up |
@@ -454,7 +458,7 @@ at. Amber, not red (red means under par and nothing else).
 | `ST-10.signed-out` | 401 | "Your session ended. Sign in again, then retry." | Try again |
 | `ST-10.gone` | The conversation no longer exists (404) | "That conversation isn't available." | Start a new chat |
 | `ST-10.read-failed` | One read failed and the turn went on | on the row: "Couldn't read practice reviews"; the answer says what it is missing | none on the row |
-| `ST-10.stopped` | The coach pressed Stop | "Stopped." With a write neither proposed nor confirmed: "Nothing was saved." | Try again |
+| `ST-10.stopped` | The coach pressed Stop. Opened again later the same turn says "Stopped before it finished." and keeps its words | "Stopped." With a write neither proposed nor confirmed: "Nothing was saved." | Try again |
 | `ST-10.card-retry` | A Confirm's response was lost | "That didn't reach us. Your draft is still here." on the card | Try again (the same decision; the server runs a key once) |
 | `ST-10.retrying` | Try again pressed | The notice leaves; the turn restarts in place under the same question: same page, same position, mark turning. An answered key replays its stored answer; nothing is asked twice. | |
 

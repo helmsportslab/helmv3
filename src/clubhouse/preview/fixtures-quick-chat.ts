@@ -184,7 +184,16 @@ export const QC_FIXTURES: Record<string, QcFixture> = {
   'land-fail': { messages: taskThread(null), script: { holdMs: 1600, fails: true } },
   closed: { messages: [], closed: true },
   steps: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checked Thursday · lift ends at 2:45'), step(2, 'Finding everyone on the active roster', false)])], busy: true },
-  stopped: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checked Thursday · lift ends at 2:45')])] },
+  stopped: {
+    messages: [
+      user('u1', ASK.cal),
+      assistant([
+        step(1, 'Checked Thursday · lift ends at 2:45'),
+        { type: 'data-turn-meta', id: 'turn-meta', data: { started_at: '2026-11-03T14:12:00.000Z', duration_ms: 3100, reads: 0 } },
+        { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } },
+      ]),
+    ],
+  },
   live: { messages: [user('u1', ASK.cal), assistant([step(1, 'Checking Thursday on the team calendar', false)])], busy: true, closed: true },
   ...Object.fromEntries(kinds.flatMap((k) => [
     [`confirm-${k}`, { messages: task(k, 'confirm') }],

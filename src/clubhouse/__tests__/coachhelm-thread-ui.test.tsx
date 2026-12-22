@@ -31,6 +31,7 @@ import {
 } from '../preview/fixtures-ask-thread';
 import { AskThread, type AskThreadProps } from '../screens/coachhelm/chat/Thread';
 import { AskEvidencePanel } from '../screens/coachhelm/chat/EvidencePanel';
+import { bringIntoView } from '../screens/coachhelm/chat/thread-place';
 import { ToastProvider } from '../ui/Toast';
 
 const wrap = (node: React.ReactNode) => (
@@ -112,6 +113,29 @@ describe('CH-13850 what CoachHelm is doing', () => {
     // While the island is on screen for the turn, the line is silent: one place speaks at a time.
     show({ messages: restored, island: { turnId: 'a1', open: false, pinned: false, openFor } });
     expect(document.querySelector('.ch-ak-wl.is-sum')).toBeNull();
+  });
+
+  it('a turn watched to its end says the time the server counted, which is what it says when the thread is opened again', () => {
+    vi.useFakeTimers();
+    try {
+      const step = { type: 'data-progress', id: 'r1', data: { label: 'Reading Jonah’s strokes gained', tool: 'get_player_metrics', state: 'done', done: 'Reading Jonah’s strokes gained' } };
+      const words = { type: 'text', text: 'Jonah is trending the right way.' };
+      const meta = { type: 'data-turn-meta', id: 'turn-meta', data: { started_at: '2026-12-22T15:00:00.000Z', duration_ms: 6200, reads: 1 } };
+      const asked = msg('u1', 'user', [{ type: 'text', text: 'How is Jonah doing?' }]);
+      const line = () => document.querySelector('.ch-ak-page.is-last .ch-ak-turn')?.textContent ?? '';
+      const t = show({ messages: [asked], busy: true });
+      t.update({ messages: [asked, msg('a1', 'assistant', [step])], busy: true });
+      act(() => { vi.advanceTimersByTime(16_000); });
+      t.update({ messages: [asked, msg('a1', 'assistant', [step, words, meta])], busy: false });
+      act(() => { vi.advanceTimersByTime(3_000); });
+      expect(line()).toContain('6s');
+      expect(line()).not.toMatch(/1[5-9]s/);
+      t.unmount();
+      show({ messages: [asked, msg('a1', 'assistant', [step, words, meta])] });
+      expect(line()).toContain('6s');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('the island sits in the flow under the question: the steps while it works, one line once the answer begins, the steps again on a tap', () => {
@@ -352,6 +376,20 @@ describe('the receipt', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
     expect(code('CH-13050')).toBeNull();
   });
+  it.each([
+    ['a write that failed is named as its card names it, never by the tool', {}, 'Create focus area, not completed'],
+    ['one nobody could check is not called a failure', { outcome_unknown: true, retryable: false }, 'Not sure this went through'],
+  ])('CH-13050 %s, with the server’s sentence and nothing of its fault', async (_name, over, title) => {
+    const receiptId = ASK_MSGS_RECEIPT_FAILED.at(-1)!.parts.at(-1) as unknown as { data: Record<string, unknown> };
+    const failed = { ...receiptId, data: { ...receiptId.data, action: 'create_focus_area', summary: 'The focus area was not created.', error: 'TypeError: fetch failed at tasks/focus.ts:41', ...over } };
+    const last = ASK_MSGS_RECEIPT_FAILED.at(-1)!;
+    const t = show({ messages: ASK_MSGS_CONFIRMED });
+    t.update({ messages: [...ASK_MSGS_RECEIPT_FAILED.slice(0, -1), { ...last, parts: [...last.parts.slice(0, -1), failed] } as unknown as UIMessage] });
+    const toast = await screen.findByText(title, { selector: '[data-ch-code="CH-13050"] *' });
+    const said = toast.closest('[data-ch-code="CH-13050"]')!.textContent!;
+    expect(said).toContain('The focus area was not created.');
+    expect(said).not.toMatch(/TypeError|create_focus_area/);
+  });
 });
 
 describe('the evidence panel', () => {
@@ -453,6 +491,50 @@ describe('Rule P: the question takes the top of the page, and the thread never s
     expect(into).not.toHaveBeenCalled();
   });
 
+  it('the question keeps the top while the composer closes up, though the column is mid-slide; the coach scrolling ends that', () => {
+    vi.useFakeTimers();
+    const resized: Array<(entries: unknown[], self: unknown) => void> = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: (entries: unknown[], self: unknown) => void) { resized.push(cb); } observe() {} unobserve() {} disconnect() {} });
+    // The column starts 16 px down, its first page is 1,276 px tall, and `slide` is how far the send's animation has it moved.
+    let slide = 0;
+    let scroller: HTMLElement | null = null;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('ch-th-col') ? 16 : 0; });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const root = 100 - (scroller?.scrollTop ?? 0);
+      const y = this === scroller ? 100 : this.classList.contains('ch-ak-th') ? root : this.classList.contains('ch-th-col') ? root + 16 + slide : this.matches('.ch-ak-page.is-last') ? root + 16 + slide + 1276 : 0;
+      return { top: y, bottom: y, left: 0, right: 0, width: 0, height: 0, x: 0, y, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      const t = inScroller({ messages: [u1, a1('one')] });
+      scroller = t.sp;
+      const height = (h: number) => { Object.defineProperty(t.sp, 'clientHeight', { configurable: true, value: h }); act(() => resized.forEach((cb) => cb([], null))); };
+      const room = () => document.querySelector<HTMLElement>('.ch-ak-th')!.style.getPropertyValue('--ch-ak-view');
+      height(420);
+      expect(room()).toBe('404px');
+
+      t.update({ messages: [u1, a1('one'), u2], busy: true });
+      expect(t.sp.scrollTop).toBe(1276);
+      // The composer closes: the browser cuts the scroll short, and the resize is heard 471 px into the slide.
+      slide = 471;
+      t.at(1225);
+      height(471);
+      expect(room()).toBe('455px');
+      expect(t.sp.scrollTop).toBe(1276);
+
+      // The coach scrolls back up inside the same second: the next resize leaves them there.
+      slide = 0;
+      act(() => { vi.advanceTimersByTime(500); });
+      t.at(300);
+      act(() => { t.sp.dispatchEvent(new Event('scroll')); });
+      height(440);
+      expect(t.sp.scrollTop).toBe(300);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('does not follow a streaming answer by itself; follows once the coach has scrolled to the live edge', () => {
     vi.useFakeTimers();
     try {
@@ -474,6 +556,147 @@ describe('Rule P: the question takes the top of the page, and the thread never s
       expect(t.sets).toEqual([1600]);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  describe('at the end while an answer is written', () => {
+    const answer = (text: string) => ({ messages: [u1, a1('one'), u2, msg('a2', 'assistant', [{ type: 'text', text }])], busy: true });
+    const frame = (ms = 50) => act(() => { vi.advanceTimersByTime(ms); });
+    const scrolled = (t: ReturnType<typeof inScroller>, to: number) => { t.at(to); act(() => { t.sp.dispatchEvent(new Event('scroll')); }); };
+    /** A thread whose coach has scrolled to the end of an answer 1,400 px tall, in a page 600 px tall. */
+    const atTheEnd = () => {
+      const t = inScroller({ messages: [u1, a1('one')] });
+      t.update({ messages: [u1, a1('one'), u2], busy: true });
+      t.height(1400);
+      t.update(answer('two'));
+      frame(1000);
+      scrolled(t, 800);
+      t.sets.length = 0;
+      return t;
+    };
+    const latest = () => screen.queryByRole('button', { name: /Jump to the latest/ });
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it.each(['wheel', 'touchmove', 'pointerdown', 'keydown'])('the coach moving back up (%s) ends the following at once, though the thread moved itself a moment ago', (hand) => {
+      const t = atTheEnd();
+      t.height(1420);
+      t.update(answer('two three'));
+      frame();
+      expect(t.sets).toEqual([1420]);
+      scrolled(t, 820);
+      // Within the 80 ms in which the thread takes scrolls for its own.
+      act(() => { t.sp.dispatchEvent(new Event(hand, { bubbles: true })); });
+      scrolled(t, 700);
+      t.sets.length = 0;
+      for (const [i, text] of ['a', 'a b', 'a b c'].entries()) {
+        t.height(1440 + i * 20);
+        t.update(answer(text));
+        frame();
+      }
+      expect(t.sets).toEqual([]);
+      expect(t.sp.scrollTop).toBe(700);
+      expect(latest()).not.toBeNull();
+    });
+
+    it('a table or the question box scrolling says nothing about where the coach is', () => {
+      const t = atTheEnd();
+      const inner = document.createElement('div');
+      t.sp.appendChild(inner);
+      t.at(300);
+      act(() => { inner.dispatchEvent(new Event('scroll')); });
+      t.at(800);
+      t.height(1420);
+      t.update(answer('two three'));
+      frame();
+      expect(t.sets).toEqual([1420]);
+      inner.remove();
+    });
+
+    it('a card bringing itself into view does not start the following', () => {
+      const t = inScroller({ messages: [u1, a1('one')] });
+      t.update({ messages: [u1, a1('one'), u2], busy: true });
+      t.height(1400);
+      t.update(answer('two'));
+      frame(1000);
+      const row = document.querySelector<HTMLElement>('.ch-ak-page.is-last')!;
+      row.scrollIntoView = () => scrolled(t, 800);
+      act(() => { bringIntoView(row); });
+      t.sets.length = 0;
+      t.height(1420);
+      t.update(answer('two three'));
+      frame();
+      expect(t.sets).toEqual([]);
+    });
+
+    it('something tall is glided to, once for each height, with no Latest key on the way; the next line is simply there', () => {
+      const t = atTheEnd();
+      const scrollTo = vi.fn();
+      t.sp.scrollTo = scrollTo;
+      t.height(1420);
+      t.update(answer('a line'));
+      frame();
+      expect(t.sets).toEqual([1420]);
+      expect(scrollTo).not.toHaveBeenCalled();
+      scrolled(t, 820);
+
+      t.height(1700);
+      t.update(answer('a chart'));
+      frame();
+      expect(scrollTo.mock.calls).toEqual([[{ top: 1700, behavior: 'smooth' }]]);
+      expect(latest()).toBeNull();
+      // Part of the way there, and nothing new to go to: the glide is left alone.
+      scrolled(t, 950);
+      t.update(answer('a chart.'));
+      frame();
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(latest()).toBeNull();
+      // More arrives while it glides: it goes on to the new end.
+      t.height(1760);
+      t.update(answer('a chart. Then'));
+      frame();
+      expect(scrollTo.mock.calls.at(-1)).toEqual([{ top: 1760, behavior: 'smooth' }]);
+    });
+  });
+
+  it('holds the height it has while a row gives way to another, so a thread at its end is not cut short', () => {
+    const resized = new Map<Element, () => void>();
+    vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe(el: Element) { resized.set(el, this.cb); } unobserve() {} disconnect() {} });
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('ch-th-col') ? 900 : 0; });
+    try {
+      inScroller({ messages: [u1, a1('one')] });
+      const root = document.querySelector<HTMLElement>('.ch-ak-th')!;
+      root.style.padding = '16px 0 24px';
+      act(() => resized.get(document.querySelector('.ch-th-col')!)!());
+      expect(root.style.getPropertyValue('--ch-ak-floor')).toBe('940px');
+    } finally {
+      tall.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the Latest key keeps standing on the message box when the box grows by a line, with nothing else happening in the thread', () => {
+    const resized: Array<[Element, () => void]> = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe(el: Element) { resized.push([el, this.cb]); } unobserve() {} disconnect() {} });
+    // The page ends 700 px down; the thread's scroller, which gives the box its room, 100 px above that.
+    let foot = 600;
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const bottom = this.classList.contains('ch-ask-main') ? 700 : (this as HTMLElement).dataset.testid === 'sp' ? foot : 0;
+      return { top: 0, bottom, left: 0, right: 0, width: 0, height: bottom, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      const t = inScroller({ messages: [u1, a1('one')] });
+      t.height(1400);
+      t.at(0);
+      act(() => { t.sp.dispatchEvent(new Event('scroll')); });
+      const strip = () => screen.getByRole('button', { name: 'Jump to the latest' }).parentElement!.style.getPropertyValue('--ch-ak-jump-b');
+      expect(strip()).toBe('100px');
+      foot = 545;
+      act(() => { for (const [el, cb] of resized) if (el === t.sp) cb(); });
+      expect(strip()).toBe('155px');
+    } finally {
+      rects.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 
@@ -536,7 +759,7 @@ describe('CH-13951 the confirm card inside the thread', () => {
 describe('a reopened turn that was cut off', () => {
   it('draws its note and the restored notice with Try again', async () => {
     const cut = [msg('u-cut', 'user', [{ type: 'text', text: 'How is Cole putting?' }]), msg('a-cut', 'assistant', [{ type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } }])];
-    const { p } = show({ messages: cut, stoppedTurn: 'a-cut', stoppedRestored: true });
+    const { p } = show({ messages: cut });
     expect(screen.getByText('Stopped before it finished.')).toBeTruthy();
     const notice = code('CH-13251') as HTMLElement;
     expect(notice.textContent).toContain('Ask it again for the whole answer.');

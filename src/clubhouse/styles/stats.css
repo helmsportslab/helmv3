@@ -434,7 +434,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ch-delta {
+/* The chip in SgChangeChip (charts.tsx). ui.css draws the shared one (ui/DeltaChip.tsx), which this must not reach. */
+.ch-sgchg > .ch-delta {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -446,17 +447,17 @@
   font-variant-numeric: tabular-nums;
 }
 /* Gain and loss weigh the same (CONS-20): a tint under the ink, each with its own hairline. */
-.ch-delta.is-gain {
+.ch-sgchg > .ch-delta.is-gain {
   background: var(--ch-chart-gain-tint);
   color: var(--ch-chart-gain);
   box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.2);
 }
-.ch-delta.is-loss {
+.ch-sgchg > .ch-delta.is-loss {
   background: var(--ch-chart-loss-tint);
   color: var(--ch-chart-loss);
   box-shadow: inset 0 0 0 1px rgb(148 96 14 / 0.2);
 }
-.ch-delta.is-flat {
+.ch-sgchg > .ch-delta.is-flat {
   background: var(--ch-ivory-150);
   color: var(--ch-text-secondary);
   /* On the light canvas the ivory fill alone all but vanished (1.04:1), leaving the number floating 8px in. */
@@ -4007,10 +4008,10 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
 :where(html[data-fw-theme='dark']) .ch-fg__gauge--holes i {
   background: linear-gradient(90deg, var(--ch-chart-gain) var(--ch-fg-part, 100%), rgb(237 231 216 / 0.1) var(--ch-fg-part, 100%));
 }
-:where(html[data-fw-theme='dark']) .ch-delta.is-gain {
+:where(html[data-fw-theme='dark']) .ch-sgchg > .ch-delta.is-gain {
   box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.24);
 }
-:where(html[data-fw-theme='dark']) .ch-delta.is-loss,
+:where(html[data-fw-theme='dark']) .ch-sgchg > .ch-delta.is-loss,
 :where(html[data-fw-theme='dark']) .ch-pf-early {
   box-shadow: inset 0 0 0 1px rgb(227 169 79 / 0.24);
 }
