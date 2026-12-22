@@ -38,8 +38,6 @@
 -- VERIFY:   and g.tgname = 'users_forget_in_logs_on_delete'
 -- VERIFY:   and g.tgenabled = 'O')
 
-begin;
-
 set local lock_timeout = '5s';
 
 create table public.account_deletion_requests (
@@ -214,5 +212,3 @@ from public, anon, authenticated;
 create trigger users_forget_in_logs_on_delete
 before delete on public.users
 for each row execute function helm_private.users_forget_in_logs();
-
-commit;
