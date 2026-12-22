@@ -1390,9 +1390,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Head.tsx`
 
-- CTL-P009-075 154 `button` "Reopen" (button, onClick) CH-09901
-- CTL-P009-076 169 `Button` "Cancel" (button, onClick)
-- CTL-P009-077 172 `Button` "Reopen qualifier" (button, onClick)
+- CTL-P009-075 156 `button` "Reopen" (button, onClick) CH-09901
+- CTL-P009-076 171 `Button` "Cancel" (button, onClick)
+- CTL-P009-077 174 `Button` "Reopen qualifier" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Insights.tsx`
 
@@ -1400,8 +1400,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/board-v2/BoardV2Zones.tsx`
 
-- CTL-P009-079 102 `button` "Scorecards" (button, onClick)
-- CTL-P009-078 204 `button` "{T|}{position} {{↑|↓}{abs} {pla…" (button, onClick)
+- CTL-P009-079 103 `button` "Scorecards" (button, onClick)
+- CTL-P009-078 205 `button` "{T|}{position} {{↑|↓}{abs} {pla…" (button, onClick)
 
 ## P010 Team Hub
 

@@ -101,10 +101,11 @@ export function namesOf(rows: ReadonlyArray<Pick<ChQRow, 'name'>>): string {
  *  - Live: the gap is in to par a round, so players with different rounds in compare like with like: "Score line ·
  *    Jonah holds the last spot by 0.5 a round".
  *  - Completed: strokes to par between the last row that made it and the first that did not: "Jonah and Mia made the
- *    last spot by 15 shots". Rows level with the last one that made it are named together.
+ *    last spot by 15 shots". Rows level with the last one that made it are named together. Until the coach confirms the
+ *    squad nobody has made it, so the same line reads "holds the last spot by 15 shots".
  * Null when there is no line to draw: no rows on one side, or no gap that can be said honestly.
  */
-export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, line: 'score' | 'travel' = 'score'): ChSegment[] | null {
+export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState, line: 'score' | 'travel' = 'score'): ChSegment[] | null {
   const at = line === 'score' ? board.topScore : board.squad;
   const { rows } = board;
   if (at <= 0 || rows.length <= at - 1 || !rows[at - 1]) return null;
@@ -120,10 +121,9 @@ export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, st
     // Level with the last spot AND still in the squad: once a coach resolves a tie, the player passed over is not named.
     const holders = rows.filter((r) => r.position != null && r.position === last.position && (r.state === 'qualified' || r.state === 'selected' || r.state === 'pick'));
     if (!holders.length) return null;
-    return [
-      { text: namesOf(holders), bold: true },
-      { text: shots > 0 ? ` made the last spot by ${plural(shots, 'shot')}` : ' took the last spot' },
-    ];
+    const margin = shots > 0 ? ` by ${plural(shots, 'shot')}` : '';
+    if (selectionState !== 'selected') return [{ text: namesOf(holders), bold: true }, { text: ` ${holders.length > 1 ? 'hold' : 'holds'} the last spot${margin}` }];
+    return [{ text: namesOf(holders), bold: true }, { text: margin ? ` made the last spot${margin}` : ' took the last spot' }];
   }
   const a = perRound(last);
   const b = perRound(next);

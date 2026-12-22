@@ -199,7 +199,7 @@ describe('totals over different numbers of rounds', () => {
 
   it('names the last place without a margin over a shorter card', () => {
     const b = buildBoard({ entrants: FIELD.slice(0, 3), rounds: [...three('theo', [20, 21, 21]), ...three('eli', [30, 30, 30]), round('ava', 1, 99)], squad: 2, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
-    expect(cutLine(b, 'completed')).toEqual([{ text: 'Eli', bold: true }, { text: ' took the last spot' }]);
+    expect(cutLine(b, 'completed', 'closed')).toEqual([{ text: 'Eli', bold: true }, { text: ' holds the last spot' }]);
   });
 
   it('claims no winning margin, and does not call it a tie', () => {
@@ -215,29 +215,43 @@ describe('totals over different numbers of rounds', () => {
 });
 
 describe('cutLine and gapToLine', () => {
+  const confirmedBoard = () =>
+    buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 5, picks: 1, status: 'completed', selectionState: 'selected', numRounds: 3, selections: ['theo', 'eli', 'ava', 'jonah'].map((playerId) => ({ playerId, type: 'score' })) as never });
+
   it('live: names who holds the last spot on score and by how much a round', () => {
     const b = board(TWO_ROUNDS);
     // The last place on score is jonah (+3 over two rounds, 1.5 a round); mia is next at +6 over two (3.0 a round): 1.5 apart.
-    expect(cutLine(b, 'in_progress')).toEqual([{ text: 'Score line · ' }, { text: 'Jonah', bold: true }, { text: ' holds the last spot by 1.5 a round' }]);
+    expect(cutLine(b, 'in_progress', 'open')).toEqual([{ text: 'Score line · ' }, { text: 'Jonah', bold: true }, { text: ' holds the last spot by 1.5 a round' }]);
+  });
+
+  it('closed and not confirmed: the last place is held, not made', () => {
+    const b = board(TWO_ROUNDS, 'completed');
+    expect(cutLine(b, 'completed', 'closed')).toEqual([{ text: 'Jonah', bold: true }, { text: ' holds the last spot by 3 shots' }]);
+  });
+
+  it('closed and not confirmed: two level players hold the last place together', () => {
+    const rounds = [round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 1), round('jonah', 1, 1), round('mia', 1, 4)];
+    const b = buildBoard({ entrants: FIELD.slice(0, 5), rounds, squad: 4, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 1 });
+    expect(cutLine(b, 'completed', 'closed')).toEqual([{ text: 'Ava and Jonah', bold: true }, { text: ' hold the last spot by 3 shots' }]);
   });
 
   it('completed: names the last one in by the shots to the first out', () => {
-    const b = board(TWO_ROUNDS, 'completed');
-    expect(cutLine(b, 'completed')).toEqual([{ text: 'Jonah', bold: true }, { text: ' made the last spot by 3 shots' }]);
+    const b = confirmedBoard();
+    expect(cutLine(b, 'completed', 'selected')).toEqual([{ text: 'Jonah', bold: true }, { text: ' made the last spot by 3 shots' }]);
   });
 
   it('completed, a tie at the cut the coach resolved: only the chosen player is named, and no margin is claimed', () => {
     // jonah and mia finish level for the last place (+1 each); the coach confirmed jonah.
     const rounds = [round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 3)];
     const b = buildBoard({ entrants: FIELD, rounds, squad: 4, picks: 0, status: 'completed', selectionState: 'selected', selections: ['theo', 'eli', 'ava', 'jonah'].map((playerId) => ({ playerId, type: 'top_score' as const, reasoning: null })), numRounds: 1 });
-    expect(cutLine(b, 'completed')).toEqual([{ text: 'Jonah', bold: true }, { text: ' took the last spot' }]);
+    expect(cutLine(b, 'completed', 'selected')).toEqual([{ text: 'Jonah', bold: true }, { text: ' took the last spot' }]);
   });
 
   it('level at the cut says Tied at the line; no row below the line has no line', () => {
     const tied = board([round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 1)]);
-    expect(cutLine(tied, 'in_progress')).toEqual([{ text: 'Tied at the line' }]);
+    expect(cutLine(tied, 'in_progress', 'open')).toEqual([{ text: 'Tied at the line' }]);
     const small = board([round('theo', 1, 0), round('eli', 1, 1)], 'in_progress', 'open', FIELD.slice(0, 2));
-    expect(cutLine(small, 'in_progress')).toBeNull();
+    expect(cutLine(small, 'in_progress', 'open')).toBeNull();
   });
 
   it('the gap under a card: inside and back, in a round while live and in shots when over', () => {

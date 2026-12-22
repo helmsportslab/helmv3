@@ -98,7 +98,7 @@ describe('the board v2 head', () => {
     });
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
-    expect(head.querySelector('.ch-qv2-made')!.textContent).toMatch(/^On score2 of \d+$/);
+    expect(head.querySelector('.ch-qv2-made')!.textContent).toMatch(/^On score2 of \d+ players$/);
     expect(head.textContent).not.toContain('Made the team');
   });
 

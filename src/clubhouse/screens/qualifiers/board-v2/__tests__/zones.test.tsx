@@ -76,7 +76,7 @@ describe('the board v2 zones', () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const words = (line: ReturnType<typeof cutLine>) => line!.map((p) => p.text).join('');
-    expect([...document.querySelectorAll('.ch-qv2-cut')].map(text)).toEqual([words(cutLine(data.board!, 'in_progress', 'score')), words(cutLine(data.board!, 'in_progress', 'travel'))]);
+    expect([...document.querySelectorAll('.ch-qv2-cut')].map(text)).toEqual([words(cutLine(data.board!, 'in_progress', 'open', 'score')), words(cutLine(data.board!, 'in_progress', 'open', 'travel'))]);
     expect(text(document.querySelector('.ch-qv2-cut b')!)).toBe('Ava');
   });
 

@@ -113,6 +113,7 @@ export function BoardV2Head({
           </span>
           <b className="ch-num">
             {made.length} of {data.entrants}
+            {data.selectionState === 'selected' ? '' : ' players'}
           </b>
         </div>
       )}
