@@ -226,8 +226,20 @@ CREATE TABLE IF NOT EXISTS "public"."crm_coach_proposals" (
     CONSTRAINT "crm_coach_proposals_check" CHECK ((("kind" = 'new_coach'::"text") = ("coach_id" IS NULL))),
     CONSTRAINT "crm_coach_proposals_check1" CHECK ((("kind" <> 'new_coach'::"text") OR (("person" ->> 'name'::"text") IS NOT NULL))),
     CONSTRAINT "crm_coach_proposals_check2" CHECK ((("kind" = ANY (ARRAY['not_listed'::"text", 'new_coach'::"text"])) OR ("new_value" IS NOT NULL))),
+    CONSTRAINT "crm_coach_proposals_check3" CHECK (("length"("new_value") <=
+CASE "kind"
+    WHEN 'title'::"text" THEN 200
+    WHEN 'email'::"text" THEN 254
+    ELSE 40
+END)),
     CONSTRAINT "crm_coach_proposals_kind_check" CHECK (("kind" = ANY (ARRAY['phone'::"text", 'cell'::"text", 'email'::"text", 'title'::"text", 'program'::"text", 'not_listed'::"text", 'new_coach'::"text"]))),
     CONSTRAINT "crm_coach_proposals_page_url_check" CHECK (("page_url" ~ '^https://'::"text")),
+    CONSTRAINT "crm_coach_proposals_page_url_check1" CHECK (("length"("page_url") <= 2000)),
+    CONSTRAINT "crm_coach_proposals_person_check" CHECK (("length"(("person" ->> 'name'::"text")) <= 60)),
+    CONSTRAINT "crm_coach_proposals_person_check1" CHECK (("length"(("person" ->> 'title'::"text")) <= 200)),
+    CONSTRAINT "crm_coach_proposals_person_check2" CHECK (("length"(("person" ->> 'email'::"text")) <= 254)),
+    CONSTRAINT "crm_coach_proposals_person_check3" CHECK (("length"(("person" ->> 'phone'::"text")) <= 40)),
+    CONSTRAINT "crm_coach_proposals_person_check4" CHECK (("length"(("person" ->> 'cell'::"text")) <= 40)),
     CONSTRAINT "crm_coach_proposals_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'approved'::"text", 'skipped'::"text"])))
 );
 

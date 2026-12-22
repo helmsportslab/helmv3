@@ -17,7 +17,9 @@
 --    not at all. Server only.
 -- 6. crm_decide_coach_proposals(ids, approve): approves or skips. It writes a
 --    value only while the CRM still holds the one the suggestion was made
---    against. It runs as the caller, so the admin policies decide.
+--    against, for a coach who is still at that school. A new address takes the
+--    old one's do-not-email entries with it. It runs as the caller, so the
+--    admin policies decide.
 --
 -- No data is changed.
 --
@@ -26,19 +28,32 @@
 -- VERIFY:   exists (select 1 from information_schema.columns
 -- VERIFY:   where table_schema = 'public' and table_name = 'crm_coaches'
 -- VERIFY:   and column_name = 'cell_phone')
--- VERIFY:   and 3 = (select count(*) from pg_class where relrowsecurity
--- VERIFY:   and oid in ('public.crm_school_pages'::regclass,
+-- VERIFY:   and 3 = (select count(*) from pg_class as t where t.relrowsecurity
+-- VERIFY:   and t.oid in ('public.crm_school_pages'::regclass,
 -- VERIFY:   'public.crm_coach_page_checks'::regclass,
 -- VERIFY:   'public.crm_coach_proposals'::regclass)
--- VERIFY:   and not has_table_privilege('anon', oid, 'select')
--- VERIFY:   and not has_table_privilege('authenticated', oid, 'insert')
--- VERIFY:   and has_table_privilege('service_role', oid, 'insert'))
--- VERIFY:   and not has_function_privilege('authenticated',
--- VERIFY:   'public.crm_save_school_read(jsonb)', 'execute')
--- VERIFY:   and not has_function_privilege('anon',
--- VERIFY:   'public.crm_decide_coach_proposals(uuid[],boolean)', 'execute')
--- VERIFY:   and has_function_privilege('authenticated',
--- VERIFY:   'public.crm_decide_coach_proposals(uuid[],boolean)', 'execute')
+-- VERIFY:   and not has_table_privilege('anon', t.oid,
+-- VERIFY:   'select, insert, update, delete, truncate, references, trigger')
+-- VERIFY:   and not has_table_privilege('authenticated', t.oid,
+-- VERIFY:   'insert, truncate, references, trigger')
+-- VERIFY:   and has_table_privilege('authenticated', t.oid, 'select')
+-- VERIFY:   and has_table_privilege('service_role', t.oid, 'insert')
+-- VERIFY:   and 1 = (select count(*) from pg_policy as y
+-- VERIFY:   where y.polrelid = t.oid)
+-- VERIFY:   and 1 = (select count(*) from pg_policy as y
+-- VERIFY:   where y.polrelid = t.oid
+-- VERIFY:   and y.polroles = array['authenticated'::regrole::oid]
+-- VERIFY:   and pg_get_expr(y.polqual, y.polrelid) like '%auth.uid()%'
+-- VERIFY:   and pg_get_expr(y.polqual, y.polrelid) like '%''admin''%'))
+-- VERIFY:   and 2 = (select count(*) from pg_proc as f
+-- VERIFY:   where not f.prosecdef and f.oid in (
+-- VERIFY:   'public.crm_save_school_read(jsonb)'::regprocedure,
+-- VERIFY:   'public.crm_decide_coach_proposals(uuid[],boolean)'::regprocedure)
+-- VERIFY:   and not has_function_privilege('anon', f.oid, 'execute')
+-- VERIFY:   and has_function_privilege('authenticated', f.oid, 'execute')
+-- VERIFY:   = (f.proname = 'crm_decide_coach_proposals')
+-- VERIFY:   and has_function_privilege('service_role', f.oid, 'execute')
+-- VERIFY:   = (f.proname = 'crm_save_school_read'))
 
 SET LOCAL lock_timeout = '5s';
 
@@ -109,7 +124,19 @@ CREATE TABLE public.crm_coach_proposals (
     decided_by uuid REFERENCES public.users (id) ON DELETE SET NULL,
     CHECK ((kind = 'new_coach') = (coach_id IS NULL)),
     CHECK (kind <> 'new_coach' OR person ->> 'name' IS NOT NULL),
-    CHECK (kind IN ('not_listed', 'new_coach') OR new_value IS NOT NULL)
+    CHECK (kind IN ('not_listed', 'new_coach') OR new_value IS NOT NULL),
+    -- The text is a stranger's page.
+    CHECK (
+        length(new_value) <= CASE kind
+            WHEN 'title' THEN 200 WHEN 'email' THEN 254 ELSE 40
+        END
+    ),
+    CHECK (length(person ->> 'name') <= 60),
+    CHECK (length(person ->> 'title') <= 200),
+    CHECK (length(person ->> 'email') <= 254),
+    CHECK (length(person ->> 'phone') <= 40),
+    CHECK (length(person ->> 'cell') <= 40),
+    CHECK (length(page_url) <= 2000)
 );
 
 COMMENT ON TABLE public.crm_coach_proposals IS
@@ -196,6 +223,9 @@ SET search_path = ''
 AS $$
 DECLARE
   v_key text := p_read ->> 'key';
+  -- False when some of the school's pages couldn't be read.
+  v_complete boolean := coalesce((p_read ->> 'complete')::boolean, TRUE);
+  v_started timestamptz := coalesce((p_read ->> 'started_at')::timestamptz, now());
   v_open integer;
 BEGIN
   INSERT INTO public.crm_school_pages AS saved
@@ -223,10 +253,13 @@ BEGIN
     result = excluded.result,
     tried_at = excluded.tried_at,
     read_at = coalesce(excluded.read_at, saved.read_at),
-    due_at = excluded.due_at;
+    -- A site typed in while the job was reading the old one is still due.
+    due_at = CASE
+      WHEN saved.site_from = 'person' AND saved.due_at > v_started AND saved.due_at <= now() THEN saved.due_at
+      ELSE excluded.due_at END;
 
   -- A page that could not be read says nothing about anybody.
-  IF p_read ->> 'result' <> 'read' THEN
+  IF p_read ->> 'result' IS DISTINCT FROM 'read' THEN
     RETURN 0;
   END IF;
 
@@ -243,23 +276,50 @@ BEGIN
     checked_at = excluded.checked_at,
     last_listed_at = coalesce(excluded.last_listed_at, saved.last_listed_at);
 
-  -- What the page no longer says, or the CRM has since put right.
+  -- What the page no longer says, or the CRM has since put right. The coaches'
+  -- own too: their school may have been renamed since.
   DELETE FROM public.crm_coach_proposals
   WHERE
-    school_key = v_key
+    v_complete
+    AND (
+      school_key = v_key
+      OR coach_id IN (SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid))
+    )
     AND status = 'open'
+    AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
+
+  -- Listed again: an old answer about their leaving says nothing about the next time.
+  DELETE FROM public.crm_coach_proposals
+  WHERE
+    kind = 'not_listed'
+    AND status <> 'open'
+    AND coach_id IN (
+      SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid, listed boolean)
+      WHERE c.listed
+    )
     AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
 
   INSERT INTO public.crm_coach_proposals AS saved
     (dedupe_key, school_key, school, kind, coach_id, old_value, new_value, person, page_url)
-  SELECT
+  SELECT DISTINCT ON (c.key)
     c.key, v_key, p_read ->> 'school', c.kind, c.coach_id, c.old_value, c.new_value, c.person, c.page
   FROM jsonb_to_recordset(p_read -> 'changes')
     AS c (key text, kind text, coach_id uuid, old_value text, new_value text, person jsonb, page text)
   WHERE
     c.coach_id IS NULL
     OR EXISTS (SELECT 1 FROM public.crm_coaches WHERE crm_coaches.id = c.coach_id)
+  ORDER BY c.key
   ON CONFLICT (dedupe_key) DO UPDATE SET
+    -- Another suggestion now: a yes from a screen that still shows the old one
+    -- must not count for it.
+    id = CASE
+      WHEN
+        (saved.old_value, saved.new_value, saved.person)
+        IS DISTINCT FROM (excluded.old_value, excluded.new_value, excluded.person)
+        THEN gen_random_uuid()
+      ELSE saved.id END,
+    school_key = excluded.school_key,
+    school = excluded.school,
     old_value = excluded.old_value,
     new_value = excluded.new_value,
     person = excluded.person,
@@ -293,6 +353,8 @@ SET search_path = ''
 AS $$
 DECLARE
   p public.crm_coach_proposals%ROWTYPE;
+  -- What the job trims, so both sides see the same value.
+  v_space CONSTANT text := E' \t\n\r\u000B\f\u00A0\uFEFF';
   v_done boolean;
 BEGIN
   FOR p IN
@@ -302,17 +364,32 @@ BEGIN
     FOR UPDATE
   LOOP
     v_done := TRUE;
-    IF p_approve THEN
+    IF p_approve AND p.coach_id IS NOT NULL THEN
+      -- Still in the CRM, still at the school whose page this was.
+      PERFORM 1 FROM public.crm_coaches
+      WHERE
+        id = p.coach_id
+        AND is_archived IS NOT TRUE
+        AND lower(btrim(school, v_space)) = p.school_key
+        AND (p.kind <> 'not_listed' OR btrim(name, v_space) = p.old_value)
+      FOR UPDATE;
+      v_done := FOUND;
+    END IF;
+    -- Somebody else's, at another school.
+    IF p_approve AND p.person ? 'heldBy' THEN
+      v_done := FALSE;
+    END IF;
+    IF p_approve AND v_done THEN
       IF p.kind = 'phone' THEN
         UPDATE public.crm_coaches SET phone = p.new_value
-        WHERE id = p.coach_id AND nullif(btrim(phone), '') IS NOT DISTINCT FROM p.old_value;
+        WHERE id = p.coach_id AND nullif(btrim(phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
       ELSIF p.kind = 'cell' THEN
         UPDATE public.crm_coaches SET cell_phone = p.new_value
-        WHERE id = p.coach_id AND nullif(btrim(cell_phone), '') IS NOT DISTINCT FROM p.old_value;
+        WHERE id = p.coach_id AND nullif(btrim(cell_phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
       ELSIF p.kind = 'title' THEN
         UPDATE public.crm_coaches
         SET title = p.new_value, role_level = coalesce(p.person ->> 'role', role_level)
-        WHERE id = p.coach_id AND nullif(btrim(title), '') IS NOT DISTINCT FROM p.old_value;
+        WHERE id = p.coach_id AND nullif(btrim(title, v_space), '') IS NOT DISTINCT FROM p.old_value;
       ELSIF p.kind = 'program' THEN
         UPDATE public.crm_coaches SET program = p.new_value::public.program_type
         WHERE id = p.coach_id AND program::text IS NOT DISTINCT FROM p.old_value;
@@ -324,10 +401,10 @@ BEGIN
           email_status = CASE WHEN email_status = 'bounced' THEN 'valid'::public.email_status ELSE email_status END
         WHERE
           id = p.coach_id
-          AND nullif(btrim(email), '') IS NOT DISTINCT FROM p.old_value
+          AND nullif(btrim(email, v_space), '') IS NOT DISTINCT FROM p.old_value
           AND NOT EXISTS (
             SELECT 1 FROM public.crm_coaches AS other
-            WHERE lower(btrim(other.email)) = lower(p.new_value) AND other.id <> p.coach_id
+            WHERE lower(btrim(other.email, v_space)) = lower(p.new_value) AND other.id <> p.coach_id
           );
       ELSIF p.kind = 'not_listed' THEN
         UPDATE public.crm_coaches
@@ -340,8 +417,7 @@ BEGIN
           (name, title, email, phone, cell_phone, school, conference, division, program, role_level, source, athletics_url, created_by)
         SELECT
           p.person ->> 'name', p.person ->> 'title', p.person ->> 'email',
-          -- Only a number the page calls a cell is kept as one.
-          coalesce(p.person ->> 'phone', p.person ->> 'likelyCell'), p.person ->> 'cell',
+          p.person ->> 'phone', p.person ->> 'cell',
           coalesce(near.school, p.school), coalesce(near.conference, p.person ->> 'conference'),
           coalesce(near.division, (p.person ->> 'division')::public.ncaa_division),
           coalesce(p.person ->> 'program', 'both')::public.program_type, p.person ->> 'role',
@@ -350,7 +426,10 @@ BEGIN
         LEFT JOIN LATERAL (
           SELECT c.school, c.conference, c.division
           FROM public.crm_coaches AS c
-          WHERE lower(btrim(c.school)) = wanted.school_key
+          WHERE
+            lower(btrim(c.school, v_space)) = wanted.school_key
+            -- Typed into a form on the website, by anybody.
+            AND coalesce(c.source, '') NOT IN ('website', 'demo_gate')
           ORDER BY c.is_archived, (c.conference IS NULL), c.created_at
           LIMIT 1
         ) AS near ON TRUE
@@ -359,11 +438,27 @@ BEGIN
           AND NOT EXISTS (
             SELECT 1 FROM public.crm_coaches AS other
             WHERE
-              lower(btrim(other.email)) = lower(p.person ->> 'email')
-              OR (lower(btrim(other.school)) = p.school_key AND lower(btrim(other.name)) = lower(p.person ->> 'name'))
+              lower(btrim(other.email, v_space)) = lower(p.person ->> 'email')
+              OR (
+                lower(btrim(other.school, v_space)) = p.school_key
+                AND lower(btrim(other.name, v_space)) = lower(p.person ->> 'name')
+                -- Two people can share a name. Two addresses say they do.
+                AND (nullif(btrim(other.email, v_space), '') IS NULL OR p.person ->> 'email' IS NULL)
+              )
           );
       END IF;
       v_done := FOUND;
+
+      -- Somebody who asked not to be emailed asked it of us, not of one address.
+      IF v_done AND p.kind = 'email' THEN
+        INSERT INTO public.crm_email_suppressions (email, reason, source, metadata)
+        SELECT lower(p.new_value), s.reason, 'system', jsonb_build_object('via', 'address_change', 'from', s.id)
+        FROM public.crm_email_suppressions AS s
+        WHERE
+          lower(btrim(s.email::text, v_space)) = lower(p.old_value)
+          AND s.reason IN ('unsubscribed', 'complained', 'manual')
+        ON CONFLICT (email, reason) DO NOTHING;
+      END IF;
     END IF;
 
     IF v_done THEN

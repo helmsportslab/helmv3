@@ -13,7 +13,6 @@ import { logServerException } from '@/lib/server-error-logger';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 import { fromUntyped } from '@/lib/supabase/untyped';
-import { describeError } from '@/lib/utils/describe-error';
 
 export interface CoachUpdate {
   id: string;
@@ -68,24 +67,32 @@ export async function getCoachUpdates(): Promise<CoachUpdates> {
   }
 }
 
-/** Approves or skips. `changed` were overtaken: the CRM no longer holds what they were made against, so nothing was written. */
-export async function decideCoachUpdates(ids: string[], approve: boolean): Promise<{ done: string[]; changed: string[] } | { error: string }> {
+/** One answer of the API holds 1,000 rows at most; the rest would look as if nothing had been saved. */
+const AT_ONCE = 500;
+
+/**
+ * Approves or skips. `changed` were overtaken: the CRM no longer holds what they were made against, the page has said
+ * something else since, or another window decided. Nothing was written for those. `failed` didn't save and can be tried again.
+ */
+export async function decideCoachUpdates(ids: string[], approve: boolean): Promise<{ done: string[]; changed: string[]; failed: string[] } | { error: string }> {
   await requireAdmin();
   if (ids.length === 0 || ids.length > 5_000 || !ids.every((id) => UUID.test(id))) return { error: 'Nothing was picked.' };
-  try {
-    const { data, error } = await untypedRpc(await createClient())('crm_decide_coach_proposals', { p_ids: ids, p_approve: approve });
-    if (error) throw new Error(describeError(error));
-    const rows = (data ?? []) as Array<{ proposal_id: string; outcome: string }>;
-    const decided = new Map(rows.map((row) => [row.proposal_id, row.outcome]));
-    return {
-      done: ids.filter((id) => decided.has(id) && decided.get(id) !== 'changed'),
-      // Not in the answer: it was decided in another window.
-      changed: ids.filter((id) => !decided.has(id) || decided.get(id) === 'changed'),
-    };
-  } catch (error) {
-    await log(error, 'decide');
-    return { error: 'That didn’t save. Try again.' };
+  const answer = { done: [] as string[], changed: [] as string[], failed: [] as string[] };
+  const db = await createClient();
+  for (let from = 0; from < ids.length; from += AT_ONCE) {
+    const some = ids.slice(from, from + AT_ONCE);
+    try {
+      const { data, error } = await untypedRpc(db)('crm_decide_coach_proposals', { p_ids: some, p_approve: approve });
+      // Its details can quote a coach's row, so they stay out of the log.
+      if (error) throw new Error([error.code, error.message].filter(Boolean).join(': '));
+      const decided = new Map(((data ?? []) as Array<{ proposal_id: string; outcome: string }>).map((row) => [row.proposal_id, row.outcome]));
+      for (const id of some) (decided.has(id) && decided.get(id) !== 'changed' ? answer.done : answer.changed).push(id);
+    } catch (error) {
+      answer.failed.push(...some);
+      await log(error, 'decide');
+    }
   }
+  return answer.failed.length === ids.length ? { error: 'That didn’t save. Try again.' } : answer;
 }
 
 /** The athletics site of a school whose own couldn't be found. The next hourly run reads it. */
@@ -99,7 +106,7 @@ export async function saveSchoolSite(schoolKey: string, address: string): Promis
     return wrong;
   }
   url.protocol = 'https:';
-  if (url.port || url.username || !url.hostname.includes('.') || !isSafePushEndpointShape(url.href)) return wrong;
+  if (url.port || url.username || url.password || !url.hostname.includes('.') || !isSafePushEndpointShape(url.href)) return wrong;
   try {
     const { data, error } = (await fromUntyped(await createClient(), 'crm_school_pages')
       .update({ site: url.hostname, site_from: 'person', page_url: url.href, result: null, due_at: new Date().toISOString() })
