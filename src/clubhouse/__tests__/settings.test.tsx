@@ -571,15 +571,6 @@ describe('Settings · 83xx empty', () => {
     expect(screen.getByRole('button', { name: 'Add photo' })).toBeTruthy();
     expect(document.querySelector('.ch-set-photo .ch-avatar')?.getAttribute('data-mark')).toBe('MR');
   });
-  it('CH-8001 a photo is read through the app, and Save keeps the address storage gave (roster-04)', async () => {
-    const stored = 'https://db.test/storage/v1/object/public/avatars/0f0e0d0c-0b0a-4009-8008-070605040302/avatar-1.jpg';
-    const data = coachData();
-    const { writes, user } = setup({ data: { ...data, profile: { value: { ...(data.profile.value as object), avatarUrl: stored }, error: false } } as ChSettingsData });
-    expect(document.querySelector('.ch-set-photo img')?.getAttribute('src')).toBe('/api/golf/photo/0f0e0d0c-0b0a-4009-8008-070605040302/avatar-1.jpg');
-    await user.type(screen.getByLabelText('Title'), ' x');
-    await user.click(screen.getByRole('button', { name: /^Save/ }));
-    await waitFor(() => expect(writes.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ avatarUrl: stored })));
-  });
   it('a photo that does not load falls back to the monogram, and Replace still applies (wave 7 premium #12)', () => {
     const data = coachData();
     setup({ data: { ...data, profile: { value: { ...(data.profile.value as object), avatarUrl: 'https://x.test/gone.png' }, error: false } } as ChSettingsData });

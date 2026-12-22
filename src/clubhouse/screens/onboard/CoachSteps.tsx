@@ -2,7 +2,6 @@
 
 import { ArrowRight, Check, CircleCheck, Copy, Link2, Share } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { photoSrc } from '@/lib/golf/photo-address';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -253,7 +252,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
             <Input kind="text" id="ch-ox-ctitle" value={d.title} onChange={(e) => up({ title: e.target.value.slice(0, 100) })} placeholder="Head coach" autoComplete="organization-title" />
           </Field>
           <div className="ch-ox-avrow">
-            {d.photoUrl ? <img className="ch-ox-av" src={photoSrc(d.photoUrl)} alt="" /> : <Avatar name={name || 'Coach'} size={44} />}
+            {d.photoUrl ? <img className="ch-ox-av" src={d.photoUrl} alt="" /> : <Avatar name={name || 'Coach'} size={44} />}
             <div>
               <b>Photo</b>
               <span>{uploading ? 'Uploading…' : d.photoUrl ? 'Players see this on your messages.' : 'Optional. Players see it on your messages.'}</span>
