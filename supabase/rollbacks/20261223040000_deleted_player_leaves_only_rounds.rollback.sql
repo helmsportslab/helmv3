@@ -6,6 +6,7 @@ begin;
 drop trigger if exists golf_players_forget_on_unlink on public.golf_players;
 drop function if exists helm_private.golf_player_forget_on_unlink();
 drop function if exists helm_private.golf_player_forget(uuid);
+drop function if exists helm_private.golf_without_notes(jsonb);
 drop function if exists helm_private.golf_player_unlink_rules();
 
 create or replace function public.golf_player_anonymize_on_unlink()

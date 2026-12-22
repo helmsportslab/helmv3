@@ -134,6 +134,26 @@ comment on function helm_private.golf_player_unlink_rules() is
 'their account: keep, detach or delete. Add a row here with every new table '
 'that references golf_players.';
 
+-- The holes or shots of a discarded round, in the same order, without words.
+create or replace function helm_private.golf_without_notes(p_items jsonb)
+returns jsonb
+language sql
+immutable
+set search_path = ''
+as $$
+    select case
+        when pg_catalog.jsonb_typeof(p_items) = 'array' then coalesce(
+            (
+                select pg_catalog.jsonb_agg(i.item - 'notes' order by i.place)
+                from pg_catalog.jsonb_array_elements(p_items)
+                    with ordinality as i (item, place)
+            ),
+            p_items
+        )
+        else p_items
+    end;
+$$;
+
 create or replace function helm_private.golf_player_forget(p_player_id uuid)
 returns void
 language plpgsql
@@ -188,6 +208,10 @@ begin
     set notes = null
     where player_id = p_player_id and notes is not null;
 
+    update public.golf_tournament_player_rounds
+    set note = null
+    where player_id = p_player_id and note is not null;
+
     update public.golf_qualifier_selections
     set coach_reasoning = null
     where player_id = p_player_id and coach_reasoning is not null;
@@ -206,7 +230,9 @@ begin
     set
         round_before = round_before - array[
             'notes', 'ai_recap', 'coachhelm_failure_reason'
-        ]
+        ],
+        holes_before = helm_private.golf_without_notes(holes_before),
+        shots_before = helm_private.golf_without_notes(shots_before)
     where player_id = p_player_id;
 
     for v_rule in
@@ -248,6 +274,7 @@ end;
 $$;
 
 revoke all on function helm_private.golf_player_unlink_rules() from public;
+revoke all on function helm_private.golf_without_notes(jsonb) from public;
 revoke all on function helm_private.golf_player_forget(uuid) from public;
 revoke all on function helm_private.golf_player_forget_on_unlink() from public;
 

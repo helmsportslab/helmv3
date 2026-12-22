@@ -3,7 +3,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(14);
+SELECT plan(16);
 
 -- A new table that points at golf_players must say what deletion does to it.
 SELECT is(
@@ -63,6 +63,8 @@ INSERT INTO public.golf_players (id, user_id, first_name, last_name, email, hand
 
 -- The rows only have to exist, so checks and links to anything but the player
 -- are dropped in this transaction, and triggers are off while the rows go in.
+-- So this file can't catch a delete that breaks a check rule: the two updates
+-- that could (the correction note, the practice group size) were read by hand.
 -- Triggers are on again before anything is deleted.
 CREATE FUNCTION pg_temp.dummy(p_type text, p_elem oid) RETURNS text LANGUAGE sql AS $$
   SELECT CASE
@@ -125,6 +127,13 @@ BEGIN
   INSERT INTO public.golf_practice_groups (id, team_id, created_by, name, player_ids) VALUES
     ('00000000-0000-0000-0000-0000000de051', '00000000-0000-0000-0000-0000000de002', gen_random_uuid(), 'Putters',
      ARRAY['00000000-0000-0000-0000-0000000de020', '00000000-0000-0000-0000-0000000de099']::uuid[]);
+  -- A round the player threw away: the copy kept of it has their words in three places.
+  INSERT INTO public.golf_round_discards (round_id, player_id, round_before, holes_before, shots_before) VALUES
+    ('00000000-0000-0000-0000-0000000de033', '00000000-0000-0000-0000-0000000de020',
+     '{"total_score": 40, "notes": "my words"}',
+     '[{"hole_number": 1, "score": 5, "notes": "my words"}, {"hole_number": 2, "score": 4, "notes": null}]',
+     '[{"shot_number": 1, "distance": 240, "notes": "my words"}]');
+  UPDATE public.golf_tournament_player_rounds SET note = 'coach words' WHERE player_id = '00000000-0000-0000-0000-0000000de020';
   UPDATE public.golf_qualifier_entries SET notes = 'coach words' WHERE player_id = '00000000-0000-0000-0000-0000000de020';
   SET LOCAL session_replication_role = origin;
 END $$;
@@ -172,6 +181,18 @@ SELECT is(
   (SELECT count(*)::int FROM public.golf_qualifier_entries
     WHERE player_id = '00000000-0000-0000-0000-0000000de020' AND notes IS NOT NULL),
   0, 'the note on the qualifier line is gone');
+
+SELECT is(
+  (SELECT count(*)::int FROM public.golf_tournament_player_rounds
+    WHERE player_id = '00000000-0000-0000-0000-0000000de020' AND note IS NOT NULL),
+  0, 'the note on the tournament line is gone');
+
+SELECT results_eq(
+  $$SELECT round_before, holes_before, shots_before FROM public.golf_round_discards
+     WHERE round_id = '00000000-0000-0000-0000-0000000de033'$$,
+  $$VALUES ('{"total_score": 40}'::jsonb, '[{"hole_number": 1, "score": 5}, {"hole_number": 2, "score": 4}]'::jsonb,
+            '[{"shot_number": 1, "distance": 240}]'::jsonb)$$,
+  'the copy of a discarded round keeps its scores and shots, in order, and loses every word');
 
 SELECT is(
   (SELECT player_ids FROM public.golf_practice_groups WHERE id = '00000000-0000-0000-0000-0000000de051'),
