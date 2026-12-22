@@ -162,12 +162,25 @@ export async function POST(request: Request) {
     // ── Daily limit check ──
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const { count: dailyCount } = await supabase
+    const cannotCheck = async (what: string, message: string) => {
+      await logServerError(`CRM send-email could not read the ${what}: ${message}`, {
+        action: 'crmSendEmailApi.cannotCheck',
+        source: 'route_handler',
+        featureArea: 'admin_crm',
+        route: '/api/admin/crm/send-email',
+        userId,
+        userEmail,
+        extra: { recipientCount: recipients.length },
+      });
+      return NextResponse.json({ error: `Nothing was sent, because the ${what} couldn’t be checked. Try again in a minute.` }, { status: 503 });
+    };
+    const { count: dailyCount, error: dailyError } = await supabase
       .from('crm_contact_log')
       .select('*', { count: 'exact', head: true })
       .not('resend_message_id', 'is', null)
       .gte('contact_date', today.toISOString());
 
+    if (dailyError) return await cannotCheck('day’s email count', dailyError.message);
     if ((dailyCount ?? 0) >= 500) {
       return NextResponse.json({ error: 'Daily email limit reached (500). Try again tomorrow.' }, { status: 429 });
     }
@@ -191,10 +204,11 @@ export async function POST(request: Request) {
 
     // ── Fetch email_status for all recipients to skip bounced ──
     const recipientIds = recipients.map(r => r.id);
-    const { data: coachStatuses } = await supabase
+    const { data: coachStatuses, error: coachError } = await supabase
       .from('crm_coaches')
       .select('id, email_status')
-      .in('id', recipientIds) as { data: Array<{ id: string; email_status: string | null }> | null };
+      .in('id', recipientIds) as { data: Array<{ id: string; email_status: string | null }> | null; error: { message: string } | null };
+    if (coachError) return await cannotCheck('coaches', coachError.message);
 
     // Map of coach id → email status. Reject any recipient that doesn't exist in crm_coaches.
     const statusMap = new Map<string, string>();
@@ -225,10 +239,12 @@ export async function POST(request: Request) {
     // Audiences unsubscribe, or an email shared across multiple coach rows. Checking
     // only email_status would re-mail those, the exact harm suppression prevents.
     const recipientEmailsLower = recipients.map(r => r.email.toLowerCase());
-    const { data: suppRows } = await supabase
+    const { data: suppRows, error: suppError } = await supabase
       .from('crm_email_suppressions')
       .select('email')
-      .in('email', recipientEmailsLower) as { data: Array<{ email: string }> | null };
+      .in('email', recipientEmailsLower) as { data: Array<{ email: string }> | null; error: { message: string } | null };
+    // A list that can't be read is not an empty list: send to nobody.
+    if (suppError) return await cannotCheck('do-not-email list', suppError.message);
     const suppressedEmails = new Set((suppRows ?? []).map(s => (s.email ?? '').toLowerCase()));
 
     let sent = 0;

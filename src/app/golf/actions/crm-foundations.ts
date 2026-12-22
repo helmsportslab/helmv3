@@ -186,37 +186,62 @@ export async function addSuppression(input: {
   }
 }
 
-export async function removeSuppression(id: string): Promise<{ ok: true }> {
+/** The coach status each reason leaves behind. An address added by hand leaves none. */
+const STATUS_FROM: Partial<Record<SuppressionReason, string>> = {
+  hard_bounce: 'bounced',
+  invalid: 'bounced',
+  complained: 'complained',
+  unsubscribed: 'unsubscribed',
+};
+
+/**
+ * Takes one entry off the do-not-email list. The coach's own record holds them
+ * back too, so it is cleared as well, but only of what this entry put there:
+ * undoing a bounce must never undo an unsubscribe. `still` says what blocks
+ * them after this, or null when they can get email again.
+ */
+export async function removeSuppression(id: string): Promise<{ still: string | null }> {
   const { supabase } = await getAuthedClient();
   try {
     const client = supabase as AnySupabase;
+    const must = <T>(what: string, { data, error }: { data: T; error: { message: string } | null }): T => {
+      if (error) throw new Error(`Failed to ${what}: ${error.message}`);
+      return data;
+    };
 
-    const { data: removed, error } = await client
-      .from('crm_email_suppressions')
-      .delete()
-      .eq('id', id)
-      .select('email')
-      .maybeSingle();
+    const entry = must<{ email: string; reason: SuppressionReason } | null>(
+      'read the entry',
+      await client.from('crm_email_suppressions').select('email, reason').eq('id', id).maybeSingle(),
+    );
+    if (!entry) return { still: null };
+    const others = must<Array<{ reason: SuppressionReason }> | null>(
+      'read the list',
+      await client.from('crm_email_suppressions').select('reason').eq('email', entry.email).neq('id', id),
+    ) ?? [];
 
-    if (error) {
-      throw new Error(`Failed to remove suppression: ${error.message}`);
-    }
+    // `ilike` finds the address in any case. It also reads some characters as
+    // "anything", so only an exact match counts.
+    const address = entry.email.trim().toLowerCase();
+    const held = (must<Array<{ id: string; email: string | null; email_status: string | null }> | null>(
+      'read their coach record',
+      await client.from('crm_coaches').select('id, email, email_status')
+        .ilike('email', address.replace(/[\\%_]/g, '\\$&'))
+        .in('email_status', ['bounced', 'complained', 'unsubscribed']),
+    ) ?? []).filter((c) => c.email?.trim().toLowerCase() === address);
 
-    // The coach's own record holds them back too. Without this, taking someone
-    // off the list changed nothing: every send still skipped them.
-    if (removed?.email) {
-      const { error: coachError } = await client
+    const left = new Set(others.map((o) => STATUS_FROM[o.reason]));
+    const mine = held.filter((c) => c.email_status === STATUS_FROM[entry.reason] && !left.has(c.email_status));
+    // The record first: if that fails the entry is still on the list, to try again.
+    if (mine.length > 0) {
+      must('clear their coach record', await client
         .from('crm_coaches')
         .update({ email_status: 'valid', updated_at: new Date().toISOString() })
-        .ilike('email', removed.email.replace(/[\\%_]/g, '\\$&'))
-        .in('email_status', ['bounced', 'complained', 'unsubscribed']);
-      if (coachError) {
-        throw new Error(`They are off the list, but their coach record still blocks email: ${coachError.message}`);
-      }
+        .in('id', mine.map((c) => c.id)));
     }
+    must('remove the entry', await client.from('crm_email_suppressions').delete().eq('id', id));
 
     revalidatePath(CRM_REVALIDATE_PATH);
-    return { ok: true };
+    return { still: others[0]?.reason ?? held.find((c) => !mine.includes(c))?.email_status ?? null };
   } catch (error) {
     void logServerException(error, {
       action: 'crm_foundations.removeSuppression',

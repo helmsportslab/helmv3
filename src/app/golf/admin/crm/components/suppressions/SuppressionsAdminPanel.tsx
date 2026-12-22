@@ -35,11 +35,13 @@ export function SuppressionsAdminPanel() {
   const [busy, setBusy] = useState(false);
 
   const counts = useMemo(() => new Map(REASONS.map((r) => [r.id, (list.data ?? []).filter((row) => row.reason === r.id).length])), [list.data]);
+  const alsoFor = removing && (list.data ?? []).find((row) => row.id !== removing.id && row.email.toLowerCase() === removing.email.toLowerCase());
   const remove = async (row: EmailSuppression) => {
     setBusy(true);
     try {
-      await removeSuppression(row.id);
-      toast.success('They can get email again', row.email);
+      const { still } = await removeSuppression(row.id);
+      if (still) toast.info('Still blocked', `${row.email}: ${reasonWords(still).toLowerCase()}. That entry is off the list.`);
+      else toast.success('They can get email again', row.email);
       setRemoving(null);
       list.reload();
     } catch (err) {
@@ -100,7 +102,7 @@ export function SuppressionsAdminPanel() {
           title="Allow email again?"
           note={
             <>
-              {removing.email} goes back to getting email from the CRM.
+              {alsoFor ? `${removing.email} is on the list twice. They stay blocked by the other entry: ${reasonWords(alsoFor.reason).toLowerCase()}.` : `${removing.email} goes back to getting email from the CRM.`}
               {removing.reason === 'unsubscribed' || removing.reason === 'complained' ? ' They asked us to stop, so only do this if they asked to start again.' : removing.reason === 'hard_bounce' ? ' Their address refused the last email, so check it first.' : ''}
             </>
           }
@@ -121,7 +123,7 @@ function AddAddress({ onClose, onAdded }: { onClose: () => void; onAdded: () => 
   const [error, setError] = useState<string | null>(null);
   const add = async () => {
     const address = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setError('That isn’t a full email address.');
+    if (!/^[^\s@*%]+@[^\s@*%]+\.[^\s@*%]+$/.test(address)) return setError('Enter one full email address. A whole school can’t be blocked at once.');
     setBusy(true);
     setError(null);
     try {

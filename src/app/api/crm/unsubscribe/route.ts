@@ -41,11 +41,14 @@ async function suppress(coachId: string): Promise<boolean> {
   const email = coach?.email?.toLowerCase().trim();
   if (!email) return false;
 
-  // check-then-insert (no reliance on a unique constraint existing)
+  // check-then-insert (no reliance on a unique constraint existing). Only an
+  // unsubscribe counts as already there: a bounce or an address added by hand
+  // can be allowed again later, and must not take this request with it.
   const { data: existing, error: existingError } = await supa
     .from('crm_email_suppressions')
     .select('id')
     .eq('email', email)
+    .eq('reason', 'unsubscribed')
     .maybeSingle();
   if (existingError) {
     await logServerError(`unsubscribe.suppress suppression lookup failed: ${existingError.message}`, {

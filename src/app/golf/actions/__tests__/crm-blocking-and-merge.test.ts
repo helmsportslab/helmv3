@@ -57,18 +57,46 @@ describe('the do-not-email list', () => {
     await expect(getSuppressions(Array.from({ length: 450 }, (_, i) => `c${i}@x.edu`))).rejects.toThrow('URI too long');
   });
 
-  it('lets a coach be emailed again when their address comes off the list', async () => {
-    mocks.answer = (call) => ({ data: step(call, 'delete') ? { email: 'pat_lee@x.edu' } : [], error: null });
-    await removeSuppression('s1');
-    const coach = mocks.calls.find((c) => c.table === 'crm_coaches')!;
-    expect(step(coach, 'update')![0]).toMatchObject({ email_status: 'valid' });
-    // "_" matches any letter in a pattern, so it is escaped: patXlee@x.edu stays blocked.
-    expect(step(coach, 'ilike')).toEqual(['email', 'pat\\_lee@x.edu']);
+  /** Allows one entry again. `coaches` are the blocked records the address finds. */
+  const allow = async (entry: { email: string; reason: string }, { others = [], coaches = [], fails }: { others?: Array<{ reason: string }>; coaches?: Array<{ id: string; email: string; email_status: string }>; fails?: string } = {}) => {
+    mocks.answer = (call) => {
+      const change = step(call, 'update') ? 'update' : step(call, 'delete') ? 'delete' : 'select';
+      if (fails === `${call.table} ${change}`) return { data: null, error: { message: 'down' } };
+      if (change !== 'select') return { data: null, error: null };
+      return { data: call.table === 'crm_coaches' ? coaches : step(call, 'maybeSingle') ? entry : others, error: null };
+    };
+    return removeSuppression('s1');
+  };
+  const changed = () => writes().map((c) => [c.table, step(c, 'update') ? step(c, 'in') : step(c, 'eq')]);
+
+  it('lets a coach whose address bounced be emailed again, and nobody with a similar address', async () => {
+    const coaches = [{ id: 'pat', email: 'Pat_Lee@x.edu', email_status: 'bounced' }, { id: 'other', email: 'patXlee@x.edu', email_status: 'bounced' }];
+    expect(await allow({ email: 'pat_lee@x.edu', reason: 'hard_bounce' }, { coaches })).toEqual({ still: null });
+    expect(changed()).toEqual([['crm_coaches', ['id', ['pat']]], ['crm_email_suppressions', ['id', 's1']]]);
+    expect(step(writes()[0]!, 'update')![0]).toMatchObject({ email_status: 'valid' });
   });
 
-  it('says so when the coach is still blocked', async () => {
-    mocks.answer = (call) => (call.table === 'crm_coaches' ? { data: null, error: { message: 'down' } } : { data: { email: 'a@x.edu' }, error: null });
-    await expect(removeSuppression('s1')).rejects.toThrow('their coach record still blocks email');
+  it.each([['manual'], ['hard_bounce']])('never undoes an unsubscribe by allowing a %s entry', async (reason) => {
+    const coaches = [{ id: 'pat', email: 'pat@x.edu', email_status: 'unsubscribed' }];
+    expect(await allow({ email: 'pat@x.edu', reason }, { coaches })).toEqual({ still: 'unsubscribed' });
+    expect(changed()).toEqual([['crm_email_suppressions', ['id', 's1']]]);
+  });
+
+  it('says what else blocks an address that is on the list twice', async () => {
+    const coaches = [{ id: 'pat', email: 'pat@x.edu', email_status: 'bounced' }];
+    expect(await allow({ email: 'pat@x.edu', reason: 'hard_bounce' }, { coaches, others: [{ reason: 'invalid' }] })).toEqual({ still: 'invalid' });
+    expect(changed()).toEqual([['crm_email_suppressions', ['id', 's1']]]);
+  });
+
+  it('keeps the entry when the coach record could not be cleared, so it can be tried again', async () => {
+    const coaches = [{ id: 'pat', email: 'pat@x.edu', email_status: 'bounced' }];
+    await expect(allow({ email: 'pat@x.edu', reason: 'hard_bounce' }, { coaches, fails: 'crm_coaches update' })).rejects.toThrow('clear their coach record');
+    expect(writes().some((c) => step(c, 'delete'))).toBe(false);
+  });
+
+  it.each(['crm_email_suppressions select', 'crm_coaches select'])('changes nothing when it cannot read first (%s)', async (fails) => {
+    await expect(allow({ email: 'pat@x.edu', reason: 'hard_bounce' }, { fails })).rejects.toThrow('down');
+    expect(writes()).toEqual([]);
   });
 });
 
@@ -79,7 +107,7 @@ describe('mergeCoaches', () => {
       : { data: [], error: null };
   const ids = { keep_id: 'keep', merge_id: 'gone' };
 
-  it('moves the demo requests, demo visits and email events too, past row security', async () => {
+  it('moves the demo requests, demo visits, email events and stage history too, past row security', async () => {
     mocks.answer = pair(null, null);
     await mergeCoaches(ids);
     const moved = writes().filter((c) => c.client === 'admin').map((c) => [c.table, step(c, 'update')![0], step(c, 'eq')]);
@@ -89,6 +117,7 @@ describe('mergeCoaches', () => {
       ['baseball_demo_sessions', { crm_coach_id: 'keep' }, ['crm_coach_id', 'gone']],
       ['crm_unmatched_inbound', { promoted_coach_id: 'keep' }, ['promoted_coach_id', 'gone']],
       ['email_events', { coach_id: 'keep' }, ['coach_id', 'gone']],
+      ['crm_stage_transitions', { coach_id: 'keep' }, ['coach_id', 'gone']],
     ]);
     expect(writes().some((c) => c.table === 'crm_events' && c.client === 'user')).toBe(true);
   });

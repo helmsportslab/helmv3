@@ -1383,7 +1383,8 @@ export default function CRMPage() {
       const res = await sendNextBatchViaGmail({ limit: n, templateId: activeManualTemplate.id });
       toast.dismiss(tid);
       if (!res.ok) {
-        toast.error('Gmail didn’t send them', res.error);
+        toast.error(res.sent > 0 ? `Sent ${res.sent}, then stopped` : 'Gmail didn’t send them', res.error);
+        if (res.sent > 0) fetchAllCoaches();
         logError(
           new Error(res.error ?? 'Batch send failed'),
           { component: 'CRMPage', action: 'send-batch-via-gmail', sport: 'golf' },

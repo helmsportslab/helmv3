@@ -75,7 +75,7 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
                   <CrmAvatar name={coach.name} />
                   <span className="min-w-0 flex-1">
                     <span className="crm-row-name">{coach.name}</span>
-                    <span className="crm-row-line">
+                    <span className="crm-row-line whitespace-normal!">
                       {[roleWords(coach), coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'].filter(Boolean).join(', ')}
                     </span>
                   </span>

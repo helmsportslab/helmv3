@@ -46,6 +46,13 @@ describe('sendFromHelm', () => {
     expect(report.problem).toBeTruthy();
   });
 
+  it('leaves out and names someone who is not in the CRM, instead of losing the whole hundred', async () => {
+    post.mockResolvedValue(reply(200, { sent: 1, details: [] }));
+    const report = await sendFromHelm({ ...options, coaches: pickedCoaches([coach('a')], [{ email: 'a@x.edu' }, { email: 'new@y.edu', name: 'New' }]), own: new Map() }, vi.fn());
+    expect(sentTo(0).map((r) => r.id)).toEqual(['a']);
+    expect(report).toMatchObject({ sent: 1, skipped: 1, failed: 0, details: [{ name: 'New', email: 'new@y.edu', status: 'skipped', reason: 'Not in the CRM. Add them first.' }] });
+  });
+
   it('carries on past one bad batch and counts it as failed', async () => {
     post.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(reply(200, { sent: 100 }));
     const report = await sendFromHelm({ ...options, coaches: many(200), own: new Map() }, vi.fn());

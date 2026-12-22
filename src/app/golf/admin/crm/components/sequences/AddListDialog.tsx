@@ -22,7 +22,7 @@ export function AddListDialog({ sequenceId, sequenceName, onClose, onAdded }: { 
     setError(null);
     try {
       const { enrolled, skipped } = await enrollSegmentInSequence({ sequence_id: sequenceId, segment_id: listId });
-      toast.success(`${count(enrolled, 'coach', 'coaches')} added`, skipped > 0 ? `${count(skipped, 'coach was', 'coaches were')} left out, because they’re already in it or can’t be emailed.` : undefined);
+      toast.success(`${count(enrolled, 'coach', 'coaches')} added`, skipped > 0 ? `${count(skipped, 'coach was', 'coaches were')} left out, because they’re already in it, or left it earlier.` : undefined);
       onAdded();
     } catch (err) {
       setError(errorText(err));

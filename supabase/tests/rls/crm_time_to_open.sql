@@ -4,7 +4,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(5);
+SELECT plan(6);
 
 INSERT INTO auth.users (id, email) VALUES ('d0000000-0000-4000-8000-000000000001', 'admin@open.example.edu');
 INSERT INTO public.users (id, email, role) VALUES ('d0000000-0000-4000-8000-000000000001', 'admin@open.example.edu', 'admin')
@@ -37,6 +37,7 @@ SELECT is(
 
 SELECT set_config('request.jwt.claims', '{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SELECT throws_ok($$ SELECT * FROM public.get_crm_time_to_open('7d') $$, '42501', NULL, 'only an admin can read it');
+SELECT ok(NOT has_function_privilege('anon', 'public.get_crm_time_to_open(text)', 'execute'), 'nobody signed out can run it');
 
 SELECT * FROM finish();
 ROLLBACK;

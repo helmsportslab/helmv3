@@ -280,11 +280,13 @@ async function isSuppressed(client: AnySupabase, email: string): Promise<boolean
   // 2+ rows and report the address as NOT suppressed — the exact opposite of
   // what we want for a multiply-suppressed (most-do-not-contact) address. Use a
   // limited list + presence check instead.
-  const { data } = await client
+  const { data, error } = await client
     .from('crm_email_suppressions')
     .select('id')
     .eq('email', email.toLowerCase().trim())
     .limit(1);
+  // A list that can't be read is not an empty list: nobody is emailed unchecked.
+  if (error) throw new Error(`The do-not-email list couldn’t be checked: ${error.message}.`);
   return (data?.length ?? 0) > 0;
 }
 
@@ -491,10 +493,17 @@ export async function sendNextBatchViaGmail(input: {
     const targets = Array.from(bySchool.values()).slice(0, limit);
 
     let sent = 0, skipped = 0, failed = 0;
+    let stopped: string | undefined;
     const details: Array<{ name: string; school: string; status: 'sent' | 'failed'; reason?: string }> = [];
     for (let i = 0; i < targets.length; i++) {
       const c = targets[i]!;
-      if (await isSuppressed(supabase, c.email!)) { skipped++; continue; }
+      try {
+        if (await isSuppressed(supabase, c.email!)) { skipped++; continue; }
+      } catch (err) {
+        // Stop here, but keep the count of who was already sent to.
+        stopped = `${describeError(err)} The rest weren’t sent.`;
+        break;
+      }
       // Anti-bounce: verify deliverability; persist + skip dead addresses.
       const verdict = await verifyEmailDeliverability(c.email!);
       if (!verdict.deliverable) { await markUndeliverable(supabase, c.id); skipped++; continue; }
@@ -547,7 +556,7 @@ export async function sendNextBatchViaGmail(input: {
 
     await bumpTemplateUsage(supabase, input.templateId, sent);
     revalidatePath(CRM_REVALIDATE_PATH);
-    return { ok: true, sent, skipped, failed, capped: sentToday + sent >= dailyCap, details };
+    return { ok: !stopped, sent, skipped, failed, capped: sentToday + sent >= dailyCap, error: stopped, details };
   } catch (err) {
     await logServerException(err, {
       action: 'crm_gmail_send.sendNextBatchViaGmail',

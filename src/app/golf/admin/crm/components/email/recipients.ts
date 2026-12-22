@@ -2,11 +2,15 @@ import type { Coach } from '../../crm-config';
 
 export type PrefilledRecipient = { email: string; name?: string | null; coach_id?: string | null };
 
+const OUTSIDE = 'adhoc:';
+/** An address with no coach record. Helm can't send to it, because nobody could unsubscribe it. */
+export const isOutsider = (coach: Pick<Coach, 'id'>): boolean => coach.id.startsWith(OUTSIDE);
+
 /** Someone who isn't in the CRM, as a coach the send can use. */
 function stranger(r: PrefilledRecipient): Coach {
   const now = new Date().toISOString();
   return {
-    id: `adhoc:${r.email.toLowerCase()}`,
+    id: `${OUTSIDE}${r.email.toLowerCase()}`,
     name: r.name || r.email,
     title: null,
     email: r.email,

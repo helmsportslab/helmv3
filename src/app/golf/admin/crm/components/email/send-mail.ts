@@ -1,6 +1,6 @@
 import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
 import type { Coach } from '../../crm-config';
-import { recipientOf } from './recipients';
+import { isOutsider, recipientOf } from './recipients';
 
 export interface Draft { subject: string; body: string }
 export interface SendReport {
@@ -21,9 +21,10 @@ const post = (body: unknown) => fetch(ROUTE, { method: 'POST', headers: { 'Conte
 /**
  * Sends one email to each coach through Helm. Coaches who share the same words go a hundred at a time; a coach with a
  * version of their own goes alone. A lost session or the day's limit stops the rest, because they would fail too.
+ * Someone who isn't in the CRM is left out and named: the route refuses the whole hundred when it meets one.
  */
 export async function sendFromHelm(
-  { coaches, message, own, templateId, format }: {
+  { coaches: chosen, message, own, templateId, format }: {
     coaches: readonly Coach[];
     message: Draft;
     /** The versions written for one coach, by coach id. */
@@ -33,12 +34,20 @@ export async function sendFromHelm(
   },
   onProgress: (done: number) => void,
 ): Promise<SendReport> {
+  const outside = chosen.filter(isOutsider);
+  const coaches = chosen.filter((c) => !isOutsider(c));
   const jobs: Array<{ to: Coach[]; draft: Draft }> = coaches.filter((c) => own.has(c.id)).map((c) => ({ to: [c], draft: own.get(c.id)! }));
   const same = coaches.filter((c) => !own.has(c.id));
   for (let i = 0; i < same.length; i += BATCH) jobs.push({ to: same.slice(i, i + BATCH), draft: message });
 
-  const report: SendReport = { sent: 0, skipped: 0, failed: 0, details: [], problem: null };
-  let done = 0;
+  const report: SendReport = {
+    sent: 0,
+    skipped: outside.length,
+    failed: 0,
+    details: outside.map((c) => ({ name: c.name, email: c.email!, status: 'skipped' as const, reason: 'Not in the CRM. Add them first.' })),
+    problem: null,
+  };
+  let done = outside.length;
   for (const [i, { to, draft }] of jobs.entries()) {
     let stop = false;
     try {
