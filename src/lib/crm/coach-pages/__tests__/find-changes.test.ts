@@ -222,6 +222,9 @@ describe('cells', () => {
     expect(cells((await read([coach()], own('<p>Phone: 555-255-0133</p>'))).changes)).toEqual([['555-255-0133', { likely: true }]]);
     expect(cells((await read([coach()], own('<p>He once shot 65 and called 555-255-0133 about it.</p>'))).changes)).toEqual([]);
     expect(cells((await read([coach()], own(''))).changes)).toEqual([]);
+    // Only a page on the same site is theirs.
+    const away = { [DIRECTORY]: linked.replace('/staff-directory/sam-fairway/7', 'https://elsewhere.example.org/sam'), 'https://elsewhere.example.org/sam': '<h1>Sam Fairway</h1><p>Cell:</p><p>555-255-0133</p>' };
+    expect(cells((await read([coach()], away)).changes)).toEqual([]);
   });
 });
 

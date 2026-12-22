@@ -404,8 +404,6 @@ REVOKE ALL ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "
 
 GRANT ALL ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) TO "authenticated";
 
-GRANT ALL ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) TO "service_role";
-
 REVOKE ALL ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") TO "service_role";

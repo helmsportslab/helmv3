@@ -1,5 +1,5 @@
 /** What the list itself shows is wrong: found in the browser, from the coaches already loaded. */
-import { compareNames, personName, schoolKey } from '@/lib/crm/coach-pages/names';
+import { compareNames, personName, schoolKey, sharesFirstName } from '@/lib/crm/coach-pages/names';
 import { digitsOf } from '@/lib/crm/coach-pages/phone';
 import type { CoachUpdate } from '@/app/golf/actions/crm-coach-pages';
 import type { NewPerson } from '@/lib/crm/coach-pages/find-changes';
@@ -72,6 +72,21 @@ export function movedFrom(coaches: readonly Row[]): (update: CoachUpdate) => Row
     const known = (person.email && byEmail.get(person.email)) || (byLast.get(personName(person.name)?.last ?? '') ?? []).find((c) => compareNames(c.name, person.name) === 'same');
     return known && schoolKey(known.school) !== schoolKey(update.school) ? known : null;
   };
+}
+
+/** A coach the page leaves out and a new one there with the same first name may be one person under a new last name. Both ways, by suggestion id. */
+export function renamed(updates: readonly CoachUpdate[], coaches: ReadonlyMap<string, Pick<Coach, 'name'>>): ReadonlyMap<string, string> {
+  const pairs = new Map<string, string>();
+  const added = grouped(updates.filter((u) => u.kind === 'new_coach'), (u) => schoolKey(u.school));
+  for (const gone of updates) {
+    const old = gone.kind === 'not_listed' && !gone.new_value && coaches.get(gone.coach_id!)?.name;
+    if (!old) continue;
+    for (const update of added.get(schoolKey(gone.school)) ?? []) {
+      const { name } = update.person as NewPerson;
+      if (sharesFirstName(old, name)) pairs.set(gone.id, name).set(update.id, old);
+    }
+  }
+  return pairs;
 }
 
 /** The coaches with what was approved, so the list needn't load again. A new coach or address takes a reload. */

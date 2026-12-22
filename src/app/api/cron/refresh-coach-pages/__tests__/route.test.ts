@@ -13,7 +13,9 @@ vi.mock('@/lib/supabase/admin', () => ({
       const query = { select: () => query, order: () => query, range: async (from: number) => ({ data: from === 0 ? (table === 'crm_coaches' ? db.coaches : db.pages) : [], error: null }) };
       return query;
     },
-    rpc: async (_name: string, { p_read }: { p_read: (typeof db.saved)[number] }) => {
+    // Reading and this one call are all the job may do. A write to a coach, or an approval, has nothing to land on here.
+    rpc: async (name: string, { p_read }: { p_read: (typeof db.saved)[number] }) => {
+      if (name !== 'crm_save_school_read') throw new Error(`The job called ${name}`);
       db.saved.push(p_read);
       return { data: p_read.changes.length, error: db.saveError };
     },

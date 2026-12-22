@@ -24,15 +24,15 @@ import { useLoad } from '../results/use-load';
 import { CrmNotice } from '../shell/CrmNotice';
 import { CrmSegmented } from '../shell/CrmSegmented';
 import { CrmCard } from '../shell/parts';
-import { countDuplicates, isLikely, isOddTitle, movedFrom, numbersOnFile, onTeam, sharedNumbers, type Team } from './coach-checks';
+import { countDuplicates, isLikely, isOddTitle, movedFrom, numbersOnFile, onTeam, renamed, sharedNumbers, type Team } from './coach-checks';
 
 const PAGE = 10;
 const day = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
 
-/** Where the CRM had nothing, so nothing can be lost: one yes does them all. */
+/** Where the CRM had nothing, so nothing can be lost: one yes does them all. Calling a number a cell when its page doesn't is a yes each. */
 const FILLS = [
   { kind: 'cell', likely: false, one: 'cell number', note: 'Their page calls it a cell' },
-  { kind: 'cell', likely: true, one: 'number that is probably a cell', many: 'numbers that are probably cells', note: 'No page says so, but nobody else at the school has a number like it. A few may be a golf course’s.' },
+  { kind: 'cell', likely: true, one: 'number that is probably a cell', many: 'numbers that are probably cells', note: 'No page calls them that, but nobody else at the school has a number like it. A few may be a golf course’s, so each needs its own yes.' },
   { kind: 'phone', likely: false, one: 'office number', note: 'For coaches with no phone on file' },
   { kind: 'title', likely: false, one: 'title', note: 'For coaches with none on file' },
 ] as const;
@@ -74,6 +74,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
   const waiting = (state.data?.updates ?? []).filter((u) => !gone.has(u.id) && (!u.coach_id || byId.has(u.coach_id)));
   const updates = waiting.filter((u) => onTeam(u.coach_id ? byId.get(u.coach_id)!.program : (u.person as NewPerson).program, team) || (u.kind === 'program' && onTeam(u.new_value, team)));
   const fills = FILLS.map((fill) => ({ ...fill, updates: updates.filter((u) => u.kind === fill.kind && !u.old_value && isLikely(u) === fill.likely) })).filter((fill) => fill.updates.length > 0);
+  const alias = renamed(waiting, byId);
   const differ = updates.filter((u) => u.kind === 'email' || (u.kind in NOUN && u.old_value));
   const unlisted = updates.filter((u) => u.kind === 'not_listed');
   const added = updates.filter((u) => u.kind === 'new_coach' && !(u.person as NewPerson).newSchool);
@@ -120,7 +121,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
     const coach = byId.get(u.coach_id!);
     const isOffice = u.kind === 'cell' && digitsOf(coach?.phone) === digitsOf(u.new_value);
     return row(u, {
-      yes: 'Use it',
+      yes: isLikely(u) ? 'Save as cell' : 'Use it',
       no: 'Skip',
       lines: [
         <>{isLikely(u) ? 'Probably a cell' : NOUN[u.kind]}: <b>{say(u.new_value)}</b></>,
@@ -138,13 +139,14 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
         person.title,
         [person.email, person.phone, person.cell && `cell ${person.cell}`, person.likelyCell && `probably a cell ${person.likelyCell}`].filter(Boolean).join(', ') || 'No email or phone on the page',
         ...(person.program ? [] : ['The page doesn’t say which team, so they’re added to both']),
+        ...(alias.has(u.id) ? [<span key="alias" className="crm-late">{alias.get(u.id)} is on file here and isn’t on the page. If they’re the same person, skip this and change the name.</span>] : []),
         ...(known ? [<span key="known" className="crm-late">{known.name} is on file at {known.school}. <Button variant="ghost" onClick={() => onOpenCoach(known.id)} className="crm-plain">Open</Button></span>] : []),
       ],
     });
   };
   /** Safe to add together: they can be written to, the page says which team, and nobody of that name is on file. */
   const addAll = (people: CoachUpdate[]) => {
-    const safe = people.filter((u) => (u.person as NewPerson).email && (u.person as NewPerson).program && !from(u));
+    const safe = people.filter((u) => (u.person as NewPerson).email && (u.person as NewPerson).program && !from(u) && !alias.has(u.id));
     return safe.length > 1 && <Button variant="ghost" disabled={safe.some((u) => busy.has(u.id))} onClick={() => void decide(safe, true, (n) => `${count(n, 'coach', 'coaches')} added`)} className={CRM_SECONDARY_ACTION_CLASS}>Add {safe.length.toLocaleString()} with an email</Button>;
   };
 
@@ -167,14 +169,14 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
       {fills.length > 0 && (
         <CrmCard title="Fill in what’s missing" note={progress}>
           <ul className="crm-rows crm-rows--under">
-            {fills.map((fill) => <Fill key={fill.one} one={fill.one} many={'many' in fill ? fill.many : `${fill.one}s`} note={fill.note} updates={fill.updates} busy={fill.updates.some((u) => busy.has(u.id))} onAll={() => void decide(fill.updates, true, (n) => `${count(n, fill.one, 'many' in fill ? fill.many : undefined)} added`)}>{value}</Fill>)}
+            {fills.map((fill) => <Fill key={fill.one} one={fill.one} many={'many' in fill ? fill.many : `${fill.one}s`} note={fill.note} updates={fill.updates} busy={fill.updates.some((u) => busy.has(u.id))} onAll={fill.likely ? undefined : () => void decide(fill.updates, true, (n) => `${count(n, fill.one)} added`)}>{value}</Fill>)}
           </ul>
         </CrmCard>
       )}
       {differ.length > 0 && <Group title="Different on their page" note={fills.length === 0 ? progress : undefined} items={differ}>{value}</Group>}
       {unlisted.length > 0 && (
         <Group title="Not with golf on their school’s page" note="Left out, or down for another job. Pages leave people out and go stale, so check before you archive." items={unlisted}>
-          {(u) => row(u, { yes: 'Archive', no: 'Keep', lines: [byId.get(u.coach_id!)?.title, u.new_value ? `On the page as ${u.new_value}` : 'Not on the page'].filter((line) => !!line) })}
+          {(u) => row(u, { yes: 'Archive', no: 'Keep', lines: [byId.get(u.coach_id!)?.title, u.new_value ? `On the page as ${u.new_value}` : 'Not on the page', alias.has(u.id) && <span className="crm-late">{alias.get(u.id)} is new there. If they’re the same person, keep them and change the name.</span>].filter((line) => !!line) })}
         </Group>
       )}
       {added.length > 0 && <Group title="On the page, not in the CRM" note="At schools you already have." items={added} action={addAll(added)}>{newcomer}</Group>}
@@ -207,7 +209,7 @@ function Group<T>({ title, note, items, action, children }: { title: string; not
   );
 }
 
-function Fill({ one, many, note, updates, busy, onAll, children }: { one: string; many: string; note: string; updates: CoachUpdate[]; busy: boolean; onAll: () => void; children: (update: CoachUpdate) => ReactNode }) {
+function Fill({ one, many, note, updates, busy, onAll, children }: { one: string; many: string; note: string; updates: CoachUpdate[]; busy: boolean; onAll?: () => void; children: (update: CoachUpdate) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const [shown, more] = useMore(updates.length);
   return (
@@ -218,7 +220,7 @@ function Fill({ one, many, note, updates, busy, onAll, children }: { one: string
           <span className="crm-sub block">{note}</span>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button variant="ghost" disabled={busy} onClick={onAll} aria-label={`Add ${updates.length === 1 ? 'the' : `all ${updates.length.toLocaleString()}`} ${updates.length === 1 ? one : many}`} className={CRM_SECONDARY_ACTION_CLASS}>{updates.length === 1 ? 'Add it' : `Add all ${updates.length.toLocaleString()}`}</Button>
+          {onAll && <Button variant="ghost" disabled={busy} onClick={onAll} aria-label={`Add ${updates.length === 1 ? 'the' : `all ${updates.length.toLocaleString()}`} ${updates.length === 1 ? one : many}`} className={CRM_SECONDARY_ACTION_CLASS}>{updates.length === 1 ? 'Add it' : `Add all ${updates.length.toLocaleString()}`}</Button>}
           <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? 'Close' : 'Look at'} the ${many}`} className={CRM_TERTIARY_ACTION_CLASS}>{open ? 'Close' : 'Look'}</Button>
         </div>
       </div>

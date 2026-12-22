@@ -98,6 +98,14 @@ describe('reading', () => {
     const inside = web({ [`${HOST}/a`]: { to: 'https://admin.example.net/' } }, (host) => host !== 'admin.example.net');
     expect(await inside.read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
     expect(inside.urls()).not.toContain('https://admin.example.net/');
+    const rules = web({ [`${HOST}/robots.txt`]: { to: 'https://admin.example.net/robots.txt' } }, (host) => host !== 'admin.example.net');
+    expect(await rules.read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
+    expect(rules.urls()).toEqual([`${HOST}/robots.txt`]);
+    for (const to of ['http://169.254.169.254/latest', 'https://10.0.0.1/', 'https://[::1]/', 'file:///etc/passwd', 'https://a:b@golf.example.edu/']) {
+      const sent = web({ [`${HOST}/a`]: { to } });
+      expect(await sent.read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
+      expect(sent.urls()).toEqual([`${HOST}/robots.txt`, `${HOST}/a`]);
+    }
     const none = web({});
     for (const url of ['http://169.254.169.254/x', 'http://localhost/x', 'https://golf.example.edu:8443/x', 'file:///etc/passwd', 'https://a:b@golf.example.edu/']) expect(await none.read(url)).toEqual({ why: 'unreachable' });
     expect(none.asked).toEqual([]);

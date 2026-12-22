@@ -54,7 +54,7 @@ CREATE TABLE public.crm_school_pages (
     school_key text PRIMARY KEY,
     site text,
     site_from text CHECK (site_from IN ('ncaa', 'homepage', 'saved', 'person')),
-    page_url text,
+    page_url text CHECK (page_url ~ '^https://'),
     result text CHECK (
         result IN (
             'read', 'no_coaches', 'no_site', 'not_confirmed', 'robots',
@@ -75,7 +75,7 @@ CREATE TABLE public.crm_coach_page_checks (
     coach_id uuid PRIMARY KEY
     REFERENCES public.crm_coaches (id) ON DELETE CASCADE,
     listed boolean NOT NULL,
-    page_url text NOT NULL,
+    page_url text NOT NULL CHECK (page_url ~ '^https://'),
     checked_at timestamptz NOT NULL DEFAULT now(),
     last_listed_at timestamptz
 );
@@ -100,7 +100,7 @@ CREATE TABLE public.crm_coach_proposals (
     old_value text,
     new_value text,
     person jsonb,
-    page_url text NOT NULL,
+    page_url text NOT NULL CHECK (page_url ~ '^https://'),
     seen_at timestamptz NOT NULL DEFAULT now(),
     status text NOT NULL DEFAULT 'open' CHECK (
         status IN ('open', 'approved', 'skipped')
@@ -339,8 +339,9 @@ BEGIN
         INSERT INTO public.crm_coaches
           (name, title, email, phone, cell_phone, school, conference, division, program, role_level, source, athletics_url, created_by)
         SELECT
-          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email', p.person ->> 'phone',
-          coalesce(p.person ->> 'cell', p.person ->> 'likelyCell'),
+          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email',
+          -- Only a number the page calls a cell is kept as one.
+          coalesce(p.person ->> 'phone', p.person ->> 'likelyCell'), p.person ->> 'cell',
           coalesce(near.school, p.school), coalesce(near.conference, p.person ->> 'conference'),
           coalesce(near.division, (p.person ->> 'division')::public.ncaa_division),
           coalesce(p.person ->> 'program', 'both')::public.program_type, p.person ->> 'role',
@@ -387,7 +388,8 @@ COMMENT ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean) IS
 'Approves or skips suggestions. "changed": the CRM no longer holds the value '
 'it was made against, so nothing was written.';
 
+-- Not for the job: it may suggest, and only a signed-in admin says yes.
 REVOKE ALL ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean)
-FROM public, anon;
+FROM public, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.crm_decide_coach_proposals(uuid[], boolean)
-TO authenticated, service_role;
+TO authenticated;

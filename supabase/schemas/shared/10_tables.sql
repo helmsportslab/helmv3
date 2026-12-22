@@ -202,7 +202,8 @@ CREATE TABLE IF NOT EXISTS "public"."crm_coach_page_checks" (
     "listed" boolean NOT NULL,
     "page_url" "text" NOT NULL,
     "checked_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "last_listed_at" timestamp with time zone
+    "last_listed_at" timestamp with time zone,
+    CONSTRAINT "crm_coach_page_checks_page_url_check" CHECK (("page_url" ~ '^https://'::"text"))
 );
 
 ALTER TABLE "public"."crm_coach_page_checks" OWNER TO "postgres";
@@ -226,6 +227,7 @@ CREATE TABLE IF NOT EXISTS "public"."crm_coach_proposals" (
     CONSTRAINT "crm_coach_proposals_check1" CHECK ((("kind" <> 'new_coach'::"text") OR (("person" ->> 'name'::"text") IS NOT NULL))),
     CONSTRAINT "crm_coach_proposals_check2" CHECK ((("kind" = ANY (ARRAY['not_listed'::"text", 'new_coach'::"text"])) OR ("new_value" IS NOT NULL))),
     CONSTRAINT "crm_coach_proposals_kind_check" CHECK (("kind" = ANY (ARRAY['phone'::"text", 'cell'::"text", 'email'::"text", 'title'::"text", 'program'::"text", 'not_listed'::"text", 'new_coach'::"text"]))),
+    CONSTRAINT "crm_coach_proposals_page_url_check" CHECK (("page_url" ~ '^https://'::"text")),
     CONSTRAINT "crm_coach_proposals_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'approved'::"text", 'skipped'::"text"])))
 );
 
@@ -452,6 +454,7 @@ CREATE TABLE IF NOT EXISTS "public"."crm_school_pages" (
     "tried_at" timestamp with time zone,
     "read_at" timestamp with time zone,
     "due_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_school_pages_page_url_check" CHECK (("page_url" ~ '^https://'::"text")),
     CONSTRAINT "crm_school_pages_result_check" CHECK (("result" = ANY (ARRAY['read'::"text", 'no_coaches'::"text", 'no_site'::"text", 'not_confirmed'::"text", 'robots'::"text", 'refused'::"text", 'missing'::"text", 'unreachable'::"text", 'no_time'::"text"]))),
     CONSTRAINT "crm_school_pages_site_from_check" CHECK (("site_from" = ANY (ARRAY['ncaa'::"text", 'homepage'::"text", 'saved'::"text", 'person'::"text"])))
 );

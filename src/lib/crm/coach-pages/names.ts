@@ -53,6 +53,12 @@ export function compareNames(a: string, b: string): 'same' | 'maybe' | 'differen
   return firsts(one).some((x) => firsts(two).some((y) => related(x, y))) ? 'same' : 'maybe';
 }
 
+/** One first name with two last names: it may be one person who married. */
+export function sharesFirstName(a: string, b: string): boolean {
+  const [one, two] = [personName(a), personName(b)];
+  return !!one && !!two && one.last !== two.last && one.given[0]!.length > 1 && related(one.given[0]!, two.given[0]!);
+}
+
 /** The CRM keeps a school as typed. This is the key its pages are saved under. */
 export const schoolKey = (school: string) => school.trim().toLowerCase();
 

@@ -5,7 +5,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(40);
+SELECT plan(43);
 
 INSERT INTO auth.users (id, email) VALUES
   ('e3000000-0000-4000-8000-000000000001', 'admin@pages.example.edu'),
@@ -53,6 +53,7 @@ SELECT is(public.crm_save_school_read(pg_temp.a_read('read', (SELECT changes FRO
 SELECT is((SELECT phone FROM public.crm_coaches WHERE id = 'e3000000-0000-4000-8000-0000000000a1'), NULL, 'and changes no coach');
 SELECT is((SELECT count(*)::int FROM public.crm_coach_page_checks WHERE listed AND last_listed_at IS NOT NULL AND coach_id = 'e3000000-0000-4000-8000-0000000000a1'), 1, 'who the page lists is kept');
 SELECT is((SELECT last_listed_at FROM public.crm_coach_page_checks WHERE coach_id = 'e3000000-0000-4000-8000-0000000000a2'), NULL, 'and who it doesn''t');
+SELECT throws_ok($$SELECT public.crm_decide_coach_proposals('{}', true)$$, '42501', NULL, 'the job can''t approve what it suggests');
 SELECT is(public.crm_save_school_read(pg_temp.a_read('unreachable', '[]', NULL)), 0, 'a page that can''t be read is saved as a try');
 SELECT is((SELECT count(*)::int FROM public.crm_coach_proposals WHERE school_key = 'pages test college' AND status = 'open'), 8, 'and takes nothing back');
 SELECT is((SELECT site || ' ' || result FROM public.crm_school_pages WHERE school_key = 'pages test college'), 'pages.example.edu unreachable', 'the site stays through a bad day');
@@ -84,7 +85,7 @@ SELECT is((SELECT string_agg(outcome, ',' ORDER BY outcome) FROM public.crm_deci
 SELECT is((SELECT string_agg(phone, ',' ORDER BY name) FROM public.crm_coaches WHERE school LIKE 'Pages Test%'), '555-0199,555-0109', 'only the other one was written');
 SELECT is(pg_temp.decide('new_coach', true), 'approved', 'a new coach');
 SELECT is((SELECT concat_ws('|', school, conference, division, program, role_level, source) FROM public.crm_coaches WHERE name = 'Lee Example'), 'Pages Test College|Test Conference|D3|womens|head_coach|staff_page', 'joins their school');
-SELECT is((SELECT cell_phone FROM public.crm_coaches WHERE name = 'Lee Example'), '555-0103', 'with the number that is probably their cell');
+SELECT is((SELECT concat_ws('|', phone, coalesce(cell_phone, 'no cell')) FROM public.crm_coaches WHERE name = 'Lee Example'), '555-0103|no cell', 'with a number the page doesn''t call a cell as their phone');
 SELECT is(pg_temp.decide('program', true), 'approved', 'the team they coach');
 SELECT is((SELECT program::text FROM public.crm_coaches WHERE id = 'e3000000-0000-4000-8000-0000000000a2'), 'womens', 'is the one the page says');
 SELECT is(pg_temp.decide('not_listed', false), 'skipped', 'keeping a coach who isn''t listed');
@@ -103,16 +104,18 @@ RESET ROLE;
 -- A school the CRM has nobody at.
 SET LOCAL ROLE service_role;
 SELECT is(public.crm_save_school_read('{"key":"unknown test college","school":"Unknown Test College","site":"unknown.example.edu","site_from":"ncaa","page":"https://unknown.example.edu/staff-directory","result":"read","due_at":"2030-01-01","checks":[],"changes":[
-  {"key":"new:unknown:1","kind":"new_coach","person":{"name":"Ash Example","title":"Head Golf Coach","email":"ash@unknown.example.edu","division":"D2","conference":"Unknown Conference","newSchool":true},"page":"https://unknown.example.edu/staff-directory"}]}'), 1, 'a school that isn''t in the CRM can be read');
+  {"key":"new:unknown:1","kind":"new_coach","person":{"name":"Ash Example","title":"Head Golf Coach","email":"ash@unknown.example.edu","phone":"555-0104","cell":"555-0105","division":"D2","conference":"Unknown Conference","newSchool":true},"page":"https://unknown.example.edu/staff-directory"}]}'), 1, 'a school that isn''t in the CRM can be read');
 SELECT is(public.crm_save_school_read('{"key":"gone test college","school":"Gone Test College","page":"https://gone.example.edu/staff-directory","result":"read","due_at":"2030-01-01","checks":[],"changes":[
   {"key":"new:gone:1","kind":"new_coach","person":{"name":"Bo Example","title":"Head Golf Coach","division":"D2","newSchool":false},"page":"https://gone.example.edu/staff-directory"}]}'), 1, 'so can one whose coaches are deleted meanwhile');
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT is((SELECT string_agg(outcome, ',' ORDER BY outcome) FROM public.crm_decide_coach_proposals((SELECT array_agg(id) FROM public.crm_coach_proposals WHERE school_key IN ('unknown test college', 'gone test college')), true)), 'approved,changed', 'the new school''s coach is added, the deleted one''s isn''t');
 SELECT is((SELECT concat_ws('|', school, conference, division, program) FROM public.crm_coaches WHERE name = 'Ash Example'), 'Unknown Test College|Unknown Conference|D2|both', 'filed as the NCAA lists it');
+SELECT is((SELECT phone || ' ' || cell_phone FROM public.crm_coaches WHERE name = 'Ash Example'), '555-0104 555-0105', 'with the office number and the cell the page names');
 RESET ROLE;
 
 SELECT throws_ok($$INSERT INTO public.crm_coach_proposals (dedupe_key, school_key, school, kind, coach_id, page_url) VALUES ('x', 'x', 'x', 'phone', 'e3000000-0000-4000-8000-0000000000a1', 'x')$$, '23514', NULL, 'a suggestion has to suggest something');
+SELECT throws_ok($$INSERT INTO public.crm_coach_proposals (dedupe_key, school_key, school, kind, coach_id, new_value, page_url) VALUES ('y', 'y', 'y', 'phone', 'e3000000-0000-4000-8000-0000000000a1', '555-0100', 'javascript:alert(1)')$$, '23514', NULL, 'and its page is a web address');
 DELETE FROM public.crm_coaches WHERE id = 'e3000000-0000-4000-8000-0000000000a2';
 SELECT is((SELECT count(*)::int FROM public.crm_coach_proposals WHERE coach_id = 'e3000000-0000-4000-8000-0000000000a2'), 0, 'they go with the coach');
 

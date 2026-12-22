@@ -190,7 +190,7 @@ async function* sitesOf(school: SchoolOnFile, reader: PageReader, until: number)
 /** Where this site keeps its golf coaches, from its own menu when it has one, and which teams that menu has. */
 function coachesPages(html: string): { paths: string[]; offered: Team[] | null } {
   const presto = /prestosports/i.test(html);
-  const inMenu = [...new Set([...html.matchAll(/\/sports\/([a-z0-9-]{0,20}golf[a-z0-9-]{0,20})(?=[/"'?#])/gi)].map((m) => m[1]!.toLowerCase()))].filter((slug) => !/course|club|camp/.test(slug));
+  const inMenu = [...new Set([...html.matchAll(/\/sports\/([a-z0-9-]{0,20}golf[a-z0-9-]{0,20})(?=[/"'?#])/gi)].map((m) => m[1]!.toLowerCase()))].filter((slug) => !/course|club|camp|disc/.test(slug));
   const slugs = inMenu.length > 0 ? inMenu.slice(0, 3) : presto ? ['mgolf', 'wgolf'] : ['mens-golf', 'womens-golf'];
   const teams = inMenu.map((slug) => teamOf(`/sports/${slug}/`).team);
   return {

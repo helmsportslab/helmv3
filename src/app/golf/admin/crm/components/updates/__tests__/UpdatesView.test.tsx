@@ -82,10 +82,15 @@ describe('UpdatesView', () => {
     const labelled = update('cell', 'a', { new_value: '555-255-0111' });
     const likely = [update('cell', 'b', { new_value: '555-255-0112', person: { likely: true } }), update('cell', 'c', { new_value: '555-255-0113', person: { likely: true }, school: 'Hillside College' })];
     await show({ updates: [labelled, ...likely] });
-    expect(screen.getByText(/No page says so/)).toBeTruthy();
+    expect(screen.getByText(/No page calls them that/)).toBeTruthy();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add the cell number' })); });
     expect(actions.decideCoachUpdates).toHaveBeenCalledWith([labelled.id], true);
     expect(screen.getByText('2 numbers that are probably cells')).toBeTruthy();
+    // One yes never makes cells of them all.
+    expect(screen.queryByRole('button', { name: /^Add .*probably/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Look at the numbers that are probably cells' }));
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Save as cell: / })[0]!); });
+    expect(actions.decideCoachUpdates).toHaveBeenLastCalledWith([likely[0]!.id], true);
   });
 
   it('adds together only the new coaches it is sure of', async () => {

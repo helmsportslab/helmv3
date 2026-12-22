@@ -3744,8 +3744,9 @@ BEGIN
         INSERT INTO public.crm_coaches
           (name, title, email, phone, cell_phone, school, conference, division, program, role_level, source, athletics_url, created_by)
         SELECT
-          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email', p.person ->> 'phone',
-          coalesce(p.person ->> 'cell', p.person ->> 'likelyCell'),
+          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email',
+          -- Only a number the page calls a cell is kept as one.
+          coalesce(p.person ->> 'phone', p.person ->> 'likelyCell'), p.person ->> 'cell',
           coalesce(near.school, p.school), coalesce(near.conference, p.person ->> 'conference'),
           coalesce(near.division, (p.person ->> 'division')::public.ncaa_division),
           coalesce(p.person ->> 'program', 'both')::public.program_type, p.person ->> 'role',

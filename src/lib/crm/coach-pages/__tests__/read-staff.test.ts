@@ -84,9 +84,14 @@ describe('a page of cards', () => {
 });
 
 it('leaves out golf course staff and other people’s sports', () => {
-  const rows = [['Ann Pro', 'Golf Course Superintendent'], ['Bo Cart', 'Director of Golf Operations Center'], ['Cy Net', 'Head Coach, Tennis'], ['Di Lift', 'Strength Coach, Golf'], ['Ed Tee', 'Director of Golf']];
+  const rows = [['Ann Pro', 'Golf Course Superintendent'], ['Bo Cart', 'Director of Golf Operations Center'], ['Cy Net', 'Head Coach, Tennis'], ['Di Lift', 'Strength Coach, Golf'], ['Ed Tee', 'Director of Golf'], ['Flo Disc', 'Head Disc Golf Coach']];
   const html = `<table><tr><th>Name</th><th>Title</th></tr>${rows.map(([name, title]) => `<tr><td>${name}</td><td>${title}</td></tr>`).join('')}</table>`;
   expect(golf(html, true).map((p) => p.name)).toEqual(['Ed Tee']);
+});
+
+it('gives nobody the title of the person above them', () => {
+  const html = '<ul><li><span>Mark Tee</span> - <span>Head Coach</span></li><li><span>Perry Pin</span> - <span></span></li></ul>';
+  expect(readStaff(html).filter((p) => p.name === 'Perry Pin' && p.title)).toEqual([]);
 });
 
 it.each([['Office: 555-255-0111', '555-255-0111', null], ['Cell 555-255-0112', null, '555-255-0112'], ['555-255-0112 (cell)', null, '555-255-0112'], ['555-255-0111 / 555-255-0114', '555-255-0111', null], ['C: 555-255-0112', '555-255-0112', null], ['Fax: 555-255-0199', null, null], ['+1 (555) 255-0111, ext 7', '555-255-0111 ext. 7', null], ['Room 555, 2024-2025', null, null]])('reads %s', (text, phone, cell) => {

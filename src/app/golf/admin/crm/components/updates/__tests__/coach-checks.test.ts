@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CoachUpdate } from '@/app/golf/actions/crm-coach-pages';
 import type { Coach } from '../../../crm-config';
-import { countDuplicates, isOddTitle, movedFrom, numbersOnFile, sharedNumbers, withUpdates } from '../coach-checks';
+import { countDuplicates, isOddTitle, movedFrom, numbersOnFile, renamed, sharedNumbers, withUpdates } from '../coach-checks';
 
 const coach = (id: string, over: Partial<Coach> = {}) => ({ id, name: `Coach ${id}`, school: 'Lakeside', title: null, email: `${id}@example.edu`, phone: null, ...over }) as Coach;
 const update = (kind: CoachUpdate['kind'], over: Partial<CoachUpdate> = {}): CoachUpdate => ({ id: `u-${kind}`, kind, coach_id: 'a', school: 'Lakeside', old_value: null, new_value: null, person: null, page_url: 'https://example.edu/staff', seen_at: '2026-12-22T12:00:00Z', ...over });
@@ -26,6 +26,17 @@ it('says when a new coach is on file at another school', () => {
   expect(from(update('new_coach', { coach_id: null, person }))?.id).toBe('a');
   expect(from(update('new_coach', { coach_id: null, person: { ...person, name: 'Jo Rough' } }))).toBeNull();
   expect(from(update('new_coach', { coach_id: null, person, school: 'Hillside' }))).toBeNull();
+});
+
+it('pairs a coach the page leaves out with a new one of the same first name', () => {
+  const person = { name: 'Rosa B. Rough', title: 'Assistant Coach', email: null, phone: null, cell: null, likelyCell: null, role: 'assistant_coach', program: 'both' as const, division: 'D1', conference: null, newSchool: false };
+  const files = new Map([['a', coach('a', { name: 'Rosa Pin' })], ['b', coach('b', { name: 'Tom Pin' })]]);
+  const gone = { ...update('not_listed', { coach_id: 'a' }), id: 'gone' };
+  const added = { ...update('new_coach', { coach_id: null, person }), id: 'new' };
+  expect([...renamed([gone, added], files)]).toEqual([['gone', 'Rosa B. Rough'], ['new', 'Rosa Pin']]);
+  expect(renamed([{ ...gone, coach_id: 'b' }, added], files).size).toBe(0);
+  expect(renamed([{ ...gone, new_value: 'Athletic Trainer' }, added], files).size).toBe(0);
+  expect(renamed([gone, { ...added, school: 'Elsewhere' }], files).size).toBe(0);
 });
 
 describe('what was approved shows in the list', () => {

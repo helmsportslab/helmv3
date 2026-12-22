@@ -205,8 +205,8 @@ function peopleInCards(root: El): StaffPerson[] {
       if (lines.length > 14) break;
       const title = lines.find((line) => line !== name && line.length <= 120 && COACHES.test(line));
       if (!title) continue;
-      // Two people in it means the title may be the other one's.
-      const others = lines.filter((line) => looksLikeName(line) && compareNames(line, name) !== 'same');
+      // Two people in it means the title may be the other one's. “Ana Lee - Head Coach” is somebody too.
+      const others = lines.map((line) => line.split(/\s+[-–—|]\s+/)[0]!).filter((line) => looksLikeName(line) && compareNames(line, name) !== 'same');
       if (others.length > 0) break;
       taken.add(box);
       const own = title.startsWith(name) ? title.slice(name.length).replace(/^[\s,–—-]+/, '') : title;
@@ -233,7 +233,7 @@ export function readStaff(html: string): StaffPerson[] {
 }
 
 const NOT_A_COACH = /strength|conditioning|trainer|training|sports? information|communications?|academic|equipment|video|nutrition|marketing|ticket|compliance|sports? medicine|\bperformance\b|life coach|camp/i;
-const NOT_THE_TEAM = /golf (?:course|club|shop|operations center|outing|tournament)|mini ?golf/i;
+const NOT_THE_TEAM = /golf (?:course|club|shop|operations center|outing|tournament)|(?:mini|disc|frisbee) ?golf/i;
 
 export const isGolf = (text: string) => /\bgolf\b/i.test(text) && !NOT_THE_TEAM.test(text);
 
@@ -243,7 +243,7 @@ export function golfCoaches(people: readonly StaffPerson[], onGolfPage: boolean)
     if (!COACHES.test(person.title) || NOT_A_COACH.test(person.title)) return false;
     if (NOT_THE_TEAM.test(person.title) && !/\bcoach\b/i.test(person.title)) return false;
     // “Head Coach, Women's Soccer” on a golf page is there for another reason.
-    const otherSport = /\b(?:soccer|basketball|baseball|softball|volleyball|football|tennis|lacrosse|swim|track|cross country|hockey|wrestling|rowing|bowling|esports)\b/i.test(person.title);
+    const otherSport = /\b(?:soccer|basketball|baseball|softball|volleyball|football|tennis|lacrosse|swim|track|cross country|hockey|wrestling|rowing|bowling|esports|disc golf)\b/i.test(person.title);
     return isGolf(person.title) || (!otherSport && (onGolfPage || isGolf(person.section)));
   });
   return mergePeople(golf);

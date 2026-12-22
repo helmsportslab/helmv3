@@ -252,10 +252,16 @@ month. What differs waits in Coaches → Updates, with the page and the day it w
 read. The rules worth knowing:
 
 - *Not listed* is only that. It is said when every page that could list the coach
-  was read, and never when one failed. Nobody is archived without a yes.
+  was read, and never when one failed. *On the page as* is a coach the page has
+  under another job. Nobody is archived without a yes, and the job's key can't
+  give one: `crm_decide_coach_proposals` is for a signed-in admin.
 - *Cell* is a number the page calls cell or mobile. *Probably a cell* is one that
   nobody else at a school shares the first six digits of, where at least five
-  people share another six. It may be a golf course's line, so it is kept apart.
+  people share another six. It may be a golf course's line, so each one takes its
+  own yes, and a new coach's goes in as their phone. The call list rings a cell
+  before an office line.
+- A page is somebody else's text. Only https on a public host is read, checked
+  again at every redirect. A coach's own page is read on the same host only.
 - *Team* comes from the team's own page or a title that names it. A coach of both
   loses one only when the other team's page was read without them.
 - An answer is remembered: what was skipped is not suggested again.
