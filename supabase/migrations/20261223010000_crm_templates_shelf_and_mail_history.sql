@@ -53,15 +53,18 @@ WHERE
         WHERE crm_sequence_steps.template_id = crm_email_templates.id
     );
 
+-- A few dozen rows, written only from the CRM: the scan is over at once, and
+-- NOT VALID would buy nothing inside this one transaction.
 ALTER TABLE public.crm_email_templates
+-- squawk-ignore constraint-missing-not-valid
 ADD CONSTRAINT crm_email_templates_archived_not_default
 CHECK (archived_at IS NULL OR is_default IS NOT TRUE);
 
 -- 3. --------------------------------------------------------------------------
 ALTER TABLE public.crm_settings
 ADD COLUMN older_mail_read_to timestamptz,
-ADD COLUMN older_mail_tries smallint NOT NULL DEFAULT 0,
-ADD COLUMN daily_goal smallint NOT NULL DEFAULT 20
+ADD COLUMN older_mail_tries bigint NOT NULL DEFAULT 0,
+ADD COLUMN daily_goal bigint NOT NULL DEFAULT 20
 CHECK (daily_goal BETWEEN 0 AND 50);
 
 COMMENT ON COLUMN public.crm_settings.older_mail_read_to IS
