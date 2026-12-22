@@ -7,8 +7,8 @@ Design package: none (root cause PRAC-C11)
 PR/commit:      claude/project-thread-vqsp6i
 Contract IDs:   none
 Actions:        event delete, series delete
-Data impact:    one migration, held
-Held items:     20261223070100
+Data impact:    none in this change
+Held items:     the database half, 20261223070100, in its own draft
 ```
 
 ### Changed
@@ -20,4 +20,3 @@ Held items:     20261223070100
 
 - `calendar-events-course.test.ts`, `recurring-events.test.ts`,
   `practice-event.test.ts`.
-- `supabase/tests/rls/golf_events_keep_scored_practice.sql`.
