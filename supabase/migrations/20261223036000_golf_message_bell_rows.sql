@@ -1,5 +1,5 @@
 -- STATUS: WRITTEN, NOT APPLIED (HOLD, see HELD.md).
--- Apply: npm run db:apply -- supabase/migrations/20261223040000_golf_message_bell_rows.sql
+-- Apply: npm run db:apply -- supabase/migrations/20261223036000_golf_message_bell_rows.sql
 --
 -- Why: a message's bell row was a loose copy of its first 80 characters. With
 -- nothing linking the two, a resend of a message that had already landed rang
@@ -39,7 +39,7 @@
 --
 -- ROLLBACK: run the file on the next line (it drops the trigger, its function,
 -- the index and the column; the bell rows stay):
--- supabase/rollbacks/20261223040000_golf_message_bell_rows.rollback.sql
+-- supabase/rollbacks/20261223036000_golf_message_bell_rows.rollback.sql
 -- pgTAP: supabase/tests/rls/golf_message_bell_rows.sql
 
 SET LOCAL lock_timeout = '3s';
@@ -50,7 +50,7 @@ CONSTRAINT golf_calendar_notifications_message_id_fkey
 REFERENCES public.golf_messages (id) ON DELETE CASCADE;
 
 COMMENT ON COLUMN public.golf_calendar_notifications.message_id IS
-'The golf message a bell row is about. Null for other kinds of row and for message rows written before 20261223040000.'; -- noqa: LT05
+'The golf message a bell row is about. Null for other kinds of row and for message rows written before 20261223036000.'; -- noqa: LT05
 
 -- Not partial: PostgREST names the columns of an upsert's conflict target and
 -- cannot name a predicate. Null message ids never collide.

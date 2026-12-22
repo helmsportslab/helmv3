@@ -1,4 +1,4 @@
--- ROLLBACK for 20261223040000_golf_message_bell_rows.sql.
+-- ROLLBACK for 20261223036000_golf_message_bell_rows.sql.
 -- Drops the trigger, its function, the index and the column. The bell rows stay, without their link to a message, so later
 -- edits and deletes no longer reach them. The app falls back to writing plain rows.
 

@@ -1,4 +1,4 @@
--- pgTAP contract for 20261223040000_golf_message_bell_rows.sql (held).
+-- pgTAP contract for 20261223036000_golf_message_bell_rows.sql (held).
 --
 -- Proves: one bell row per person per message; an edit rewrites the text of the message's bell rows (first 80 characters) and
 -- nobody else's, and never reaches a person who left the conversation; a poll's bell words are left alone; a delete by the
