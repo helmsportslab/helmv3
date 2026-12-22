@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   isSuppressedEmailStatus,
+  withDoNotEmail,
   TABS,
   OUTREACH_SUBTABS,
   COACH_VIEWS,
@@ -37,6 +38,11 @@ describe('isSuppressedEmailStatus', () => {
     expect(isSuppressedEmailStatus('complained')).toBe(true);
     expect(isSuppressedEmailStatus('unsubscribed')).toBe(true);
     expect(isSuppressedEmailStatus('blocked')).toBe(true);
+    const listed = new Set(['pat@example.edu']);
+    expect(withDoNotEmail({ email: ' Pat@Example.edu ', email_status: 'valid' }, listed)).toBe('blocked');
+    expect(withDoNotEmail({ email: 'pat@example.edu', email_status: 'bounced' }, listed)).toBe('bounced');
+    expect(withDoNotEmail({ email: 'sam@example.edu', email_status: 'valid' }, listed)).toBe('valid');
+    expect(withDoNotEmail({ email: null, email_status: null }, listed)).toBe('unknown');
   });
 
   it('does not suppress valid, unknown, null, or undefined statuses', () => {

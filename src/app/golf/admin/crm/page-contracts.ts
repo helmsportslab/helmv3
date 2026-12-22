@@ -163,3 +163,12 @@ export const CRM_RADIX_CHOICE_CLASS = 'crm-seg__b min-h-11';
 export function isSuppressedEmailStatus(status: Coach['email_status'] | null | undefined): boolean {
   return status === 'bounced' || status === 'complained' || status === 'unsubscribed' || status === 'blocked';
 }
+
+/**
+ * A coach's email status with the do-not-email list laid over it. An address added by hand leaves no mark on the coach.
+ * `listed` holds lower-case addresses. A reason already on the coach says more, so it stays.
+ */
+export function withDoNotEmail(coach: { email?: string | null; email_status?: Coach['email_status'] | null }, listed: ReadonlySet<string>): Coach['email_status'] {
+  if (!isSuppressedEmailStatus(coach.email_status) && coach.email && listed.has(coach.email.trim().toLowerCase())) return 'blocked';
+  return coach.email_status ?? 'unknown';
+}

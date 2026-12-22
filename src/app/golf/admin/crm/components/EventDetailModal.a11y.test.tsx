@@ -61,3 +61,9 @@ describe('EventDetailModal — a11y dismiss paths', () => {
     await expectClosesOnClickOutside(onClose);
   });
 });
+
+it('does not offer to finish an event again when its status is pressed twice', () => {
+  const { getByRole, queryByLabelText } = render(<EventDetailModal event={{ ...EVENT, status: 'completed' }} onClose={vi.fn()} onEdit={vi.fn()} onRefresh={vi.fn()} />);
+  fireEvent.click(getByRole('radio', { checked: true }));
+  expect(queryByLabelText(/How did it go/)).not.toBeInTheDocument();
+});

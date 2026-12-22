@@ -17,7 +17,7 @@ import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { buildHistory, pickHistory, summarizeHistory, totals } from '../timeline/build-history';
 import { HistoryList } from '../timeline/HistoryList';
-import { lastWords, useHistory } from '../timeline/use-history';
+import { lastWords, useHistory, type HistoryState } from '../timeline/use-history';
 
 interface SchoolPanelProps {
   school: string;
@@ -43,23 +43,29 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
     [coaches, school],
   );
   // Archived coaches are in no list, but what was said to them is part of the school's history.
-  const [archived, setArchived] = useState<Coach[]>([]);
-  const [archivedError, setArchivedError] = useState(false);
+  const [archived, setArchived] = useState<Coach[] | 'failed' | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    setArchived([]);
-    setArchivedError(false);
+    setArchived(null);
     createClient().from('crm_coaches').select('*').eq('is_archived', true).ilike('school', `%${school.trim().replace(/[\\%_]/g, '\\$&')}%`).order('name').limit(200).then(({ data, error }) => {
       if (cancelled) return;
-      if (error) setArchivedError(true);
-      else setArchived((data as Coach[]).filter((c) => sameGroupKey(c.school, school)));
+      setArchived(error ? 'failed' : (data as Coach[]).filter((c) => sameGroupKey(c.school, school)));
     });
     return () => { cancelled = true; };
-  }, [school]);
-  const everyone = useMemo(() => [...staff, ...archived.filter((c) => !staff.some((s) => s.id === c.id))], [staff, archived]);
+  }, [school, tries]);
+  const everyone = useMemo(() => [...staff, ...(Array.isArray(archived) ? archived : []).filter((c) => !staff.some((s) => s.id === c.id))], [staff, archived]);
   const first = everyone[0];
   const names = useMemo(() => new Map(everyone.map((c) => [c.id, c.name] as const)), [everyone]);
-  const state = useHistory(everyone.map((c) => c.id), refreshKey);
+  const read = useHistory(everyone.map((c) => c.id), refreshKey);
+  // Until the archived coaches are read, or when that fails, "Never" could be wrong.
+  const state = useMemo<HistoryState>(() => ({
+    ...read,
+    history: !read.history || archived === null ? null
+      : archived === 'failed' ? { ...read.history, failedSources: [...read.history.failedSources, 'archived coaches'] }
+      : read.history,
+    retry: () => { read.retry(); if (archived === 'failed') setTries((n) => n + 1); },
+  }), [read, archived]);
   const entries = useMemo(() => pickHistory(buildHistory(state.history?.items ?? []), 'all'), [state.history]);
   const summary = useMemo(() => summarizeHistory(state.history?.items ?? []), [state.history]);
   const day = (iso: string | null) => (iso ? format(new Date(iso), 'MMM d, yyyy') : undefined);
@@ -100,7 +106,6 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
               </li>
             ))}
           </ul>
-          {archivedError && <p className="crm-card__empty">Couldn’t check for archived coaches here, so some history may be missing.</p>}
         </CrmCard>
         <CrmCard title="History" note={totals(summary)}>
           <HistoryList state={state} entries={entries} names={names} initialRows={12} empty="Nobody here has been contacted." />

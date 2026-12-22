@@ -116,7 +116,9 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onBringB
   }, [coach.id, coach.status]);
 
   const list = useWaiting({ refreshKey, onChanged: props.onAnswered });
-  const waiting = list.waiting?.find((w) => w.coachId === coach.id);
+  const asked = list.waiting?.find((w) => w.coachId === coach.id);
+  // An archived coach is answered once they are back.
+  const waiting = onBringBack ? undefined : asked;
 
   const items = state.history?.items;
   const entries = useMemo(
@@ -191,7 +193,9 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onBringB
       <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
         {onBringBack ? (
           <CrmNotice title="Archived" action={<Button variant="ghost" disabled={busy} onClick={() => { setBusy(true); void onBringBack().finally(() => setBusy(false)); }} className={CRM_SECONDARY_ACTION_CLASS}>Bring back</Button>}>
-            They are in no list and get no email. Everything said to them is still here.
+            {asked
+              ? `${WAITING_WORDS[asked.kind]} ${daysAgo(asked.at).toLowerCase()}. Bring them back to answer.`
+              : 'They are in no list and get no email. Everything said to them is still here.'}
           </CrmNotice>
         ) : <div className="-ml-2 flex flex-wrap items-center gap-x-1">
           <StageMenu stage={coach.status} who={coach.name} onChange={(status) => update({ status })} />
@@ -266,7 +270,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onBringB
             state={state}
             entries={entries}
             empty={lastContact && (filter === 'all' || filter === 'contact') ? NO_RECORD : EMPTY[filter]}
-            actionFor={(item) => item.source === 'note' && (
+            actionFor={(item) => !onBringBack && item.source === 'note' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <IconButton variant="default" aria-label="More for this note" className={CRM_ICON_ACTION_CLASS}><IconMoreHorizontal size={16} aria-hidden /></IconButton>

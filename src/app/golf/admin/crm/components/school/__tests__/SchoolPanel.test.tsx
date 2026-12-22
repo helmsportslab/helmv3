@@ -51,6 +51,15 @@ describe('SchoolPanel', () => {
     expect([...getCoachHistory.mock.lastCall![0]].sort()).toEqual(['a', 'z']);
   });
 
+  it('does not say “Never” when the archived coaches could not be read', async () => {
+    archived.result = { data: null, error: { message: 'down' } };
+    getCoachHistory.mockResolvedValue({ items: [], failedSources: [] });
+    render(<SchoolPanel school="Example College" coaches={[coach('a')]} onClose={vi.fn()} onCoachClick={vi.fn()} />);
+    expect(await screen.findByText(/Couldn.t load archived coaches/)).toBeInTheDocument();
+    expect(screen.getAllByText('Unknown')).toHaveLength(2);
+    expect(screen.queryByText('Nobody here has been contacted.')).not.toBeInTheDocument();
+  });
+
   it('says so when part of the history could not be read', async () => {
     getCoachHistory.mockResolvedValue({ items: [], failedSources: ['replies'] });
     render(<SchoolPanel school="Example College" coaches={[coach('a')]} onClose={vi.fn()} onCoachClick={vi.fn()} />);

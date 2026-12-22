@@ -17,7 +17,7 @@
  * nested interactive element is the bug. Written that way it also catches the next
  * person who wraps a cell in a button.
  * ========================================================================== */
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@/test/utils';
 import { fireEvent } from '@testing-library/react';
 import { format, setHours, setMinutes } from 'date-fns';
@@ -47,13 +47,30 @@ const EVENT = {
 /** The month cell drops "Demo": its colour already says so. */
 const IN_A_CELL = 'Stanford';
 
+const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     // The component's primary read path. Returning data here avoids the
     // console.error fallback branch.
-    rpc: vi.fn(async () => ({ data: [EVENT], error: null })),
+    rpc,
   }),
 }));
+
+beforeEach(() => { rpc.mockReset().mockResolvedValue({ data: [EVENT], error: null }); });
+
+it('ignores a slow answer for a month already left', async () => {
+  const answers: Array<(value: unknown) => void> = [];
+  rpc.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+  const { getByRole, findByText, queryByText } = render(<CalendarView />);
+  fireEvent.click(getByRole('button', { name: 'Next month' }));
+  fireEvent.click(getByRole('button', { name: 'Previous month' }));
+  const last = answers.length - 1;
+  answers[last]!({ data: [EVENT], error: null });
+  await findByText(IN_A_CELL);
+  answers[last - 1]!({ data: [], error: null });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(queryByText(IN_A_CELL)).toBeInTheDocument();
+});
 
 describe('CalendarView — month grid structure', () => {
   it('nests no interactive element inside another', async () => {

@@ -34,6 +34,7 @@ import {
   LEGACY_TAB_ALIASES,
   LEGACY_SHORTCUTS,
   isSuppressedEmailStatus,
+  withDoNotEmail,
   CRM_ICON_ACTION_CLASS,
   CRM_PRIMARY_ACTION_CLASS,
   CRM_SECONDARY_ACTION_CLASS,
@@ -543,7 +544,6 @@ export default function CRMPage() {
       // The dropped columns (internal_comments, highlight_color, etc.) are
       // filled with nulls / defaults so callers still match the Coach shape.
       const rows = (data || []) as Partial<Coach>[];
-      // An address put on the do-not-email list by hand leaves no mark on the coach, so the list is laid over them here.
       if (doNotEmailError) toast.error('The do-not-email list didn’t load', 'Check it in Settings before you email anyone.');
       const listed = new Set((doNotEmail ?? []).map((row) => row.email.trim().toLowerCase()));
       const coachData: Array<Coach & { _searchBlob: string }> = rows.map(c => ({
@@ -568,7 +568,7 @@ export default function CRMPage() {
         pain_points: c.pain_points ?? null,
         last_contacted_at: c.last_contacted_at ?? null,
         next_follow_up_at: c.next_follow_up_at ?? null,
-        email_status: !isSuppressedEmailStatus(c.email_status) && c.email && listed.has(c.email.trim().toLowerCase()) ? 'blocked' : (c.email_status ?? 'unknown'),
+        email_status: withDoNotEmail(c, listed),
         last_email_event_type: c.last_email_event_type ?? null,
         last_email_event_at: c.last_email_event_at ?? null,
         created_at: c.created_at ?? '',
@@ -1101,13 +1101,15 @@ export default function CRMPage() {
     let cancelled = false;
     supabase.from('crm_coaches').select('*').eq('id', selectedCoachId).maybeSingle().then(({ data, error: failed }) => {
       if (cancelled) return;
-      if (data) return setArchivedCoach(data as Coach);
+      if (data?.is_archived) return setArchivedCoach(data as Coach);
+      // Added since the page loaded. Opened from the list, so what is changed in the panel shows.
+      if (data) return void fetchAllCoaches();
       if (failed) toast.error('Couldn’t open that coach', 'Please try again.');
       else toast.error('That coach is no longer in the CRM');
       setSelectedCoachId(null);
     });
     return () => { cancelled = true; };
-  }, [loading, error, selectedCoachId, selectedCoach, supabase]);
+  }, [loading, error, selectedCoachId, selectedCoach, supabase, fetchAllCoaches]);
   const bringBack = async (coachId: string) => {
     try {
       await restoreCoach(coachId);
