@@ -2008,7 +2008,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Evidence.tsx`
 
-- CTL-P013-023 135 `Link` "{body}" (link, href) CH-13914
+- CTL-P013-023 138 `Link` "{body}" (link, href) CH-13914
 
 ### `src/clubhouse/screens/coachhelm/chat/EvidencePanel.tsx`
 
@@ -2252,19 +2252,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/components.tsx`
 
-- CTL-P013-119 87 `OpenKey` "Open {label}" (href)
-- CTL-P013-120 139 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-121 183 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-122 273 `OpenLine` "Open the round" (href)
-- CTL-P013-123 307 `OpenLine` "Open the round" (href)
-- CTL-P013-124 319 `a` "{label} {{purpose}|}" (link, href)
-- CTL-P013-125 331 `LinkRow` "{label}" (href)
-- CTL-P013-126 663 `OpenKey` "Open {title} on the Calendar" (href)
-- CTL-P013-127 671 `OpenLine` "Open the Calendar" (href)
-- CTL-P013-128 725 `OpenKey` "Open {name}’s rounds" (href)
-- CTL-P013-129 734 `OpenLine` "Open the board" (href)
-- CTL-P013-347 760 `OpenLine` "Open the plan" (href)
-- CTL-P013-130 778 `LinkRow` "{label}" (href)
+- CTL-P013-119 89 `OpenKey` "Open {label}" (href)
+- CTL-P013-120 141 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-121 185 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-122 275 `OpenLine` "Open the round" (href)
+- CTL-P013-123 309 `OpenLine` "Open the round" (href)
+- CTL-P013-124 321 `a` "{label} {{purpose}|}" (link, href)
+- CTL-P013-125 333 `LinkRow` "{label}" (href)
+- CTL-P013-126 665 `OpenKey` "Open {title} on the Calendar" (href)
+- CTL-P013-127 673 `OpenLine` "Open the Calendar" (href)
+- CTL-P013-128 727 `OpenKey` "Open {name}’s rounds" (href)
+- CTL-P013-129 736 `OpenLine` "Open the board" (href)
+- CTL-P013-347 762 `OpenLine` "Open the plan" (href)
+- CTL-P013-130 780 `LinkRow` "{label}" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
