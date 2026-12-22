@@ -1577,7 +1577,19 @@ async function createGolfDocumentImpl(data: {
       });
 
     if (versionError) {
-      // Version record creation failed but don't fail the whole operation
+      // The version row is what preview, download and delete read the file's path from, so a document without one is a
+      // file nobody can open (team-hub-28). Undo the upload and say so: the row first, then the file, and the file only
+      // once the row is really gone.
+      const { data: undone, error: undoError } = await supabase.from('golf_documents').delete().eq('id', document.id).select('id');
+      const rowGone = !undoError && (undone?.length ?? 0) > 0;
+      const { error: removeError } = rowGone ? await supabase.storage.from('documents').remove([storagePath]) : { error: null };
+      await logServerError(
+        `createGolfDocument version record failed for document ${document.id}: ${describeError(versionError)}` +
+          (rowGone ? '' : `; its row was not removed: ${undoError ? describeError(undoError) : 'no row matched'}`) +
+          (removeError ? `; its file was not removed: ${describeError(removeError)}` : ''),
+        { action: 'documents.createGolfDocument', featureArea: 'documents' },
+      );
+      return { success: false, error: 'That file didn’t save. Try again.' };
     }
 
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
