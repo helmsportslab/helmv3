@@ -42,6 +42,8 @@ import { teamSwitchFor } from './team-switch';
 import { AliasWait, NotRebuilt, PlayersOnlyRounds } from './NotRebuilt';
 import { useRelinkEpoch } from './relink';
 import { ClubhouseMarker } from './context';
+import { ShellErrorViewProvider } from '../lib/route-error';
+import { RouteErrorView } from '../ui/Notices';
 import { LightProvider } from './light';
 import { DockProvider, PhoneDock } from './Dock';
 import { PushAsk } from './PushAsk';
@@ -201,6 +203,7 @@ export function ClubhouseFrame({
   const scoped = useContext(ChMotionScope);
   const frame = (
     <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
+      <ShellErrorViewProvider value={RouteErrorView}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
@@ -283,6 +286,7 @@ export function ClubhouseFrame({
           </SectionSwitchProvider>
         </PhoneChromeProvider>
       </LightProvider>
+      </ShellErrorViewProvider>
     </ClubhouseMarker>
   );
   return scoped ? frame : <ChMotionFeatures>{frame}</ChMotionFeatures>;
