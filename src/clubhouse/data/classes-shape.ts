@@ -1,5 +1,5 @@
 import { isClassEvent } from '@/lib/calendar/class-events';
-import { inferTermForImport, parseSemesterDates } from '@/lib/golf/semester';
+import { inferTermForImport, parseSemesterDates, termInProgress } from '@/lib/golf/semester';
 import type { ParsedClass } from '@/lib/utils/schedule-parser';
 import type { ChClock } from '../lib/clock-cookie';
 import { clockFromMinutes } from '../lib/clock-format';
@@ -325,13 +325,15 @@ export interface ChTerm {
   startsIn: number | null;
   /** How far through the term today is, 0 to 1. */
   progress: number;
+  /** The term a new class goes in: this one, or the coming one once this has under 21 days left (classes-01). */
+  forNew: string;
 }
 
 const DAY_MS = 86_400_000;
 
-/** The academic term in progress on `todayIso`, or the next one to begin. Same rule the importer uses. */
-export function termOn(todayIso: string): ChTerm | null {
-  const label = inferTermForImport(todayIso);
+/** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
+export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = []): ChTerm | null {
+  const label = termInProgress(todayIso, tagged);
   const window = label ? parseSemesterDates(label) : null;
   if (!label || !window) return null;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
@@ -339,6 +341,7 @@ export function termOn(todayIso: string): ChTerm | null {
   const weeks = Math.ceil((span / DAY_MS + 1) / 7);
   return {
     label,
+    forNew: inferTermForImport(todayIso) ?? label,
     start: window.start,
     end: window.end,
     week: sinceStart < 0 ? null : Math.min(weeks, Math.floor(sinceStart / 7) + 1),

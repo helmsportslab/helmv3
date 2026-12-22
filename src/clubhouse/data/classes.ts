@@ -78,14 +78,15 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
   const hidden = await hiddenMeetings(supabase, rows, input.playerId);
   const events = rows.filter((r) => !hidden.has(r.id)).map((r) => toTeamEvent(r, clock.tz)).filter((e): e is ChTeamEvent => e != null);
 
-  const term = termOn(todayIso);
+  const list = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
+  const term = termOn(todayIso, list.map((c) => c.semester));
   if (!term) throw new Error('Clubhouse: no academic term for ' + todayIso);
 
   return {
     clock: { tz: clock.tz, day: todayIso },
     todayIso,
     term,
-    classes: { list: classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]), error: !!classesRes.error },
+    classes: { list, error: !!classesRes.error },
     week: { dates, events, error: !!eventsRes.error },
   };
 }

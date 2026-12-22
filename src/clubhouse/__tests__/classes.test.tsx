@@ -242,6 +242,13 @@ describe('Classes shaping', () => {
     expect(termOn('2026-08-18')).toMatchObject({ label: 'Fall 2026', week: null, startsIn: 2, progress: 0 });
     expect(termOn('2026-08-20')!.week).toBe(1);
     expect(termOn('2026-10-14')!.progress).toBeCloseTo(55 / 117, 5);
+    // classes-01: the page keeps the term that is on; only a new class goes in the coming one.
+    expect(termOn('2026-10-14')!.forNew).toBe('Fall 2026');
+    expect(termOn('2026-08-14')).toMatchObject({ label: 'Summer 2026', forNew: 'Fall 2026' });
+    expect(termOn('2026-12-08')).toMatchObject({ label: 'Fall 2026', week: 16, forNew: 'Spring 2027' });
+    // Between terms it is the next one, never a winter term the player has no class in.
+    expect(termOn('2026-12-22')).toMatchObject({ label: 'Spring 2027', week: null, startsIn: 24, forNew: 'Spring 2027' });
+    expect(termOn('2026-12-22', ['Winter 2026'])).toMatchObject({ label: 'Winter 2026', week: 2, forNew: 'Spring 2027' });
   });
 
   it('a class saved with no term counts as this term; one from another term does not', () => {
@@ -2270,6 +2277,14 @@ describe('Classes, calendar sync in the background', () => {
     expect(starts()).toEqual({ 'GEOG 110': { semesterStartDate: '2026-10-19' }, 'MATH 232': undefined });
     // Each class repeats until the end of its own term, not one date for both.
     expect(await inSheet().findByText("They’re on your calendar and repeat weekly until the end of their terms, Dec 15 and May 15.")).toBeTruthy();
+  });
+
+  it('classes-01 a class added in the last weeks of a term defaults to the coming one', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, todayIso: '2026-12-08', term: termOn('2026-12-08')!, week: { dates: weekDates('2026-12-08'), events: [], error: false } });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(field('Term').value).toBe('Spring 2027');
   });
 
   it('CH-12002 a schedule read in early summer for the fall goes on the calendar for the whole fall, never from a summer start', async () => {

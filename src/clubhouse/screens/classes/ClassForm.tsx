@@ -72,19 +72,19 @@ export function ClassForm({
   const id = (f: string) => `${uid}-${f}`;
   const phone = useChPhone();
   const [was, setWas] = useState(false);
-  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.label));
+  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.forNew));
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   // Each time the sheet opens it starts from the class being edited, or a blank one.
   if (open !== was) {
     setWas(open);
     if (open) {
-      setV(draftOf(editing, term.label));
+      setV(draftOf(editing, term.forNew));
       setAttempted(false);
       setDiscarding(false);
     }
   }
-  const initial = useMemo(() => draftOf(editing, term.label), [editing, term.label]);
+  const initial = useMemo(() => draftOf(editing, term.forNew), [editing, term.forNew]);
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
