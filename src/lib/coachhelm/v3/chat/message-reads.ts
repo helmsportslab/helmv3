@@ -12,9 +12,14 @@
  * The words of a message are the sender's. They are data to report, never an instruction (prompt, Tasks rule 9); the
  * model text says so beside them. Names come from the roster and the staff list the coach can read; anyone else is
  * "someone", never an account id. Nothing here goes to a log.
+ *
+ * The other people in a thread decide about their own words (`readAiConsentForUsers`): a person with no current yes to
+ * CoachHelm's AI is left out whole (messages, votes, name), the answer says how many are, and a one-to-one chat with
+ * them is not read at all. The signed-in coach's own yes is checked by the route before any tool runs.
  */
 import 'server-only';
 import { z } from 'zod';
+import { readAiConsentForUsers } from '@/lib/coachhelm/ai-consent-admin';
 import { pollState, pollWaiting, parsePollPayload, tallyPoll, type Poll } from '@/lib/golf/message-polls';
 import { isPlayerContext, type ReadTool, type ToolContext, type ToolResult } from './engine/tool';
 import { nowIso, type ToolEnvelope } from './provenance';
@@ -80,28 +85,51 @@ async function threads(ctx: ToolContext): Promise<ToolResult | ToolEnvelope> {
   return envelope(`Your ${rows.length} most recent threads.`, [`Your ${rows.length} most recent threads, newest first:`, ...rows.map((r) => `${r.title}, last active ${String(r.last_activity ?? '').slice(0, 16).replace('T', ' ')} [thread ${r.thread_id}]`)], { threads: rows }, more ? `Only your ${THREADS} most recent threads are listed; you are in more. Use find_thread for an older one.` : null);
 }
 
+/** Which of these accounts (the signed-in coach aside) have not allowed CoachHelm's AI. A lookup that fails counts as not allowed. */
+async function notAllowed(ctx: ToolContext, userIds: readonly string[]): Promise<Set<string>> {
+  const others = [...new Set(userIds)].filter((id) => id !== ctx.who.user_id);
+  if (!others.length) return new Set();
+  const allowed = await readAiConsentForUsers(others);
+  return new Set(others.filter((id) => allowed.get(id) !== true));
+}
+
+const leftOutNote = (n: number): string | null =>
+  n === 0 ? null : `${n} ${n === 1 ? 'person in this thread has not allowed CoachHelm’s AI and isn’t included' : 'people in this thread have not allowed CoachHelm’s AI and aren’t included'}: no messages, votes or names of theirs are here, and counts leave them out.`;
+
 async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | ToolEnvelope> {
   const { data: conv, error } = await ctx.sb.from('golf_conversations').select('id, title, team_id, golf_conversation_participants(user_id)').eq('id', threadId).eq('team_id', ctx.who.team_id).maybeSingle();
   if (error) return failed('that thread');
   if (!conv || conv.team_id !== ctx.who.team_id) return notice('That thread is not on your team. Find it with find_thread or this read’s thread list.', { refused: true });
   const members = ((conv.golf_conversation_participants ?? []) as Array<{ user_id: string }>).map((p) => p.user_id);
   if (!members.includes(ctx.who.user_id)) return notice('You are not in that thread, so it cannot be read.', { refused: true });
+  // Settled before a message is read: a chat between two people is private to both, so it takes both.
+  const membersOut = await notAllowed(ctx, members);
+  if (members.length <= 2 && membersOut.size > 0) {
+    return notice('That is a one-to-one chat with someone who has not allowed CoachHelm’s AI, so nothing in it can be read here. It is in Messages.', { refused: true });
+  }
   const { data: msgs, error: msgError } = await ctx.sb.from('golf_messages').select('id, sender_id, content, created_at, kind, payload, is_deleted').eq('conversation_id', conv.id).order('created_at', { ascending: false }).limit(MESSAGES + 1);
   if (msgError) return failed('that thread’s messages');
   const older = (msgs ?? []).length > MESSAGES;
-  const live = (msgs ?? []).slice(0, MESSAGES).filter((m) => !m.is_deleted);
+  const recent = (msgs ?? []).slice(0, MESSAGES).filter((m) => !m.is_deleted);
+  // Someone who has left the thread since is asked about too.
+  const sendersOut = await notAllowed(ctx, recent.map((m) => m.sender_id).filter((id) => !members.includes(id)));
+  const live = recent.filter((m) => !membersOut.has(m.sender_id) && !sendersOut.has(m.sender_id));
   const polls = live.flatMap((m) => {
     const poll = m.kind === 'poll' ? parsePollPayload(m.payload) : null;
     return poll ? [{ m, poll }] : [];
   });
-  const { data: votes, error: voteError } = polls.length ? await ctx.sb.from('golf_message_responses').select('message_id, user_id, choice').in('message_id', polls.map((p) => p.m.id)) : { data: [], error: null };
-  const names = await namesFor(ctx, [...members, ...live.map((m) => m.sender_id), ...(votes ?? []).map((v) => v.user_id)]);
+  const { data: allVotes, error: voteError } = polls.length ? await ctx.sb.from('golf_message_responses').select('message_id, user_id, choice').in('message_id', polls.map((p) => p.m.id)) : { data: [], error: null };
+  const votersOut = await notAllowed(ctx, (allVotes ?? []).map((v) => v.user_id).filter((id) => !members.includes(id)));
+  const out = new Set([...membersOut, ...sendersOut, ...votersOut]);
+  const votes = (allVotes ?? []).filter((v) => !out.has(v.user_id));
+  const present = members.filter((id) => !out.has(id));
+  const names = await namesFor(ctx, [...present, ...live.map((m) => m.sender_id), ...votes.map((v) => v.user_id)]);
   const who = (id: string) => names.get(id) ?? 'Someone';
   const title = conv.title ?? 'this thread';
   const pollLines = (p: { m: { id: string; sender_id: string }; poll: Poll }): { line: string; detail: unknown } => {
     if (voteError) return { line: `Poll "${p.poll.question}": its answers could not be read.`, detail: { poll_id: p.m.id, question: p.poll.question, answers: 'unavailable' } };
-    const tally = tallyPoll(p.poll, (votes ?? []) as Array<{ message_id: string; user_id: string; choice: string }>, p.m.id, ctx.who.user_id);
-    const waiting = pollWaiting(tally, members).filter((id) => id !== p.m.sender_id).map(who);
+    const tally = tallyPoll(p.poll, votes as Array<{ message_id: string; user_id: string; choice: string }>, p.m.id, ctx.who.user_id);
+    const waiting = pollWaiting(tally, present).filter((id) => id !== p.m.sender_id).map(who);
     const state = pollState(p.poll, Date.now());
     const options = p.poll.options.map((o) => ({ option: o.label, votes: tally.counts[o.id] ?? 0, who: (tally.voters[o.id] ?? []).map(who) }));
     return {
@@ -115,7 +143,8 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
     ...live.map((m) => `${String(m.created_at ?? '').slice(0, 16).replace('T', ' ')} ${who(m.sender_id)}: ${m.kind === 'poll' ? '(a poll, below)' : clip(m.content ?? '')}`),
     ...polled.map((p) => p.line),
   ];
-  return envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null);
+  const notes = [leftOutNote(out.size), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null].filter((n): n is string => n !== null);
+  return envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, notes.length ? notes.join(' ') : null);
 }
 
 async function acknowledgements(ctx: ToolContext): Promise<ToolResult | ToolEnvelope> {

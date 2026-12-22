@@ -38,6 +38,10 @@ const h = vi.hoisted(() => ({
   reserveBudget: vi.fn(async (..._args: unknown[]) => ({ allowed: true, reserved_usd: 0.05, date: '2026-11-10' }) as { allowed: boolean; fallback_reason?: string; reserved_usd: number; date: string }),
   settleSpend: vi.fn(async (..._args: unknown[]) => {}),
   loadPlayersFigures: vi.fn(async (..._args: unknown[]) => new Map()),
+  /** Who on the roster has said no to CoachHelm's AI: nobody, except where a test says so. */
+  readPlayersWhoDeclinedAi: vi.fn(async (..._args: unknown[]) => ({ declined: new Set<string>(), unread: new Set<string>() })),
+  loadTeamRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  loadTeamStrokesGained: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadPlayerProfile: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   loadTeamStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadSeasonRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
@@ -73,8 +77,9 @@ vi.mock('@/clubhouse/data/qualifiers', () => ({ loadQualifierList: vi.fn(async (
 vi.mock('@/clubhouse/data/roster', () => ({ loadRoster: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile, DETAIL_MAX_ROUNDS: 100, isRoundLevelFallback: (s: { fallback?: boolean }) => s.fallback === true }));
 vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
-vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: h.loadTeamRounds }));
+vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: h.loadTeamStrokesGained }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', async (original) => ({ ...(await original<typeof import('@/lib/coachhelm/ai-consent-admin')>()), readPlayersWhoDeclinedAi: h.readPlayersWhoDeclinedAi }));
 // The team a coach is acting in comes from a cookie; there is none here.
 vi.mock('@/lib/golf/resolve-team-server', async (original) => ({ ...(await original<typeof import('@/lib/golf/resolve-team-server')>()), resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
@@ -3440,6 +3445,38 @@ describe('the screens the tools read through', () => {
     expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toEqual({ teamId: 'team-1', window: 'last10', filter: { ...filterFor('last10', 20), types: ['tournament'] } });
     await loaders.playerStats!('player-a', 'season', { round_type: 'qualifier', from: '2025-08-01', to: '2026-07-31' });
     expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toEqual({ viewer: 'coach', teamId: 'team-1', playerId: 'player-a', window: 'season', filter: { ...filterFor('season'), types: ['qualifier'], from: '2025-08-01', to: '2026-07-31' } });
+  });
+
+  // Nick's pick, 22 Dec 2026: a player who says no to AI has their rounds left out of what the coach's Ask reads.
+  it('a player who said no to AI is named to the tools as left out, and no team page is read with their rounds', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-b']), unread: new Set() });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(h.readPlayersWhoDeclinedAi).toHaveBeenLastCalledWith(['player-a', 'player-b'], expect.anything());
+    const read = log.reads.at(-1)!;
+    // The whole roster is still there for a task or the schedule; the figure reads take the left-out list.
+    expect(read.who).toMatchObject({ roster: [{ id: 'player-a' }, { id: 'player-b' }], ai_left_out: [{ id: 'player-b', name: 'Blake Reed' }] });
+    const loaders = read.loaders as ScreenLoaders;
+    await loaders.teamStats!('last10');
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.playerStats!('player-a', 'last10');
+    expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toMatchObject({ playerId: 'player-a', excludePlayerIds: ['player-b'] });
+    await loaders.teamRounds!();
+    expect(h.loadTeamRounds.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.teamStrokesGained!('last10');
+    expect(h.loadTeamStrokesGained.mock.calls.at(-1)?.[1]).toMatchObject({ playerIds: ['player-a'] });
+    h.loadSeasonRounds.mockResolvedValueOnce({ rounds: [], error: false });
+    expect((await loaders.teamDistance!('last10'))?.map((p) => p.player_id)).toEqual(['player-a']);
+  });
+
+  it('a choice that could not be read is left out too, and says so; with nobody left out nothing is added', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-a']) });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.who).toMatchObject({ ai_left_out: [{ id: 'player-a', name: 'Avery Lane', unread: true }] });
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team again?');
+    expect(log.reads.at(-1)!.who).not.toHaveProperty('ai_left_out');
   });
 
   const roundOn = (id: string, player_id: string, round_type: string, round_date: string, over: object = {}) => ({ id, player_id, round_type, round_date, course_name: 'Pine Hill', tees_played: null, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, holes_played: 18, total_putts: 30, total_gir: null, total_gir_possible: null, total_fairways_hit: null, total_fairways: null, strokes_gained_total: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null, ...over });
