@@ -15,6 +15,8 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## Implementation pointers
 - Engine and reads: `src/lib/coachhelm/` (start at its `README.md`).
+- A player's own reads go through `src/lib/coachhelm/delivery/own-reads-client.ts`
+  (`readsClientFor`), never the player's own session. Coaches keep their session.
 - UI: `src/clubhouse/screens/coachhelm/`, route
   `src/clubhouse/routes/coachhelm.tsx`, page
   `src/app/golf/(dashboard)/dashboard/coachhelm/`.
