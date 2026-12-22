@@ -8,6 +8,7 @@ import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
 import { clean, CoachFields, formOf, orNull, type CoachForm } from './coach-fields';
 
 const MORE = [
+  ['cell_phone', 'Cell phone'],
   ['current_software', 'Software they use'],
   ['decision_timeline', 'When they’ll decide'],
   ['budget_range', 'Budget'],
@@ -23,7 +24,7 @@ interface Form extends CoachForm, Record<(typeof MORE)[number][0], string> {
 }
 
 /** Fields the coach list leaves out, so they arrive after the panel opens. */
-const LATE: ReadonlySet<keyof Form> = new Set<keyof Form>(['budget_range', 'best_contact_method', 'best_contact_time', 'timezone', 'internal_comments']);
+const LATE: ReadonlySet<keyof Form> = new Set<keyof Form>(['cell_phone', 'budget_range', 'best_contact_method', 'best_contact_time', 'timezone', 'internal_comments']);
 
 export type DetailsState = 'loading' | 'ready' | 'failed';
 

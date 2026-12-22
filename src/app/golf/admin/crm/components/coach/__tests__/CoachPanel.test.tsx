@@ -63,6 +63,18 @@ describe('CoachPanel', () => {
     expect(view.queryByText('$2,000')).not.toBeInTheDocument();
   });
 
+  it('keeps the office and the cell apart, with the page they were checked on', async () => {
+    mocks.waiting.mockResolvedValue([]);
+    mocks.history.mockResolvedValue({ items: [], failedSources: [] });
+    mocks.details = { budget_range: '$1,000', cell_phone: '555-255-0112', page_check: { listed: false, page_url: 'https://golf.example.edu/staff', checked_at: '2026-12-22T12:00:00Z', last_listed_at: '2026-11-20T12:00:00Z' } };
+    const view = open({ phone: '555-255-0111' });
+    expect((await view.findByRole('link', { name: '555-255-0112' })).getAttribute('href')).toBe('tel:555-255-0112');
+    expect(view.getByRole('link', { name: '555-255-0111' })).toBeInTheDocument();
+    expect(view.getByRole('link', { name: 'Open the page' }).getAttribute('href')).toBe('https://golf.example.edu/staff');
+    expect(view.getByText('Not listed when checked on Dec 22, 2026. Last listed Nov 20, 2026')).toBeInTheDocument();
+    mocks.details = { budget_range: '$1,000' };
+  });
+
   it('never says “Never contacted” under a contact date', async () => {
     mocks.waiting.mockResolvedValue([]);
     mocks.history.mockResolvedValue({ items: [], failedSources: [] });
