@@ -9,6 +9,7 @@ import { loadTeamStrokesGained } from './team-sg';
 import { keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { activeMemberIds } from '@/lib/golf/practice-roster';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow, type TeamDrillRow } from '@/lib/golf/practice-db';
+import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { readPlayerLive } from '@/lib/golf/practice-player-read';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { profilesById, readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
@@ -574,7 +575,7 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
   }
   if (!event) return { status: 'gone' };
   // What players have now, for What changed on Republish. A version that won't read leaves the plain sheet.
-  const { data: live, error: liveError } = row.status === 'published' && row.published_version != null ? await practiceTables(sb).from('golf_practice_plan_versions').select('body').eq('plan_id', row.id).eq('version', row.published_version).maybeSingle() : { data: null, error: null };
+  const { body: live, error: liveError } = row.status === 'published' && row.published_version != null ? await readLiveVersion(practiceTables(sb), row.id, row.published_version, body) : { body: null, error: null };
   if (liveError) chLogServer('practice.builder', 'live version', liveError, 'practice_plans');
   const team = await teamBasics(sb, row.team_id);
   const [roster, members] = await Promise.all([activeRoster(sb, row.team_id), activeMemberIds(sb, row.team_id)]);
@@ -613,7 +614,7 @@ export async function loadPlanForBuilder(planId: string): Promise<{ status: 'rea
       eventId: row.event_id,
       version: row.version,
       status: row.status,
-      liveBody: live ? parseVersionBody((live as { body: unknown }).body) : null,
+      liveBody: live,
       inSeries: !!event.recurrence_rule || !!event.parent_event_id,
       edited: editedAfterPublish(row),
       // Scheduled publish (RULES F6): the key is on the row only once 20261201100000 is applied; before that Publish at is hidden.
