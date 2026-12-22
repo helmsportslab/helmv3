@@ -39,8 +39,6 @@
 -- VERIFY:   (select ('public.' || r.table_name)::regclass, r.column_name
 -- VERIFY:   from helm_private.golf_player_unlink_rules() as r))
 
-begin;
-
 create or replace function helm_private.golf_player_unlink_rules()
 returns table (table_name text, column_name text, action text)
 language sql
@@ -314,7 +312,8 @@ $$;
 revoke execute on function public.golf_player_anonymize_on_unlink()
 from public, anon;
 
-create or replace function helm_private.prevent_team_member_active_round_stranding()
+create or replace function
+    helm_private.prevent_team_member_active_round_stranding()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
@@ -346,5 +345,3 @@ begin
     return old;
 end;
 $$;
-
-commit;
