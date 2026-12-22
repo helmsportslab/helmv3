@@ -30,7 +30,7 @@ export function Agenda({ days, plans, onEvent, onCoach }: {
                         <span className="crm-row-name">{event.title}</span>
                         <span className="crm-row-line">{[event.coach_school, event.location].filter(Boolean).join(', ') || KINDS[event.event_type].label}</span>
                       </span>
-                      <span className="crm-row-when self-center">{event.all_day ? 'All day' : format(new Date(event.start_time), 'h:mm a')}</span>
+                      <span className="crm-row-when self-center">{event.status === 'cancelled' ? 'Cancelled' : event.all_day ? 'All day' : format(new Date(event.start_time), 'h:mm a')}</span>
                     </Button>
                   </li>
                 ))}

@@ -7,26 +7,27 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { CRM_ASSIGNEES, type CoachStatus, type CrmAssignee } from '../crm-config';
+import { CRM_ASSIGNEES, type CoachStatus } from '../crm-config';
 import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
 import { divisionWords, programWords } from './coaches/coach-words';
+import type { OwnerScope } from './coaches/pick-coaches';
 import { DEFAULT_FILTERS, type Filters } from './filters';
-import { applySegmentDefinition, isApplied, SavedListMenu } from './segments/SavedSegmentsRail';
+import { isApplied, SavedListMenu, type CoachList } from './segments/SavedSegmentsRail';
 import type { SavedLists } from './segments/use-saved-lists';
 
 export type { Filters };
-
-export type OwnerScope = 'all' | 'unassigned' | CrmAssignee;
 
 // Every value crm_coaches.division holds. A bare JUCO matches no JUCO D1 row, so the sub-divisions are here too.
 const DIVISIONS = ['D1', 'D2', 'D3', 'NAIA', 'JUCO', 'JUCO_D1', 'JUCO_D2', 'JUCO_D3', 'CCCAA'] as const;
 const PROGRAMS = ['mens', 'womens', 'both'] as const;
 const PRIORITIES: Record<string, string> = { '0': 'Normal priority', '1': 'High priority', '2': 'Hot priority' };
+const INTEREST: Record<string, string> = { interested: 'Asked, wrote back or toured', opened: 'Opened, no reply' };
 const QUEUE: Record<string, string> = { queued: 'Queued, nothing sent yet', sent: 'In a sequence', done: 'Sequence finished' };
 const SWITCHES = [
   ['followUpDue', 'Follow-up due'],
   ['overdueFollowUp', 'Follow-up overdue'],
   ['noNextStep', 'No next step'],
+  ['neverContacted', 'Never contacted'],
   ['noContact30Days', 'No contact in 30 days'],
   ['starred', 'Starred'],
   ['hasNotes', 'Has notes'],
@@ -40,7 +41,8 @@ interface CoachFiltersProps {
   statusConfig: Record<CoachStatus, { label: string; icon: ReactNode }>;
   owner?: OwnerScope;
   onOwnerChange?: (owner: OwnerScope) => void;
-  /** The saved lists. A phone has no side menu, so it finds them in Filters. */
+  /** The ready-made and the saved lists. A phone has no side menu, so it finds them in Filters. */
+  lists?: readonly CoachList[];
   saved?: SavedLists;
   /** Keep what is on now as a list. */
   onSave?: () => void;
@@ -49,7 +51,7 @@ interface CoachFiltersProps {
 }
 
 /** One row: search, filters, and how the list looks. What is filtering it is listed under the row, each with its own way out. */
-export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, saved, onSave, children }: CoachFiltersProps) {
+export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, lists = [], saved, onSave, children }: CoachFiltersProps) {
   const [search, setSearch] = useState(filters.search);
   const set = (next: Partial<Filters>) => setFilters((f) => ({ ...f, ...next }));
   const pending = search !== filters.search;
@@ -68,12 +70,14 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
   }, [filters.search]);
 
   const queue = filters.queueStatus ?? 'all';
+  const interest = filters.interest ?? 'all';
   const active: Array<{ key: string; label: string; off: () => void }> = [];
   if (filters.division !== 'all') active.push({ key: 'division', label: divisionWords(filters.division)!, off: () => set({ division: 'all' }) });
   if (filters.program !== 'all') active.push({ key: 'program', label: programWords(filters.program) ?? filters.program, off: () => set({ program: 'all' }) });
   if (filters.status !== 'all') active.push({ key: 'status', label: statusConfig[filters.status]?.label ?? filters.status, off: () => set({ status: 'all' }) });
   if (filters.conference !== 'all') active.push({ key: 'conference', label: filters.conference, off: () => set({ conference: 'all' }) });
   if (filters.priority !== 'all') active.push({ key: 'priority', label: PRIORITIES[filters.priority] ?? filters.priority, off: () => set({ priority: 'all' }) });
+  if (interest !== 'all') active.push({ key: 'interest', label: INTEREST[interest] ?? interest, off: () => set({ interest: 'all' }) });
   if (queue !== 'all') active.push({ key: 'queue', label: QUEUE[queue] ?? queue, off: () => set({ queueStatus: 'all' }) });
   for (const [key, label] of SWITCHES) if (filters[key]) active.push({ key, label, off: () => set({ [key]: false }) });
   const saveable = active.length > 0;
@@ -107,18 +111,22 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" collisionPadding={16} aria-label="Filter coaches" className="crm-filters">
-            {saved?.lists && saved.lists.length > 0 && (
-              <div className="lg:hidden" role="group" aria-label="Saved lists">
-                <p className="crm-label">Saved lists</p>
+            {lists.length > 0 && (
+              <div className="lg:hidden" role="group" aria-label="Lists">
+                <p className="crm-label">Lists</p>
                 <ul>
-                  {saved.lists.map((list) => (
-                    <li key={list.id} className="flex items-center gap-2">
-                      <Button variant="ghost" aria-pressed={isApplied(list, filters)} onClick={() => { setSearch(''); setFilters(applySegmentDefinition(list.definition)); }} className={cn(CRM_TERTIARY_ACTION_CLASS, '-ml-3 min-w-0 flex-1 justify-start')}>
-                        <span className="truncate">{list.name}</span>
-                      </Button>
-                      <SavedListMenu saved={saved} list={list} className={CRM_ICON_ACTION_CLASS} />
-                    </li>
-                  ))}
+                  {lists.map((list) => {
+                    const on = isApplied(list.filters, filters);
+                    return (
+                      <li key={list.id} className="flex items-center gap-2">
+                        <Button variant="ghost" aria-pressed={on} onClick={() => { setSearch(''); setFilters(on ? DEFAULT_FILTERS : list.filters); onOwnerChange?.('all'); }} className={cn(CRM_TERTIARY_ACTION_CLASS, '-mx-3 min-w-0 flex-1 justify-start')}>
+                          <span className="min-w-0 flex-1 truncate text-left">{list.name}</span>
+                          {list.count !== null && <span className="font-normal tabular-nums text-text-tertiary">{list.count.toLocaleString()}</span>}
+                        </Button>
+                        {list.saved && saved && <SavedListMenu saved={saved} list={list.saved} className={CRM_ICON_ACTION_CLASS} />}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -127,6 +135,7 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Pick label="Stage" value={filters.status} onChange={(v) => set({ status: v as Filters['status'] })}
                 options={(Object.keys(statusConfig) as CoachStatus[]).map((s) => [s, statusConfig[s].label])} />
+              <Pick label="Interest" value={interest} onChange={(v) => set({ interest: v as Filters['interest'] })} options={Object.entries(INTEREST)} />
               <Pick label="Conference" value={filters.conference} onChange={(v) => set({ conference: v })} options={conferences.map((c) => [c, c])} />
               <Pick label="Priority" value={filters.priority} onChange={(v) => set({ priority: v })} options={Object.entries(PRIORITIES)} />
               <Pick label="Sequence" value={queue} onChange={(v) => set({ queueStatus: v as Filters['queueStatus'] })} options={Object.entries(QUEUE)} />

@@ -1,6 +1,6 @@
 // Gmail sends one coach at a time and checks the do-not-email list before each. When that check fails, nobody is emailed
-// on a guess, and whoever was already sent to is still reported.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// on a guess: the coach comes back as failed, which is what stops a batch (GmailBatchDialog.test.tsx).
+import { beforeEach, expect, it, vi } from 'vitest';
 
 type Result = { data: unknown; error: { message: string } | null; count?: number };
 const mocks = vi.hoisted(() => ({ checks: [] as Array<'clear' | 'listed' | 'down'>, send: vi.fn(async () => ({ id: 'm1' })) }));
@@ -9,7 +9,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}), logServerException: vi.fn(async () => {}) }));
 vi.mock('@/lib/crm/gmail-send', () => ({ isGmailSendConfigured: () => true, sendGmailEmail: mocks.send }));
 vi.mock('@/lib/crm/email-verify', () => ({ verifyEmailDeliverability: async () => ({ deliverable: true }) }));
-vi.mock('@/lib/crm/unsubscribe-token', () => ({ applyUnsubTag: (body: string) => body }));
+vi.mock('@/lib/crm/unsubscribe-token', () => ({ buildUnsubUrl: (id: string) => `https://x.test/u/${id}`, canSignUnsubLinks: () => true, NO_UNSUB_KEY: 'no key' }));
 vi.mock('@/lib/crm/outreach-headers', () => ({ buildListUnsubscribeHeaders: () => ({}) }));
 
 const coach = (id: string) => ({ id, name: `Coach ${id}`, email: `${id}@x.edu`, email_status: 'valid', status: 'new_lead', school: `School ${id}`, role_level: 'head_coach', is_primary_contact: true, last_contacted_at: null, title: null, conference: null, division: null });
@@ -42,31 +42,30 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
-import { sendCoachViaGmail, sendNextBatchViaGmail } from '../crm-gmail-send';
+import { sendCoachViaGmail } from '../crm-gmail-send';
 
-/** The batch waits between emails, as a person would. */
-const finish = async <T,>(work: Promise<T>): Promise<T> => { await vi.runAllTimersAsync(); return work; };
+const send = (body = 'Hi\n1 Example Street, Springfield, NC 27000') => sendCoachViaGmail({ coachId: 'a', words: { subject: 'Hello', body, format: 'text' }, cold: true });
 
-beforeEach(() => { vi.useFakeTimers(); mocks.checks = []; mocks.send.mockClear(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => { mocks.checks = []; mocks.send.mockClear(); });
 
-describe('when the do-not-email list cannot be read', () => {
-  it('does not send to one coach', async () => {
-    mocks.checks = ['down'];
-    const result = await finish(sendCoachViaGmail({ coach_id: 'a', subject: 'Hello', body: 'Hi', format: 'text' } as Parameters<typeof sendCoachViaGmail>[0]));
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('do-not-email list couldn’t be checked') });
-    expect(mocks.send).not.toHaveBeenCalled();
-  });
-
-  it('stops a batch there, and still says who was sent to', async () => {
-    mocks.checks = ['clear', 'down'];
-    const result = await finish(sendNextBatchViaGmail({ limit: 3, templateId: 't' }));
-    expect(result).toMatchObject({ ok: false, sent: 1, details: [{ status: 'sent' }], error: expect.stringContaining('The rest weren’t sent.') });
-    expect(mocks.send).toHaveBeenCalledTimes(1);
-  });
+it('does not send when the do-not-email list cannot be read, and says so as a failure', async () => {
+  mocks.checks = ['down'];
+  expect(await send()).toMatchObject({ status: 'failed', reason: expect.stringContaining('do-not-email list couldn’t be checked') });
+  expect(mocks.send).not.toHaveBeenCalled();
 });
 
-it('skips a coach on the list and carries on', async () => {
+it('skips a coach on the list, which lets a batch carry on', async () => {
   mocks.checks = ['listed'];
-  expect(await finish(sendNextBatchViaGmail({ limit: 3, templateId: 't' }))).toMatchObject({ ok: true, sent: 2, skipped: 1 });
+  expect(await send()).toEqual({ status: 'skipped', reason: 'They’re on the do-not-email list' });
+  expect(mocks.send).not.toHaveBeenCalled();
+});
+
+it('sends to a coach who is not on it', async () => {
+  expect(await send()).toEqual({ status: 'sent' });
+  expect(mocks.send).toHaveBeenCalledTimes(1);
+});
+
+it('does not send a first email without a postal address', async () => {
+  expect(await send('Hi')).toMatchObject({ status: 'failed', reason: expect.stringContaining('postal address') });
+  expect(mocks.send).not.toHaveBeenCalled();
 });

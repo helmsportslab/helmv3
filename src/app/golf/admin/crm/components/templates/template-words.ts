@@ -1,4 +1,4 @@
-import { MERGE_TOKENS, type MergeToken, type Recipient } from '@/lib/crm/merge-tags';
+import { MERGE_TOKENS, tagsIn, type MergeToken } from '@/lib/crm/merge-tags';
 import type { TemplateCategory, TemplateFormat } from '@/app/golf/actions/crm-templates';
 
 /** What a template is for, in the order you'd use them. */
@@ -17,6 +17,10 @@ export const PURPOSES: ReadonlyArray<{ id: TemplateCategory; label: string }> = 
 ];
 export const purposeWords = (id: string) => PURPOSES.find((p) => p.id === id)?.label ?? id;
 
+/** For someone you're already talking to, so it isn't outreach. */
+const CONVERSATION: ReadonlySet<TemplateCategory> = new Set(['active_conversation', 'proposal', 'check_in', 'close', 'post_close']);
+export const isConversation = (category: TemplateCategory) => CONVERSATION.has(category);
+
 export const FORMATS: ReadonlyArray<{ id: TemplateFormat; label: string; help: string }> = [
   { id: 'text', label: 'Plain text', help: 'Looks like an email you typed yourself. Write your own greeting and sign-off.' },
   { id: 'plain', label: 'Helm letter', help: 'Your words between Helm’s greeting and signature.' },
@@ -31,20 +35,9 @@ export const DETAILS: ReadonlyArray<{ token: MergeToken; label: string }> = MERG
 }));
 
 /** The details that `text` fills in. */
-export const tokensIn = (text: string): MergeToken[] => MERGE_TOKENS.filter((token) => text.includes(`{${token}}`));
-
-/** Someone made up, for a preview without a recipient. The test send fills in the same person. */
-export const SAMPLE_COACH: Recipient = {
-  id: 'preview',
-  email: 'coach.sample@stateu.edu',
-  name: 'Jordan Sample',
-  title: 'Head Coach',
-  school: 'State University',
-  conference: 'Atlantic Coast',
-  division: 'D1',
-  program: 'mens',
-  team_size: 10,
-  current_software: 'spreadsheets',
+export const tokensIn = (text: string): MergeToken[] => {
+  const used = new Set(tagsIn(text).map((t) => t.token));
+  return MERGE_TOKENS.filter((token) => used.has(token));
 };
 
 /** `text` with `insert` in place of the selection, and where the cursor goes after it. */

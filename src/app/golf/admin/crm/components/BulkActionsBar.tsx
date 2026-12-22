@@ -9,29 +9,21 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { PRIORITY_CONFIG } from '../crm-config';
 import { CRM_DANGER_ACTION_CLASS, CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { ALL_STAGES, StageWord } from './coaches/StageMenu';
-import type { ManualGmailTemplate } from './GmailTemplatePicker';
 
 interface BulkActionsBarProps {
   selectedCount: number;
   onAction: (action: string, value?: unknown) => void;
   onClear: () => void;
-  /** Which email the rows' Gmail buttons write; null is an empty one. */
-  templates: readonly ManualGmailTemplate[];
-  template: ManualGmailTemplate | null;
-  onTemplate: (template: ManualGmailTemplate | null) => void;
 }
 
 /** What to do with the ticked coaches. It floats over the list, so it is there wherever the ticking stopped. */
-export function BulkActionsBar({ selectedCount, onAction, onClear, templates, template, onTemplate }: BulkActionsBarProps) {
+export function BulkActionsBar({ selectedCount, onAction, onClear }: BulkActionsBarProps) {
   const [confirming, setConfirming] = useState(false);
   return (
     <div role="region" aria-label="Selected coaches" className="crm-selected animate-slide-up">
@@ -71,16 +63,7 @@ export function BulkActionsBar({ selectedCount, onAction, onClear, templates, te
               <DropdownMenuLabel>Priority</DropdownMenuLabel>
               {[0, 1, 2].map((p) => <DropdownMenuItem key={p} onSelect={() => onAction('priority', p)}>{PRIORITY_CONFIG[p]!.label}</DropdownMenuItem>)}
               <DropdownMenuSeparator />
-              {templates.length > 0 && (
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>Gmail template</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="crm-menu max-h-80 overflow-y-auto">
-                    {[null, ...templates].map((t) => (
-                      <DropdownMenuItem key={t?.id ?? 'none'} selected={(template?.id ?? null) === (t?.id ?? null)} onSelect={() => onTemplate(t)}>{t?.name ?? 'None, a blank email'}</DropdownMenuItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              )}
+              <DropdownMenuItem onSelect={() => onAction('write')}>Write to them one by one</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setConfirming(true)} className="text-fw-danger-ink">Archive</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

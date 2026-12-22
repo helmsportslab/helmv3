@@ -46,9 +46,9 @@ export const TABS = [
   // bound to existing ids, and renumbering would silently re-point a key.
   { id: 'calendar', label: 'Calendar', Icon: IconCalendar, shortcut: 'C', description: 'Demos, calls and follow-ups', section: 'work' },
   { id: 'templates', label: 'Templates', Icon: IconFileText, shortcut: '7', description: 'The emails you reuse', section: 'email' },
-  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'A few emails with days between them. Nothing sends from this page', section: 'email' },
+  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'A few emails with days between them. They go when you send them', section: 'email' },
   { id: 'outreach', label: 'Results', Icon: IconChartBar, shortcut: '5', description: 'What your outreach is getting back', section: 'email' },
-  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Sync, automations and people who opted out', section: 'admin' },
+  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Your details, sending, sync and who opted out', section: 'admin' },
 ] as const;
 
 export type TabId = (typeof TABS)[number]['id'];
@@ -157,8 +157,7 @@ export const CRM_RADIX_CHOICE_CLASS = 'crm-seg__b min-h-11';
 
 // Email statuses that must never receive a manual Gmail send. Mirrors the
 // email_status/suppression gate that already exists server-side for the
-// direct-send path (crm-gmail-send.ts's sendCoachViaGmail/sendNextBatchViaGmail
-// skip non-'valid' status), extended to the compose-tab path — the only
+// direct-send path (crm-gmail-send.ts skips non-'valid' status), extended to the compose-tab path — the only
 // channel reachable while direct-send is unconfigured (the current default).
 export function isSuppressedEmailStatus(status: Coach['email_status'] | null | undefined): boolean {
   return status === 'bounced' || status === 'complained' || status === 'unsubscribed' || status === 'blocked';

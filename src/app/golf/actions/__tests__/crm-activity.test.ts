@@ -19,14 +19,14 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 
-import { addLeadToCrm, getActivity, getWaiting, markHandled, restoreCoach } from '../crm-activity';
+import { addLeadToCrm, getActivity, getWaiting, markHandled, restoreCoach, stopEmailingSender } from '../crm-activity';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
 function from(table: string) {
   let single = false;
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'neq', 'or', 'is', 'in', 'ilike', 'order', 'limit', 'range', 'insert', 'update']) {
+  for (const method of ['select', 'eq', 'neq', 'or', 'is', 'in', 'ilike', 'order', 'limit', 'range', 'insert', 'update', 'upsert']) {
     chain[method] = (...args: unknown[]) => { mocks.calls.push({ table, method, args }); return chain; };
   }
   chain.single = () => { single = true; return chain; };
@@ -58,8 +58,18 @@ describe('CRM activity actions', () => {
     await expect(getActivity()).rejects.toThrow('Forbidden');
     await expect(markHandled('reply', ID, 'answered')).rejects.toThrow('Forbidden');
     await expect(addLeadToCrm('request', ID)).rejects.toThrow('Forbidden');
+    await expect(stopEmailingSender(ID)).rejects.toThrow('Forbidden');
     await expect(restoreCoach(ID)).rejects.toThrow('Forbidden');
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
+  });
+
+  it('says when somebody who asked us to stop is not on the do-not-email list, and puts them there when told to', async () => {
+    mocks.rows.crm_replies![0]!.body_text = 'STOP';
+    expect(await getWaiting()).toMatchObject([{ stop: true, unlisted: true }]);
+    mocks.rows.crm_email_suppressions = [{ email: 'pat@example.edu' }];
+    expect((await getWaiting())[0]).not.toHaveProperty('unlisted');
+    await stopEmailingSender(ID);
+    expect(written('crm_email_suppressions', 'upsert')).toMatchObject([{ email: 'pat@example.edu', reason: 'unsubscribed' }]);
   });
 
   it('finds an unanswered reply, and drops it once it was marked answered', async () => {

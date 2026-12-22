@@ -14,7 +14,9 @@ import type { WaitingItem } from '@/lib/crm/activity-model';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { CoachHistory } from '../timeline/CoachHistory';
 import { MailFrame, MailRow, PaneHead } from './MailFrame';
-import { age, answerHref, useWaiting, waitingKey, WAITING_WORDS, whoIs, type InboxCoach, type WaitingList } from './use-waiting';
+import { useEmailKit } from '../email/email-kit';
+import { MailText } from './MailText';
+import { age, askOf, saidBy, stopButton, useWaiting, waitingKey, whoIs, type InboxCoach, type WaitingList } from './use-waiting';
 import { CrmNotice } from '../shell/CrmNotice';
 
 interface WaitingViewProps {
@@ -78,8 +80,8 @@ export function WaitingView({ coaches, person = null, onOpenCoach, onLogContact,
               selected={w === item}
               line={
                 <>
-                  <span className="block truncate">{[WAITING_WORDS[w.kind], whoIs(w, coachOf(w)).school].filter(Boolean).join(' · ')}</span>
-                  <span className="block truncate text-text-primary">{w.text?.trim().replace(/\s+/g, ' ') || 'No message'}</span>
+                  <span className="block truncate">{[askOf(w), whoIs(w, coachOf(w)).school].filter(Boolean).join(' · ')}</span>
+                  <span className="block truncate text-text-primary">{saidBy(w) || 'No message'}</span>
                 </>
               }
               onSelect={() => { setChosen(waitingKey(w)); setOpen(true); }}
@@ -110,6 +112,7 @@ function WaitingPane({ item, coach, list, refreshKey, onOpenCoach, onLogContact 
   onOpenCoach: (coachId: string) => void;
   onLogContact?: (coachId: string) => void;
 }) {
+  const { write } = useEmailKit();
   const { name, school } = whoIs(item, coach);
   const busy = list.busy === waitingKey(item);
   const known = item.coachId && !item.archived ? item.coachId : null;
@@ -119,12 +122,10 @@ function WaitingPane({ item, coach, list, refreshKey, onOpenCoach, onLogContact 
     : !item.coachId && item.kind !== 'reply'
       ? { label: 'Add to CRM', run: () => list.add(item) }
       : null;
-  const reply = (
-    <Button asChild variant="ghost" className={first ? CRM_SECONDARY_ACTION_CLASS : CRM_PRIMARY_ACTION_CLASS}>
-      <a href={answerHref(item)} target="_blank" rel="noreferrer">{item.messageId ? 'Reply in Gmail' : 'Email in Gmail'}</a>
-    </Button>
-  );
+  const answer = () => write({ coachId: known, waiting: item });
   const menu = [
+    item.stop && { label: 'Answer anyway', run: answer },
+    item.unlisted && { label: 'It wasn’t them', run: () => void list.handle(item, 'not_a_lead') },
     known && { label: 'Open coach', run: () => onOpenCoach(known) },
     known && onLogContact && { label: 'Log a call or meeting', run: () => onLogContact(known) },
     item.kind !== 'reply' && { label: 'Not a lead', run: () => void list.handle(item, 'not_a_lead') },
@@ -133,10 +134,16 @@ function WaitingPane({ item, coach, list, refreshKey, onOpenCoach, onLogContact 
   return (
     <>
       <PaneHead name={name} line={[school, item.email].filter(Boolean).join(' · ')}>
-        {first && <Button variant="ghost" disabled={busy} onClick={() => void first.run()} className={CRM_PRIMARY_ACTION_CLASS}>{first.label}</Button>}
-        {reply}
-        {item.kind !== 'visit' && (
-          <Button variant="ghost" disabled={busy} onClick={() => void list.handle(item, 'answered')} className={CRM_SECONDARY_ACTION_CLASS}>Already answered</Button>
+        {item.stop ? (
+          <Button variant="ghost" disabled={busy} onClick={stopButton(item, list).run} className={CRM_PRIMARY_ACTION_CLASS}>{stopButton(item, list).label}</Button>
+        ) : (
+          <>
+            {first && <Button variant="ghost" disabled={busy} onClick={() => void first.run()} className={CRM_PRIMARY_ACTION_CLASS}>{first.label}</Button>}
+            <Button variant="ghost" onClick={answer} className={first ? CRM_SECONDARY_ACTION_CLASS : CRM_PRIMARY_ACTION_CLASS}>Answer</Button>
+            {item.kind !== 'visit' && (
+              <Button variant="ghost" disabled={busy} onClick={() => void list.handle(item, 'answered')} className={CRM_SECONDARY_ACTION_CLASS}>Already answered</Button>
+            )}
+          </>
         )}
         {menu.length > 0 && (
           <DropdownMenu>
@@ -152,14 +159,14 @@ function WaitingPane({ item, coach, list, refreshKey, onOpenCoach, onLogContact 
         )}
       </PaneHead>
       <div className="crm-mail__body">
+        {item.unlisted && <CrmNotice tone="warning" title="They’re not on the do-not-email list">Helm adds someone by itself only when Gmail confirms who wrote. If this looks like them, stop emailing them.</CrmNotice>}
+        {item.stop && !item.unlisted && <CrmNotice title="They’re on the do-not-email list">The CRM won’t email them again. If you read this differently, take them off the list in Settings.</CrmNotice>}
         <article className="crm-letter">
           <p className="crm-card__note">
-            {WAITING_WORDS[item.kind]} on <time dateTime={item.at}>{format(new Date(item.at), 'MMM d, yyyy')}</time>, {age(item.at)} ago
+            {askOf(item)} on <time dateTime={item.at}>{format(new Date(item.at), 'MMM d, yyyy')}</time>, {age(item.at)} ago
           </p>
           {item.subject && <p className="mt-2 crm-strong">{item.subject}</p>}
-          <p className="mt-2 whitespace-pre-line crm-text wrap-anywhere">
-            {item.text?.trim().replace(/\n\s*\n+/g, '\n\n') || 'They left no message.'}
-          </p>
+          <div className="mt-2"><MailText text={item.text} empty="They left no message." /></div>
         </article>
         <p className="text-sm text-text-secondary">
           {item.massEmailSince

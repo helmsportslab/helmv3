@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NO_SETTINGS } from '@/lib/crm/settings';
+import { EmailKitContext, type EmailKit } from './email/email-kit';
 import { TodayQueue } from './TodayQueue';
 import type { Coach } from '../crm-config';
 
@@ -46,6 +49,8 @@ function makeCoach(overrides: Partial<Coach> = {}): Coach {
 }
 
 const noop = () => {};
+const idle = { data: undefined, error: null, loading: false, reload: noop };
+const idleKit: EmailKit = { coaches: [], templates: idle, details: idle, settings: NO_SETTINGS, gmail: idle, first: null, setFirst: noop, write: noop, fix: noop };
 
 describe('TodayQueue eligibility filter', () => {
   it('includes a new_lead coach with a valid (or unset) email_status', () => {
@@ -54,7 +59,6 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -67,7 +71,6 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -76,12 +79,12 @@ describe('TodayQueue eligibility filter', () => {
   });
 
   it('excludes a coach on the do-not-email list', () => {
-    render(<TodayQueue coaches={[makeCoach({ email_status: 'blocked' })]} onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    render(<TodayQueue coaches={[makeCoach({ email_status: 'blocked' })]} onCoachClick={noop} onLogTouch={noop} />);
     expect(screen.queryByText('Jamie Coach')).toBeNull();
   });
 
   it('says when it could not check who a sequence is emailing', () => {
-    render(<TodayQueue coaches={[makeCoach()]} enrollmentsFailed onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    render(<TodayQueue coaches={[makeCoach()]} enrollmentsFailed onCoachClick={noop} onLogTouch={noop} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t check who a sequence is already emailing');
   });
 
@@ -91,7 +94,6 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -104,7 +106,6 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -120,7 +121,6 @@ describe('TodayQueue sequence enrollments', () => {
         coaches={[makeCoach({ id: 'enrolled', school: 'Enrolled State' })]}
         enrollmentMap={{ enrolled: { status: 'active', next_send_at } }}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -162,7 +162,6 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
       <TodayQueue
         coaches={[conferenceCoach, hotCoach, ...odacCustomers]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -186,7 +185,6 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -205,12 +203,11 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
       <TodayQueue
         coaches={[coach, ...odacCustomers]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
     expect(screen.queryByText(/High priority/)).toBeNull();
-    expect(screen.getByText('Old Dominion · 4 customers in this conference')).toBeTruthy();
+    expect(screen.getByText('Old Dominion · 4 customers')).toBeTruthy();
   });
 });
 
@@ -220,7 +217,6 @@ describe('TodayQueue loading state', () => {
       <TodayQueue
         coaches={[]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
         loading
       />,
@@ -233,7 +229,6 @@ describe('TodayQueue loading state', () => {
       <TodayQueue
         coaches={[]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
       />,
     );
@@ -241,11 +236,29 @@ describe('TodayQueue loading state', () => {
   });
 });
 
-describe('TodayQueue Gmail button', () => {
-  it('works before a template is picked', () => {
+describe('TodayQueue Write button', () => {
+  it('works before a template is picked', async () => {
+    const write = vi.fn();
     render(
-      <TodayQueue coaches={[makeCoach()]} onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} getGmailHref={(c) => `https://mail.example/?to=${c.email}`} />,
+      <EmailKitContext.Provider value={{ ...idleKit, write }}>
+        <TodayQueue coaches={[makeCoach({ id: 'jamie' })]} onCoachClick={noop} onLogTouch={noop} />
+      </EmailKitContext.Provider>,
     );
-    expect(screen.getByRole('link', { name: 'Open Gmail for Jamie Coach' })).toHaveAttribute('href', 'https://mail.example/?to=jamie@example.edu');
+    await userEvent.click(screen.getByRole('button', { name: 'Write to Jamie Coach' }));
+    expect(write).toHaveBeenCalledWith({ coachId: 'jamie' });
+  });
+
+  it('offers to send to everyone only when the CRM can send from Gmail', () => {
+    const two = [makeCoach({ school: 'One' }), makeCoach({ school: 'Two' })];
+    const show = (configured: boolean) => render(
+      <EmailKitContext.Provider value={{ ...idleKit, gmail: { ...idleKit.gmail, data: { configured } } }}>
+        <TodayQueue coaches={two} onCoachClick={noop} onLogTouch={noop} />
+      </EmailKitContext.Provider>,
+    );
+    const { unmount } = show(false);
+    expect(screen.queryByRole('button', { name: 'Send to all 2' })).not.toBeInTheDocument();
+    unmount();
+    show(true);
+    expect(screen.getByRole('button', { name: 'Send to all 2' })).toBeInTheDocument();
   });
 });

@@ -9,6 +9,7 @@ import {
   classifyInboundAutomation,
   extractBouncedRecipients,
   isGmailReadConfigured,
+  isSenderVerified,
   listInboundMessages,
   listSentMessages,
   MAX_MESSAGES,
@@ -22,6 +23,8 @@ import {
   type SentGmailMessage,
 } from '@/lib/crm/gmail-read';
 import { isMassEmail } from '@/lib/crm/activity-model';
+import { stopEmailing } from '@/lib/crm/do-not-email';
+import { asksToStop } from '@/lib/crm/opt-out';
 import type { Json } from '@/lib/types';
 import { describeError } from '@/lib/utils/describe-error';
 import {
@@ -215,9 +218,15 @@ export async function GET(request: Request) {
       let unparseableSender = 0;
       const human: InboundGmailMessage[] = [];
       const bounces: InboundGmailMessage[] = [];
+      const stopRequests: InboundGmailMessage[] = [];
       for (const message of inbound) {
         const reason = classifyInboundAutomation(message);
-        if (reason) {
+        // A mail app's own unsubscribe button sends one with only a subject.
+        const stop = Boolean(message.fromAddress) && asksToStop({ subject: message.subject, text: reason ? null : message.bodyText });
+        // Anybody can write anybody's address in the From line. Unconfirmed, it waits in the Inbox for a person to decide.
+        if (stop && isSenderVerified(message)) stopRequests.push(message);
+        // One from that button is saved like any answer, which also keeps it from being acted on again next hour.
+        if (reason && !stop) {
           automated++;
           automatedByReason.set(reason, (automatedByReason.get(reason) ?? 0) + 1);
           // Only mail that actually LOOKS like a delivery report enters the
@@ -251,9 +260,10 @@ export async function GET(request: Request) {
 
       const supabase = createAdminClient();
       const senders = Array.from(
-        new Set(human.map((m) => m.fromAddress).filter((a): a is string => Boolean(a))),
+        new Set([...human, ...stopRequests].map((m) => m.fromAddress).filter((a): a is string => Boolean(a))),
       );
       const coachByEmail = await resolveCoachIdsByEmail(supabase, senders);
+      const stops = await honorStopRequests(supabase, stopRequests, coachByEmail);
 
       const replies: Array<{ message: InboundGmailMessage; fromAddress: string; coachId: string }> = [];
       const unmatched: Array<{ message: InboundGmailMessage; fromAddress: string }> = [];
@@ -261,7 +271,8 @@ export async function GET(request: Request) {
         // fromAddress is non-null for everything in `human` (filtered
         // above), but narrow explicitly so the row types stay honest.
         const fromAddress = message.fromAddress;
-        if (!fromAddress) continue;
+        // Saved with the next run instead, which then tries the do-not-email list again.
+        if (!fromAddress || stops.failed.has(message)) continue;
         const coachId = coachByEmail.get(fromAddress);
         if (coachId) replies.push({ message, fromAddress, coachId });
         // THE FIX: an unknown sender is a cold inbound prospect, not
@@ -315,7 +326,7 @@ export async function GET(request: Request) {
         window: label,
         full: Math.max(page.listed, sentSync.listed) >= maxMessages,
         // Not read, or not saved. Each failure is logged where it happens.
-        missed: page.skipped + (matched - inserted) + (unmatched.length - unmatchedCaptured) + sentSync.missed,
+        missed: page.skipped + (matched - inserted) + (unmatched.length - unmatchedCaptured) + stops.failed.size + sentSync.missed,
         scanned,
         automated,
         automatedByReason: Object.fromEntries(automatedByReason),
@@ -326,6 +337,8 @@ export async function GET(request: Request) {
           coachesMarked: bounceCoachesMarked,
           extractionFailed: bounceExtractionFailed,
         },
+        // Asked us to stop, and are now on the do-not-email list.
+        stopped: stops.added,
         matched,
         inserted,
         // `count` carries the unmatched-capture total because job-log.ts's
@@ -340,7 +353,7 @@ export async function GET(request: Request) {
         // `count` comment above for why that matters.
         sent: sentSync.inserted,
         processed: bounceSuppressed,
-        detail: `${label} (all-mail): ${scanned} scanned, ${automated} automated (${bounces.length} bounces -> ${bounceSuppressed} suppressed/${bounceCoachesMarked} coaches marked${bounceExtractionFailed ? `, ${bounceExtractionFailed} unrecoverable` : ''}), ${matched} coach-matched (${inserted} new replies), ${unmatchedCaptured} unmatched captured. Sent sync: ${sentSync.scanned} scanned/${sentSync.matched} matched/${sentSync.inserted} logged.`,
+        detail: `${label} (all-mail): ${scanned} scanned, ${automated} automated (${bounces.length} bounces -> ${bounceSuppressed} suppressed/${bounceCoachesMarked} coaches marked${bounceExtractionFailed ? `, ${bounceExtractionFailed} unrecoverable` : ''}), ${stops.added} asked to stop, ${matched} coach-matched (${inserted} new replies), ${unmatchedCaptured} unmatched captured. Sent sync: ${sentSync.scanned} scanned/${sentSync.matched} matched/${sentSync.inserted} logged.`,
       });
     } catch (err) {
       await logServerError(
@@ -546,14 +559,54 @@ function messageKey(message: InboundGmailMessage): string {
   return message.messageIdHeader ?? `gmail:${message.gmailId}`;
 }
 
+// --- "Reply STOP" ------------------------------------------------------------
+
+/**
+ * Puts everyone who asked us to stop on the do-not-email list. A message that is already saved was acted on when it
+ * came in, and an admin may have allowed them again since. Runs before the messages are saved, for the same reason.
+ */
+async function honorStopRequests(
+  supabase: ReturnType<typeof createAdminClient>,
+  messages: InboundGmailMessage[],
+  coachByEmail: ReadonlyMap<string, string>,
+): Promise<{ added: number; failed: ReadonlySet<InboundGmailMessage> }> {
+  const saved = new Set<string>();
+  for (const batch of chunkIds(messages.map(messageKey))) {
+    const found = await Promise.all((['crm_replies', 'crm_unmatched_inbound'] as const).map((table) => supabase.from(table).select('message_id').in('message_id', batch)));
+    for (const { data, error } of found) {
+      if (error) throw new Error(`Could not check which messages are saved: ${error.message}`);
+      for (const row of data ?? []) saved.add(row.message_id);
+    }
+  }
+  let added = 0;
+  const failed = new Set<InboundGmailMessage>();
+  for (const message of messages) {
+    if (saved.has(messageKey(message))) continue;
+    const email = message.fromAddress!;
+    const outcome = await stopEmailing(supabase, { email, coachId: coachByEmail.get(email) ?? null, via: 'reply' });
+    if (outcome === 'added') added++;
+    if (outcome === 'failed') failed.add(message);
+  }
+  return { added, failed };
+}
+
 // --- Bounce processing --------------------------------------------------------
 
 interface BounceOutcome { recipients: number; suppressed: number; coachesMarked: number; }
+
+/** Servers give up within a few days, so a report that comes later is about something else. */
+const BOUNCE_WITHIN_MS = 14 * 24 * 60 * 60 * 1000;
+/** One report names one address, or the few it was sent to together. */
+const MOST_BOUNCED = 20;
 
 /**
  * Handle one bounce/DSN message: extract the failed address(es), suppress
  * each, flip the matching coach's email_status. Never throws — every write is
  * best-effort/logged, matching insertReply/insertUnmatched's style.
+ *
+ * Anybody can send something that looks like a bounce, so it counts only for a
+ * coach we emailed lately. One that comes before its email is logged is read
+ * again by the next runs.
  */
 async function processBounce(
   supabase: ReturnType<typeof createAdminClient>,
@@ -570,9 +623,11 @@ async function processBounce(
   }
   let suppressed = 0;
   let coachesMarked = 0;
-  for (const address of recipients) {
+  for (const address of recipients.slice(0, MOST_BOUNCED)) {
+    const coachId = await coachEmailedLately(supabase, address);
+    if (!coachId) continue;
     if (await suppressBouncedEmail(supabase, address)) suppressed++;
-    if (await markCoachBounced(supabase, address)) coachesMarked++;
+    if (await markCoachBounced(supabase, coachId, address)) coachesMarked++;
   }
   return { recipients: recipients.length, suppressed, coachesMarked };
 }
@@ -635,35 +690,51 @@ async function suppressBouncedEmail(
 }
 
 /**
- * Flip crm_coaches.email_status='bounced' for a bounced address, case-
- * insensitively (crm_coaches.email is plain text, not citext — confirmed live
- * — so this app-side ilike + exact-compare is required, same shape as
- * resolveCoachIdsByEmail's pass 2 below). Bounces are rare per run so a
- * per-address query (rather than that function's batching) is fine.
+ * The coach with this address, if we emailed them lately. The address is
+ * matched case-insensitively (crm_coaches.email is plain text, not citext), so
+ * this needs ilike plus an exact compare, like pass 2 of resolveCoachIdsByEmail.
  */
+async function coachEmailedLately(supabase: ReturnType<typeof createAdminClient>, email: string): Promise<string | null> {
+  const normalized = email.toLowerCase().trim();
+  if (!normalized) return null;
+  try {
+    const { data: rows, error } = await supabase.from('crm_coaches').select('id, email').ilike('email', escapeLikePattern(normalized)).limit(5);
+    if (error) throw error;
+    const coach = ((rows ?? []) as CoachEmailRow[]).find((r) => r.email?.toLowerCase() === normalized);
+    if (!coach) return null;
+    const { data: sent, error: sentError } = await supabase
+      .from('crm_contact_log')
+      .select('id')
+      .eq('coach_id', coach.id)
+      .eq('contact_type', 'email')
+      .gte('contact_date', new Date(Date.now() - BOUNCE_WITHIN_MS).toISOString())
+      .limit(1);
+    if (sentError) throw sentError;
+    return sent.length > 0 ? coach.id : null;
+  } catch (err) {
+    await logServerError(`ingest-gmail-replies could not check who a bounce is about: ${describeError(err)}`, {
+      action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron',
+    });
+    return null;
+  }
+}
+
+/** Flip crm_coaches.email_status='bounced' for a coach whose address bounced. */
 async function markCoachBounced(
   supabase: ReturnType<typeof createAdminClient>,
+  coachId: string,
   email: string,
 ): Promise<boolean> {
-  const normalized = email.toLowerCase().trim();
-  if (!normalized) return false;
   try {
-    const { data: rows } = await supabase
-      .from('crm_coaches')
-      .select('id, email')
-      .ilike('email', escapeLikePattern(normalized))
-      .limit(5);
-    const match = ((rows ?? []) as CoachEmailRow[]).find((r) => r.email?.toLowerCase() === normalized);
-    if (!match) return false;
     const { error } = await supabase
       .from('crm_coaches')
       .update({ email_status: 'bounced', updated_at: new Date().toISOString() })
-      .eq('id', match.id);
+      .eq('id', coachId);
     if (error) throw error;
     return true;
   } catch (err) {
-    await logServerError(`ingest-gmail-replies bounce email_status update failed for ${normalized}: ${describeError(err)}`, {
-      action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron', extra: { email: normalized },
+    await logServerError(`ingest-gmail-replies bounce email_status update failed for ${email}: ${describeError(err)}`, {
+      action: 'cron.ingest_gmail_replies', featureArea: 'crm', source: 'cron', extra: { email },
     });
     return false;
   }

@@ -1,36 +1,39 @@
 'use client';
 
-import { useMemo } from 'react';
-import { mergeTags, type Recipient } from '@/lib/crm/merge-tags';
-import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
-import { SAMPLE_COACH } from './template-words';
+import { useMemo, type ReactNode } from 'react';
+import { composeEmail, isHtmlBody, type Words } from '@/lib/crm/compose-email';
+import { MERGE_TOKENS, type MergeToken, type Recipient } from '@/lib/crm/merge-tags';
+import { SAMPLE_COACH } from '@/lib/crm/sample-coach';
+import { useEmailKit } from '../email/email-kit';
 
-/** The email as this person would read it. */
-export function EmailPreview({ subject, body, format, to = SAMPLE_COACH, fill = true }: {
-  subject: string;
-  body: string;
-  format: TemplateFormat;
-  to?: Recipient;
-  /** False when nothing fills the details in: an email opened in Gmail. */
-  fill?: boolean;
-}) {
-  const filled = useMemo(() => (fill ? { subject: mergeTags(subject, to), body: mergeTags(body, to) } : { subject, body }), [subject, body, to, fill]);
-  const lastName = (to.name ?? '').trim().split(/\s+/).slice(-1)[0];
+const KNOWN = new Set<string>(MERGE_TOKENS);
+
+/** Marks a detail this person doesn't have. It goes out as a blank, which is easy to read past. */
+function withGaps(text: string): ReactNode {
+  return text.split(/(\{[a-z_]+\})/g).map((part, i) => {
+    const token = part.startsWith('{') ? part.slice(1, -1) : null;
+    return token && KNOWN.has(token as MergeToken) ? <mark key={i} className="crm-gap">no {token.replace(/_/g, ' ')}</mark> : part;
+  });
+}
+
+/** The email as this person would read it, built the way it is sent. */
+export function EmailPreview({ words, to = SAMPLE_COACH }: { words: Words; to?: Recipient }) {
+  const { settings } = useEmailKit();
+  const { subject, text, html } = useMemo(
+    () => composeEmail(words, to, { postalAddress: settings.postalAddress, keepMissing: true }),
+    [words, to, settings.postalAddress],
+  );
   return (
     <div className="crm-letter">
-      <p className="crm-card__title wrap-anywhere">{filled.subject || <span className="text-text-tertiary">No subject yet</span>}</p>
-      <p className="mb-3 crm-card__note wrap-anywhere">To {to.name}, {to.email}</p>
-      {format === 'html' && filled.body.trim() ? (
+      <p className="crm-card__title wrap-anywhere">{subject ? withGaps(subject) : <span className="text-text-tertiary">No subject yet</span>}</p>
+      <p className="mb-3 crm-card__note wrap-anywhere">{to.email ? `To ${to.name}, ${to.email}` : 'To everyone, in BCC'}</p>
+      {!words.body.trim() ? (
+        <p className="crm-text text-text-tertiary!">Nothing written yet</p>
+      ) : html !== null && isHtmlBody(words) ? (
         // No scripts and no access to this page: the template's HTML only draws.
-        <iframe title="The email" sandbox="" srcDoc={filled.body} className="h-[min(60vh,640px)] w-full rounded-fw-md bg-surface" />
+        <iframe title="The email" sandbox="" srcDoc={html} className="h-[min(60vh,640px)] w-full rounded-fw-md bg-surface" />
       ) : (
-        <div className="whitespace-pre-wrap crm-text wrap-anywhere">
-          {format === 'plain' && <p className="mb-3">Coach {lastName},</p>}
-          {filled.body.trim() ? filled.body : <span className="text-text-tertiary">Nothing written yet</span>}
-          {format === 'plain' && (
-            <p className="mt-4 text-text-secondary">{'Best,\nLeah Potter & Nick Rini\nCo-Founders, Helm Sports Labs'}</p>
-          )}
-        </div>
+        <div className="whitespace-pre-wrap crm-text wrap-anywhere">{withGaps(text)}</div>
       )}
     </div>
   );

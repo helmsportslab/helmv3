@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Coach } from '../../../crm-config';
-import { columnsOf, dayKey, foldCrowded, hoursFor, plansByDay, shortTitle, type CRMEvent } from '../calendar-items';
+import { columnsOf, dayKey, foldCrowded, hoursFor, plansByDay, shortTitle, startFor, type CRMEvent } from '../calendar-items';
 
 const at = (h: number, m = 0, day = 21) => new Date(2026, 11, day, h, m).toISOString();
 const event = (id: string, from: string, to: string, over: Partial<CRMEvent> = {}) => ({ id, start_time: from, end_time: to, all_day: false, ...over }) as CRMEvent;
@@ -11,6 +11,19 @@ describe('calendar', () => {
     const day = plansByDay([event('late', at(15), at(16)), event('early', at(8), at(9))], [coach('open', 'contacted'), coach('won', 'won')]).get(dayKey(new Date(2026, 11, 21)))!;
     expect(day.events.map((e) => e.id)).toEqual(['early', 'late']);
     expect(day.followUps.map((c) => c.id)).toEqual(['open']);
+  });
+  it('lists a coach once on the day their call is booked, and again if it is cancelled', () => {
+    const coach = { id: 'c1', status: 'contacted', next_follow_up_at: at(9) } as Coach;
+    const due = (status: string) => plansByDay([event('call', at(15), at(16), { coach_id: 'c1', status })], [coach]).get(dayKey(new Date(2026, 11, 21)))!.followUps.length;
+    expect([due('scheduled'), due('cancelled')]).toEqual([0, 1]);
+  });
+  it('starts a new event at the hour that was pressed', () => {
+    const now = new Date(2026, 11, 21, 13, 20);
+    expect(startFor(new Date(2026, 11, 23, 15), now)).toEqual(new Date(2026, 11, 23, 15));
+    expect(startFor(new Date(2026, 11, 23), now)).toEqual(new Date(2026, 11, 23, 10));
+    // 10 AM has gone today, so the next full hour.
+    expect(startFor(new Date(2026, 11, 21), now)).toEqual(new Date(2026, 11, 21, 14));
+    expect(startFor(undefined, now)).toEqual(new Date(2026, 11, 22, 10));
   });
   it('stretches the hours so no event falls outside', () => {
     expect([hoursFor([])[0], hoursFor([]).at(-1)]).toEqual([7, 20]);

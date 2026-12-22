@@ -1,3 +1,4 @@
+import type { Recipient } from '@/lib/crm/merge-tags';
 import type { Coach } from '../../crm-config';
 
 export type PrefilledRecipient = { email: string; name?: string | null; coach_id?: string | null };
@@ -83,21 +84,8 @@ export function sortOut(coaches: readonly Coach[], { blocked, mainOnly }: { bloc
   return out;
 }
 
-/** What the send route fills in for each person. */
-export function recipientOf(c: Coach) {
-  const [first, ...rest] = c.name.split(' ');
-  return {
-    id: c.id,
-    email: c.email!,
-    name: c.name,
-    first_name: first,
-    last_name: rest.join(' '),
-    title: c.title || undefined,
-    school: c.school,
-    conference: c.conference,
-    division: c.division || undefined,
-    program: c.program || undefined,
-    team_size: c.team_size || undefined,
-    current_software: c.current_software || undefined,
-  };
+/** Their details, as every sender and preview fills them in. */
+export function recipientOf(c: Coach): Recipient {
+  const { id, name, title, school, conference, division, program, team_size, current_software } = c;
+  return { id, email: c.email ?? '', name, title, school, conference, division, program, team_size, current_software };
 }

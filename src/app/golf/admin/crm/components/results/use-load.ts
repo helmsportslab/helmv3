@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { errorText } from '../error-text';
 
 export interface Loaded<T> {
@@ -27,5 +27,6 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [load, turn]);
-  return { data, error, loading, reload: useCallback(() => setTurn((n) => n + 1), []) };
+  const reload = useCallback(() => setTurn((n) => n + 1), []);
+  return useMemo(() => ({ data, error, loading, reload }), [data, error, loading, reload]);
 }

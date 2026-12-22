@@ -3140,7 +3140,7 @@ them would bury everything above.
 | `docs/operations/context/MISSION_CONTROL_CONTEXT_INDEX.md` | current | - | - | yes | 2 |
 | `docs/operations/context/PRODUCT_CONTEXT_PACK.md` | current | - | - | yes | - |
 | `docs/operations/context/SYSTEMS_AND_DATA_MAP.md` | current | - | - | yes | - |
-| `docs/operations/context/TELEMETRY_BASELINE.md` | current | - | - | yes | - |
+| `docs/operations/context/TELEMETRY_BASELINE.md` | current | - | - | yes | 1 |
 | `docs/operations/context/TOOLS_AND_SERVICES_REGISTRY.md` | current | - | - | yes | 5 |
 | `docs/seed/BASEBALLHELM_DEMO_DATA_CONTRACT.md` | current | - | - | yes | - |
 | `ios/CLAUDE.md` | current | - | - | - | - |

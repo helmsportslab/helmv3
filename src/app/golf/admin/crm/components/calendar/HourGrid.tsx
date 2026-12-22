@@ -81,10 +81,11 @@ export function HourGrid({ days, plans, onSlot, onDay, onEvent, onCoach }: {
                       key={event.id}
                       variant="ghost"
                       onClick={() => onEvent(event)}
+                      data-off={event.status === 'cancelled' || undefined}
                       className="crm-hours__event"
                       style={{ '--kind': KINDS[event.event_type].color, top, height, left: `calc(${(column / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)` } as CSSProperties}
                     >
-                      <span className="crm-hours__title">{days.length > 1 ? shortTitle(event.title) : event.title}</span>
+                      <span className="crm-hours__title">{event.status === 'cancelled' && <span className="sr-only">Cancelled: </span>}{days.length > 1 ? shortTitle(event.title) : event.title}</span>
                       {height > 40 && <span className="crm-row-line">{[`${format(start, 'h:mm')} to ${format(end, 'h:mm a')}`, single && event.location].filter(Boolean).join(', ')}</span>}
                       {height > 60 && event.coach_name && <span className="crm-row-line">{[event.coach_name, single && event.coach_school].filter(Boolean).join(', ')}</span>}
                     </Button>

@@ -16,6 +16,7 @@ export function DetailKeys({ used, onInsert }: { used: readonly MergeToken[]; on
           </Button>
         ))}
       </div>
+      <p className="mt-2 crm-card__note">For coaches who don’t have one, add your own words after a line: {'{conference|your conference}'}.</p>
     </div>
   );
 }

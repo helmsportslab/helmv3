@@ -219,6 +219,8 @@ export interface GmailSendInput {
   /** Optional full HTML document. When present the message goes out as
    *  multipart/alternative (text + html) instead of bare text/plain. */
   html?: string;
+  /** Gmail's conversation to add it to. */
+  threadId?: string;
 }
 
 /**
@@ -252,7 +254,7 @@ export async function sendGmailEmail(input: GmailSendInput): Promise<{ id: strin
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ raw: base64Url(mime) }),
+    body: JSON.stringify({ raw: base64Url(mime), threadId: input.threadId }),
   });
   if (!res.ok) {
     const detail = (await res.text().catch(() => '')).slice(0, 300);

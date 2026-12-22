@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Coach } from '../../../crm-config';
 
 const mocks = vi.hoisted(() => ({ weeks: vi.fn() }));
-vi.mock('@/app/golf/actions/crm-insights', () => ({ getWeeklyKpis: mocks.weeks }));
+vi.mock('@/app/golf/actions/crm-kpis', () => ({ getWeeklyKpis: mocks.weeks }));
 
 import { PipelineResults, tally } from '../PipelineResults';
 

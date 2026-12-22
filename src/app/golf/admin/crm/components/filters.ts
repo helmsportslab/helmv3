@@ -24,10 +24,14 @@ export interface Filters {
   // SegmentDefinition in lockstep — see that file's header comment).
   overdueFollowUp?: boolean;
   noNextStep?: boolean;
+  /** `interested`: asked for a demo, wrote back or toured it. `opened`: opened or clicked an email and did none of those. */
+  interest?: 'all' | 'interested' | 'opened';
+  neverContacted?: boolean;
 }
 
 export const DEFAULT_FILTERS: Filters = {
   status: 'all', division: 'all', conference: 'all', program: 'all', priority: 'all', search: '',
   followUpDue: false, starred: false, hasNotes: false, noContact30Days: false,
   primaryOnly: false, queueStatus: 'all', overdueFollowUp: false, noNextStep: false,
+  interest: 'all', neverContacted: false,
 };

@@ -1,13 +1,13 @@
 {
-  "total": 895,
+  "total": 883,
   "byArea": {
-    "app/golf/actions": 303,
+    "app/golf/actions": 293,
     "app/baseball/actions": 216,
     "lib/baseball/read-models": 62,
     "lib/admin/data": 43,
     "app/baseball/(dashboard)": 29,
     "lib/coachhelm/v3": 20,
-    "app/api/cron": 18,
+    "app/api/cron": 16,
     "lib/baseball/coachhelm": 15,
     "test/coachhelm/v3": 12,
     "lib/coachhelm/core": 9,

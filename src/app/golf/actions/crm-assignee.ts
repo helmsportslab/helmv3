@@ -15,7 +15,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 
 // ---------------------------------------------------------------------------
-// Auth helper — mirrors crm-timeline.ts / crm-engagement.ts / resend-activity.ts.
+// Auth helper — mirrors crm-timeline.ts / resend-activity.ts.
 // DS-B10-4: this action mutated the admin-only crm_coaches table behind a
 // bare auth.getUser(), no role check. RLS ("Admins can update coaches")
 // backstops the write itself, but the app layer should deny non-admins

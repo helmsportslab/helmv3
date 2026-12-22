@@ -15,9 +15,7 @@ import { SyncStatusPanel } from '../SyncStatusPanel';
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 const healthy = {
   gmail: { lastOkAt: minutesAgo(20), failuresThisWeek: 0, blockedReason: null as string | null },
-  engagement: { lastOkAt: minutesAgo(100), failuresThisWeek: 0, blockedReason: null },
   resendLastEventAt: minutesAgo(300),
-  cannotSend: null as string | null,
   calendar: { connected: false, calendarName: null, pendingEvents: 0 },
   signedUp: [] as Array<{ id: string; name: string; school: string; status: string }>,
 };
@@ -32,7 +30,7 @@ describe('SyncStatusPanel', () => {
     mocks.health.mockResolvedValue({ ...healthy, gmail: { lastOkAt: minutesAgo(60 * 5), failuresThisWeek: 4, blockedReason: null } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText('Late')).toBeTruthy();
-    expect(screen.getAllByText('Working')).toHaveLength(2);
+    expect(screen.getAllByText('Working')).toHaveLength(1);
     expect(screen.getByText(/4 failed this week/)).toBeTruthy();
   });
 
@@ -40,7 +38,9 @@ describe('SyncStatusPanel', () => {
     mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'not-armed' } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText('Late')).toBeTruthy();
-    expect(screen.getByText(/won’t let the CRM read the mailbox.*Workspace admin.*gmail\.readonly/)).toBeTruthy();
+    expect(screen.getByText(/won’t let the CRM read the mailbox/)).toBeTruthy();
+    // Who can fix it, and how, is a press away.
+    expect(screen.getByText(/Workspace admin.*gmail\.readonly/)).toBeTruthy();
     // An import would be refused the same way.
     expect(screen.queryByRole('button', { name: 'Import older mail' })).toBeNull();
   });
@@ -50,13 +50,6 @@ describe('SyncStatusPanel', () => {
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText(/Add GMAIL_SA_CLIENT_EMAIL/)).toBeTruthy();
     expect(screen.queryByText(/admin\.google\.com/)).toBeNull();
-  });
-
-  it('says why nothing can be sent, even while deliveries still come in', async () => {
-    mocks.health.mockResolvedValue({ ...healthy, cannotSend: 'The CRM can’t send email yet.' });
-    render(<SyncStatusPanel onOpenCoach={() => {}} />);
-    expect(await screen.findByText('Can’t send')).toBeTruthy();
-    expect(screen.getByText(/The CRM can’t send email yet\. Deliveries/)).toBeTruthy();
   });
 
   it('shows how far the older-mail import has got', async () => {

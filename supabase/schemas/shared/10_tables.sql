@@ -456,6 +456,21 @@ CREATE TABLE IF NOT EXISTS "public"."crm_sequences" (
 
 ALTER TABLE "public"."crm_sequences" OWNER TO "postgres";
 
+CREATE TABLE IF NOT EXISTS "public"."crm_settings" (
+    "id" boolean DEFAULT true NOT NULL,
+    "sign_off" "text" DEFAULT ''::"text" NOT NULL,
+    "booking_url" "text" DEFAULT ''::"text" NOT NULL,
+    "postal_address" "text" DEFAULT ''::"text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_by" "uuid",
+    CONSTRAINT "crm_settings_booking_url_check" CHECK ((("booking_url" = ''::"text") OR ("booking_url" ~ '^https://[^\s]+$'::"text"))),
+    CONSTRAINT "crm_settings_id_check" CHECK ("id"),
+    CONSTRAINT "crm_settings_postal_address_check" CHECK (("char_length"("postal_address") <= 200)),
+    CONSTRAINT "crm_settings_sign_off_check" CHECK (("char_length"("sign_off") <= 200))
+);
+
+ALTER TABLE "public"."crm_settings" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."crm_stage_transitions" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "coach_id" "uuid" NOT NULL,

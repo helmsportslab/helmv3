@@ -52,6 +52,9 @@ ALTER TABLE ONLY "public"."crm_coaches"
 ALTER TABLE ONLY "public"."crm_contact_log"
     ADD CONSTRAINT "crm_contact_log_pkey" PRIMARY KEY ("id");
 
+ALTER TABLE ONLY "public"."crm_settings"
+    ADD CONSTRAINT "crm_settings_pkey" PRIMARY KEY ("id");
+
 ALTER TABLE ONLY "public"."email_events"
     ADD CONSTRAINT "crm_email_events_pkey" PRIMARY KEY ("id");
 
@@ -198,6 +201,9 @@ ALTER TABLE ONLY "public"."crm_contact_log"
 
 ALTER TABLE ONLY "public"."crm_contact_log"
     ADD CONSTRAINT "crm_contact_log_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."crm_settings"
+    ADD CONSTRAINT "crm_settings_updated_by_fkey" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."email_events"
     ADD CONSTRAINT "crm_email_events_contact_log_id_fkey" FOREIGN KEY ("contact_log_id") REFERENCES "public"."crm_contact_log"("id") ON DELETE CASCADE;

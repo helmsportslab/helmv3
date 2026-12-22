@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CrmSegment } from '../../../types/foundations';
 import type { Coach } from '../../../crm-config';
-import { schoolGmailTarget, sortCoaches } from '../../CoachTable';
+import { schoolContact, sortCoaches } from '../../CoachTable';
 import { findCoaches, findSchools } from '../../CrmCommandPalette';
 import { DEFAULT_FILTERS } from '../../filters';
-import { isApplied } from '../../segments/SavedSegmentsRail';
+import { applySegmentDefinition, isApplied } from '../../segments/SavedSegmentsRail';
 import { daysAgo, divisionWords, roleWords } from '../coach-words';
 import { DEFAULT_VIEW, parseView } from '../table-view';
 
@@ -20,9 +20,9 @@ describe('the coach list', () => {
 
   it('writes to a school’s decision-maker, and to nobody once they were emailed', () => {
     const assistant = coach('assistant', { role_level: 'assistant_coach', is_primary_contact: true });
-    expect(schoolGmailTarget([assistant, coach('director', { role_level: 'director' }), coach('head', { role_level: 'head_coach', is_primary_contact: true })])?.id).toBe('head');
-    expect(schoolGmailTarget([assistant, coach('head', { role_level: 'head_coach', status: 'contacted' })])).toBeNull();
-    expect(schoolGmailTarget([coach('head', { role_level: 'head_coach', email: null })])).toBeNull();
+    expect(schoolContact([assistant, coach('director', { role_level: 'director' }), coach('head', { role_level: 'head_coach', is_primary_contact: true })])?.id).toBe('head');
+    expect(schoolContact([assistant, coach('head', { role_level: 'head_coach', status: 'contacted' })])).toBeNull();
+    expect(schoolContact([coach('head', { role_level: 'head_coach', email: null })])).toBeNull();
   });
 
   it('says dates and roles in words', () => {
@@ -51,7 +51,7 @@ describe('search', () => {
 });
 
 describe('saved lists', () => {
-  const list = (definition: object) => ({ id: 'l', name: 'l', definition }) as CrmSegment;
+  const list = (definition: Partial<CrmSegment['definition']>) => applySegmentDefinition(definition as CrmSegment['definition']);
   it('marks a list only when the filters are exactly its own', () => {
     expect(isApplied(list({ division: 'D3' }), { ...DEFAULT_FILTERS, division: 'D3' })).toBe(true);
     expect(isApplied(list({ division: 'D3' }), { ...DEFAULT_FILTERS, division: 'D3', starred: true })).toBe(false);

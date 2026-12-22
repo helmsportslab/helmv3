@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   classifyInboundAutomation,
   extractBouncedRecipients,
+  isSenderVerified,
   isAutomatedSenderAddress,
   parseAddress,
   parseAddressPreserveCase,
@@ -477,5 +478,27 @@ describe('readContactLogGmailId', () => {
     expect(readContactLogGmailId(null)).toBeNull();
     expect(readContactLogGmailId(['gmail_message_id'] as unknown as Json)).toBeNull();
     expect(readContactLogGmailId({ gmail_message_id: 12345 } as unknown as Json)).toBeNull();
+  });
+});
+
+describe('isSenderVerified', () => {
+  const check = (authenticationResults: string | null, fromAddress = 'pat@school.edu') => isSenderVerified({ fromAddress, authenticationResults });
+  it.each([
+    ['a DMARC pass for the domain', 'mx.google.com; dkim=pass header.i=@school.edu header.s=s1; spf=pass (google.com: domain of pat@school.edu designates 1.2.3.4 as permitted sender) smtp.mailfrom=pat@school.edu; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=school.edu'],
+    ['a signature of the domain, when it has no policy', 'mx.google.com; dkim=pass header.i=@mail.school.edu header.s=s1; spf=neutral smtp.mailfrom=bounce@relay.example'],
+    ['a server of the domain, when nothing is signed for it', 'mx.google.com; dkim=pass header.i=@school.onmicrosoft.example; spf=pass (ok) smtp.mailfrom=pat@school.edu'],
+  ])('takes %s', (_what, results) => {
+    expect(check(results)).toBe(true);
+  });
+  it.each([
+    ['nothing at all', null],
+    ['another server’s word', 'mx.example.com; dmarc=pass header.from=school.edu'],
+    ['a DMARC failure, whatever else passed', 'mx.google.com; dkim=pass header.i=@school.edu; dmarc=fail (p=NONE) header.from=school.edu'],
+    ['a pass for the sender’s own domain', 'mx.google.com; dkim=pass header.i=@forger.example; spf=pass smtp.mailfrom=a@forger.example'],
+    ['a domain that only ends the same', 'mx.google.com; dkim=pass header.i=@notschool.edu'],
+    ['a pass written inside a quoted name', 'mx.google.com; spf=pass smtp.mailfrom="x; dmarc=pass header.from=school.edu"@forger.example'],
+    ['a pass written inside a comment', 'mx.google.com; spf=fail (x; dmarc=pass header.from=school.edu) smtp.mailfrom=a@forger.example'],
+  ])('does not take %s', (_what, results) => {
+    expect(check(results)).toBe(false);
   });
 });
