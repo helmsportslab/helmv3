@@ -93,7 +93,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     }
 
     // THE CHOKEPOINT. Everything below creates a NEW organization, a NEW team,
-    // and makes this user their head coach — and the coach upsert further down
+    // and makes this user their head coach — and the coach save further down
     // overwrites `organization_id`, which is the entire link between a person
     // and their program. Run by an assistant coach, that detaches them from the
     // program that invited them and stands up a phantom duplicate of it
@@ -210,20 +210,14 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       updated_at: new Date().toISOString(),
     };
 
-    // #1250 — this was a bare INSERT, and `golf_coaches` has UNIQUE (user_id).
-    // A user who already had a coach row but `onboarding_completed = false`
-    // therefore hit a constraint violation on every attempt: the wizard reported
-    // "Failed to create coach profile. Please try again.", and retrying minted a
-    // fresh organization, failed the same way, and rolled that org back — a loop
-    // the user could never win and could not leave.
+    // Update the row this account already has, or insert its first one. Never upsert here.
     //
-    // Upsert is also the honest semantics: completeCoachOnboarding means "make
-    // my coach profile correct and mark me onboarded", which is idempotent.
+    // This was an upsert, which reads each column back through EXCLUDED, so Postgres asks for SELECT on all of them. The
+    // 20261112090000 migration took SELECT on `email` and `phone` away from signed-in accounts, so every new head coach
+    // stopped at "Failed to create coach profile" (42501). A plain INSERT and a plain UPDATE read neither column.
     //
-    // Not reachable in normal operation today — signup does not pre-create a
-    // coach row, no staff-invite flow does either, and this action is the only
-    // `golf_coaches` insert in the codebase — so this is hardening, not a live
-    // bug fix. It costs one word and removes an unrecoverable dead end.
+    // Both writes are kept because `golf_coaches` has UNIQUE (user_id) (#1250): with an INSERT alone, a coach whose row
+    // exists but who never finished setup fails on every attempt and can never leave this screen.
     // The `error` is READ, and this one REFUSES. This value decides whether the
     // rollback paths below may DELETE the coach row (`createdCoachId`). A
     // discarded error made a failed read look like "no pre-existing coach", so
@@ -249,11 +243,24 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       return { success: false, error: 'Could not verify your account. Please try again.' };
     }
 
-    const { data: coach, error: coachError } = await supabase
+    const updateOwnCoach = () => supabase
       .from('golf_coaches')
-      .upsert(coachData, { onConflict: 'user_id' })
+      .update(coachData)
+      .eq('user_id', user.id)
       .select('id')
       .single();
+
+    let hadCoachRow = !!preExistingCoach;
+    let { data: coach, error: coachError } = hadCoachRow
+      ? await updateOwnCoach()
+      : await supabase.from('golf_coaches').insert(coachData).select('id').single();
+
+    // A second tab or a retry can save the row between the check above and the insert. That row is this account's own,
+    // so finish it the same way as any row that was already there.
+    if (!hadCoachRow && coachError?.code === '23505') {
+      hadCoachRow = true;
+      ({ data: coach, error: coachError } = await updateOwnCoach());
+    }
 
     if (coachError || !coach) {
       await logServerError(`[Onboarding] Coach creation failed: ${describeError(coachError)}`, { action: 'onboarding.completeCoachOnboarding' });
@@ -262,11 +269,11 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       return { success: false, error: 'Failed to create coach profile. Please try again.' };
     }
 
-    // Only ever roll back a coach row THIS call created. With the upsert above,
-    // `coach.id` can now be a row that already existed, and the rollback paths
-    // below delete by that id — deleting a pre-existing coach profile because a
-    // later step failed would turn a recoverable error into data loss.
-    createdCoachId = preExistingCoach ? null : coach.id;
+    // Only ever roll back a coach row THIS call created. `coach.id` can be a
+    // row that already existed, and the rollback paths below delete by that id —
+    // deleting a pre-existing coach profile because a later step failed would
+    // turn a recoverable error into data loss.
+    createdCoachId = hadCoachRow ? null : coach.id;
 
     // Step 3: Create team (now we have coach.id for created_by)
     const joinCode = generateJoinCode();
@@ -303,7 +310,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       await logServerError(`[Onboarding] Team creation failed: ${describeError(teamError)}`, { action: 'onboarding.completeCoachOnboarding' });
       // Cleanup: Delete coach and organization
       // #1250 — only a row THIS call created; `coach.id` may now be a
-      // pre-existing profile (the write above is an upsert).
+      // pre-existing profile that the write above updated.
       if (createdCoachId) await supabase.from('golf_coaches').delete().eq('id', createdCoachId);
       await supabase.from('organizations').delete().eq('id', org.id);
       return { success: false, error: 'Failed to create team. Please try again.' };
@@ -332,7 +339,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       // Cleanup: Delete team, coach, and organization
       await supabase.from('golf_teams').delete().eq('id', team.id);
       // #1250 — only a row THIS call created; `coach.id` may now be a
-      // pre-existing profile (the write above is an upsert).
+      // pre-existing profile that the write above updated.
       if (createdCoachId) await supabase.from('golf_coaches').delete().eq('id', createdCoachId);
       await supabase.from('organizations').delete().eq('id', org.id);
       return { success: false, error: 'Failed to assign coach to team. Please try again.' };
