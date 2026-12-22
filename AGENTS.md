@@ -10,7 +10,7 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
   checks pass (`npm run pr:land -- <n>`). Merge nothing else.
 - Deploying, preview included, is for Claude Code on Nick's Mac only: a commit that is on origin/main, with the
   stamped command in `docs/setup/DEPLOY.md` (a hook asks Nick to confirm each one), then `npm run release:status`.
-  Codex, CI and cloud agents never deploy. (Nick, 2026-12-09 and 2026-12-16.)
+  Codex, CI and cloud agents never deploy. Nick's decisions, dated: `docs/decisions/README.md`.
 - Production database changes: write a forward-only migration. Once it is
   merged to main and reviewed, apply it yourself: run it plus its pgTAP checks
   on staging (`ybmwektreyrwjscxlogv`) in one transaction ending in ROLLBACK,

@@ -65,6 +65,7 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 | How the agent layer works | `docs/agents/README.md` |
 
 ## Pictures and past evidence
+
 - **A screen as it looks now:** take it yourself with the `ux-check` skill. The pictures that CI compares against, and
   how to renew them, are under "Pixel regression" in `docs/clubhouse/QUALITY_TOOLING.md`.
 - **Evidence from past work** (audits, before-and-after pictures, logs) is on Nick's Mac, one folder per task:
