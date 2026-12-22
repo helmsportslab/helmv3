@@ -32,7 +32,7 @@
  * you that. The bytes can.
  *
  * It never deploys; it reports. Use it after a deploy to confirm the served
- * SHA (AGENTS.md, Invariants).
+ * SHA (AGENTS.md "Invariants").
  *
  * Exit: 0 for any determined status (in sync or behind), 2 undetermined.
  * With --strict, drift beyond --allow commits exits 1, which makes it a
@@ -149,5 +149,5 @@ for (const line of (sh('git', ['log', '--oneline', `${deployed}..${mainSha}`]) ?
   console.log(`   ${line}`);
 }
 console.log('\nThese are fixes users do not have yet.');
-console.log('Merging does not deploy (vercel.json disables Git deployments). Deploy from the linked checkout with the stamped command in docs/setup/DEPLOY.md (AGENTS.md, Invariants); this script never deploys.');
+console.log('Merging does not deploy (vercel.json disables Git deployments). Deploy from the linked checkout with the stamped command in docs/setup/DEPLOY.md (AGENTS.md "Invariants"); this script never deploys.');
 process.exit(strict && behind > allow ? 1 : 0);

@@ -7,7 +7,6 @@ entry to make it read better, correct it forward instead.
 
 - `changes/<feature-id>.md` — what changed, why, and at what SHA, per feature.
 - `tests/<feature-id>.md` — when test guarantees/contracts changed.
-- `deployments.md` — one row per production promote; see that file's header.
 
 A fourth entry, `operations/<feature-id>.md`, was documented here and **never
 existed** — no such directory, no file, no writer, no reference anywhere in the

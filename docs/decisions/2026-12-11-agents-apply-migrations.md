@@ -9,4 +9,4 @@ first, in one transaction that is rolled back, then applies it to production and
 
 **Replaces:** "Nick applies it".
 
-**Rule today:** `docs/operations/APPLY_PATH.md`; who may, in `AGENTS.md`, Invariants.
+**Rule today:** `docs/operations/APPLY_PATH.md`; who may, in `AGENTS.md` "Invariants".

@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P003-roster.json](../../../../config/clubhouse/pages/P003-roster.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/roster.md](../../catalog/roster.md) |
 | Checklist | [screens/roster.md](../../screens/roster.md) |
 | Phone spec | [phone/roster.md](../../phone/roster.md) |

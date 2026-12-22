@@ -34,8 +34,6 @@
       "**/CHANGELOG*.md",
       "**/history/**",
       "**/changes/**",
-      "docs/clubhouse/PROGRESS.md",
-      "docs/clubhouse/STATUS.md",
       "docs/observability/SENTRY_SETUP_GUIDE.md",
       "**/*20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
     ]

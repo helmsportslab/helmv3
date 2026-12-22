@@ -19,4 +19,4 @@ this repo. This adapter adds nothing; it points.
   directly. A concurrent session takes its own worktree with
   `scripts/new-worktree.sh <task>` (it adds the workspace marker and the disk
   and checkout checks a raw `git worktree add` skips). Merging to main does not
-  deploy. Who may merge and deploy: AGENTS.md, Invariants.
+  deploy. Who may merge and deploy: AGENTS.md "Invariants".

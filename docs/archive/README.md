@@ -9,7 +9,10 @@ archives were removed to the git tag `docs-attic-2026-09`.
 | --- | --- |
 | `audits-2026-08/` | Aug to Sep 2026 audit snapshots, data and iOS evidence (was `docs/audits/`; one registry-routed audit stayed there, and the BaseballHelm spec moved to `docs/baseball/`). |
 | `baseball/` | The BaseballHelm execution plan. |
+| `clubhouse-2026-12/` | The Clubhouse build logs: progress, status, queue and changelogs (was `docs/clubhouse/`). |
 | `clubhouse-audit-2026-10-29-720962bc4/` | The 2026-10-29 Clubhouse audit hand-back. |
+| `deployments-2026-08/` | The hand-kept list of production deploys, 20 to 27 August (was `memory/ledgers/deployments.md`). Today: `npm run release:status`. |
+| `database/` | The rows of `supabase/migrations/HELD.md` whose migration was applied, up to 2026-12-20. |
 | `messages-v2-audit-2026-09/` | The 2026-09-07 Messages v2 audit (was the tracked part of `audit/`). |
 | `reports-2026-08/` | The 2026-08-30 convergence reports (was `docs/reports/`). |
 | `reviews-2026-09/` | Calendar mobile review capture scripts (was `docs/reviews/`). |

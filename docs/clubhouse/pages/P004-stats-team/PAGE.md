@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P004-stats-team.json](../../../../config/clubhouse/pages/P004-stats-team.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/stats-team.md](../../catalog/stats-team.md) |
 | Checklist | [screens/stats-team.md](../../screens/stats-team.md) |
 | Phone spec | [phone/stats-team.md](../../phone/stats-team.md) |

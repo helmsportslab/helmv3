@@ -12,8 +12,9 @@ Physical Safari/iPhone acceptance and production-build profiling remain open.
 The working standard for how Clubhouse moves, loads and saves. It condenses the
 owner's research guide (2026-10-01, "GolfHelm Smooth Transitions, Accurate
 Loading States, and Heavy Page Performance") into rules, then records where
-each one stands. Measurements go in `PROGRESS.md`, "Page performance
-(2026-10-01)"; each page's changes go in its CHANGELOG.
+each one stands. Measurements are in the archived
+[PROGRESS.md](../archive/clubhouse-2026-12/PROGRESS.md), "Page performance
+(2026-10-01)"; each page's changes go in its `changes/` folder.
 
 ## Rules
 

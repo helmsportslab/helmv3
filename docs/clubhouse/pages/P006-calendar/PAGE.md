@@ -18,7 +18,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P006-calendar.json](../../../../config/clubhouse/pages/P006-calendar.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/calendar.md](../../catalog/calendar.md) |
 | Checklist | [screens/calendar.md](../../screens/calendar.md) |
 | Phone spec | [phone/calendar.md](../../phone/calendar.md) |

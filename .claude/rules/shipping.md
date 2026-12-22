@@ -6,7 +6,7 @@ paths:
   - "vercel.json"
 ---
 # Shipping
-- Merge and deploy rules: `AGENTS.md`, Invariants. `vercel.json` turns off Git deployments, so pushing or merging
+- Merge and deploy rules: `AGENTS.md` "Invariants". `vercel.json` turns off Git deployments, so pushing or merging
   never deploys by itself.
 - PRs come from `agent/*` branches; `npm run pr:status -- <n>` shows a PR's checks.
 - Every PR's title and body follow `docs/operations/PR_FORMAT.md` (the body becomes the squash commit on main).

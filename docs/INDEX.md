@@ -52,10 +52,10 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 | Is it live? | `npm run release:status`: what the site serves and what is merged but not deployed |
 | The database: which project, what is applied, how to change it | `docs/database/README.md` |
 | Clubhouse design | `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
-| Fairway design (baseball, Lift Lab and the older admin screens) | `src/styles/design-tokens.css`, `DESIGN.md` |
+| Fairway design (baseball, Lift Lab and the older admin screens) | `src/styles/design-tokens.css` |
 | Checks and CI | `docs/operations/GATES.md`, `docs/operations/CI_RUNBOOK.md` |
 | Pull requests (title, body, handoff) | `docs/operations/PR_FORMAT.md`, `docs/operations/PR_PIPELINE.md` |
-| Deploy and rollback (who may: `AGENTS.md`, Invariants) | `docs/setup/DEPLOY.md` |
+| Deploy and rollback (who may: `AGENTS.md` "Invariants") | `docs/setup/DEPLOY.md` |
 | Decisions: what Nick decided, when, and what it replaced | `docs/decisions/README.md` |
 | Handoffs: work that is not finished | `node scripts/handoffs.mjs --open` |
 | Pictures of screens, and evidence from past work | "Pictures and past evidence" below |

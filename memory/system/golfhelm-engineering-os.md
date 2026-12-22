@@ -41,7 +41,7 @@ production to match prose.
 ## Memory after a change
 
 Update the mapped feature doc when its contract changes (AGENTS.md
-"Context"). Record an incident (`memory/incidents/<feature_id>/INC-*.md`) or a
+"Done"). Record an incident (`memory/incidents/<feature_id>/INC-*.md`) or a
 decision (`docs/decisions/ADR-*.md`) when the change is incident- or
 architecture-driven. Per-feature ledgers under `memory/ledgers/` are optional
 history; git carries the what/why/sha of ordinary changes.
@@ -68,14 +68,14 @@ reproduces, writes regression tests, and prepares or merges verified low-risk
 repairs; its remit is whatever `config/release-policy.yml` lists for it. A quiet
 day with no commits is success for such a routine.
 
-A **release** is a deploy of a verified `main` SHA (AGENTS.md, Invariants,
+A **release** is a deploy of a verified `main` SHA (AGENTS.md "Invariants",
 `docs/setup/DEPLOY.md`): confirm the candidate SHA is on `main` and green,
-deploy, verify the served SHA with `npm run release:status`, then update
-`memory/ledgers/deployments.md` and the release-queue state. Merging to `main`
+deploy, verify the served SHA with `npm run release:status`, then update the
+release-queue state. Merging to `main`
 does not deploy (`vercel.json` disables Git deployments). A release is not live
 until `release:status` shows its SHA. The weekly deploy count in
 `config/release-policy.yml` is a budget signal; if it is spent and a P0 lands,
-deploy the fix anyway and note it in the ledger.
+deploy the fix anyway and say so in the PR.
 
 ## Release queue
 

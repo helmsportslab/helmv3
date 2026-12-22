@@ -13,4 +13,4 @@ against a rule it had not read.
 **Replaces:** "never merge a PR unless Nick asks in that conversation" in the older rules, and the part of
 [ADR-2026-10-07](ADR-2026-10-07-agent-autonomy.md) that let every agent deploy.
 
-**Rule today:** `AGENTS.md`, Invariants.
+**Rule today:** `AGENTS.md` "Invariants".

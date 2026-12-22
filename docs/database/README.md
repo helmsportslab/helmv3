@@ -30,7 +30,7 @@ staging has kept up. It is read-only. Trust it over any count in a document.
 ## How do I change it?
 
 `docs/operations/APPLY_PATH.md` is the one path: write a migration, test it, have it reviewed, merge it, rehearse it on
-staging, apply it, verify it. It also lists what a migration must have. Who may apply one is in `AGENTS.md`, Invariants.
+staging, apply it, verify it. It also lists what a migration must have. Who may apply one is in `AGENTS.md` "Invariants".
 
 - Try it on this Mac first: `docs/operations/LOCAL_DATABASE.md` (`npm run db:local`).
 - After an apply that changes tables: `npm run db:types`, in a PR.

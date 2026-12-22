@@ -3,7 +3,7 @@
 Rounds is the player's third phone tab and the front door for every round the
 product counts. It is four surfaces over one engine. This plan fixes the order,
 the seam and the gaps before any code moves. Owner questions are Q-72 in
-`PROGRESS.md`.
+[the archived build log](../archive/clubhouse-2026-12/PROGRESS.md).
 
 Boards: `Player - Rounds.html` and `Player - Rounds - Mobile.html`
 (`rounds-flow.jsx`, `rounds-course.jsx`, `rounds-track.jsx`,

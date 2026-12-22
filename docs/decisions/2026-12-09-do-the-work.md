@@ -8,4 +8,4 @@ ask only when the decision is really Nick's.
 
 **Replaces:** "never merge a PR unless Nick asks in that conversation".
 
-**Rule today:** `AGENTS.md`, Invariants.
+**Rule today:** `AGENTS.md` "Invariants".

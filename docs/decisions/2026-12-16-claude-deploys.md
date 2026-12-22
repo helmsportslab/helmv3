@@ -7,4 +7,4 @@ Claude Code deploys a commit that is on `origin/main`, with the stamped command,
 
 **Replaces:** "never deploy", and the note of 14 October that a rebuild of the same commit "is still a deploy".
 
-**Rule today:** `AGENTS.md`, Invariants, for who; `docs/setup/DEPLOY.md` for how.
+**Rule today:** `AGENTS.md` "Invariants", for who; `docs/setup/DEPLOY.md` for how.

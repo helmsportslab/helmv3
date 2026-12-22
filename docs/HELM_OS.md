@@ -26,7 +26,7 @@ The reasoning behind the map, and the alternatives rejected, is
 | What repair is in flight? | `memory/operations/release-queue.yml` |
 | What changed, and why? | `memory/ledgers/changes/**` |
 | What test guarantee changed? | `memory/ledgers/tests/**` |
-| What deployed? | `memory/ledgers/deployments.md` |
+| What is deployed? | `npm run release:status` |
 | What architectural decision was made? | `docs/decisions/**` |
 | What limitations are consciously accepted? | `config/control-plane-gaps.json` |
 | Which open PRs intentionally remain? | `config/open-pr-dispositions.json` |
@@ -68,7 +68,6 @@ DEFECTS AND REPAIR
 HISTORY
   memory/ledgers/changes/*              behavioural history, per feature
   memory/ledgers/tests/*                test-contract history, per feature
-  memory/ledgers/deployments.md         one row per production promote
 
 DECISIONS
   docs/decisions/ADR-*.md             architecture, and what was rejected

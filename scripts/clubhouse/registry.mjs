@@ -36,7 +36,7 @@ const BRIDGE = ['not_required', 'reserved', 'partial', 'complete'];
 const DATA = ['not_required', 'existing', 'plan_required', 'held', 'ready'];
 const VERIFICATION = ['not_started', 'partial', 'passing', 'failing'];
 const DOCS = ['missing', 'stale', 'current'];
-export const DOC_FILES = ['PAGE', 'DESIGN', 'CONTRACT', 'WIRING', 'VERIFY', 'CHANGELOG'];
+export const DOC_FILES = ['PAGE', 'DESIGN', 'CONTRACT', 'WIRING', 'VERIFY'];
 export const HOLD_HEADER = '-- STATUS: WRITTEN — HOLD — NOT APPLIED';
 const GATES = ['spec', 'desktop', 'wired', 'states', 'error-tracking', 'phone-spec', 'phone', 'motion', 'accessibility', 'performance', 'verified'];
 

@@ -243,7 +243,7 @@ Use: memory/ledgers/changes/<feature-id>.md,
 memory/ledgers/tests/<feature-id>.md,
 memory/ledgers/operations/<feature-id>.md,
 memory/incidents/<feature-id>/INC-….md, docs/decisions/ADR-….md,
-memory/ledgers/deployments.md.
+docs/archive/deployments-2026-08/README.md (stopped 2026-08-27).
 
 Do not write a daily repo commit simply to say "everything was healthy."
 Healthy daily audit output remains an operational artifact/Bridge record.

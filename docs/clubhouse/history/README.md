@@ -3,10 +3,10 @@
 Audits, plans and reports from September to November 2026 that have been
 overtaken by later work, or finished. Moved here on 2026-11-25 (repo tidy 1) from the top of
 `docs/clubhouse/` and from `docs/clubhouse/motion/`, with `git mv`. They are
-kept because `PROGRESS.md`, `CHANGELOG.md` and the page docs cite them for what
-was decided and measured at the time. Read them as dated evidence, not as the
-current state. Current state is in [STATUS.md](../STATUS.md),
-[QUEUE.md](../QUEUE.md) and [PROGRESS.md](../PROGRESS.md); every audit and plan,
+kept because the build logs and the page docs cite them for what was decided and
+measured at the time. Read them as dated evidence, not as the current state.
+What is live and open now: [STATUS.md](../STATUS.md). The logs themselves are in
+[the archive](../../archive/clubhouse-2026-12/README.md); every audit and plan,
 current or historical, is listed in [AUDITS.md](../AUDITS.md).
 
 ## What is here

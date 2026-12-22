@@ -1,8 +1,8 @@
 # Clubhouse orientation
 
 One page to get oriented on Clubhouse, GolfHelm's coach and player UI under
-`/golf/dashboard/*`. Checked on 2026-12-12 against `main` `b0a82e2`. Current
-release state is in [STATUS.md](STATUS.md); this page is the map around it.
+`/golf/dashboard/*`. Checked on 2026-12-12 against `main` `b0a82e2`. What is live
+now: [STATUS.md](STATUS.md); this page is the map around it.
 
 ## What Clubhouse is
 
@@ -93,7 +93,7 @@ run `node scripts/clubhouse/registry.mjs sync`). Today:
   the same open tier: a real iPhone (keyboard, VoiceOver, Safari frame pacing).
   No audit has closed it.
 - **Kept outside the repo and not registered:** the 2026-10-29 audit
-  (`720962bc4`, AUD-F rows in QUEUE.md), the 2026-11-15 production audit and
+  (`720962bc4`, AUD-F rows in [the archived QUEUE.md](../archive/clubhouse-2026-12/QUEUE.md)), the 2026-11-15 production audit and
   launch-readiness check, and the 2026-12-03 placeholder, motion, component,
   keyboard and tab-scout audits. Their evidence lives on Nick's Mac under
   `~/helm-audit-runs/`.

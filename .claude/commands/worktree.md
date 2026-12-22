@@ -2,7 +2,7 @@
 description: Create an isolated task workspace when concurrent writes need one
 ---
 
-Follow AGENTS.md, Where things are; `docs/operations/WORKSPACES.md` has the
+Follow AGENTS.md "Where things are"; `docs/operations/WORKSPACES.md` has the
 detail. If other sessions may be writing, make your own checkout, then report
 the actual path and branch. Otherwise work in the current one; in a quiet
 canonical checkout on `main` you can branch in place.

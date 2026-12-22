@@ -23,7 +23,7 @@ earlier observations below retain their original date and scope.
 | | |
 | --- | --- |
 | Manifest | [P013-coachhelm.json](../../../../config/clubhouse/pages/P013-coachhelm.json) |
-| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) · [CHANGELOG](CHANGELOG.md) |
+| Page docs | [PAGE](PAGE.md) · [DESIGN](DESIGN.md) · [CONTRACT](CONTRACT.md) · [WIRING](WIRING.md) · [VERIFY](VERIFY.md) |
 | State catalog | [catalog/coachhelm.md](../../catalog/coachhelm.md) |
 | Checklist | [screens/coachhelm.md](../../screens/coachhelm.md) |
 | Phone spec | [phone/coachhelm.md](../../phone/coachhelm.md) |

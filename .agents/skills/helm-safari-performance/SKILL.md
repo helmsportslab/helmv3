@@ -37,12 +37,12 @@ for what Safari cannot do (CPU throttling, CDP traces), and you say so.
 
 - **Production-like:** a Vercel preview of a commit that is on main (the command
   in `docs/setup/DEPLOY.md` *without* `--prod`; a preview is a deploy, so
-  AGENTS.md, Invariants, applies), or `npm run clubhouse:perf` (production build
+  AGENTS.md "Invariants", applies), or `npm run clubhouse:perf` (production build
   against the local Supabase stack; about 12 minutes and several GB, so not on
   a busy laptop). Never time a dev server.
 - **Never deploy production** to test something. Preview only.
 - Vercel Preview and local development read and write staging, "PROSP DATA"
-  (`ybmwektreyrwjscxlogv`), not production (AGENTS.md, Invariants; local dev
+  (`ybmwektreyrwjscxlogv`), not production (AGENTS.md "Invariants"; local dev
   only once `.env.local` points there). Navigate, scroll and type freely; send,
   save or delete only on test-account data.
 - The owner signs in on devices and in the Simulator. Do not type passwords.

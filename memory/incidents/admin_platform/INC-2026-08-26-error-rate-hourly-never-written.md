@@ -3,7 +3,7 @@
 - Feature: `admin_platform`
 - Status: repaired — verified against production read-only; not yet
   deployed (this repo's production is an on-demand promote, not a merge-time
-  effect — see `memory/ledgers/deployments.md`)
+  effect — see `docs/archive/deployments-2026-08/README.md`)
 - Risk: R1 — narrow repair confined to one action file's data source; no
   auth, RLS, or migration change
 - First seen: 2026-08-25 (Helm Bridge follow-up audit item, "Task C")

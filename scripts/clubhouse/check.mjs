@@ -14,7 +14,7 @@
  *      base.css), durations only from the v2 tokens (D-64).
  * It also validates docs/clubhouse/PROGRESS.md so the tracker can't drift
  * into a state its own gates forbid, and holds the docs to the code: a page
- * whose implementation changed on this branch must change its CHANGELOG.md
+ * whose implementation changed on this branch must add a file to its changes/ folder
  * (changelog-gate.mjs), every page's VERIFY.md keeps a `## Screenshots`
  * evidence log whose rows follow the screenshot naming (shots.mjs), and every
  * relative markdown link under docs/clubhouse resolves (links.mjs). The design system's token tables in

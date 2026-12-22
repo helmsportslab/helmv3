@@ -9,7 +9,7 @@ They do not certify the dependency-upgraded release candidate.
 [SMOOTHNESS_AUDIT.md](SMOOTHNESS_AUDIT.md) records confirmed motion findings.
 Physical Safari/iPhone acceptance and production-build profiling remain open.
 The 2026-10-19 completion pass (#2210) is summarized in
-[STATUS.md](STATUS.md) "Since the 2026-10-17 audit".
+[the archived STATUS.md](../archive/clubhouse-2026-12/STATUS.md) "Since the 2026-10-17 audit".
 
 Every GolfHelm address (first listed from the old Fairway UI), who it is for,
 and whether Clubhouse has rebuilt it. Tick a screen when its route is added to

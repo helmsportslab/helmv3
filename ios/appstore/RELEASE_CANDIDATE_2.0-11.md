@@ -3,9 +3,8 @@
 > Prepared 2026-12-13, updated 2026-12-16. Metadata base: `SUBMISSION.md`.
 > Privacy (§5), review accounts and notes (§5) and age rating (§5) are now the
 > same text in both files; this file replaces only `SUBMISSION.md` §10
-> (screenshots). What still blocks submission: `ios/appstore/READINESS-2026-12-16.md`
-> Agents never archive, upload or submit: those
-> steps are Nick's (`ios/CLAUDE.md`).
+> (screenshots). What still blocks submission: `ios/appstore/READINESS-2026-12-16.md`.
+> Agents never archive, upload or submit: those steps are Nick's (`ios/CLAUDE.md`).
 
 ## 1. Where things stand
 
