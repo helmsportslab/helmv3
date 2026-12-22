@@ -37,7 +37,7 @@ export function ComingUpCard({ refreshKey, onOpenEvent, onOpenCalendar }: {
   return (
     <CrmCard title="Coming up">
       {error ? (
-        <p className="crm-card__empty text-fw-danger-ink">Couldn&rsquo;t load the calendar.</p>
+        <p className="crm-card__empty text-fw-danger-ink!">Couldn&rsquo;t load the calendar.</p>
       ) : !events || events.length === 0 ? (
         <p className="crm-card__empty">{events ? 'Nothing booked in the next 60 days.' : 'Loading the calendar'}</p>
       ) : (

@@ -39,7 +39,7 @@ export function DomainAuthCard() {
           <li key={label} className="flex min-h-14 items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">
               <span className="block crm-strong">{label}</span>
-              <span className="crm-row-line whitespace-normal">{does}. <span>{check.detail}</span></span>
+              <span className="crm-row-line whitespace-normal!">{does}. <span>{check.detail}</span></span>
             </span>
             <span className={cn('crm-row-when self-center', !check.ok && 'crm-late')}>{check.ok ? 'Set up' : 'Missing or wrong'}</span>
           </li>

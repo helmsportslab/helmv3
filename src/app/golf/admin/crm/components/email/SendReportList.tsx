@@ -17,7 +17,7 @@ export function SendReportList({ report }: { report: SendReport }) {
           {shown.map((d, i) => (
             <li key={`${d.email}-${i}`} className="flex items-baseline gap-3 py-2.5">
               <span className="min-w-0 flex-1">
-                <span className="crm-row-name block">{d.name}</span>
+                <span className="crm-row-name">{d.name}</span>
                 <span className="crm-row-line">{d.reason && d.status !== 'sent' ? d.reason : d.email}</span>
               </span>
               <span className={d.status === 'sent' ? 'crm-row-when' : 'crm-row-when crm-late'}>{WORDS[d.status]}</span>

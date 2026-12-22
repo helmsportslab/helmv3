@@ -156,7 +156,7 @@ export function ActivityView({ coaches, onOpenCoach, onLogContact, refreshKey }:
             onLogContact={onLogContact}
           />
         ) : (
-          <p className="crm-card__empty pt-4">Change the search or the filter to see something here.</p>
+          <p className="crm-card__empty">Change the search or the filter to see something here.</p>
         )
       }
     />

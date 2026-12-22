@@ -54,7 +54,7 @@ export function CoachFields({ uid, form, set }: { uid: string; form: CoachForm; 
     </CrmField>
   );
   return (
-    <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
       {text('name', 'Name', { required: true })}
       {text('title', 'Title', { optional: true })}
       {text('email', 'Email', { type: 'email', optional: true })}

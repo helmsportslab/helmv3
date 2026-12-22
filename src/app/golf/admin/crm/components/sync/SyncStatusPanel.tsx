@@ -147,7 +147,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
                 <Button variant="ghost" onClick={() => onOpenCoach(c.id)} className="crm-person">
                   <CrmAvatar name={c.name} />
                   <span className="min-w-0 flex-1">
-                    <span className="crm-row-name block">{c.name}</span>
+                    <span className="crm-row-name">{c.name}</span>
                     <span className="crm-row-line">{c.school}</span>
                   </span>
                   <span className="crm-row-when">{STATUS_CONFIG[c.status as CoachStatus]?.label ?? c.status}</span>

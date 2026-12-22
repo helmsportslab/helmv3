@@ -292,7 +292,7 @@ const columnClass = (id: ColumnId) => (id === 'conference' ? 'max-xl:hidden' : '
 
 function Check({ label, checked, partly = false, onChange }: { label: string; checked: boolean; partly?: boolean; onChange: () => void }) {
   return (
-    <label className="grid min-h-11 cursor-pointer place-items-center">
+    <label className="crm-checkkey">
       <span className="sr-only">{label}</span>
       <input type="checkbox" checked={checked} ref={(el) => { if (el) el.indeterminate = partly; }} onChange={onChange} className="crm-check" />
     </label>

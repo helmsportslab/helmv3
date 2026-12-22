@@ -102,7 +102,7 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
         </div>
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="ghost" className={cn(CRM_SECONDARY_ACTION_CLASS, 'gap-2 px-3')}>
+            <Button variant="ghost" className={cn(CRM_SECONDARY_ACTION_CLASS, 'min-w-11 gap-2 px-3')}>
               <IconFilter size={16} aria-hidden /> <span className="max-sm:sr-only">Filters</span>{active.length > 0 && <span className="tabular-nums text-accent-700">{active.length}</span>}
             </Button>
           </PopoverTrigger>
@@ -150,7 +150,7 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
       {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {active.map((f) => (
-            <Button key={f.key} variant="ghost" aria-label={`Remove ${f.label} filter`} onClick={f.off} className="crm-chip gap-1.5 pr-2.5">
+            <Button key={f.key} variant="ghost" aria-label={`Remove ${f.label} filter`} onClick={f.off} className="crm-chip gap-1.5">
               {f.label} <IconX size={14} aria-hidden />
             </Button>
           ))}

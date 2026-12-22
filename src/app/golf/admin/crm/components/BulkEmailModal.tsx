@@ -202,7 +202,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
           <section aria-label="Who gets it">
             <p className="crm-label">To</p>
             <p className="crm-text">{to.length > 0 ? (everyone ? to.map((c) => c.name).join(', ') : names(to)) : 'Nobody yet'}</p>
-            {to.length > 3 && <Button variant="ghost" onClick={() => setEveryone((v) => !v)} className="crm-plain text-sm">{everyone ? 'Show fewer' : `Show all ${to.length}`}</Button>}
+            {to.length > 3 && <Button variant="ghost" onClick={() => setEveryone((v) => !v)} className="crm-plain">{everyone ? 'Show fewer' : `Show all ${to.length}`}</Button>}
             <ul className="mt-1 space-y-0.5 crm-card__note">
               {blocked.length > 0 && <li>{names(blocked)} {blocked.length === 1 ? 'is' : 'are'} left out: unsubscribed, bounced or marked us as spam.</li>}
               {noEmail.length > 0 && <li>{names(noEmail)} {noEmail.length === 1 ? 'has' : 'have'} no email address.</li>}
@@ -226,7 +226,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
             {via === 'helm' ? 'Each coach gets their own email, and you see who opens it.' : 'Opens one email with everyone in BCC, for you to send. Use the admin@helmsportslabs.com account.'}
           </p>
 
-          <div className={cn('grid gap-3', via === 'helm' && 'sm:grid-cols-2')}>
+          <div className={cn('grid grid-cols-1 gap-3', via === 'helm' && 'sm:grid-cols-2')}>
             <CrmField label="Start from" htmlFor="mail-template">
               <NativeSelect id="mail-template" value={templateId} onChange={(e) => applyTemplate(e.target.value)}>
                 <option value="">{templates.error ? 'Couldn’t load the templates' : 'A blank email'}</option>

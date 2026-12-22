@@ -237,10 +237,10 @@ function MailingRow({ mailing, onOpenCoach }: { mailing: Mailing; onOpenCoach: (
               : email.resend_message_id ? 'No report yet' : 'Sent from Gmail';
             return (
               <li key={email.id}>
-                <Button variant="ghost" disabled={!coach} onClick={() => coach && onOpenCoach(coach.id)} className="crm-person pl-8">
+                <Button variant="ghost" disabled={!coach} onClick={() => coach && onOpenCoach(coach.id)} className="crm-person pl-8!">
                   <span className="min-w-0 flex-1">
                     <span className="crm-row-name">{coach ? `${coach.name}, ${coach.school}` : 'A coach who was removed'}</span>
-                    <span className="crm-row-line whitespace-normal">{line}</span>
+                    <span className="crm-row-line whitespace-normal!">{line}</span>
                   </span>
                   <span className={cn('crm-row-when', step === 'bounced' && 'crm-late')}>{email.resend_message_id ? STEP[step] : daysAgo(email.contact_date)}</span>
                 </Button>

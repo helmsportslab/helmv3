@@ -73,7 +73,7 @@ export function TodayView(props: TodayViewProps) {
   return (
     <div className="space-y-4 lg:space-y-6">
       <AnswerNext list={list} coachById={coachById} onOpenCoach={onOpenCoach} onOpenInbox={props.onOpenInbox} />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,740fr)_minmax(0,356fr)] lg:gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,740fr)_minmax(0,356fr)] lg:gap-6">
         <div className="space-y-4 lg:space-y-6">
           <FollowUpCard
             tasks={tasks}

@@ -70,7 +70,7 @@ export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) 
     if (typeof meta.outcome === 'string' && meta.outcome) metaBits.push(words(meta.outcome));
   } else if (item.source === 'task') {
     if (typeof meta.status === 'string' && meta.status) metaBits.push(words(meta.status));
-    if (typeof meta.kind === 'string' && meta.kind) metaBits.push(words(meta.kind));
+    if (typeof meta.kind === 'string' && meta.kind && meta.kind !== 'general') metaBits.push(words(meta.kind));
     if (typeof meta.priority === 'string' && meta.priority && meta.priority !== 'normal') {
       metaBits.push(`${words(meta.priority)} priority`);
     }

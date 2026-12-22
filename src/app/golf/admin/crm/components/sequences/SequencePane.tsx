@@ -138,7 +138,7 @@ export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
                     <Button variant="ghost" aria-label={`Edit step ${step.step_order}`} onClick={() => setDialog({ step })} className="crm-steps__row">
                       <span aria-hidden className="crm-steps__n">{step.step_order}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="crm-row-name block">{step.subject_override || template?.subject || (step.template_id ? 'From a template' : 'No subject')}</span>
+                        <span className="crm-row-name">{step.subject_override || template?.subject || (step.template_id ? 'From a template' : 'No subject')}</span>
                         <span className="crm-row-line">{[waitWords(step.delay_hours, i === 0), template?.name].filter(Boolean).join(', ')}</span>
                         <StepResult result={performance.data?.steps.find((p) => p.step_order === step.step_order)} />
                       </span>
@@ -225,9 +225,9 @@ function PersonRow({ person, onChanged }: { person: Person; onChanged: () => voi
   return (
     <li className="flex min-h-14 items-center gap-3 py-2">
       <span className="min-w-0 flex-1">
-        <span className="crm-row-name block">{person.name}</span>
-        <span className="crm-row-line max-md:hidden">{person.email ?? 'No email address'}</span>
-        <span className={cn('crm-row-line md:hidden', late && 'crm-late')}>{text}</span>
+        <span className="crm-row-name">{person.name}</span>
+        <span className="crm-row-line max-md:hidden!">{person.email ?? 'No email address'}</span>
+        <span className={cn('crm-row-line md:hidden!', late && 'crm-late')}>{text}</span>
       </span>
       <span className={cn('crm-row-when max-md:hidden', late && 'crm-late')}>{text}</span>
       {now.status === 'active' || now.status === 'paused' ? (

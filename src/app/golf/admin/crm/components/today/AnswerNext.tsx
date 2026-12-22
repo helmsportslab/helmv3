@@ -49,7 +49,7 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
   const who = whoIs(first, coachOf(first));
   const busy = list.busy === waitingKey(first);
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,453fr)_minmax(0,643fr)] lg:gap-6">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,453fr)_minmax(0,643fr)] lg:gap-6">
       <section aria-label="Answer next" className="crm-feature">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="crm-feature__kicker">Answer next</h2>

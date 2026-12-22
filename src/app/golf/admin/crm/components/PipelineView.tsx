@@ -157,7 +157,7 @@ export function PipelineView({
           <DialogContent className="crm-dialog max-w-sm">
             <DialogTitle>Move to {choice.stage.label}</DialogTitle>
             <DialogDescription>How did it end with {choice.coach.name}?</DialogDescription>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               {choice.stage.statuses.map((status) => (
                 <Button
                   key={status}
@@ -231,14 +231,10 @@ function StageCard({
           <p className="crm-row-line">{[coach.school, divisionWords(coach.division)].filter(Boolean).join(' · ')}</p>
         </div>
         {onToggleSelect && (
-          <input
-            type="checkbox"
-            checked={selected}
-            tabIndex={-1}
-            onChange={() => onToggleSelect(coach.id)}
-            aria-label={selected ? `Deselect ${coach.name}` : `Select ${coach.name}`}
-            className={cn('crm-check relative z-1 mt-0.5 shrink-0', selecting ? 'opacity-100' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}
-          />
+          <label className={cn('crm-checkkey relative z-1 -my-3 shrink-0', selecting ? 'opacity-100' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
+            <span className="sr-only">{selected ? `Deselect ${coach.name}` : `Select ${coach.name}`}</span>
+            <input type="checkbox" checked={selected} tabIndex={-1} onChange={() => onToggleSelect(coach.id)} className="crm-check" />
+          </label>
         )}
       </div>
       <p className="crm-row-line mt-1.5" title={roughAge ? 'Roughly: stage changes have been tracked since July 20, 2026' : undefined}>

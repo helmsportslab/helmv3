@@ -128,7 +128,7 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
       open={open && found !== undefined}
       list={
         <>
-          {people.length > 0 ? <ul>{people.map(rowOf)}</ul> : <p className="crm-card__empty pt-4">No mail from people is waiting.</p>}
+          {people.length > 0 ? <ul>{people.map(rowOf)}</ul> : <p className="crm-card__empty">No mail from people is waiting.</p>}
           {bulk.length > 0 && (
             <>
               <div className="flex items-center border-t border-border-subtle pr-3">
@@ -160,7 +160,7 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
             onLink={(c) => link(selected.id, c)}
           />
         ) : (
-          <p className="crm-card__empty pt-4">Pick a message to read it.</p>
+          <p className="crm-card__empty">Pick a message to read it.</p>
         )
       }
     />

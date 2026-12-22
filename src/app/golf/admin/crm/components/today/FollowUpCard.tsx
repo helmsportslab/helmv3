@@ -82,8 +82,9 @@ export function FollowUpCard(props: FollowUpCardProps) {
         <span className="min-w-0 flex-1">
           <span className="crm-row-name">{coach.name}</span>
           <span className="crm-row-line">{line}</span>
+          {late && <span className="crm-row-line crm-late md:hidden!">{late}</span>}
         </span>
-        {late && <span className="crm-row-when crm-late">{late}</span>}
+        {late && <span className="crm-row-when crm-late max-md:hidden">{late}</span>}
       </Button>
       {whenMenu(coach, label)}
     </li>
@@ -98,8 +99,9 @@ export function FollowUpCard(props: FollowUpCardProps) {
           <span className="min-w-0 flex-1">
             <span className="crm-row-name">{task.title}</span>
             <span className="crm-row-line">{[coach && `${coach.name}, ${coach.school}`, task.description].filter(Boolean).join(' · ')}</span>
+            {task.due_at && <span className="crm-row-line crm-late md:hidden!">{lateness(task.due_at, now)}</span>}
           </span>
-          {task.due_at && <span className="crm-row-when crm-late">{lateness(task.due_at, now)}</span>}
+          {task.due_at && <span className="crm-row-when crm-late max-md:hidden">{lateness(task.due_at, now)}</span>}
         </Button>
         <Button
           variant="ghost"

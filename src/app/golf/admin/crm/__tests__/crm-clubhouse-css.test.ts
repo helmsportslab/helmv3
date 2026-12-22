@@ -1,6 +1,6 @@
 // The CRM copies Clubhouse's colours, because code outside src/clubhouse may not import from it. This fails when Clubhouse
 // changes one and the CRM still has the old value.
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -33,5 +33,37 @@ describe('the CRM’s Clubhouse colours', () => {
     ['--fw-color-nav-accent', '--ch-hero-mint'],
   ])('%s is %s', (ours, theirs) => {
     expect(value(crm, ours)).toBe(value(clubhouse, theirs));
+  });
+});
+
+/** Utilities that set the same thing as a CRM class. The CRM's sheet is in no layer, so it always wins. */
+const UTILITIES: Array<[RegExp, string]> = [
+  [/^(block|flex|grid|hidden|inline-flex)$/, 'display'], [/^whitespace-|^truncate$/, 'white-space'], [/^text-(text|accent|fw|nav)-/, 'color'],
+  [/^(text-(xs|sm|base|lg|xl)|font-(medium|semibold|bold|normal))$/, 'font'], [/^p[xytrbl]?-/, 'padding'], [/^-?m[xytrbl]?-/, 'margin'],
+  [/^bg-/, 'background'], [/^rounded/, 'border-radius'], [/^min-h-/, 'min-height'], [/^min-w-/, 'min-width'], [/^w-/, 'width'], [/^h-/, 'height'],
+];
+
+describe('utility classes beside a CRM class', () => {
+  it('has none that does nothing: end it with "!" or take it out', () => {
+    const sets = new Map<string, Set<string>>();
+    for (const [, selectors, body] of crm.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const selector of selectors!.split(',')) {
+        const name = /^\s*\.(crm-[\w-]+)(?:\.\1)?\s*$/.exec(selector)?.[1];
+        if (!name) continue;
+        const props = sets.get(name) ?? new Set();
+        for (const [, prop] of body!.matchAll(/([\w-]+)\s*:/g)) props.add(prop!);
+        sets.set(name, props);
+      }
+    }
+    const lost = globSync('src/app/golf/admin/crm/components/**/*.tsx').filter((file) => !file.includes('.test.')).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/["'`]([^"'`\n]*\bcrm-[^"'`\n]*)["'`]/g)].flatMap(([, classes]) => {
+        const all = classes!.split(/\s+/);
+        const props = new Set(all.flatMap((name) => [...(sets.get(name) ?? [])]));
+        return all
+          .filter((name) => !name.startsWith('crm-') && UTILITIES.some(([is, prop]) => is.test(name.split(':').at(-1)!) && props.has(prop)) && !name.endsWith('!'))
+          .map((name) => `${file.split('/components/')[1]}: ${name} in "${classes}"`);
+      }),
+    );
+    expect(lost).toEqual([]);
   });
 });

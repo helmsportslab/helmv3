@@ -89,7 +89,7 @@ function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose
                     <CrmAvatar name={c.name} size={32} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{c.name}</span>
-                      <span className="crm-row-line block truncate">{[c.school, c.email].filter(Boolean).join(', ')}</span>
+                      <span className="crm-row-line">{[c.school, c.email].filter(Boolean).join(', ')}</span>
                     </span>
                   </Command.Item>
                 ))}

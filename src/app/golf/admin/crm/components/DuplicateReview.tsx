@@ -91,8 +91,8 @@ export function DuplicateReview({ onClose, onMerged }: { onClose: () => void; on
                 {group.coaches.map((coach) => (
                   <label key={coach.id}>
                     <input type="radio" name={`keep-${group.matchKey}`} checked={keep[group.matchKey] === coach.id} onChange={() => setKeep((all) => ({ ...all, [group.matchKey]: coach.id }))} />
-                    <span className="min-w-0 flex-1 crm-row-line">
-                      <b className="crm-row-name block">{coach.name}, {coach.school}</b>
+                    <span className="min-w-0 flex-1 crm-row-line whitespace-normal!">
+                      <b className="crm-row-name whitespace-normal!">{coach.name}, {coach.school}</b>
                       {coach.email || 'No email'}
                       <br />
                       {STATUS_CONFIG[coach.status as CoachStatus]?.label ?? coach.status}, {coach.last_contacted_at ? `last contacted ${format(new Date(coach.last_contacted_at), 'MMM d, yyyy')}` : 'never contacted'}

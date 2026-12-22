@@ -42,7 +42,7 @@ export function EditCoachDialog({ coach, onClose, onSave }: { coach: Coach; onCl
   return (
     <CrmDialog title="Edit coach" onClose={onClose} onSubmit={save} footer={<CrmDialogKeys onCancel={onClose} save="Save" disabled={!ready} />}>
       <CoachFields uid={uid} form={form} set={(change) => setForm((f) => ({ ...f, ...change }))} />
-      <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
         <CrmField label="Players on the team" htmlFor={`${uid}-size`} optional>
           <Input id={`${uid}-size`} type="number" min={0} inputMode="numeric" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} />
         </CrmField>

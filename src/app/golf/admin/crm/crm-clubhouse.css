@@ -170,6 +170,7 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 14px;
   border: 0;
@@ -852,6 +853,12 @@ html:has([data-crm]) select.crm-select.crm-select {
   color: inherit;
   font: inherit;
 }
+@media (pointer: coarse) {
+  .crm-table .crm-table__sort {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .crm-table th[aria-sort] .crm-table__sort {
   color: var(--fw-color-text-primary);
   font-weight: 600;
@@ -925,6 +932,15 @@ html:has([data-crm]) select.crm-select.crm-select {
 }
 .crm-table .crm-table__group > td {
   padding: 0 0 0 4px;
+}
+/* A tick box with a finger's room around it, without moving what is beside it. */
+.crm-checkkey {
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  margin-inline: -13px;
+  place-items: center;
+  cursor: pointer;
 }
 .crm-check {
   width: 18px;
@@ -1350,6 +1366,7 @@ html:has([data-crm]) select.crm-select.crm-select {
 }
 .crm-details dd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
   color: var(--fw-color-text-primary);
@@ -2066,6 +2083,9 @@ html:has([data-crm]) [data-sonner-toast] [data-close-button] {
   flex-basis: 100%;
 }
 
+.crm-brand .crm-strong {
+  color: inherit;
+}
 .crm-bar__title {
   color: var(--fw-color-nav-text);
   font: 600 17px/24px var(--fw-font-sans);
