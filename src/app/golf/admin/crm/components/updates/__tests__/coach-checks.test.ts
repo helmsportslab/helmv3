@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CoachUpdate } from '@/app/golf/actions/crm-coach-pages';
 import type { Coach } from '../../../crm-config';
-import { countDuplicates, isOddTitle, movedFrom, numbersOnFile, renamed, sharedNumbers, withUpdates } from '../coach-checks';
+import { countDuplicates, isOddTitle, numbersOnFile, renamed, sharedNumbers, withUpdates } from '../coach-checks';
 
 const coach = (id: string, over: Partial<Coach> = {}) => ({ id, name: `Coach ${id}`, school: 'Lakeside', title: null, email: `${id}@example.edu`, phone: null, ...over }) as Coach;
 const update = (kind: CoachUpdate['kind'], over: Partial<CoachUpdate> = {}): CoachUpdate => ({ id: `u-${kind}`, kind, coach_id: 'a', school: 'Lakeside', old_value: null, new_value: null, person: null, page_url: 'https://example.edu/staff', seen_at: '2026-12-22T12:00:00Z', ...over });
@@ -20,16 +20,8 @@ it('puts a number used at two schools before an office line, and ignores an exte
 
 it.each([['Head Coach sam@example.edu', true], ['Head Coach | Third Season', true], ['Men\'s Golf Head Men\'s Golf Coach', true], ['Head Coach 555-0111', true], ['Head Men\'s & Women\'s Golf Coach', false], ['Assistant Coach and Director of Operations', false], ['Director of Athletics/Assistant Golf Coach', false], [null, false]])('an odd title? %s', (title, odd) => expect(isOddTitle(title)).toBe(odd));
 
-it('says when a new coach is on file at another school', () => {
-  const person = { name: 'Bill Tee', title: 'Head Golf Coach', email: null, phone: null, cell: null, likelyCell: null, role: 'head_coach', program: 'both' as const, division: 'D3', conference: null, newSchool: false };
-  const from = movedFrom([coach('a', { name: 'William Tee', school: 'Hillside' }), coach('b', { name: 'Ann Tee', school: 'Hillside' })]);
-  expect(from(update('new_coach', { coach_id: null, person }))?.id).toBe('a');
-  expect(from(update('new_coach', { coach_id: null, person: { ...person, name: 'Jo Rough' } }))).toBeNull();
-  expect(from(update('new_coach', { coach_id: null, person, school: 'Hillside' }))).toBeNull();
-});
-
 it('pairs a coach the page leaves out with a new one of the same first name', () => {
-  const person = { name: 'Rosa B. Rough', title: 'Assistant Coach', email: null, phone: null, cell: null, likelyCell: null, role: 'assistant_coach', program: 'both' as const, division: 'D1', conference: null, newSchool: false };
+  const person = { name: 'Rosa B. Rough', title: 'Assistant Coach', email: null, phone: null, cell: null, role: 'assistant_coach', program: 'both' as const, division: 'D1', conference: null, newSchool: false };
   const files = new Map([['a', coach('a', { name: 'Rosa Pin' })], ['b', coach('b', { name: 'Tom Pin' })]]);
   const gone = { ...update('not_listed', { coach_id: 'a' }), id: 'gone' };
   const added = { ...update('new_coach', { coach_id: null, person }), id: 'new' };

@@ -1,8 +1,8 @@
 /** The CRM's coaches as schools, each knowing which email domains are its alone. */
 import { baseDomain, domainOf } from '@/lib/crm/unmatched-mail';
 import { conferenceOf, membersWithout, ncaaSite, type FoundSite } from './find-site';
-import { compareNames, schoolKey, schoolWords } from './names';
-import type { CoachOnFile, SchoolOnFile, SchoolRead } from './read-school';
+import { compareNames, schoolKey, schoolWords, trimmed } from './names';
+import { isFromForm, type CoachOnFile, type SchoolOnFile, type SchoolRead } from './read-school';
 
 /** Mailboxes anyone can have, and organisations golf coaches belong to. */
 const NOT_A_SCHOOL = /^(?:gmail|yahoo|hotmail|outlook|aol|icloud|me|msn|live|comcast|verizon|att|sbcglobal|bellsouth|cox|charter|pga|lpga)\.(?:com|net|org)$/;
@@ -13,22 +13,24 @@ const domainsOf = (coach: CoachOnFile): string[] => {
   return domain && !NOT_A_SCHOOL.test(domain) ? [...new Set([domain, baseDomain(domain)])] : [];
 };
 
+/** Every school somebody on our side put in the CRM. One whose coaches are all put away still has a team, and a new coach. */
 export function groupSchools(coaches: readonly CoachOnFile[], known: ReadonlyMap<string, FoundSite> = new Map()): SchoolOnFile[] {
   const schools = new Map<string, CoachOnFile[]>();
   const usedBy = new Map<string, Set<string>>();
   for (const coach of coaches) {
     const key = schoolKey(coach.school);
     schools.set(key, [...(schools.get(key) ?? []), coach]);
-    for (const domain of domainsOf(coach)) usedBy.set(domain, (usedBy.get(domain) ?? new Set()).add(key));
+    if (!isFromForm(coach)) for (const domain of domainsOf(coach)) usedBy.set(domain, (usedBy.get(domain) ?? new Set()).add(key));
   }
   return [...schools].flatMap(([key, people]) => {
-    const first = people.find((coach) => !coach.is_archived);
+    const ours = people.filter((coach) => !isFromForm(coach));
+    const first = ours.find((coach) => !coach.is_archived) ?? ours[0];
     if (!first) return [];
     const uses = new Map<string, number>();
-    for (const domain of people.flatMap(domainsOf)) if (usedBy.get(domain)!.size === 1) uses.set(domain, (uses.get(domain) ?? 0) + (domain.endsWith('.edu') ? 1.5 : 1));
+    for (const domain of ours.flatMap(domainsOf)) if (usedBy.get(domain)!.size === 1) uses.set(domain, (uses.get(domain) ?? 0) + (domain.endsWith('.edu') ? 1.5 : 1));
     // The one most of them use first: a coach with a business address of their own is the exception.
     const ownDomains = new Set([...uses].sort((a, b) => b[1] - a[1]).map(([domain]) => domain));
-    return [{ key, school: first.school.trim(), division: first.division, coaches: people, ownDomains, known: known.get(key) ?? null }];
+    return [{ key, school: trimmed(first.school), division: first.division, coaches: people, ownDomains, known: known.get(key) ?? null }];
   });
 }
 
@@ -56,7 +58,8 @@ export function missingSchools(schools: readonly SchoolOnFile[], known: Readonly
 }
 
 /** A “missing” school is in the CRM under another spelling when a coach on its page is, or when they write from an address only one school in the CRM has. */
-export function isUnderAnotherName(school: string, read: SchoolRead, coaches: readonly CoachOnFile[]): boolean {
+export function isUnderAnotherName(school: string, read: SchoolRead, everyone: readonly CoachOnFile[]): boolean {
+  const coaches = everyone.filter((coach) => !isFromForm(coach));
   const usedBy = new Map<string, Set<string>>();
   for (const coach of coaches) for (const domain of domainsOf(coach)) usedBy.set(domain, (usedBy.get(domain) ?? new Set()).add(schoolKey(coach.school)));
   const named = new Set(schoolWords(school).split(' '));

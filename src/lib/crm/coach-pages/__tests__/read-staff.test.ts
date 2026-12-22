@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { linesOf, parseHtml, textOf } from '../html-tree';
 import { compareNames, schoolCore, schoolWords } from '../names';
-import { digitsOf, ownNumbers, placeNumbers, readNumbers } from '../phone';
-import { golfCoaches, looksLikeName, rankOf, readStaff } from '../read-staff';
+import { digitsOf, readNumbers, sameLine } from '../phone';
+import { golfCoaches, looksLikeName, rankOf, readStaff, teamsIn } from '../read-staff';
 
 // Everyone here is invented. The shapes are the ones the common makers of college sites use.
 const DIRECTORY = `
@@ -95,18 +95,17 @@ it('gives nobody the title of the person above them', () => {
 });
 
 it.each([['Office: 555-255-0111', '555-255-0111', null], ['Cell 555-255-0112', null, '555-255-0112'], ['555-255-0112 (cell)', null, '555-255-0112'], ['555-255-0111 / 555-255-0114', '555-255-0111', null], ['C: 555-255-0112', '555-255-0112', null], ['Fax: 555-255-0199', null, null], ['+1 (555) 255-0111, ext 7', '555-255-0111 ext. 7', null], ['Room 555, 2024-2025', null, null]])('reads %s', (text, phone, cell) => {
-  expect(readNumbers(text)).toEqual({ phone, cell });
+  expect(readNumbers(text)).toMatchObject({ phone, cell });
 });
-it('doesn’t take a team’s own line for the cell of whoever answers it', () => {
-  const places = placeNumbers(['Golf (M) 555-333-0100', 'Jo Green', 'Director of Golf Operations', '555-333-0100', 'Head Golf Coach', '555-444-0100', 'Pro Shop:', '555-222-0100']);
-  expect([...places]).toEqual(['5553330100', '5552220100']);
-  const office = ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ name, phone: `555-255-010${i}` }));
-  const isOwn = ownNumbers([...office, { name: 'Jo Green', phone: '555-333-0100' }, { name: 'Lee Bunker', phone: '555-444-0100' }], places);
-  expect(['555-333-0100', '555-444-0100', '555-255-0100'].map(isOwn)).toEqual([false, true, false]);
+it('says when the page doesn’t name a number', () => {
+  const said = (text: string, column: 'phone' | 'cell' | null = null) => readNumbers(text, column).unlabelled ?? false;
+  expect(['555-255-0111', 'Phone: 555-255-0111', 'O: 555-255-0111', '555-255-0111 (office)', 'Golf (M) 555-255-0111'].map((text) => said(text))).toEqual([true, false, false, false, true]);
+  expect(said('555-255-0111', 'phone')).toBe(false);
 });
+it('tells two extensions of one number apart', () => expect([['555-255-0111 ext. 7', '(555) 255-0111 x7'], ['555-255-0111 ext. 7', '555-255-0111 ext. 8'], ['', '']].map(([a, b]) => sameLine(a, b))).toEqual([true, false, false]));
 it('compares numbers by their digits', () => expect(digitsOf('+1 (555) 255-0111 ext. 7')).toBe(digitsOf('555.255.0111')));
 
-it.each([['Bill Tee', 'William Tee', 'same'], ['Dr. Ana Lee-Ruiz, PGA', 'Ana Lee Ruiz', 'different'], ['Ana Lee-Ruiz, PGA', 'Ana Leeruiz', 'same'], ['Lee, Ana', 'Ana Lee', 'same'], ['J.J. Tee', 'JJ Tee', 'same'], ['José Tee', 'Jose Tee Jr.', 'same'], ['Ana Lee', 'Tom Lee', 'maybe'], ['Ana Lee', 'Ana Leigh', 'different']])('%s and %s: %s', (a, b, result) => {
+it.each([['Bill Tee', 'William Tee', 'related'], ['William (Bill) Tee', 'Bill Tee', 'same'], ['J. Tee', 'Jo Tee', 'related'], ['William Casey Tee', 'Casey Tee', 'related'], ['Dr. Ana Lee-Ruiz, PGA', 'Ana Lee Ruiz', 'different'], ['Ana Lee-Ruiz, PGA', 'Ana Leeruiz', 'same'], ['Lee, Ana', 'Ana Lee', 'same'], ['J.J. Tee', 'JJ Tee', 'same'], ['José Tee', 'Jose Tee Jr.', 'same'], ['Ana Lee', 'Tom Lee', 'maybe'], ['Ana Lee', 'Ana Leigh', 'different']])('%s and %s: %s', (a, b, result) => {
   expect(compareNames(a, b)).toBe(result);
 });
 it.each([['Men’s Golf Office', false], ['Vacant', false], ['TBA', false], ['Recruit Questionnaire', false], ['Program Overview', false], ['Ana Lee', true], ['Ana Lee \'14', true], ['ana lee', false]])('a name? %s', (text, is) => expect(looksLikeName(text)).toBe(is));
@@ -133,4 +132,22 @@ describe('the tree', () => {
     expect(Date.now() - start).toBeLessThan(3_000);
   });
   it('puts each block on its own line', () => expect(linesOf(parseHtml('<div>a<br>b <b>c</b></div><p>d</p>'))).toEqual(['a', 'b c', 'd']));
+});
+
+it.each([
+  ['Men’s Basketball Head Coach/Golf Head Coach', []],
+  ['Head Men’s and Women’s Tennis Coach, Assistant Men’s Golf Coach', ['mens']],
+  ['Men’s/Women’s Golf Head Coach', ['mens', 'womens']],
+  ['Golf (M/W)', ['mens', 'womens']],
+  ['M/W Golf', ['mens', 'womens']],
+  ['Golf (W)', ['womens']],
+  ['Women’s Head Golf Coach', ['womens']],
+])('takes the golf team from “%s”, and not another sport’s', (text, teams) => {
+  expect(teamsIn(text)).toEqual(teams);
+});
+
+it('puts somebody who also coaches another sport with the teams of the golf heading', () => {
+  const row = '<tr><td>Kit Tee</td><td>Men’s Basketball Head Coach/Golf Head Coach</td><td>kit@example.edu</td></tr>';
+  const table = (heading: string) => `<h2>${heading}</h2><table><tr><th>Name</th><th>Title</th><th>E-Mail</th></tr>${row}</table>`;
+  expect(golfCoaches(readStaff(table('Basketball (M)') + table('Golf (M/W)'))).map((coach) => [coach.name, coach.teams])).toEqual([['Kit Tee', ['mens', 'womens']]]);
 });

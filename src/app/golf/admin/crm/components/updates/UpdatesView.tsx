@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import { schoolKey } from '@/lib/crm/coach-pages/names';
 import { digitsOf } from '@/lib/crm/coach-pages/phone';
-import type { NewPerson } from '@/lib/crm/coach-pages/find-changes';
+import type { CoachRef, NewPerson } from '@/lib/crm/coach-pages/find-changes';
 import type { Coach } from '../../crm-config';
 import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
 import { DuplicateReview } from '../DuplicateReview';
@@ -24,17 +24,17 @@ import { useLoad } from '../results/use-load';
 import { CrmNotice } from '../shell/CrmNotice';
 import { CrmSegmented } from '../shell/CrmSegmented';
 import { CrmCard } from '../shell/parts';
-import { countDuplicates, isLikely, isOddTitle, movedFrom, numbersOnFile, onTeam, renamed, sharedNumbers, type Team } from './coach-checks';
+import { countDuplicates, detailOf, isOddTitle, numbersOnFile, onTeam, renamed, sharedNumbers, type Team } from './coach-checks';
 
 const PAGE = 10;
 const day = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
 
-/** Where the CRM had nothing, so nothing can be lost: one yes does them all. Calling a number a cell when its page doesn't is a yes each. */
+/** Where the CRM had nothing, so nothing can be lost: one yes does them all. A number that no page names is a yes each. */
 const FILLS = [
-  { kind: 'cell', likely: false, one: 'cell number', note: 'Their page calls it a cell' },
-  { kind: 'cell', likely: true, one: 'number that is probably a cell', many: 'numbers that are probably cells', note: 'No page calls them that, but nobody else at the school has a number like it. A few may be a golf course’s, so each needs its own yes.' },
-  { kind: 'phone', likely: false, one: 'office number', note: 'For coaches with no phone on file' },
-  { kind: 'title', likely: false, one: 'title', note: 'For coaches with none on file' },
+  { kind: 'cell', unlabelled: false, one: 'cell number', note: 'Their page calls it a cell' },
+  { kind: 'phone', unlabelled: false, one: 'phone number', note: 'For coaches with no phone on file' },
+  { kind: 'phone', unlabelled: true, one: 'number without a label', many: 'numbers without a label', note: 'Their page doesn’t say whose or what kind of number it is, so each needs its own yes. It’s saved as their phone.' },
+  { kind: 'title', unlabelled: false, one: 'title', note: 'For coaches with none on file' },
 ] as const;
 
 const NOUN: Partial<Record<CoachUpdate['kind'], string>> = { phone: 'Phone', cell: 'Cell', email: 'Email', title: 'Title', program: 'Coaches' };
@@ -68,12 +68,11 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [team, setTeam] = useState<Team>('all');
   const byId = useMemo(() => new Map(coaches.map((c) => [c.id, c])), [coaches]);
-  const from = useMemo(() => movedFrom(coaches), [coaches]);
 
   // Somebody archived since has nothing left to update.
   const waiting = (state.data?.updates ?? []).filter((u) => !gone.has(u.id) && (!u.coach_id || byId.has(u.coach_id)));
   const updates = waiting.filter((u) => onTeam(u.coach_id ? byId.get(u.coach_id)!.program : (u.person as NewPerson).program, team) || (u.kind === 'program' && onTeam(u.new_value, team)));
-  const fills = FILLS.map((fill) => ({ ...fill, updates: updates.filter((u) => u.kind === fill.kind && !u.old_value && isLikely(u) === fill.likely) })).filter((fill) => fill.updates.length > 0);
+  const fills = FILLS.map((fill) => ({ ...fill, updates: updates.filter((u) => u.kind === fill.kind && !u.old_value && !!detailOf(u).unlabelled === fill.unlabelled) })).filter((fill) => fill.updates.length > 0);
   const alias = renamed(waiting, byId);
   const differ = updates.filter((u) => u.kind === 'email' || (u.kind in NOUN && u.old_value));
   const unlisted = updates.filter((u) => u.kind === 'not_listed');
@@ -86,10 +85,13 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
     try {
       const answer = await decideCoachUpdates(ids, approve);
       if ('error' in answer) return void toast.error('That didn’t save', answer.error);
-      setGone((all) => new Set([...all, ...ids]));
+      // Many are saved a few hundred at a time. What didn't get through stays on the screen.
+      const { failed = [] } = answer as typeof answer & { failed?: string[] };
+      setGone((all) => new Set([...all, ...ids.filter((id) => !failed.includes(id))]));
       const saved = new Set(answer.done);
       onDecided(approve ? picked.filter((u) => saved.has(u.id)) : []);
-      if (answer.changed.length > 0) toast.warning(`${count(answer.changed.length, 'coach', 'coaches')} left alone`, 'The CRM changed since the page was read. The next read compares again.');
+      if (failed.length > 0) toast.error(`${failed.length.toLocaleString()} of ${ids.length.toLocaleString()} didn’t save`, 'They’re still here. Try again.');
+      else if (answer.changed.length > 0) toast.warning(`${count(answer.changed.length, 'coach', 'coaches')} left alone`, 'The CRM changed since the page was read. The next read compares again.');
       else if (done) toast.success(done(answer.done.length));
     } catch (err) {
       toast.error('That didn’t save', errorText(err));
@@ -98,7 +100,10 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
     }
   }, [onDecided]);
 
-  const row = (u: CoachUpdate, text: { yes: string; no: string; lines: ReactNode[] }) => {
+  const openRef = ({ coach_id, name }: CoachRef) => <Button variant="ghost" onClick={() => onOpenCoach(coach_id)} aria-label={`Open ${name}`} className="crm-plain">Open</Button>;
+  const filed = ({ school, archived }: CoachRef) => `at ${school}${archived ? ', archived' : ''}`;
+  /** `yes` is left out where the CRM has the address on somebody else: there is nothing to say yes to until that is settled. */
+  const row = (u: CoachUpdate, text: { yes?: string; no: string; lines: ReactNode[] }) => {
     const coach = u.coach_id ? byId.get(u.coach_id) : undefined;
     const name = coach?.name ?? (u.person as NewPerson).name;
     return (
@@ -110,7 +115,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
           <p className="crm-sub"><PageLink update={u} /></p>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], true)} aria-label={`${text.yes}: ${name}`} className={CRM_SECONDARY_ACTION_CLASS}>{text.yes}</Button>
+          {text.yes && <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], true)} aria-label={`${text.yes}: ${name}`} className={CRM_SECONDARY_ACTION_CLASS}>{text.yes}</Button>}
           <Button variant="ghost" disabled={busy.has(u.id)} onClick={() => void decide([u], false)} aria-label={`${text.no}: ${name}`} className={CRM_TERTIARY_ACTION_CLASS}>{text.no}</Button>
         </div>
       </li>
@@ -120,33 +125,39 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
     const say = (text: string | null) => (u.kind === 'program' ? `${programWords(text)} golf` : text);
     const coach = byId.get(u.coach_id!);
     const isOffice = u.kind === 'cell' && digitsOf(coach?.phone) === digitsOf(u.new_value);
+    const { heldBy, unlabelled } = detailOf(u);
     return row(u, {
-      yes: isLikely(u) ? 'Save as cell' : 'Use it',
+      yes: heldBy ? undefined : 'Use it',
       no: 'Skip',
       lines: [
-        <>{isLikely(u) ? 'Probably a cell' : NOUN[u.kind]}: <b>{say(u.new_value)}</b></>,
+        <>{NOUN[u.kind]}: <b>{say(u.new_value)}</b></>,
         ...(u.old_value ? [<span key="was" className="crm-sub">Now {u.kind === 'program' ? say(u.old_value)?.toLowerCase() : u.old_value}</span>] : isOffice ? [<span key="office" className="crm-sub">On file as their office number</span>] : []),
+        ...(unlabelled ? [<span key="label" className="crm-sub">The page doesn’t say what kind of number it is</span>] : []),
+        ...(heldBy ? [<span key="held" className="crm-late">{heldBy.name} {filed(heldBy)}, has this address in the CRM. {openRef(heldBy)}</span>] : []),
       ],
     });
   };
   const newcomer = (u: CoachUpdate) => {
     const person = u.person as NewPerson;
-    const known = from(u);
     return row(u, {
-      yes: 'Add',
+      yes: person.heldBy ? undefined : 'Add',
       no: 'Skip',
       lines: [
         person.title,
-        [person.email, person.phone, person.cell && `cell ${person.cell}`, person.likelyCell && `probably a cell ${person.likelyCell}`].filter(Boolean).join(', ') || 'No email or phone on the page',
+        [person.email, person.phone && `${person.phone}${person.unlabelled ? ' (not labelled)' : ''}`, person.cell && `cell ${person.cell}`].filter(Boolean).join(', ') || 'No email or phone on the page',
         ...(person.program ? [] : ['The page doesn’t say which team, so they’re added to both']),
         ...(alias.has(u.id) ? [<span key="alias" className="crm-late">{alias.get(u.id)} is on file here and isn’t on the page. If they’re the same person, skip this and change the name.</span>] : []),
-        ...(known ? [<span key="known" className="crm-late">{known.name} is on file at {known.school}. <Button variant="ghost" onClick={() => onOpenCoach(known.id)} className="crm-plain">Open</Button></span>] : []),
+        ...(person.heldBy ? [<span key="held" className="crm-late">{person.heldBy.name} {filed(person.heldBy)}, has this address in the CRM. {openRef(person.heldBy)}</span>] : []),
+        ...(person.perhaps ? [<span key="perhaps" className="crm-late">May be the same person as {person.perhaps.name} {filed(person.perhaps)}. {openRef(person.perhaps)}</span>] : []),
       ],
     });
   };
-  /** Safe to add together: they can be written to, the page says which team, and nobody of that name is on file. */
+  /** Safe to add together: they can be written to, the page says which team and what their number is, and nobody like them is on file. */
   const addAll = (people: CoachUpdate[]) => {
-    const safe = people.filter((u) => (u.person as NewPerson).email && (u.person as NewPerson).program && !from(u) && !alias.has(u.id));
+    const safe = people.filter((u) => {
+      const { email, program, unlabelled, heldBy, perhaps } = detailOf(u);
+      return email && program && !unlabelled && !heldBy && !perhaps && !alias.has(u.id);
+    });
     return safe.length > 1 && <Button variant="ghost" disabled={safe.some((u) => busy.has(u.id))} onClick={() => void decide(safe, true, (n) => `${count(n, 'coach', 'coaches')} added`)} className={CRM_SECONDARY_ACTION_CLASS}>Add {safe.length.toLocaleString()} with an email</Button>;
   };
 
@@ -169,7 +180,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
       {fills.length > 0 && (
         <CrmCard title="Fill in what’s missing" note={progress}>
           <ul className="crm-rows crm-rows--under">
-            {fills.map((fill) => <Fill key={fill.one} one={fill.one} many={'many' in fill ? fill.many : `${fill.one}s`} note={fill.note} updates={fill.updates} busy={fill.updates.some((u) => busy.has(u.id))} onAll={fill.likely ? undefined : () => void decide(fill.updates, true, (n) => `${count(n, fill.one)} added`)}>{value}</Fill>)}
+            {fills.map((fill) => <Fill key={fill.one} one={fill.one} many={'many' in fill ? fill.many : `${fill.one}s`} note={fill.note} updates={fill.updates} busy={fill.updates.some((u) => busy.has(u.id))} onAll={fill.unlabelled ? undefined : () => void decide(fill.updates, true, (n) => `${count(n, fill.one)} added`)}>{value}</Fill>)}
           </ul>
         </CrmCard>
       )}
@@ -188,8 +199,11 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
   );
 }
 
+const hostOf = (address: string) => (URL.canParse(address) ? new URL(address).hostname.replace(/^www\./, '') : 'their site');
+
 function PageLink({ update }: { update: Pick<CoachUpdate, 'page_url' | 'seen_at'> }) {
-  return <>Read {day(update.seen_at)}. <a href={update.page_url} target="_blank" rel="noopener noreferrer" className="crm-plain">Open the page</a></>;
+  // Where the link leads is said first: the address was found by a program.
+  return <>Read {day(update.seen_at)}. <a href={update.page_url} target="_blank" rel="noopener noreferrer" className="crm-plain wrap-anywhere">Open the page on {hostOf(update.page_url)}</a></>;
 }
 
 /** The first few, and the rest when asked for. */
@@ -324,7 +338,7 @@ function Unread({ schools, names }: { schools: UnreadSchool[]; names: ReadonlyMa
               <div className="min-w-0 flex-1">
                 <span className="crm-update__name">{names.get(s.school_key)}</span>
                 <p className="crm-sub">
-                  {fixed[s.school_key] ? `Saved. ${fixed[s.school_key]} is read within the hour.` : <>{WHY[s.result]}. Tried {day(s.tried_at)}.{s.page_url && <> <a href={s.page_url} target="_blank" rel="noopener noreferrer" className="crm-plain">Open the site</a></>}</>}
+                  {fixed[s.school_key] ? `Saved. ${fixed[s.school_key]} is read within the hour.` : <>{WHY[s.result]}. Tried {day(s.tried_at)}.{s.page_url && <> <a href={s.page_url} target="_blank" rel="noopener noreferrer" className="crm-plain wrap-anywhere">Open {hostOf(s.page_url)}</a></>}</>}
                 </p>
                 {CAN_FIX.has(s.result) && !fixed[s.school_key] && <SiteForm school={names.get(s.school_key)!} schoolKey={s.school_key} onSaved={(site) => setFixed((all) => ({ ...all, [s.school_key]: site }))} />}
               </div>

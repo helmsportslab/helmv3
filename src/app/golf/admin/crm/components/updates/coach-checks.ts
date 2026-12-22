@@ -1,5 +1,5 @@
 /** What the list itself shows is wrong: found in the browser, from the coaches already loaded. */
-import { compareNames, personName, schoolKey, sharesFirstName } from '@/lib/crm/coach-pages/names';
+import { schoolKey, sharesFirstName } from '@/lib/crm/coach-pages/names';
 import { digitsOf } from '@/lib/crm/coach-pages/phone';
 import type { CoachUpdate } from '@/app/golf/actions/crm-coach-pages';
 import type { NewPerson } from '@/lib/crm/coach-pages/find-changes';
@@ -11,8 +11,8 @@ export type Team = 'all' | 'mens' | 'womens';
 /** Somebody whose page doesn't say belongs to either. */
 export const onTeam = (program: string | null, team: Team) => team === 'all' || !program || program === 'both' || program === team;
 
-/** A cell no page calls one. */
-export const isLikely = ({ kind, person }: Pick<CoachUpdate, 'kind' | 'person'>) => kind === 'cell' && !!person && 'likely' in person;
+/** What the reader noted beside the value: for a new coach everything about them, for the rest who has the address or that a number has no label. */
+export const detailOf = ({ person }: Pick<CoachUpdate, 'person'>) => (person ?? {}) as Partial<NewPerson>;
 
 export function numbersOnFile(coaches: ReadonlyArray<Pick<Coach, 'program' | 'phone' | 'cell_phone'>>) {
   return (['mens', 'womens'] as const).map((team) => {
@@ -60,18 +60,6 @@ export function isOddTitle(title: string | null): boolean {
   if (!title?.trim()) return false;
   if (/[@|]|https?:|\d{3}[-. ]\d{4}|\bseason\b/i.test(title) || title.length > 90) return true;
   return /\b(head|assistant|coach)\b.*\b\1\b.*\b\1\b/i.test(title) || /\b((?:wo)?men['’]?s golf)\b.*\b\1\b/i.test(title);
-}
-
-/** Someone of that name or address on file at another school: perhaps the same coach, who moved. */
-export function movedFrom(coaches: readonly Row[]): (update: CoachUpdate) => Row | null {
-  const byLast = grouped(coaches, (c) => personName(c.name)?.last ?? '');
-  const byEmail = new Map(coaches.flatMap((c) => (c.email ? [[c.email.trim().toLowerCase(), c] as const] : [])));
-  return (update) => {
-    const person = update.person as NewPerson | null;
-    if (update.kind !== 'new_coach' || !person) return null;
-    const known = (person.email && byEmail.get(person.email)) || (byLast.get(personName(person.name)?.last ?? '') ?? []).find((c) => compareNames(c.name, person.name) === 'same');
-    return known && schoolKey(known.school) !== schoolKey(update.school) ? known : null;
-  };
 }
 
 /** A coach the page leaves out and a new one there with the same first name may be one person under a new last name. Both ways, by suggestion id. */

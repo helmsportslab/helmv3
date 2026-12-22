@@ -56,7 +56,7 @@ describe('reading', () => {
   it('asks for robots.txt once, then for one page at a time with the pause between', async () => {
     const site = web({ [`${HOST}/robots.txt`]: { body: 'User-agent: *\nCrawl-delay: 30' }, [`${HOST}/a`]: { body: 'A' }, [`${HOST}/b`]: { body: 'B' } });
     expect(await Promise.all([site.read(`${HOST}/a`), site.read(`${HOST}/b`)])).toEqual([{ url: `${HOST}/a`, html: 'A' }, { url: `${HOST}/b`, html: 'B' }]);
-    expect(site.asked).toEqual([{ url: `${HOST}/robots.txt`, at: 0 }, { url: `${HOST}/a`, at: 0 }, { url: `${HOST}/b`, at: 30_000 }]);
+    expect(site.asked).toEqual([{ url: `${HOST}/robots.txt`, at: 0 }, { url: `${HOST}/a`, at: 30_000 }, { url: `${HOST}/b`, at: 60_000 }]);
     expect(site.mostOpen()).toBe(1);
   });
 
@@ -101,20 +101,20 @@ describe('reading', () => {
     const rules = web({ [`${HOST}/robots.txt`]: { to: 'https://admin.example.net/robots.txt' } }, (host) => host !== 'admin.example.net');
     expect(await rules.read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
     expect(rules.urls()).toEqual([`${HOST}/robots.txt`]);
-    for (const to of ['http://169.254.169.254/latest', 'https://10.0.0.1/', 'https://[::1]/', 'file:///etc/passwd', 'https://a:b@golf.example.edu/']) {
+    for (const to of ['http://169.254.169.254/latest', 'https://10.0.0.1/', 'https://[::1]/', 'file:///etc/passwd', 'https://a:b@golf.example.edu/', 'https://:b@golf.example.edu/', `https://golf.example.edu/${'a'.repeat(3_000)}`]) {
       const sent = web({ [`${HOST}/a`]: { to } });
       expect(await sent.read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
       expect(sent.urls()).toEqual([`${HOST}/robots.txt`, `${HOST}/a`]);
     }
     const none = web({});
-    for (const url of ['http://169.254.169.254/x', 'http://localhost/x', 'https://golf.example.edu:8443/x', 'file:///etc/passwd', 'https://a:b@golf.example.edu/']) expect(await none.read(url)).toEqual({ why: 'unreachable' });
+    for (const url of ['http://169.254.169.254/x', 'http://localhost/x', 'https://golf.example.edu:8443/x', 'file:///etc/passwd', 'https://a:b@golf.example.edu/', 'https://:b@golf.example.edu/']) expect(await none.read(url)).toEqual({ why: 'unreachable' });
     expect(none.asked).toEqual([]);
   });
 
   it('stops when the pause would run past the time there is', async () => {
     const site = web({ [`${HOST}/robots.txt`]: { body: 'User-agent: *\nCrawl-delay: 30' }, [`${HOST}/a`]: { body: 'A' } });
-    await site.read(`${HOST}/a`, 20_000);
-    expect(await site.read(`${HOST}/b`, 20_000)).toEqual({ why: 'no_time' });
+    await site.read(`${HOST}/a`, 50_000);
+    expect(await site.read(`${HOST}/b`, 50_000)).toEqual({ why: 'no_time' });
     expect(site.urls()).toHaveLength(2);
   });
 
@@ -122,5 +122,30 @@ describe('reading', () => {
     expect(await web({}).read(`${HOST}/a`)).toEqual({ why: 'missing' });
     expect(await web({ [`${HOST}/a`]: { type: 'application/pdf' } }).read(`${HOST}/a`)).toEqual({ why: 'missing' });
     expect(await web({ [`${HOST}/a`]: 'down' }).read(`${HOST}/a`)).toEqual({ why: 'unreachable' });
+  });
+
+  it('keeps the pause on its way through a site’s own redirects', async () => {
+    const site = web({ [`${HOST}/robots.txt`]: { body: 'User-agent: *\nCrawl-delay: 30' }, [`${HOST}/a`]: { to: '/b' }, [`${HOST}/b`]: { to: '/c' }, [`${HOST}/c`]: { body: 'C' } });
+    expect(await site.read(`${HOST}/a`)).toEqual({ url: `${HOST}/c`, html: 'C' });
+    expect(site.asked.map((a) => a.at)).toEqual([0, 30_000, 60_000, 90_000]);
+  });
+
+  it('starts nothing that can’t be answered in time, robots.txt and its redirects included', async () => {
+    const pages = Object.fromEntries(Array.from({ length: 6 }, (_, n) => [`${HOST}/${n ? `robots${n}` : 'robots'}.txt`, { to: `/robots${n + 1}.txt` }]));
+    const late = web(pages);
+    expect(await late.read(`${HOST}/a`, 500)).toEqual({ why: 'no_time' });
+    expect(late.asked).toEqual([]);
+    // 14 seconds a hop, asked for with 20 left: the second hop is the last.
+    let clock = 0;
+    let asked = 0;
+    const slow = createReader({ now: () => clock, sleep: async (ms) => { clock += ms; }, isPublic: async () => true, fetch: (async () => { clock += 14_000; asked += 1; return new Response(null, { status: 302, headers: { location: `/robots${asked}.txt` } }); }) as unknown as typeof fetch });
+    expect(await slow.read(`${HOST}/a`, 20_000)).toEqual({ why: 'no_time' });
+    expect([asked, clock]).toEqual([2, 28_000]);
+  });
+
+  it('says when a page was too big to read to its end', async () => {
+    const site = web({ [`${HOST}/a`]: { body: 'a'.repeat(5_100_000) }, [`${HOST}/b`]: { body: 'b' } });
+    expect(await site.read(`${HOST}/a`)).toMatchObject({ cut: true });
+    expect(await site.read(`${HOST}/b`)).not.toHaveProperty('cut');
   });
 });

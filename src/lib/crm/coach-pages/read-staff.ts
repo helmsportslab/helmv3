@@ -3,9 +3,17 @@
  * shapes: a table with a heading for each column, or a card for each person. A person's phone is the one in their own
  * row or card, never the nearest number on the page.
  */
-import { byTag, findAll, linesOf, parseHtml, textOf, type El } from './html-tree';
-import { compareNames, personName } from './names';
+import { byTag, cutTo, fewLinesOf, findAll, linesOf, parseHtml, textOf, type El } from './html-tree';
+import { compareNames, isSamePerson, personName } from './names';
 import { readNumbers } from './phone';
+
+/**
+ * The most taken from one page. The biggest directories list about 600 people and no school has 40 golf coaches, so a
+ * page with more is not one, and may be built to keep a reader busy. What was cut is never taken for missing.
+ */
+const MOST = { tables: 500, rows: 5_000, cells: 30, names: 1_000, coaches: 40 };
+const TITLE = 200;
+const EMAIL_LENGTH = 254;
 
 export interface StaffPerson {
   name: string;
@@ -13,6 +21,8 @@ export interface StaffPerson {
   email: string | null;
   phone: string | null;
   cell: string | null;
+  /** The page doesn't say what the phone number is. */
+  unlabelled?: true;
   /** The heading they stand under: “Men's Golf”. */
   section: string;
   /** Their own page. */
@@ -25,10 +35,15 @@ export interface GolfCoach extends StaffPerson {
   teams: Team[];
 }
 
+/** “Men's Basketball”, in the title of somebody who coaches golf as well. */
+const OTHER_TEAM = /\b(?:wo)?m[ae]n['’]?s?(?: ?(?:and|&|\/) ?(?:wo)?m[ae]n['’]?s?)? (?:ice |field |beach )?(?:basketball|soccer|tennis|lacrosse|volleyball|swimming|diving|track|cross country|hockey|water polo|wrestling|bowling|rowing|crew|rugby|squash|gymnastics|football|baseball|softball|fencing|triathlon|ski)/gi;
+
 /** The golf teams a title or a heading names. */
-export function teamsIn(text: string): Team[] {
-  const women = /\bwom[ae]n|\(w\)/i.test(text);
-  const men = /\bm[ae]n['’]?s?\b|\(m\)/i.test(text);
+export function teamsIn(words: string): Team[] {
+  const text = words.replace(OTHER_TEAM, ' ');
+  const both = /\b(?:m ?[/&] ?w|w ?[/&] ?m)\b/i.test(text);
+  const women = both || /\bwom[ae]n|\(w\)/i.test(text);
+  const men = both || /\bm[ae]n['’]?s?\b|\(m\)/i.test(text);
   return [...(men ? (['mens'] as const) : []), ...(women ? (['womens'] as const) : [])];
 }
 
@@ -66,10 +81,11 @@ const SHARED_INBOX = /^(?:athletics?|info|golf|mgolf|wgolf|mensgolf|womensgolf|s
 function emailIn(el: El): string | null {
   for (const link of byTag(el, 'a')) {
     const to = /^mailto:([^?]+)/i.exec(link.attrs.href ?? '')?.[1];
-    const address = to && EMAIL.exec(safeDecode(to))?.[0];
-    if (address) return address.toLowerCase();
+    const address = to && EMAIL.exec(safeDecode(to.slice(0, 500)))?.[0];
+    if (address && address.length <= EMAIL_LENGTH) return address.toLowerCase();
   }
-  return EMAIL.exec(textOf(el))?.[0].toLowerCase() ?? null;
+  const written = EMAIL.exec(textOf(el).slice(0, 2_000))?.[0].toLowerCase();
+  return written && written.length <= EMAIL_LENGTH ? written : null;
 }
 
 function safeDecode(text: string): string {
@@ -81,11 +97,11 @@ function safeDecode(text: string): string {
 }
 
 /** The numbers in it. Pages often write one twice, for phones and for desktops. */
-function numbersIn(el: El, columnIsCell = false) {
-  const shown = readNumbers(textOf(el), columnIsCell);
+function numbersIn(el: El, column: 'phone' | 'cell' | null = null) {
+  const shown = readNumbers(textOf(el), column);
   if (shown.phone || shown.cell) return shown;
   const link = byTag(el, 'a').map((a) => a.attrs.href ?? '').find((href) => /^tel:/i.test(href));
-  return link ? readNumbers(safeDecode(link.slice(4)), columnIsCell || /\b(?:cell|mobile)\b/i.test(textOf(el))) : shown;
+  return link ? readNumbers(safeDecode(link.slice(4, 100)), column ?? (/\b(?:cell|mobile)\b/i.test(textOf(el)) ? 'cell' : null)) : shown;
 }
 
 function linkIn(cell: El): string | null {
@@ -101,7 +117,7 @@ function nameIn(cell: El): string {
 const CREDENTIAL = /,?\s+(?:PGA|LPGA|CGA|ATC|Ph\.?D\.?|Ed\.?D\.?|M\.?Ed\.?|MBA)\.?$/;
 
 function tidyName(text: string): string {
-  const name = text.replace(/\s+/g, ' ')
+  const name = text.slice(0, 200).replace(/\s+/g, ' ')
     // “Ana Lee '14” is an alumna of the school.
     .replace(/,?\s*\(?['’‘]\d{2}(?:,? ?[A-Z]?['’‘]?\d{2})*\)?.*$/, '')
     .replace(/[\s,;:*]+$/, '').replace(CREDENTIAL, '').trim();
@@ -114,6 +130,7 @@ const SPORT = /\b(?:(?:wo)?men['’‘]?s|soccer|tennis|(?:basket|volley|foot|ba
 
 /** Letters only, two to five words. “Men's Golf Office” and “Vacant” are not people. */
 export function looksLikeName(shown: string): boolean {
+  if (shown.length > 200) return false;
   const text = tidyName(shown);
   if (text.length > 60 || /[@\d/]/.test(text) || SPORT.test(text)) return false;
   if (/\b(?:golf|coach(?:es|ing)?|staff|office|department|athletics?|sports?|team|vacant|tba|tbd|director|university|college|room|roster|schedule|news|more|view|bio|email|phone|open position|recruit(?:s|ing)?|questionnaire|camps?|facilit(?:y|ies)|history|records|click here|program|overview|summary|mission|philosophy|information|contacts?|directions|social media)\b/i.test(text)) return false;
@@ -122,12 +139,12 @@ export function looksLikeName(shown: string): boolean {
 }
 
 function peopleInTable(table: El): StaffPerson[] {
-  const rows = byTag(table, 'tr').filter((row) => closestTable(row) === table);
+  const rows = byTag(table, 'tr').slice(0, MOST.rows).filter((row) => closestTable(row) === table);
   const people: StaffPerson[] = [];
   let columns: Array<Column | null> = [];
   let section = headingBefore(table);
   for (const row of rows) {
-    const cells = row.children.filter((c): c is El => typeof c !== 'string' && (c.tag === 'td' || c.tag === 'th'));
+    const cells = row.children.filter((c): c is El => typeof c !== 'string' && (c.tag === 'td' || c.tag === 'th')).slice(0, MOST.cells);
     if (cells.length === 0) continue;
     const words = cells.map((cell) => textOf(cell));
     const filled = words.filter(Boolean);
@@ -147,14 +164,15 @@ function peopleInTable(table: El): StaffPerson[] {
     if (!looksLikeName(name)) continue;
     const titleCell = at('title') ?? cells.find((cell) => cell !== nameCell && /coach|director/i.test(textOf(cell)));
     const [phoneCell, cellCell] = [at('phone'), at('cell')];
-    const office = phoneCell ? numbersIn(phoneCell) : columns.length > 0 ? { phone: null, cell: null } : numbersIn(row);
+    const office = phoneCell ? numbersIn(phoneCell, 'phone') : columns.length > 0 ? { phone: null, cell: null } : numbersIn(row);
     const own = at('section');
     people.push({
       name,
       title: titleCell ? titleIn(titleCell) : '',
       email: emailIn(row),
       phone: office.phone,
-      cell: (cellCell && numbersIn(cellCell, true).cell) ?? office.cell,
+      ...('unlabelled' in office ? { unlabelled: true as const } : {}),
+      cell: (cellCell && numbersIn(cellCell, 'cell').cell) ?? office.cell,
       section: (own && textOf(own)) || section,
       link: nameCell ? linkIn(nameCell) : null,
     });
@@ -168,24 +186,41 @@ function closestTable(el: El): El | null {
   return node;
 }
 
-/** The last heading before it, when there is one inside the same part of the page. */
 /** The job. Some pages put the school's name on a line of its own below it. */
 function titleIn(cell: El): string {
   return linesOf(cell).filter((line, i) => i === 0 || /coach|director/i.test(line) || !/\b(?:college|university)\b/i.test(line)).join(' ') || textOf(cell);
 }
 
+/** How many elements back a heading is looked for. */
+const FAR_BACK = 2_000;
+const headings = new WeakMap<El, string>();
+
+/** The last heading in it. On a page of cards each name is a heading, too, and those don't count. */
+function headingIn(el: El): string {
+  const known = headings.get(el);
+  if (known !== undefined) return known;
+  const all = /^h[1-6]$/.test(el.tag) ? [el] : byTag(el, 'h1', 'h2', 'h3', 'h4', 'h5', 'h6');
+  let last = '';
+  for (let i = all.length - 1; i >= 0 && !last; i -= 1) {
+    const text = textOf(all[i]!);
+    if (text && !looksLikeName(text)) last = text;
+  }
+  headings.set(el, last);
+  return last;
+}
+
+/** The last heading before it, when there is one inside the same part of the page. */
 function headingBefore(el: El): string {
   const caption = byTag(el, 'caption')[0];
   const captioned = caption ? textOf(caption) : '';
   if (/golf/i.test(captioned)) return captioned;
   for (let node: El | null = el, up = 0; node?.parent && up < 4; node = node.parent, up += 1) {
-    const before = node.parent.children.slice(0, node.parent.children.indexOf(node));
-    for (const sibling of before.reverse()) {
-      if (typeof sibling === 'string') continue;
-      const headings = /^h[1-6]$/.test(sibling.tag) ? [sibling] : byTag(sibling, 'h1', 'h2', 'h3', 'h4', 'h5', 'h6');
-      // On a page of cards each name is a heading, too.
-      const last = headings.map((heading) => textOf(heading)).filter((text) => text && !looksLikeName(text)).at(-1);
-      if (last) return last;
+    const all: Array<El | string> = node.parent.children;
+    const at = all.indexOf(node);
+    for (let i = at - 1; i >= 0 && i > at - FAR_BACK; i -= 1) {
+      const sibling = all[i]!;
+      const heading = typeof sibling === 'string' ? '' : headingIn(sibling);
+      if (heading) return heading;
     }
   }
   return '';
@@ -193,16 +228,36 @@ function headingBefore(el: El): string {
 
 const COACHES = /\bcoach(?!es\b)|director of (?:men['’]?s |women['’]?s |men['’]?s (?:and|&) women['’]?s )?golf/i;
 
+/** More than this many characters and elements is not one person's card. */
+const CARD = 20_000;
+const NAME = 1_000;
+
 /** The smallest box around each name that also holds a coach's title. */
 function peopleInCards(root: El): StaffPerson[] {
   const people: StaffPerson[] = [];
   const taken = new Set<El>();
-  const names = findAll(root, (el) => /^(?:a|h[1-6]|strong|b|span|p|div)$/.test(el.tag) && looksLikeName(textOf(el)) && !el.children.some((c) => typeof c !== 'string' && looksLikeName(textOf(c))));
+  const areNames = new Map<El, boolean>();
+  const isName = (el: El) => {
+    const is = areNames.get(el) ?? looksLikeName(fewLinesOf(el, NAME)?.join(' ') ?? '');
+    areNames.set(el, is);
+    return is;
+  };
+  const boxes = new Map<El, string[] | null>();
+  /** What a card says, or null for a box that holds more than one card does. */
+  const cardLines = (el: El) => {
+    const known = boxes.get(el);
+    if (known !== undefined) return known;
+    const lines = fewLinesOf(el, CARD);
+    const card = lines && lines.length <= 14 ? lines : null;
+    boxes.set(el, card);
+    return card;
+  };
+  const names = findAll(root, (el) => /^(?:a|h[1-6]|strong|b|span|p|div)$/.test(el.tag) && isName(el) && !el.children.some((c) => typeof c !== 'string' && isName(c))).slice(0, MOST.names);
   for (const nameEl of names) {
     const name = tidyName(textOf(nameEl));
     for (let box = nameEl.parent, up = 0; box && up < 6 && !taken.has(box); box = box.parent, up += 1) {
-      const lines = linesOf(box);
-      if (lines.length > 14) break;
+      const lines = cardLines(box);
+      if (!lines) break;
       const title = lines.find((line) => line !== name && line.length <= 120 && COACHES.test(line));
       if (!title) continue;
       // Two people in it means the title may be the other one's. “Ana Lee - Head Coach” is somebody too.
@@ -213,8 +268,8 @@ function peopleInCards(root: El): StaffPerson[] {
       // Three or fewer steps further out the card may hold their contact lines.
       let card = box;
       for (let out = box.parent, step = 0; out && step < 3; out = out.parent, step += 1) {
-        const more = linesOf(out);
-        if (more.length > 14 || more.some((line) => looksLikeName(line) && compareNames(line, name) !== 'same')) break;
+        const more = cardLines(out);
+        if (!more || more.some((line) => looksLikeName(line) && compareNames(line, name) !== 'same')) break;
         card = out;
       }
       people.push({ name, title: own, email: emailIn(card), ...numbersIn(card), section: headingBefore(card), link: nameEl.tag === 'a' ? nameEl.attrs.href ?? null : linkIn(nameEl) ?? linkIn(card) });
@@ -224,13 +279,24 @@ function peopleInCards(root: El): StaffPerson[] {
   return people;
 }
 
-/** Everyone on the page, once each for every heading they stand under. */
-export function readStaff(html: string): StaffPerson[] {
-  const root = parseHtml(html);
-  const listed = byTag(root, 'table').flatMap(peopleInTable);
-  const people = listed.some((person) => person.title) ? listed : peopleInCards(root);
-  return people.map((person) => ({ ...person, email: person.email && !SHARED_INBOX.test(person.email) ? person.email : null }));
+export interface StaffPage {
+  people: StaffPerson[];
+  /** False when there was more on it than is read. */
+  whole: boolean;
 }
+
+/** Everyone on the page, once each for every heading they stand under. */
+export function readStaffPage(html: string): StaffPage {
+  const root = parseHtml(html);
+  const tables = byTag(root, 'table');
+  const listed: StaffPerson[] = [];
+  for (const table of tables.slice(0, MOST.tables)) if (listed.length < MOST.names) listed.push(...peopleInTable(table));
+  const all = listed.some((person) => person.title) ? listed : peopleInCards(root);
+  const people = all.slice(0, MOST.names).map((person) => ({ ...person, title: cutTo(person.title, TITLE), section: cutTo(person.section, TITLE), email: person.email && !SHARED_INBOX.test(person.email) ? person.email : null }));
+  return { people, whole: all.length < MOST.names && tables.length <= MOST.tables };
+}
+
+export const readStaff = (html: string): StaffPerson[] => readStaffPage(html).people;
 
 const NOT_A_COACH = /strength|conditioning|trainer|training|sports? information|communications?|academic|equipment|video|nutrition|marketing|ticket|compliance|sports? medicine|\bperformance\b|life coach|camp/i;
 const NOT_THE_TEAM = /golf (?:course|club|shop|operations center|outing|tournament)|(?:mini|disc|frisbee) ?golf/i;
@@ -246,7 +312,7 @@ export function golfCoaches(people: readonly StaffPerson[], onGolfPage: boolean)
     const otherSport = /\b(?:soccer|basketball|baseball|softball|volleyball|football|tennis|lacrosse|swim|track|cross country|hockey|wrestling|rowing|bowling|esports|disc golf)\b/i.test(person.title);
     return isGolf(person.title) || (!otherSport && (onGolfPage || isGolf(person.section)));
   });
-  return mergePeople(golf);
+  return mergePeople(golf.slice(0, MOST.coaches));
 }
 
 /** Looks after golfers without coaching golf: “Athletic Trainer (Golf, Tennis)”. “Assistant Coach / Nutrition” has two jobs, and one is coaching. */
@@ -256,7 +322,8 @@ export const isSupport = (title: string) => NOT_A_COACH.test(title) && !title.sp
 function mergePeople(people: readonly StaffPerson[]): GolfCoach[] {
   const merged: Array<StaffPerson & { sections: string[]; teams: Set<Team> }> = [];
   for (const person of people) {
-    const known = merged.find((other) => (person.email && person.email === other.email) || compareNames(person.name, other.name) === 'same');
+    // One page writes a name one way: Chris and Christina in the same list are two people, even on one number.
+    const known = merged.find((other) => isSamePerson({ name: person.name, email: person.email }, { name: other.name, email: other.email }));
     if (!known) {
       merged.push({ ...person, sections: [person.section], teams: new Set(teamsOf(person)) });
       continue;
@@ -265,11 +332,19 @@ function mergePeople(people: readonly StaffPerson[]): GolfCoach[] {
     known.link ??= person.link;
     known.sections.push(person.section);
     known.email ??= person.email;
-    known.phone ??= person.phone;
-    known.cell ??= person.cell;
+    fillNumbers(known, person);
     if (!isGolf(known.title) && isGolf(person.title)) known.title = person.title;
   }
-  return merged.map(({ sections, teams, ...person }) => ({ ...person, teams: [...teams].sort(), title: fullTitle(person.title, sections), section: sections.filter(Boolean).join(' / ') }));
+  return merged.map(({ sections, teams, ...person }) => ({ ...person, teams: [...teams].sort(), title: cutTo(fullTitle(person.title, sections), TITLE), section: sections.filter(Boolean).join(' / ') }));
+}
+
+/** What a second row or page adds to the first: numbers it left out. */
+export function fillNumbers(known: StaffPerson, person: StaffPerson): void {
+  if (!known.phone && person.phone) {
+    known.phone = person.phone;
+    if (person.unlabelled) known.unlabelled = true;
+  }
+  known.cell ??= person.cell;
 }
 
 /** A heading that isn't golf's says nothing about the golf teams: “Women's Tennis”. */
@@ -284,8 +359,8 @@ const teamsOf = (person: StaffPerson): Team[] => {
 function fullTitle(title: string, sections: string[]): string {
   if (isGolf(title)) return title;
   const golf = sections.filter(isGolf).map((section) => section.replace(/\s*\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}.*$/, ''));
-  const women = golf.some((s) => /women|\(w\)/i.test(s));
-  const men = golf.some((s) => /\bmen|\(m\)/i.test(s.replace(/women/gi, '')));
+  const teams = new Set(golf.flatMap(teamsIn));
+  const [men, women] = [teams.has('mens'), teams.has('womens')];
   const team = men && women ? 'Men’s and Women’s Golf' : women ? 'Women’s Golf' : men ? 'Men’s Golf' : golf.length > 0 ? 'Golf' : '';
   return team ? `${title}, ${team}` : title;
 }

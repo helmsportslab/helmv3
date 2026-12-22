@@ -251,17 +251,28 @@ coaches' own pages. It takes 32 schools a run and comes back to each about once 
 month. What differs waits in Coaches → Updates, with the page and the day it was
 read. The rules worth knowing:
 
-- *Not listed* is only that. It is said when every page that could list the coach
-  was read, and never when one failed. *On the page as* is a coach the page has
-  under another job. Nobody is archived without a yes, and the job's key can't
-  give one: `crm_decide_coach_proposals` is for a signed-in admin.
-- *Cell* is a number the page calls cell or mobile. *Probably a cell* is one that
-  nobody else at a school shares the first six digits of, where at least five
-  people share another six. It may be a golf course's line, so each one takes its
-  own yes, and a new coach's goes in as their phone. The call list rings a cell
-  before an office line.
+- *Not listed* is only that. It is said when the coach's own team page or a
+  directory with golf coaches on it was read to its end, every page answered, and
+  at least one of the school's coaches was found. *On the page as* is a coach the
+  page has under another job. Nobody is archived without a yes, and the job's key
+  can't give one: `crm_decide_coach_proposals` is for a signed-in admin.
+- *Cell* is a number the page calls cell or mobile, and nothing else is. A number
+  the page doesn't name is offered as a phone, says so, and takes its own yes. The
+  call list rings a cell before an office line.
+- Two addresses are two people, whatever their names. Chris and Christina of one
+  last name are joined only by the same address or number. The same full name with
+  another address is asked about as a new address, and nothing else of that row is
+  used until it is settled.
+- An address another coach in the CRM has, archived or at another school, can be
+  opened or skipped, not approved. Nobody is moved between schools by the job.
 - A page is somebody else's text. Only https on a public host is read, checked
-  again at every redirect. A coach's own page is read on the same host only.
+  again at every redirect. A coach's own page is read on the same host only. What
+  a page can cost is capped: its length, people, depth and lines.
+- A coach made by a public form (source `website` or `demo_gate`) decides nothing
+  about where the job reads: not its email domain, link or school name. A school
+  with only such coaches isn't read until somebody adds one by hand.
+- Before a school is read it is saved as tried and due tomorrow, so a page that
+  breaks the reader costs that school a day and the run nothing.
 - *Team* comes from the team's own page or a title that names it. A coach of both
   loses one only when the other team's page was read without them.
 - An answer is remembered: what was skipped is not suggested again.

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const db = vi.hoisted(() => ({ coaches: [] as unknown[], pages: [] as unknown[], saved: [] as Array<{ key: string; result: string; changes: unknown[] }>, saveError: null as { message: string } | null }));
+const db = vi.hoisted(() => ({ coaches: [] as unknown[], pages: [] as unknown[], saved: [] as Array<{ key: string; result: string; changes: unknown[]; due_at: string; complete: boolean; started_at: string }>, claims: [] as string[], saveError: null as { message: string; code?: string; details?: string } | null, failFrom: 'claim' as 'claim' | 'save' }));
 const web = vi.hoisted(() => ({ read: vi.fn() }));
 
 vi.mock('@/lib/crm/coach-pages/athletics-sites.json', () => ({ default: [{ names: ['Away College'], site: 'teams99.example.org', division: 'D3', conference: 'Away Conference' }, { names: ['Ours', 'Our College'], site: 'teams98.example.org', division: null, conference: null }] }));
@@ -16,8 +16,11 @@ vi.mock('@/lib/supabase/admin', () => ({
     // Reading and this one call are all the job may do. A write to a coach, or an approval, has nothing to land on here.
     rpc: async (name: string, { p_read }: { p_read: (typeof db.saved)[number] }) => {
       if (name !== 'crm_save_school_read') throw new Error(`The job called ${name}`);
-      db.saved.push(p_read);
-      return { data: p_read.changes.length, error: db.saveError };
+      // Before it reads a school it puts it down as tried, due tomorrow.
+      const isClaim = !db.claims.includes(p_read.key);
+      if (isClaim) db.claims.push(p_read.key);
+      else db.saved.push(p_read);
+      return { data: p_read.changes.length, error: isClaim && db.failFrom === 'save' ? null : db.saveError };
     },
   }),
 }));
@@ -33,7 +36,7 @@ const away = { school_key: 'away college', site: null, site_from: null, due_at: 
 
 beforeEach(() => {
   vi.stubEnv('CRON_SECRET', 'test-secret');
-  Object.assign(db, { coaches: [], pages: [], saved: [], saveError: null });
+  Object.assign(db, { coaches: [], pages: [], saved: [], claims: [], saveError: null, failFrom: 'claim' });
   web.read.mockReset().mockImplementation(async (url: string) => (!url.endsWith('/staff-directory') ? { why: 'missing' } : { url, html: `<table><tr><th>Name</th><th>Title</th><th>Email</th><th>Phone</th></tr><tr><td>Sam Fairway</td><td>Head Golf Coach</td><td>sam@${new URL(url).host.replace('teams', 'school').replace('.example.org', '.example')}</td><td>555-255-0111</td></tr></table>` }));
 });
 
@@ -94,5 +97,51 @@ describe('refresh-coach-pages', () => {
     db.pages = [site(1), away];
     db.saveError = { message: 'down' };
     expect((await get()).status).toBe(500);
+  });
+
+  it('puts a school down as tried, due tomorrow, before it reads it', async () => {
+    db.coaches = [coach(1)];
+    db.pages = [site(1), away];
+    const order: string[] = [];
+    web.read.mockImplementation(async (url: string) => { order.push(`${db.claims.length} claimed, ${url}`); return { why: 'missing' }; });
+    await get();
+    expect(order[0]).toBe('1 claimed, https://teams1.example.org/staff-directory');
+  });
+
+  it('loses a day and not the run over a school that won’t save, and logs no row of it', async () => {
+    db.coaches = [coach(1), coach(2)];
+    db.pages = [site(1), site(2), away];
+    Object.assign(db, { failFrom: 'save', saveError: { code: '23514', message: 'a check failed', details: 'Failing row contains (Sam Fairway)' } });
+    const response = await get();
+    expect(response.status).toBe(500);
+    expect(db.claims).toEqual(['school 1', 'school 2']);
+    const { logServerException } = await import('@/lib/server-error-logger');
+    const logged = String(vi.mocked(logServerException).mock.lastCall![0]);
+    expect(logged).toContain('23514');
+    expect(logged).not.toContain('Fairway');
+  });
+
+  it('goes on to the next school when one breaks the reader', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    db.coaches = [coach(1), coach(2)];
+    db.pages = [site(1), site(2), away];
+    const answer = web.read.getMockImplementation()!;
+    web.read.mockImplementation(async (url: string) => { if (url.includes('teams1')) throw new TypeError('a page nobody thought of'); return answer(url); });
+    expect(await (await get()).json()).toMatchObject({ tried: 2, read: 1, couldNotRead: 1, notSaved: 0 });
+    expect(db.saved.find((read) => read.key === 'school 1')).toMatchObject({ result: 'unreachable', complete: false, changes: [] });
+    quiet.mockRestore();
+  });
+
+  it('never asks for a page that somebody typed into a public form', async () => {
+    const typed = (n: number, source: string, over: object = {}) => ({ ...coach(1), id: `form${n}`, name: `Visitor ${n}`, email: `x@stranger${n}.example`, athletics_url: `https://stranger${n}.example/golf`, source, ...over });
+    db.coaches = [{ ...coach(1), email: null }, typed(1, 'website'), typed(2, 'demo_gate'), typed(3, 'website', { school: 'A School Nobody Has' })];
+    db.pages = [away];
+    expect(await (await get()).json()).toMatchObject({ due: 1, tried: 1 });
+    expect(web.read.mock.calls.filter(([url]) => String(url).includes('stranger'))).toEqual([]);
+    // The same rows put in by hand would be looked up.
+    db.coaches = [{ ...coach(1), email: null }, typed(1, 'manual')];
+    Object.assign(db, { claims: [], saved: [] });
+    await get();
+    expect(web.read.mock.calls.some(([url]) => String(url).includes('stranger1.example'))).toBe(true);
   });
 });
