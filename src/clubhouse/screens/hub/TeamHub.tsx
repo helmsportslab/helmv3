@@ -25,6 +25,7 @@ import { PhoneIconAction } from '../../ui/PhoneBar';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
+import { TripTravelersSheet } from './trip-travelers';
 import { HubNext } from './next/HubNext';
 import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
 import { uploadRefusal } from './upload-rules';
@@ -144,6 +145,7 @@ export function TeamHub({
   const [tripOpen, setTripOpen] = useState(false);
   // The trip open in the edit sheet.
   const [editingTrip, setEditingTrip] = useState<ChHubTrip | null>(null);
+  const [editingTravelers, setEditingTravelers] = useState<ChHubTrip | null>(null);
   const [assign, setAssign] = useState(false);
   // A post or a task drawn the moment it is sent (F-0045), until the page's next read brings the real row.
   const [provAnns, setProvAnns] = useState<ChHubAnnouncement[]>([]);
@@ -243,8 +245,12 @@ export function TeamHub({
   // The next trip whose travelers are known: the "<trip> travelers" audience in New announcement.
   // A trip deleted this visit leaves at once; the page's read follows.
   const tripRows = useMemo(() => data.trips.rows.filter((t) => !gone.has(t.id)), [data.trips.rows, gone]);
-  const travelTrip = tripRows.find((t) => t.upcoming && t.travelerIds && t.travelerIds.length > 0);
+  // A whole-team trip is left out: its travelers are the Whole team audience already.
+  const travelTrip = tripRows.find((t) => t.upcoming && !t.wholeTeam && t.travelerIds && t.travelerIds.length > 0);
   const travelAudience = travelTrip?.travelerIds ? { label: `${travelTrip.name} travelers`, ids: travelTrip.travelerIds } : undefined;
+  // Plan a trip opens on the next tournament nobody has planned a trip for (soonest first). With trips that didn't load,
+  // which one that is can't be told, so it opens on none.
+  const nextTournament = data.trips.error ? null : (data.tripEvents.rows.find((e) => e.tournament && !tripRows.some((t) => t.eventId === e.id))?.id ?? null);
   const taskDone = (t: ChHubTask) => (t.status === 'completed' || done.has(t.id)) && !undone.has(t.id);
   const open = useAction(
     'hub.openDocument',
@@ -659,6 +665,7 @@ export function TeamHub({
               tripGone={tripGone}
               onPlanTrip={coach ? planTrip : undefined}
               onEditTrip={coach ? setEditingTrip : undefined}
+              onEditTravelers={coach && writes.setTripTravelers ? setEditingTravelers : undefined}
               onDeleteTrip={coach ? (t) => askDelete({ kind: 'trip', t }) : undefined}
               replies={replies}
               replyPending={replyPending}
@@ -691,7 +698,10 @@ export function TeamHub({
             onDone={refresh}
             edit={{ announcement: editing, write: writes.editAnnouncement, onSaved: (id, change) => setEdited((m) => new Map(m).set(id, change)) }}
           />
-          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} write={writes.planTrip} writeTravelers={writes.setTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} startEvent={nextTournament} write={writes.planTrip} writeTravelers={writes.setTravelers} writeTripTravelers={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          {writes.setTripTravelers && (
+            <TripTravelersSheet trip={editingTravelers} onClose={() => setEditingTravelers(null)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.setTripTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
+          )}
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
           <ConfirmDelete

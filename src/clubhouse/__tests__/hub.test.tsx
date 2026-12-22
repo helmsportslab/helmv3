@@ -716,7 +716,7 @@ describe('Team Hub · coach', () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
-  it('CH-10103 CH-10104 CH-10105 CH-10106 CH-10403 CH-10006 101201 planning a trip in steps: no event skips Travelers both ways; Logistics checks the name, place and dates before Next, says so out loud and goes to the first; a failed save keeps them', async () => {
+  it('CH-10103 CH-10104 CH-10105 CH-10106 CH-10403 CH-10006 101201 planning a trip in steps: with no event the whole team travels until players are chosen; Logistics checks the name, place and dates before Next, says so out loud and goes to the first; a failed save keeps them', async () => {
     const user = userEvent.setup();
     let release: (v: { success: boolean }) => void = () => {};
     const plan = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
@@ -724,14 +724,15 @@ describe('Team Hub · coach', () => {
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     const dialog = await screen.findByRole('dialog', { name: 'Plan a trip' });
     const d = within(dialog);
-    // Event (none), then straight to Logistics: without an event there is nobody to choose, and the strip says it was skipped.
+    // Event (none), then Travelers: a trip of its own is the whole team's to start with (team-hub-01).
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
-    await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
-    expect(dialog.querySelector('.ch-hb-steps li.is-skip')?.textContent).toMatch(/Travelers, skipped/);
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    expect(d.getByRole('radio', { name: 'Whole team' }).getAttribute('aria-checked')).toBe('true');
     expect(code('CH-10313')).toBeNull();
-    // Back skips it too.
+    // Back goes to the event, one step at a time.
     await user.click(d.getByRole('button', { name: 'Back' }));
     expect(d.getByRole('radio', { name: /No calendar event/ })).toBeTruthy();
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     // Logistics checks before it lets you on: each refusal is read out (role=alert) and focus goes to the first.
     await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
@@ -759,7 +760,7 @@ describe('Team Hub · coach', () => {
     expect((d.getByRole('textbox', { name: 'Trip' }) as HTMLInputElement).value).toBe('Seahawk');
   });
 
-  it('CH-10313 the Travelers step whose event left the list while the sheet was open (cancelled, re-read) says where travelers come from', async () => {
+  it('CH-10313 the Travelers step whose event left the list while the sheet was open (cancelled, re-read) says so, and who travels is chosen there', async () => {
     const user = userEvent.setup();
     const w = writes();
     const tree = (data: ChTeamHub) => (
@@ -777,7 +778,8 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     rerender(tree({ ...PREVIEW_HUB_COACH, tripEvents: { ...PREVIEW_HUB_COACH.tripEvents, rows: PREVIEW_HUB_COACH.tripEvents.rows.filter((e) => e.id !== 'e-ecu') } }));
-    await expectCode('CH-10313', /Travelers come from the trip’s calendar event/);
+    await expectCode('CH-10313', /calendar event is no longer on the list/);
+    expect(d.getByRole('radio', { name: 'Choose players' })).toBeTruthy();
   });
 
   it('Enter is Next on the trip’s steps and Publish only on the last; Assign a task assigns on Enter', async () => {
@@ -786,6 +788,7 @@ describe('Team Hub · coach', () => {
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     await user.type(d.getByRole('textbox', { name: 'Trip' }), 'Seahawk');
     await user.type(d.getByRole('textbox', { name: 'Where' }), 'Wilmington');
@@ -1483,6 +1486,7 @@ const scenarios: Scenario[] = [
       await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
       const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
       await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+      await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
       await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
       await user.type(d.getByRole('textbox', { name: 'Trip' }), 'Seahawk');
       await user.type(d.getByRole('textbox', { name: 'Where' }), 'Wilmington');
@@ -2773,11 +2777,14 @@ describe('Team Hub · Plan a trip warns when a traveler has a class during the t
     const user = userEvent.setup();
     const read = vi.fn(async () => answer([]));
     const w = writes({ travelerClasses: read });
-    // No calendar event: no travelers, so the Travelers step is skipped.
+    // No calendar event: the whole team, so there is no list of players to ask about.
     show(PREVIEW_HUB_COACH, w, 'travel');
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     let d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    await new Promise((r) => setTimeout(r, 450));
+    expect(read).not.toHaveBeenCalled();
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     expect(d.getByRole('textbox', { name: 'Trip' })).toBeTruthy();
     cleanup();

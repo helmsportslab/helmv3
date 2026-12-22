@@ -7,7 +7,7 @@ import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { createGolfDocument, deleteGolfDocument, getDocumentPosts, getPreviewUrl, prepareGolfDocumentUpload } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { completeTask, createTask, deleteTask, uncompleteTask } from '@/app/golf/actions/tasks';
-import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
+import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, setGolfTripTravelers, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import type { ChHubUrgency } from '../../data/hub';
 import type { ChTravelerClass, ChTripWindow } from '../../data/hub-shape';
 import { putWithProgress } from '../recruiting/upload';
@@ -44,6 +44,11 @@ export interface ChHubWrites {
   planTrip(input: ChTripInput): Promise<ServerResult<{ id: string }>>;
   /** Who travels: the linked event's invitees (updateGolfEvent adds and removes explicitly; it never widens to the team). */
   setTravelers(eventId: string, change: { add: string[]; remove: string[] }): Promise<ServerResult>;
+  /**
+   * The trip's own list: the whole team, or these players. The calendar event's invitees are not touched. `data.kept` is
+   * false when the list couldn't be kept yet (its migration isn't applied) and the trip goes on as it was.
+   */
+  setTripTravelers?(tripId: string, who: { wholeTeam: boolean; playerIds: string[] }): Promise<ServerResult<{ kept: boolean }>>;
   /**
    * A read, not a write: which of the chosen travelers have a class inside the trip's dates (Q-84). Only those players'
    * classes that overlap the window come back. `partial` means a read behind the answer failed, so it is not an all-clear.
@@ -86,7 +91,7 @@ export interface ChTripEdit {
 
 export interface ChTripInput {
   teamId: string;
-  /** The calendar event the trip is for (the builder's Event step); its invitees are the travelers. */
+  /** The calendar event the trip is for (the builder's Event step); its invitees are the travelers to start from. */
   eventId: string | null;
   name: string;
   destination: string;
@@ -99,6 +104,9 @@ export interface ChTripInput {
   hotel: string;
   notes: string;
 }
+
+/** Said when `setTripTravelers` answers `kept: false`. */
+export const TRAVELERS_NOT_YET = 'Choosing players for a trip isn’t ready yet. Try again later.';
 
 const blank = (s: string) => (s.trim() === '' ? undefined : s.trim());
 
@@ -134,6 +142,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       notes: blank(i.notes),
     }) as Promise<ServerResult<{ id: string }>>,
   setTravelers: (eventId, c) => updateGolfEvent(eventId, { addAttendeeIds: c.add, removeAttendeeIds: c.remove }) as Promise<ServerResult>,
+  setTripTravelers: (tripId, who) => setGolfTripTravelers({ tripId, ...who }),
   travelerClasses: (i) => getTravelerClassConflicts(i),
   // UP-1: the file goes straight to Storage on a signed URL, never through a server action's body (hub/upload.ts).
   uploadDocument: (i) => uploadTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), create: createGolfDocument }, i),
