@@ -704,6 +704,35 @@ ALTER FUNCTION "public"."can_delete_organization"("p_org_id" "uuid") OWNER TO "p
 
 COMMENT ON FUNCTION "public"."can_delete_organization"("p_org_id" "uuid") IS 'organizations_delete_own_coach (S1, 2026-10-16): the caller is the organization''s only coach (golf, baseball or Lift Lab), or created it in the last 5 minutes and nobody coaches it (onboarding rollback). Definer, so it sees every coach row, not just the ones the caller may read.';
 
+CREATE OR REPLACE FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT EXISTS (
+           SELECT 1
+           FROM public.golf_teams t
+           JOIN public.golf_team_coach_staff s ON s.team_id = t.id
+           JOIN public.golf_coaches c ON c.id = s.coach_id
+           WHERE t.organization_id = p_org_id
+             AND c.user_id = (SELECT auth.uid())
+             AND s.role = 'head_coach'
+         )
+      OR EXISTS (
+           SELECT 1
+           FROM public.baseball_teams t
+           JOIN public.baseball_team_coach_staff s ON s.team_id = t.id
+           JOIN public.baseball_coaches c ON c.id = s.coach_id
+           WHERE t.organization_id = p_org_id
+             AND c.user_id = (SELECT auth.uid())
+             AND COALESCE(s.status, 'active') = 'active'
+             AND (s.is_head_coach OR s.is_primary OR s.can_manage_settings)
+         );
+$$;
+
+ALTER FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") IS 'organizations_update_own: the caller is a golf head coach on one of the school''s teams, or active baseball staff there who are the head coach, the primary coach or hold can_manage_settings. Definer, so it reads the staff tables without their own rules.';
+
 CREATE OR REPLACE FUNCTION "public"."can_insert_baseball_team_member"("p_team_id" "uuid", "p_status" "public"."team_member_status") RETURNS boolean
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -15262,6 +15291,50 @@ end;
 $$;
 
 ALTER FUNCTION "public"."golf_coachhelm_reserve_budget"("p_coach_id" "uuid", "p_date" "date", "p_estimate" numeric, "p_budget_if_new" numeric) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_creator IS NOT NULL
+     AND public.is_golf_coach()
+     AND (
+          p_creator = (SELECT auth.uid())
+          OR EXISTS (
+            SELECT 1
+            FROM public.golf_coaches me
+            JOIN public.golf_team_coach_staff mine ON mine.coach_id = me.id
+            JOIN public.golf_teams my_team ON my_team.id = mine.team_id
+            JOIN public.golf_teams added_by
+              ON added_by.organization_id = my_team.organization_id
+            WHERE me.user_id = (SELECT auth.uid())
+              AND (
+                added_by.id = p_team
+                OR (p_team IS NULL AND (
+                  EXISTS (
+                    SELECT 1
+                    FROM public.golf_players p
+                    JOIN public.golf_team_members m ON m.player_id = p.id
+                    WHERE p.user_id = p_creator
+                      AND m.team_id = added_by.id
+                      AND m.status = 'active'
+                  )
+                  OR EXISTS (
+                    SELECT 1
+                    FROM public.golf_coaches c
+                    JOIN public.golf_team_coach_staff s ON s.coach_id = c.id
+                    WHERE c.user_id = p_creator
+                      AND s.team_id = added_by.id
+                  )
+                ))
+              )
+          )
+     );
+$$;
+
+ALTER FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") IS 'Whether the caller may change a shared course or tee, given who added it: a golf coach who added it, or is staff at the school that did. False for the library''s own rows (no creator); rules pair it with is_super_admin(). Definer, so it reads the team tables without their own rules.';
 
 CREATE OR REPLACE FUNCTION "public"."golf_change_marks_capability"()
 RETURNS TABLE (marks boolean, pushes boolean)

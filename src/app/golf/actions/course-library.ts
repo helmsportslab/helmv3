@@ -157,6 +157,13 @@ function requireCoachActor(actor: Actor): string | null {
   return 'Only coaches can manage the course library';
 }
 
+/**
+ * What a coach reads when the database refuses a change to a course another
+ * school added. It refuses by changing no rows (PGRST116 on `.single()`), with
+ * no other error.
+ */
+const OTHER_SCHOOL_COURSE = 'Only coaches at the school that added this course can change it. If no school added it, only Helm can.';
+
 /** Resolve the caller's active team AS A COACH (team-library management gate). */
 async function getCoachTeam(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -1229,6 +1236,7 @@ async function updateCourseImpl(
     if (error?.code === '23505') {
       return { success: false, error: 'Another course already uses that name' };
     }
+    if (error?.code === 'PGRST116') return { success: false, error: OTHER_SCHOOL_COURSE };
     return { success: false, error: 'Failed to update course' };
   }
 
@@ -1310,7 +1318,7 @@ async function setCourseDeleted(courseId: string, deleted: boolean): Promise<Res
     };
   }
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('golf_courses')
     .update({
       deleted_at: deleted ? new Date().toISOString() : null,
@@ -1318,7 +1326,8 @@ async function setCourseDeleted(courseId: string, deleted: boolean): Promise<Res
       last_edited_by_team_id: actor.teamId,
       last_edited_at: new Date().toISOString(),
     })
-    .eq('id', courseId);
+    .eq('id', courseId)
+    .select('id');
   if (error) {
     // Restoring (deleted=false) re-enters the active partial-unique index; if an
     // active course already holds this normalized_name the index rejects it.
@@ -1327,6 +1336,7 @@ async function setCourseDeleted(courseId: string, deleted: boolean): Promise<Res
     }
     return { success: false, error: 'Failed to update course' };
   }
+  if (!changed?.length) return { success: false, error: OTHER_SCHOOL_COURSE };
 
   await appendCourseHistory(supabase, courseId, actor, deleted ? 'soft_delete' : 'restore', null);
   revalidateLibrary();
@@ -1789,6 +1799,7 @@ async function updateTeeImpl(
     const { error: upErr } = await supabase
       .from('golf_course_tee_holes')
       .upsert(upsertRows, { onConflict: 'tee_id,hole_number' });
+    if (upErr?.code === '42501') return { success: false, error: OTHER_SCHOOL_COURSE };
     if (upErr) {
       await logServerError(`updateTee upsert holes failed: ${upErr.message}`, {
         action: 'updateTee', featureArea: 'course-library', extra: { teeId },
@@ -1831,6 +1842,7 @@ async function updateTeeImpl(
 
   const { data: after, error } = await supabase
     .from('golf_course_tees').update(update).eq('id', teeId).select('*').single();
+  if (error?.code === 'PGRST116') return { success: false, error: OTHER_SCHOOL_COURSE };
   if (error || !after) {
     await logServerError(`updateTee failed: ${error?.message ?? 'no row'}`, {
       action: 'updateTee', featureArea: 'course-library', extra: { teeId, code: error?.code },
@@ -1904,7 +1916,7 @@ async function setTeeDeleted(teeId: string, deleted: boolean): Promise<Result<vo
   const gateError = requireCoachActor(actor);
   if (gateError) return { success: false, error: gateError };
 
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from('golf_course_tees')
     .update({
       deleted_at: deleted ? new Date().toISOString() : null,
@@ -1912,8 +1924,10 @@ async function setTeeDeleted(teeId: string, deleted: boolean): Promise<Result<vo
       last_edited_by_team_id: actor.teamId,
       last_edited_at: new Date().toISOString(),
     })
-    .eq('id', teeId);
+    .eq('id', teeId)
+    .select('id');
   if (error) return { success: false, error: 'Failed to update tee set' };
+  if (!changed?.length) return { success: false, error: OTHER_SCHOOL_COURSE };
 
   await appendTeeHistory(supabase, teeId, actor, deleted ? 'soft_delete' : 'restore', null);
   revalidateLibrary();
