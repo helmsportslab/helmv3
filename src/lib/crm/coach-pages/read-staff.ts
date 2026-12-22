@@ -3,7 +3,7 @@
  * shapes: a table with a heading for each column, or a card for each person. A person's phone is the one in their own
  * row or card, never the nearest number on the page.
  */
-import { byTag, cutTo, fewLinesOf, findAll, linesOf, parseHtml, textOf, type El } from './html-tree';
+import { byTag, cutTo, fewLinesOf, findAll, linesOf, parseHtml, rowsOf, textOf, type El } from './html-tree';
 import { compareNames, isSamePerson, personName } from './names';
 import { readNumbers } from './phone';
 
@@ -139,7 +139,8 @@ export function looksLikeName(shown: string): boolean {
 }
 
 function peopleInTable(table: El): StaffPerson[] {
-  const rows = byTag(table, 'tr').slice(0, MOST.rows).filter((row) => closestTable(row) === table);
+  // A row that holds half the page is there for the layout.
+  const rows = rowsOf(table).slice(0, MOST.rows).filter((row) => fewLinesOf(row, CARD));
   const people: StaffPerson[] = [];
   let columns: Array<Column | null> = [];
   let section = headingBefore(table);
@@ -184,12 +185,6 @@ function peopleInTable(table: El): StaffPerson[] {
   return people;
 }
 
-function closestTable(el: El): El | null {
-  let node = el.parent;
-  while (node && node.tag !== 'table') node = node.parent;
-  return node;
-}
-
 /** The job. Some pages put the school's name on a line of its own below it. */
 function titleIn(cell: El): string {
   return linesOf(cell).filter((line, i) => i === 0 || /coach|director/i.test(line) || !/\b(?:college|university)\b/i.test(line)).join(' ') || textOf(cell);
@@ -215,7 +210,7 @@ function headingIn(el: El): string {
 
 /** The last heading before it, when there is one inside the same part of the page. */
 function headingBefore(el: El): string {
-  const caption = byTag(el, 'caption')[0];
+  const caption = el.children.find((child): child is El => typeof child !== 'string' && child.tag === 'caption');
   const captioned = caption ? textOf(caption) : '';
   if (/golf/i.test(captioned)) return captioned;
   for (let node: El | null = el, up = 0; node?.parent && up < 4; node = node.parent, up += 1) {

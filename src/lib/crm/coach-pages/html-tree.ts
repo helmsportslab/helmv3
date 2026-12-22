@@ -72,15 +72,16 @@ export function parseHtml(html: string): El {
   const lower = html.replace(/[A-Z]+/g, (word) => word.toLowerCase());
   let open = root;
   let depth = 0;
+  /** How many of each tag are open, so that nobody climbs the page for one that isn't. */
+  const opened = new Map<string, number>();
+  const leave = () => {
+    opened.set(open.tag, opened.get(open.tag)! - 1);
+    open = open.parent!;
+    depth -= 1;
+  };
   const closeTo = (el: El) => {
-    while (open !== el) {
-      open = open.parent!;
-      depth -= 1;
-    }
-    if (open.parent) {
-      open = open.parent;
-      depth -= 1;
-    }
+    while (open !== el) leave();
+    if (open.parent) leave();
   };
 
   let at = 0;
@@ -115,6 +116,7 @@ export function parseHtml(html: string): El {
     if (!tag) continue;
 
     if (closing) {
+      if (!opened.get(tag)) continue;
       // A stray `</div>` in a cell must not close the table around it.
       for (let el: El | null = open; el && el !== root; el = el.parent) {
         if (el.tag === tag) {
@@ -128,7 +130,7 @@ export function parseHtml(html: string): El {
 
     // A tag can be called “constructor”.
     const rule = ENDS.get(tag);
-    if (rule) {
+    if (rule?.closes.some((name) => opened.get(name))) {
       let last: El | null = null;
       for (let el: El | null = open; el && el !== root && !rule.within.includes(el.tag); el = el.parent) if (rule.closes.includes(el.tag)) last = el;
       if (last) closeTo(last);
@@ -146,6 +148,7 @@ export function parseHtml(html: string): El {
     if (!VOID.has(tag) && !(inside.endsWith('/') && tag.includes('-')) && depth < MAX_DEPTH) {
       open = el;
       depth += 1;
+      opened.set(tag, (opened.get(tag) ?? 0) + 1);
     }
   }
   return root;
@@ -207,6 +210,18 @@ export function findAll(el: El, fits: (el: El) => boolean): El[] {
   };
   el.children.forEach(walk);
   return found;
+}
+
+/** A table's own rows, and not those of a table inside it. */
+export function rowsOf(table: El): El[] {
+  const rows: El[] = [];
+  const walk = (node: El | string) => {
+    if (typeof node === 'string' || node.tag === 'table') return;
+    if (node.tag === 'tr') rows.push(node);
+    node.children.forEach(walk);
+  };
+  table.children.forEach(walk);
+  return rows;
 }
 
 export const byTag = (el: El, ...tags: string[]): El[] => findAll(el, (node) => tags.includes(node.tag));
