@@ -130,7 +130,7 @@
     },
     {
       "path": "/api/cron/refresh-coach-pages",
-      "schedule": "35 * * * *"
+      "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/cron/helm-debug-prune",

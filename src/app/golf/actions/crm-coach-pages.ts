@@ -5,7 +5,7 @@
  * it. It all runs as the signed-in admin, so the tables' own rules apply.
  */
 import { untypedRpc } from '@/lib/coachhelm/v3/standing/refresh-queue';
-import type { ChangeKind, NewPerson } from '@/lib/crm/coach-pages/find-changes';
+import type { ChangeDetail, ChangeKind } from '@/lib/crm/coach-pages/find-changes';
 import type { ReadResult } from '@/lib/crm/coach-pages/read-school';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { isSafePushEndpointShape } from '@/lib/security/ssrf';
@@ -21,8 +21,7 @@ export interface CoachUpdate {
   school: string;
   old_value: string | null;
   new_value: string | null;
-  /** With a cell, `likely`: no page calls it one. */
-  person: NewPerson | { role: string } | { likely: true } | null;
+  person: ChangeDetail | null;
   page_url: string;
   seen_at: string;
 }
@@ -95,7 +94,7 @@ export async function decideCoachUpdates(ids: string[], approve: boolean): Promi
   return answer.failed.length === ids.length ? { error: 'That didn’t save. Try again.' } : answer;
 }
 
-/** The athletics site of a school whose own couldn't be found. The next hourly run reads it. */
+/** The athletics site of a school whose own couldn't be found. The next run reads it. */
 export async function saveSchoolSite(schoolKey: string, address: string): Promise<{ site: string } | { error: string }> {
   await requireAdmin();
   const wrong = { error: 'Paste the address of the school’s athletics site, such as https://goexample.com.' };

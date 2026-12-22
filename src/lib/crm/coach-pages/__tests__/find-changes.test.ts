@@ -253,11 +253,15 @@ it('knows a school by its coaches or its own email domain, whatever the CRM call
   expect(['University of Example', 'University of Elsewhere'].map((school) => isUnderAnotherName(school, on('', 'Sam Fairway'), [coach({ school: 'University of Example at Town' })]))).toEqual([true, false]);
 });
 
-describe('the hourly run', () => {
+describe('one run', () => {
   const schools = groupSchools(['A', 'B', 'C', 'D'].map((school) => coach({ id: school, school })));
+  const row = (school_key: string, due_at: string) => ({ school_key, due_at, site: null, site_from: null });
   it('takes schools never tried, then the longest overdue, and none before their day', () => {
-    const row = (school_key: string, due_at: string) => ({ school_key, due_at, site: null, site_from: null });
     expect(dueSchools(schools, [row('a', '2026-12-20T00:00:00Z'), row('b', '2026-12-30T00:00:00Z'), row('d', '2026-12-01T00:00:00Z')], Date.parse('2026-12-22T00:00:00Z')).map((s) => s.key)).toEqual(['c', 'd', 'a']);
+  });
+  it('reads a site somebody pasted in before the schools it never tried', () => {
+    const pasted = { ...row('d', '2026-12-22T00:00:00Z'), site: 'golf.example.com', site_from: 'person' as const };
+    expect(dueSchools(schools, [row('a', '2026-12-20T00:00:00Z'), row('b', '2026-12-30T00:00:00Z'), pasted], Date.parse('2026-12-22T00:00:00Z')).map((s) => s.key)).toEqual(['d', 'c', 'a']);
   });
   it('keeps a site only when it proved to be theirs, and leaves one that refused for a season', () => {
     const site = { host: 'golf.example.com', from: 'ncaa' as const };

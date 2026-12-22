@@ -73,7 +73,7 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   { jobType: 'ingest-gmail-replies', path: '/api/cron/ingest-gmail-replies', cadenceMinutes: 60, schedule: '20 * * * *' },
   // Meetings coaches booked on Google, read into the CRM. A 200 that says so while no calendar is connected in its Settings.
   { jobType: 'crm-bookings', path: '/api/cron/crm-bookings', cadenceMinutes: 15, schedule: '*/15 * * * *' },
-  { jobType: 'refresh-coach-pages', path: '/api/cron/refresh-coach-pages', cadenceMinutes: 60, schedule: '35 * * * *' },
+  { jobType: 'refresh-coach-pages', path: '/api/cron/refresh-coach-pages', cadenceMinutes: 15, schedule: '*/15 * * * *' },
   { jobType: 'helm-debug-prune', path: '/api/cron/helm-debug-prune', cadenceMinutes: DAILY, schedule: '30 4 * * *' },
   // Supabase zero-cost observability Phase 1 (#1786): schedules mirror vercel.json byte-for-byte.
   { jobType: 'db-health-sampler', path: '/api/cron/db-health-sampler', cadenceMinutes: 5, schedule: '*/5 * * * *' },

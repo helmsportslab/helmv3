@@ -86,7 +86,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
       const answer = await decideCoachUpdates(ids, approve);
       if ('error' in answer) return void toast.error('That didn’t save', answer.error);
       // Many are saved a few hundred at a time. What didn't get through stays on the screen.
-      const { failed = [] } = answer as typeof answer & { failed?: string[] };
+      const { failed } = answer;
       setGone((all) => new Set([...all, ...ids.filter((id) => !failed.includes(id))]));
       const saved = new Set(answer.done);
       onDecided(approve ? picked.filter((u) => saved.has(u.id)) : []);

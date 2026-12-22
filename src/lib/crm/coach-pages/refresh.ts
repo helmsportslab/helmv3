@@ -1,4 +1,4 @@
-/** One run of the hourly job: reads the schools that are due and saves what each page says. It changes no coach. */
+/** One run of the job: reads the schools that are due and saves what each page says. It changes no coach. */
 import { untypedRpc } from '@/lib/coachhelm/v3/standing/refresh-queue';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
@@ -35,12 +35,13 @@ export interface SchoolPageRow {
   due_at: string;
 }
 
-/** Never tried first, then whoever has waited longest. */
+/** A site somebody pasted in first, then never tried, then whoever has waited longest. */
 export function dueSchools(schools: readonly SchoolOnFile[], pages: readonly SchoolPageRow[], now: number): SchoolOnFile[] {
   const dueAt = new Map(pages.map((page) => [page.school_key, Date.parse(page.due_at)]));
+  const pasted = new Set(pages.filter((page) => page.site_from === 'person').map((page) => page.school_key));
   return schools
     .filter((school) => (dueAt.get(school.key) ?? 0) <= now)
-    .sort((a, b) => (dueAt.get(a.key) ?? 0) - (dueAt.get(b.key) ?? 0));
+    .sort((a, b) => Number(pasted.has(b.key)) - Number(pasted.has(a.key)) || (dueAt.get(a.key) ?? 0) - (dueAt.get(b.key) ?? 0));
 }
 
 /** What crm_save_school_read takes. `started`: when the reading began, so that a site typed in meanwhile stays due. */

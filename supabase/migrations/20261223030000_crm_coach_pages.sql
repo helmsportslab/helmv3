@@ -3,7 +3,7 @@
 --
 -- Why. On 2026-12-22, 1,272 of 2,319 coaches had no phone number and 336 no
 -- title, and nothing noticed when a coach left, changed teams or was never in
--- the CRM. The pages are public; a small hourly job reads them.
+-- the CRM. The pages are public; a small job reads them.
 --
 -- What.
 -- 1. crm_coaches.cell_phone: a cell, apart from the office phone.

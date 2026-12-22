@@ -34,7 +34,7 @@ export interface CrmSyncHealth {
   gmail: JobHealth;
   /** The hourly job also reads old mail, a week at a time. How far it has got, or null before the first. */
   olderMailReadTo?: string | null;
-  /** The hourly job that reads schools' staff pages. */
+  /** The job that reads schools' staff pages. */
   schoolPages?: JobHealth;
   resendLastEventAt: string | null;
   calendar: CalendarConnection;

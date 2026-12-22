@@ -237,7 +237,7 @@ reads it), `background_job_logs`.
 | Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
 | Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`) |
 | Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run looks back seven days, then reads one older week by itself until it meets them (`crm_settings.older_mail_read_to`) |
-| What a school's own page says about its coaches | `refresh-coach-pages`, hourly → `crm_school_pages`, `crm_coach_page_checks` and `crm_coach_proposals`, never `crm_coaches`. Coaches → Updates approves or skips |
+| What a school's own page says about its coaches | `refresh-coach-pages`, every 15 minutes → `crm_school_pages`, `crm_coach_page_checks` and `crm_coach_proposals`, never `crm_coaches`. Coaches → Updates approves or skips |
 | Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
 
 **The contact log owns "contacted".** Inserting any `crm_contact_log` row that is
@@ -246,10 +246,10 @@ takes an unarchived `new_lead` to `contacted`, with a follow-up three days later
 (`trg_crm_contact_log_touch_coach`). A new sender only has to write the log.
 
 **A school's page suggests, an admin decides** (`src/lib/crm/coach-pages/`). The
-hourly job reads the staff directory, each golf team's coaches page and up to four
-coaches' own pages. It takes 32 schools a run and comes back to each about once a
-month. What differs waits in Coaches → Updates, with the page and the day it was
-read. The rules worth knowing:
+job runs every 15 minutes and reads the staff directory, each golf team's coaches
+page and up to four coaches' own pages. It takes 32 schools a run, a site somebody
+pasted in first, and comes back to each about once a month. What differs waits in
+Coaches → Updates, with the page and the day it was read. The rules worth knowing:
 
 - *Not listed* is only that. It is said when the coach's own team page or a
   directory with golf coaches on it was read to its end, every page answered, and
