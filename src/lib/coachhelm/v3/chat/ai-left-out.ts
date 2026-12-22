@@ -1,0 +1,206 @@
+/**
+ * CoachHelm chat: the players whose rounds a coach's Ask does not read.
+ *
+ * A player who says no to CoachHelm's AI is left out of what is sent to it (owner, 2026-12-22: "leave out both", their rounds and
+ * their private messages; the messages are `message-reads.ts`). `CoachChatContext.ai_left_out` names them, set once a turn by the
+ * stream route. Here is the one place that acts on it: a read of figures runs with a roster and screens that do not hold them, so
+ * no reader has to remember, and then says how many people are missing, so a short list or a team average is never taken as whole.
+ *
+ * Only figures. The full roster stays on the context, so the coach can still invite, message, schedule and pick them, and see their
+ * numbers on the app's own pages, which no model reads. A player's own Ask passes straight through: they answered for themselves.
+ */
+import type { AiLeftOutPlayer, CoachChatContext } from './context';
+import { leftOutWords } from './context';
+import { isPlayerContext, type ReadTool, type ToolContext, type ToolResult } from './engine/tool';
+import { notice } from './reader-kit';
+import { screenLoaders, type ScreenLoaders } from './screen-loaders';
+
+/**
+ * The reads made of players' rounds, shots or figures. `get_practice` and `get_reference` hold one such part each and call
+ * `readWithout` there; `get_verified_answer` runs one of these.
+ */
+export const FIGURE_READS: ReadonlySet<string> = new Set([
+  'get_player_stats',
+  'get_distance_report',
+  'get_team_stats',
+  'get_rounds',
+  'get_season',
+  'get_qualifiers',
+  'get_round',
+  'get_shots',
+  'get_tournaments',
+  'get_coachhelm',
+  'query_team_data',
+  'explain_change',
+  'work_out_stat',
+]);
+
+/** Tables of play. The other player tables (event replies, lineups, picks, practice logs) are the coach's own bookkeeping and keep everyone. */
+const PLAY_TABLES: ReadonlySet<string> = new Set([
+  'golf_rounds',
+  'round_lines',
+  'golf_player_standing',
+  'golf_goals',
+  'golf_player_focus_areas',
+  'golf_focus_area_practice_sessions',
+  'golf_focus_area_criteria',
+  'golf_qualifier_entries',
+  'golf_tournament_player_rounds',
+]);
+
+const people = (n: number) => `${n} ${n === 1 ? 'player isn’t' : 'players aren’t'} included`;
+
+/** "1 player isn’t included: they said no to CoachHelm’s AI." The count only: a team read never names who said no. */
+export function leftOutCount(out: readonly AiLeftOutPlayer[]): string | null {
+  const no = out.filter((p) => !p.unread).length;
+  const unread = out.length - no;
+  return (
+    [
+      no ? `${people(no)}: they said no to CoachHelm’s AI.` : null,
+      unread ? `${people(unread)}: their choice about CoachHelm’s AI couldn’t be checked.` : null,
+    ]
+      .filter(Boolean)
+      .join(' ') || null
+  );
+}
+
+/** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
+function withNote(result: ToolResult, note: string): ToolResult {
+  const cut = result.coverage === 'complete';
+  const text = result.model_text;
+  return {
+    ...result,
+    coverage: cut ? 'partial' : result.coverage,
+    coverage_note: result.coverage_note ? `${result.coverage_note} ${note}` : note,
+    ...(text === undefined ? {} : { model_text: `${text}\n${cut ? 'Coverage: partial. ' : ''}${note}` }),
+  };
+}
+
+/**
+ * The screens' loaders with the left-out players taken from what they return. A page's pooled figure (a team average) is the
+ * loader's to compute without them, which the route binds; a pooled figure that cannot be recomputed here is dropped.
+ */
+export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>): ScreenLoaders {
+  if (out.size === 0) return loaders;
+  const kept = (id: string) => !out.has(id);
+  const { roster, teamRounds, teamDistance, qualifierList, qualifierBoard, tournaments } = loaders;
+  return {
+    ...loaders,
+    ...(roster && {
+      roster: async () => {
+        const page = await roster();
+        return page && { ...page, players: page.players.filter((p) => kept(p.id)), teamAvg: null };
+      },
+    }),
+    ...(teamRounds && {
+      teamRounds: async () => {
+        const page = await teamRounds();
+        return page && { ...page, rounds: { ...page.rounds, list: page.rounds.list.filter((r) => kept(r.playerId)) } };
+      },
+    }),
+    ...(teamDistance && {
+      teamDistance: async (window, scope) => (await teamDistance(window, scope))?.filter((p) => kept(p.player_id)) ?? null,
+    }),
+    ...(qualifierList && {
+      qualifierList: async () => {
+        const page = await qualifierList();
+        return page && { ...page, items: page.items.map((q) => ({ ...q, leaders: q.leaders.filter((l) => kept(l.playerId)) })) };
+      },
+    }),
+    ...(qualifierBoard && {
+      qualifierBoard: async (id) => {
+        const page = await qualifierBoard(id);
+        if (!page) return page;
+        // Positions are the board's own and stay as they are: the place a teammate holds does not change.
+        const board = page.board && { ...page.board, rows: page.board.rows.filter((r) => kept(r.playerId)), unscored: page.board.unscored.filter((r) => kept(r.playerId)) };
+        return { ...page, board, selections: page.selections?.filter((s) => kept(s.playerId)) ?? null };
+      },
+    }),
+    ...(tournaments && {
+      tournaments: async () => {
+        const load = await tournaments();
+        if (load?.kind !== 'ready') return load;
+        const events = load.data.events.map((e) => ({ ...e, playerRounds: e.playerRounds.filter((r) => kept(r.playerId)) }));
+        return { ...load, data: { ...load.data, players: load.data.players.filter((p) => kept(p.id)), events } };
+      },
+    }),
+  };
+}
+
+/** A turn's context as a figure read sees it: no left-out player on the roster or on any screen. */
+function reduced(ctx: ToolContext, who: CoachChatContext, out: readonly AiLeftOutPlayer[]): ToolContext {
+  const ids = new Set(out.map((p) => p.id));
+  return { ...ctx, who: { ...who, roster: who.roster.filter((p) => !ids.has(p.id)) }, loaders: leaveOut(screenLoaders(ctx), ids) } as ToolContext;
+}
+
+const notRead = (who: CoachChatContext, asked: readonly AiLeftOutPlayer[]): string => asked.map((p) => leftOutWords(who.roster.find((r) => r.id === p.id)?.name ?? p.name, p.unread)).join(' ');
+
+/**
+ * Run a read of figures without the players who said no. `asked`: the players the read names, if it names any.
+ * All of them left out: nothing is read and the answer says so. Some: the others are read and the rest named. None named: the
+ * team's read carries the count.
+ */
+export async function readWithout<R extends ToolResult>(ctx: ToolContext, asked: readonly string[], run: (ctx: ToolContext) => Promise<R>): Promise<R | ToolResult> {
+  if (isPlayerContext(ctx.who) || !ctx.who.ai_left_out?.length) return run(ctx);
+  const who = ctx.who;
+  const out = ctx.who.ai_left_out;
+  const named = out.filter((p) => asked.includes(p.id));
+  if (named.length > 0 && named.length === new Set(asked).size) return notice(notRead(who, named));
+  const result = await run(reduced(ctx, who, out));
+  // A refusal or a sentence of the read's own holds no figures to qualify, and a read that failed says that instead.
+  if (result.evidence === false || result.coverage === 'unavailable' || result.coverage === 'not_tracked') return result;
+  const note = named.length > 0 ? notRead(who, named) : asked.length > 0 ? null : leftOutCount(out);
+  return note ? withNote(result, note) : result;
+}
+
+type FigureInput = { player_id?: unknown; player_ids?: unknown; table?: unknown; round_id?: unknown; filters?: ReadonlyArray<{ column: string; value?: unknown }> };
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string');
+
+/** The players a call names, wherever that read takes them. */
+function askedIn(name: string, input: FigureInput): string[] {
+  if (name === 'query_team_data') return (input.filters ?? []).filter((f) => f.column === 'player_id').flatMap((f) => strings(f.value));
+  return [...strings(input.player_id), ...strings(input.player_ids)];
+}
+
+/** A round's owner is known only once the page is read: the read is stopped there when they said no. */
+class LeftOutRound extends Error {}
+
+async function roundWithout(ctx: ToolContext, who: CoachChatContext, out: readonly AiLeftOutPlayer[], run: (ctx: ToolContext) => Promise<ToolResult>): Promise<ToolResult> {
+  const { roundReview } = screenLoaders(ctx);
+  if (!roundReview) return run(ctx);
+  // Read once here and handed to the tool as it came, so the tool never sees a round it may not describe.
+  let owner: AiLeftOutPlayer | undefined;
+  const checked: ScreenLoaders['roundReview'] = async (id) => {
+    const load = await roundReview(id);
+    owner = load?.kind === 'ok' ? out.find((p) => p.id === load.review.playerId) : undefined;
+    if (owner) throw new LeftOutRound();
+    return load;
+  };
+  const result = await run({ ...reduced(ctx, who, out), loaders: { ...leaveOut(screenLoaders(ctx), new Set(out.map((p) => p.id))), roundReview: checked } } as ToolContext);
+  return owner ? notice(notRead(who, [owner])) : result;
+}
+
+const wrapped = new WeakMap<object, ReadTool<unknown>>();
+
+/** A figure read that leaves out the players who said no; any other tool comes back as it is. Only `run` changes. */
+export function withoutLeftOut<I>(tool: ReadTool<I>): ReadTool<I> {
+  if (!FIGURE_READS.has(tool.name)) return tool;
+  let made = wrapped.get(tool) as ReadTool<I> | undefined;
+  if (!made) {
+    made = {
+      ...tool,
+      run: async (ctx, input) => {
+        if (isPlayerContext(ctx.who) || !ctx.who.ai_left_out?.length) return tool.run(ctx, input);
+        if (tool.name === 'get_round') return roundWithout(ctx, ctx.who, ctx.who.ai_left_out, (c) => tool.run(c, input));
+        const call = input as FigureInput;
+        if (tool.name === 'query_team_data' && !PLAY_TABLES.has(String(call.table))) return tool.run(ctx, input);
+        const asked = askedIn(tool.name, call);
+        const ids = new Set(ctx.who.ai_left_out.map((p) => p.id));
+        const rest = Array.isArray(call.player_ids) ? ({ ...call, player_ids: strings(call.player_ids).filter((id) => !ids.has(id)) } as I) : input;
+        return readWithout(ctx, asked, (c) => tool.run(c, rest));
+      },
+    };
+    wrapped.set(tool, made as ReadTool<unknown>);
+  }
+  return made;
+}

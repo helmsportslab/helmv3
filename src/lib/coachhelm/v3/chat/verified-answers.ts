@@ -27,6 +27,7 @@
  * (`scripts/coachhelm/ask-eval.mjs`) as the second source for the rankings and the season figure. No entry compares a
  * team or player with a division, a level or high school.
  */
+import { withoutLeftOut } from './ai-left-out';
 import { z } from 'zod';
 import type { CoachChatContext } from './context';
 import { isPlayerContext, type ChatTool, type ReadTool, type ToolContext, type ToolResult } from './engine/tool';
@@ -267,7 +268,9 @@ export const getVerifiedAnswer: ReadTool<VerifiedInput> = {
     const tool = entry.read.tool as ReadTool<unknown>;
     const parsed = tool.input.safeParse(entry.read.input(playerId));
     if (!parsed.success) return failed('a verified answer', 'The saved question could not be read.');
-    const result = await tool.run(ctx, parsed.data);
+    // The registry's wrapper is not on this tool, so a player who said no to the AI is left out here (`ai-left-out.ts`).
+    const result = await withoutLeftOut(tool).run(ctx, parsed.data);
+    if (result.evidence === false) return result;
     // A read that failed, or found nothing (nothing tracked, nothing in the window), is passed on as it is: it is not a verified figure.
     if (result.coverage === 'unavailable' || result.coverage === 'not_tracked' || result.coverage === 'empty') return result;
     // The entry's own words for what the figures cover (the read's label where the entry names none).

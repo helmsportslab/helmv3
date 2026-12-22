@@ -23,7 +23,7 @@ vi.mock('../lib/use-phone', () => ({ useChPhone: () => phoneState.on, CH_PHONE_Q
 // The conversation pieces are B's; here they are stand-ins that show what the frame hands them.
 const crash = vi.hoisted(() => ({ on: false }));
 vi.mock('../screens/coachhelm/chat/Thread', () => ({
-  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
+  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void; onArtifact: (a: unknown) => void }) => {
     if (crash.on) throw new Error('the thread crashed');
     return (
     <div data-testid="thread">
@@ -42,6 +42,9 @@ vi.mock('../screens/coachhelm/chat/Thread', () => ({
       </button>
       <button type="button" onClick={() => p.onOpenEvidence({ messageId: 'a2', key: 'k', label: 'Jonah Okafor', playerId: 'p-jonah' })}>
         stub evidence
+      </button>
+      <button type="button" onClick={() => p.onArtifact({ id: 'a1', kind: 'player_report', title: 'Eli, October', versions: [{ id: 'v1', at: '', body: 'Words' }] })}>
+        stub draft
       </button>
     </div>
     );
@@ -1220,5 +1223,34 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
     for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
+  });
+});
+
+/** coachhelm-32: a draft opened on a phone covers the page, so Back is how a coach expects to leave it. */
+describe('Back with a draft open on a phone', () => {
+  const open = async () => {
+    phoneState.on = true;
+    render(tree(ready({ thread: { id: 'c-1', title: 'Eli', messages: ASK_MSGS_ANSWER } as never }), fakeChat()));
+    const before = window.location.href;
+    await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+    expect(screen.getByRole('heading', { name: 'Eli, October' })).toBeTruthy();
+    return before;
+  };
+
+  it('closes the draft and leaves Ask where it was', async () => {
+    const before = await open();
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Eli, October' })).toBeNull());
+    expect(screen.getByTestId('thread')).toBeTruthy();
+    expect(window.location.href).toBe(before);
+  });
+
+  it('closing it from its own button takes the step back off, so the next Back leaves Ask as before', async () => {
+    const start = window.history.state as unknown;
+    await open();
+    expect(window.history.state).toMatchObject({ chPhone: 1 });
+    await userEvent.click(screen.getByRole('button', { name: /^(Back to )?Ask$/ }));
+    await waitFor(() => expect(window.history.state).toEqual(start));
+    expect(screen.getByTestId('thread')).toBeTruthy();
   });
 });

@@ -7,10 +7,11 @@ import { Badge, type BadgeTone } from '../../../ui/Badge';
 import { pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
-import { Check, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
+import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { stanceOf, type ChInsight } from '../../../data/coachhelm-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
 import { sgScale, sgShare } from '../../../lib/sg';
@@ -454,13 +455,67 @@ function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (i
   );
 }
 
+/** What is measured, its number and its count, and never the title: a read still learning has nothing to say yet (coachhelm-02). */
+function learningText(d: ChDeepInsight) {
+  const { evidence, value } = d.base;
+  const area = AREA[d.area] ?? 'Course and scoring';
+  return (
+    <span className="r__t">
+      <b className="l2 ch-num">{evidence.label || area}</b>
+      <small className="ch-num">{[evidence.label ? area : null, value, evidence.sample].filter(Boolean).join(' · ')}</small>
+    </span>
+  );
+}
+
+/**
+ * The reads still learning, closed until asked for. A coach's row opens the read, where its audit and Dismiss are; a player's is
+ * the number alone, since the read's page would state what CoachHelm can't stand behind yet.
+ */
+function LearningReads({ list, onOpen }: { list: readonly ChDeepInsight[]; onOpen: ((id: string) => void) | null }) {
+  if (list.length === 0) return null;
+  return (
+    <details className="ch-hf-learn" data-ch-hf-learning="">
+      <summary data-ctl="CTL-P013-350">
+        <span className="ch-num">
+          {STILL_LEARNING_WORD} ({list.length})
+        </span>
+        <Icon icon={ChevronDown} size={16} />
+      </summary>
+      <div className="rows">
+        {list.map((d) =>
+          onOpen ? (
+            <button data-ctl="CTL-P013-351" type="button" className="r r--learn" key={d.base.id} data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
+              {learningText(d)}
+              <span className="r__e">
+                <Icon icon={ChevronRight} size={16} />
+              </span>
+            </button>
+          ) : (
+            <div className="r r--learn static" key={d.base.id}>
+              {learningText(d)}
+            </div>
+          ),
+        )}
+      </div>
+      <p className="card__n">These need more shots before they say anything.</p>
+    </details>
+  );
+}
+
 export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed = false }: { cards: ChFileCards; lens: FileLens; fa?: ChFocusActions; onOpen: (id: string) => void; moreLine?: string; /** S8: the dismissed reads did not load, so none are listed because of that, not because there are none. */ dismissedFailed?: boolean }) {
   const mine = lens === 'coach';
   const gone = fa?.dismissed ?? {};
   const open = cards.reads.filter((d) => !gone[d.base.id]);
   const justGone = cards.reads.filter((d) => gone[d.base.id]);
   const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
-  if (!mine && open.length === 0) return null;
+  const learning = mine ? open.filter((d) => d.base.learning) : (cards.learning ?? []);
+  const firm = open.filter((d) => !d.base.learning);
+  if (!mine && firm.length === 0)
+    return learning.length === 0 ? null : (
+      <section className="card" aria-label={STILL_LEARNING_WORD} data-ch-anchor="reads">
+        <LearningReads list={learning} onOpen={null} />
+      </section>
+    );
   return (
     <section className="card" aria-labelledby="ch-hf-reads" data-ch-anchor="reads">
       <CardHead
@@ -478,7 +533,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
         <p className="card__n ch-hf-none">No reads yet</p>
       ) : (
         <div className="rows">
-          {open.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
+          {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
           {mine &&
             dismissed.map((x) => (
               <div className="r static undo" key={x.id}>
@@ -504,6 +559,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
             ))}
         </div>
       )}
+      <LearningReads list={learning} onOpen={mine ? onOpen : null} />
       {mine && dismissedFailed && (
         <p className="card__n" role="status" data-ch-code="CH-13948">
           Dismissed reads didn’t load, so none are listed here to undo. Try again.
