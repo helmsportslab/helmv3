@@ -31,7 +31,7 @@ export interface PickerFieldProps {
   /** Names the field for assistive tech and titles the phone sheet ("Start time"). */
   label: string;
   icon: LucideIcon;
-  /** How the value reads in the field ("Thu 15 Oct 2026"). */
+  /** How the value reads in the field ("Thu, Oct 15, 2026"). */
   format: (value: string) => string;
   /** What typed text means: the form's string, or null when it is not understood. */
   parse: (text: string) => string | null;

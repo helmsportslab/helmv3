@@ -136,11 +136,11 @@ export const PREVIEW_HOME: ChCoachHome = {
   greeting: 'Good morning, Maya',
   teamChatId: 'c-team',
   subline: homeSubline(LEADERS, { roundsError: false, nextCompetition: { title: 'Qualifier · Pinehurst No. 2', when: 'Friday' } }),
-  todayLabel: 'Wednesday 14 October',
+  todayLabel: 'Wednesday, October 14',
   week: {
     error: false,
     days: [
-      // The week of Wednesday 14 October 2026: every weekday is its date's own.
+      // The week of Wednesday, October 14 2026: every weekday is its date's own.
       ['Mon', 12, 2, false],
       ['Tue', 13, 2, false],
       ['Wed', 14, 4, false],
@@ -240,7 +240,7 @@ export const PREVIEW_HOME: ChCoachHome = {
   queue: PREVIEW_QUEUE,
 };
 
-/** The preview's frozen clock: Wednesday 14 October, 2:40 PM Eastern, as the phone boards draw it. */
+/** The preview's frozen clock: Wednesday, October 14, 2:40 PM Eastern, as the phone boards draw it. */
 export const PREVIEW_HOME_NOW = '2026-10-14T18:40:00Z';
 
 /** Failure and empty variants, so every state can be seen without breaking anything. */

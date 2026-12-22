@@ -483,7 +483,7 @@ export function TimeGrid({
                 haptic('select');
                 onDay(d);
               }}
-              aria-label={`${dowOf(d)} ${dayNum(d)} ${monthName(d)}${d === now.date ? ', today' : ''}. Open the day`}
+              aria-label={`${dowOf(d)}, ${monthName(d)} ${dayNum(d)}${d === now.date ? ', today' : ''}. Open the day`}
             >
               {/* SWP-03: the space between the day and its number is not drawn (a flex column) but keeps them two words, so the
                   face reads "Sun 11", as the name begins, not "Sun11". */}
@@ -921,7 +921,7 @@ export function AgendaView({
           );
         });
         const n = inDays(d);
-        const sub = d === now.date || d === tomorrow ? `${dowOf(d)}, ${dayNum(d)} ${monthName(d)}` : n > 0 && n < 7 ? `In ${n} days` : `${dayNum(d)} ${monthName(d)}`;
+        const sub = d === now.date || d === tomorrow ? `${dowOf(d)}, ${monthName(d)} ${dayNum(d)}` : n > 0 && n < 7 ? `In ${n} days` : `${monthName(d)} ${dayNum(d)}`;
         return (
           <section key={d} className={'ch-ag__day' + (d === now.date ? ' is-today' : '')} aria-label={label(d)}>
             <div className={'ch-ag__when' + (d === now.date ? ' is-today' : '')}>

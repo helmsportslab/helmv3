@@ -2,8 +2,8 @@ import { plural } from './plural';
 import { zoneFormat } from './zone-format';
 
 /**
- * CONS-16: dates, the clock and relative time, from one place. The date locale (en-GB "Tuesday 14 October", the
- * recorded P015 D4, vs the en-US majority) waits on the owner, so the day formatters are not here yet; the rest is.
+ * CONS-16: dates, the clock and relative time, from one place. The date locale is en-US, the month first ("Tuesday, October 14"):
+ * the owner, on "2 July" (2026-12-22): "The second of July?".
  */
 
 const ISO_DAY = new Map<string, Intl.DateTimeFormat>();

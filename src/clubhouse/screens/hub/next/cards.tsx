@@ -117,7 +117,7 @@ export function HubFailed({ title, id, code, what, covered }: { title: string; i
 }
 
 /**
- * A date or a time never breaks inside itself on a phone (A24): "Mon 3 Nov" and "12:00 PM" keep their spaces as U+00A0,
+ * A date or a time never breaks inside itself on a phone (A24): "Mon, Nov 3" and "12:00 PM" keep their spaces as U+00A0,
  * and a line may break only after the " · " or " – " between them (the space before a separator is U+00A0 too, so a
  * wrapped line never opens on one).
  */

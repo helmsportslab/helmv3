@@ -4,7 +4,7 @@ import { PREVIEW_HOME } from './fixtures';
 
 /**
  * Player Home sample data: Theo, as design/handoff/Player - Home.html draws
- * him (Wednesday 14 October 2026, a qualifier on Friday). The week is the
+ * him (Wednesday, October 14 2026, a qualifier on Friday). The week is the
  * coach preview's, without who else is invited, and without the meetings he
  * isn't invited to (Decision B): every weekday here is the date's own.
  */
@@ -61,7 +61,7 @@ void _ids;
 
 export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
   greeting: 'Good afternoon, Theo',
-  todayLabel: 'Wednesday 14 October',
+  todayLabel: 'Wednesday, October 14',
   brief: 'Your last three rounds average 69.7. Off the tee is gaining you 0.8 strokes a round.',
   coachUserId: 'coach-maya',
   week: {

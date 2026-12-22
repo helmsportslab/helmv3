@@ -34,9 +34,9 @@ export function utcMidnight(now: number): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
-/** "Thursday 26 November". */
+/** "Thursday, November 26". */
 export function utcDateLine(now: number): string {
-  return new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return new Date(now).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 /** "14:05", 24-hour UTC. */
@@ -44,9 +44,9 @@ export function utcClock(iso: string | number): string {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
 }
 
-/** "26 Nov". */
+/** "Nov 26". */
 export function utcShortDate(t: number): string {
-  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return new Date(t).toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** "3 hours ago", "2 days ago", "just now". */
