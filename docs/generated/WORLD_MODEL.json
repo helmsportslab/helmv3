@@ -4562,6 +4562,10 @@
         "definedIn": "supabase/migrations/20261025080000_golf_events_change_marks.sql"
       },
       {
+        "id": "golf_events_keep_scored_practice",
+        "definedIn": "supabase/migrations/20261223070100_golf_events_keep_scored_practice.sql"
+      },
+      {
         "id": "golf_events_plan_same_team",
         "definedIn": "supabase/migrations/20261217220000_golf_events_plan_id.sql"
       },
@@ -14506,6 +14510,23 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/calendar/**"
+        }
+      ]
+    },
+    {
+      "source": "calendar_events",
+      "target": "team_operations",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/calendar-events.ts",
+          "anchor": "src/lib/golf/practice-event-delete"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/recurring-events.ts",
+          "anchor": "src/lib/golf/practice-event-delete"
         }
       ]
     },
@@ -24527,6 +24548,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/card-truth.ts",
+          "anchor": "src/lib/golf/practice-live-version"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/create-tools.ts",
           "anchor": "src/app/golf/actions/practice-library"
         },
@@ -29968,12 +29994,22 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/practice-live-version.ts",
+          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/practice-publish-core.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/golf/practice-roster.ts",
+          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/practice-time-notice.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         }
       ]

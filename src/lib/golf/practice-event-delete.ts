@@ -7,7 +7,7 @@ import { practiceTables } from '@/lib/golf/practice-db';
 /**
  * What goes with a practice when its calendar event is deleted for good: the plan, every published version and every drill score hang
  * off the event through the database's own cascade. Scores are players' work, so an event that has any is kept; a plan with none may go,
- * and the coach is told first. `golf_events_keep_scored_practice` (20261223030000) holds the same line in the database.
+ * and the coach is told first. `golf_events_keep_scored_practice` (20261223070100) holds the same line in the database.
  */
 export interface PracticeOnEvents {
   plans: number;

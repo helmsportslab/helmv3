@@ -1,4 +1,4 @@
--- PRAC-C11 (20261223030000): an event whose practice has drill scores can't be deleted, on its own or through its series;
+-- PRAC-C11 (20261223070100): an event whose practice has drill scores can't be deleted, on its own or through its series;
 -- a practice with a plan and no scores still can; and removing a whole team still removes everything under it.
 BEGIN;
 \ir _helpers.sql

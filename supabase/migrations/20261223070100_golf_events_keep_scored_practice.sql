@@ -24,7 +24,7 @@
 -- RISK: low. A script that hard deletes scored events starts to fail; none
 --   exists in the repo.
 -- ROLLBACK: supabase/rollbacks/
---   20261223030000_golf_events_keep_scored_practice.rollback.sql
+--   20261223070100_golf_events_keep_scored_practice.rollback.sql
 -- TEST: supabase/tests/rls/golf_events_keep_scored_practice.sql
 -- VERIFY: SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid =
 -- VERIFY: 'public.golf_events'::regclass AND tgname =

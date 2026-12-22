@@ -1,4 +1,4 @@
--- Rollback for 20261223030000_golf_events_keep_scored_practice.sql.
+-- Rollback for 20261223070100_golf_events_keep_scored_practice.sql.
 -- Everything it added is new; no row was changed. After this, deleting a scored
 -- practice from outside the app's own check erases its scores again.
 BEGIN;
