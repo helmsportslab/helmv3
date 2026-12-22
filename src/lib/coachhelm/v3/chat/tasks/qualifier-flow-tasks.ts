@@ -65,13 +65,18 @@ export const nameOf = (c: Pick<SelectionCandidate, 'player_first_name' | 'player
 /**
  * The name of what a qualifier picks for. `target_tournament_id` references `golf_events`: a tournament links its qualifier
  * by round 1's calendar event (golf_tournament_create_from_calendar, step 4j), so the name is read through the round. A
- * link to a plain calendar event gives the event's own title. Null when it cannot be read.
+ * link to a plain calendar event gives the event's own title. Null when nothing is linked under that id; a read that fails
+ * throws, so it is never told as "feeds nothing".
  */
 export async function fedBy(ctx: ToolContext, target: string): Promise<string | null> {
-  const { data: round } = await tourTable(ctx.sb, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', target).maybeSingle();
-  const { data: t } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', (round as { tournament_id?: string } | null)?.tournament_id ?? target).maybeSingle();
+  const unread = () => new Error('The tournament this qualifier picks for could not be read just now. Try again in a moment.');
+  const { data: round, error: roundError } = await tourTable(ctx.sb, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', target).maybeSingle();
+  if (roundError) throw unread();
+  const { data: t, error: tournamentError } = await tourTable(ctx.sb, 'golf_tournaments').select('name').eq('id', (round as { tournament_id?: string } | null)?.tournament_id ?? target).maybeSingle();
+  if (tournamentError) throw unread();
   if (t) return (t as { name?: string }).name ?? null;
-  const { data: event } = await ctx.sb.from('golf_events').select('title').eq('id', target).maybeSingle();
+  const { data: event, error: eventError } = await ctx.sb.from('golf_events').select('title').eq('id', target).maybeSingle();
+  if (eventError) throw unread();
   return event?.title ?? null;
 }
 
@@ -161,7 +166,7 @@ export const confirmQualifierSelectionTool: TaskTool<ConfirmInput, StoredProposa
     const told = notices.filter((n) => accounts.has(n.id));
     const recipients: CardPerson[] = told.map((n) => ({ id: n.id, name: n.name, role: 'player' }));
     const not_reached: CardNotReached[] = notices.filter((n) => !accounts.has(n.id)).map((n) => ({ id: n.id, name: n.name, role: 'player', reason: 'no account yet' }));
-    const feeds = q.target_tournament_id ? await fedBy(ctx, q.target_tournament_id) : null;
+    const feeds = q.target_tournament_id ? await fedBy(ctx, q.target_tournament_id).catch(() => 'a tournament whose name could not be read just now') : null;
     const owed = w.rounds_owed ?? 0;
     const groups = (['selected', 'not_selected', 'not_scored'] as const).map((o) => ({ o, people: notices.filter((n) => n.outcome === o) })).filter((g) => g.people.length > 0);
     const facts: ProposalFact[] = [

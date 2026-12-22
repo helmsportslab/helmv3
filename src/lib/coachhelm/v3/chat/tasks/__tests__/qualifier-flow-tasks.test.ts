@@ -77,6 +77,11 @@ describe('confirm_qualifier_selection', () => {
     expect(await next(linked({ golf_tournament_rounds: { rows: [{ round_event_id: R1, tournament_id: T }] }, golf_tournaments: { rows: [{ id: T, name: 'Sandhills Invitational' }] } }))).toBe('This qualifier picks the squad for Sandhills Invitational. Set and publish its lineup next.');
     expect(await next(linked({ golf_events: { rows: [{ id: R1, title: 'Lakeside Cup' }] } }))).toBe('This qualifier picks the squad for Lakeside Cup. Set and publish its lineup next.');
     expect(await next(linked({}))).toBeUndefined();
+    // A read that fails is said, not told as "picks for nothing", and it does not hold the squad back.
+    const down = { rows: [], error: { message: 'timeout' } };
+    for (const table of ['golf_tournament_rounds', 'golf_tournaments', 'golf_events']) {
+      expect(await next(linked({ [table]: down })), table).toBe('This qualifier picks the squad for a tournament whose name could not be read just now. Set and publish its lineup next.');
+    }
   });
 
   it('says why a squad cannot be confirmed yet, in the service’s order', () => {

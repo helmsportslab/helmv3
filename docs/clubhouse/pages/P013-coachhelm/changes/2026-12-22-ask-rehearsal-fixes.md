@@ -23,7 +23,7 @@ both. On 17 December only the coach's page was moved to option A, and `look`
 could be left out without a word, so a player's stayed behind. `Ask` now
 requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 
-**Stop, a dropped line and Back**
+#### Stop, a dropped line and Back
 
 - Stop ends the answer on the server. The words already there stay, also after
   a reload, under "Stopped before it finished." A card still counting down is
@@ -37,7 +37,7 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - After "Try again" a screen reader hears the new answer from its start.
 - A player's Ask no longer puts a chat id in the address that leads nowhere.
 
-**The thread's movement**
+#### The thread's movement
 
 - The page follows a growing answer only for a coach who has gone to its end,
   and lets go the moment their hand moves it up. Since 11 November it could not
@@ -48,7 +48,7 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - The Latest key stands on the message box, moves with it as it grows, and is
   there in quick chat too, where it was behind the box.
 
-**Cards**
+#### Cards
 
 - The countdown says what the card does: "Cancelling in 8 seconds", not always
   "Adding". It turns into the outcome in one step, in the same place.
@@ -67,7 +67,7 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - "None after the window" is now a sentence: "Once closed, a poll cannot be
   reopened in the app."
 
-**Answers**
+#### Answers
 
 - A worked-out stat counts the rounds Stats counts, also for a coach of two
   teams, and gets a drawing: by hole, by shot, by band, or yes and no.
@@ -99,8 +99,8 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
   Ask ("Full contrast") outranked option A's, so every supporting line was
   near-black like the line it supports (owner: "no contrast"). Night was right.
 - Ask writes a date with the month first ("July 2", "Thursday, November 12"), in
-  its answers, its reads and its rules, as its cards already did. "2 July" read as
-  a puzzle (owner: "The second of July?"). Home, the welcome and Messages still
+  its answers, its reads and its rules, as its cards already did. "2 July" read
+  as a puzzle (owner: "The second of July?"). Home, the welcome and Messages still
   write "Tuesday 14 October"; that is a change of its own.
 - A second review found the disagreement check could call two right figures a
   clash: a count from 100 yards and one from 150 share an id. It now compares only
@@ -132,7 +132,7 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 - An answer's time is the same live and after a reload.
 - A question typed on several lines keeps its lines.
 
-**The player's questions and sources**
+#### The player's questions and sources
 
 - Suggested questions make sense on their own, and the one just asked is not
   suggested again.

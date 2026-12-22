@@ -138,11 +138,20 @@ function liveCommit() {
 const packagesFor = (dir, ...flags) =>
   execFileSync(process.execPath, [join(ROOT, 'scripts/ensure-worktree-deps.mjs'), dir, '--quiet', ...flags], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 
+/** The git tree a finished build was made from; null when there is none, or its stamp does not read. */
+function builtTree(stamp) {
+  try {
+    return JSON.parse(readFileSync(stamp, 'utf8')).tree;
+  } catch {
+    return null;
+  }
+}
+
 /** A real build of one git tree in its own folder, made once. Everything but node_modules is replaced. */
 async function buildOf({ tree, slot, env, label }) {
   const dir = join(STORE, slot);
   const stamp = join(dir, STAMP);
-  if (existsSync(stamp) && JSON.parse(readFileSync(stamp, 'utf8')).tree === tree) return dir;
+  if (builtTree(stamp) === tree) return dir;
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(dir)) if (f !== 'node_modules') rmSync(join(dir, f), { recursive: true, force: true });
   execFileSync('/bin/sh', ['-c', 'git archive "$1" | tar -x -C "$2"', 'sh', tree, dir], { cwd: ROOT });

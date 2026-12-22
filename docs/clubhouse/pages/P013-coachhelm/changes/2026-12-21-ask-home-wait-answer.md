@@ -1,6 +1,6 @@
 # P013 — Changelog
 
-## 2026-12-21 — CoachHelm Ask: the home leads with what changed, the wait shows its work, one place for the answer
+## 2026-12-21 — CoachHelm Ask: the home, the wait and the answer
 
 ```text
 Design package: docs/clubhouse/coachhelm-ask (option A)

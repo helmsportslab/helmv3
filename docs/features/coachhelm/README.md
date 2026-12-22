@@ -210,8 +210,8 @@ Older plans and audits stay where they are; link them here when they matter.
   digest, roster or saved chat, and no live thinking title. It opens with
   questions about their own golf (`buildPlayerSuggestions`): the last round
   from one completed round, what costs shots and what to practice from three
-  that are in their figures (not practice or part rounds), then the week. Build notes and shots:
-  `docs/clubhouse/coachhelm-ask/BUILD.md`.
+  that are in their figures (not practice or part rounds), then the week.
+  Build notes and shots: `docs/clubhouse/coachhelm-ask/BUILD.md`.
 - 2026-12-16: Ask on the phone. A write held for a scheduled time (`held_until`
   more than a minute out) shows a clock and "Not saved yet." (with
   "Publishes Thu 2:00 PM" when it is within two weeks), never a seconds ring.
@@ -319,11 +319,11 @@ Older plans and audits stay where they are; link them here when they matter.
   through 150 yards and around the green, and feet left on green hits, each
   with its shots (`approachCells` and `atgCells` on the calculator output,
   from the same arrays as the displayed averages). It is drawn as a real table
-  (`distance_profile`, form `matrix`). `get_shots` counts approaches: chips only for a
-  range that ends inside 50 yards, tee shots only for the driver, never a
-  penalty row. Its `last_rounds` are each player's own newest rounds that Stats
-  counts (`loadRounds`, shared with `work_out_stat`). Its bands count every
-  approach, misses in and lay-ups out, by the Stats page's own rule
+  (`distance_profile`, form `matrix`). `get_shots` counts approaches: chips
+  only for a range that ends inside 50 yards, tee shots only for the driver,
+  never a penalty row. Its `last_rounds` are each player's own newest rounds
+  that Stats counts (`loadRounds`, shared with `work_out_stat`). Its bands count
+  every approach, misses in and lay-ups out, by the Stats page's own rule
   (`readApproach` in `leak-map-buckets.ts`, which `work_out_stat` calls too), and
   its rounds, holes and shots come from `loadRounds` and `loadPlay`. The Stats
   page's three bands carry its edges and metric ids. `ask-stats-parity.test.ts`

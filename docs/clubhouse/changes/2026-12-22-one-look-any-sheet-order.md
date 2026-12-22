@@ -1,4 +1,4 @@
-# Shared pieces — 2026-12-22 — one look, whichever sheet loads last and whichever screen came first
+# Shared pieces — 2026-12-22 — one look, whichever sheet loads last
 
 Two rules of equal weight are settled by the stylesheet that loads last.
 `next build` loads `base.css`, `ui.css` and `shell.css` once, first. The dev

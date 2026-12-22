@@ -1,6 +1,6 @@
 # P013 — Changelog
 
-## 2026-12-21 — CoachHelm Ask: the player's Ask in the coach's look, and an access pass
+## 2026-12-21 — CoachHelm Ask: the player's Ask, and an access pass
 
 ```text
 Design package: docs/clubhouse/coachhelm-ask (option A)

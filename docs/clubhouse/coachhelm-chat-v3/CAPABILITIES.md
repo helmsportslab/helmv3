@@ -276,8 +276,8 @@ this one). The design holds four things true.
   card's own rows, which do not change
   while it is open; its first line says so. It comes into view as it opens,
   clear of the message box, and takes the focus; when it closes, by its own key
-  or by an accepted update, the Edit key has the focus again. The shell holds Confirm while the
-  form is open ("Update or discard your
+  or by an accepted update, the Edit key has the focus again. The shell holds
+  Confirm while the form is open ("Update or discard your
   changes first."). "Update the preview" sends only the fields that changed
   (`onEdit(patch)`; an optional field that
   was emptied is `null`). It is unavailable until something changed, and a
@@ -1111,8 +1111,8 @@ The island's head lines are the lead's: "Reading your question", then the
 running step's own words (with "and 2
 more"), "Putting it together", "Writing the answer", "Waiting for you", "Saves
 in 5", "Saved" / "Undone" / "Not
-saved", "Done · 4 steps · 6s", "Stopped · 2 of 4 steps". A failed step never stops the
-turn by itself: the answer says what
+saved", "Done · 4 steps · 6s", "Stopped · 2 of 4 steps". A failed step never
+stops the turn by itself: the answer says what
 it lacks. It is never drawn as done either: its row has no tick and says
 "Couldn’t read …", and a step cut off by Stop
 is not counted among the finished ones.
