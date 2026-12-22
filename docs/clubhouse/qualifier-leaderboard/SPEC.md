@@ -60,8 +60,8 @@ Hidden until at least two players have a completed round.
 ## 6. Zones
 
 - Zone head: a filled pill, 24 pt high, 12.5/700 (Inside the line forest, Bubble · coach's pick amber (warn fill), Outside neutral, Yet to post outline) and a right caption ("Top 4 on score", "Travel cut, top 5", "1 player").
-- Concluded renames to Made the team / Missed.
-- Cut lines between zones: dashed hairline with centered text 12/600, e.g. "Score line · **Jonah** holds the last spot by 0.5 a round", or "**Jonah and Mia** made the last spot by 15 shots".
+- Concluded and confirmed renames to Made the team / Missed. Concluded and not confirmed: On score / Waiting on your picks (Below the line with no pick to make).
+- Cut lines between zones: dashed hairline with centered text 12/600, e.g. "Score line · **Jonah** holds the last spot by 0.5 a round", or "**Jonah and Mia** made the last spot by 15 shots" (closed but not confirmed: "hold the last spot by 15 shots").
 
 ## 7. Player card
 
