@@ -138,6 +138,17 @@ export const getGolfAuthUser = cache(async () => {
 });
 
 /**
+ * The account's golf profiles could not be read. Not the same as having none: "none" sends a person to set up an
+ * account, so a failed read shows the route's error screen with Try again, at the address they opened.
+ */
+export class ProfileReadError extends Error {
+  constructor(cause: unknown) {
+    super('The account’s profile could not be read. Try again.', { cause });
+    this.name = 'ProfileReadError';
+  }
+}
+
+/**
  * React.cache()-wrapped golf session profile fetch.
  *
  * Deduplicates the getUser() + golf_coaches + golf_players queries across all
@@ -148,25 +159,36 @@ export const getGolfAuthUser = cache(async () => {
  *   import { getGolfSessionProfile } from '@/lib/auth/session';
  *   const session = await getGolfSessionProfile();
  *   if (!session) redirect('/golf/login');
+ *
+ * `role: null` means the account has no golf profile. When that can't be told, because a read failed twice, it throws
+ * ProfileReadError instead.
  */
 export const getGolfSessionProfile = cache(async (): Promise<GolfSessionProfile | null> => {
   const { user } = await getGolfAuthUser();
   if (!user) return null;
   const supabase = await createClient();
 
+  const readCoach = () => supabase
+    .from('golf_coaches')
+    .select('id, user_id, full_name, organization_id, avatar_url, onboarding_completed')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  const readPlayer = () => supabase
+    .from('golf_players')
+    .select('id, user_id, first_name, last_name, avatar_url, handicap, onboarding_completed')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   // Single-trip: coach + player in parallel
-  const [coachResult, playerResult] = await Promise.all([
-    supabase
-      .from('golf_coaches')
-      .select('id, user_id, full_name, organization_id, avatar_url, onboarding_completed')
-      .eq('user_id', user.id)
-      .maybeSingle(),
-    supabase
-      .from('golf_players')
-      .select('id, user_id, first_name, last_name, avatar_url, handicap, onboarding_completed')
-      .eq('user_id', user.id)
-      .maybeSingle(),
-  ]);
+  let [coachResult, playerResult] = await Promise.all([readCoach(), readPlayer()]);
+  if (!coachResult.data && !playerResult.data && (coachResult.error || playerResult.error)) {
+    // No profile in hand and a read that failed: ask that one again, once.
+    [coachResult, playerResult] = await Promise.all([coachResult.error ? readCoach() : coachResult, playerResult.error ? readPlayer() : playerResult]);
+    if (!coachResult.data && !playerResult.data) {
+      const error = coachResult.error ?? playerResult.error;
+      if (error) throw new ProfileReadError(error);
+    }
+  }
 
   const coach = coachResult.data as GolfCoachProfile | null;
   const player = playerResult.data as GolfPlayerProfile | null;
