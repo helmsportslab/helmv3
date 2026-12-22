@@ -60,6 +60,7 @@ const ROWS: Rec[] = [
   row('stale', '2026-10-15', { total_score: 99 }),
   row('test', '2026-10-16', { is_test: true }),
   row('open', '2026-10-17', { status: 'in_progress' }),
+  // A coach of two teams: the database shows them this one too, and Stats counts it.
   row('elsewhere', '2026-10-18', { team_id: 'team-b' }),
   row('no-team', '2026-10-19', { team_id: null }),
   ...Array.from({ length: 14 }, (_, i) => row(`s${String(i).padStart(2, '0')}`, `2026-0${3 + (i % 5)}-1${i % 9}`, { round_type: i % 3 ? 'tournament' : 'qualifier' })),
@@ -71,14 +72,14 @@ const client = () => createFakeSupabase({ tables: { golf_rounds: ROWS.map((r) =>
 
 /** The rounds Stats counts: its loader, its practice rule (left out unless the filter names a kind), its filter. */
 async function onStats(f: ChFilter, since: string): Promise<{ holed: string[]; totals: string[] }> {
-  const { rounds, error } = await loadSeasonRounds(client() as unknown as Parameters<typeof loadSeasonRounds>[0], ['p1'], { surface: 'test', since, teamId: TEAM });
+  const { rounds, error } = await loadSeasonRounds(client() as unknown as Parameters<typeof loadSeasonRounds>[0], ['p1'], { surface: 'test', since });
   expect(error).toBe(false);
   const window = roundsInFilter(f.types.length ? rounds : rounds.filter(countsForScoring), f, SEASON);
   const ids = (list: ChRound[]) => list.map((r) => r.id);
   return { holed: ids(window.filter(hasHoleScores)), totals: ids(window.filter((r) => !hasHoleScores(r))) };
 }
 async function inAsk(over: { from: string; to?: string; newest: number | null; round_type?: 'practice' | 'qualifier' | 'tournament' }) {
-  const found = await loadRounds(client() as unknown as Parameters<typeof loadRounds>[0], { players: [{ id: 'p1', name: 'Eli Brandt' }], team_id: TEAM, to: null, round_type: null, every_kind: false, ...over });
+  const found = await loadRounds(client() as unknown as Parameters<typeof loadRounds>[0], { players: [{ id: 'p1', name: 'Eli Brandt' }], to: null, round_type: null, every_kind: false, ...over });
   return { holed: found!.rounds.map((r) => r.id), totals: found!.totals.map((r) => r.id), practice: found!.practice, nine: found!.nine };
 }
 

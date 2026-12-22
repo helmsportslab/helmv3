@@ -83,10 +83,10 @@ describe('a stat worked out for a coach', () => {
     await expect(ask(ctxFor(world(cards)).ctx, { player_ids: [OTHER] })).rejects.toThrow();
   });
 
-  it('reads this team\u2019s rounds and those logged with no team, never another team\u2019s', async () => {
+  it('leaves which rounds a coach may see to the database, as Stats does: a round for their other team, or for none, counts', async () => {
     const mixed = [...cards, card('r5', ELI, '2026-10-12', [1, 0], { team_id: '22222222-2222-4222-8222-222222222222' }), card('r6', ELI, '2026-10-13', [1, 0], { team_id: null })];
     const r = await ask(ctxFor(world(mixed)).ctx, { player_ids: [ELI] });
-    expect(r.summary).toBe('Bounce-back, Eli Brandt, this season (3 rounds).');
+    expect(r.summary).toBe('Bounce-back, Eli Brandt, this season (4 rounds).');
     expect(r.detail).toMatchObject({ name: 'Bounce-back', who: 'Eli Brandt' });
   });
 

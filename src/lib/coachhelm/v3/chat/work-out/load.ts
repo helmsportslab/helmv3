@@ -2,11 +2,13 @@
  * The rounds, holes and shots behind one `work_out_stat`, read under the caller's own session.
  *
  * Which rounds count is the Stats page's rule, and `src/clubhouse/data/__tests__/work-out-rounds.test.ts` runs both over the same rows:
- * finished, not a test, 18 holes, countable in a score (`isScoreCountable`), practice left out unless the question names it, a coach's
- * own team (and rounds logged with no team), and "last 10" is each player's own newest ten of those. A round posted as a total only
- * takes its place in the ten and has no holes to give, so it is handed back apart (`totals`) and said: reaching past it for a tenth
- * round with holes would be another ten rounds than Stats'. Never a silent cut: PostgREST's 1,000-row pages are followed to the end,
- * and a question about more rounds than one read takes says how many it used.
+ * finished, not a test, 18 holes, countable in a score (`isScoreCountable`), practice left out unless the question names it, and "last
+ * 10" is each player's own newest ten of those. No team is asked for, because Stats asks for none: which rounds a coach may see is the
+ * database's own rule (their teams' rounds, and those logged with no team), so a coach of two teams gets one figure for a player who is
+ * on both, the figure their Stats page shows. A round posted as a total only takes its place in the ten and has no holes to give, so it
+ * is handed back apart (`totals`) and said: reaching past it for a tenth round with holes would be another ten rounds than Stats'.
+ * Never a silent cut: PostgREST's 1,000-row pages are followed to the end, and a question about more rounds than one read takes says
+ * how many it used.
  */
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -33,13 +35,11 @@ const TOGETHER = 6;
 const HOLE_COLUMNS = 'id, round_id, hole_number, par, yardage, score, putts, fairway_hit, gir, sand_save, penalty_strokes';
 const SHOT_COLUMNS =
   'id, round_id, hole_id, hole_number, shot_number, shot_type, club_type, lie_before, lie_after, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, shot_distance, result, miss_direction, is_penalty, putt_made, putt_break, putt_slope, lie_after_recovery';
-const ROUND_COLUMNS = 'id, player_id, team_id, round_date, created_at, round_type, course_name, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, strokes_gained_total';
+const ROUND_COLUMNS = 'id, player_id, round_date, created_at, round_type, course_name, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, strokes_gained_total';
 
 export interface RoundScope {
   /** Players already checked against the roster (or the player's own id). */
   players: ReadonlyArray<{ id: string; name: string }>;
-  /** A coach reads these players' rounds on this team or on none; null for a player, whose own rounds are all theirs. */
-  team_id: string | null;
   from: string | null;
   to: string | null;
   /** Each player's newest so many of the rounds that count. */
@@ -52,7 +52,6 @@ export interface RoundScope {
 interface RoundDb {
   id: string;
   player_id: string;
-  team_id: string | null;
   round_date: string;
   created_at: string | null;
   round_type: string | null;
@@ -110,7 +109,6 @@ export async function loadRounds(sb: Sb, scope: RoundScope): Promise<FoundRounds
   for (const ids of chunkIds([...names.keys()])) {
     const res = await fetchAllRowsResult<RoundDb>((a, b) => {
       let q = sb.from('golf_rounds').select(ROUND_COLUMNS).in('player_id', ids).eq('is_test', false).eq('status', 'completed');
-      if (scope.team_id) q = q.or(`team_id.eq.${scope.team_id},team_id.is.null`);
       if (scope.from) q = q.gte('round_date', scope.from);
       if (scope.to) q = q.lte('round_date', scope.to);
       return q.order('round_date', { ascending: false }).order('id', { ascending: true }).range(a, b) as unknown as Page<RoundDb>;

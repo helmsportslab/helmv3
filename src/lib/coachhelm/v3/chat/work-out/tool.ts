@@ -114,7 +114,7 @@ async function run(ctx: ToolContext, input: WorkOutInput): Promise<ToolResult> {
   const everyKind = !input.round_type && used.some((f) => f.id === 'round_type');
   const days = input.from || input.to ? { from: scope.scope?.from ?? null, to: scope.scope?.to ?? null } : input.window === 'last_season' ? lastSeasonDays(new Date(), who.timezone) : { from: input.window === 'season' ? seasonStartDate(new Date(), who.timezone) : newestRoundsFloor(new Date(), who.timezone), to: null };
   const newest = input.from || input.to ? null : (NEWEST[input.window] ?? null);
-  const found = await loadRounds(ctx.sb, { players, team_id: me ? null : who.team_id, ...days, newest, round_type: input.round_type ?? null, every_kind: everyKind });
+  const found = await loadRounds(ctx.sb, { players, ...days, newest, round_type: input.round_type ?? null, every_kind: everyKind });
   if (!found) return failed('the rounds this needs');
   if (found.rounds.length === 0) return nothingIn(found, scope, newest, wordsFor(ctx));
 
