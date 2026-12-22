@@ -24,13 +24,11 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isCountableRound, type CountableRoundInput } from '@/lib/golf/round-countable';
 import {
-  PAR_BY_METRIC,
-  PUTT_BAND_BY_METRIC,
-  isWeaknessTarget,
   parScoringRecheck,
   puttBandRecheck,
   recheckOnBestWindow,
   recheckWindows,
+  roundsSinceClaim,
   type RecentHole,
   type RecentPutt,
   type RecheckRecord,
@@ -46,6 +44,7 @@ import {
   type PlayerCheckpointState,
 } from './checkpoint';
 import { countDriverPenaltyLink, type LinkShot } from './contradiction';
+import { recheckKindOf, savedClaim } from './first-claim';
 import { holeSumMismatchRoundIds } from './under-review';
 import { planPlayer, type PlayerPlanCounts, type ReadPatch } from './plan';
 import { CONTRADICTION_RESOLVED_BY, LIVE_STATES, type CorrectionRow, type LifecycleReadRow } from './types';
@@ -282,26 +281,20 @@ async function processPlayer(
       .filter((s) => (s.shot_type ?? '').toLowerCase() === 'putting')
       .map((s) => ({ round_id: s.round_id, distance_to_hole_before: s.distance_to_hole_before, result: s.result, putt_made: s.putt_made }));
     for (const read of reads) {
-      const ev = read.evidence;
-      const metric = ev?.metric ?? '';
-      if (!checkpointCovers(decision, familyForMetric(metric))) continue;
-      if (typeof ev?.comparison_value !== 'number' || typeof ev?.your_value !== 'number') continue;
-      const target = { benchmark: ev.comparison_value, oldValue: ev.your_value, oldN: ev.sample_n ?? 0 };
-      const band = PUTT_BAND_BY_METRIC[metric];
-      const par = PAR_BY_METRIC[metric];
-      if (read.insight_type === 'putt_distance' && band) {
-        if (!isWeaknessTarget(target, 'higher_better')) continue;
-        rechecks.set(
-          read.id,
-          recheckOnBestWindow(windows, (w, ids) => puttBandRecheck(putts.filter((p) => ids.has(p.round_id)), band, target, w, nowIso)),
-        );
-      } else if (read.insight_type === 'par_scoring' && par) {
-        if (!isWeaknessTarget(target, 'lower_better')) continue;
-        rechecks.set(
-          read.id,
-          recheckOnBestWindow(windows, (w, ids) => parScoringRecheck(holes.filter((h) => ids.has(h.round_id)), par, target, w, nowIso)),
-        );
-      }
+      if (!checkpointCovers(decision, familyForMetric(read.evidence?.metric ?? ''))) continue;
+      const kind = recheckKindOf(read);
+      // No claim yet: tonight's plan saves one, and rounds from tomorrow on can check it.
+      const claim = savedClaim(read);
+      if (!kind || !claim) continue;
+      const target = { benchmark: claim.benchmark, oldValue: claim.value, oldN: claim.n };
+      const since = recheckWindows(roundsSinceClaim(ordered, claim.at), nowIso);
+      const record = recheckOnBestWindow(since, (w, ids) =>
+        kind.family === 'putts'
+          ? puttBandRecheck(putts.filter((p) => ids.has(p.round_id)), kind.band, target, w, nowIso)
+          : parScoringRecheck(holes.filter((h) => ids.has(h.round_id)), kind.par, target, w, nowIso),
+      );
+      // Too few new shots is not an answer, so nothing is saved.
+      if (record.outcome !== 'thin') rechecks.set(read.id, { ...record, since: claim.at });
     }
   }
 
