@@ -22,9 +22,10 @@ BEGIN
   INSERT INTO public.organizations (id, name, type) VALUES
     ('00000000-0000-0000-0000-000000182201', 'Travelers Org', 'college')
   ON CONFLICT DO NOTHING;
-  INSERT INTO public.golf_teams (id, name, join_code, organization_id) VALUES
-    ('00000000-0000-0000-0000-000000182301', 'Travelers One', 'GTRAVEL1', '00000000-0000-0000-0000-000000182201'),
-    ('00000000-0000-0000-0000-000000182302', 'Travelers Two', 'GTRAVEL2', '00000000-0000-0000-0000-000000182201')
+  -- A school has one team per gender, so the two teams differ in it.
+  INSERT INTO public.golf_teams (id, name, join_code, organization_id, gender) VALUES
+    ('00000000-0000-0000-0000-000000182301', 'Travelers One', 'GTRAVEL1', '00000000-0000-0000-0000-000000182201', 'mens'),
+    ('00000000-0000-0000-0000-000000182302', 'Travelers Two', 'GTRAVEL2', '00000000-0000-0000-0000-000000182201', 'womens')
   ON CONFLICT DO NOTHING;
   INSERT INTO public.golf_coaches (id, user_id, organization_id) VALUES
     ('00000000-0000-0000-0000-000000182401', '00000000-0000-0000-0000-000000182001', '00000000-0000-0000-0000-000000182201'),

@@ -2002,3 +2002,18 @@ REVOKE ALL ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "u
 GRANT EXECUTE ON FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") TO "authenticated", "service_role";
 
 REVOKE ALL ON FUNCTION "public"."golf_messages_removed_guard"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") TO "authenticated", "service_role";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_documents_mark_posts"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_announcements_mark_edited"() FROM PUBLIC, "anon", "authenticated";

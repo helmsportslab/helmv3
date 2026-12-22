@@ -5,11 +5,11 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(20);
+SELECT plan(22);
 
 -- Seed. Ids use the 0000...0183xxx range. Coach 1 has team 1 (players 1, 2),
 -- coach 2 has team 2 (player 3). Player 2 is the one left out of everything
--- meant for player 1.
+-- meant for player 1. Player 4 asked to join team 1 and is still pending.
 DO $$
 BEGIN
   INSERT INTO auth.users (id, email, role) VALUES
@@ -17,14 +17,16 @@ BEGIN
     ('00000000-0000-0000-0000-000000183002', 'coach2@ownreads.test', 'authenticated'),
     ('00000000-0000-0000-0000-000000183011', 'p1@ownreads.test', 'authenticated'),
     ('00000000-0000-0000-0000-000000183012', 'p2@ownreads.test', 'authenticated'),
-    ('00000000-0000-0000-0000-000000183013', 'p3@ownreads.test', 'authenticated')
+    ('00000000-0000-0000-0000-000000183013', 'p3@ownreads.test', 'authenticated'),
+    ('00000000-0000-0000-0000-000000183014', 'p4@ownreads.test', 'authenticated')
   ON CONFLICT DO NOTHING;
   INSERT INTO public.organizations (id, name, type) VALUES
     ('00000000-0000-0000-0000-000000183201', 'Own reads Org', 'college')
   ON CONFLICT DO NOTHING;
-  INSERT INTO public.golf_teams (id, name, join_code, organization_id) VALUES
-    ('00000000-0000-0000-0000-000000183301', 'Own reads One', 'GOWNRD1', '00000000-0000-0000-0000-000000183201'),
-    ('00000000-0000-0000-0000-000000183302', 'Own reads Two', 'GOWNRD2', '00000000-0000-0000-0000-000000183201')
+  -- A school has one team per gender, so the two teams differ in it.
+  INSERT INTO public.golf_teams (id, name, join_code, organization_id, gender) VALUES
+    ('00000000-0000-0000-0000-000000183301', 'Own reads One', 'GOWNRD1', '00000000-0000-0000-0000-000000183201', 'mens'),
+    ('00000000-0000-0000-0000-000000183302', 'Own reads Two', 'GOWNRD2', '00000000-0000-0000-0000-000000183201', 'womens')
   ON CONFLICT DO NOTHING;
   INSERT INTO public.golf_coaches (id, user_id, organization_id) VALUES
     ('00000000-0000-0000-0000-000000183401', '00000000-0000-0000-0000-000000183001', '00000000-0000-0000-0000-000000183201'),
@@ -37,12 +39,14 @@ BEGIN
   INSERT INTO public.golf_players (id, user_id, first_name, last_name) VALUES
     ('00000000-0000-0000-0000-000000183501', '00000000-0000-0000-0000-000000183011', 'P', 'One'),
     ('00000000-0000-0000-0000-000000183502', '00000000-0000-0000-0000-000000183012', 'P', 'Two'),
-    ('00000000-0000-0000-0000-000000183503', '00000000-0000-0000-0000-000000183013', 'P', 'Three')
+    ('00000000-0000-0000-0000-000000183503', '00000000-0000-0000-0000-000000183013', 'P', 'Three'),
+    ('00000000-0000-0000-0000-000000183504', '00000000-0000-0000-0000-000000183014', 'P', 'Four')
   ON CONFLICT DO NOTHING;
   INSERT INTO public.golf_team_members (team_id, player_id, status) VALUES
     ('00000000-0000-0000-0000-000000183301', '00000000-0000-0000-0000-000000183501', 'active'),
     ('00000000-0000-0000-0000-000000183301', '00000000-0000-0000-0000-000000183502', 'active'),
-    ('00000000-0000-0000-0000-000000183302', '00000000-0000-0000-0000-000000183503', 'active')
+    ('00000000-0000-0000-0000-000000183302', '00000000-0000-0000-0000-000000183503', 'active'),
+    ('00000000-0000-0000-0000-000000183301', '00000000-0000-0000-0000-000000183504', 'pending')
   ON CONFLICT DO NOTHING;
   INSERT INTO public.golf_events (id, team_id, title, event_type, start_time) VALUES
     ('00000000-0000-0000-0000-000000183601', '00000000-0000-0000-0000-000000183301', 'Away event', 'tournament', now() + interval '7 days');
@@ -151,6 +155,19 @@ SELECT is(
   (SELECT count(*) FROM public.golf_travel_itineraries
     WHERE team_id = '00000000-0000-0000-0000-000000183301'),
   0::bigint, 'nor reads them'
+);
+SET LOCAL role TO authenticated;
+SET LOCAL request.jwt.claims TO
+  '{"sub": "00000000-0000-0000-0000-000000183014", "role": "authenticated"}';
+
+SELECT is(
+  (SELECT count(*) FROM public.golf_travel_itineraries
+    WHERE team_id = '00000000-0000-0000-0000-000000183301'),
+  0::bigint, 'a member who isn''t active reads no trip, a whole team one included'
+);
+SELECT is(
+  (SELECT count(*) FROM public.golf_team_trips_in_brief('00000000-0000-0000-0000-000000183301')),
+  0::bigint, 'nor hears of one'
 );
 SET LOCAL role TO authenticated;
 SET LOCAL request.jwt.claims TO

@@ -9,6 +9,7 @@
 -- 2. A player reads a trip when they are on it: the whole team travels, they
 --    are on its list, they are invited to its calendar event where nobody
 --    chose a list, or it has no event and nobody chose (the whole team's).
+--    Only a member who is active on the team: one still pending reads none.
 -- 3. golf_team_trips_in_brief(team): the name, place and dates of the team's
 --    other trips, which is all the app shows a player who is not on one.
 -- 4. A player reads a post once it is published, as well as sent to them.
@@ -68,6 +69,7 @@ AS $$
     JOIN public.golf_players p ON p.id = m.player_id
     WHERE t.id = p_trip_id
       AND p.user_id = (SELECT auth.uid())
+      AND m.status = 'active'
       AND CASE
         WHEN t.whole_team THEN true
         WHEN t.whole_team IS FALSE THEN EXISTS (
