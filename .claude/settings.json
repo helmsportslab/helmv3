@@ -37,9 +37,7 @@
       "mcp__playwright-webkit-coach",
       "mcp__safari-native"
     ],
-    "deny": [
-      "Bash(tools/ios/bin/helm-ios release:*)"
-    ],
+    "deny": [],
     "ask": [
       "mcp__claude_ai_Vercel__request_promote",
       "mcp__claude_ai_Vercel__request_rollback",
