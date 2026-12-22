@@ -16,6 +16,11 @@ const rules = readdirSync(dir)
 const bgOf = (body: string) => /background(?:-color)?:\s*([^;]+);/.exec(body)?.[1]?.trim() ?? '-';
 
 describe('ink that holds at night', () => {
+  it('Home keeps the Up next card dark behind the ivory text in both themes', () => {
+    const card = rules.find((r) => r.f === 'home.css' && r.sel === '.ch-h-up' && bgOf(r.body) !== '-');
+    expect(bgOf(card?.body ?? '')).toBe('var(--ch-feature-bg)');
+  });
+
   it('ivory ink sits only where the fill turns light at night, or in a night rule', () => {
     const left = rules.filter((r) => /(?<![-\w])color:\s*(?:color-mix\(in oklab, )?var\(--ch-ivory-(0|25|50|100)\)/.test(r.body)).map((r) => `${r.f} ${r.sel}`);
     expect(left.sort()).toEqual(

@@ -20,7 +20,6 @@
   color: var(--ch-ask-a-ink);
 }
 
-/* Composer: pinned, white with a line ring, radius 26; a 124 pt fade behind it so the thread scrolls under cleanly. */
 /* The quick CoachHelm sheet is option A's too (RD-006): it carries .ch-ask.ch-ask-a.qc. The option A tokens are read only here
    (coachhelm-ask-a-wiring.test); quick-chat.css lays the sheet out with these roles. */
 .ch-ask.ch-ask-a.qc {
@@ -51,21 +50,28 @@
   background: var(--ch-ask-a-bg);
 }
 .ch-ask.ch-ask-a .ch-ask-dock::before {
-  /* SPEC's 124 pt fade is the whole zone from the screen's bottom edge: the dock (about 84 pt) is solid paper, and
-     this is the soft part above it, so the last follow-up stays clear of it once the thread is scrolled to the end. */
-  height: 40px;
-  background: linear-gradient(color-mix(in oklab, var(--ch-ask-a-bg) 0%, transparent), var(--ch-ask-a-bg));
+  /* The dock has its own space. Keep the last visible line at full contrast. */
+  content: none;
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box {
-  border-radius: var(--ch-radius-full);
+  /* A pill grows into the scope chip as the draft wraps. */
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-shadow-qc-composer);
+}
+.ch-ask.ch-ask-a .ch-ask-pick {
+  background: var(--ch-ask-a-sf);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-ask-pick [cmdk-group-heading] {
+  color: var(--ch-ask-a-ink2);
+  font-weight: var(--ch-fw-600);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-elevation-floating-focus);
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock {
-  padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
+  padding: var(--ch-space-2) var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp textarea {
   font: var(--ch-type-ask-message);
@@ -404,6 +410,9 @@
 
 /* The Since Monday sheet (a ListSheet: the phone's own sheet, on the top layer). Each line leads with its figure in its tone. */
 .ch-ask.ch-ask-a .ch-aka-since {
+  background: var(--ch-ask-a-sf);
+  border: var(--ch-space-px) solid var(--ch-ask-a-line);
+  border-radius: var(--ch-radius-xl);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -413,12 +422,12 @@
 }
 .ch-ask.ch-ask-a .ch-aka-since button {
   display: grid;
-  grid-template-columns: 64px 1fr auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ch-space-3);
   inline-size: 100%;
   min-block-size: 64px;
-  padding: var(--ch-space-3) 0;
+  padding: var(--ch-space-3) var(--ch-space-2);
   text-align: start;
   color: var(--ch-ask-a-ink3);
 }
@@ -426,7 +435,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--ch-space-0_5);
+  gap: var(--ch-space-1);
+  text-align: center;
   color: var(--ch-ask-a-sky);
 }
 .ch-ask.ch-ask-a .ch-aka-since__fig[data-tone='gain'] {
@@ -451,12 +461,12 @@
 .ch-ask.ch-ask-a .ch-aka-since__t {
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-0_5);
+  gap: var(--ch-space-1);
   min-inline-size: 0;
 }
 .ch-ask.ch-ask-a .ch-aka-since__t b {
   font: var(--ch-type-body);
-  font-weight: var(--ch-fw-500);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-aka-since__t small {
