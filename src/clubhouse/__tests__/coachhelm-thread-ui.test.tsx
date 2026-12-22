@@ -675,6 +675,31 @@ describe('Rule P: the question takes the top of the page, and the thread never s
     }
   });
 
+  it('the Latest key keeps standing on the message box when the box grows by a line, with nothing else happening in the thread', () => {
+    const resized: Array<[Element, () => void]> = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe(el: Element) { resized.push([el, this.cb]); } unobserve() {} disconnect() {} });
+    // The page ends 700 px down; the thread's scroller, which gives the box its room, 100 px above that.
+    let foot = 600;
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const bottom = this.classList.contains('ch-ask-main') ? 700 : (this as HTMLElement).dataset.testid === 'sp' ? foot : 0;
+      return { top: 0, bottom, left: 0, right: 0, width: 0, height: bottom, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      const t = inScroller({ messages: [u1, a1('one')] });
+      t.height(1400);
+      t.at(0);
+      act(() => { t.sp.dispatchEvent(new Event('scroll')); });
+      const strip = () => screen.getByRole('button', { name: 'Jump to the latest' }).parentElement!.style.getPropertyValue('--ch-ak-jump-b');
+      expect(strip()).toBe('100px');
+      foot = 545;
+      act(() => { for (const [el, cb] of resized) if (el === t.sp) cb(); });
+      expect(strip()).toBe('155px');
+    } finally {
+      rects.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('the Latest key says there is more below while the answer is still being written, and takes the coach there', () => {
     vi.useFakeTimers();
     try {

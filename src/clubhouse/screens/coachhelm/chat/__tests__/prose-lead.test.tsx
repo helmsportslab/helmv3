@@ -128,5 +128,8 @@ describe('Ask option A: the one-sentence lead and the bold phrase’s tone', () 
     expect(toneOfBold('\u22122 to par')).toBeUndefined();
     expect(toneOfBold('6 rounds', ' this season.')).toBeUndefined();
     expect(toneOfBold('better on the greens but worse off the tee')).toBeUndefined();
+    // What follows a phrase that ends its own sentence, or a name with its colon, says nothing about it.
+    expect(toneOfBold('The putting is steady.', ' Nothing was lost.')).toBeUndefined();
+    expect(toneOfBold('Ethan Park:', ' loses 0.4 a round')).toBeUndefined();
   });
 });

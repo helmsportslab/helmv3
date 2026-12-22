@@ -155,7 +155,8 @@ const GAIN_WORDS = /\b(?:gain|gains|gained|gaining|best|better|improve|improves|
  * the phrase its tone in the headline (SPEC "Conversation"); with no tone it is plain bold, so a colour is never a guess.
  */
 export function toneOfBold(text: string, after = '', before = ''): 'gain' | 'loss' | undefined {
-  const near = [before.split(/[,;:.!?]/).at(-1) ?? '', after.split(/[,;:.!?]/)[0] ?? ''];
+  // A phrase that closes its clause itself ("**He is putting well.** Nothing was lost") has nothing of it after.
+  const near = [before.split(/[,;:.!?]/).at(-1) ?? '', /[,;:.!?]\s*$/.test(text) ? '' : (after.split(/[,;:.!?]/)[0] ?? '')];
   const par = [text, ...near].some((s) => /\bpar\b/i.test(s));
   for (const words of [text, near.join(' \u2026 ')]) {
     const loss = LOSS_WORDS.test(words) || (!par && /(?:^|\s)[-\u2212]\s?\d/.test(words));

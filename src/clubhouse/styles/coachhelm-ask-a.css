@@ -57,7 +57,8 @@
   background: linear-gradient(color-mix(in oklab, var(--ch-ask-a-bg) 0%, transparent), var(--ch-ask-a-bg));
 }
 /* The jump key's strip is its own soft edge, and it stays under the composer's ring. */
-.ch-ask.ch-ask-a:has(.ch-ak-jumpw) .ch-ask-dock {
+.ch-ask.ch-ask-a:has(.ch-ak-jumpw) .ch-ask-dock,
+.ch-ask.ch-ask-a.qc:has(.ch-ak-jumpw) .qc__foot {
   z-index: calc(var(--ch-z-sticky) + 1);
 }
 .ch-ask.ch-ask-a:has(.ch-ak-jumpw) .ch-ask-dock::before {
@@ -70,6 +71,21 @@
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-elevation-floating-focus);
+}
+/* One row is a capsule. With more in it (the label's row, a second line of words) the box has the corners of the desk's new-chat box:
+   a capsule that grows turns into an oval, and its curve cuts through the label. Its keys stay at the foot, by the last line, where
+   the thumb left them. */
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:has(.ch-ak-cscope),
+.ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:has(.ch-ask-cmp__ta[data-tall]) {
+  border-radius: var(--ch-radius-xl);
+}
+.ch-ask.ch-ask-a .ch-ask-cmp.is-dock .ch-ask-cmp__box:has(.ch-ask-cmp__ta[data-tall]),
+.ch-ask.ch-ask-a .ch-ask-cmp.is-phone .ch-ask-cmp__box:has(.ch-ask-cmp__ta[data-tall]) {
+  align-items: flex-end;
+}
+.ch-ask.ch-ask-a .ch-ask-cmp.is-dock .ch-ask-cmp__ta[data-tall] ~ .ch-ask-cmp__bar .ch-ask-cmp__send,
+.ch-ask.ch-ask-a .ch-ask-cmp.is-phone .ch-ask-cmp__ta[data-tall] ~ .ch-ask-cmp__bar .ch-ask-cmp__send {
+  margin-block-end: var(--ch-space-0_5);
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock {
   padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
@@ -1848,8 +1864,9 @@
 .ch-ask.ch-ask-a .ch-ask-scroll.is-thread {
   scroll-padding-block-end: calc(var(--ch-space-8) * 2 + var(--ch-space-6));
 }
+/* In quick chat the keyboard covers the foot of the body, and the box stands on the keys. */
 .ch-ask.ch-ask-a.qc .qc__body {
-  scroll-padding-block-end: calc(var(--ch-space-8) * 2 + var(--ch-space-6));
+  scroll-padding-block-end: calc(var(--ch-space-8) * 2 + var(--ch-space-6) + var(--ch-qc-kb, 0px));
 }
 /* Jump to latest: a quiet white key on a strip of paper above the composer. What is under the strip ends above it, softly, so
    the key never covers a figure or a word. */

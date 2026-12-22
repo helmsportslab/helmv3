@@ -69,6 +69,34 @@ describe('composer growth', () => {
     expect(animate).toHaveBeenCalledWith([{ height: `${LINE + PAD}px` }, { height: `${3 * LINE + PAD}px` }], { duration: 250, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
   });
 
+  it('says when it holds more than a line, for its box’s corners, and stops saying so', () => {
+    const el = field(1);
+    growField(el, true);
+    expect(el.hasAttribute('data-tall')).toBe(false);
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 2 * LINE + PAD });
+    growField(el, true);
+    expect(el.hasAttribute('data-tall')).toBe(true);
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => LINE + PAD });
+    growField(el, true);
+    expect(el.hasAttribute('data-tall')).toBe(false);
+  });
+
+  it('measures the words and not the ease under way: a key pressed while it shrinks leaves it at one line, from where it was drawn', () => {
+    const el = field(3);
+    growField(el, false);
+    // The words are down to one line, and the ease from three has it drawn at 60 px: until that ends, it is what the browser measures.
+    let easing = true;
+    Object.defineProperty(el, 'offsetHeight', { configurable: true, get: () => 60 });
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => (easing ? 60 : LINE + PAD) });
+    (el as unknown as { getAnimations: () => Array<{ cancel: () => void }> }).getAnimations = () => (easing ? [{ cancel: () => { easing = false; } }] : []);
+    const animate = vi.fn();
+    (el as unknown as { animate: typeof animate }).animate = animate;
+    growField(el, false);
+    expect(el.style.height).toBe(`${LINE + PAD}px`);
+    expect(el.hasAttribute('data-tall')).toBe(false);
+    expect(animate.mock.calls[0]![0]).toEqual([{ height: '60px' }, { height: `${LINE + PAD}px` }]);
+  });
+
   it('jumps to place under Reduce Motion and with Animations off', () => {
     const el = field(1);
     const animate = vi.fn();
@@ -92,6 +120,10 @@ describe('the composer’s type', () => {
     expect(tokens).toMatch(/--ch-type-ask-body: 400 calc\(17 \* var\(--ch-type-k-read\)\)/);
     // coachhelm-ask-a.css is the only reader of option A's tokens, so the sheet's field takes it there.
     expect(readFileSync(join(ROOT, 'styles/coachhelm-ask-a.css'), 'utf8')).toMatch(/\.ch-ask\.ch-ask-a\.qc \.cmp__t \{\s*font: var\(--ch-type-ask-body\)/);
+  });
+  it('is a capsule at one line; taller, it has a corner and its keys stay at the foot', () => {
+    expect(css).toMatch(/\.qc \.cmp \{[^}]*border-radius: var\(--ch-radius-full\)/);
+    expect(css).toMatch(/\.qc \.cmp:has\(\.cmp__t\[data-tall\]\) \{ align-items: flex-end; border-radius: var\(--ch-radius-xl\); \}/);
   });
   it('has a 56 high field and a plain 44 by 44 plus', () => {
     expect(css).toMatch(/\.qc \.cmp \{[^}]*min-height: 56px/);

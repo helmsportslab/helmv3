@@ -70,6 +70,27 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('the Latest key, in quick chat', () => {
+  it('is hung on the panel, above the message box, and not inside the body it scrolls', async () => {
+    const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1400);
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, pseudo?: string | null) => (el.classList.contains('qc__body') ? new Proxy(real(el, pseudo), { get: (t, k) => (k === 'overflowY' ? 'auto' : Reflect.get(t, k)) }) : real(el, pseudo))) as never);
+    try {
+      show({ messages: [QUESTION, said('a1', 'assistant', [{ type: 'text', text: HALF }, META])] });
+      // It opens on its newest words; the coach goes back up.
+      const body = panel().querySelector('.qc__body')!;
+      body.scrollTop = 0;
+      act(() => { body.dispatchEvent(new Event('scroll')); });
+      const strip = (await screen.findByRole('button', { name: 'Jump to the latest' })).parentElement!;
+      expect(strip.className).toBe('ch-ak-jumpw');
+      expect(strip.parentElement).toBe(panel());
+    } finally {
+      tall.mockRestore();
+      vi.restoreAllMocks();
+    }
+  });
+});
+
 describe('an answer that ended early, in quick chat', () => {
   it('its line dropped: the words stay, and the thread says the rest is being fetched', async () => {
     show({ messages: [QUESTION, said('a1', 'assistant', [{ type: 'text', text: HALF }])], busy: true, status: 'submitted', phase: 'rejoining' });

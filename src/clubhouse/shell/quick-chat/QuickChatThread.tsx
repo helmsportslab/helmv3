@@ -387,7 +387,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
               <AskThread
                 density="compact"
-                jumpHost={body}
+                // The panel, not its body: the Latest key stands above the message box, and the body has no place of its own to stand in.
+                jumpHost={body?.closest<HTMLElement>('.qc')}
                 messages={chat.messages}
                 busy={chat.busy}
                 rejoining={chat.phase === 'rejoining'}

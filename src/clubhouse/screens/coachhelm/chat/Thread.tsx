@@ -85,7 +85,7 @@ export interface AskThreadProps {
   onOpenEvidence: (focus: EvidenceFocus) => void;
   /** Ask draws full; quick chat's panel draws compact. */
   density?: 'full' | 'compact';
-  /** Where the Latest key is placed: the element the thread's scroller sits in. Left out, the nearest `.ch-ask-main`. */
+  /** Where the Latest key is placed: the positioned element the thread's scroller and the message box sit in. Left out, the nearest `.ch-ask-main`. */
   jumpHost?: HTMLElement | null;
   /** A task card's write changed state (held, saved, undone, failed): what the page behind a quick chat lands from. */
   onCardPhase?: (key: string, phase: ReceiptPhase | null, receipt: ActionReceipt | null) => void;
@@ -310,6 +310,10 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
       place();
     });
     ro.observe(col);
+    // And the page in view. A message box that grows by a line takes a line of it: the Latest key stands on the box, and a coach at
+    // the end stays there.
+    const sp = scrollParentOf(root);
+    if (sp) ro.observe(sp);
     return () => ro.disconnect();
   }, [keepUp, place]);
 

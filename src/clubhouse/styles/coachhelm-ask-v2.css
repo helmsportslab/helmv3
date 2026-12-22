@@ -720,11 +720,12 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-root .ch-ak-cscope { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 0 4px; }
 .ch-ak-root .ch-ak-cscope span { padding: 2px 8px; border-radius: var(--ch-radius-sm); background: var(--ch-well-bg-flat); box-shadow: 0 0 0 1px var(--ch-card-ring); font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-text-secondary); }
 
-/* S-ASK.jump: 40 glass, right 16, 12 above the composer (CP-7). */
+/* S-ASK.jump: 40 glass, right 16, 12 above the composer (CP-7). The key's rules hang on its own strip, not on Ask's page: quick chat
+   has the key too, and drew it as a bare 19 px button. */
 .ch-ak-root .ch-ask-main { position: relative; }
 .ch-ak-jumpw { display: contents; }
-.ch-ak-root .ch-ak-jump { position: absolute; z-index: var(--ch-z-sticky); right: 16px; bottom: calc(var(--ch-ak-jump-b, 0px) + 12px); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ch-frame); box-shadow: var(--ch-shadow-float); outline: 1.5px solid var(--ch-card-bg); color: var(--ch-on-green-bright); cursor: pointer; }
-.ch-ak-root .ch-ak-jump::after { content: ''; position: absolute; inset: -2px; }
+.ch-ak-jumpw .ch-ak-jump { position: absolute; z-index: var(--ch-z-sticky); right: 16px; bottom: calc(var(--ch-ak-jump-b, 0px) + 12px); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ch-frame); box-shadow: var(--ch-shadow-float); outline: 1.5px solid var(--ch-card-bg); color: var(--ch-on-green-bright); cursor: pointer; }
+.ch-ak-jumpw .ch-ak-jump::after { content: ''; position: absolute; inset: -2px; }
 
 /* E-QCARD: head with its tile and count; Back stays on the first question, disabled; the free line closes the last. */
 .ch-ak-th .qic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--ch-radius-sm); background: var(--ch-ak-ak-tint); color: var(--ch-ask-accent); }
@@ -990,8 +991,8 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 
 /* The Latest key: over the composer, at the column's right edge, where it covers line ends and not the words being read. Its
    dot says the answer is still being written below. */
-.ch-ak-root .ch-ak-jump { width: 44px; height: 44px; }
-.ch-ak-root .ch-ak-jump .ch-ak-live { position: absolute; top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--ch-card-bg); }
+.ch-ak-jumpw .ch-ak-jump { width: 44px; height: 44px; }
+.ch-ak-jumpw .ch-ak-jump .ch-ak-live { position: absolute; top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--ch-card-bg); }
 
 /* The send key: one key in one place. Its meaning changes in the frame of the tap; the two discs cross by opacity. */
 .ch-ak-root .ch-ask-cmp__send { position: relative; overflow: hidden; }

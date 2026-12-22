@@ -710,7 +710,8 @@ and are in the open list.
 
 1. **The thread is the Ask lane's.** `AskThread` with `density="compact"`,
    `phone` (the panel is a phone-wide column
-   on a desk too), `jumpHost` the panel's body, `onCardPhase` to the landing.
+   on a desk too), `jumpHost` the panel (the Latest key stands on the message
+   box and rides the keyboard with it), `onCardPhase` to the landing.
    Evidence opens as the app's sheet over the
    panel. The "Earlier today" rule is now a quiet sticky line at the top of the
    panel's body, shown until the first

@@ -15,6 +15,7 @@ import {
 } from '../../../data/coachhelm-chat-shape';
 import { ASK_STATS, matchStats } from '../../../data/coachhelm-mentions';
 import { matchSlash, slashQuery, type ChAskSlash } from '../../../data/coachhelm-slash';
+import { markTall } from '../../../lib/field-lines';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
 import { AskOfflineQueue } from './offline-queue';
@@ -239,6 +240,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
     type.observe(root, { attributes: true, attributeFilter: ['style'] });
     let width = el.offsetWidth;
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      // A new height is a line more or a line fewer: the box's shape goes by it.
+      markTall(el);
       // Only a new width re-wraps the text; the height is the one this sets.
       if (el.offsetWidth === width) return;
       width = el.offsetWidth;
