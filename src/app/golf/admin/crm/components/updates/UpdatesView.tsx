@@ -33,7 +33,7 @@ const day = (iso: string) => format(new Date(iso), 'MMM d, yyyy');
 const FILLS = [
   { kind: 'cell', unlabelled: false, one: 'cell number', note: 'Their page calls it a cell' },
   { kind: 'phone', unlabelled: false, one: 'phone number', note: 'For coaches with no phone on file' },
-  { kind: 'phone', unlabelled: true, one: 'number without a label', many: 'numbers without a label', note: 'Their page doesn’t say whose or what kind of number it is, so each needs its own yes. It’s saved as their phone.' },
+  { kind: 'phone', unlabelled: true, one: 'number without a label', many: 'numbers without a label', note: 'Their page doesn’t say what kind of number it is, so each needs its own yes. It’s saved as their phone.' },
   { kind: 'title', unlabelled: false, one: 'title', note: 'For coaches with none on file' },
 ] as const;
 
@@ -102,6 +102,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
 
   const openRef = ({ coach_id, name }: CoachRef) => <Button variant="ghost" onClick={() => onOpenCoach(coach_id)} aria-label={`Open ${name}`} className="crm-plain">Open</Button>;
   const filed = ({ school, archived }: CoachRef) => `at ${school}${archived ? ', archived' : ''}`;
+  const holds = (ref: CoachRef) => <span key="held" className="crm-late">{ref.name} {filed(ref)}{ref.archived ? ',' : ''} has this address in the CRM. {openRef(ref)}</span>;
   /** `yes` is left out where the CRM has the address on somebody else: there is nothing to say yes to until that is settled. */
   const row = (u: CoachUpdate, text: { yes?: string; no: string; lines: ReactNode[] }) => {
     const coach = u.coach_id ? byId.get(u.coach_id) : undefined;
@@ -133,7 +134,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
         <>{NOUN[u.kind]}: <b>{say(u.new_value)}</b></>,
         ...(u.old_value ? [<span key="was" className="crm-sub">Now {u.kind === 'program' ? say(u.old_value)?.toLowerCase() : u.old_value}</span>] : isOffice ? [<span key="office" className="crm-sub">On file as their office number</span>] : []),
         ...(unlabelled ? [<span key="label" className="crm-sub">The page doesn’t say what kind of number it is</span>] : []),
-        ...(heldBy ? [<span key="held" className="crm-late">{heldBy.name} {filed(heldBy)}, has this address in the CRM. {openRef(heldBy)}</span>] : []),
+        ...(heldBy ? [holds(heldBy)] : []),
       ],
     });
   };
@@ -147,7 +148,7 @@ export function UpdatesView({ coaches, onOpenCoach, onDecided, onMerged }: Props
         [person.email, person.phone && `${person.phone}${person.unlabelled ? ' (not labelled)' : ''}`, person.cell && `cell ${person.cell}`].filter(Boolean).join(', ') || 'No email or phone on the page',
         ...(person.program ? [] : ['The page doesn’t say which team, so they’re added to both']),
         ...(alias.has(u.id) ? [<span key="alias" className="crm-late">{alias.get(u.id)} is on file here and isn’t on the page. If they’re the same person, skip this and change the name.</span>] : []),
-        ...(person.heldBy ? [<span key="held" className="crm-late">{person.heldBy.name} {filed(person.heldBy)}, has this address in the CRM. {openRef(person.heldBy)}</span>] : []),
+        ...(person.heldBy ? [holds(person.heldBy)] : []),
         ...(person.perhaps ? [<span key="perhaps" className="crm-late">May be the same person as {person.perhaps.name} {filed(person.perhaps)}. {openRef(person.perhaps)}</span>] : []),
       ],
     });

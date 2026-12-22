@@ -105,6 +105,11 @@ describe('UpdatesView', () => {
     expect(actions.decideCoachUpdates).toHaveBeenCalledWith([taken[1]!.id], false);
   });
 
+  it('names the holder of an address who isn’t archived without a stray comma', async () => {
+    const { container } = await show({ updates: [update('new_coach', null, { person: { ...lee, heldBy: { ...AWAY, archived: false } } })] });
+    expect(container.textContent).toContain('Kit Rough at Hillside College has this address in the CRM.');
+  });
+
   it('keeps on the screen what didn’t save of many', async () => {
     const fills = [update('phone', 'a', { new_value: '555-255-0111' }), update('phone', 'b', { new_value: '555-255-0112' })];
     const { onDecided } = await show({ updates: fills });
