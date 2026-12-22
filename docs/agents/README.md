@@ -59,7 +59,10 @@ Vendor skills installed with `npx skills` are tracked in `skills-lock.json`.
 | `code-reviewer` | fresh-context review of a non-trivial diff |
 | `security-reviewer` | auth, RLS, PII, API routes, storage, secrets |
 | `db-migration-reviewer` | schema, RLS, grants or migrations |
+| `design-researcher` | before new or redesigned UI: real references, three directions, a checkable bar |
 | `clubhouse-design-reviewer` | Clubhouse design review with browser evidence |
+| `native-designer`, `hig-critic` | spec a native iOS surface; grade iOS screenshots against Apple's guidelines |
+| `sim-qa`, `perf` | run and triage the iOS checks; explain dropped frames |
 | `verifier` | an independent check of a done claim |
 | `helm-reader`, `helm-worker` | read-only investigation and bounded implementation; used by the workflows |
 | `playwright-test-planner`, `-generator`, `-healer` | plan, write, repair e2e |
