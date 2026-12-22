@@ -37,7 +37,7 @@ describe('EditCoachDialog', () => {
 
   it('says which details did not load instead of showing them empty', () => {
     const { getByLabelText } = render(<EditCoachDialog coach={ROW} details="failed" onClose={vi.fn()} onSave={vi.fn()} />);
-    for (const label of [/^Budget/, /^Time zone/, /^Internal comments/]) {
+    for (const label of [/^Cell phone/, /^Budget/, /^Time zone/, /^Internal comments/]) {
       expect(getByLabelText(label)).toHaveProperty('disabled', true);
       expect(getByLabelText(label)).toHaveProperty('placeholder', 'Didn’t load');
     }

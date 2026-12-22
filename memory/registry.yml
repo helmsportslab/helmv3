@@ -569,6 +569,7 @@ features:
         - src/app/api/webhooks/resend-inbound/**
         - src/app/api/cron/process-sequences/**
         - src/app/api/cron/ingest-gmail-replies/**
+        - src/app/api/cron/refresh-coach-pages/**
         - src/app/api/cron/refresh-engagement/**
       components:
         - src/app/golf/admin/crm/components/**
