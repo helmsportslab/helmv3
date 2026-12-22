@@ -11,7 +11,7 @@
  * every answer, so that a second run over the same schools asks nobody anything.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { findChanges } from '../../src/lib/crm/coach-pages/find-changes';
 import { groupSchools, isUnderAnotherName, missingSchools } from '../../src/lib/crm/coach-pages/schools';
@@ -34,12 +34,21 @@ const some = without.filter((_, i) => i % Math.max(1, Math.floor(without.length 
 console.log(`${onFile.length} schools on file, ${without.length} NCAA members without a coach`);
 const schools = [...onFile.filter((school) => !wanted || wanted.has(school.school)), ...some];
 const folder = option('--pages');
+const readIfThere = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+};
 const web = createReader();
 const reader: PageReader = !folder ? web : {
   read: async (url, until) => {
     mkdirSync(folder, { recursive: true });
     const file = join(folder, `${new URL(url).host}-${createHash('sha256').update(url).digest('hex').slice(0, 12)}.json`);
-    if (existsSync(file)) return (JSON.parse(readFileSync(file, 'utf8')) as { answer: Awaited<ReturnType<PageReader['read']>> }).answer;
+    const kept = readIfThere(file);
+    if (kept) return (JSON.parse(kept) as { answer: Awaited<ReturnType<PageReader['read']>> }).answer;
     const answer = await web.read(url, until);
     // Running out of time is about the run, not the page.
     if (!('why' in answer && answer.why === 'no_time')) writeFileSync(file, JSON.stringify({ asked: url, answer }));

@@ -214,8 +214,8 @@ function coachesPages(html: string): { paths: string[]; offered: Team[] | null }
 
 function teamOf(path: string): { team: Team | null; name: string } {
   const slug = /\/sports\/([a-z0-9-]*golf[a-z0-9-]*)/i.exec(path)?.[1]?.toLowerCase() ?? '';
-  if (/^w|women/.test(slug)) return { team: 'womens', name: 'Women’s Golf' };
-  return /^m/.test(slug) ? { team: 'mens', name: 'Men’s Golf' } : { team: null, name: 'Golf' };
+  if (slug.startsWith('w') || slug.includes('women')) return { team: 'womens', name: 'Women’s Golf' };
+  return slug.startsWith('m') ? { team: 'mens', name: 'Men’s Golf' } : { team: null, name: 'Golf' };
 }
 
 function absolute(link: string, from: string): string | null {

@@ -25,7 +25,7 @@ const place = option('--done');
 const limit = Number(option('--limit') ?? Infinity);
 
 const pause = () => new Promise((done) => setTimeout(done, PAUSE_MS));
-const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim();
+const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&(amp|#0?39|rsquo);/g, (_, code) => (code === 'amp' ? '&' : "'")).replace(/\s+/g, ' ').trim();
 
 async function page(path) {
   await pause();
