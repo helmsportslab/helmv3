@@ -112,10 +112,10 @@ describe('lockAt', () => {
     const l = lockAt([r('2026-11-05', '08:42'), r('2026-11-06', null)], 10, NY);
     expect(l).toMatchObject({ date: '2026-11-05', minutes: 8 * 60 + 32, r1Cancelled: false });
     expect(l.at).toBe('2026-11-05T08:32:00-05:00');
-    expect(lockLine([r('2026-11-05', '08:42')], 10, NY)).toBe('Lock the lineup by Thu 5 Nov at 8:32 AM, 10 minutes before the first tee. It locks itself when round 1 starts.');
+    expect(lockLine([r('2026-11-05', '08:42')], 10, NY)).toBe('Lock the lineup by Thu, Nov 5 at 8:32 AM, 10 minutes before the first tee. It locks itself when round 1 starts.');
     // F-05: an hour and a day read as words, never as 60 or 1440 minutes.
-    expect(lockLine([r('2026-11-05', '08:42')], 60, NY)).toMatch(/^Lock the lineup by Thu 5 Nov at 7:42 AM, an hour before/);
-    expect(lockLine([r('2026-11-05', '08:42')], 1440, NY)).toMatch(/^Lock the lineup by Wed 4 Nov at 8:42 AM, a day before/);
+    expect(lockLine([r('2026-11-05', '08:42')], 60, NY)).toMatch(/^Lock the lineup by Thu, Nov 5 at 7:42 AM, an hour before/);
+    expect(lockLine([r('2026-11-05', '08:42')], 1440, NY)).toMatch(/^Lock the lineup by Wed, Nov 4 at 8:42 AM, a day before/);
   });
   it('gives no lock while R1 is all-day', () => {
     expect(lockAt([r('2026-11-05', null), r('2026-11-06', '08:00')], 10, NY).at).toBeNull();
@@ -127,7 +127,7 @@ describe('lockAt', () => {
   it('stays on R1 when R1 is cancelled (4.33’s rule), and says so', () => {
     const rounds = [r('2026-11-05', '08:42', { cancelled: true }), r('2026-11-06', '09:00')];
     expect(lockAt(rounds, 10, NY)).toMatchObject({ date: '2026-11-05', minutes: 8 * 60 + 32, r1Cancelled: true });
-    expect(lockLine(rounds, 10, NY)).toMatch(/^R1 is cancelled\. Lock the lineup by Thu 5 Nov at 8:32 AM/);
+    expect(lockLine(rounds, 10, NY)).toMatch(/^R1 is cancelled\. Lock the lineup by Thu, Nov 5 at 8:32 AM/);
   });
   it('crosses midnight backwards when the lock is before the day starts', () => {
     expect(lockAt([r('2026-11-05', '00:05')], 10, NY)).toMatchObject({ date: '2026-11-04', minutes: 23 * 60 + 55 });
@@ -189,14 +189,14 @@ describe('toCreatePayload', () => {
 describe('receiptSentence (4.1.9)', () => {
   const s = state();
   it('new, one course', () => {
-    expect(receiptSentence({ state: s, convert: false, rsvp: false })).toBe('Creates Pinehurst Invitational in Tournaments with 3 rounds, Thu 5 to Sat 7 Nov at Pinehurst No. 2. Players see the rounds now and the lineup when you publish it.');
+    expect(receiptSentence({ state: s, convert: false, rsvp: false })).toBe('Creates Pinehurst Invitational in Tournaments with 3 rounds, Thu, Nov 5 to Sat 7 at Pinehurst No. 2. Players see the rounds now and the lineup when you publish it.');
   });
   it('new, one round', () => {
-    expect(receiptSentence({ state: { ...s, rounds: s.rounds.slice(0, 1) }, convert: false, rsvp: false })).toMatch(/^Creates Pinehurst Invitational in Tournaments with 1 round on Thu 5 Nov at Pinehurst No\. 2\./);
+    expect(receiptSentence({ state: { ...s, rounds: s.rounds.slice(0, 1) }, convert: false, rsvp: false })).toMatch(/^Creates Pinehurst Invitational in Tournaments with 1 round on Thu, Nov 5 at Pinehurst No\. 2\./);
   });
   it('several courses', () => {
     const rounds = s.rounds.map((x, i) => ({ ...x, courseLabel: i === 2 ? 'Mid Pines' : 'Pinehurst No. 2' }));
-    expect(receiptSentence({ state: { ...s, sameCourse: false, rounds }, convert: false, rsvp: false })).toMatch(/with 3 rounds, Thu 5 to Sat 7 Nov on 2 courses\./);
+    expect(receiptSentence({ state: { ...s, sameCourse: false, rounds }, convert: false, rsvp: false })).toMatch(/with 3 rounds, Thu, Nov 5 to Sat 7 on 2 courses\./);
   });
   it('convert', () => {
     expect(receiptSentence({ state: s, convert: true, rsvp: false })).toMatch(/^Sets up Pinehurst Invitational in Tournaments\. This event becomes R1 and keeps its replies and files; R2 and R3 are added\./);
@@ -236,8 +236,8 @@ describe('validate (CH-614x)', () => {
 
 describe('dates', () => {
   it('reads ranges and seasons as the plan writes them', () => {
-    expect(rangeText('2026-11-05', '2026-11-07')).toBe('Thu 5 to Sat 7 Nov');
-    expect(rangeText('2026-10-31', '2026-11-02')).toBe('Sat 31 Oct to Mon 2 Nov');
+    expect(rangeText('2026-11-05', '2026-11-07')).toBe('Thu, Nov 5 to Sat 7');
+    expect(rangeText('2026-10-31', '2026-11-02')).toBe('Sat, Oct 31 to Mon, Nov 2');
     expect(seasonLabelOf('2026-07-31')).toBe('2025–26');
     expect(seasonLabelOf('2026-08-01')).toBe('2026–27');
   });

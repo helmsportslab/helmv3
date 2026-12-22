@@ -121,7 +121,7 @@ describe('menuRows: SPEC 2 and 3.3', () => {
 describe('menuUpNext: SPEC 3.1', () => {
   it('an event', () => {
     const u = menuUpNext('coach', { nextEvent: PRACTICE, waits: [{ count: 1, text: 'join request', href: '/r' }, { count: 0, text: 'x', href: '/x' }] }, NOW, TZ);
-    expect(u).toMatchObject({ eyebrow: 'Today · Wed 14 Oct', kind: 'Up next · Practice', title: 'Short-game block', when: '3:30 – 5:00 PM', where: 'Practice green', status: null });
+    expect(u).toMatchObject({ eyebrow: 'Today · Wed, Oct 14', kind: 'Up next · Practice', title: 'Short-game block', when: '3:30 – 5:00 PM', where: 'Practice green', status: null });
     expect(u.waits).toHaveLength(1);
   });
 
@@ -132,8 +132,8 @@ describe('menuUpNext: SPEC 3.1', () => {
 
   it('an all-day event and a trip say their days, never a midnight time range, and only a departure counts down', () => {
     // Fri 16 Oct, as the reads hand it over: the bounds are New York's days, the departure 6:15 AM.
-    const trip = { ...PRACTICE, kind: 'Travel', title: 'Pinehurst trip', startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', tripFirstLeg: 'Leaves 6:15 AM', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri 16 – Sun 18 Oct', leaves: '2026-10-16T10:15:00Z' } };
-    expect(menuUpNext('player', { nextEvent: trip }, NOW, TZ)).toMatchObject({ when: 'Fri 16 – Sun 18 Oct', where: 'Leaves 6:15 AM', startsAt: Date.parse('2026-10-16T10:15:00Z') });
+    const trip = { ...PRACTICE, kind: 'Travel', title: 'Pinehurst trip', startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', tripFirstLeg: 'Leaves 6:15 AM', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri, Oct 16 – Sun 18', leaves: '2026-10-16T10:15:00Z' } };
+    expect(menuUpNext('player', { nextEvent: trip }, NOW, TZ)).toMatchObject({ when: 'Fri, Oct 16 – Sun 18', where: 'Leaves 6:15 AM', startsAt: Date.parse('2026-10-16T10:15:00Z') });
     expect(tileOf(menuTiles('player', playerItems, SHELL, NO_BADGES, { nextEvent: trip }, NOW), 'calendar')).toMatchObject({ figure: 'Fri' });
     const allDay = { ...PRACTICE, startsAt: '2026-10-14T04:00:00.000Z', endsAt: '2026-10-15T04:00:00.000Z', days: { first: '2026-10-14', last: '2026-10-14', label: 'All day', leaves: null } };
     expect(menuUpNext('coach', { nextEvent: allDay }, NOW, TZ)).toMatchObject({ when: 'All day', startsAt: null });
@@ -186,7 +186,7 @@ describe('the menu reads (PLACEMENT.md step 4)', () => {
 
   it('an average of older rounds says when the last one was, never this month', () => {
     const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 74.1, toPar: 2.1, lastOn: '2026-10-05' } }, NOW);
-    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '74.1', line: 'Last round 5 Oct' });
+    expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '74.1', line: 'Last round Oct 5' });
   });
 
   it('an average with no par read says the average alone', () => {

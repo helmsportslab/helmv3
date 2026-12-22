@@ -123,9 +123,9 @@ export interface MissingRead {
 
 /** Freshness, on every card. */
 export interface ReadFreshness {
-  /** "Through 13 Oct, 12 rounds". */
+  /** "Through Oct 13, 12 rounds". */
   through_text: string;
-  /** "No new rounds since 13 Oct." when the newest round is three weeks old or more; else null. */
+  /** "No new rounds since Oct 13." when the newest round is three weeks old or more; else null. */
   stale_text: string | null;
 }
 

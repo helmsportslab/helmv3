@@ -444,8 +444,8 @@ export function EventEditor({
   const timeError = (touched && invalidTime) || pastDayEnd;
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
-    ? `${dowOf(date)} ${dayNum(date)} ${monthName(date).slice(0, 3)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)} ${dayNum(endDate)} ${monthName(endDate).slice(0, 3)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)} ${dayNum(date)} ${monthName(date).slice(0, 3)} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -756,7 +756,7 @@ export function EventEditor({
           {offering && draftFound && (
             <DraftOffer
               title="Pick up your draft?"
-              body={`${draftFound.value.title.trim() || 'An event with no title yet'}, ${dowOf(draftFound.value.date)} ${dayNum(draftFound.value.date)} ${monthName(draftFound.value.date).slice(0, 3)}. Kept on this device at ${formatClock(draftFound.savedAt)}; nothing has been sent to anyone.`}
+              body={`${draftFound.value.title.trim() || 'An event with no title yet'}, ${dowOf(draftFound.value.date)}, ${monthName(draftFound.value.date).slice(0, 3)} ${dayNum(draftFound.value.date)}. Kept on this device at ${formatClock(draftFound.savedAt)}; nothing has been sent to anyone.`}
               useLabel="Use draft"
               freshLabel="Start fresh"
               onUse={restoreDraft}
@@ -876,7 +876,7 @@ export function EventEditor({
             )}
             {!allDay && (
               <p className={'ch-field__help' + (timeError ? ' is-error' : '')} data-ch-code={timeError ? 'CH-6102' : undefined}>
-                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)} ${dayNum(endDate)} ${monthName(endDate).slice(0, 3)}` : `${minutes} min`}
+                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : `${minutes} min`}
               </p>
             )}
             <div className="ch-ed__opts">
@@ -1029,7 +1029,7 @@ export function EventEditor({
             <dt>Repeats</dt>
             {/* An occurrence of a series still repeats when it is edited on its own; only the series' first row carries the
                 rule, so the others read "Does not repeat" (calendar audit F23). */}
-            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${dowOf(date)} until ${dayNum(until)} ${monthName(until).slice(0, 3)}` : `Every weekday until ${dayNum(until)} ${monthName(until).slice(0, 3)}`}</dd>
+            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${dowOf(date)} until ${monthName(until).slice(0, 3)} ${dayNum(until)}` : `Every weekday until ${monthName(until).slice(0, 3)} ${dayNum(until)}`}</dd>
           </dl>
           </>
           )}

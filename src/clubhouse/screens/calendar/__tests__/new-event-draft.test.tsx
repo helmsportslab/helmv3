@@ -72,7 +72,7 @@ describe('New event · drafts (KB-4)', () => {
 
     const again = show();
     const offer = within(again.dialog).getByRole('region', { name: 'Pick up your draft?' });
-    expect(offer.textContent).toContain('Short game, Mon 16 Nov.');
+    expect(offer.textContent).toContain('Short game, Mon, Nov 16.');
     expect(offer.textContent).toContain('nothing has been sent to anyone');
     expect(again.title.value).toBe('');
     await u.click(within(offer).getByRole('button', { name: 'Use draft' }));

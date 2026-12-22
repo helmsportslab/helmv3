@@ -2745,7 +2745,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const details = await screen.findByRole('region', { name: 'Team details' });
       // #2865: the season is the computed one, read-only beside the name, never a field in the sheet.
       expect(details.textContent).toContain(coachData().seasonLabel);
-      expect(details.textContent).toContain('Turns over on 1 August.');
+      expect(details.textContent).toContain('Turns over on August 1.');
       await user.click(within(details).getByRole('button', { name: /^Team name Varsity/ }));
       const sheet = dialog('Team details');
       expect(within(sheet).queryByLabelText('Season')).toBeNull();

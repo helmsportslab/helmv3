@@ -99,7 +99,7 @@ export function sheetNumbers(spans: readonly number[]): Array<{ first: number; n
   });
 }
 const hubLine = (plan: PlanSheetModel) => `${plan.team} · Team Hub › Documents › Practice plans`;
-const dateWord = (plan: PlanSheetModel) => `${plan.dayWord} ${plan.dayNum}${plan.monthWord ? ` ${plan.monthWord}` : ''}`;
+const dateWord = (plan: PlanSheetModel) => (plan.monthWord ? `${plan.dayWord}, ${plan.monthWord} ${plan.dayNum}` : `${plan.dayWord} ${plan.dayNum}`);
 
 function RangeBoard({ plan, row, next, at, draft }: { plan: PlanSheetModel; row: SheetRow; next: SheetRow | null; at: { n: number; of: number; qr: string | null }; draft: boolean }) {
   const rot = row.rotation!;

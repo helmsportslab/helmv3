@@ -9,11 +9,11 @@ const dow = (d: string) => DOW[at(d).getUTCDay()]!;
 const mon = (d: string) => MON[at(d).getUTCMonth()]!;
 const dnum = (d: string) => at(d).getUTCDate();
 
-/** "Thu 5 Nov". */
-export const shortDay = (d: string) => `${dow(d)} ${dnum(d)} ${mon(d)}`;
+/** "Thu, Nov 5". */
+export const shortDay = (d: string) => `${dow(d)}, ${mon(d)} ${dnum(d)}`;
 
-/** "Thu 5 to Sat 7 Nov", "Sat 31 Oct to Mon 2 Nov", or one day "Thu 5 Nov". */
+/** "Thu, Nov 5 to Sat 7", "Sat, Oct 31 to Mon, Nov 2", or one day "Thu, Nov 5". */
 export function rangeText(first: string, last: string): string {
   if (first === last) return shortDay(first);
-  return mon(first) === mon(last) ? `${dow(first)} ${dnum(first)} to ${shortDay(last)}` : `${shortDay(first)} to ${shortDay(last)}`;
+  return mon(first) === mon(last) ? `${shortDay(first)} to ${dow(last)} ${dnum(last)}` : `${shortDay(first)} to ${shortDay(last)}`;
 }

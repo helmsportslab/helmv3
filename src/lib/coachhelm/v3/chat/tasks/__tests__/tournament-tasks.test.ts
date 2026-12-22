@@ -78,10 +78,10 @@ describe('create_tournament: the card', () => {
     const p = await createTournamentTool.plan(ctx(sb), input());
     expect(writes).toEqual([]);
     expect(a.create).not.toHaveBeenCalled();
-    expect(p.summary).toBe('Sandhills Invitational, Fri 22 to Sun 24 Jan 2027, at Birch Hollow.');
+    expect(p.summary).toBe('Sandhills Invitational, Fri, Jan 22 to Sun 24, 2027, at Birch Hollow.');
     expect(fact(p, 'Tournament')).toBe('Sandhills Invitational');
-    expect(fact(p, 'Dates')).toBe('Fri 22 to Sun 24 Jan 2027');
-    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri 22 Jan, no time yet\nRound 2: Sat 23 Jan, no time yet\nRound 3: Sun 24 Jan, no time yet');
+    expect(fact(p, 'Dates')).toBe('Fri, Jan 22 to Sun 24, 2027');
+    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri, Jan 22, no time yet\nRound 2: Sat, Jan 23, no time yet\nRound 3: Sun, Jan 24, no time yet');
     expect(fact(p, 'Course')).toBe('Birch Hollow, Pinehurst, NC');
     expect(p.facts.find((f) => f.label === 'Format')).toEqual({ label: 'Format', value: 'Stroke play, 5 play and 4 count, 18 holes a round', source: 'The usual format. Tell me if it is another.' });
     expect(fact(p, 'Lineup')).toBe('None yet. Set it on the tournament, or ask me.');
@@ -100,13 +100,13 @@ describe('create_tournament: the card', () => {
     const days = { end_date: '2027-01-23', round_dates: ['2027-01-22', '2027-01-22', '2027-01-23'], tee_times: ['08:30', null, '08:30'], start_type: 'shotgun' as const };
     expect(createTournamentTool.input.safeParse(input(days)).success).toBe(true);
     const p = await createTournamentTool.plan(ctx(sb), input(days));
-    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri 22 Jan, 8:30 AM shotgun\nRound 2: Fri 22 Jan, no time yet\nRound 3: Sat 23 Jan, 8:30 AM shotgun');
+    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri, Jan 22, 8:30 AM shotgun\nRound 2: Fri, Jan 22, no time yet\nRound 3: Sat, Jan 23, 8:30 AM shotgun');
   });
 
   it('takes a first tee per round, two rounds on one day, and a shotgun', async () => {
     const { sb } = db();
     const p = await createTournamentTool.plan(ctx(sb), input({ end_date: '2027-01-23', round_dates: ['2027-01-22', '2027-01-22', '2027-01-23'], tee_times: ['08:00', '13:30'], start_type: 'shotgun', kind: 'conference', host: 'Lakeside', notes: 'Meet at six.' }));
-    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri 22 Jan, 8:00 AM shotgun\nRound 2: Fri 22 Jan, 1:30 PM shotgun\nRound 3: Sat 23 Jan, no time yet');
+    expect(fact(p, 'Rounds (3)')).toBe('Round 1: Fri, Jan 22, 8:00 AM shotgun\nRound 2: Fri, Jan 22, 1:30 PM shotgun\nRound 3: Sat, Jan 23, no time yet');
     expect(fact(p, 'On the calendar')).toBe('A round with a time is put in for 5 hours.');
     expect(fact(p, 'Kind')).toBe('Conference');
     expect(fact(p, 'Host')).toBe('Lakeside');
@@ -149,18 +149,18 @@ describe('create_tournament: the card', () => {
       golf_events: { rows: [{ id: R1, team_id: TEAM, title: 'Sandhills Invitational · R1', event_type: 'tournament', start_time: '2027-01-22T00:00:00+00:00', status: 'confirmed' }, { id: 'e2', team_id: TEAM, title: 'Sandhills trip', event_type: 'tournament', start_time: '2027-01-23T00:00:00+00:00', status: 'confirmed' }] },
     });
     const p = await createTournamentTool.plan(ctx(sb), input());
-    expect(fact(p, 'Check first')).toBe('sandhills invitational, Fri 22 to Sun 24 Jan 2027, is already in Tournaments. This adds a second one.\n“Sandhills trip” is on the calendar as a tournament on those days and is not tracked. This adds new rounds beside it; to turn that event into the tournament, open it on the Calendar and switch on Track in Tournaments.');
+    expect(fact(p, 'Check first')).toBe('sandhills invitational, Fri, Jan 22 to Sun 24, 2027, is already in Tournaments. This adds a second one.\n“Sandhills trip” is on the calendar as a tournament on those days and is not tracked. This adds new rounds beside it; to turn that event into the tournament, open it on the Calendar and switch on Track in Tournaments.');
     expect(fact(p, 'Check first')).not.toMatch(/Someone Else/);
     const other = await createTournamentTool.plan(ctx(sb), input({ name: 'Lakeside Cup' }));
-    expect(fact(other, 'Check first')).toMatch(/^sandhills invitational, Fri 22 to Sun 24 Jan 2027, is on some of the same days\./);
+    expect(fact(other, 'Check first')).toMatch(/^sandhills invitational, Fri, Jan 22 to Sun 24, 2027, is on some of the same days\./);
   });
 
   it('knows the same tournament a few weeks away, and one that was cancelled, which can be restored instead', async () => {
     const mk = (status: string, start: string, end: string) => db({ golf_tournaments: { rows: [{ id: T, team_id: TEAM, name: 'Sandhills Invitational', start_date: start, end_date: end }] }, golf_tournament_rounds: { rows: [{ round_event_id: R1, tournament_id: T, round_number: 1 }] }, golf_events: { rows: [{ id: R1, team_id: TEAM, title: 'Sandhills Invitational · R1', event_type: 'tournament', start_time: `${start}T00:00:00+00:00`, status }] } });
     const near = await createTournamentTool.plan(ctx(mk('confirmed', '2027-02-26', '2027-02-27').sb), input());
-    expect(fact(near, 'Check first')).toBe('Sandhills Invitational, Fri 26 to Sat 27 Feb 2027, is already in Tournaments. This adds a second one.');
+    expect(fact(near, 'Check first')).toBe('Sandhills Invitational, Fri, Feb 26 to Sat 27, 2027, is already in Tournaments. This adds a second one.');
     const off = await createTournamentTool.plan(ctx(mk('cancelled', '2027-01-22', '2027-01-24').sb), input());
-    expect(fact(off, 'Check first')).toBe('Sandhills Invitational, Fri 22 to Sun 24 Jan 2027, is already in Tournaments, cancelled. It can be restored instead of adding a second one.');
+    expect(fact(off, 'Check first')).toBe('Sandhills Invitational, Fri, Jan 22 to Sun 24, 2027, is already in Tournaments, cancelled. It can be restored instead of adding a second one.');
     const lastYear = await createTournamentTool.plan(ctx(mk('confirmed', '2026-01-23', '2026-01-25').sb), input());
     expect(fact(lastYear, 'Check first')).toBeUndefined();
   });
@@ -213,21 +213,21 @@ describe('create_tournament: from a qualifier', () => {
   it('carries a confirmed squad into a draft lineup, in the board’s order, and links the qualifier', async () => {
     const { sb } = db();
     const p = await createTournamentTool.plan(ctx(sb), input({ qualifier_id: Q }));
-    expect(fact(p, 'From')).toBe('Winter qualifier, Sat 12 to Sun 13 Dec 2026. Its squad is confirmed.');
+    expect(fact(p, 'From')).toBe('Winter qualifier, Sat, Dec 12 to Sun 13, 2026. Its squad is confirmed.');
     expect(fact(p, 'Lineup (2 of 5)')).toBe('1. Avery Lane (on score)\n2. Blake Ortiz (coach’s pick)');
     expect(fact(p, 'Who sees the lineup')).toBe('Coaches only, until you publish it.');
     expect(p.affects.map((x) => x.label)).toEqual(['Avery Lane', 'Blake Ortiz']);
     expect(p.visual).toEqual({ kind: 'lineup', seats: [{ slot: 1, name: 'Avery Lane', alternate: false, id: AVERY, role: 'lineup' }, { slot: 2, name: 'Blake Ortiz', alternate: false, id: BLAKE, role: 'lineup' }], tournament: { id: '', name: 'Sandhills Invitational', date: '2027-01-22', end: '2027-01-24' }, replaces: [] });
     const r = await createTournamentTool.commit(ctx(sb), stored(p));
     expect(a.create.mock.calls[0]![0]).toMatchObject({ teamId: TEAM, qualifierId: Q, entries: [{ playerId: AVERY, role: 'lineup', slot: 1 }, { playerId: BLAKE, role: 'lineup', slot: 2 }], requiresRsvp: false, attendeeIds: [] });
-    expect(r.summary).toBe('Sandhills Invitational is in Tournaments and on the calendar, Fri 22 to Sun 24 Jan 2027. The lineup is saved as a draft: players see it when you publish it.');
+    expect(r.summary).toBe('Sandhills Invitational is in Tournaments and on the calendar, Fri, Jan 22 to Sun 24, 2027. The lineup is saved as a draft: players see it when you publish it.');
   });
 
   it('carries a finished qualifier that is not confirmed, and says so', async () => {
     const { sb } = db();
     a.workspace.mockResolvedValue(ws({ selection_state: 'closed', candidates: [cand(AVERY, 'Avery', 'Lane'), cand(BLAKE, 'Blake', 'Ortiz', { leaderboard_rank: 2, is_top_score_slot: false })] }));
     const p = await createTournamentTool.plan(ctx(sb), input({ qualifier_id: Q }));
-    expect(fact(p, 'From')).toBe('Winter qualifier, Sat 12 to Sun 13 Dec 2026. It is finished, but its squad is not confirmed yet. 1 coach’s pick is still to be made.');
+    expect(fact(p, 'From')).toBe('Winter qualifier, Sat, Dec 12 to Sun 13, 2026. It is finished, but its squad is not confirmed yet. 1 coach’s pick is still to be made.');
     expect(fact(p, 'Lineup (1 of 5)')).toBe('1. Avery Lane (on score)');
     const invited = await createTournamentTool.plan(ctx(sb), input({ qualifier_id: Q, invite: 'lineup' }));
     expect(fact(invited, 'Check first')).toBe('The squad is not confirmed, so this invitation is how these players find out they are going.');
@@ -237,7 +237,7 @@ describe('create_tournament: from a qualifier', () => {
     const { sb } = db();
     a.workspace.mockResolvedValue(ws({ selection_state: 'scoring', status: 'in_progress', rounds_owed: 3, candidates: [cand(AVERY, 'Avery', 'Lane')] }));
     const p = await createTournamentTool.plan(ctx(sb), input({ qualifier_id: Q }));
-    expect(fact(p, 'From')).toBe('Winter qualifier, Sat 12 to Sun 13 Dec 2026. It is still being played, so nobody is picked from it yet.');
+    expect(fact(p, 'From')).toBe('Winter qualifier, Sat, Dec 12 to Sun 13, 2026. It is still being played, so nobody is picked from it yet.');
     expect(fact(p, 'Lineup')).toBe('None yet. Set it on the tournament, or ask me.');
     await createTournamentTool.commit(ctx(sb), stored(p));
     expect(a.create.mock.calls[0]![0]).toMatchObject({ qualifierId: Q });
@@ -306,11 +306,11 @@ describe('create_tournament: invitations', () => {
     const p = await createTournamentTool.plan(ctx(sb), input({ qualifier_id: Q, invite: 'lineup', reply_by: '2027-01-08' }));
     expect(fact(p, 'Told (1)')).toBe('Avery Lane');
     expect(fact(p, 'Will not be told')).toBe('Blake Ortiz (no account yet)');
-    expect(fact(p, 'Replies')).toBe('Asked for each round, by Fri 8 Jan');
-    expect(fact(p, 'They see')).toBe('You’re invited: Sandhills Invitational\nFri 22 to Sun 24 Jan at Birch Hollow. Reply for each round.');
+    expect(fact(p, 'Replies')).toBe('Asked for each round, by Fri, Jan 8');
+    expect(fact(p, 'They see')).toBe('You’re invited: Sandhills Invitational\nFri, Jan 22 to Sun 24 at Birch Hollow. Reply for each round.');
     expect(p.recipients).toEqual([{ id: AVERY, name: 'Avery Lane', role: 'player' }]);
     expect(p.not_reached).toEqual([{ id: BLAKE, name: 'Blake Ortiz', role: 'player', reason: 'no account yet' }]);
-    expect(p.delivery).toMatchObject({ channels: ['push', 'in_app', 'email'], variants: [{ channel: 'in_app', title: 'You’re invited: Sandhills Invitational', body: 'Fri 22 to Sun 24 Jan at Birch Hollow. Reply for each round.' }], note: expect.stringContaining('RSVP needed: Sandhills Invitational') });
+    expect(p.delivery).toMatchObject({ channels: ['push', 'in_app', 'email'], variants: [{ channel: 'in_app', title: 'You’re invited: Sandhills Invitational', body: 'Fri, Jan 22 to Sun 24 at Birch Hollow. Reply for each round.' }], note: expect.stringContaining('RSVP needed: Sandhills Invitational') });
     expect(p.undo?.after).toBe('Cancel it or change it in Tournaments, or ask me. Players already invited stay told.');
     const r = await createTournamentTool.commit(ctx(sb), stored(p));
     expect(a.create.mock.calls[0]![0]).toMatchObject({ requiresRsvp: true, rsvpDeadline: '2027-01-09T04:59:00.000Z', attendeeIds: [AVERY, BLAKE] });

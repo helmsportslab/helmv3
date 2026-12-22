@@ -232,7 +232,7 @@ export const DEMO_ROSTER: readonly DemoPlayerStory[] = [
     hometown: 'Roanoke',
     state: 'VA',
     jersey: 11,
-    storyLine: 'Out with a wrist injury since 10 Oct; cleared for the spring.',
+    storyLine: 'Out with a wrist injury since Oct 10; cleared for the spring.',
     skill: skill({ drive: 286, fairway: 0.63, approach: 0.2, shortGame: 0.15, putting: 0.15, penaltyRate: 0.022, volatility: 0.3 }),
     shifts: [],
     lineupRegular: false,

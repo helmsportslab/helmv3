@@ -10,9 +10,9 @@ export interface ChCopyRow {
   on: boolean;
 }
 
-/** "Tue 8 Dec": the day, short, as the sheet names it. */
+/** "Tue, Dec 8": the day, short, as the sheet names it. */
 const mon = (d: string) => monthName(d).slice(0, 3);
-const short = (d: string) => `${dowOf(d)} ${dayNum(d)} ${mon(d)}`;
+const short = (d: string) => `${dowOf(d)}, ${mon(d)} ${dayNum(d)}`;
 
 /**
  * CAL-3: the week's events the sheet lists, in order. Classes, busy time and cancelled events aren't listed; rounds,
@@ -80,11 +80,11 @@ export function copyClashes(events: ChCalEvent[], chosen: ChCalEvent[], people: 
   return new Map([...words].map(([id, w]) => [id, `Overlaps ${w[0]}${w.length > 1 ? ` and ${w.length - 1} more` : ''}`]));
 }
 
-/** The two weeks, as the sheet names them: "Sun 29 Nov – Sat 5 Dec to Sun 6 – Sat 12 Dec". */
+/** The two weeks, as the sheet names them: "Sun, Nov 29 – Sat, Dec 5 to Sun, Dec 6 – Sat 12". */
 export function copyWeeksLine(weekStart: string): string {
   const range = (s: string) => {
     const e = addDays(s, 6);
-    return mon(s) === mon(e) ? `${dowOf(s)} ${dayNum(s)} – ${short(e)}` : `${short(s)} – ${short(e)}`;
+    return mon(s) === mon(e) ? `${short(s)} – ${dowOf(e)} ${dayNum(e)}` : `${short(s)} – ${short(e)}`;
   };
   return `${range(weekStart)} to ${range(addDays(weekStart, 7))}`;
 }

@@ -82,7 +82,7 @@ describe.each(roles)('Calendar keyboard · %s', (_role, data) => {
     const replace = vi.spyOn(window.history, 'replaceState');
     try {
       wrap({ ...data, view: 'day' });
-      expect(title()).toBe('Wed, 14 October');
+      expect(title()).toBe('Wed, October 14');
       screen.getByRole('radio', { name: 'Day' }).focus();
       await user.keyboard('{ArrowRight}');
       expect(screen.getByRole('radio', { name: 'Week' }).getAttribute('aria-checked')).toBe('true');
@@ -133,7 +133,7 @@ describe.each(roles)('Calendar keyboard · %s', (_role, data) => {
     expect(document.activeElement).toBe(trigger);
 
     await user.click(trigger);
-    await user.click(within(screen.getByRole('dialog', { name: 'Jump to a date' })).getByRole('button', { name: '21 October' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Jump to a date' })).getByRole('button', { name: 'October 21' }));
     expect(title()).toBe('Oct 18 – 24');
     expect(document.activeElement).toBe(trigger);
   });

@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const SIGNALS_ON = 'since Clubhouse signals went on (26 Nov 2026)';
+const SIGNALS_ON = 'since Clubhouse signals went on (Nov 26, 2026)';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dayKeyWord = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' });

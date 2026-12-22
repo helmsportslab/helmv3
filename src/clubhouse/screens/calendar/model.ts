@@ -485,12 +485,12 @@ export function homeView(role: 'coach' | 'player'): ChCalView {
 }
 
 export function dayLabel(date: string, today: string): string {
-  return `${date === today ? 'Today · ' : ''}${dowOf(date)}, ${dayNum(date)} ${monthName(date)}`;
+  return `${date === today ? 'Today · ' : ''}${dowOf(date)}, ${monthName(date)} ${dayNum(date)}`;
 }
 
-/** Title for the masthead: "Oct 12 – 18", "Tue, 14 October", "October". */
+/** Title for the masthead: "Oct 12 – 18", "Tue, October 14", "October". */
 export function viewTitle(view: ChCalView, anchor: string): { main: string; year: string | null } {
-  if (view === 'day') return { main: `${dowOf(anchor)}, ${dayNum(anchor)} ${monthName(anchor)}`, year: null };
+  if (view === 'day') return { main: `${dowOf(anchor)}, ${monthName(anchor)} ${dayNum(anchor)}`, year: null };
   if (view === 'week') {
     const [a, , , , , , b] = weekDates(anchor);
     const ma = monthName(a!).slice(0, 3);

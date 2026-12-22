@@ -64,7 +64,7 @@ const weekday = (date: string) => WD.format(new Date(`${date}T12:00:00Z`));
 export const countdownTo = (e: ChHomeEvent): string | null => (e.trip ? e.trip.leaves : e.allDay ? null : e.startIso);
 
 /**
- * The next thing after this week, in words (F-0006): its day, "Tue 17 Nov", and its time, "2:00 PM", "all day", or a trip's
+ * The next thing after this week, in words (F-0006): its day, "Tue, Nov 17", and its time, "2:00 PM", "all day", or a trip's
  * "leaves 7:30 AM" (null with no time saved). The day is past this week, so it is named in full, not as a weekday.
  */
 export function afterWhen(e: ChHomeEvent): { day: string; time: string | null } {

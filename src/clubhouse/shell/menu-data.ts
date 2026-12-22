@@ -123,18 +123,18 @@ export const fmtToPar = (n: number): string => (Math.abs(n) < 0.05 ? 'E' : forma
 
 const dayKey = (at: Date, timeZone: string | undefined): string => isoDay(at, timeZone);
 
-/** "Wed 14 Oct" in the team's zone. */
-/** "5 Oct" from a YYYY-MM-DD day (a calendar day: read at noon UTC so no zone moves it). */
+/** "Wed, Oct 14" in the team's zone. */
+/** "Oct 5" from a YYYY-MM-DD day (a calendar day: read at noon UTC so no zone moves it). */
 export function dayMonth(day: string): string {
   const p = partsWith(new Date(`${day}T12:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
-  return `${get('day')} ${get('month')}`;
+  return `${get('month')} ${get('day')}`;
 }
 
 export function shortDate(at: Date, timeZone?: string): string {
   const p = partsWith(at, { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
-  return `${get('weekday')} ${get('day')} ${get('month')}`;
+  return `${get('weekday')}, ${get('month')} ${get('day')}`;
 }
 
 /** A tile's figure for when something is: a time today ("3:30", "PM"), else the weekday ("Fri"). */

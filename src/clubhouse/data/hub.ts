@@ -1110,10 +1110,10 @@ export function formatters(tz: string, now: Date) {
     range: (from: string | null, to: string | null) => {
       if (!from) return 'Dates to be set';
       const a = utcDay(from);
-      const fmt = (d: Date, month: boolean) => `${wdFmt.format(d)} ${d.getUTCDate()}${month ? ` ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(d)}` : ''}`;
+      const fmt = (d: Date, month: boolean) => (month ? `${wdFmt.format(d)}, ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(d)} ${d.getUTCDate()}` : `${wdFmt.format(d)} ${d.getUTCDate()}`);
       if (!to || to === from) return fmt(a, true);
       const b = utcDay(to);
-      return `${fmt(a, a.getUTCMonth() !== b.getUTCMonth())} – ${fmt(b, true)}`;
+      return `${fmt(a, true)} – ${fmt(b, a.getUTCMonth() !== b.getUTCMonth())}`;
     },
     due: (date: string, ref: string) => {
       const n = days(ref, date);

@@ -153,7 +153,7 @@ describe('GAP-H-02 · the player’s hero is their own trip', () => {
     expect(within(next).getByText('Short-game block')).toBeTruthy();
     expect(next.querySelector('.ch-hn-count')).toBeNull();
     // SPEC 3.1: "Under it the team-away line from today's Home when the team is away."
-    expect(next.textContent).toContain('Team away · Seahawk Intercollegiate · Fri 14 – Sun 16 Nov');
+    expect(next.textContent).toContain('Team away · Seahawk Intercollegiate · Fri, Nov 14 – Sun 16');
   });
 
   it('GAP-H-25 with no trips at all a player is told about team travel, and a coach about planning', async () => {
@@ -176,7 +176,7 @@ describe('GAP-H-20 · a page of the trip pager is said once', () => {
     expect(live[0]!.textContent).toBe('');
     await user.click(within(trip).getByRole('button', { name: 'Next trip' }));
     const later = screen.getByRole('region', { name: SEA.name });
-    expect(later.querySelector('[aria-live]')!.textContent).toBe('Trip 2 of 2: Seahawk Intercollegiate, Fri 14 – Sun 16 Nov');
+    expect(later.querySelector('[aria-live]')!.textContent).toBe('Trip 2 of 2: Seahawk Intercollegiate, Fri, Nov 14 – Sun 16');
   });
 
   it('the arrows are a 44 key on the desk and the phone', () => {

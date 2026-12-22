@@ -74,8 +74,8 @@ describe('the words on a card', () => {
 
   it('says how fresh it is, and goes stale after three weeks', () => {
     const f = new Figures();
-    expect(freshnessText('2026-10-13', 12, '2026-10-20', f)).toEqual({ through_text: 'Through 13 Oct, 12 rounds', stale_text: null });
-    expect(freshnessText('2026-10-13', 12, '2026-11-03', f).stale_text).toBe('No new rounds since 13 Oct.');
+    expect(freshnessText('2026-10-13', 12, '2026-10-20', f)).toEqual({ through_text: 'Through Oct 13, 12 rounds', stale_text: null });
+    expect(freshnessText('2026-10-13', 12, '2026-11-03', f).stale_text).toBe('No new rounds since Oct 13.');
     expect(freshnessText(null, 0, '2026-11-03', f).through_text).toBe('No rounds this season yet');
   });
 
