@@ -54,7 +54,13 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   with anyone who has not said yes (`v3/chat/message-reads.ts`). Team averages
   are worked out without them and Ask says who was left out. A player who was
   never asked still counts as before. Events, practice, lineups and qualifiers
-  still name everyone. A player's grant covers the player's own questions,
+  still name everyone. An older chat holds what was read before the no, so an
+  earlier turn goes to the model again only if it already left out everyone who
+  is left out now (`data-turn-left-out` on the stored turn, `leftOutNow` and
+  `replayable` in `v3/chat/engine/store.ts`); the coach still sees the whole
+  chat. A coach's saved note that names a player who said no isn't sent either
+  (`namesLeftOut`). If the roster can't be read, no earlier turn is sent. A
+  player's grant covers the player's own questions,
   uploads and round recaps. The player's sheet says so.
 - The sheet must name what Ask reads: `src/clubhouse/shell/__tests__/
   coachhelm-consent-covers.test.ts` fails when the chat's code opens a table

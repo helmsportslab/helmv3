@@ -19,11 +19,13 @@ import type { Database } from '@/lib/types/database';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { isStoredProposal, readRun, updateProposedInput } from '../action-runs';
 import type { ActionProposal, ActionReceipt } from '../action-types';
+import type { CoachChatContext } from '../context';
 import { ToolEnvelope } from '../provenance';
 import type { PendingDecision } from './loop';
 import type { ModelMessage } from './model';
+import { isPlayerContext, type PlayerChatContext } from './tool';
 import { inTurnOrder } from '../turn-order';
-import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, wasStopped, type ChatUIPart } from './protocol';
+import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, turnLeftOutOf, wasStopped, type ChatUIPart } from './protocol';
 
 type Sb = SupabaseClient<Database>;
 
@@ -196,6 +198,35 @@ export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: s
   // The API requires the first message to be the user's. A window that opens mid-conversation drops what precedes one.
   while (history.length > 0 && history[0]?.role !== 'user') history.shift();
   return history;
+}
+
+/**
+ * The players nothing may be sent about now: those left out of this turn's reads, and anyone an earlier turn left out who is no
+ * longer on the team, since the choice of a player who has left is no longer read. Null when the roster could not be read, because
+ * then nobody's choice was. A player's own chat leaves nobody out.
+ */
+export function leftOutNow(who: CoachChatContext | PlayerChatContext, loaded: LoadedConversation): string[] | null {
+  if (isPlayerContext(who)) return [];
+  if (who.roster_failed) return null;
+  const here = new Set(who.roster.map((p) => p.id));
+  const gone = loaded.rows.flatMap((r) => turnLeftOutOf(r.ui_parts)).filter((id) => !here.has(id));
+  return [...new Set([...(who.ai_left_out ?? []).map((p) => p.id), ...gone])];
+}
+
+/**
+ * The conversation as the model may be shown it again. A stored answer holds what was read when it ran, figures, messages and the words
+ * written from them, so it goes again only when everyone left out now was already left out then (`TURN_LEFT_OUT_PART`), and a question
+ * goes only with an answer that does. A row that says nothing about it does not go. The coach's own chat is not touched.
+ */
+export function replayable(loaded: LoadedConversation, leftOut: readonly string[] | null): LoadedConversation {
+  if (leftOut?.length === 0) return loaded;
+  const covered = (row: TurnRow): boolean => {
+    const then = new Set(turnLeftOutOf(row.ui_parts));
+    return leftOut !== null && leftOut.every((id) => then.has(id));
+  };
+  const answers = loaded.rows.filter((r) => r.role === 'assistant' && r.client_turn_id !== null && covered(r));
+  const turns = new Set(answers.map((r) => r.client_turn_id));
+  return { ...loaded, rows: loaded.rows.filter((r) => (r.role === 'assistant' ? answers.includes(r) : turns.has(r.client_turn_id))) };
 }
 
 /** The conversation's reads by `evidence_ref`, from the evidence parts this server stored, and the highest ref number in use. */
