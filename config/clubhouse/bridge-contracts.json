@@ -479,6 +479,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10709,
+    "page": "P001",
+    "category": 7,
+    "item": 9,
+    "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
+    "chCode": "CH-1914",
+    "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,

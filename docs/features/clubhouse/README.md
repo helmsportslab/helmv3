@@ -61,6 +61,10 @@ Older plans and audits stay where they are; link them here when they matter.
   Page docs: `docs/clubhouse/pages/P017-practice/` (side by sides with the
   design in `evidence/rd-001/`).
 
+- 22 Dec 2026, shared pieces: with no signal, opening another page keeps the one
+  on screen and says so (CH-1914); a sheet that refuses to close comes back up;
+  and Escape, a tap outside or a swipe no longer closes a sheet while its main
+  button is saving (`docs/clubhouse/changes/2026-12-22-offline-and-saving-sheets.md`).
 - 12 Dec 2026, first signed-in iPhone pass: under Reduce Transparency iOS 26's
   scroll edge effect painted the canvas over the green bar behind the status bar
   (now off in `GolfBridgeViewController`); the skip link's landmark is hidden on
