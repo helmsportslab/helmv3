@@ -112,6 +112,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { withAdminObserved } from '@/lib/admin/observed-action';
+import { refuseScoredDelete } from '@/lib/golf/practice-event-delete';
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -1731,6 +1732,8 @@ async function deleteRecurringEventImpl(
 
     switch (scope) {
       case 'this': {
+        const scored = await refuseScoredDelete(supabase, [eventId], 'event');
+        if (scored) return { success: false, error: scored };
         // P0 #1: deleting the ROOT row would cascade-wipe every child via
         // the parent_event_id FK. Promote the earliest child to root FIRST;
         // only a childless root is deleted directly.
@@ -1793,6 +1796,9 @@ async function deleteRecurringEventImpl(
           }
 
           const deleteIds = new Set(matchedRows.map((row) => row.id));
+          // PRAC-C11: before the root is promoted, so a refused delete changes nothing at all.
+          const scored = await refuseScoredDelete(supabase, [...deleteIds], 'series');
+          if (scored) return { success: false, error: scored };
 
           // MUST run before any DELETE below: golf_event_attendance cascades
           // off golf_events, so attendee ids are unreadable once the rows are
@@ -1910,6 +1916,8 @@ async function deleteRecurringEventImpl(
           return { success: false, error: 'Failed to delete future event occurrences. Please try again.' };
         }
         const legacyIds = (legacyMatchedRows ?? []).map((row) => row.id);
+        const scored = await refuseScoredDelete(supabase, legacyIds, 'series');
+        if (scored) return { success: false, error: scored };
         const legacyAttendeeUserIds = await fetchSeriesAttendeeUserIds(supabase, legacyIds, targetEvent.team_id);
 
         const { data: affected, error: deleteError } = await supabase
@@ -1961,6 +1969,8 @@ async function deleteRecurringEventImpl(
           return { success: false, error: 'Failed to delete event series. Please try again.' };
         }
         const allIds = (allMatchedRows ?? []).map((row) => row.id);
+        const scored = await refuseScoredDelete(supabase, allIds, 'series');
+        if (scored) return { success: false, error: scored };
         const allAttendeeUserIds = await fetchSeriesAttendeeUserIds(supabase, allIds, targetEvent.team_id);
 
         let query = supabase.from('golf_events').delete();
