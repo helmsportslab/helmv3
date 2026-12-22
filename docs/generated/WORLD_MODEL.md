@@ -228,7 +228,7 @@ Player Hub · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`
+- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
 - **Sentry/admin_events signals:** `player_hub`
 
@@ -317,7 +317,7 @@ Team Communications · active · criticality high · owner product
 Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
-- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
+- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`, `golf_trip_travelers`
 - **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`

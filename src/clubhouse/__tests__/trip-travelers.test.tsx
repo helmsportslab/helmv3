@@ -3,12 +3,12 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ChTeamHub } from '../../../data/hub';
-import { PREVIEW_HUB_COACH } from '../../../preview/fixtures-hub';
-import { ToastProvider } from '../../../ui/Toast';
-import { TeamHub } from '../TeamHub';
-import '../../../__tests__/dialog-polyfill';
-import type { ChHubWrites } from '../writes';
+import type { ChTeamHub } from '../data/hub';
+import { PREVIEW_HUB_COACH } from '../preview/fixtures-hub';
+import { ToastProvider } from '../ui/Toast';
+import { TeamHub } from '../screens/hub/TeamHub';
+import './dialog-polyfill';
+import type { ChHubWrites } from '../screens/hub/writes';
 
 /** team-hub-01, 10, 11: a trip keeps its own travelers, and the coach can choose them. */
 
@@ -69,22 +69,6 @@ describe('Travelers on a trip', () => {
     expect(w.setTripTravelers).toHaveBeenCalledWith(first.id, { wholeTeam: false, playerIds: ids.slice(1) });
     expect(w.setTravelers).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit travelers' })).toBeNull());
-  });
-
-  it('CH-10111 an empty list is refused; CH-10014 a failed save keeps the choices', async () => {
-    const { w, user } = show(withFirst({ wholeTeam: true }), { setTripTravelers: vi.fn(() => Promise.resolve({ success: false, error: 'No luck.' })) });
-    await user.click(travelersCard().getByRole('button', { name: 'Edit' }));
-    const d = within(await screen.findByRole('dialog', { name: 'Edit travelers' }));
-    await user.click(d.getByRole('radio', { name: 'Choose players' }));
-    await user.click(d.getByRole('button', { name: 'Save travelers' }));
-    expect(code('CH-10111')?.getAttribute('role')).toBe('alert');
-    expect(w.setTripTravelers).not.toHaveBeenCalled();
-    const eli = PREVIEW_HUB_COACH.players[0]!;
-    await user.click(d.getByRole('button', { name: new RegExp(eli.name) }));
-    expect(code('CH-10111')).toBeNull();
-    await user.click(d.getByRole('button', { name: 'Save travelers' }));
-    await waitFor(() => expect(code('CH-10014')).toBeTruthy());
-    expect(d.getByRole('button', { name: new RegExp(eli.name) }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a list that can’t be kept yet is not called saved', async () => {

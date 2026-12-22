@@ -179,7 +179,7 @@ is a second thing to keep true.
 **Team Operations** · active · criticality high · owner product
 
 - **Behaviour:** `memory/features/team-operations.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/team-hub/**`, `src/app/golf/(dashboard)/dashboard/practice/**`, `src/components/golf/documents/**`, `src/clubhouse/screens/home/**`, `src/clubhouse/screens/hub/**`, `src/clubhouse/screens/practice/**` … and 30 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/team-hub/**`, `src/app/golf/(dashboard)/dashboard/practice/**`, `src/components/golf/documents/**`, `src/clubhouse/screens/home/**`, `src/clubhouse/screens/hub/**`, `src/clubhouse/screens/practice/**` … and 32 more in the registry
 - **Telemetry:** `task_management` (golfhelm, med), `documents` (golfhelm, low), `travel` (golfhelm, low), `coach_dashboard` (golfhelm, high), `practice_plans` (golfhelm, med)
 - **Incidents:** none recorded
 - **Repair units:** none in the queue

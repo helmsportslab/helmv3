@@ -2934,6 +2934,28 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
   });
 });
 
+describe('Team Hub · Edit travelers', () => {
+  it('CH-10111 an empty list is refused; CH-10014 100626 a failed save keeps the choices', async () => {
+    const user = userEvent.setup();
+    const setTripTravelers = refuse();
+    const trip = { ...PREVIEW_HUB_COACH.trips.rows[0]!, wholeTeam: true };
+    show({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: [trip] } }, writes({ setTripTravelers }), 'travel');
+    await user.click(within(screen.getByRole('region', { name: 'Travelers' })).getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Edit travelers' }));
+    await user.click(d.getByRole('radio', { name: 'Choose players' }));
+    await user.click(d.getByRole('button', { name: 'Save travelers' }));
+    await expectCode('CH-10111', /Choose at least one player, or pick Whole team/);
+    expect(code('CH-10111')!.getAttribute('role')).toBe('alert');
+    expect(setTripTravelers).not.toHaveBeenCalled();
+    const player = () => d.getByRole('button', { name: new RegExp(PREVIEW_HUB_COACH.players[0]!.name) });
+    await user.click(player());
+    expect(code('CH-10111')).toBeNull();
+    await user.click(d.getByRole('button', { name: 'Save travelers' }));
+    await expectCode('CH-10014');
+    expect(player().getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
 describe('Team Hub · this file', () => {
   it('102401 every catalog row of kinds 0 to 5 that is not marked preview is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
