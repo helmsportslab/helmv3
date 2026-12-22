@@ -65,9 +65,11 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `.claude/agents/clubhouse-design-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/code-reviewer.md` | current | - | - | - | - |
 | `.claude/agents/db-migration-reviewer.md` | current | - | - | yes | - |
+| `.claude/agents/design-researcher.md` | current | - | - | - | - |
 | `.claude/agents/helm-reader.md` | current | - | - | - | - |
 | `.claude/agents/helm-worker.md` | current | - | - | - | - |
 | `.claude/agents/hig-critic.md` | current | - | - | - | - |
+| `.claude/agents/native-designer.md` | current | - | - | - | - |
 | `.claude/agents/perf.md` | current | - | - | - | - |
 | `.claude/agents/playwright-test-generator.md` | current | - | - | - | - |
 | `.claude/agents/playwright-test-healer.md` | current | - | - | - | - |
@@ -181,7 +183,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | Path | Lifecycle | Routed | AUTOGEN | Authority? | Dead |
 | --- | --- | --- | --- | --- | --- |
 | `.agents/skills/apple-appstore-reviewer/SKILL.md` | current | - | - | - | - |
-| `.claude/agents/native-designer.md` | current | - | - | - | - |
 | `design/refresh/DESIGN_LANGUAGE.md` | current | - | yes | - | - |
 | `docs/CONTROL_PLANE_ENFORCEMENT.md` | generated | - | yes | yes | - |
 | `docs/TOOL_AUTHORITY_MATRIX.md` | generated | - | yes | - | - |
@@ -225,7 +226,6 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `memory/context/golfhelm-database.md` | generated | yes | yes | yes | - |
 | `memory/glossary.md` | current | yes | yes | yes | - |
 | `memory/projects/golfhelm.md` | current | yes | yes | - | - |
-| `tools/ios/claude/agents/native-designer.md` | current | - | - | - | - |
 
 ### `PROCESS_CONTRACT`
 
@@ -3161,6 +3161,7 @@ them would bury everything above.
 | `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |
+| `tools/ios/claude/agents/native-designer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/perf.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/sim-qa.md` | current | - | - | - | - |
 | `tools/ios/claude/rules/ios.md` | current | - | - | - | - |
