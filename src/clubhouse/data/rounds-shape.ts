@@ -70,6 +70,16 @@ export interface ChUnfinishedRound {
   submitUnchecked?: boolean;
 }
 
+/**
+ * The round Home keeps at the top until it is posted or discarded, whatever its age (home-02): one that only needs posting first,
+ * then the last one touched. Left out: a round with no hole scored (nothing to finish or post; Rounds lists it), and a finished one
+ * on a course and day that already has a posted round, or whose posted rounds didn't load (legacy R8: never nudge a second post).
+ */
+export function pickOpenRound(list: readonly ChUnfinishedRound[]): ChUnfinishedRound | null {
+  const kept = list.filter((r) => r.holesError || (r.played.length > 0 && (r.played.length < r.holes || r.readyToSubmit)));
+  return kept.find((r) => r.readyToSubmit) ?? kept[0] ?? null;
+}
+
 export interface ChRoundsSeason {
   /** 18-hole countable rounds since 1 August, practice left out (`countsTowardAverage`): the rounds every figure here reads. */
   rounds: number;

@@ -240,12 +240,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/OwnLiveCard.tsx`
 
-- CTL-P002-057 177 `Button` "{resume}" (button, href)
+- CTL-P002-057 222 `Button` "{label}" (button, href)
 
 ### `src/clubhouse/screens/home/PlayerHome.tsx`
 
-- CTL-P002-063 85 `Button` "Message coach" (button, href)
-- CTL-P002-064 89 `Button` "New round" (button, href)
+- CTL-P002-063 86 `Button` "Message coach" (button, href)
+- CTL-P002-064 90 `Button` "New round" (button, href)
 
 ### `src/clubhouse/screens/home/QueueTile.tsx`
 
