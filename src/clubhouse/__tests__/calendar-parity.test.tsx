@@ -220,7 +220,7 @@ describe('Calendar parity · a timed event over several days is on every day it 
     expect((screen.getByLabelText('Date') as HTMLInputElement).value).toBe(fieldDate('2026-10-16'));
     expect((screen.getByLabelText('Start time') as HTMLInputElement).value).toBe('7:00 AM');
     expect((screen.getByLabelText('End time') as HTMLInputElement).value).toBe('4:30 PM');
-    expect(screen.getByText('Ends Sun 18 Oct')).toBeTruthy();
+    expect(screen.getByText('Ends Sun, Oct 18')).toBeTruthy();
     // Not "This event ran past midnight. Pick an end time": the run's end is known.
     expect(screen.queryByText(/Pick an end time/)).toBeNull();
     await user.clear(box);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { academicYearFor, buildSeasonPlan, dayLabel, instantAt, mondayOf, thanksgiving, weekday } from '../calendar';
 
 describe('the season calendar', () => {
-  it('anchors the academic year on 1 Aug', () => {
+  it('anchors the academic year on Aug 1', () => {
     expect(academicYearFor('2026-07-31').label).toBe('2025-26');
     expect(academicYearFor('2026-08-01')).toEqual({ startYear: 2026, anchor: '2026-08-01', label: '2026-27' });
   });
@@ -42,8 +42,8 @@ describe('the season calendar', () => {
   });
 
   it('writes weekdays from the date (DD-18)', () => {
-    expect(dayLabel('2026-11-12')).toBe('Thursday 12 Nov');
-    expect(dayLabel('2028-02-29')).toBe('Tuesday 29 Feb');
+    expect(dayLabel('2026-11-12')).toBe('Thursday, Nov 12');
+    expect(dayLabel('2028-02-29')).toBe('Tuesday, Feb 29');
   });
 
   it('turns a wall-clock time in the team zone into an instant, across DST', () => {

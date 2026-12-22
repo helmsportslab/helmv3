@@ -96,9 +96,9 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(oak), toPar: total(oak) - 72, holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun 11 Oct · Back tees', score: total(pine), toPar: total(pine) - 72, holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
-      { id: 'p3', playerId: 'theo', playerName: 'Theo', meta: 'Finley GC · Sun 4 Oct · Blue tees', score: 71, toPar: -1, holes: null, gir: '12/18', putts: 29, sg: 1.2 },
+      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(oak), toPar: total(oak) - 72, holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(pine), toPar: total(pine) - 72, holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
+      { id: 'p3', playerId: 'theo', playerName: 'Theo', meta: 'Finley GC · Sun, Oct 4 · Blue tees', score: 71, toPar: -1, holes: null, gir: '12/18', putts: 29, sg: 1.2 },
     ],
   },
   scoring: { error: false, points: SCORES.map(([label, score], i) => ({ id: `s${i}`, label, score, par: 72 })) },

@@ -483,10 +483,10 @@ export function TimeGrid({
                 haptic('select');
                 onDay(d);
               }}
-              aria-label={`${dowOf(d)}, ${monthName(d)} ${dayNum(d)}${d === now.date ? ', today' : ''}. Open the day`}
+              aria-label={`${dowOf(d)} ${dayNum(d)} ${monthName(d)}${d === now.date ? ', today' : ''}. Open the day`}
             >
               {/* SWP-03: the space between the day and its number is not drawn (a flex column) but keeps them two words, so the
-                  face reads "Sun 11", as the name begins, not "Sun11". */}
+                  face reads "Sun 11", as the name begins, not "Sun11". So this one name keeps the day before the month. */}
               <span className="ch-wk__d">{dowOf(d)}</span>{' '}
               <span className="ch-wk__n">{dayNum(d)}</span>
             </button>

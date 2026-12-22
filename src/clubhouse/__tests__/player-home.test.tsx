@@ -274,7 +274,7 @@ describe('Player Home · phone (the one-column board)', () => {
   it('F-0001 a trip with no event is Up next, counting down to when it leaves, and opens on Team Hub', () => {
     const trip = {
       ...PREVIEW_PLAYER_HOME.next!,
-      id: 'trip-t1', title: 'Fall Invitational', type: 'travel' as const, date: '2026-10-15', allDay: true, startLabel: 'All day', rangeLabel: 'Thu 15 – Sat 17 Oct',
+      id: 'trip-t1', title: 'Fall Invitational', type: 'travel' as const, date: '2026-10-15', allDay: true, startLabel: 'All day', rangeLabel: 'Thu, Oct 15 – Sat 17',
       startIso: '2026-10-15T00:00:00Z', endIso: '2026-10-17T00:00:00Z', location: 'Pinehurst', invitees: null, going: null, mine: null,
       trip: { id: 't1', leaves: '2026-10-15T11:30:00.000Z', back: '2026-10-17' },
     };
@@ -608,7 +608,7 @@ describe('Player Home · what the coach is waiting on, and the player’s own re
   });
 
   it('item 22a: the preview week’s weekdays are their dates’ own (14 October 2026 is a Wednesday)', () => {
-    const long = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+    const long = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
     expect(PREVIEW_PLAYER_HOME.todayLabel).toBe(long.format(new Date('2026-10-14T12:00:00Z')));
     const short = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
     for (const d of PREVIEW_PLAYER_HOME.week.days) expect(d.weekday, d.date).toBe(short.format(new Date(`${d.date}T12:00:00Z`)));

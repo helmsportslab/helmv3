@@ -170,9 +170,9 @@ export const PREVIEW_HOME: ChCoachHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(r1), toPar: total(r1) - 72, holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(r2), toPar: total(r2) - 72, holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
-      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun 11 Oct · Back tees', score: total(r3), toPar: total(r3) - 72, holes: null, gir: '8/18', putts: 31, sg: -1.6 },
+      { id: 'r1', playerId: 'theo', playerName: 'Theo Marchetti', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r1), toPar: total(r1) - 72, holes: r1, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'r2', playerId: 'sofia', playerName: 'Sofia Alvarez', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(r2), toPar: total(r2) - 72, holes: r2, gir: '12/18', putts: 30, sg: 1.2 },
+      { id: 'r3', playerId: 'jonah', playerName: 'Jonah Okafor', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(r3), toPar: total(r3) - 72, holes: null, gir: '8/18', putts: 31, sg: -1.6 },
     ],
   },
   leaderboard: {
@@ -357,7 +357,7 @@ export const PREVIEW_HOME_REAL_SHAPE: ChCoachHome = {
   },
   latestRounds: {
     ...PREVIEW_HOME.latestRounds,
-    rounds: PREVIEW_HOME.latestRounds.rounds.map((r) => ({ ...r, playerName: 'Maximilian Featherstonehaugh', meta: 'Carolina Trace Country Club · Sat 31 Oct · Championship tees' })),
+    rounds: PREVIEW_HOME.latestRounds.rounds.map((r) => ({ ...r, playerName: 'Maximilian Featherstonehaugh', meta: 'Carolina Trace Country Club · Sat, Oct 31 · Championship tees' })),
   },
 };
 

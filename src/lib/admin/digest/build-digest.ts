@@ -263,12 +263,12 @@ function bar(label: string, value: number, max: number): string {
   </tr>`;
 }
 
-/** Weekday + short date, e.g. "Thursday, 30 Jul". */
+/** Weekday + short date, e.g. "Thursday, Jul 30". */
 function prettyDay(iso: string): string {
   const d = new Date(iso);
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${days[d.getUTCDay()]}, ${d.getUTCDate()} ${months[d.getUTCMonth()]}`;
+  return `${days[d.getUTCDay()]}, ${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 /** "3h" / "2d" — compact enough for the right rail of a two-column row. */

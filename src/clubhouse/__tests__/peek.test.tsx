@@ -37,7 +37,7 @@ afterEach(() => {
   hapticSpy.mockReset();
 });
 
-const PLAYER = { id: 'p-theo', name: 'Theo Marchetti', sub: 'Senior', lastRound: { score: 70, toPar: -2, label: 'Oakmont CC · Sun 12 Oct' }, avg: 70.9, trend: [72, 71, 70], reason: 'No round in 9 days' };
+const PLAYER = { id: 'p-theo', name: 'Theo Marchetti', sub: 'Senior', lastRound: { score: 70, toPar: -2, label: 'Oakmont CC · Sun, Oct 12' }, avg: 70.9, trend: [72, 71, 70], reason: 'No round in 9 days' };
 
 function Harness({ onRow = () => {} }: { onRow?: () => void }) {
   return (
@@ -145,7 +145,7 @@ describe('the player peek card (CH-1832)', () => {
   it('shows the reason, the last round and the average, and its actions only prefill or open pages', () => {
     render(<PlayerPeekCard p={PLAYER} />);
     expect(screen.getByText('No round in 9 days')).toBeTruthy();
-    expect(screen.getByText('Oakmont CC · Sun 12 Oct')).toBeTruthy();
+    expect(screen.getByText('Oakmont CC · Sun, Oct 12')).toBeTruthy();
     expect(screen.getByText('70.9')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Last 3 scores, coming down' })).toBeTruthy();
     expect(playerPeekActions(PLAYER).map((a) => a.href)).toEqual([

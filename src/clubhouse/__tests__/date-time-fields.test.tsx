@@ -47,12 +47,12 @@ afterEach(() => vi.restoreAllMocks());
 describe('DateField on the desktop', () => {
   it('shows the day in the app voice and keeps the form string', () => {
     render(<DateHarness initial="2026-10-15" />);
-    expect(input('Date').value).toBe('Thu 15 Oct');
+    expect(input('Date').value).toBe('Thu, Oct 15');
   });
 
   it('keeps the year for a date outside this year', () => {
     render(<DateHarness initial="2027-01-08" />);
-    expect(input('Date').value).toBe('Fri 8 Jan 2027');
+    expect(input('Date').value).toBe('Fri, Jan 8, 2027');
   });
 
   it('reads what is typed on blur, and a complete ISO at once', async () => {
@@ -64,7 +64,7 @@ describe('DateField on the desktop', () => {
     expect(seen).not.toHaveBeenCalled(); // half-typed text does not reach the form
     await user.tab();
     expect(seen).toHaveBeenLastCalledWith('2026-10-20');
-    expect(input('Date').value).toBe('Tue 20 Oct');
+    expect(input('Date').value).toBe('Tue, Oct 20');
     fireEvent.change(input('Date'), { target: { value: '2026-11-02' } });
     expect(seen).toHaveBeenLastCalledWith('2026-11-02');
     fireEvent.change(input('Date'), { target: { value: '' } });
@@ -94,7 +94,7 @@ describe('DateField on the desktop', () => {
     );
     await user.click(input('Date'));
     await user.type(input('Date'), 'tomorrow{Enter}');
-    expect(input('Date').value).toBe('Fri 16 Oct');
+    expect(input('Date').value).toBe('Fri, Oct 16');
     expect(submit).not.toHaveBeenCalled();
     await user.click(input('Date'));
     await user.keyboard('{Enter}');
@@ -107,11 +107,11 @@ describe('DateField on the desktop', () => {
     await user.click(screen.getByRole('button', { name: 'Pick a date' }));
     const cal = await screen.findByRole('dialog', { name: 'Pick date' });
     expect(within(cal).getByText('October 2026')).toBeTruthy();
-    expect(within(cal).getByRole('button', { name: 'Thu 15 Oct 2026' }).getAttribute('aria-current')).toBe('date');
-    expect(within(cal).getByRole('button', { name: 'Tue 20 Oct 2026' }).closest('[role="gridcell"]')!.getAttribute('aria-selected')).toBe('true');
-    expect((within(cal).getByRole('button', { name: 'Fri 9 Oct 2026' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(cal).getByRole('button', { name: 'Mon 26 Oct 2026' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(cal).getByRole('button', { name: 'Sat 10 Oct 2026' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(cal).getByRole('button', { name: 'Thu, Oct 15, 2026' }).getAttribute('aria-current')).toBe('date');
+    expect(within(cal).getByRole('button', { name: 'Tue, Oct 20, 2026' }).closest('[role="gridcell"]')!.getAttribute('aria-selected')).toBe('true');
+    expect((within(cal).getByRole('button', { name: 'Fri, Oct 9, 2026' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(cal).getByRole('button', { name: 'Mon, Oct 26, 2026' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(cal).getByRole('button', { name: 'Sat, Oct 10, 2026' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('moves with the arrow keys, pages by month, chooses with Enter', async () => {
@@ -120,17 +120,17 @@ describe('DateField on the desktop', () => {
     render(<DateHarness initial="2026-10-15" onValue={seen} />);
     await user.click(screen.getByRole('button', { name: 'Pick a date' }));
     const cal = await screen.findByRole('dialog', { name: 'Pick date' });
-    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Thu 15 Oct 2026' }));
+    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Thu, Oct 15, 2026' }));
     await user.keyboard('{ArrowRight}{ArrowDown}');
-    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Fri 23 Oct 2026' }));
+    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Fri, Oct 23, 2026' }));
     await user.keyboard('{PageDown}');
     expect(within(cal).getByText('November 2026')).toBeTruthy();
-    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Mon 23 Nov 2026' }));
+    expect(document.activeElement).toBe(within(cal).getByRole('button', { name: 'Mon, Nov 23, 2026' }));
     await user.keyboard('{Enter}');
     expect(seen).toHaveBeenLastCalledWith('2026-11-23');
     expect(screen.queryByRole('dialog', { name: 'Pick date' })).toBeNull();
     expect(document.activeElement).toBe(input('Date')); // focus returns to the field
-    expect(input('Date').value).toBe('Mon 23 Nov');
+    expect(input('Date').value).toBe('Mon, Nov 23');
   });
 
   it('closes on Escape without that Escape reaching the dialog the field sits in', async () => {
@@ -143,7 +143,7 @@ describe('DateField on the desktop', () => {
       </div>,
     );
     await user.click(screen.getByRole('button', { name: 'Pick a date' }));
-    const day = await screen.findByRole('button', { name: 'Thu 15 Oct 2026' });
+    const day = await screen.findByRole('button', { name: 'Thu, Oct 15, 2026' });
     expect(fireEvent.keyDown(day, { key: 'Escape' })).toBe(false); // prevented: the native dialog would otherwise close
     expect(screen.queryByRole('dialog', { name: 'Pick date' })).toBeNull();
   });
@@ -163,10 +163,10 @@ describe('DateField on the desktop', () => {
     render(<Pair />);
     await user.click(screen.getAllByRole('button', { name: 'Pick a date' })[1]!);
     const cal = await screen.findByRole('dialog', { name: 'Pick end date' });
-    expect((within(cal).getByRole('button', { name: 'Sun 18 Oct 2026' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(cal).getByRole('button', { name: 'Mon 19 Oct 2026' }) as HTMLButtonElement).disabled).toBe(false);
-    await user.click(within(cal).getByRole('button', { name: 'Wed 21 Oct 2026' }));
-    expect(input('End date').value).toBe('Wed 21 Oct');
+    expect((within(cal).getByRole('button', { name: 'Sun, Oct 18, 2026' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(cal).getByRole('button', { name: 'Mon, Oct 19, 2026' }) as HTMLButtonElement).disabled).toBe(false);
+    await user.click(within(cal).getByRole('button', { name: 'Wed, Oct 21, 2026' }));
+    expect(input('End date').value).toBe('Wed, Oct 21');
     // An optional end can be cleared from the picker.
     await user.click(screen.getAllByRole('button', { name: 'Pick a date' })[1]!);
     await user.click(within(await screen.findByRole('dialog', { name: 'Pick end date' })).getByRole('button', { name: 'Clear' }));
@@ -200,7 +200,7 @@ describe('opening from the text field', () => {
     await user.type(input('Date'), '12/25/2026');
     await user.tab();
     expect(screen.queryByRole('dialog', { name: 'Pick date' })).toBeNull(); // tabbing on closes it
-    expect(input('Date').value).toBe('Fri 25 Dec');
+    expect(input('Date').value).toBe('Fri, Dec 25');
     await user.click(screen.getByRole('button', { name: 'Pick a date' }));
     expect(within(await screen.findByRole('dialog', { name: 'Pick date' })).getByText('December 2026')).toBeTruthy();
     void cal;
@@ -306,13 +306,13 @@ describe('on the phone', () => {
     const user = userEvent.setup();
     const seen = vi.fn();
     render(<DateHarness initial="2026-10-15" onValue={seen} label="Start date" />);
-    const key = screen.getByRole('button', { name: 'Start date, Thu 15 Oct' });
+    const key = screen.getByRole('button', { name: 'Start date, Thu, Oct 15' });
     expect(screen.queryByRole('textbox')).toBeNull();
     await user.click(key);
     const sheet = await screen.findByRole('dialog', { name: 'Start date' });
-    await user.click(within(sheet).getByRole('button', { name: 'Sat 17 Oct 2026' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Sat, Oct 17, 2026' }));
     expect(seen).toHaveBeenLastCalledWith('2026-10-17');
-    expect(screen.getByRole('button', { name: 'Start date, Sat 17 Oct' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start date, Sat, Oct 17' })).toBeTruthy();
   });
 
   it('lists times in the sheet', async () => {

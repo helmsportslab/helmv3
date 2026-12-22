@@ -182,7 +182,7 @@ export function missingText(why: string | null, f: Figures): MissingRead {
   return { text: 'Not enough rounds with every shot logged this season to say where the strokes go.', needs: null, has: null };
 }
 
-/** "Through 13 Oct, 12 rounds", and "No new rounds since 13 Oct." after three weeks. */
+/** "Through Oct 13, 12 rounds", and "No new rounds since Oct 13." after three weeks. */
 export function freshnessText(through: string | null, rounds: number, asOf: string, f: Figures): ReadFreshness {
   if (!through) return { through_text: 'No rounds this season yet', stale_text: null };
   const day = f.put('through_date', dayText(through));
