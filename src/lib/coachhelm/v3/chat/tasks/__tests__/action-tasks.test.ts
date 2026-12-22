@@ -12,6 +12,7 @@ vi.mock('@/app/golf/actions/recruiting', () => ({ updateRecruit: a.updateRecruit
 
 import { AVERY, BLAKE, COACH_ID, COACH_USER, OTHER_TEAM, TEAM, coachWho, fakeSb, playerWho, toolCtx } from '../../context/__tests__/fake-sb';
 import { getMessages } from '../../message-reads';
+import { prospectLabel } from '../../prospect-names';
 import { getRecruits } from '../../recruit-reads';
 import { coachIdsOf, editTaskTools, TAKE_DOWN_BODY, unpublishPracticePlanTool, updateRecruitStageTool } from '../edit-tasks';
 import type { StoredProposal } from '../kit';
@@ -130,7 +131,7 @@ describe('update_recruit_stage', () => {
     const p = await updateRecruitStageTool.plan(toolCtx(db().sb, coachWho()), { recruit_id: R, status: 'offered', next_step: 'Campus visit', next_step_date: '2027-01-18' });
     expect(p.facts.map((f) => [f.label, f.value])).toEqual([['Recruit', 'Mara Ellison'], ['Stage', 'Watching to Offered'], ['Next step', 'None to Campus visit'], ['Next step date', 'None to 2027-01-18']]);
     expect([p.recipients, p.visible_to, p.notifications]).toEqual([[], 'coaches', ['Nobody is told.']]);
-    await expect(updateRecruitStageTool.plan(toolCtx(db().sb, coachWho()), { recruit_id: R, status: 'watched' })).rejects.toThrow(/Nothing would change for Mara Ellison/);
+    await expect(updateRecruitStageTool.plan(toolCtx(db().sb, coachWho()), { recruit_id: R, status: 'watched' })).rejects.toThrow('Nothing would change: that is how this recruit is set already.');
     await expect(updateRecruitStageTool.plan(toolCtx(db().sb, playerWho(), 'player'), { recruit_id: R, status: 'offered' })).rejects.toThrow('Only a coach can do that.');
   });
 
@@ -138,7 +139,7 @@ describe('update_recruit_stage', () => {
     const { sb, tables } = db();
     const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered' }));
     a.updateRecruit.mockImplementation(async (_id: string, patch: Record<string, unknown>) => (Object.assign(tables.golf_recruits!.rows![0]!, patch), { success: true }));
-    expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'Mara Ellison is updated in Recruiting.' });
+    expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The recruit is updated.', created: [expect.objectContaining({ label: 'Mara Ellison' })] });
     expect((await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).status).toBe('completed');
     expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(R, { status: 'offered' });
     expect(editTaskTools().map((t) => t.name)).toEqual(['unpublish_practice_plan', 'update_recruit_stage']);
@@ -212,7 +213,7 @@ describe('get_recruits', () => {
     const { sb } = fakeSb({ golf_recruits: { rows: [{ id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', hs_class: 2027, status: 'watched', hometown: 'Austin', state: 'TX', next_step_label: 'Call', next_step_date: '2027-01-02', notes: 'Strong wedges', email: 'm@x.test', phone: '555' }, { id: 'r2', team_id: OTHER_TEAM, first_name: 'Other', status: 'offered' }] } });
     const r = (await getRecruits.run(toolCtx(sb, coachWho()), { limit: 20 })) as { model_text: string; detail: { recruits: unknown[] } };
     expect(r.detail.recruits).toHaveLength(1);
-    expect(r.model_text).toContain('Mara Ellison, class of 2027, watching, from Austin, TX. Next step: Call by 2027-01-02. Notes: Strong wedges [recruit r1]');
+    expect(r.model_text).toContain(`${prospectLabel('r1')}, class of 2027, watching, from Austin, TX. Next step: Call by 2027-01-02. Notes: Strong wedges [recruit r1]`);
     expect(r.model_text).not.toMatch(/m@x\.test|555/);
     expect(await getRecruits.run(toolCtx(sb, playerWho(), 'player'), { limit: 20 })).toMatchObject({ coverage: 'unavailable' });
   });

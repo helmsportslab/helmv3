@@ -171,7 +171,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
-| P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
+| P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
 | P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 143 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
@@ -2091,6 +2091,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 140702 | CH-14915 | 07 Network / offline | `AN_ADD_IS_REPEATED` | implemented | An Add is repeated |
 | 140703 | CH-14916 | 07 Network / offline | `AN_UPLOAD_IS_REPEATED` | implemented | An upload is repeated |
 | 140704 | CH-14917 | 07 Network / offline | `A_FILE_IS_DRAGGED_OVER_A_PROSPECTS` | implemented | A file is dragged over a prospect's documents (desktop) |
+| 140705 | CH-14918 | 07 Network / offline | `ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE` | implemented | Another coach changed the same field while this coach had the edit form open |
 | 140801 | CH-14902 | 08 Permission / authorization | `A_PLAYER_OPENS_RECRUITING` | implemented | A player opens Recruiting |
 | 140802 | CH-14903 | 08 Permission / authorization | `THE_SERVER_REFUSES_A_WRITE_BECAUSE_THE` | implemented | The server refuses a write because the caller is not the team's coach |
 | 140901 | CH-14905 | 09 Success | `A_PROSPECT_IS_ADDED` | implemented | A prospect is added |

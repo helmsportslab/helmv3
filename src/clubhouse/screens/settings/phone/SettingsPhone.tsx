@@ -3,6 +3,7 @@
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { Bell, ChevronRight, Flag, SlidersVertical, Sparkle, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { photoSrc } from '@/lib/golf/photo-address';
 import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
@@ -336,7 +337,7 @@ function Root({ data, writes, onOpen, onProfile }: { data: ChSettingsData; write
         <span className={'ch-setm-coin' + (coach ? '' : ' is-player')} aria-hidden="true">
           {photo ? (
             // A user-uploaded storage URL, shown as a plain image.
-            <img src={photo} alt="" width={56} height={56} onError={() => setBroken(photo)} />
+            <img src={photoSrc(photo)} alt="" width={56} height={56} onError={() => setBroken(photo)} />
           ) : (
             initials(name)
           )}

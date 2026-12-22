@@ -1919,6 +1919,11 @@
         "category": "services"
       },
       {
+        "id": "services:src/app/api/golf/photo/**",
+        "pattern": "src/app/api/golf/photo/**",
+        "category": "services"
+      },
+      {
         "id": "services:src/app/golf/actions/message-safety.ts",
         "pattern": "src/app/golf/actions/message-safety.ts",
         "category": "services"
@@ -2216,6 +2221,11 @@
       {
         "id": "services:src/lib/golf/nav-registry.ts",
         "pattern": "src/lib/golf/nav-registry.ts",
+        "category": "services"
+      },
+      {
+        "id": "services:src/lib/golf/photo-address.ts",
+        "pattern": "src/lib/golf/photo-address.ts",
         "category": "services"
       },
       {
@@ -26723,6 +26733,18 @@
     },
     {
       "source": "settings_preferences",
+      "target": "services:src/app/api/golf/photo/**",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/api/golf/photo/**"
+        }
+      ]
+    },
+    {
+      "source": "settings_preferences",
       "target": "services:src/hooks/golf/use-appearance-preferences.ts",
       "kind": "feature_service",
       "evidence": [
@@ -26754,6 +26776,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/coachhelm/v3/foundation/generator-toggles.ts"
+        }
+      ]
+    },
+    {
+      "source": "settings_preferences",
+      "target": "services:src/lib/golf/photo-address.ts",
+      "kind": "feature_service",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/lib/golf/photo-address.ts"
         }
       ]
     },
