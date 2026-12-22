@@ -79,6 +79,7 @@ interface CoachPanelProps {
 
 export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSchool, refreshKey, ...props }: CoachPanelProps) {
   const [extra, setExtra] = useState<Partial<Coach> | null>(null);
+  const [noExtra, setNoExtra] = useState(false);
   const coach = useMemo<Coach>(() => ({ ...row, ...extra }), [row, extra]);
   const [stages, setStages] = useState<StageHistoryRow[]>([]);
   const [logged, setLogged] = useState(0);
@@ -91,10 +92,12 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
   useEffect(() => {
     let cancelled = false;
     setExtra(null);
+    setNoExtra(false);
     createClient().from('crm_coaches').select(DETAIL_COLUMNS).eq('id', row.id).maybeSingle().then(({ data, error }) => {
       if (cancelled) return;
+      if (data) return setExtra(data as Partial<Coach>);
+      setNoExtra(true);
       if (error) toast.error('Some details didn’t load', 'Close this coach and open them again.');
-      else if (data) setExtra(data as Partial<Coach>);
     });
     return () => { cancelled = true; };
   }, [row.id]);
@@ -270,7 +273,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
 
         <DetailsCard coach={coach} onEdit={() => setDialog('edit')} onUpdate={update} />
 
-        {dialog === 'edit' && <EditCoachDialog coach={coach} onClose={() => setDialog(null)} onSave={update} />}
+        {dialog === 'edit' && <EditCoachDialog coach={coach} details={extra ? 'ready' : noExtra ? 'failed' : 'loading'} onClose={() => setDialog(null)} onSave={update} />}
         {dialog && dialog !== 'edit' && (
           <LogContactDialog
             coach={coach}
