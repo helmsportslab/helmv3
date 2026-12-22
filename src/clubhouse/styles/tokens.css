@@ -761,6 +761,8 @@
      "Designing beautiful shadows"; Fluent 2 elevation; Stripe's two-layer tinted shadow). */
   --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
   --ch-glass-bg: color-mix(in oklab, var(--ch-workspace) 78%, transparent);
+  /* A text box on glass keeps the green every text box has (owner, 22 Dec 2026), thin enough for the page to show through. */
+  --ch-glass-input: color-mix(in oklab, var(--ch-input-bg) 68%, transparent);
   /* Glass is for the floating navigation only (top bar, tab bar); 20px reads as frosted without the muddy edge. */
   --ch-glass-blur: 20px;
   --ch-glass-saturate: 140%;
@@ -1843,6 +1845,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 @media (prefers-reduced-transparency: reduce) {
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-glass-input: var(--ch-input-bg);
     --ch-glass-blur: 0px;
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
@@ -1856,6 +1859,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-glass-input: var(--ch-input-bg);
     --ch-glass-blur: 0px;
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
@@ -1870,6 +1874,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 :root[data-reduce-transparency] [data-ui='clubhouse'],
 :root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-glass-bg: var(--ch-bg-page);
+  --ch-glass-input: var(--ch-input-bg);
   --ch-glass-blur: 0px;
   --ch-glass: var(--ch-bg-page);
   --ch-glass-strong: var(--ch-bg-page);
@@ -1912,6 +1917,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 @media (prefers-contrast: more) {
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-glass-input: var(--ch-input-bg);
     --ch-glass-blur: 0px;
     --ch-hairline-w: 1px;
     --ch-border-hairline: rgb(28 25 18 / 0.2);
@@ -1944,6 +1950,7 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-glass-input: var(--ch-input-bg);
     --ch-glass-blur: 0px;
     --ch-border-hairline: rgb(237 231 216 / 0.24);
     --ch-border-subtle: rgb(237 231 216 / 0.3);

@@ -97,6 +97,48 @@
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock {
   padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
 }
+/* The phone's message bar is glass (owner, 22 Dec 2026): the page runs on behind it to the foot of the screen, and the bar floats
+   over it. `--ch-ask-dock-h` is the dock's own height (chat/use-dock-height.ts), so the page still ends clear above the bar.
+   Reduce Transparency and Increase Contrast make it solid (tokens.css). */
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock {
+  position: absolute;
+  z-index: calc(var(--ch-z-sticky) + 1);
+  inset: auto 0 0;
+  background: transparent;
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock > * {
+  pointer-events: auto;
+}
+/* Only the foot under the bar fades to paper, so words never run into the home indicator. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock::before {
+  content: '';
+  inset: 50% 0 0;
+  z-index: -1;
+  height: auto;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main:has(> .ch-ask-dock) > .ch-ask-scroll {
+  padding-bottom: calc(var(--ch-ask-dock-h, 84px) + var(--ch-space-3));
+  scroll-padding-bottom: calc(var(--ch-ask-dock-h, 84px) + var(--ch-space-3));
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw {
+  bottom: var(--ch-ask-dock-h, 84px);
+  background: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box {
+  background: var(--ch-glass-input);
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+  backdrop-filter: var(--ch-glass-filter);
+  box-shadow: var(--ch-glass-specular), var(--ch-input-ring), var(--ch-elevation-card);
+}
+/* Its keys are clear rounds on the glass, as iOS draws them. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__round {
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-ask-a-sf) 60%, transparent);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box:focus-within {
+  box-shadow: var(--ch-glass-specular), var(--ch-elevation-floating-focus);
+}
 .ch-ask.ch-ask-a .ch-ask-cmp textarea {
   font: var(--ch-type-ask-message);
 }

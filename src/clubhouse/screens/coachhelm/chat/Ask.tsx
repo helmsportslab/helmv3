@@ -39,6 +39,7 @@ import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from '.
 import { useViewSwitch } from '../use-view-switch';
 import { useAskBack, useAskPageAtRest } from './AskBack';
 import { COACHHELM_HREF } from './SubTabs';
+import { useDockHeight } from './use-dock-height';
 import { AskThread } from './Thread';
 import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gate';
 import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
@@ -565,6 +566,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   const askRoot = useRef<HTMLElement>(null);
   useSafariKeyboardFit(askRoot, phone, 'shell');
   useAskPageAtRest(askRoot);
+  const dock = useDockHeight();
   const back = useAskBack();
   const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.
@@ -707,7 +709,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             {showHome && !phone && <p className="ch-ask-foot is-home">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>}
           </div>
           {docked && (
-            <div className="ch-ask-dock">
+            <div ref={dock} className="ch-ask-dock">
               {composer('dock')}
               {!phone && (
                 <p className="ch-ask-foot">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>
