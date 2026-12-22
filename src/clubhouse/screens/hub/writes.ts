@@ -4,7 +4,7 @@ import { acknowledgeAnnouncement } from '@/app/golf/actions/communication';
 import { createEnrichedAnnouncement, deleteAnnouncement, getAnnouncementDetail, updateAnnouncement } from '@/app/golf/actions/announcements';
 import { markTravelSeen } from '@/app/golf/actions/player-notifications';
 import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
-import { createGolfDocument, deleteGolfDocument, getPreviewUrl, prepareGolfDocumentUpload } from '@/app/golf/actions/documents';
+import { createGolfDocument, deleteGolfDocument, getDocumentPosts, getPreviewUrl, prepareGolfDocumentUpload } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { completeTask, createTask, deleteTask, uncompleteTask } from '@/app/golf/actions/tasks';
 import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
@@ -32,8 +32,11 @@ export interface ChHubWrites {
    * fix it, so the sheet closes and says so once.
    */
   postAnnouncement(input: { title: string; body: string; requiresAck: boolean; playerIds: string[] | null; documentIds: string[] }): Promise<ServerResult<{ announcementId: string; attachmentsError?: string }>>;
-  /** A posted announcement's headline, message and acknowledgement (updateAnnouncement takes no audience or attachments). */
-  editAnnouncement(id: string, input: { title: string; body: string; urgency: ChHubUrgency; requiresAck: boolean }): Promise<ServerResult>;
+  /**
+   * A posted announcement's headline, message and acknowledgement (updateAnnouncement takes no audience or attachments).
+   * `askAgain` clears the sign offs so far and tells everyone it went to; without it an edit changes only the words.
+   */
+  editAnnouncement(id: string, input: { title: string; body: string; urgency: ChHubUrgency; requiresAck: boolean; askAgain?: boolean }): Promise<ServerResult>;
   deleteAnnouncement(id: string): Promise<ServerResult>;
   assignTask(input: { teamId: string; title: string; detail: string; dueDate: string | null; playerIds: string[] }): Promise<ServerResult>;
   deleteTask(id: string): Promise<ServerResult>;
@@ -48,6 +51,8 @@ export interface ChHubWrites {
   travelerClasses(input: ChTripWindow & { teamId: string; playerIds: string[] }): Promise<ServerResult<{ classes: ChTravelerClass[]; partial: boolean }>>;
   uploadDocument(input: { teamId: string; file: File; folder: string | null }): Promise<ServerResult>;
   deleteDocument(id: string): Promise<ServerResult>;
+  /** A read: the posts a file is attached to, named in the question before it is deleted. Optional so preview sets can leave it out. */
+  documentPosts?(documentId: string): Promise<ServerResult<{ posts: Array<{ id: string; title: string }> }>>;
   /** Saves what Edit shows: the trip's fields and its dates and times, a blank clearing one. */
   editTrip(input: ChTripEdit): Promise<ServerResult>;
   /** Deletes the itinerary (its expenses and budgets go with it; the calendar event stays). */
@@ -109,7 +114,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   },
   postAnnouncement: (i) =>
     createEnrichedAnnouncement({ title: i.title.trim(), body: i.body.trim(), urgency: 'normal', requiresAcknowledgement: i.requiresAck, recipientPlayerIds: i.playerIds, documentIds: i.documentIds, inlineTasks: [] }),
-  editAnnouncement: (id, i) => updateAnnouncement(id, { title: i.title.trim(), body: i.body.trim(), urgency: i.urgency, requiresAcknowledgement: i.requiresAck }),
+  editAnnouncement: (id, i) => updateAnnouncement(id, { title: i.title.trim(), body: i.body.trim(), urgency: i.urgency, requiresAcknowledgement: i.requiresAck, ...(i.askAgain ? { askAgain: true } : {}) }),
   deleteAnnouncement: (id) => deleteAnnouncement(id),
   assignTask: (i) => createTask(i.teamId, i.title.trim(), blank(i.detail), i.dueDate ?? undefined, undefined, i.playerIds),
   deleteTask: (id) => deleteTask(id),
@@ -133,6 +138,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   // UP-1: the file goes straight to Storage on a signed URL, never through a server action's body (hub/upload.ts).
   uploadDocument: (i) => uploadTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), create: createGolfDocument }, i),
   deleteDocument: (id) => deleteGolfDocument(id),
+  documentPosts: (id) => getDocumentPosts(id),
   editTrip: (i) =>
     updateGolfTravelItinerary({
       id: i.id,

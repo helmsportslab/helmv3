@@ -1752,6 +1752,24 @@ describe('Team Hub · what is sent to a player', () => {
     actions.notifs.mockResolvedValue({ success: true, data: { items: [] } });
   };
 
+  it('HUB-C05 a post carries its removed files and its edit time for both roles, and neither read stops the posts while the columns are not in the database yet', async () => {
+    base();
+    const post = { id: 'a1', title: 'Pairings', body: 'x', created_by: null, published_at: at(-H), created_at: at(-H), requires_acknowledgement: false, document_count: 0 };
+    actions.coachAnns.mockResolvedValue({ success: true, data: [post] });
+    actions.summary.mockResolvedValue({ events: [], trips: [], tasks: [], announcements: [post], announcementsLoadError: false });
+    const read = async (role: 'coach' | 'player') => (await loadTeamHub({ role, teamId: 't1', userId: 'u1', playerId: role === 'player' ? 'p1' : null })).announcements;
+    const rest = { golf_teams: team, golf_team_members: { data: [] } };
+    for (const role of ['coach', 'player'] as const) {
+      tables.current = { ...rest, golf_announcements: { data: [{ id: 'a1', edited_at: new Date().toISOString(), removed_attachments: 1 }] } };
+      expect((await read(role)).rows[0]).toMatchObject({ removedFiles: 1, edited: expect.stringMatching(/^Today /) });
+      // Only the read that names the new columns fails; every other read of the table is as it was.
+      tables.current = { ...rest, golf_announcements: (filters) => (filters.some(([k, a]) => k === 'select' && String(a[0]).includes('edited_at')) ? { data: null, error: { code: '42703', message: 'column does not exist' } } : { data: [] }) };
+      const before = await read(role);
+      expect(before.error).toBe(false);
+      expect(before.rows[0]).toMatchObject({ title: 'Pairings', removedFiles: 0, edited: null });
+    }
+  });
+
   it('100802 a player’s data carries none of their teammates’ read receipts, replies, completions or names, and the same post reads out in full for the coach', async () => {
     base();
     const soon = at(48 * H);
@@ -2363,6 +2381,27 @@ describe('Team Hub · Edit an announcement', () => {
     await waitFor(() => expect(dialogOpen()).toBe(false));
     dialog = await openCompose(user);
     expect((dialog.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement).value).toBe('Draft post');
+  });
+
+  it('HUB-C09 an edit to a post players sign off offers Ask again; Just fix it leaves the sign offs alone', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    show(PREVIEW_HUB_COACH, w, 'ann');
+    const title = PREVIEW_HUB_COACH.announcements.rows.find((a) => a.id === 'a1')!.title;
+    await openRowMenu(user, new RegExp(`More for ${title}`), 'Edit');
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
+    // Fixing a typo is the usual edit, so nothing is asked of players until the coach says so.
+    expect(dialog.getByRole('radio', { name: 'Just fix it' }).getAttribute('aria-checked')).toBe('true');
+    await user.click(dialog.getByRole('radio', { name: 'Ask again' }));
+    expect(dialog.getByText('Clears the acknowledgements so far and tells everyone it went to.')).toBeTruthy();
+    // With no sign off asked for there is nothing to ask again.
+    await user.click(dialog.getByRole('switch', { name: 'Ask players to acknowledge' }));
+    expect(dialog.queryByRole('radio', { name: 'Ask again' })).toBeNull();
+    await user.click(dialog.getByRole('switch', { name: 'Ask players to acknowledge' }));
+    await user.click(dialog.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.editAnnouncement).toHaveBeenCalledTimes(1));
+    expect(w.editAnnouncement).toHaveBeenCalledWith('a1', expect.objectContaining({ requiresAck: true, askAgain: true }));
+    await screen.findByText(/^Saved “.*” and asked again$/);
   });
 
   it('CH-10406 an edit being saved says Saving on its button, which cannot be pressed twice', async () => {

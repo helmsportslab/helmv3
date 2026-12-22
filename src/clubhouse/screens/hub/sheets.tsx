@@ -289,6 +289,7 @@ export function ComposeSheet({
   const [picked, setPicked] = useState<string[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [ack, setAck] = useState(true);
+  const [again, setAgain] = useState<'fix' | 'ask'>('fix');
   const [tried, setTried] = useState(false);
   const target = edit?.announcement ?? null;
   const [seeded, setSeeded] = useState<ChHubAnnouncement | null>(null);
@@ -298,9 +299,12 @@ export function ComposeSheet({
       setTitle(target.title);
       setBody(target.body);
       setAck(target.needAck);
+      setAgain('fix');
       setTried(false);
     }
   }
+  // Only a post that already asked for sign offs, and still does, has any to ask for again (HUB-C09).
+  const canAskAgain = !!edit && !!target?.needAck && ack;
   const titleErr = tried && title.trim().length < 3 ? 'Give it a headline, at least three characters.' : null;
   // The server refuses an announcement without a message (announcements.ts, body.min(1)), so it is required here too.
   const bodyErr = tried && !body.trim() ? 'Add a message.' : null;
@@ -362,7 +366,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
+    (_announcementId, i) => ({ done: i.askAgain ? `Saved “${i.title.trim()}” and asked again` : `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
   );
   const pending = edit ? save.pending : create.pending;
   const submit = (e?: FormEvent) => {
@@ -376,7 +380,7 @@ export function ComposeSheet({
       return;
     }
     if (edit) {
-      if (target) void save.run(target.id, { title, body, urgency: target.urgency, requiresAck: ack });
+      if (target) void save.run(target.id, { title, body, urgency: target.urgency, requiresAck: ack, ...(canAskAgain && again === 'ask' ? { askAgain: true } : {}) });
       return;
     }
     void create.run({ title, body, requiresAck: ack, playerIds: aud === 'all' ? null : aud === 'travel' && travel ? travel.ids : picked, documentIds: attached });
@@ -462,6 +466,22 @@ export function ComposeSheet({
         <div className="ch-hb-opts">
           <Switch checked={ack} onChange={setAck} label="Ask players to acknowledge" />
         </div>
+        {canAskAgain && (
+          <div className="ch-field">
+            <span className="ch-field__label">Players who already acknowledged</span>
+            <Segmented
+              label="Players who already acknowledged"
+              block
+              value={again}
+              onChange={setAgain}
+              options={[
+                { value: 'fix' as const, label: 'Just fix it' },
+                { value: 'ask' as const, label: 'Ask again' },
+              ]}
+            />
+            <span className="ch-field__help">{again === 'ask' ? 'Clears the acknowledgements so far and tells everyone it went to.' : 'Keeps the acknowledgements so far. Nobody is told.'}</span>
+          </div>
+        )}
       </form>
     </Modal>
   );
@@ -934,6 +954,7 @@ export function ConfirmDelete({
   body,
   code,
   pending,
+  checking,
   onCancel,
   onConfirm,
 }: {
@@ -945,6 +966,8 @@ export function ConfirmDelete({
   body: string;
   code: string;
   pending: boolean;
+  /** Still reading what the delete touches: the question stands, and its yes waits for the answer. */
+  checking?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -955,7 +978,7 @@ export function ConfirmDelete({
   // on a desk an alert dialog whose focus starts on Cancel, so Enter never deletes. The tap that opened it warned
   // already (CH-10702), so the action sheet doesn't tick again.
   if (phone)
-    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} />;
+    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm, disabled: checking }]} busy={pending} code={code} />;
   return (
     <Modal
       open={open}
@@ -972,7 +995,7 @@ export function ConfirmDelete({
             Cancel
           </Button>
           {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-          <Button data-ctl="CTL-P010-046" variant="danger" busy={pending} feel={null} onClick={onConfirm}>
+          <Button data-ctl="CTL-P010-046" variant="danger" busy={pending} disabled={checking} feel={null} onClick={onConfirm}>
             {pending ? 'Deleting…' : action}
           </Button>
         </>

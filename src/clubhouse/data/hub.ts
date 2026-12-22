@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { heldTable } from '@/lib/supabase/held-table';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
@@ -77,6 +78,10 @@ export interface ChHubAnnouncement {
    */
   notAcked?: string[] | null;
   documentCount: number;
+  /** Attachments whose file was deleted after it was posted (the post says so, instead of losing them without a word). */
+  removedFiles?: number;
+  /** When its words last changed after posting ("Today 3:10 PM"); null when they never did. */
+  edited?: string | null;
 }
 
 export interface ChHubTrip {
@@ -467,8 +472,9 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // list (an attendance row is what invites someone, as in Calendar). Only their own are theirs to answer: a reply to
     // any other would add them to that event's list.
     const replyable = (summary?.events ?? []).filter((e) => e.event_type !== CLASS_EVENT_TYPE && e.rsvp_status != null);
-    const [authors, invited, closed] = await Promise.all([
+    const [authors, marks, invited, closed] = await Promise.all([
       authorNames(supabase, annList ?? []),
+      postMarks(supabase, annList ?? []),
       tripLinks ? invitedTo(supabase, tripEvents, playerId) : Promise.resolve(null),
       closedReplies(supabase, replyable.map((e) => e.event_id), now.getTime()),
     ]);
@@ -502,7 +508,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           })),
         error: legs.events || closed.error,
       },
-      announcements: { rows: (annList ?? []).map((a) => announcement(a, authors, f, 'player')), error: !annList },
+      announcements: { rows: (annList ?? []).map((a) => announcement(a, authors, marks, f, 'player')), error: !annList },
       trips: { rows: playerTripRows, error: legs.travel },
       // The aggregate's events are the team's (a meeting only when the player is invited); classes are left out.
       week: {
@@ -547,7 +553,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   // One attendance read for this week's events, the trips' events and the builder's events; one for task completion.
   const anns = annRes.success ? without(annRes.data ?? [], hidden.announcements) : [];
   const owedPosts = new Map<string, string[]>();
-  const [attendance, assignments, authors, waiting, pulse] = await Promise.all([
+  const [attendance, assignments, authors, marks, waiting, pulse] = await Promise.all([
     attendanceFor(
       supabase,
       [...events.map((e) => e.id), ...trips.map((t) => t.event_id).filter((id): id is string => !!id), ...tripEvents.map((e) => e.id)],
@@ -555,6 +561,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     ),
     assignmentsFor(supabase, tasks.map((t) => t.id), rosterRes.error ? null : new Set(names.keys())),
     authorNames(supabase, anns),
+    postMarks(supabase, anns),
     // An all-team post's audience is the roster: without it, who is left is unknown.
     rosterRes.error ? null : notAckedFor(supabase, anns.filter((a) => a.requires_acknowledgement).map((a) => a.id), names, owedPosts),
     pulseRead!,
@@ -614,7 +621,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     },
     announcements: {
       rows: anns.map((a) => {
-        const row = announcement(a, authors, f, 'coach');
+        const row = announcement(a, authors, marks, f, 'coach');
         return a.requires_acknowledgement ? { ...row, notAcked: waiting ? (waiting.get(a.id) ?? []) : null } : row;
       }),
       error: !annRes.success,
@@ -923,9 +930,26 @@ async function authorNames(supabase: Awaited<ReturnType<typeof createClient>>, a
   return out;
 }
 
-function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: string; title: string | null }>, f: ReturnType<typeof formatters>, role: ChHubRole): ChHubAnnouncement {
+type PostMarks = Map<string, { edited: string | null; removed: number }>;
+
+/**
+ * What changed on a post since it went out: its last edit and how many attached files were deleted (columns from
+ * 20261223080000). Until that migration is in the database the read finds no such column, and the posts read as they did.
+ */
+async function postMarks(supabase: Awaited<ReturnType<typeof createClient>>, anns: GolfAnnouncementMeta[]): Promise<PostMarks> {
+  const out: PostMarks = new Map();
+  for (const ids of chunkIds(anns.map((a) => a.id))) {
+    const { data, error } = await heldTable(supabase, 'golf_announcements').select('id, edited_at, removed_attachments').in('id', ids);
+    if (error && error.code !== '42703') log('postMarks', error);
+    for (const r of data ?? []) if (r.id) out.set(r.id, { edited: r.edited_at ?? null, removed: r.removed_attachments ?? 0 });
+  }
+  return out;
+}
+
+function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: string; title: string | null }>, marks: PostMarks, f: ReturnType<typeof formatters>, role: ChHubRole): ChHubAnnouncement {
   const who = a.created_by ? authors.get(a.created_by) : undefined;
   const at = a.published_at ?? a.created_at ?? '';
+  const mark = marks.get(a.id);
   return {
     id: a.id,
     title: a.title,
@@ -942,6 +966,8 @@ function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: stri
     ackCount: role === 'coach' ? (a.acknowledged_count ?? 0) : 0,
     recipients: role === 'coach' ? (a.total_recipients ?? a.recipient_count ?? 0) : 0,
     documentCount: a.document_count ?? 0,
+    removedFiles: mark?.removed ?? 0,
+    edited: mark?.edited ? f.ago(mark.edited) : null,
   };
 }
 
