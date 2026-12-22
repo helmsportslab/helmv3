@@ -17,6 +17,13 @@
 --    here is what the foreign keys would do next, so large logs are written
 --    once, not twice.
 --
+-- 4. The same trigger deletes the person's login_attempts rows: email, network
+--    address and device of a mistyped password, which nothing else empties.
+--
+-- The server logger puts a caller's own details one level down, under metadata
+-- and extra, so the clean-up looks and removes there too. A row nobody is tied
+-- to, like a failed sign-up, is found by the email or account id it holds.
+--
 -- What broke, when and where stays in the logs. Only the person goes.
 -- No existing row changes when this is applied.
 --
@@ -93,8 +100,9 @@ declare
   v_pattern text := replace(replace(
     regexp_replace(v_email, '([.\\+*?()\[\]{}|^$])', '\\\1', 'g'),
     '\+', '(\+|%2B)'), '@', '(@|%40)');
-  v_gone constant text[] := array['ip', 'userAgent', 'browser', 'userEmail', 'email'];
 begin
+  delete from public.login_attempts as a where lower(a.email) = v_email;
+
   insert into public.account_deletion_requests (company, user_id, email)
   select c.company, old.id, v_email
   from unnest(array['sentry', 'datadog', 'posthog', 'resend']) as c (company);
@@ -109,14 +117,13 @@ begin
     title = helm_private.without_email(e.title, v_pattern),
     message = helm_private.without_email(e.message, v_pattern),
     stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
-    metadata = helm_private.without_email(
-      (case when jsonb_typeof(e.metadata) = 'object'
-        then e.metadata - v_gone else e.metadata end)::text, v_pattern
-    )::jsonb
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
   where e.user_id = old.id
     or lower(e.user_email) = v_email
-    or lower(e.metadata ->> 'userEmail') = v_email
-    or lower(e.metadata ->> 'email') = v_email;
+    or helm_private.log_details_hold(e.metadata, 'email', v_email)
+    or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
+    or (e.user_id is null
+      and helm_private.log_details_hold(e.metadata, 'userId', old.id::text));
 
   update public.error_logs as l
   set
@@ -126,12 +133,12 @@ begin
     url = regexp_replace(l.url, '[?#].*$', ''),
     message = helm_private.without_email(l.message, v_pattern),
     stack = helm_private.without_email(l.stack, v_pattern),
-    context = helm_private.without_email(
-      (case when jsonb_typeof(l.context) = 'object'
-        then l.context - v_gone else l.context end)::text, v_pattern
-    )::jsonb
+    context = helm_private.log_details_without_person(l.context, v_pattern)
   where l.user_id = old.id
-    or lower(l.context ->> 'userEmail') = v_email;
+    or helm_private.log_details_hold(l.context, 'email', v_email)
+    or helm_private.log_details_hold(l.context, 'userEmail', v_email)
+    or (l.user_id is null
+      and helm_private.log_details_hold(l.context, 'userId', old.id::text));
 
   return old;
 end;
@@ -149,9 +156,59 @@ as $$
     else regexp_replace(p_text, p_pattern, '[removed]', 'gi') end;
 $$;
 
+-- Whether a log row's details hold this value under this key, at the top or one
+-- level down, where the server logger puts a caller's own details.
+create or replace function helm_private.log_details_hold(
+    p_details jsonb, p_key text, p_value text
+)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(p_value = any (array[
+    lower(p_details ->> p_key),
+    lower(p_details -> 'metadata' ->> p_key),
+    lower(p_details -> 'extra' ->> p_key)
+  ]), false);
+$$;
+
+create or replace function helm_private.log_details_without_person(
+    p_details jsonb, p_pattern text
+)
+returns jsonb
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  v_gone constant text[] := array[
+    'ip', 'userAgent', 'browser', 'userEmail', 'email', 'userId'
+  ];
+  v_details jsonb := p_details;
+  v_part text;
+begin
+  if jsonb_typeof(v_details) = 'object' then
+    v_details := v_details - v_gone;
+    foreach v_part in array array['metadata', 'extra'] loop
+      if jsonb_typeof(v_details -> v_part) = 'object' then
+        v_details := jsonb_set(
+          v_details, array[v_part], (v_details -> v_part) - v_gone
+        );
+      end if;
+    end loop;
+  end if;
+  return helm_private.without_email(v_details::text, p_pattern)::jsonb;
+end;
+$$;
+
 revoke all on function helm_private.users_forget_in_logs()
 from public, anon, authenticated;
 revoke all on function helm_private.without_email(text, text)
+from public, anon, authenticated;
+revoke all on function helm_private.log_details_hold(jsonb, text, text)
+from public, anon, authenticated;
+revoke all on function helm_private.log_details_without_person(jsonb, text)
 from public, anon, authenticated;
 
 create trigger users_forget_in_logs_on_delete

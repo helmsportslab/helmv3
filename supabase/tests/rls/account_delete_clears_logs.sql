@@ -4,7 +4,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(16);
+SELECT plan(20);
 
 INSERT INTO auth.users (id, email) VALUES
   ('5e060000-0000-4000-8000-000000000001', 'leaver+x@example.test'),
@@ -34,6 +34,24 @@ INSERT INTO public.error_logs (id, message, severity, stack, context, user_agent
    'Phone', '203.0.113.9', '/golf/x?t=1', '5e060000-0000-4000-8000-000000000001'),
   ('5e060000-0000-4000-8000-0000000000b2', 'Other', 'error', 'at y',
    '{"browser":"Desk"}', 'Desk', '203.0.113.10', '/golf/y', '5e060000-0000-4000-8000-000000000002');
+
+-- Details one level down, where the server logger puts a caller's own: a row
+-- tied to the person, a failed sign-up tied to nobody, and one that only holds
+-- the account id.
+INSERT INTO public.admin_events (id, event_type, severity, title, message, metadata, user_id) VALUES
+  ('5e060000-0000-4000-8000-0000000000a4', 'error', 'error', 'Nested', 'no',
+   '{"userId":"5e060000-0000-4000-8000-000000000001","metadata":{"ip":"203.0.113.9","step":"team"},"extra":{"userAgent":"Phone","code":"42"}}',
+   '5e060000-0000-4000-8000-000000000001'),
+  ('5e060000-0000-4000-8000-0000000000a5', 'error', 'error', 'Sign-up failed', 'no',
+   '{"userId":null,"metadata":{"email":"leaver+x@example.test","ip":"203.0.113.9","step":"sign-up"}}', NULL),
+  ('5e060000-0000-4000-8000-0000000000a6', 'error', 'error', 'By id', 'no',
+   '{"metadata":{"userId":"5e060000-0000-4000-8000-000000000001","ip":"203.0.113.9"}}', NULL);
+INSERT INTO public.error_logs (id, message, severity, context, user_id) VALUES
+  ('5e060000-0000-4000-8000-0000000000b3', 'Sign-up failed', 'error',
+   '{"extra":{"email":"leaver+x@example.test","ip":"203.0.113.9","step":"sign-up"}}', NULL);
+INSERT INTO public.login_attempts (email, failed_attempts, last_ip, last_user_agent) VALUES
+  ('Leaver+X@example.test', 2, '203.0.113.9', 'Phone'),
+  ('stayer@example.test', 1, '203.0.113.10', 'Desk');
 
 SELECT lives_ok(
   $$DELETE FROM auth.users WHERE id = '5e060000-0000-4000-8000-000000000001'$$,
@@ -77,6 +95,31 @@ SELECT results_eq(
   $$SELECT ip, user_agent FROM public.error_logs WHERE id = '5e060000-0000-4000-8000-0000000000b2'$$,
   $$VALUES ('203.0.113.10', 'Desk')$$,
   'nor is their error_logs row'
+);
+
+SELECT results_eq(
+  $$SELECT metadata FROM public.admin_events
+    WHERE id IN ('5e060000-0000-4000-8000-0000000000a4', '5e060000-0000-4000-8000-0000000000a5', '5e060000-0000-4000-8000-0000000000a6')
+    ORDER BY id$$,
+  $$VALUES ('{"metadata":{"step":"team"},"extra":{"code":"42"}}'::jsonb), ('{"metadata":{"step":"sign-up"}}'), ('{"metadata":{}}')$$,
+  'details one level down go too, on rows tied to the person or to nobody'
+);
+SELECT results_eq(
+  $$SELECT context FROM public.error_logs WHERE id = '5e060000-0000-4000-8000-0000000000b3'$$,
+  $$VALUES ('{"extra":{"step":"sign-up"}}'::jsonb)$$,
+  'the same one level down in error_logs'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.admin_events e
+   WHERE row_to_json(e)::text LIKE '%5e060000-0000-4000-8000-000000000001%')
+  + (SELECT count(*)::int FROM public.error_logs e
+     WHERE row_to_json(e)::text LIKE '%5e060000-0000-4000-8000-000000000001%'),
+  0, 'no log row holds the account id'
+);
+SELECT results_eq(
+  $$SELECT email FROM public.login_attempts WHERE last_ip LIKE '203.0.113.%'$$,
+  $$VALUES ('stayer@example.test')$$,
+  'their failed sign-ins go; another person''s stay'
 );
 
 SELECT results_eq(
