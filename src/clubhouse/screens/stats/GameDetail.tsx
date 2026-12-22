@@ -750,7 +750,7 @@ export function GameDetail({
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
           ['Proximity · all', dash(s.approachProximityAvg, (v) => `${Math.round(v)} ft`), 'Every approach', undefined],
           ['Missed short', dash(hasMiss ? missShort : null, pct), 'Of missed greens', hasMiss && missShort > missLong ? 'loss' : undefined],
-          ['From the rough', pct(s.girPctFromRough), s.girPctFromFairway != null ? `GIR · fairway ${Math.round(s.girPctFromFairway)}%` : null, undefined],
+          ['From the rough', pct(s.girPctFromRough), s.girPctFromFairway != null ? `Greens hit · fairway ${Math.round(s.girPctFromFairway)}%` : null, undefined],
         ]}
         detailFigs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
@@ -770,7 +770,7 @@ export function GameDetail({
             <HBars rows={girBands.map(([band, value]) => ({ label: band, value }))} />
           </ShsCard>
         )}
-        {!asDetail && <Panel title="Greens hit by distance" wide note="Bars are the GIR rate from each band.">
+        {!asDetail && <Panel title="Greens hit by distance" wide note="How often the approach finished on the green, from each distance.">
           <Ladder rows={girBands.map(([band, value]) => ({ band, value, bench: null }))} unit="%" label="Yards to the pin" phone={phone} />
         </Panel>}
         <Panel
@@ -828,7 +828,7 @@ export function GameDetail({
             <EmptyState compact code="CH-5317" title="No missed-green directions logged." />
           )}
         </Panel>
-        <Panel title="Greens hit by lie" note="Counts are approaches from each lie.">
+        <Panel title="Greens hit by lie" note="How often the approach finished on the green, from 50 yards or more.">
           <Compare
             unit="%"
             max={100}
