@@ -1511,8 +1511,8 @@
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
 }
-.ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
-  background: var(--ch-selected-bg);
+.ch-ask.ch-ask-a .ch-ask-hist__item {
+  --ch-ask-hist-on: var(--ch-selected-bg);
 }
 /* The quiet ink is 4.5:1 on the chosen row's linen; one step darker is 7. */
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__when {

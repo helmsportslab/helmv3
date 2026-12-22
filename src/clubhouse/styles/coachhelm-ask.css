@@ -401,8 +401,9 @@
     background: var(--ch-bg-inset);
   }
 }
+/* The open chat, painted here only. A look that needs another tint gives `--ch-ask-hist-on`. */
 .ch-ask-hist__row.is-on {
-  background: var(--ch-bg-inset);
+  background: var(--ch-ask-hist-on, var(--ch-bg-inset));
   font-weight: 500;
 }
 /* After the open chat's fill, so pressing it shows too. */

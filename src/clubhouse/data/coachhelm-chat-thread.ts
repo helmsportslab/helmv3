@@ -98,6 +98,8 @@ export function sampleWords(n: number, unit: Measurement['sample_unit']): string
   const word = n === 1 ? unit.replace(/s$/, '') : unit;
   return `${n} ${word}`;
 }
+/** The sample as a table cell: a dash when there is none. */
+const sampleCell = (n: number, unit: Measurement['sample_unit']): string => (n > 0 ? sampleWords(n, unit) : NO_DATA);
 
 /** The provenance line under every block: the sample, the window and when it was computed (that day in the team's zone). */
 export function sourceLine(m: { sample_size: number; sample_unit: Measurement['sample_unit']; window_start: string | null; window_end: string | null; as_of: string }, zone?: string | null): string {
@@ -1607,7 +1609,7 @@ export function measurementTable(all: Measurement[], caption: string): AskTable 
   return {
     caption: team ? `${caption} (${team.entity.label}: ${formatValue(team.value, team.unit, team)})` : caption,
     columns: ['Player', 'Metric', 'Value', 'Sample'],
-    rows: ms.map((m) => [m.entity.label, m.metric_label, formatValue(m.value, m.unit, m), m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : NO_DATA]),
+    rows: ms.map((m) => [m.entity.label, m.metric_label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]),
   };
 }
 
@@ -1919,7 +1921,7 @@ function workedBlocks(envelope: ToolEnvelope, zone?: string | null): AskEvidence
   if (splits.length > 1 && rows.length > 0 && first) {
     const said = (r: Record<string, unknown>): string => {
       const n = typeof r[unit] === 'number' ? (r[unit] as number) : 0;
-      return n === 0 ? NO_DATA : typeof r.made === 'number' ? `${r.made} of ${n}` : sampleWords(n, unit);
+      return n > 0 && typeof r.made === 'number' ? `${r.made} of ${n}` : sampleCell(n, unit);
     };
     const name = first.metric_label.split(',')[0] as string;
     const table: AskTable = {
@@ -2009,7 +2011,7 @@ export function evidenceBlocks(envelope: ToolEnvelope, zone?: string | null): As
         note: missing > 0 ? `${missing} player${missing === 1 ? ' has' : 's have'} no recorded data for this.` : base.note,
         ...rankRows(ranked),
         rate: ranked.length > 0 && ranked.every((m) => m.unit === 'percent' && m.denominator != null && m.value !== null && m.value >= 0 && m.value <= 100),
-        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(i + 1), m.entity.label, formatValue(m.value, m.unit, m), m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : NO_DATA]) },
+        table: { caption: first.metric_label, columns: ['Rank', 'Player', first.metric_label, 'Sample'], rows: ranked.map((m, i) => [String(i + 1), m.entity.label, formatValue(m.value, m.unit, m), sampleCell(m.sample_size, m.sample_unit)]) },
       });
     } else if (isComparison) {
       const names = [...new Set(ms.map((m) => m.entity.label))];
