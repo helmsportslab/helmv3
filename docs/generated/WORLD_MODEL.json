@@ -27116,18 +27116,8 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/golf/round-session/__tests__/use-continue-round-session.scored-holes.test.tsx",
-          "anchor": "src/lib/golf/round-missing-recovery"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/lib/golf/round-session/__tests__/use-new-round-session.preservation.test.tsx",
           "anchor": "src/app/golf/actions/round-submit"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/lib/golf/round-session/__tests__/use-new-round-session.scored-holes.test.tsx",
-          "anchor": "src/lib/golf/round-missing-recovery"
         },
         {
           "kind": "import_graph",
