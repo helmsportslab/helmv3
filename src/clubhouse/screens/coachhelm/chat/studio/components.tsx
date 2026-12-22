@@ -56,6 +56,8 @@ function Head({ title, aside }: { title: ReactNode; aside?: ReactNode }) {
 export function Figure(p: StudioProps<'figure'>) {
   const t = targetOf('figure', p);
   const one = p.data.figures.length === 1;
+  // The card's own source line opens with this same sample ("105 holes · Sep 1 to Sep 29"): it is said there, once.
+  const said = useSampleSaid();
   // Several figures are a sheet of tiles, read across like a scorecard's totals: two a row on a phone, up to four on a
   // desk (the stylesheet decides by the column's width), each tile's arrow at its top corner.
   return (
@@ -69,9 +71,9 @@ export function Figure(p: StudioProps<'figure'>) {
                 {f.value}
               </b>
               <span className="ch-aks-fig__label">{f.label}</span>
-              {(f.sub || f.verdict) && (
+              {((f.sub && f.sub !== said) || f.verdict) && (
                 <span className="ch-aks-fig__sub">
-                  {f.sub}
+                  {f.sub !== said && f.sub}
                   {/* The tone is the figure's colour; its words are kept for a reader who does not see colour. */}
                   {f.verdict && <span className="ch-sr-only"> {f.verdict}</span>}
                 </span>
@@ -741,7 +743,7 @@ export function QualifierBoard(p: StudioProps<'qualifier_board'>) {
 /** A saved plan, read only: when each block starts, what it is and who has it. A block asks about itself; the whole plan opens in the builder. */
 function RunSheet({ sheet, size, target }: { sheet: StudioRunSheet; size: StudioProps['size']; target: AskTarget }) {
   return (
-    <div className="ch-aks ch-aks-run" data-size={size}>
+    <div className="ch-aks" data-size={size}>
       <Head title={sheet.title} aside={sheet.status} />
       <ol className="ch-aks-rows" aria-label="Blocks">
         {sheet.blocks.map((b) => (

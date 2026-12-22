@@ -32,6 +32,7 @@ import { cancelDetail, invitedTo, reachable, sameInstant, whenWords, zoneOf } fr
 import { NOTHING_SENT, coachOnly, done, editing, failed, list, now, plural, sentence, settle, wallClock, type StoredProposal } from './kit';
 import { CourseChoice, DAY, FORMATS, FORMAT_LABEL, KINDS, KIND_LABEL, TIME, countsOf, daysWords, findCourse, onThoseDays, optionWords, outOfOrder, readTournament, sameName, startOf, startWords, tournamentHref, type RoundNow, type TournamentNow } from './tournament-read';
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const eventWords = (t: TournamentNow) => `${t.name} · ${daysWords(t.start_date, t.end_date)}`;
 const started = (r: RoundNow) => r.status !== 'upcoming';
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
@@ -203,13 +204,13 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
       ...[...(nearby?.same ?? []), ...(nearby?.others ?? [])].filter((x) => x.id !== t.id && x.start_date <= days[days.length - 1]! && x.end_date >= days[0]!).map((x) => `${x.name}, ${daysWords(x.start_date, x.end_date)}, is on some of the same days.`),
     ];
     const courseNow = t.rounds[0]?.location ?? null;
-    const before = [...DETAIL_KEYS.filter((k) => want[k] !== undefined).map((k) => say(k, current[k])), ...(newCourse ? [courseNow ?? 'no course'] : []), ...moves.map((m) => `round ${m.number} ${startWords(m.round.day, m.round.time, m.round.start_type)}`)];
-    const then = [...DETAIL_KEYS.filter((k) => want[k] !== undefined).map((k) => say(k, want[k]!)), ...(newCourse ? [`${newCourse.words}, for every round`] : []), ...moves.map((m) => `round ${m.number} ${startWords(m.day, m.time, m.round.start_type)}`)];
+    const before = [...DETAIL_KEYS.filter((k) => want[k] !== undefined).map((k) => say(k, current[k])), ...(newCourse ? [courseNow ?? 'no course'] : []), ...moves.map((m) => `Round ${m.number}: ${startWords(m.round.day, m.round.time, m.round.start_type)}`)];
+    const then = [...DETAIL_KEYS.filter((k) => want[k] !== undefined).map((k) => say(k, want[k]!)), ...(newCourse ? [`${newCourse.words}, for every round`] : []), ...moves.map((m) => `Round ${m.number}: ${startWords(m.day, m.time, m.round.start_type)}`)];
     const facts: ProposalFact[] = [
       ...(checks.length ? [{ label: 'Check first', value: checks.join('\n') }] : []),
       { label: 'Event', value: eventWords(t) },
-      { label: 'Now', value: before.join(' · ') },
-      { label: 'After', value: then.join(' · ') },
+      { label: 'Now', value: before.map(capital).join(' · ') },
+      { label: 'After', value: then.map(capital).join(' · ') },
       ...(newCourse ? [{ label: 'Tees', value: 'A tee chosen for a round is cleared, because it belongs to the old course.' }] : []),
       ...(recipients.length
         ? [
@@ -245,7 +246,6 @@ export const updateTournamentTool: TaskTool<UpdateInput, StoredProposal> = {
       idempotency_key: keyOf(['update_tournament', t.id, t.version, ...Object.values(want), newCourse?.id ?? '', ...moves.map((m) => `${m.number}@${m.to.start.slice(0, 16)}`)]),
       ...(notices.length ? { recipients, not_reached: [...missed.values()], delivery: { channels: ['in_app'], ...notices[0]!, ...(notices.length > 1 ? { note: `${notices.length} notices, one for each round that moves.` } : {}) } } : NOTHING_SENT),
       visible_to: 'team',
-      ...(checks.length ? { visible_note: checks.join(' ') } : {}),
       undo: { window: true, after: `Change it back in Tournaments, or ask me.${notices.length ? ' A notice that has gone out stays sent.' : ''}` },
       lands: { kind: 'event', home: '/golf/dashboard/calendar', day: days[0] ?? t.start_date },
       // The fields show the tournament as it will be, so the coach edits what they read on the card.

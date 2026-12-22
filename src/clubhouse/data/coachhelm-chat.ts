@@ -18,7 +18,9 @@ import { loadAskDigestCard } from './ask-digest';
 import { askLinkHref } from './coachhelm-chat-links';
 import { pulseItemsThatStand, pulseMissing } from './coachhelm-shape';
 import {
+  ASK_MIN_OWN_ROUNDS,
   buildAskSuggestions,
+  buildPlayerSuggestions,
   conversationTitle,
   noRoundsFrom,
   pulseToFindings,
@@ -256,6 +258,19 @@ async function playerFocus(sb: Awaited<ReturnType<typeof createClient>>, playerI
   return (data ?? []).map((f) => ({ text: f.title, ask: `How is ${f.title} going for me?`, trend: f.outcome_status === 'improved' ? 'up' : f.outcome_status === 'worsened' ? 'warn' : undefined }));
 }
 
+/**
+ * How many completed rounds the player has, no further than the openers need. A failed read counts none, and is logged: the home then
+ * offers only the week, never a question the data may not answer.
+ */
+async function playerRounds(sb: Awaited<ReturnType<typeof createClient>>, playerId: string): Promise<number> {
+  const { data, error } = await sb.from('golf_rounds').select('id').eq('player_id', playerId).eq('status', 'completed').eq('is_test', false).limit(ASK_MIN_OWN_ROUNDS);
+  if (error) {
+    log('player rounds', error);
+    return 0;
+  }
+  return data?.length ?? 0;
+}
+
 /** Tone and facts, only with Ask v2 on; a missing column or table (HM2 held) is null and the controls stay hidden. */
 async function askKnows(sb: Awaited<ReturnType<typeof createClient>>, ctx: { coach_id: string; team_id: string }, conversationId: string | null): Promise<ChAskData['knows']> {
 
@@ -281,6 +296,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
     log('player bucket', new Error('the weekly Ask allowance did not read'));
     return { status: 'failed' };
   }
+  const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id), playerFocus(sb, ctx.player_id)]);
   return {
     status: 'ready',
     data: {
@@ -288,7 +304,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       timezone: ctx.timezone,
       nowIso: new Date().toISOString(),
       players: [],
-      suggestions: buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 }),
+      suggestions: buildPlayerSuggestions(rounds),
       pulse: null,
       noRounds: false,
       conversations: { list: [], error: false },
@@ -299,7 +315,7 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
       allowance: bucket,
       // The player's context carries the display name only; 'You' is its stand-in for a profile with no name.
       firstName: ctx.roster[0]?.name && ctx.roster[0].name !== 'You' ? ctx.roster[0].name.split(' ')[0] : undefined,
-      focus: await playerFocus(sb, ctx.player_id),
+      focus,
     },
   };
 }

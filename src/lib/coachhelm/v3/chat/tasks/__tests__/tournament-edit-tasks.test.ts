@@ -83,8 +83,8 @@ describe('update_tournament: the card', () => {
     expect(writes).toEqual([]);
     expect(p.summary).toBe('Change Lakeside Cup: name, host, round 3.');
     expect(fact(p, 'Event')).toBe('Lakeside Cup · Fri 22 to Sun 24 Jan 2027');
-    expect(fact(p, 'Now')).toBe('Lakeside Cup · no host · round 3 Sun 24 Jan, 8:00 AM');
-    expect(fact(p, 'After')).toBe('Lakeside Classic · host Lakeside · round 3 Mon 25 Jan, 9:30 AM');
+    expect(fact(p, 'Now')).toBe('Lakeside Cup · No host · Round 3: Sun 24 Jan, 8:00 AM');
+    expect(fact(p, 'After')).toBe('Lakeside Classic · Host Lakeside · Round 3: Mon 25 Jan, 9:30 AM');
     expect(fact(p, 'Told')).toBe('Nobody is notified: these rounds do not ask for replies. Players see the change on their calendar.');
     expect(p.notifications).toEqual([]);
     expect(p.delivery).toBeNull();
@@ -113,7 +113,8 @@ describe('update_tournament: the card', () => {
     expect(fact(p, 'Check first')).toBe('Sandhills Invitational, Mon 25 to Tue 26 Jan 2027, is on some of the same days.');
     const back = await updateTournamentTool.plan(ctx(sb), update({ rounds: [{ round: 1, date: '2026-12-18', first_tee: null }] }));
     expect(fact(back, 'Check first')).toBe('Round 1 moves to a day that has passed.');
-    expect(back.visible_note).toMatch(/^Round 1 moves to a day that has passed\./);
+    // The card draws the check at its top, so the note under it does not say it again.
+    expect(back.visible_note).toBeUndefined();
   });
 
   it('refuses what the app would refuse, before a card', async () => {
@@ -171,7 +172,7 @@ describe('update_tournament: the write', () => {
     const { sb, tables } = db();
     live(tables);
     const p = await updateTournamentTool.plan(ctx(sb), update({ format: '6c5', kind: 'conference', results_link: 'https://results.example.com/lakeside' }));
-    expect(fact(p, 'Now')).toBe('Regular · 5 play, 4 count · no results link');
+    expect(fact(p, 'Now')).toBe('Regular · 5 play, 4 count · No results link');
     await updateTournamentTool.commit(ctx(sb), stored(p));
     expect(a.update.mock.calls[0]![1]).toEqual({ format: '6c5', playersPerTeam: 6, counting: 5, kind: 'conference', resultsUrl: 'https://results.example.com/lakeside' });
   });

@@ -127,7 +127,8 @@ describe('create_tournament: the card', () => {
     const { sb } = db();
     const p = await createTournamentTool.plan(ctx(sb), input({ start_date: '2026-11-06', end_date: '2026-11-07' }));
     expect(fact(p, 'Check first')).toBe('These dates are in the past.');
-    expect(p.visible_note).toMatch(/^These dates are in the past\. /);
+    // The card draws the check at its top, so the note under it does not say it again.
+    expect(p.visible_note).toMatch(/^Players see the rounds/);
     const begun = await createTournamentTool.plan(ctx(sb), input({ start_date: '2026-12-20', end_date: '2026-12-22' }));
     expect(fact(begun, 'Check first')).toBe('Round 1 is on a day that has passed.');
     await expect(createTournamentTool.plan(ctx(sb), input({ start_date: '2026-11-06', end_date: '2026-11-07', invite: 'team' }))).rejects.toThrow(/cannot be invited to a tournament that has already begun/);

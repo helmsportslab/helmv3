@@ -531,3 +531,37 @@ describe('the small forms', () => {
     expect(dayWords('Fri, Nov 14')).toBe('Fri, Nov 14');
   });
 });
+
+describe('the tournament cards', () => {
+  const caseOf = (id: string) => CASES.find((c) => c.id === id)!;
+
+  it('puts what to check first right under who it is for, once, and never behind Details', () => {
+    for (const id of ['create_tournament (bare)', 'update_tournament (clash)']) {
+      const c = caseOf(id);
+      const check = c.proposal.facts.find((f) => f.label === 'Check first')!.value;
+      const { container, unmount } = draw(c);
+      expect(container.querySelector('.ch-akc-who + .ch-akc-warn')?.textContent, id).toBe(check);
+      expect(container.textContent!.split(check).length - 1, id).toBe(1);
+      unmount();
+    }
+  });
+
+  it('says every round’s start, and a one-day event’s day once', () => {
+    const { container } = draw(caseOf('create_tournament'));
+    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat 14 Nov, 8:00 AM shotgun', 'Round 2: Sun 15 Nov, 8:00 AM shotgun', 'Round 3: Mon 16 Nov, no time yet']);
+    expect(container.querySelector('.ch-akc-lineup ol')!.children).toHaveLength(5);
+    cleanup();
+    const one = draw(caseOf('create_tournament (bare)')).container;
+    expect(one.querySelector('.ch-akc-rounds')).toBeNull();
+    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('21 Nov').length - 1).toBe(1);
+  });
+
+  it('says under its title only what the title leaves out, and what a cancellation does', () => {
+    const change = draw(caseOf('update_tournament')).container;
+    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat 14 to Mon 16 Nov 2026');
+    cleanup();
+    const cancel = draw(caseOf('cancel_tournament')).container;
+    expect(cancel.querySelector('.ch-akc-subject')).toBeNull();
+    expect(cancel.textContent).toContain('Nothing is deleted');
+  });
+});

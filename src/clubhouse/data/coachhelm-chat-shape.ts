@@ -75,7 +75,7 @@ export function pulseToFindings(items: readonly PulseItem[], rebuilt: (href: str
  * JAVASCRIPT-NEXTJS-158). `sub` carries a `{team}` token instead; `askSuggestionSub` fills it on the client.
  */
 export interface ChAskSuggestion {
-  id: 'brief' | 'strokes' | 'trending' | 'week';
+  id: 'brief' | 'strokes' | 'trending' | 'week' | 'my_last' | 'my_shots' | 'my_practice';
   text: string;
   title: string;
   /** The card's second line; `{team}` stands for the team's name. */
@@ -108,6 +108,23 @@ export function buildAskSuggestions(input: { openers: readonly string[]; recentC
   if (input.recentCovered >= ASK_MIN_COVERED) out.push({ id: 'trending', text: 'Who is trending up this month?', title: 'Trending up', sub: "who’s improving this month" });
   if (input.rosterCount > 0) out.push({ id: 'week', text: "What’s on this week?", title: 'This week', sub: "what’s coming up" });
   return out.slice(0, 5);
+}
+
+/** The completed rounds a player needs before "what is costing me shots" has more than one good or bad day behind it. */
+export const ASK_MIN_OWN_ROUNDS = 3;
+
+/**
+ * A player's openers: their own golf first, each only when they have the rounds to answer it, then the week. Never a team question.
+ * `rounds` is how many completed rounds they have, counted no further than `ASK_MIN_OWN_ROUNDS`.
+ */
+export function buildPlayerSuggestions(rounds: number): ChAskSuggestion[] {
+  const out: ChAskSuggestion[] = [];
+  if (rounds >= 1) out.push({ id: 'my_last', text: 'How did my last round go?', title: 'My last round', sub: 'what helped and what hurt' });
+  if (rounds >= ASK_MIN_OWN_ROUNDS) {
+    out.push({ id: 'my_shots', text: 'What is costing me the most shots?', title: 'Costing me shots', sub: 'where my strokes go' });
+    out.push({ id: 'my_practice', text: 'What should I practice this week?', title: 'What to practice', sub: 'from my own rounds' });
+  }
+  return [...out, ...buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 })];
 }
 
 export interface ChAskConversation {

@@ -83,8 +83,9 @@ const sameWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/g
  */
 export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
   if (data.role === 'player') {
-    // Of the shared suggestions only the week is a player's: the others are about the team.
-    return data.suggestions.filter((s) => s.id === 'week').map(({ id, text }) => ({ id, text }));
+    // Only the player's own questions and the week: the shared suggestions are about the team. One a focus line above already asks is left out.
+    const asked = new Set((data.focus ?? []).map((f) => sameWords(f.ask ?? '')));
+    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
   }
   if (data.noRounds) return FIRST_TIME_STARTERS.map(({ id, text }) => ({ id, text }));
   const findings = data.pulse?.findings ?? [];

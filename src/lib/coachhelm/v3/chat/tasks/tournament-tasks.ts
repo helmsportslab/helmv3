@@ -341,7 +341,7 @@ export const createTournamentTool: TaskTool<CreateInput, StoredProposal> = {
       ...(visual ? { visual } : {}),
       ...(recipients.length ? { recipients, not_reached, delivery: { ...invitation, variants: [{ channel: 'in_app', ...bell }] } } : { ...NOTHING_SENT, not_reached }),
       visible_to: 'team',
-      visible_note: [...checks, `Players see the rounds on the team calendar${entries.length ? ', and the lineup once you publish it' : ''}.`].join(' '),
+      visible_note: `Players see the rounds on the team calendar${entries.length ? ', and the lineup once you publish it' : ''}.`,
       undo: { window: true, after: `Cancel it or change it in Tournaments, or ask me.${recipients.length ? ' Players already invited stay told.' : ''}` },
       lands: { kind: 'event', home: '/golf/dashboard/calendar', day: first },
       editable: createEdits

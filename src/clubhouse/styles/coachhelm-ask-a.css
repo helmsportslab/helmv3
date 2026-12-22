@@ -157,6 +157,8 @@
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill > .ch-pbar__icon {
     position: relative;
     border: 0;
+    /* The pill is the one shape: a key inside it draws no ring of its own (in dark two rings crossed). */
+    box-shadow: none;
     background: transparent;
     color: var(--ch-ask-a-ink);
     display: grid;

@@ -1,5 +1,5 @@
 import type { ChAskConversation, ChAskData, ChAskFinding } from '../data/coachhelm-chat-shape';
-import { buildAskSuggestions } from '../data/coachhelm-chat-shape';
+import { buildAskSuggestions, buildPlayerSuggestions } from '../data/coachhelm-chat-shape';
 import { ASK_PLAYERS } from './fixtures-ask-thread';
 
 /**
@@ -135,8 +135,8 @@ export const ASK_PULSE_FINDINGS: ChAskFinding[] = [
   },
 ];
 
-/** A player's starters, built as the real player loader builds them (coachhelm-chat.ts): no team openers, only the week. */
-export const PREVIEW_ASK_PLAYER_SUGGESTIONS = buildAskSuggestions({ openers: [], recentCovered: 0, rosterCount: 1 });
+/** A player's starters, built as the real player loader builds them (coachhelm-chat.ts): their own rounds, then the week; no team openers. */
+export const PREVIEW_ASK_PLAYER_SUGGESTIONS = buildPlayerSuggestions(3);
 
 /** Players, and not one recorded round between them (mockups NoRounds, PhoneNoRounds). */
 export const PREVIEW_ASK_NOROUNDS: ChAskData = {

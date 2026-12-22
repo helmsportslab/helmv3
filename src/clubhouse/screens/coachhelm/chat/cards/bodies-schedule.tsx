@@ -322,25 +322,34 @@ export function TournamentBody(props: BodyProps) {
   const lineup = p.visual?.kind === 'lineup' ? p.visual : null;
   const check = valueOf(p, 'Check first');
   const rounds = (countedFact(p, 'Rounds')?.fact.value ?? '').split('\n').filter(Boolean);
+  // One round: its own line has the day and the start, so the dates are not said again above it.
+  const single = rounds.length === 1 ? rounds[0]!.replace(/^Round 1: /, '') : null;
   const n = copy.told;
   const lede = copy.reach === 'sends' ? tense(phase, { will: `Invites ${plural(n, 'player')} and asks each for a reply`, did: `Invited ${plural(n, 'player')}, who are asked to reply`, not: `Not sent. It would have gone to ${plural(n, 'player')}.` }) : 'On the team\u2019s calendar. Nobody is told.';
   // The lineup is drawn seat by seat; a format that leaves somebody out still says so in Details.
   const drawn = ['Check first', 'Tournament', 'Dates', 'Rounds', 'Course', 'Format', 'Told', 'Will not be told', 'They see', 'When', ...(lineup ? ['Lineup', 'Playing'] : [])];
   return (
     <Body label={lede} card={props} rows={restOf(p, drawn)} wordless={copy.reach === 'sends'}>
-      {check && <Warning first>{check.split('\n').join(' ')}</Warning>}
       <Who proposal={p} density={density}>{copy.reach === 'sends' && <People people={peopleOf(p, roster)} total={n} density={density} />}</Who>
-      <Thing title={valueOf(p, 'Tournament') ?? p.summary} lines={[<span className="ch-num">{valueOf(p, 'Dates')}</span>, valueOf(p, 'Course')]} meta={[valueOf(p, 'Format')]} />
-      {rounds.length > 0 && (
+      {check && <Warning>{check.split('\n').join(' ')}</Warning>}
+      <Thing title={valueOf(p, 'Tournament') ?? p.summary} lines={[<span className="ch-num">{single ?? valueOf(p, 'Dates')}</span>, valueOf(p, 'Course')]} meta={[valueOf(p, 'Format')]} />
+      {rounds.length > 0 && !single && (
         <ul className="ch-akc-rounds" aria-label="Rounds">
           {rounds.map((r) => (
             <li key={r} className="ch-num">
-              {rounds.length === 1 ? r.replace(/^Round 1: /, '') : r}
+              {r}
             </li>
           ))}
         </ul>
       )}
-      {lineup && <SeatList seats={lineup.seats.filter((s) => !s.alternate)} roster={roster} label="Lineup" />}
+      {lineup && (
+        <div className="ch-akc-lineup">
+          <small>Lineup</small>
+          <SeatList seats={lineup.seats.filter((s) => !s.alternate)} roster={roster} label="Lineup" />
+          {lineup.seats.some((s) => s.alternate) && <small>Alternates</small>}
+          {lineup.seats.some((s) => s.alternate) && <SeatList seats={lineup.seats.filter((s) => s.alternate)} roster={roster} label="Alternates" />}
+        </div>
+      )}
       <Delivery proposal={p} phase={phase} density={density} />
     </Body>
   );

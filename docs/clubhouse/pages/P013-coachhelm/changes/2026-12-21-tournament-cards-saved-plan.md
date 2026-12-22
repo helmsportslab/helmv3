@@ -21,6 +21,12 @@ Held items:     none
 - The distance table says when it is the whole team's, and lists what moved
   since last season when that was asked for.
 
+- What to check first is a warning on the card, said once, under who is told.
+- One large figure no longer repeats the count its source line already says.
+- A player's Ask home opens with their own golf (last round, what costs shots,
+  what to practice) once they have the rounds for it, then the week.
+
 ### Checked
 
-- `cards.test.tsx`, `distance-read.test.ts`.
+- `cards.test.tsx`, `distance-read.test.ts`, `sample-said.test.tsx`,
+  `coachhelm-chat-focus.test.ts`.
