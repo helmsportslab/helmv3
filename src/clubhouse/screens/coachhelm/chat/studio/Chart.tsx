@@ -276,14 +276,18 @@ export function Chart(p: StudioProps<'chart'>) {
   const c = p.data.chart;
   const many = c.panels.length > 1;
   const refs = [...new Set(c.panels.flatMap((pl) => (pl.reference && pl.rows ? [`${pl.reference.label} ${pl.reference.display}`] : [])))];
+  // Two panels a row on a phone have no room for each line's own words, so its name is said once above them. A coach who sees a dashed
+  // line is always told what it is; panels measured against different things each keep their own words, on a line of their own.
+  const names = [...new Set(c.panels.flatMap((pl) => (pl.reference && pl.rows ? [pl.reference.label] : [])))];
+  const dashed = !many ? refs[0] : p.size === 'compact' && names.length === 1 ? names[0] : null;
   // The sample every row shares ("9 rounds"), said once; when the rows differ each says its own (a player on fewer rounds is read loosely).
   const samples = c.panels.flatMap((pl) => (pl.rows ?? []).flatMap((r) => r.values.map((v) => v.sample)));
   // Said once, by the card's own provenance line when that line names this same sample; otherwise the head keeps it.
   const said = useSampleSaid();
   const shared = samples.length > 1 && samples[0] && samples.every((x) => x === samples[0]) ? samples[0] : null;
-  const aside: ReactNode = [shared && shared !== said ? `${shared} each` : null, many ? null : refs[0] ? `Dashed: ${refs[0]}` : null, c.lowerBetter ? 'Lower is better' : null].filter(Boolean).join(' · ') || undefined;
+  const aside: ReactNode = [shared && shared !== said ? `${shared} each` : null, dashed ? `Dashed: ${dashed}` : null, c.lowerBetter ? 'Lower is better' : null].filter(Boolean).join(' · ') || undefined;
   return (
-    <div className="ch-aks ch-aks-gc" data-size={p.size} data-mark={c.mark} data-panels={many ? c.panels.length : undefined}>
+    <div className="ch-aks ch-aks-gc" data-size={p.size} data-mark={c.mark} data-panels={many ? c.panels.length : undefined} data-refs={many && names.length > 1 ? names.length : undefined}>
       {c.title ? (
         <p className="ch-aks-title">
           <span>{c.title}</span>
@@ -307,14 +311,18 @@ export function Chart(p: StudioProps<'chart'>) {
           const unitWords = panel.title ?? c.title ?? '';
           return (
             <section key={panel.key} className="ch-aks-gc__panel" aria-label={panel.title ?? c.title ?? 'Chart'}>
-              {many && (
-                <p className="ch-aks-gc__ptitle">
-                  <span>{panel.title}</span>
-                  {panel.reference && panel.rows && <small className="ch-num">{`Dashed: ${panel.reference.label} ${panel.reference.display}`}</small>}
-                  {panel.href && <OpenKey data-ctl="CTL-P013-310" href={panel.href} label={`Open ${panel.title}’s stats`} />}
-                </p>
+              {(many || panel.note) && (
+                <div className="ch-aks-gc__phead">
+                  {many && (
+                    <p className="ch-aks-gc__ptitle">
+                      <span>{panel.title}</span>
+                      {panel.reference && panel.rows && <small className="ch-num">{`Dashed: ${panel.reference.label} ${panel.reference.display}`}</small>}
+                      {panel.href && <OpenKey data-ctl="CTL-P013-310" href={panel.href} label={`Open ${panel.title}’s stats`} />}
+                    </p>
+                  )}
+                  {panel.note && <p className="ch-aks-gc__note is-panel">{panel.note}</p>}
+                </div>
               )}
-              {panel.note && <p className="ch-aks-gc__note is-panel">{panel.note}</p>}
               {panel.rows ? (
                 <ol className="ch-aks-gc__rows">
                   {panel.rows.map((row) => (

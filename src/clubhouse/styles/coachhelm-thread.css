@@ -49,6 +49,8 @@
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-16);
   overflow-wrap: anywhere;
+  /* A question typed on several lines, a list of names say, keeps its lines, as a message does in Messages. */
+  white-space: pre-line;
 }
 .ch-th--phone .ch-th-user {
   max-width: 86%;

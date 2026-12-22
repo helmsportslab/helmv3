@@ -180,6 +180,9 @@ describe('cards approved together, in option A', () => {
     rerender(look({ messages: two({ [event]: held(), [task]: held() }), busy: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Undo both' }));
     expect(bar().querySelector('b')?.textContent).toBe('Undoing…');
+    // No clock says a number any more, in the bar or on a card: nothing is about to be saved.
+    expect(document.querySelectorAll('.receipt.is-hold')).toHaveLength(2);
+    expect(document.querySelectorAll('.cd .n')).toHaveLength(0);
     await waitFor(() => expect(bar().querySelector('b')?.textContent).toBe('Undone. Neither was saved'));
     expect(document.activeElement).toBe(bar());
     expect(scrolled).not.toHaveBeenCalled();

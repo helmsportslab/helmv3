@@ -1850,6 +1850,16 @@
   color: var(--ch-text-secondary);
   font: var(--ch-type-caption);
 }
+/* Small panels side by side share their rows: a note under one panel's name moves its neighbour's first bar down with its own. */
+.ch-aks-gc[data-panels] .ch-aks-gc__panel {
+  display: grid;
+  grid-template: subgrid / minmax(0, 1fr);
+  grid-row: span 2;
+  row-gap: 0;
+}
+.ch-aks-gc__ptitle > small {
+  font: var(--ch-type-caption);
+}
 .ch-aks-gc__ptitle > span {
   color: var(--ch-text-primary);
   font: var(--ch-type-footnote);
@@ -2135,6 +2145,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ch-space-4) var(--ch-space-3);
 }
+/* A line needs the card's whole width to be read (Chart.tsx draws none under 240): half a phone drew one player's line over the next's. */
+.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__panels:has(.ch-aks-gc__plot) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__key {
   padding-block: var(--ch-space-1);
 }
@@ -2144,8 +2158,15 @@
 .ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__vals {
   font-weight: var(--ch-fw-700);
 }
-.ch-aks-gc[data-panels][data-size='compact'] .ch-aks-gc__ptitle > small {
+.ch-aks-gc[data-panels][data-size='compact']:not([data-refs]) .ch-aks-gc__ptitle > small {
   display: none;
+}
+.ch-aks-gc[data-refs][data-size='compact'] .ch-aks-gc__ptitle {
+  flex-wrap: wrap;
+}
+.ch-aks-gc[data-refs][data-size='compact'] .ch-aks-gc__ptitle > small {
+  flex-basis: 100%;
+  order: 1;
 }
 /* In a live answer the bars grow from zero and the lines draw, on the same beats as every other section. */
 .ch-aks-cv[data-live] .ch-aks-gc__bar {

@@ -612,7 +612,7 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
               <Icon icon={Clock} size={15} />
             </span>
           ) : (
-            <HoldRing until={held} seconds={closed ? null : secs} frozen={frozen} />
+            <HoldRing until={held} seconds={frozen ? null : secs} frozen={frozen} />
           )}
           <div>
             <b>{counting ? now : receipt.summary}</b>

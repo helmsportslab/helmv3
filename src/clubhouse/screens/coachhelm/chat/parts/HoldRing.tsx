@@ -7,7 +7,7 @@ import { useState } from 'react';
  * time left when it arrives (the end is the server's, `held_until`), so mount it with the hold and keep it to the end. Used by a
  * card's own countdown and by the bar that holds several cards under one Undo.
  */
-export function HoldRing({ until, seconds, frozen }: { until: string | null; /** Null once the window has closed: the ring stays, the number goes. */ seconds: number | null; frozen: boolean }) {
+export function HoldRing({ until, seconds, frozen }: { until: string | null; /** Null once the window has closed, or Undo was pressed: the ring stays, the number goes. */ seconds: number | null; frozen: boolean }) {
   const [ms] = useState(() => (until ? Math.max(0, Date.parse(until) - Date.now()) : 0));
   return (
     <span className={'cd' + (frozen ? ' is-frozen' : '')} aria-hidden="true">

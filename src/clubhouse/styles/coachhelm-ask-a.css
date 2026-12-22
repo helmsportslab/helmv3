@@ -1445,6 +1445,10 @@
 .ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled .ch-akc-after {
   display: none;
 }
+/* With its keys gone and Details closed the foot has nothing left in it: no empty strip between the panel and the band. */
+.ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled:not(:has(.ch-akc-more)) {
+  display: none;
+}
 
 /* What happened, as a band under the body: the hold with its ring and Undo, done, undone, and the failure. */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt {

@@ -93,21 +93,26 @@ export function fmtDay(iso: string | null | undefined, zone?: string | null): st
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
-/** "126 attempts", "1 round". */
+/** "126 attempts", "1 round", "1,261 attempts". */
 export function sampleWords(n: number, unit: Measurement['sample_unit']): string {
   const word = n === 1 ? unit.replace(/s$/, '') : unit;
-  return `${n} ${word}`;
+  return `${n >= 1000 ? n.toLocaleString('en-US') : n} ${word}`;
 }
 /** The sample as a table cell: a dash when there is none. */
 const sampleCell = (n: number, unit: Measurement['sample_unit']): string => (n > 0 ? sampleWords(n, unit) : NO_DATA);
 
-/** The provenance line under every block: the sample, the window and when it was computed (that day in the team's zone). */
-export function sourceLine(m: { sample_size: number; sample_unit: Measurement['sample_unit']; window_start: string | null; window_end: string | null; as_of: string }, zone?: string | null): string {
+/**
+ * The provenance line under every block: the sample, the window and when it was computed (that day in the team's zone).
+ * `sample_least`: the smallest player's sample, where players side by side have different ones ("6 to 8 rounds each").
+ */
+export function sourceLine(m: { sample_size: number; sample_least?: number; sample_unit: Measurement['sample_unit']; window_start: string | null; window_end: string | null; as_of: string }, zone?: string | null): string {
   const start = fmtDay(m.window_start);
   const end = fmtDay(m.window_end);
   const window = start && end && start !== end ? `${start} to ${end}` : (end ?? start);
   const computed = fmtDay(m.as_of, zone);
-  return [m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null, window, computed ? `computed ${computed}` : null].filter(Boolean).join(' · ');
+  const most = m.sample_size > 0 ? sampleWords(m.sample_size, m.sample_unit) : null;
+  const sample = most && m.sample_least && m.sample_least < m.sample_size ? `${m.sample_least} to ${most} each` : most;
+  return [sample, window, computed ? `computed ${computed}` : null].filter(Boolean).join(' · ');
 }
 
 // ── The turns ──────────────────────────────────────────────────────────────
