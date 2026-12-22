@@ -2,18 +2,19 @@
 
 import { useRouter } from 'next/navigation';
 import { isNativeApp } from '@/lib/utils/capacitor';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
+import { chLater, useChLater } from '../../lib/later';
+import { useToast } from '../../ui/Toast';
 import { chTrail } from '../../lib/track';
 import { CH_SETTINGS_ITEM, type ChRole } from '../nav';
 import type { ChPaletteEvent, ChPerson, ChRecent } from './commands';
 import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { CH_PALETTE_EVENT, useCommandDesktop } from './palette-open';
-import { GlassSearch } from './GlassSearch';
-import type { ChPeopleState } from './GlassSearch';
+import type { ChPeopleState, GlassSearch } from './GlassSearch';
 import { readOneKey } from './one-key';
 import { noteVisit, readRecent } from './recent';
-import { ShortcutsSheet } from './ShortcutsSheet';
+import type { ShortcutsSheet } from './ShortcutsSheet';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
 
 /**
@@ -28,6 +29,10 @@ import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemF
  * (page-keys.ts), which follows the same guard and the same desk gate.
  */
 const NO_EVENTS: readonly ChPaletteEvent[] = [];
+
+/** The search and the shortcuts list are fetched apart from the page (lib/later.ts): this layer only listens for their keys. */
+export const glassSearch = chLater<ComponentProps<typeof GlassSearch>>('search', () => import('./GlassSearch').then((mod) => mod.GlassSearch));
+export const shortcutsSheet = chLater<ComponentProps<typeof ShortcutsSheet>>('shortcuts', () => import('./ShortcutsSheet').then((mod) => mod.ShortcutsSheet));
 
 export function CommandLayer({
   role,
@@ -236,14 +241,29 @@ export function CommandLayer({
   }, [desktop, openPalette]);
   useEffect(() => () => window.clearTimeout(waitTimer.current), []);
 
+  const { Part: Search, failed: noSearch } = useChLater(glassSearch, palette, desktop);
+  const { Part: Shortcuts, failed: noShortcuts } = useChLater(shortcutsSheet, help, desktop);
+  // Asked for and it couldn't be fetched: say so and stand down, so the next press asks again.
+  const toast = useToast();
+  useEffect(() => {
+    if (!palette || !noSearch) return;
+    setPalette(false);
+    toast({ tone: 'error', title: 'Search didn’t open', body: 'Check your connection and try again.', code: 'CH-1201' });
+  }, [palette, noSearch, toast]);
+  useEffect(() => {
+    if (!help || !noShortcuts) return;
+    setHelp(false);
+    toast({ tone: 'error', title: 'Shortcuts didn’t open', body: 'Check your connection and try again.', code: 'CH-1201' });
+  }, [help, noShortcuts, toast]);
+
   if (!desktop) return null;
   const apple = isApple(typeof navigator === 'undefined' ? undefined : navigator);
   return (
     <>
       {waiting && <GoHint role={role} />}
       {/* The glass search (top bar package part C): the palette, drawn over the blurred app. */}
-      {used.palette && <GlassSearch open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
-      {used.help && <ShortcutsSheet open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
+      {used.palette && Search && <Search open={palette} onClose={() => setPalette(false)} role={role} pathname={pathname} people={people} peopleState={peopleState} events={teamEvents} recent={recent} keyword={opens} />}
+      {used.help && Shortcuts && <Shortcuts open={help} onClose={() => setHelp(false)} role={role} apple={apple} />}
     </>
   );
 }

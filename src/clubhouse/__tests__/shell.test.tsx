@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 /** Shell: every numbered state in docs/clubhouse/catalog/shell.md, found by its number. */
 
@@ -60,6 +60,10 @@ import { Modal } from '../ui/Modal';
 import './dialog-polyfill';
 import type { GolfUserData } from '@/contexts/golf-user-context';
 import { cssValue } from '@/test/css-value';
+import { bellCards } from '../shell/BellPane';
+
+// The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(() => bellCards.load());
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 /** Opens the phone's section menu with the top bar's menu button, as a tap does (docs/clubhouse/section-menu). */
@@ -1297,6 +1301,8 @@ describe('Shell · demo pricing nudge', () => {
 
 describe('Shell · phone back', () => {
   it('CH-1906 the back gesture pops the top pushed screen; closing from the UI takes its entry back off', async () => {
+    // A pop up an earlier test closed left a forward step, which the next push replaces: start from the end of the history.
+    window.history.pushState(null, '');
     const start = window.history.length;
     let setDepth: (n: number) => void = () => {};
     function Stack() {

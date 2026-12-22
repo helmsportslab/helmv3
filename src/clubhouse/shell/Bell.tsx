@@ -21,7 +21,7 @@ import { chAfterArrival } from '../lib/nav-motion';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { useChPhone } from '../lib/use-phone';
 import { useSectionSwitch } from './section-switch';
-import { BellSheet } from './BellSheet';
+import { BellPane } from './BellPane';
 import { useGlassBlur } from './glass-blur';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
@@ -589,7 +589,7 @@ export function Bell() {
                 {/* No OverlayScrollLock: freezing the body re-lays out the whole page in the drop's first frame (and again as
                     it closes), the stutter. The drop covers the screen and takes the touches (touch-action in shell.css),
                     and its list contains its own scroll, so the page under it cannot move anyway. */}
-                <BellSheet
+                <BellPane
                   open={open}
                   items={items}
                   failed={listFailed}
@@ -646,7 +646,7 @@ export function Bell() {
                     className="ch-gl-panel ch-gl-bell"
                     style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0, width: GLASS_W }}
                   >
-                    <BellSheet
+                    <BellPane
                       glass
                       open={open}
                       items={items}

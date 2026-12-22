@@ -14,8 +14,8 @@ describe("the side menu's label line", () => {
     if (r.parent?.type === 'root') r.walkDecls((d) => void (row[d.prop] ??= d.value));
   });
 
-  it('is the 14/19 type token, on a row whose height is set', () => {
-    expect(row.font).toBe('var(--ch-type-14-medium)');
+  it('is the detail role, 14/20, on a row whose height is set', () => {
+    expect(row.font).toBe('var(--ch-type-detail)');
     expect(row.height).toBe('32px');
   });
 

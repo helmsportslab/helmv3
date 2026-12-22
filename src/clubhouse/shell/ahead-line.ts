@@ -1,3 +1,5 @@
+'use client';
+
 import { chAfterArrival } from '../lib/nav-motion';
 import { pageHeld } from '../lib/held-page';
 

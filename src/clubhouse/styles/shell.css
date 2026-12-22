@@ -212,9 +212,9 @@
   height: 32px;
   padding: 0 8px;
   border-radius: var(--ch-radius-md);
-  /* The label clips what is outside its line, so the line is the type token's 14/19, not the font size: at 14/14 the g in
+  /* The label clips what is outside its line, so the line is the detail role's 14/20, not the font size: at 14/14 the g in
      Settings and Messages lost its tail (ALL-C23). The row's height is set, so nothing moves. */
-  font: var(--ch-type-14-medium);
+  font: var(--ch-type-detail);
   letter-spacing: var(--ch-track-14);
   text-decoration: none;
   transition: background-color var(--ch-dur-quick) var(--ch-ease), color var(--ch-dur-quick) var(--ch-ease),
@@ -1575,18 +1575,17 @@ button.ch-more__row[disabled] {
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-warning-100);
-  font: var(--ch-type-12-medium);
+  font: var(--ch-type-caption);
   color: var(--ch-warning-600);
   white-space: nowrap;
   cursor: pointer;
 }
 .ch-offline__t {
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
 }
 @media (max-width: 1100px) {
@@ -4175,8 +4174,7 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   }
   .ch-topbar:has(.ch-pbar__lead) .ch-offline__t {
     position: absolute;
-    width: 1px;
-    height: 1px;
+    inset: 0;
     clip-path: inset(50%);
   }
 }

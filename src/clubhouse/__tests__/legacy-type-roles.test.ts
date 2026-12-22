@@ -51,7 +51,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-13 (top bar package, no flags): the desktop bell popover's read went with the popover.
     // 2026-12-16 (#2958): the empty-conversation hello card's read in messages-details.css went with the card.
     // 2026-12-22: the shared switch's label reads the role (it was body, then calendar.css's 14 step once that sheet arrived).
-    expect(reads.length).toBe(279);
+    // 2026-12-22 (ALL-C23): the sidebar's label reads the role; it was a font shorthand of its own, 14 on a 14 line.
+    expect(reads.length).toBe(280);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
