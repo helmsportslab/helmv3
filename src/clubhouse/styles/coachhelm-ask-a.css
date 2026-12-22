@@ -159,7 +159,34 @@
   pointer-events: none;
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box:focus-within {
-  box-shadow: 0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow);
+  box-shadow: var(--ch-lg-shadow-focus);
+}
+.ch-nglass {
+  display: none;
+}
+/* In the iOS app the glass is Apple's own (ui/NativeGlass.tsx): a native view in this layer. Once it is drawn, the CSS body and rim
+   step aside; the shadow under it stays, because the layer clips the glass's own. */
+.ch-ask.ch-ask-a.is-phone :is(.ch-ask-dock .ch-ask-cmp__box, .ch-ak-jump) > .ch-nglass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  overflow: scroll;
+  border-radius: inherit;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.ch-nglass > span {
+  display: block;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]:focus-within {
+  box-shadow: var(--ch-lg-shadow);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]::before,
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]::after,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump[data-glass-native]::before,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump[data-glass-native]::after {
+  content: none;
 }
 /* Its keys are quiet rounds in the glass, one size, sharing the bar's curve. Send turns green when there is something to send. */
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__round,

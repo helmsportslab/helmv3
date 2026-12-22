@@ -21,6 +21,7 @@ import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../../lib/motion';
 import { haptic } from '../../../lib/haptics';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { Icon } from '../../../ui/Icon';
+import { NativeGlass } from '../../../ui/NativeGlass';
 import { useToast } from '../../../ui/Toast';
 import { AnswerCard } from './parts/AnswerCard';
 import type { TurnEnd } from './parts/TurnNotice';
@@ -582,6 +583,7 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
           // Option A gives the key a strip of paper of its own above the composer, so it never sits on a figure.
           <div className="ch-ak-jumpw" data-ch-jump="" style={{ '--ch-ak-jump-b': `${more.bottom}px` } as CSSProperties}>
             <button data-ctl="CTL-P013-039" type="button" className={'ch-ak-jump' + (busy ? ' is-live' : '')} aria-label={busy ? 'More below. Jump to the latest' : 'Jump to the latest'} data-ch-press="" onClick={toLatest}>
+              <NativeGlass />
               <Icon icon={ArrowDown} size={19} />
               {busy && <LiveDot />}
             </button>
