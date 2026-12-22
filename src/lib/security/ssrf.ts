@@ -65,9 +65,11 @@ export function isBlockedIpv6(literal: string): boolean {
   if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
   if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
-  // The next two carry an IPv4 address inside them, 169.254.169.254 included, so the whole range is refused.
+  // The next four carry an IPv4 address inside them, 169.254.169.254 included, so the whole range is refused.
   if (first === 0x2002) return true; // 2002::/16 6to4
   if (first === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0)) return true; // 64:ff9b::/96 NAT64
+  if (first === 0x64 && groups[1] === 0xff9b && groups[2] === 1) return true; // 64:ff9b:1::/48 local-use NAT64
+  if (first === 0x2001 && groups[1] === 0) return true; // 2001::/32 Teredo
   return false;
 }
 

@@ -20,6 +20,16 @@ const RANGES: Array<{ range: string; inside: string[]; outside: string[] }> = [
     inside: ['2002::', '2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff'],
     outside: ['2001:ffff:ffff:ffff:ffff:ffff:ffff:ffff', '2003::'],
   },
+  {
+    range: '64:ff9b:1::/48',
+    inside: ['64:ff9b:1::', '64:ff9b:1:ffff:ffff:ffff:ffff:ffff'],
+    outside: ['64:ff9b:0:ffff:ffff:ffff:ffff:ffff', '64:ff9b:2::'],
+  },
+  {
+    range: '2001::/32',
+    inside: ['2001::', '2001:0:ffff:ffff:ffff:ffff:ffff:ffff'],
+    outside: ['2000:ffff:ffff:ffff:ffff:ffff:ffff:ffff', '2001:1::'],
+  },
   // The addresses either side of fec0::/10 are link-local and multicast, blocked in their own right.
   { range: 'fec0::/10', inside: ['fec0::', 'feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff'], outside: [] },
   // The ranges refused before, so the rewrite of the IPv6 test cannot drop one.
