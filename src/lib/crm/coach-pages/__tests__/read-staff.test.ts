@@ -149,5 +149,5 @@ it.each([
 it('puts somebody who also coaches another sport with the teams of the golf heading', () => {
   const row = '<tr><td>Kit Tee</td><td>Men’s Basketball Head Coach/Golf Head Coach</td><td>kit@example.edu</td></tr>';
   const table = (heading: string) => `<h2>${heading}</h2><table><tr><th>Name</th><th>Title</th><th>E-Mail</th></tr>${row}</table>`;
-  expect(golfCoaches(readStaff(table('Basketball (M)') + table('Golf (M/W)'))).map((coach) => [coach.name, coach.teams])).toEqual([['Kit Tee', ['mens', 'womens']]]);
+  expect(golf(table('Basketball (M)') + table('Golf (M/W)')).map((coach) => [coach.name, coach.teams])).toEqual([['Kit Tee', ['mens', 'womens']]]);
 });
