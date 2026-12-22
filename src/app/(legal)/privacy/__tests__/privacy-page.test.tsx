@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/landing/SmoothScroll', () => ({ SmoothScroll: () => null }));
 
+import { KEPT_DATA } from '@/lib/legal/kept-data';
+
 import PrivacyPage from '../page';
 
 /** The privacy policy names every processor (App Store 5.1.1(i)) and says how CoachHelm shares with Anthropic (5.1.2(i)). */
@@ -38,11 +40,29 @@ describe('the privacy policy', () => {
     expect(ai).not.toMatch(/summaries and insights for coaches/);
   });
 
-  it("says a coach's permission covers the team data their CoachHelm reads, a player's included", () => {
+  it('draws the whole list of what is kept, why, who sees it and for how long', () => {
+    render(<PrivacyPage />);
+    for (const d of KEPT_DATA) for (const line of [d.title, d.holds, d.why, d.seenBy, d.keptFor]) expect(text()).toContain(line);
+  });
+
+  it('says a deleted player leaves their rounds behind, without a name', () => {
+    render(<PrivacyPage />);
+    expect(text()).toMatch(/rounds, scores and shots they posted stay with the team, without their name/);
+  });
+
+  it('never says a prospect’s name is never sent to Anthropic', () => {
     render(<PrivacyPage />);
     const ai = document.getElementById('ai')!.textContent ?? '';
-    expect(ai).toMatch(/A coach's permission covers the team data their CoachHelm reads/);
-    expect(ai).toMatch(/whether or not that player has allowed it/);
+    expect(ai).toMatch(/prospect's name is swapped for a label/);
+    expect(ai).toMatch(/A name can still go/);
+  });
+
+  it("says a coach's permission covers the team data their CoachHelm reads, and leaves out a player who said no", () => {
+    render(<PrivacyPage />);
+    const ai = document.getElementById('ai')!.textContent ?? '';
+    expect(ai).toMatch(/A coach's permission covers the team data their CoachHelm reads, except for players who said no/);
+    expect(ai).not.toMatch(/whether or not that player has allowed it/);
+    expect(ai).not.toMatch(/does not change what your coach/);
     const anthropic = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '').find((li) => li.startsWith('Anthropic'))!;
     expect(anthropic).toMatch(/only after the person using the feature allows it/);
     expect(anthropic).toMatch(/a coach's permission covers the team data their CoachHelm reads/);
