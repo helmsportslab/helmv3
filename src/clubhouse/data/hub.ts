@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { getDocuments } from '@/app/golf/actions/documents';
 import { getPlayerHubSummaryData } from '@/app/golf/actions/player-hub-data';
@@ -470,7 +471,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     const [authors, invited, closed] = await Promise.all([
       authorNames(supabase, annList ?? []),
       tripLinks ? invitedTo(supabase, tripEvents, playerId) : Promise.resolve(null),
-      closedReplies(supabase, replyable.map((e) => e.event_id), now.getTime()),
+      closedReplies(supabase, replyable.map((e) => e.event_id), now.getTime(), tz),
     ]);
     const playerTripRows = summary
       ? playerTrips.map((t) => {
@@ -540,7 +541,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   // Soonest due first, the undated last; the rows are put in their shown order (`taskOrder`) once their status is known.
   const tasks = without(tasksRes.data ?? [], hidden.tasks).slice().sort((a, b) => (a.due_date ?? '\uffff').localeCompare(b.due_date ?? '\uffff'));
   // A timed event leaves once it starts; an all-day one stays through its day, as long as players can still reply.
-  const events = (eventsRes.data ?? []).filter((e) => Date.parse(e.start_time) + (e.all_day ? 86400000 : 0) > now.getTime());
+  const events = (eventsRes.data ?? []).filter((e) => (repliesCloseAt(e, tz) ?? 0) > now.getTime());
   const tripEvents = tripEventsRes.data ?? [];
   // One attendance read for this week's events, the trips' events and the builder's events; one for task completion.
   const anns = annRes.success ? without(annRes.data ?? [], hidden.announcements) : [];
@@ -797,17 +798,18 @@ async function invitedTo(supabase: Awaited<ReturnType<typeof createClient>>, eve
 
 /**
  * The rules respondToEvent enforces (updateRSVP in lib/calendar/rsvp.ts): a cancelled event takes no reply, nor one that
- * has started (an all-day event a day after its stored start), nor one past its RSVP deadline. And an event that doesn't
- * ask for replies takes none (owner, 2026-10-08: RSVP is off unless the coach turns it on; null reads as off).
+ * has started (an all-day one takes them until its last day ends in the team's zone, `repliesCloseAt`), nor one past its RSVP
+ * deadline. And an event that doesn't ask for replies takes none (owner, 2026-10-08: RSVP is off unless the coach turns it on; null reads as off).
  */
 export function replyIsClosed(
-  e: { status: string | null; cancelled_at: string | null; all_day: boolean | null; start_time: string | null; rsvp_deadline: string | null; requires_rsvp?: boolean | null },
+  e: { status: string | null; cancelled_at: string | null; all_day: boolean | null; start_time: string | null; end_time?: string | null; rsvp_deadline: string | null; requires_rsvp?: boolean | null },
   nowMs: number,
+  timeZone?: string,
 ): boolean {
   if (e.requires_rsvp !== true) return true;
   if (e.status === 'cancelled' || e.cancelled_at) return true;
-  const start = e.start_time ? new Date(e.start_time).getTime() : NaN;
-  if (Number.isFinite(start) && (e.all_day ? start + 86400000 : start) <= nowMs) return true;
+  const closes = repliesCloseAt(e, timeZone);
+  if (closes != null && closes <= nowMs) return true;
   return !!e.rsvp_deadline && new Date(e.rsvp_deadline).getTime() < nowMs;
 }
 
@@ -819,17 +821,18 @@ async function closedReplies(
   supabase: Awaited<ReturnType<typeof createClient>>,
   eventIds: string[],
   nowMs: number,
+  timeZone: string,
 ): Promise<Set<string> & { allDay: Set<string>; error: boolean }> {
   const closed = Object.assign(new Set<string>(), { allDay: new Set<string>(), error: false });
   for (const ids of chunkIds([...new Set(eventIds)])) {
-    const { data, error } = await supabase.from('golf_events').select('id, status, cancelled_at, all_day, start_time, rsvp_deadline, requires_rsvp').in('id', ids);
+    const { data, error } = await supabase.from('golf_events').select('id, status, cancelled_at, all_day, start_time, end_time, rsvp_deadline, requires_rsvp').in('id', ids);
     if (error) {
       log('eventReplyRules', error);
       closed.error = true;
       continue;
     }
     for (const e of data ?? []) {
-      if (replyIsClosed(e, nowMs)) closed.add(e.id);
+      if (replyIsClosed(e, nowMs, timeZone)) closed.add(e.id);
       if (e.all_day) closed.allDay.add(e.id);
     }
   }
@@ -1154,13 +1157,14 @@ function coachSecondWave(supabase: Awaited<ReturnType<typeof createClient>>, inp
     // The RSVPs section: this week's events that ask for replies (owner, 2026-10-08: off unless the coach turns it on).
     supabase
       .from('golf_events')
-      .select('id, title, event_type, start_time, all_day, location')
+      .select('id, title, event_type, start_time, end_time, all_day, location')
       .eq('team_id', input.teamId)
       .neq('event_type', CLASS_EVENT_TYPE)
       .eq('requires_rsvp', true)
       .is('cancelled_at', null)
-      // A day back: an all-day event is stored at UTC midnight and players can reply all that day (replyIsClosed).
-      .gte('start_time', new Date(now.getTime() - 86400000).toISOString())
+      // Two days back: an all-day event is stored at UTC midnight and players can reply until its day ends in the team's
+      // zone, up to 36 hours on (replyIsClosed).
+      .gte('start_time', new Date(now.getTime() - 2 * 86400000).toISOString())
       .lt('start_time', `${weekEnd}T23:59:59Z`)
       .order('start_time', { ascending: true })
       .limit(50),
