@@ -142,6 +142,10 @@ REVOKE ALL ON FUNCTION "public"."can_delete_organization"("p_org_id" "uuid") FRO
 GRANT ALL ON FUNCTION "public"."can_delete_organization"("p_org_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."can_delete_organization"("p_org_id" "uuid") TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."can_edit_organization"("p_org_id" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."can_insert_baseball_team_member"("p_team_id" "uuid", "p_status" "public"."team_member_status") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."can_insert_baseball_team_member"("p_team_id" "uuid", "p_status" "public"."team_member_status") TO "authenticated";

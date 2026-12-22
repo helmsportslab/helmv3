@@ -164,11 +164,17 @@ async function invitePlayerToTeamImpl(
       for (let i = 0; i < 8; i++) {
         joinCode += chars.charAt(randomInt(chars.length));
       }
-      const { error: updateError } = await supabase
+      const { data: saved, error: updateError } = await supabase
         .from('golf_teams')
         .update({ join_code: joinCode })
-        .eq('id', teamId);
+        .eq('id', teamId)
+        .select('id');
 
+      // Only the head coach can set the code. A refusal changes nothing and gives
+      // no error, and a code that was never saved lets nobody in.
+      if (!updateError && !saved?.length) {
+        return { success: false, error: 'This team has no join code yet. Ask the head coach to make one.' };
+      }
       if (updateError) {
         return { success: false, error: 'Failed to generate invite code. Please try again.' };
       }

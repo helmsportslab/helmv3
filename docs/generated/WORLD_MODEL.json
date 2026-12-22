@@ -4226,6 +4226,10 @@
         "definedIn": "supabase/migrations/20261016200000_coach_organization_pin.sql"
       },
       {
+        "id": "can_edit_organization",
+        "definedIn": "supabase/migrations/20261223050100_team_and_school_head_coach_only.sql"
+      },
+      {
         "id": "can_insert_baseball_team_member",
         "definedIn": "supabase/migrations/20260630233000_baseball_team_join_policy_rls.sql"
       },

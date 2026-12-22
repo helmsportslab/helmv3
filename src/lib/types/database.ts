@@ -25173,6 +25173,7 @@ export type Database = {
         }[]
       }
       can_delete_organization: { Args: { p_org_id: string }; Returns: boolean }
+      can_edit_organization: { Args: { p_org_id: string }; Returns: boolean }
       can_insert_baseball_team_member: {
         Args: {
           p_status: Database["public"]["Enums"]["team_member_status"]
