@@ -23,7 +23,10 @@ export interface WriteRequest {
  */
 export interface EmailKit {
   coaches: readonly Coach[];
+  /** The ones in use. */
   templates: Loaded<CrmEmailTemplate[]>;
+  /** The ones put away, which only Templates shows. */
+  putAway?: readonly CrmEmailTemplate[];
   details: Loaded<CrmSettings>;
   /** Empty until they load. */
   settings: CrmSettings;
@@ -50,7 +53,11 @@ export const useEmailKit = () => useContext(EmailKitContext);
 const FIRST_KEY = 'crm_manual_gmail_template';
 
 export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['write'], fix: EmailKit['fix']): EmailKit {
-  const templates = useLoad(listTemplates);
+  const every = useLoad(listTemplates);
+  const [templates, putAway] = useMemo(
+    () => [{ ...every, data: every.data?.filter((t) => !t.archived_at) }, (every.data ?? []).filter((t) => t.archived_at)] as const,
+    [every],
+  );
   const details = useLoad(getCrmSettings);
   const gmail = useLoad(getGmailSendStatus);
   const [first, setFirst] = useState<string | null>(null);
@@ -66,6 +73,7 @@ export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['wri
     () => ({
       coaches,
       templates,
+      putAway,
       details,
       settings: details.data ?? NO_SETTINGS,
       gmail,
@@ -81,6 +89,6 @@ export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['wri
       write,
       fix,
     }),
-    [coaches, templates, details, gmail, first, write, fix],
+    [coaches, templates, putAway, details, gmail, first, write, fix],
   );
 }

@@ -119,7 +119,9 @@ html:has([data-crm]) body {
 /* The body for what portals there (menus, dialogs); .fairway-ds because it sets the system font on itself. */
 html:has([data-crm]) body,
 [data-crm],
-html:has([data-crm]) .fairway-ds.fairway-ds {
+html:has([data-crm]) .fairway-ds.fairway-ds,
+/* Its utility has the system font baked in, and a sheet's body carries it. */
+html:has([data-crm]) .font-fw-sans {
   font-family: var(--fw-font-sans);
   letter-spacing: 0;
 }
@@ -497,6 +499,83 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   color: var(--fw-color-text-tertiary);
   font: 450 13px/18px var(--fw-font-sans);
 }
+/* ── A history: one line down the side, what they did on it in green. ── */
+.crm-timeline {
+  padding: 0 16px 8px;
+}
+.crm-event {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding-bottom: 18px;
+}
+.crm-event::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 13px;
+  width: 1px;
+  background: var(--fw-color-border-control);
+}
+.crm-event:last-child::before {
+  bottom: auto;
+  height: 14px;
+}
+.crm-event__month {
+  position: relative;
+  flex: 0 0 100%;
+  margin-bottom: 10px;
+  /* Covers the line, which runs between months and not through them. */
+  background: var(--fw-color-elevated);
+  color: var(--fw-color-text-secondary);
+  font: 600 13px/22px var(--fw-font-sans);
+}
+.crm-event__mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--fw-color-border-control);
+  border-radius: 999px;
+  background: var(--fw-color-elevated);
+  color: var(--fw-color-text-tertiary);
+}
+.crm-event[data-theirs] .crm-event__mark {
+  border-color: transparent;
+  background: var(--fw-color-accent-700);
+  color: var(--fw-color-text-on-accent);
+}
+.crm-event__led {
+  margin-top: 2px;
+  color: var(--fw-color-accent-700);
+  font: 550 14px/20px var(--fw-font-sans);
+}
+.crm-event__mail {
+  max-height: 420px;
+  margin: 2px 0 4px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: var(--fw-radius-md);
+  background: var(--fw-color-surface-tint);
+}
+
+/* ── What is worth knowing about a coach, over their history. ── */
+.crm-insights {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-insights > li {
+  color: var(--fw-color-text-secondary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-insights > li[data-act] {
+  color: var(--fw-color-text-primary);
+  font-weight: 550;
+}
 .crm-card__empty {
   padding: 2px 16px 16px;
   color: var(--fw-color-text-secondary);
@@ -597,10 +676,11 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   height: 1px;
   background: var(--fw-color-border-subtle);
 }
-/* The one whose email is shown beside the list. */
-.crm-reading[data-on] {
-  margin-inline: -8px;
+/* Rows that pick what is shown beside them. */
+.crm-reading {
   padding-inline: 8px;
+}
+.crm-reading[data-on] {
   border-radius: 10px;
   background: var(--fw-color-accent-50);
 }
@@ -695,7 +775,7 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 12px 4px;
+  padding: 12px 8px 4px;
 }
 .crm-mailrow {
   display: flex;
@@ -750,6 +830,15 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   padding: 14px 16px 16px;
   border-radius: 12px;
   background: var(--fw-color-surface-tint);
+}
+/* A designed email brings its own ground, so it gets a line round it and all the room there is. */
+.crm-letter--drawn {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.crm-mail__body:has(.crm-letter--drawn) {
+  max-width: none;
 }
 @media (hover: hover) and (pointer: fine) {
   .crm-mailrow:hover {
@@ -1306,11 +1395,14 @@ html:has([data-crm]) select.crm-select.crm-select {
   inset: -12px 0;
 }
 .crm-panel__star.crm-panel__star {
-  margin: -10px 34px 0 0;
+  margin: -2px 34px 0 0;
 }
 @media (max-width: 767px) {
   .crm-panel__top {
     padding-top: 4px;
+  }
+  .crm-panel__star.crm-panel__star {
+    margin-top: -14px;
   }
 }
 .crm-waiting {
@@ -2033,6 +2125,24 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
   color: var(--fw-color-accent-700);
   font: 600 14px/20px var(--fw-font-sans);
   cursor: pointer;
+}
+/* A part of a long form: a row with its arrow at the end. */
+.crm-fold--part {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-fold--part > summary {
+  display: flex;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+  list-style: none;
+}
+.crm-fold--part > summary::-webkit-details-marker {
+  display: none;
+}
+.crm-fold--part[open] > summary > svg {
+  transform: rotate(180deg);
 }
 
 /* ── Pick one record out of a few that look the same. ── */

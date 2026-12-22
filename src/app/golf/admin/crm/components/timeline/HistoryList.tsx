@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { format } from 'date-fns';
 import { SkeletonList } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import type { TimelineItem as Item } from '../../types/foundations';
 import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
-import type { HistoryEntry } from './build-history';
+import { monthsOf, type HistoryEntry } from './build-history';
 import { TimelineItem } from './TimelineItem';
 import type { HistoryState } from './use-history';
 import { CrmNotice } from '../shell/CrmNotice';
@@ -30,6 +31,7 @@ export function HistoryList({ state, entries, names, empty, initialRows = 10, ac
   if (!history) return <div className="px-4 pb-4"><SkeletonList rows={3} label="Loading the history" /></div>;
 
   const shown = all ? entries : entries.slice(0, initialRows);
+  const months = monthsOf(shown, (at) => format(at, 'MMMM yyyy'));
   return (
     <>
       {history.failedSources.length > 0 && (
@@ -41,9 +43,9 @@ export function HistoryList({ state, entries, names, empty, initialRows = 10, ac
       )}
       {entries.length === 0 && history.failedSources.length === 0 && <p className="crm-card__empty">{empty}</p>}
       {entries.length > 0 && (
-        <ul className="crm-rows">
-          {shown.map(({ item, outcome }) => (
-            <TimelineItem key={item.id} item={item} outcome={outcome} who={item.coach_id ? names?.get(item.coach_id) : undefined} action={actionFor?.(item)} />
+        <ul className="crm-timeline">
+          {shown.map(({ item, outcome, led }, i) => (
+            <TimelineItem key={item.id} item={item} outcome={outcome} led={led} month={months[i]} who={item.coach_id ? names?.get(item.coach_id) : undefined} action={actionFor?.(item)} />
           ))}
         </ul>
       )}

@@ -25,7 +25,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 it('leaves out a coach without a detail the email uses', async () => {
   open([coach('a'), coach('b', { conference: '' })]);
-  expect(screen.getByText('Left out: no conference on file.')).toBeInTheDocument();
+  expect(screen.getByText('Left out: no conference on file')).toBeInTheDocument();
   await press('Send 1 email');
   expect(send.mock.calls.map(([c]) => c.id)).toEqual(['a']);
 });

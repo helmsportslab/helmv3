@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { sendOpsAlert } from '@/lib/admin/digest/transport';
+import { placeOfSchool } from '@/lib/crm/school-place';
+import { oneLine, withoutLinks } from '@/lib/crm/typed-text';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { CommonSchemas } from '@/lib/validation/server-action-validator';
 
@@ -108,6 +110,9 @@ const MAX_HEADER_VALUE = 1000;
  * mistaken for the original note.
  */
 const CRM_NOTES_MAX = 4000;
+
+/** More requests than this in an hour are still saved, and wait in the CRM's Inbox. */
+const ALERTS = { maxAttempts: 20, windowMs: 60 * 60 * 1000 };
 
 /** Trim, drop empties, and cap — used for every free-text value we persist. */
 function capped(value: string | null | undefined, max: number): string | null {
@@ -300,6 +305,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
     if (failed) return null;
 
     if (!existing) {
+      const place = await placeOfSchool(admin, school ?? '');
       // nosemgrep: helmv3-server-action-missing-auth-check -- see above; values are derived server-side from the validated email only
       const { data: created, error: coachError } = await admin
         .from('crm_coaches')
@@ -310,8 +316,7 @@ async function syncCrmCoachForRequest(input: CrmCoachSyncInput): Promise<string 
           email,
           phone,
           school: school || email.split('@')[1]?.split('.')[0] || 'Unknown',
-          conference: 'Unknown',
-          division: 'D3',
+          ...place,
           program: 'both',
           status: 'new_lead',
           source: 'website',
@@ -392,9 +397,9 @@ export async function submitDemoRequest(
   const email = normalizeEmail(parsedEmail.data);
 
   // Cap free-text lengths — these flow into CRM rows and the ops alert.
-  const name = capped(details?.name, 120);
-  const school = capped(details?.school, 160);
-  const phone = capped(details?.phone, 40);
+  const name = capped(oneLine(details?.name ?? ''), 120);
+  const school = capped(oneLine(details?.school ?? ''), 160);
+  const phone = capped(oneLine(details?.phone ?? ''), 40);
   const message = capped(details?.message, 2000);
   const source: DemoRequestSource = details?.source ?? 'landing';
   const interestType = details?.interestType ?? 'other';
@@ -502,13 +507,16 @@ export async function submitDemoRequest(
     const subjectPrefix = vercelEnv === 'production' ? '' : `[${envLabel}] `;
 
     try {
-      await sendOpsAlert({
-        subject: `${subjectPrefix}New demo request — ${school ? `${school} (${email})` : email}`,
+      // The alerts share a mailbox and a sender with the safety ones, so nobody can flood them from this form.
+      if ((await checkRateLimit('demo-request-alert', ALERTS)).allowed) await sendOpsAlert({
+        subject: `${subjectPrefix}New demo request — ${school ? `${withoutLinks(school)} (${email})` : email}`,
         text: [
-          `${name ? `${name} <${email}>` : email} just requested a demo from the ${source} page.`,
-          school ? `Program: ${school}` : null,
-          phone ? `Phone: ${phone}` : null,
-          message ? `Message: ${message}` : null,
+          `Someone just requested a demo from the ${source} page. What they typed:`,
+          name ? `Name: ${withoutLinks(name)}` : null,
+          `Email: ${email}`,
+          school ? `Program: ${withoutLinks(school)}` : null,
+          phone ? `Phone: ${withoutLinks(phone)}` : null,
+          message ? `Message: ${withoutLinks(message)}` : null,
           requestContext.country
             ? `From: ${[requestContext.city, requestContext.country].filter(Boolean).join(', ')}`
             : null,

@@ -6,9 +6,11 @@ import { saveCrmSettings } from '@/app/golf/actions/crm-settings';
 import { SkeletonList } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { BOOKING_LINK } from '@/lib/crm/booking-link';
 import { addressesIn } from '@/lib/crm/postal-address';
+import { DAILY_GOAL } from '@/lib/crm/settings';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { useEmailKit } from '../email/email-kit';
 import { errorText } from '../error-text';
@@ -23,7 +25,7 @@ export function YourDetails() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const now = { ...settings, ...typed };
-  const changed = (Object.keys(settings) as Array<keyof typeof settings>).some((k) => now[k].trim() !== settings[k]);
+  const changed = (Object.keys(settings) as Array<keyof typeof settings>).some((k) => String(now[k]).trim() !== String(settings[k]));
   const set = (change: typeof typed) => { setTyped((t) => ({ ...t, ...change })); setError(null); };
   const found = useMemo(() => [...new Set((templates.data ?? []).flatMap((t) => addressesIn(t.body)))], [templates.data]);
 
@@ -67,6 +69,12 @@ export function YourDetails() {
             {!now.postalAddress && found.map((address) => (
               <Suggestion key={address} text={address} from={(templates.data ?? []).filter((t) => t.body.includes(address)).map((t) => t.name).join(', ')} onUse={() => set({ postalAddress: address })} />
             ))}
+          </CrmField>
+          <CrmField label="Coaches to contact in a day" htmlFor="me-goal">
+            <NativeSelect id="me-goal" value={now.dailyGoal ?? DAILY_GOAL} onChange={(e) => set({ dailyGoal: Number(e.target.value) })} aria-describedby="me-goal-help">
+              {[...new Set([0, 5, 10, 20, 30, 40, 50, now.dailyGoal ?? DAILY_GOAL])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n || 'No goal'}</option>)}
+            </NativeSelect>
+            <p id="me-goal-help" className="mt-1.5 crm-card__note">Today counts up to it.</p>
           </CrmField>
           {error && <CrmNotice tone="danger" title="Not saved">{error}</CrmNotice>}
           <Button type="submit" variant="primary" disabled={busy || !changed} className={CRM_PRIMARY_ACTION_CLASS}>{busy ? 'Saving' : 'Save'}</Button>

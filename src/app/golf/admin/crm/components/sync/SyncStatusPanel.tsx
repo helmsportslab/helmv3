@@ -27,6 +27,12 @@ function last(what: 'run' | 'event', iso: string | null): string {
   return iso ? `Last ${what} ${formatDistanceToNow(new Date(iso), { addSuffix: true })}.` : `No ${what} yet.`;
 }
 
+/** The job works through old mail by itself, up to about a week ago, where the hourly reading takes over. */
+function olderMail(readTo: string | null): string | null {
+  if (!readTo) return null;
+  return isLate(readTo, 8 * 24 * HOUR) ? `Older mail is read up to ${format(new Date(readTo), 'MMM d')}, a week more each hour.` : 'All older mail is read.';
+}
+
 function isLate(iso: string | null, maxAgeMs: number): boolean {
   return !iso || Date.now() - Date.parse(iso) > maxAgeMs;
 }
@@ -104,10 +110,11 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
           <ul className="crm-rows crm-rows--under">
             <Source
               name="Gmail"
-              state={gmailStopped(health.gmail) ? 'Late' : 'Working'}
+              state={health.gmail.blockedReason ? 'Not connected' : gmailStopped(health.gmail) ? 'Late' : 'Working'}
               detail={[
                 'Replies, bounces and mail you send by hand, every hour.',
                 last('run', health.gmail.lastOkAt),
+                olderMail(health.olderMailReadTo ?? null),
                 health.gmail.failuresThisWeek > 0 && `${health.gmail.failuresThisWeek} failed this week.`,
                 health.gmail.blockedReason && (BLOCKED[health.gmail.blockedReason] ?? 'The CRM can’t read the mailbox, so nothing new comes in.'),
               ]}
@@ -163,5 +170,5 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
 
 /** One place the data comes from. */
 function Source({ state, detail, ...row }: { state: 'Working' | 'Late' | 'Not connected'; detail: readonly ReactNode[] } & Pick<ComponentProps<typeof SettingRow>, 'name' | 'action'>) {
-  return <SettingRow {...row} state={state} late={state === 'Late'} detail={detail.filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && ' '}{part}</Fragment>)} />;
+  return <SettingRow {...row} state={state} late={state !== 'Working'} detail={detail.filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && ' '}{part}</Fragment>)} />;
 }

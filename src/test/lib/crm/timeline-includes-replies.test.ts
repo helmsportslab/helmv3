@@ -150,7 +150,7 @@ const TABLE_DATA: Record<string, unknown[]> = {
 function builder(table: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chain: any = {};
-  for (const m of ['select', 'eq', 'gte', 'lte', 'order', 'limit', 'in', 'neq', 'not', 'or']) {
+  for (const m of ['select', 'eq', 'gte', 'lte', 'order', 'limit', 'in', 'neq', 'not', 'or', 'is', 'overlaps']) {
     chain[m] = () => chain;
   }
   chain.single = async () => ({ data: { role: 'admin' }, error: null });
@@ -195,7 +195,7 @@ describe('getCoachTimeline — inbound replies', () => {
     expect(replies, 'crm_replies must be one of the unioned sources').toHaveLength(1);
     expect(replies[0]!.id).toBe(`reply-${REPLY.id}`);
     expect(replies[0]!.body).toBe(REPLY.body_text);
-    expect(replies[0]!.title).toContain(REPLY.subject);
+    expect(replies[0]!.title).toBe('Wrote back: Helm demo');
   });
 
   it('sorts the reply into the merged feed by time, not by source', async () => {
@@ -329,6 +329,18 @@ describe('getCoachTimeline — demo sessions', () => {
  * -gateway link scanning, not coach intent. Clicks are not dropped, but they
  * must never read as stronger than an open.
  * ========================================================================== */
+describe('getCoachTimeline — demo requests and app mail', () => {
+  it('shows a request from the website as something they did, and a customer’s app mail apart from it', async () => {
+    TABLE_DATA.demo_requests = [{ id: 'dr-1', email: COACH_EMAIL.toUpperCase(), organization: 'Stanford', message: 'Could we see it?', created_at: HOURS_AGO(6), crm_coach_id: null }];
+    TABLE_DATA.emails = [{ resend_message_id: 'app-1', to_addresses: [COACH_EMAIL], subject: 'Your weekly summary', sent_at: HOURS_AGO(7), first_seen_at: HOURS_AGO(7), bounced_at: null }];
+    const items = await getCoachTimeline(COACH);
+    delete TABLE_DATA.demo_requests;
+    delete TABLE_DATA.emails;
+    expect(items.find((i) => i.source === 'demo_request')).toMatchObject({ coach_id: COACH, title: 'Asked for a demo', body: 'Could we see it?' });
+    expect(items.find((i) => i.source === 'app_mail')).toMatchObject({ coach_id: COACH, title: 'Your weekly summary' });
+  });
+});
+
 describe('getCoachTimeline — email click scanner caveat', () => {
   beforeEach(() => vi.clearAllMocks());
 

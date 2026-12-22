@@ -37,7 +37,8 @@ import { CrmSegmented } from '../shell/CrmSegmented';
 import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { ToDoCard } from '../tasks/ToDoCard';
-import { buildHistory, HISTORY_FILTERS, pickHistory, stageItems, summarizeHistory, totals, type HistoryFilter } from '../timeline/build-history';
+import { APP_FILTER, buildHistory, HISTORY_FILTERS, type HistoryFilter, pickHistory, stageItems, summarizeHistory, totals } from '../timeline/build-history';
+import { coachInsights } from '../timeline/coach-insights';
 import { HistoryList } from '../timeline/HistoryList';
 import { lastWords, useHistory } from '../timeline/use-history';
 import { lateness } from '../today/today-plan';
@@ -56,6 +57,7 @@ const EMPTY: Record<HistoryFilter, string> = {
   contact: 'Never contacted. No email, call, reply or demo visit is on record.',
   notes: 'No notes yet.',
   tasks: 'No finished tasks yet.',
+  app: 'The app has not emailed them.',
 };
 
 /** The coach has a contact date, but nothing was logged with it. */
@@ -128,6 +130,18 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
   );
   const summary = useMemo(() => summarizeHistory(items ?? []), [items]);
 
+  const filters = items?.some((i) => i.source === 'app_mail') ? [...HISTORY_FILTERS, APP_FILTER] : HISTORY_FILTERS;
+  const { write, coaches } = useEmailKit();
+  // "No answer" can only be said when everything was read.
+  const whole = state.history?.failedSources.length === 0 ? items : undefined;
+  const insights = useMemo(() => {
+    if (!whole || onBringBack) return [];
+    const school = row.school.trim().toLowerCase();
+    const about = coachInsights({ items: whole, coach: row, colleagues: coaches.filter((c) => c.school.trim().toLowerCase() === school) });
+    // The green box above says it already, with the message.
+    return waiting ? about.filter((i) => i.id !== 'unanswered') : about;
+  }, [whole, onBringBack, row, coaches, waiting]);
+
   const update = (updates: Partial<Coach>) => {
     const keys = Object.keys(updates).filter((key) => extra && key in extra) as Array<keyof Coach>;
     const put = (from: Partial<Coach> | null) => setExtra((prev) => (keys.length > 0 ? { ...prev, ...Object.fromEntries(keys.map((key) => [key, from?.[key]])) } : prev));
@@ -159,7 +173,6 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
 
   const blocked = isSuppressedEmailStatus(coach.email_status);
   const canEmail = !!coach.email && !blocked;
-  const { write } = useEmailKit();
   const mainKey = waiting ? CRM_SECONDARY_ACTION_CLASS : CRM_PRIMARY_ACTION_CLASS;
 
   return (
@@ -168,11 +181,10 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
         <CrmAvatar name={coach.name} size={56} />
         <div className="min-w-0 flex-1">
           <Sheet.Title className="crm-section wrap-anywhere">{coach.name}</Sheet.Title>
-          <p className="text-sm leading-5 text-text-secondary">
-            {roleWords(coach) && `${roleWords(coach)}, `}
+          <p className="text-sm leading-5">
             <Button variant="ghost" onClick={() => onOpenSchool(coach.school)} aria-label={`Everyone at ${coach.school}`} className="crm-plain">{coach.school}</Button>
           </p>
-          <p className="text-sm leading-5 text-text-tertiary">{[divisionWords(coach.division), programWords(coach.program), coach.conference].filter(Boolean).join(', ')}</p>
+          <p className="text-sm leading-5 text-text-tertiary">{[roleWords(coach), divisionWords(coach.division), programWords(coach.program), coach.conference].filter(Boolean).join(', ')}</p>
         </div>
         {!onBringBack && <IconButton
           variant="default"
@@ -222,6 +234,11 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
               note: late && late !== 'Today' ? <span className="crm-late">{late}</span> : nextAction,
             },
           ]}
+          more={insights.length > 0 && (
+            <ul aria-label="Good to know" className="crm-insights">
+              {insights.map((i) => <li key={i.id} data-act={i.act || undefined}>{i.text}</li>)}
+            </ul>
+          )}
         />
 
         {blocked && coach.email && (
@@ -254,7 +271,7 @@ export function CoachPanel({ coach: row, signs, onClose, onUpdate, onBringBack, 
 
         <CrmCard title="History" note={totals(summary)}>
           <div className="px-4 pb-3">
-            <CrmSegmented kind="choice" label="Show" value={filter} options={HISTORY_FILTERS} onChange={setFilter} />
+            <CrmSegmented kind="choice" label="Show" value={filter} options={filters} onChange={setFilter} />
           </div>
           <HistoryList
             key={filter}

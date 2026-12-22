@@ -256,9 +256,9 @@ describe('TodayQueue Write button', () => {
       </EmailKitContext.Provider>,
     );
     const { unmount } = show(false);
-    expect(screen.queryByRole('button', { name: 'Send to all 2' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send to 2 who never had an email' })).not.toBeInTheDocument();
     unmount();
     show(true);
-    expect(screen.getByRole('button', { name: 'Send to all 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send to 2 who never had an email' })).toBeInTheDocument();
   });
 });

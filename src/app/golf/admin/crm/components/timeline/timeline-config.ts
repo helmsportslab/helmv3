@@ -12,6 +12,7 @@ export interface TimelineSourceConfig {
 export type TimelineIconKey =
   | 'IconMessageSquare'
   | 'IconMail'
+  | 'IconPhone'
   | 'IconCalendar'
   | 'IconFileText'
   | 'IconCheckCircle2'
@@ -20,13 +21,18 @@ export type TimelineIconKey =
   | 'IconMonitor'
   | 'IconFlag';
 
+/** What we did, told apart at a glance. An email, and anything not named here, keeps its source's icon. */
+export const CONTACT_ICONS: Readonly<Record<string, TimelineIconKey>> = { call: 'IconPhone', text: 'IconMessageSquare', demo: 'IconCalendar', meeting: 'IconCalendar', note: 'IconFileText' };
+
 export const TIMELINE_CONFIG: Record<TimelineSource, TimelineSourceConfig> = {
-  contact_log: { iconKey: 'IconMessageSquare', label: 'Contact' },
+  contact_log: { iconKey: 'IconMail', label: 'Contact' },
+  app_mail: { iconKey: 'IconMail', label: 'App mail' },
   email_event: { iconKey: 'IconMail', label: 'Email' },
   crm_event: { iconKey: 'IconCalendar', label: 'Event' },
   note: { iconKey: 'IconFileText', label: 'Note' },
   task: { iconKey: 'IconCheckCircle2', label: 'Task' },
   reply: { iconKey: 'IconMessage', label: 'Reply' },
   demo_session: { iconKey: 'IconMonitor', label: 'Demo' },
+  demo_request: { iconKey: 'IconMessage', label: 'Demo request' },
   stage: { iconKey: 'IconFlag', label: 'Stage' },
 };

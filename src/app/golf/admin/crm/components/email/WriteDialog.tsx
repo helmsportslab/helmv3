@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { Textarea } from '@/components/ui/textarea';
+import { isInterested, type SignsByCoach } from '@/lib/crm/coach-signs';
 import { composeEmail, isHtmlBody } from '@/lib/crm/compose-email';
 import { buildGmailComposeUrl, LONGEST_LINK } from '@/lib/crm/gmail-compose';
 import { tagsIn, type Recipient } from '@/lib/crm/merge-tags';
@@ -39,7 +40,7 @@ import { morningIn } from '../today/today-plan';
 import { useEmailKit, type WriteRequest } from './email-kit';
 import { recipientOf } from './recipients';
 import type { Draft } from './send-mail';
-import { fitting, readyId, startWith, usualDays, wordsFor } from './what-to-write';
+import { fitting, isTalking, readyId, startWith, usualDays, wordsFor } from './what-to-write';
 
 const WEEK = 7 * 86_400_000;
 
@@ -63,10 +64,12 @@ export interface Sent {
   followUpAt: string | null;
 }
 
-export function WriteDialog({ requests, enrollments, onSent, onClose }: {
+export function WriteDialog({ requests, enrollments, signs, onSent, onClose }: {
   requests: readonly WriteRequest[];
   /** By coach id, to say when a sequence is writing to someone too. */
   enrollments: Readonly<Record<string, EnrollmentState | undefined>>;
+  /** What each coach did. Left out until it has loaded. */
+  signs?: SignsByCoach;
   onSent: (sent: Sent) => void;
   onClose: () => void;
 }) {
@@ -97,7 +100,7 @@ export function WriteDialog({ requests, enrollments, onSent, onClose }: {
   const conversation = gmailLink(waiting?.messageId ?? null);
 
   // ── What ──
-  const reader = { coach, waiting };
+  const reader = { coach, waiting, interested: signs && coach ? isInterested(signs[coach.id]) : undefined };
   const choice = letter.choice ?? start ?? startWith(reader, templates.data ?? [], first);
   const words = useMemo(() => wordsFor(choice, templates.data ?? [], settings, waiting), [choice, templates.data, settings, waiting]);
   const composed = useMemo(() => composeEmail(words, to, { postalAddress: settings.postalAddress, keepMissing: true }), [words, to, settings.postalAddress]);
@@ -107,7 +110,7 @@ export function WriteDialog({ requests, enrollments, onSent, onClose }: {
   const designed = direct && !letter.own && isHtmlBody(words);
   /** Gmail keeps an answer in its conversation only under the same subject. */
   const answers = isReply && waiting.subject ? `Re: ${waiting.subject.replace(/^(\s*re:\s*)+/i, '')}` : null;
-  const talking = !!waiting || (!!coach && ['engaged', 'proposal', 'won'].includes(coach.status));
+  const talking = isTalking(reader);
   const fits = fitting(reader);
   /** What the checks read: the email as it goes. */
   const checked = designed ? words : { ...draft, subject: answers ?? draft.subject, format: 'text' as const };
@@ -175,6 +178,7 @@ export function WriteDialog({ requests, enrollments, onSent, onClose }: {
         words: designed ? words : { ...ready, format: 'text' },
         templateId,
         replyId: isReply ? waiting.id : null,
+        cold: !talking && coach!.status === 'new_lead',
       });
       return result.status === 'sent' ? null : result.reason;
     });

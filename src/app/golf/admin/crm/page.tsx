@@ -1343,8 +1343,8 @@ export default function CRMPage() {
 
           {/* ── Settings Tab ── */}
           {activeTab === 'settings' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <div className="space-y-4 lg:space-y-6">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
                 <YourDetails />
                 <SendingCard />
               </div>
@@ -1354,7 +1354,7 @@ export default function CRMPage() {
                   if (coach) handleCoachClick(coach);
                 }}
               />
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
                 <div><AutomationsList /></div>
                 <div><SuppressionsAdminPanel onChanged={() => { void fetchAllCoaches(); }} /></div>
               </div>
@@ -1474,6 +1474,7 @@ export default function CRMPage() {
       {writing && (
         <WriteDialog
           requests={writing}
+          signs={signs.data ?? undefined}
           enrollments={sequenceEnrollmentMap}
           onSent={({ coachId, followUpAt }) => {
             if (coachId) markWritten(coachId, followUpAt);
