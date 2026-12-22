@@ -1,11 +1,26 @@
 import { useCallback } from 'react';
 import type { ShotRecord, RoundHole } from '@/lib/types/golf';
+import { calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { getShotTypeFromState, type PenaltyOrigin, type ShotTrackingState, type ShotAction } from './use-shot-state-machine';
 
 export type PenaltyType = NonNullable<ShotRecord['penaltyType']>;
 
 /** OB and lost ball are stroke AND distance: the next stroke is replayed from the original spot. */
 export const STROKE_AND_DISTANCE_PENALTIES: ReadonlySet<PenaltyType> = new Set(['ob', 'lost']);
+
+/** Water and unplayable: the ball is dropped, usually nowhere near where the shot was hit from. */
+export function isDropPenalty(type: string | null): boolean {
+  return type === 'water' || type === 'unplayable';
+}
+
+/** Where the player dropped after a water / unplayable shot they had not entered yet, in stored units. */
+export interface PenaltyDrop {
+  lie: ShotRecord['lieBefore'];
+  distance: number;
+  unit: ShotRecord['distanceUnitBefore'];
+  /** The club of a par 4/5 tee shot; the entry panel asks for it on every other tee shot. */
+  usedDriver: boolean | null;
+}
 
 /**
  * Build the penalty row for the shot the player just recorded.
@@ -16,6 +31,8 @@ export const STROKE_AND_DISTANCE_PENALTIES: ReadonlySet<PenaltyType> = new Set([
  *
  * - Water / unplayable: the player drops and plays on from where they said the
  *   ball finished, so the row keeps the current position (two rows, correct).
+ *   For a shot not entered yet, `drop` says where that is (buildDroppedStroke
+ *   writes the shot itself).
  * - OB / lost: stroke and distance. The ball goes back to where the errant shot
  *   was hit from — its `lieBefore` and `distanceToHoleBefore` — so the next
  *   stroke is entered from there (the re-tee at full yardage). Before this, the
@@ -40,14 +57,15 @@ export function buildPenaltyShot(
   /** Shot number for the row; defaults to the current shot. Passed when an
    *  errant stroke is being written just ahead of this row. */
   shotNumber: number = state.currentShot,
+  drop: PenaltyDrop | null = null,
 ): ShotRecord {
   const offending = [...state.shotHistory].reverse().find(s => !s.isPenalty) ?? null;
   const strokeAndDistance =
     STROKE_AND_DISTANCE_PENALTIES.has(penaltyType) && origin === 'entered' && offending !== null;
 
-  const lieBefore = strokeAndDistance ? offending.lieBefore : state.currentLie;
-  const distanceToHoleAfter = strokeAndDistance ? offending.distanceToHoleBefore : state.distanceToHole;
-  const distanceUnitAfter = strokeAndDistance ? offending.distanceUnitBefore : state.distanceUnit;
+  const lieBefore = strokeAndDistance ? offending.lieBefore : (drop?.lie ?? state.currentLie);
+  const distanceToHoleAfter = strokeAndDistance ? offending.distanceToHoleBefore : (drop?.distance ?? state.distanceToHole);
+  const distanceUnitAfter = strokeAndDistance ? offending.distanceUnitBefore : (drop?.unit ?? state.distanceUnit);
 
   return {
     shotNumber,
@@ -88,6 +106,30 @@ export function buildErrantStroke(state: ShotTrackingState, currentHole: RoundHo
     distanceUnitAfter: state.distanceUnit,
     shotDistance: 0,
     isPenalty: false,
+  };
+}
+
+/**
+ * The shot that found the water or an unplayable lie when the player taps
+ * Penalty WITHOUT having entered it. Same reason as buildErrantStroke: the
+ * scorecard counts rows, and the penalty row alone left the hole a stroke
+ * short. It is the row live entry writes for a ball in trouble ("other",
+ * finishing at the drop), so nothing downstream sees a new kind of shot.
+ */
+export function buildDroppedStroke(state: ShotTrackingState, currentHole: RoundHole | undefined, drop: PenaltyDrop): ShotRecord {
+  const yards = (distance: number, unit: 'yards' | 'feet') => (unit === 'feet' ? distance / 3 : distance);
+  const putting = state.currentLie === 'green';
+  return {
+    ...buildErrantStroke({ ...state, usedDriver: drop.usedDriver }, currentHole),
+    ...(putting && {
+      clubType: 'putter' as const,
+      puttDistanceFeet: state.distanceUnit === 'yards' ? state.distanceToHole * 3 : state.distanceToHole,
+    }),
+    distanceToHoleAfter: drop.distance,
+    distanceUnitAfter: drop.unit,
+    shotDistance: Math.round(
+      calculateShotDistanceWithDirection(yards(state.distanceToHole, state.distanceUnit), yards(drop.distance, drop.unit), null),
+    ),
   };
 }
 
@@ -138,20 +180,24 @@ export function usePenaltyHandler({
     dispatch({ type: 'SHOW_PENALTY_MODAL' });
   }, [dispatch]);
 
-  const confirmPenalty = useCallback(() => {
+  /** `drop` is for a water / unplayable shot not entered yet: the shot is written with its penalty. */
+  const confirmPenalty = useCallback((drop: PenaltyDrop | null = null) => {
     if (!state.penaltyType) return;
     if (state.shotHistory.some(s => s.result === 'hole')) return;
 
     const penaltyType = state.penaltyType as PenaltyType;
-    // Only stroke-and-distance penalties have an un-entered stroke to write:
-    // for water / unplayable the entered shot's finish IS the drop.
-    const writesErrantStroke = STROKE_AND_DISTANCE_PENALTIES.has(penaltyType) && state.penaltyOrigin === 'here';
-    const errantStroke = writesErrantStroke ? buildErrantStroke(state, currentHole) : undefined;
+    const notEntered = state.penaltyOrigin === 'here';
+    let errantStroke: ShotRecord | undefined;
+    if (notEntered && STROKE_AND_DISTANCE_PENALTIES.has(penaltyType)) errantStroke = buildErrantStroke(state, currentHole);
+    else if (notEntered && drop) errantStroke = buildDroppedStroke(state, currentHole, drop);
+    // A drop penalty with no shot before it and no drop named would score the hole a stroke short: write nothing.
+    else if (notEntered) return;
     const penaltyShot = buildPenaltyShot(
       state,
       penaltyType,
       state.penaltyOrigin,
       errantStroke ? state.currentShot + 1 : state.currentShot,
+      notEntered ? drop : null,
     );
 
     dispatch({ type: 'CONFIRM_PENALTY', payload: penaltyShot, errantStroke });

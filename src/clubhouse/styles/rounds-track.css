@@ -1479,6 +1479,9 @@ path.ch-rt-map__shot {
 .ch-rt-opts + .ch-rt-opts {
   margin-top: 16px;
 }
+.ch-rt-opts + .ch-rt-drop {
+  margin-top: 16px;
+}
 .ch-rt-opts__k {
   margin: 0 0 2px;
   font: var(--ch-type-caption);
