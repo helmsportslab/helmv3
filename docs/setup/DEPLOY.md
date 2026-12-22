@@ -71,6 +71,9 @@ crashes after the upload finished, the deploy may still be fine: check
 Also glance at runtime errors after a deploy (Vercel connector
 `get_runtime_errors`, or Sentry; see the `helm-sentry` skill).
 
+Then run `node scripts/screens/gallery.mjs --index`, so the pictures of the version
+you just replaced stop saying LIVE.
+
 ## Roll back
 
 Promote the previous production deployment (Vercel dashboard, the connector's

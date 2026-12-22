@@ -19,15 +19,21 @@
 // (docs/clubhouse/audit/WRITES-ON-OPEN.md), which is why a signed-in sweep belongs on seeded local data, as in the
 // journeys workflow. A route that makes a paid AI call on open is skipped unless --allow-paid.
 //
+// Every run records which commit it shows, on which branch, with unsaved changes or not, and what data. --start-dev reads
+// that from this checkout; with --base say it: --commit <sha> [--branch <name>] [--database staging|local]. With
+// --database staging a page that reaches for production is stopped. --webp keeps the pictures as WebP, not JPEG.
+// To keep a set and find a picture later, use scripts/screens/gallery.mjs, which runs this.
+//
 // --start-dev starts `next dev` for the run with every key from the env files blanked except an allowlist (so no email,
 // push or AI provider is reachable) and a fake Supabase, which is what the Clubhouse fixtures and the public pages need.
 // Screens that need a session are listed as skipped, with why, unless a matching --session is given.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { attachStagingGuard } from '../clubhouse/audit/staging-guard.mjs';
 import { assertLocalServerAllowed } from '../lib/local-browser-guard.mjs';
 import { isProductionSite, productionAllowed } from '../lib/production-site-guard.mjs';
 import { listScreens, ROOT } from './list.mjs';
@@ -110,6 +116,14 @@ export function blankedEnv(base = process.env, root = ROOT) {
   return env;
 }
 
+const gitHere = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+
+/** What the pictures show. A server someone else started is only what the caller says it is, so nothing is guessed. */
+export function provenance({ startDev, commit, branch, database }, git = gitHere) {
+  if (startDev) return { commit: git(['rev-parse', 'HEAD']), branch: git(['branch', '--show-current']) || null, edited: git(['status', '--porcelain']) !== '', database: 'made-up data' };
+  return { commit: commit ? git(['rev-parse', '--verify', `${commit}^{commit}`]) : null, branch: branch ?? null, edited: false, database: database ?? null };
+}
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** One self-contained HTML page over the run's results (images by relative path). */
@@ -171,7 +185,7 @@ details{font-size:12px}ul{margin:4px 0 0;padding-left:16px}.sum{color:var(--mute
 <select id="vp"><option value="">Phone and desk</option><option>phone</option><option>desktop</option></select>
 <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select>
 <label><input type="checkbox" id="only"> Only with findings</label><span id="count"></span></header>
-<p class="sum">${esc(report.base)} · ${esc(report.at)} · ${rows.length} shots of ${report.screens} screens · tiers: phone W (Playwright WebKit, iPhone 17 Pro), desk C (Chromium 1440×900). Not real Safari, not a real iPhone, no frame timing.</p>
+<p class="sum">${report.commit ? `commit ${esc(report.commit.slice(0, 9))}${report.branch ? ` (${esc(report.branch)})` : ''}${report.edited ? ' with unsaved changes' : ''}` : '<b class="bad">commit not recorded</b>'} · data: ${esc(report.database ?? 'not recorded')} · ${esc(report.base)} · ${esc(report.at)} · ${rows.length} shots of ${report.screens} screens · tiers: phone W (Playwright WebKit, iPhone 17 Pro), desk C (Chromium 1440×900). Not real Safari, not a real iPhone, no frame timing.</p>
 <main>${cards}</main>
 ${skipped ? `<section class="sum"><h2>Not opened (${report.skipped.length})</h2><ul>${skipped}</ul></section>` : ''}
 <script>
@@ -199,6 +213,10 @@ function args(argv) {
     allowPaid: argv.includes('--allow-paid'),
     desktopEngine: get('--desktop-engine', 'chromium'),
     contrast: argv.includes('--contrast'),
+    commit: get('--commit', null),
+    branch: get('--branch', null),
+    database: get('--database', null),
+    webp: argv.includes('--webp'),
     scroll: get('--scroll', '0').split(',').filter(Boolean),
     help: argv.includes('--help') || argv.includes('-h'),
   };
@@ -216,13 +234,14 @@ async function waitFor(url, ms) {
 export async function main(argv = process.argv.slice(2)) {
   const o = args(argv);
   if (o.help) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 20).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 25).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return 0;
   }
   if (!o.base && !o.startDev) throw new Error('Give --base <url> or --start-dev.');
   const base = o.startDev ? `http://127.0.0.1:${o.port}` : new URL(o.base).origin;
   if (isProductionSite(base) && !productionAllowed()) throw new Error('The sweep does not open the production site unless HELM_ALLOW_PRODUCTION=1 (owner-approved runs only). Its public pages have a GET-only lane: node scripts/clubhouse/audit/prod-public.mjs');
   if (!['webkit', 'chromium'].includes(o.desktopEngine)) throw new Error('--desktop-engine is webkit or chromium.');
+  const shows = provenance(o);
   const VP = { ...VIEWPORTS, desktop: { ...VIEWPORTS.desktop, engine: o.desktopEngine, tier: o.desktopEngine === 'webkit' ? 'W' : 'C' } };
   const { measureContrast } = o.contrast ? await import(pathToFileURL(join(AUDIT, 'contrast.mjs')).href) : {};
   mkdirSync(join(o.out, 'shots'), { recursive: true });
@@ -235,6 +254,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const require = createRequire(join(ROOT, 'package.json'));
   const pw = require('playwright');
+  const sharp = o.webp ? require('sharp') : null;
   const { AxeBuilder } = require('@axe-core/playwright');
   const screens = (await listScreens({ products: o.products })).filter((s) => !o.access?.length || o.access.includes(s.access));
   const { visits, skipped } = plan(screens, { sessions: o.sessions, allowPaid: o.allowPaid });
@@ -254,6 +274,7 @@ export async function main(argv = process.argv.slice(2)) {
         reducedMotion: 'reduce',
         storageState: visit.storage ?? undefined,
       });
+      if (o.database === 'staging') attachStagingGuard(ctx, { block: true });
       await ctx.addInitScript({ path: join(AUDIT, 'probe.js') });
       const page = await ctx.newPage();
       const consoleErrors = [];
@@ -305,8 +326,9 @@ export async function main(argv = process.argv.slice(2)) {
           const inventory = await page.evaluate(() => (document.querySelector('.ch-root') ? window.__chAudit.inventory({ limit: 6 }) : null)).catch(() => null);
           const contrast = measureContrast ? await measureContrast(page, { label: `${url} ${vp} ${theme} @${pos}` }).catch((e) => [{ error: String(e.message).slice(0, 120) }]) : null;
           const slug = `${url.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'root'}__${visit.session.replace(/[^a-z0-9]+/gi, '-')}__${vp}__${theme}${pos === '0' ? '' : `__s${pos}`}`;
-          const shot = `shots/${slug}.jpg`;
-          await page.screenshot({ path: join(o.out, shot), type: 'jpeg', quality: 70 });
+          const shot = `shots/${slug}.${sharp ? 'webp' : 'jpg'}`;
+          if (sharp) await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(join(o.out, shot));
+          else await page.screenshot({ path: join(o.out, shot), type: 'jpeg', quality: 70 });
           const fails = contrast?.filter((r) => r.failWcag || r.failApca) ?? [];
           results.push({
             url, route: visit.screen.route, product: visit.screen.product, access: visit.screen.access, session: visit.session,
@@ -353,7 +375,7 @@ export async function main(argv = process.argv.slice(2)) {
     for (const b of Object.values(browsers)) await b.close();
     server?.kill('SIGTERM');
   }
-  const report = { base, at: new Date().toISOString(), screens: screens.length, results, skipped: skipped.map((s) => ({ route: s.screen.route, product: s.screen.product, why: s.why })) };
+  const report = { base, at: new Date().toISOString(), ...shows, screens: screens.length, results, skipped: skipped.map((s) => ({ route: s.screen.route, product: s.screen.product, why: s.why })) };
   writeFileSync(join(o.out, 'results.json'), `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(join(o.out, 'index.html'), gallery(report));
   const withFindings = results.filter((r) => r.error || r.status !== 200 || r.findings.axe?.length || r.findings.smallTargets?.length || r.findings.clipped?.length || r.findings.sideways || r.findings.consoleErrors?.length || r.findings.contrast?.length || r.findings.themeMismatch);
