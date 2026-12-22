@@ -948,12 +948,22 @@ const MARKS: Array<SegOption<AttendanceMark | 'none'>> = [
   { value: 'no_show', label: 'No-show', className: 'is-absent' },
 ];
 
+/** A mark the coach has given, or `clear` for one taken back with Undo. */
+type GivenMark = AttendanceMark | 'clear';
+type GivenMarks = Record<string, GivenMark>;
+/**
+ * Marks that haven't reached the server yet (a save that failed, or no connection), by event, for as long as the app is
+ * open: leaving the panel and coming back shows them again as Unsaved, with the button that sends them (calendar-09).
+ */
+const heldMarks = new Map<string, GivenMarks>();
+
 export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: string }) {
   const e = find(ctx.events, id, date);
   const clock = useChClock();
   const [saved, setSaved] = useState<Record<string, AttendanceMark | null> | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [marks, setMarks] = useState<Record<string, AttendanceMark>>({});
+  const toast = useToast();
+  const [marks, setMarks] = useState<GivenMarks>(() => heldMarks.get(id) ?? {});
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -973,6 +983,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
         }
         const s: Record<string, AttendanceMark | null> = {};
         for (const r of res.data.attendance) s[r.player_id] = r.attendance_status;
+        onServer.current = s;
         setSaved(s);
       })
       .catch((err) => {
@@ -985,30 +996,72 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
     };
   }, [id, attempt, ctx.preview]);
 
-  const changed = useMemo(() => Object.entries(marks).filter(([p, m]) => saved?.[p] !== m), [marks, saved]);
-  // The toast's Retry runs the action from the render that failed: it reads what is still unsaved now, so marks that
-  // landed the first time are never sent again (CAL-24).
-  const unsaved = useRef(changed);
-  useEffect(() => {
-    unsaved.current = changed;
-  }, [changed]);
+  // calendar-09: a mark saves as it is tapped. What was given and what the server holds are refs, so the save below, the
+  // toast's Retry (CAL-24) and a save still running after Back all read what is unsaved now, never an old render's.
+  const given = useRef<GivenMarks>(marks);
+  const onServer = useRef<Record<string, AttendanceMark | null>>({});
+  const unsaved = () => Object.entries(given.current).filter(([p, m]) => (onServer.current[p] ?? null) !== (m === 'clear' ? null : m));
   const save = useAction(
     'calendar.attendance',
     async () => {
-      const results = await Promise.all(unsaved.current.map(([p, m]) => markAttendance(id, p, m).then((r) => ({ p, m, ok: r.success, error: r.error }))));
-      const failed = results.filter((r) => !r.ok);
-      const landed = Object.fromEntries(results.filter((r) => r.ok).map((r) => [r.p, r.m]));
-      setSaved((s) => ({ ...s, ...landed }));
-      unsaved.current = unsaved.current.filter(([p]) => !(p in landed));
-      return failed.length ? { success: false, error: failed.length === results.length ? failed[0]?.error : `${failed.length} of ${results.length} marks didn’t save` } : { success: true };
+      // One call per player at a time: a mark changed while its last one is out goes in the next pass, so the newest wins.
+      const refused = new Map<string, string | undefined>();
+      let sent = 0;
+      for (let batch = unsaved(); batch.length; batch = unsaved().filter(([p]) => !refused.has(p))) {
+        sent += batch.length;
+        const results = await Promise.all(
+          batch.map(([p, m]) =>
+            markAttendance(id, p, m).then(
+              (r) => ({ p, m, ok: r.success, error: r.error }),
+              (err: unknown) => {
+                chReport(err, { surface: 'calendar.attendance' });
+                return { p, m, ok: false, error: undefined };
+              },
+            ),
+          ),
+        );
+        for (const r of results) {
+          if (r.ok) onServer.current = { ...onServer.current, [r.p]: r.m === 'clear' ? null : r.m };
+          else refused.set(r.p, r.error);
+        }
+        setSaved(onServer.current);
+        if (!unsaved().length && heldMarks.get(id) === given.current) heldMarks.delete(id);
+      }
+      if (!refused.size) return { success: true };
+      return { success: false, error: refused.size === sent ? [...refused.values()][0] : `${refused.size} of ${sent} marks didn’t save` };
     },
+    // Saved is said by the player's own row, as a switch says it: a toast on every tap would bury the list.
     () => ({
-      done: `${unsaved.current.length} attendance ${pluralWord(unsaved.current.length, 'mark')} saved`,
+      done: '',
       failed: "Couldn’t save attendance",
       hint: 'The marks that saved are kept. Try again for the rest.',
       code: 'CH-6011',
     }),
   );
+  const give = (next: GivenMarks) => {
+    given.current = { ...given.current, ...next };
+    heldMarks.set(id, given.current);
+    setMarks(given.current);
+    const send = async (): Promise<void> => {
+      const res = await save.run();
+      // A tap in the moment between the last pass and the save settling is sent now.
+      if (res.success && unsaved().length) await send();
+    };
+    void send();
+  };
+  const markAll = () => {
+    if (!e) return;
+    haptic('select');
+    // Only players with no mark yet: a saved or chosen Late or No-show is the coach's call and stays (CAL-23).
+    const open = e.people.filter((p) => !(given.current[p] && given.current[p] !== 'clear') && !onServer.current[p]);
+    if (!open.length) return;
+    give(Object.fromEntries(open.map((p) => [p, 'present' as const])));
+    toast({
+      title: `${open.length} ${pluralWord(open.length, 'player')} marked present`,
+      // Undo takes back only what this press marked, and leaves a mark changed since.
+      action: { label: 'Undo', run: () => give(Object.fromEntries(open.filter((p) => given.current[p] === 'present').map((p) => [p, 'clear' as const]))) },
+    });
+  };
 
   // CAL-5: what this read and each save hold, for the Day page's on-deck card (it makes no read of its own).
   const people = e?.people;
@@ -1020,7 +1073,9 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
   }, [saved, people, id, date]);
 
   if (!e) return null;
-  const present = e.people.filter((p) => (marks[p] ?? saved?.[p]) === 'present' || (marks[p] ?? saved?.[p]) === 'late').length;
+  const markOf = (p: string): AttendanceMark | null => (marks[p] === 'clear' ? null : (marks[p] ?? saved?.[p] ?? null));
+  const waiting = saved ? e.people.filter((p) => marks[p] != null && markOf(p) !== (saved[p] ?? null)) : [];
+  const present = e.people.filter((p) => markOf(p) === 'present' || markOf(p) === 'late').length;
 
   return (
     <div className="ch-in">
@@ -1048,11 +1103,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
             <Button data-ctl="CTL-P006-139"
               size="sm"
               variant="ghost"
-              onClick={() => {
-                haptic('select');
-                // Only players with no mark yet: a saved or chosen Late or No-show is the coach's call and stays (CAL-23).
-                setMarks((s) => ({ ...Object.fromEntries(e.people.filter((p) => !saved[p]).map((p) => [p, 'present' as const])), ...s }));
-              }}
+              onClick={markAll}
             >
               Mark all present
             </Button>
@@ -1060,8 +1111,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
           <div>
             {e.people.map((pid) => {
               const name = ctx.people.get(pid)?.name ?? FORMER_MEMBER;
-              const v = marks[pid] ?? saved[pid] ?? null;
-              const dirty = marks[pid] != null && marks[pid] !== saved[pid];
+              const dirty = waiting.includes(pid);
               return (
                 <div key={pid} className="ch-in__att">
                   <span className="ch-in__who">
@@ -1069,26 +1119,29 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
                     <span>
                       {first(name)}
                       {/* Attendance stands on its own: the reply shows beside it only on an event that asked for replies. */}
-                      <small>{dirty ? 'Unsaved' : saved[pid] ? 'Saved' : e.rsvpRequired ? RSVP_LABEL[e.rsvp[pid] ?? 'pending'][0] : 'Not marked'}</small>
+                      <small>{dirty ? (save.pending ? 'Saving…' : 'Unsaved') : saved[pid] ? 'Saved' : e.rsvpRequired ? RSVP_LABEL[e.rsvp[pid] ?? 'pending'][0] : 'Not marked'}</small>
                     </span>
                   </span>
-                  <AttendanceSeg name={name} value={v} onChange={(m) => setMarks((s) => ({ ...s, [pid]: m }))} />
+                  <AttendanceSeg name={name} value={markOf(pid)} onChange={(m) => give({ [pid]: m })} />
                 </div>
               );
             })}
           </div>
           <div className="ch-in__sec ch-in__foot">
-            <Button data-ctl="CTL-P006-140"
-              variant="primary"
-              busy={save.pending}
-              disabled={!changed.length}
-              onClick={() => {
-                chTrail('calendar attendance save');
-                void save.run();
-              }}
-            >
-              {save.pending ? 'Saving…' : changed.length ? `Save attendance · ${changed.length}` : 'All saved'}
-            </Button>
+            {waiting.length && !save.pending ? (
+              <Button
+                data-ctl="CTL-P006-140"
+                variant="primary"
+                onClick={() => {
+                  chTrail('calendar attendance save');
+                  void save.run();
+                }}
+              >
+                {`Save attendance · ${waiting.length}`}
+              </Button>
+            ) : (
+              <p className="ch-in__quiet" role="status">{save.pending ? 'Saving…' : Object.values(saved).some(Boolean) ? 'All saved' : 'Each mark saves as you tap it.'}</p>
+            )}
           </div>
         </>
       )}

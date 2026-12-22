@@ -911,8 +911,11 @@ describe('Calendar · saves that fail', () => {
     a.markAttendance.mockImplementation(fail);
     await user.click(within(code('CH-6209') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: /Save attendance/ }));
     await expectCode('CH-6011', /Couldn’t save attendance/);
+    // The marks are still held, so the button that sends them does, and nothing is left waiting.
+    a.markAttendance.mockImplementation(async () => ({ success: true }));
+    await user.click(screen.getByRole('button', { name: /Save attendance/ }));
+    await screen.findByText('All saved');
   });
 
   it('CH-6012 copying the event link fails', async () => {
@@ -2645,7 +2648,6 @@ describe('Calendar · changes that show at once, and changes that are kept', () 
     wrap(cal(), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: 'Save attendance · 6' }));
     await expectCode('CH-6011');
     expect(screen.getAllByText('Saved')).toHaveLength(5);
     expect(screen.getAllByText('Unsaved')).toHaveLength(1);

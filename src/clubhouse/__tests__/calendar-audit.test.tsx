@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -459,7 +459,6 @@ describe('Calendar · swap audit §8 attendance', () => {
     wrap(board(), 'e9');
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: 'Save attendance · 4' }));
     await waitFor(() => expect(a.markAttendance).toHaveBeenCalledTimes(4));
     const players = a.markAttendance.mock.calls.map((c) => c[1]);
     expect(players).not.toContain('theo');
@@ -472,12 +471,71 @@ describe('Calendar · swap audit §8 attendance', () => {
     wrap(board(), 'e9');
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
-    await user.click(screen.getByRole('button', { name: 'Save attendance · 6' }));
     await waitFor(() => expect(screen.getAllByText('Unsaved')).toHaveLength(1));
     a.markAttendance.mockClear();
     a.markAttendance.mockImplementation(ok);
     await user.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(a.markAttendance).toHaveBeenCalledTimes(1));
     expect(a.markAttendance.mock.calls[0]![1]).toBe('theo');
+  });
+
+  /** calendar-09: marks lived only in the page until Save, so Back or a closed panel threw a whole team's attendance away. */
+  const mark = async (user: ReturnType<typeof userEvent.setup>, who: string, to: string) => {
+    const seg = await screen.findByRole('radiogroup', { name: new RegExp(`Attendance for ${who}`) });
+    await user.click(within(seg).getByRole('radio', { name: to }));
+  };
+
+  it('calendar-09 each mark saves as it is tapped, so Back loses nothing', async () => {
+    const user = userEvent.setup();
+    a.markAttendance.mockImplementation(ok);
+    wrap(board(), 'e9');
+    await user.click(await screen.findByRole('button', { name: 'Attendance' }));
+    await mark(user, 'Theo', 'Present');
+    await mark(user, 'Sofia', 'Late');
+    await user.click(screen.getByRole('button', { name: 'Travel briefing' }));
+    await waitFor(() => expect(a.markAttendance.mock.calls.map((c) => [c[1], c[2]])).toEqual([['theo', 'present'], ['sofia', 'late']]));
+  });
+
+  it('calendar-09 a mark tapped while another is still saving goes out after it, even once the page is left', async () => {
+    const user = userEvent.setup();
+    let land!: (r: { success: boolean }) => void;
+    a.markAttendance.mockImplementationOnce(() => new Promise((r) => (land = r))).mockImplementation(ok);
+    const { unmount } = wrap(board(), 'e9');
+    await user.click(await screen.findByRole('button', { name: 'Attendance' }));
+    await mark(user, 'Theo', 'Present');
+    await mark(user, 'Theo', 'Late');
+    expect(a.markAttendance).toHaveBeenCalledTimes(1);
+    unmount();
+    land({ success: true });
+    await waitFor(() => expect(a.markAttendance.mock.calls.map((c) => c[2])).toEqual(['present', 'late']));
+  });
+
+  it('calendar-09 Undo after Mark all present clears only the marks it made', async () => {
+    const user = userEvent.setup();
+    a.getAttendanceReport.mockResolvedValue({ success: true, data: { attendance: [{ player_id: 'theo', attendance_status: 'late' }] } });
+    a.markAttendance.mockImplementation(ok);
+    wrap(board(), 'e9');
+    await user.click(await screen.findByRole('button', { name: 'Attendance' }));
+    await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
+    await waitFor(() => expect(a.markAttendance).toHaveBeenCalledTimes(5));
+    a.markAttendance.mockClear();
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(a.markAttendance).toHaveBeenCalledTimes(5));
+    expect(a.markAttendance.mock.calls.every((c) => c[2] === 'clear' && c[1] !== 'theo')).toBe(true);
+  });
+
+  it('calendar-09 a mark that didn’t save is still there, and offered again, after Back', async () => {
+    const user = userEvent.setup();
+    a.markAttendance.mockImplementation(async () => ({ success: false, error: 'nope' }));
+    wrap(board(), 'e9');
+    await user.click(await screen.findByRole('button', { name: 'Attendance' }));
+    await mark(user, 'Theo', 'Present');
+    await screen.findByText('Unsaved');
+    await user.click(screen.getByRole('button', { name: 'Travel briefing' }));
+    await user.click(await screen.findByRole('button', { name: 'Attendance' }));
+    expect(await screen.findByText('Unsaved')).toBeTruthy();
+    a.markAttendance.mockImplementation(ok);
+    await user.click(screen.getByRole('button', { name: 'Save attendance · 1' }));
+    await screen.findByText('All saved');
   });
 });
