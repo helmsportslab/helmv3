@@ -1,14 +1,19 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { RotateCw } from 'lucide-react';
 import type { ChatErrorNotice } from '../../../../data/coachhelm-chat-error';
 import { Button } from '../../../../ui/Button';
 import { OFFLINE_LINE } from '../../../../ui/Retry';
 import { saysNothingHappened } from './said-nothing';
 import { useAskLook } from '../look';
+import { bringIntoView } from '../thread-place';
 
-/** What ended the turn early: the coach's Stop, or a failure with its sentence and the one thing to offer. */
-export type TurnEnd = { kind: 'stopped'; restored?: boolean } | { kind: 'failed'; notice: ChatErrorNotice };
+/**
+ * What ended the turn early: the coach's Stop, or a failure with its sentence and the one thing to offer. `restored`: it ended on an
+ * earlier visit. `note`: how that turn says it ended, when nothing above says it yet.
+ */
+export type TurnEnd = { kind: 'stopped'; restored?: boolean; note?: string | null } | { kind: 'failed'; notice: ChatErrorNotice };
 
 /**
  * The turn notice (SPEC Moment 10): the last thing in the turn that failed or was stopped. What arrived stays above it; the way
@@ -19,13 +24,21 @@ export function TurnNotice({ end, offline, changed, onRetry, onNewChat }: { end:
   const failed = end.kind === 'failed';
   // Option A puts the way on underneath, as two large keys: Try again, then a fresh chat.
   const lookA = useAskLook() === 'a' && failed;
-  // A turn cut off on an earlier visit already says it stopped (its own note, above): this line says what to do about it.
-  const message = failed ? end.notice.message : end.restored ? 'Ask it again for the whole answer.' : 'Stopped.';
+  // A turn that was cut off on an earlier visit says so itself (its own note, above): this line says what to do about it.
+  const message = failed ? end.notice.message : end.restored ? (end.note ?? 'Ask it again for the whole answer.') : 'Stopped.';
   // Silent: the notice is drawn when a turn ends (or is restored), not by a write the coach made (Article XX).
   const recovery = failed ? end.notice.recovery : 'retry';
   const offlineRetry = offline && recovery === 'retry';
+  // The coach pressed Stop, and this is what came of it: a coach who is at the end of the words sees all of it, with Try again. One who
+  // is reading further up is left there, and so is everyone when a turn ends by itself.
+  const row = useRef<HTMLDivElement>(null);
+  const pressed = end.kind === 'stopped' && !end.restored;
+  useEffect(() => {
+    const at = pressed ? row.current?.getBoundingClientRect() : null;
+    if (at && at.bottom > 0 && at.top < window.innerHeight) bringIntoView(row.current);
+  }, [pressed]);
   return (
-    <div className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped') + (lookA ? ' is-keys' : '')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
+    <div ref={row} className={'ch-ak-notice' + (failed ? ' is-failed' : ' is-stopped') + (lookA ? ' is-keys' : '')} role={failed ? 'alert' : 'status'} data-ch-code="CH-13251">
       {failed && (
         <span className="mk" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

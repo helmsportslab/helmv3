@@ -5,8 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ActionProposal, ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ToolEnvelope } from '@/lib/coachhelm/v3/chat/provenance';
 import type { AskBriefData, AskHandoffData } from '../data/coachhelm-chat-thread';
-import { CARD_PHASES, CardBody, cardCopy, drawsSubject, editableOf, isOutOfDate, isWithdrawn, type CardDensity, type CardPerson, type CardPhase, type EditableField } from '../screens/coachhelm/chat/cards';
+import { CARD_PHASES, CardBody, cardCopy, drawsSubject, editableOf, isOutOfDate, isUnclear, isWithdrawn, type CardDensity, type CardPerson, type CardPhase, type EditableField } from '../screens/coachhelm/chat/cards';
 import { landsOf } from '../screens/coachhelm/chat/parts/ConfirmCard';
+import { UNCLEAR_TITLE } from '../screens/coachhelm/chat/parts/failed-words';
 import { NotTracked, WorkedOut, computedSummary } from '../screens/coachhelm/chat/cards/answers';
 import { BriefBody, DocBody, HandoffBody } from '../screens/coachhelm/chat/cards/drafts';
 import { WORK_KINDS } from '../screens/coachhelm/chat/cards/work-words';
@@ -44,7 +45,9 @@ import { TERMS } from '../lib/glossary';
 
 const HOLD_S = 8;
 const RING = 81.68;
-const PHASE_WORDS: Record<CardPhase, string> = { proposed: 'Proposed', confirming: 'Confirming', held: 'Held (the ring)', undoing: 'Undoing', committing: 'Saving', saved: 'Saved', partial: 'Partly saved', undone: 'Undone', cancelled: 'Cancelled', superseded: 'Set aside by a new question', failed: 'Failed', expired: 'No longer available' };
+const PHASE_WORDS: Record<CardPhase, string> = { proposed: 'Proposed', confirming: 'Confirming', held: 'Held (the ring)', undoing: 'Undoing', committing: 'Saving', saved: 'Saved', partial: 'Partly saved', undone: 'Undone', cancelled: 'Cancelled', superseded: 'Set aside by a new question', failed: 'Failed', unclear: 'Nobody could check', expired: 'No longer available' };
+/** What the server says when it could not look for the row after a write failed. */
+const unclearOf = (failed: ActionReceipt): ActionReceipt => (isUnclear(failed) ? failed : { ...failed, summary: 'That didn’t go through. I could not check whether anything was saved: look for it before trying again.', error: undefined, outcome_unknown: true, retryable: false });
 const isPhase = (s: string | undefined): s is CardPhase => !!s && (CARD_PHASES as readonly string[]).includes(s);
 
 function badgeFor(phase: CardPhase, done: string, sends: boolean): { tone: BadgeTone; text: string } {
@@ -56,6 +59,7 @@ function badgeFor(phase: CardPhase, done: string, sends: boolean): { tone: Badge
   if (phase === 'superseded') return { tone: 'neutral', text: 'Set aside' };
   if (phase === 'expired') return { tone: 'neutral', text: 'Expired' };
   if (phase === 'failed') return { tone: 'warning', text: sends ? 'Not sent' : 'Not saved' };
+  if (phase === 'unclear') return { tone: 'warning', text: 'Unclear' };
   return { tone: 'neutral', text: 'Not saved' };
 }
 
@@ -84,7 +88,7 @@ function replan(p: ActionProposal, patch: Record<string, unknown>): ActionPropos
 /** The stand-in shell: what the lead's card draws around a body. */
 function StandInCard({ cap, proposal, roster, phase, density, left, running, onConfirm, onCancel, onUndo, onReset, edit }: { cap: CapTask; proposal: CapTask['proposal']; roster: readonly CardPerson[]; phase: CardPhase; density: CardDensity; left: number; running: boolean; onConfirm: () => void; onCancel: () => void; onUndo: () => void; onReset: () => void; /** Edit mode, as the shell wires it: the form is open, an edit is with the server, the server's refusal. */ edit?: { open: boolean; busy: boolean; error: string | null; onOpen: (open: boolean) => void; onEdit: (patch: Record<string, unknown>) => void } }) {
   const copy = cardCopy(cap.tool, proposal);
-  const receipt: ActionReceipt | null = phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' ? cap.failed : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' } : null;
+  const receipt: ActionReceipt | null = phase === 'saved' ? cap.saved : phase === 'partial' ? (cap.partial ?? cap.saved) : phase === 'failed' ? cap.failed : phase === 'unclear' ? unclearOf(cap.failed) : phase === 'held' || phase === 'undoing' || phase === 'committing' ? { ...cap.saved, status: 'held' } : null;
   const badge = badgeFor(phase, copy.badge, copy.reach === 'sends');
   const open = receipt?.created.find((c) => c.href);
   const told = receipt && (phase === 'saved' || phase === 'partial') ? toldWords(receipt) : null;
@@ -159,14 +163,14 @@ function StandInCard({ cap, proposal, roster, phase, density, left, running, onC
             {told && <p className="ch-akg-told">{told}</p>}
           </>
         )}
-        {phase === 'failed' && receipt && (
+        {(phase === 'failed' || phase === 'unclear') && receipt && (
           <div className="ch-akg-rcpt" role="alert">
             <span className="ch-akg-mark" data-tone="warn" aria-hidden="true">
               <Icon icon={CircleAlert} size={16} />
             </span>
             <span className="ch-akg-rcpt__tx">
-              <b>{receipt.summary}</b>
-              {isOutOfDate(receipt) ? <span>Things changed since this card was made. Ask again and it is prepared from what is true now.</span> : !/nothing was|look in|look at/i.test(receipt.summary) && <span>{copy.untouched}</span>}
+              <b>{phase === 'unclear' ? UNCLEAR_TITLE : receipt.summary}</b>
+              {phase === 'unclear' ? <span>{receipt.summary}</span> : isOutOfDate(receipt) ? <span>Things changed since this card was made. Ask again and it is prepared from what is true now.</span> : !/nothing was|look in|look at/i.test(receipt.summary) && <span>{copy.untouched}</span>}
             </span>
             <span className="ch-akg-rcpt__acts">
               {receipt.retryable && !isOutOfDate(receipt) && (
@@ -188,8 +192,8 @@ function StandInCard({ cap, proposal, roster, phase, density, left, running, onC
             </span>
           </div>
         )}
-        {phase === 'cancelled' && <p className="ch-akg-card__line">Cancelled. Nothing was created.</p>}
-        {phase === 'superseded' && <p className="ch-akg-card__line">Set aside when you asked something else. Nothing was created.</p>}
+        {phase === 'cancelled' && <p className="ch-akg-card__line">Set aside. {copy.asItWas}</p>}
+        {phase === 'superseded' && <p className="ch-akg-card__line">Set aside when you asked something else. {copy.asItWas}</p>}
         {phase === 'expired' && <p className="ch-akg-card__line">This draft can’t be confirmed any more. Ask again and I’ll prepare it.</p>}
       </div>
     </section>

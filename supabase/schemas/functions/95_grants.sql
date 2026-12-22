@@ -370,6 +370,10 @@ REVOKE ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with
 
 GRANT ALL ON FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp with time zone) TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."get_crm_funnel"("p_window" "text") TO "authenticated";

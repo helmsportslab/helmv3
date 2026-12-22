@@ -155,7 +155,7 @@ export function EmailResults({ dates, onOpenCoach }: { dates: EmailDates; onOpen
 
       <LoadCard
         title="Which email works"
-        note="By template, or by subject. A tour or an answer counts when it came within three weeks."
+        note="By template, or by subject. A tour, an answer or a booking counts when it came within three weeks."
         from={results}
         className="lg:col-span-2"
         isEmpty={(rows) => rows.length === 0}
@@ -174,6 +174,7 @@ export function EmailResults({ dates, onOpenCoach }: { dates: EmailDates; onOpen
               { id: 'clicked', label: 'Clicked', value: (r) => (r.delivered > 0 ? r.clicked / r.delivered : -1), text: (r) => share(r.clicked, r.delivered), wide: true },
               { id: 'visited', label: 'Toured', value: (r) => r.visited, wide: true },
               { id: 'answered', label: 'Answered', value: (r) => r.answered },
+              { id: 'booked', label: 'Booked', value: (r) => r.booked ?? 0, wide: true },
               { id: 'bounced', label: 'Bounced', value: (r) => r.bounced, warn: (r) => r.bounced > 0, wide: true },
             ]}
           />

@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Button } from '../../../ui/Button';
 import { Ellipsis, MessagesSquare, PanelLeftClose, Pencil, SquarePen, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -47,7 +46,7 @@ export interface AskHistoryProps {
   deleteWaits?: string | null;
 }
 
-/** Where focus goes once the list has changed under it: a renamed row's Options, the row after a deleted one, or the search. */
+/** Where focus goes once the list has changed under it: a renamed row's Options, the row after a deleted one, or the search (New chat, when the list is empty and has no search). */
 type FocusAfter = { to: 'options' | 'row'; id: string } | { to: 'search' } | null;
 
 /** A chat's name, edited in its own row: Enter or leaving the field saves it, Esc puts the old name back. */
@@ -94,7 +93,7 @@ export function conversationHref(id: string): string {
  * The chats: a search, then Today, This week and Earlier, each row a real link (so it opens in a new tab and the
  * open one is `aria-current`). A failed read is its own notice with Try again, never "No chats yet".
  */
-function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits, onNavigate, onOpen, onRename, onDelete, deleteWaits }: AskHistoryProps) {
+function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOpen, onRename, onDelete, deleteWaits }: AskHistoryProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const lookA = useAskLook() === 'a';
   // Focus is never dropped on the page (review of #2723, item 2): a rename hands it back to that row's Options, and a delete moves
@@ -107,7 +106,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
     if (!want || !box) return;
     const el =
       want.to === 'search'
-        ? (box.parentElement?.querySelector<HTMLElement>('.ch-ask-hist__search input') ?? box.querySelector<HTMLElement>('button'))
+        ? (box.parentElement?.querySelector<HTMLElement>('.ch-ask-hist__search input') ?? box.parentElement?.querySelector<HTMLElement>('[data-ch-newchat]'))
         : box.querySelector<HTMLElement>(`[data-chat="${CSS.escape(want.id)}"] ${want.to === 'options' ? '.ch-ask-hist__more' : '.ch-ask-hist__row'}`);
     if (!el) return;
     focusAfter.current = null;
@@ -121,7 +120,8 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
     return <RefreshNotice code="CH-13222" title="Your chats didn’t load" body="Nothing is lost. Your past chats are still saved; try again in a moment." />;
   }
   if (conversations.list.length === 0) {
-    // The last chat went: the search went with it, so focus takes the empty state's New chat.
+    // New chat is said once, by the key above (owner's review, 21 Dec 2026). When the last chat goes the search goes with it, so
+    // focus takes that key.
     return (
       <div ref={scroll} className="ch-ask-hist__empty" data-ch-code="CH-13323">
         <span className="ch-ask-hist__emptyic" aria-hidden="true">
@@ -129,9 +129,6 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNew, newWaits,
         </span>
         <b>No chats yet</b>
         <span>Ask your first question and it will be kept here.</span>
-        <Button data-ctl="CTL-P013-025" variant="secondary" disabled={newWaits} onClick={onNew}>
-          New chat
-        </Button>
       </div>
     );
   }
@@ -259,7 +256,7 @@ export function HistoryPanel(props: AskHistoryProps & { open: boolean; onHide: (
           </button>
         </Tooltip>
       </div>
-      <button data-ctl="CTL-P013-028" type="button" className="ch-ask-hist__new" aria-disabled={newWaits || undefined} onClick={onNew}>
+      <button data-ctl="CTL-P013-028" type="button" className="ch-ask-hist__new" data-ch-newchat aria-disabled={newWaits || undefined} onClick={onNew}>
         <Icon icon={SquarePen} size={17} />
         New chat
       </button>
@@ -312,6 +309,7 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
               <button data-ctl="CTL-P013-031"
                 type="button"
                 className="ch-ask-hist__iconbtn is-accent"
+                data-ch-newchat
                 aria-label="New chat"
                 aria-disabled={newWaits || undefined}
                 onClick={() => {
@@ -324,15 +322,7 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
               </button>
             </Tooltip>
           </div>
-          <HistoryList
-            {...props}
-            onNew={() => {
-              if (newWaits) return;
-              onNew();
-              onClose();
-            }}
-            onNavigate={onClose}
-          />
+          <HistoryList {...props} onNavigate={onClose} />
         </aside>
       ))}
     </dialog>

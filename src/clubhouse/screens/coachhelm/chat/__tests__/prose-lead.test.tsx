@@ -109,13 +109,27 @@ describe('Ask option A: the one-sentence lead and the bold phrase’s tone', () 
     expect(afterSentence('One sentence.', 1)).toBeNull();
   });
 
-  it('a bold phrase is a loss when its words or the rest of its clause say so', () => {
-    expect(toneOfBold('0.31 strokes a round', ' putting over the last 10 rounds.')).toBe('gain');
+  it('a bold phrase takes the tone its own words, or the rest of its clause, say', () => {
+    expect(toneOfBold('0.31 strokes a round', ' putting over the last 10 rounds.', 'Eli gains ')).toBe('gain');
     expect(toneOfBold('approach', ' is still costing him close to a stroke a round.')).toBe('loss');
-    expect(toneOfBold('−0.9 a round')).toBe('loss');
+    expect(toneOfBold('\u22120.9 a round')).toBe('loss');
     expect(toneOfBold('lost 2 shots')).toBe('loss');
-    expect(toneOfBold('downhill putts from 4 to 6 feet', '. The team makes 58% of those')).toBe('gain');
     // Only the clause: a loss word after the next comma belongs to another clause.
     expect(toneOfBold('+0.4', ', though he lost a shot on approach')).toBe('gain');
+    // Its own words come before the ones around it.
+    expect(toneOfBold('gains 0.4 putting', '', 'The approach play is costing him but he ')).toBe('gain');
+  });
+
+  it('and none when they do not: a colour is never a guess', () => {
+    expect(toneOfBold('downhill putts from 4 to 6 feet', '. The team makes 58% of those')).toBeUndefined();
+    // Bad news with no loss word came out green, and a scoring average that falls came out as a loss.
+    expect(toneOfBold(' three-putts the most: 11.1% of holes over the last 10 rounds', ' (16 of 144 holes).', 'Jackson Hale')).toBeUndefined();
+    expect(toneOfBold('dropped from 75.1 to 72.4', ' over the last 10 rounds.', 'His scoring average ')).toBeUndefined();
+    expect(toneOfBold('\u22122 to par')).toBeUndefined();
+    expect(toneOfBold('6 rounds', ' this season.')).toBeUndefined();
+    expect(toneOfBold('better on the greens but worse off the tee')).toBeUndefined();
+    // What follows a phrase that ends its own sentence, or a name with its colon, says nothing about it.
+    expect(toneOfBold('The putting is steady.', ' Nothing was lost.')).toBeUndefined();
+    expect(toneOfBold('Ethan Park:', ' loses 0.4 a round')).toBeUndefined();
   });
 });

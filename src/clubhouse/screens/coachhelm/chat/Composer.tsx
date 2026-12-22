@@ -15,6 +15,7 @@ import {
 } from '../../../data/coachhelm-chat-shape';
 import { ASK_STATS, matchStats } from '../../../data/coachhelm-mentions';
 import { matchSlash, slashQuery, type ChAskSlash } from '../../../data/coachhelm-slash';
+import { markTall } from '../../../lib/field-lines';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
 import { AskOfflineQueue } from './offline-queue';
@@ -86,6 +87,8 @@ export interface AskComposerProps {
   players: ChAskPlayer[];
   /** Ask v2's home line, one line on a phone (E-HOME). */
   hint?: string;
+  /** The same line once a chat is under way. */
+  followHint?: string;
   /** A task card waits for the coach. The box stays open (a new question sets the card aside) and its hint says so. */
   waiting?: boolean;
   /** A reply is on its way: Send becomes Stop. */
@@ -179,7 +182,7 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  *  - Offline, Send is refused before anything is sent: an error toast (CH-1903) and the text stays.
  *  - A send that failed puts its text back (once, into an empty box); a card awaiting a decision disables Send.
  */
-export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, waiting = false, slash = [] }: AskComposerProps) {
+export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
   // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
   const hold = useContext(AskOfflineQueue);
@@ -237,6 +240,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
     type.observe(root, { attributes: true, attributeFilter: ['style'] });
     let width = el.offsetWidth;
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      // A new height is a line more or a line fewer: the box's shape goes by it.
+      markTall(el);
       // Only a new width re-wraps the text; the height is the one this sets.
       if (el.offsetWidth === width) return;
       width = el.offsetWidth;
@@ -377,7 +382,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   // The phone's scope line already says it until the coach types; a chip only earns its row there once the words change the scope.
   const scopeChips = scopeOf && (!phone || value.trim()) ? scopeOf(value) : [];
   const first = hero || fresh;
-  const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : 'Ask a follow-up';
+  const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : followHint;
 
   const plus = (
     <Menu

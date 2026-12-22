@@ -2775,53 +2775,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   margin: 0;
   accent-color: var(--ch-green-600);
 }
-.ch-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-14-medium);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-  cursor: pointer;
-}
-.ch-switch input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.ch-switch__t {
-  position: relative;
-  width: 40px;
-  height: 24px;
-  border-radius: var(--ch-radius-full);
-  /* The shared switch's track (controls.css), so its edge holds 3:1 in both themes. */
-  background: var(--ch-switch-track-bg);
-  box-shadow: var(--ch-switch-track-shadow);
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-switch__t::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--ch-switch-thumb-bg);
-  box-shadow: var(--ch-switch-thumb-shadow);
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
-}
-.ch-switch input:checked + .ch-switch__t {
-  background: var(--ch-switch-on-bg);
-  box-shadow: var(--ch-switch-on-shadow);
-}
-.ch-switch input:checked + .ch-switch__t::after {
-  transform: translateX(16px);
-}
-.ch-switch input:focus-visible + .ch-switch__t {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
 .ch-verify {
   display: flex;
   align-items: center;

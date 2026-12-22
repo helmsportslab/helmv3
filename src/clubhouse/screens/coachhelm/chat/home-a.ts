@@ -1,4 +1,4 @@
-import type { ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
+import type { ChAskConversation, ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
 import { plural } from '../../../lib/plural';
 
 /**
@@ -30,9 +30,91 @@ export function findingFigure(headline: string): string | null {
   return count ? count[1]! : null;
 }
 
-/** "3 things moved since Monday", "1 thing moved since Monday". */
-export function movedLabel(count: number): string {
-  return `${plural(count, 'thing')} moved since Monday`;
+/**
+ * "3 things worth a look": the heading over what the pulse found. It does not say "since Monday": the pulse is read when the page opens
+ * and its lines cover different spans (three rounds against three, the next event, a task past its day), so no one day is true of them.
+ */
+export function worthLabel(count: number): string {
+  return `${plural(count, 'thing')} worth a look`;
+}
+
+export interface ChAskAStarter {
+  id: string;
+  text: string;
+}
+
+/** The first roster player a line names, earliest in the line. Whole names only, so "Ava" never matches "Avalon". */
+function namedIn(line: string, players: ChAskData['players']): string | null {
+  let first: { at: number; name: string } | null = null;
+  for (const { name } of players) {
+    const clean = name.trim();
+    if (!clean) continue;
+    const at = line.indexOf(clean);
+    if (at < 0 || /[\p{L}\p{N}]/u.test(line[at + clean.length] ?? '')) continue;
+    if (!first || at < first.at) first = { at, name: clean };
+  }
+  return first?.name ?? null;
+}
+
+/** The event a schedule line is about, in the pulse's own two sentences (program-pulse.ts): the replies one and the missing practice one. */
+function eventIn(headline: string): string | null {
+  return (/^No practice scheduled before (.+)$/.exec(headline) ?? /repl(?:ied|y) to (.+)$/.exec(headline))?.[1]?.trim() || null;
+}
+
+/** The questions a finding makes worth asking about one player or one event, past the question the finding asks itself. */
+function fromFinding(f: ChAskFinding, players: ChAskData['players']): ChAskAStarter | null {
+  const who = namedIn(f.evidence, players);
+  if (f.id.startsWith('movement') && who) return { id: `who-${f.id}`, text: `What changed in ${who}’s last three rounds?` };
+  if (f.id.startsWith('focus') && who) return { id: `who-${f.id}`, text: `How is ${who}’s focus area going?` };
+  if (f.id.startsWith('rsvp') || f.id.startsWith('prep')) {
+    const event = eventIn(f.headline);
+    if (event) return { id: `event-${f.id}`, text: `What should we work on before ${event}?` };
+  }
+  return null;
+}
+
+/** A question repeats another when it says the same words, whatever their capitals and marks. */
+const sameWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * The home's questions: first up to two about this team's own players and events, worked out from what the pulse already found, then
+ * the general ones the data can answer. A question a finding or the digest already asks on this page is left out, and "Who is trending
+ * up" gives way when the pulse already says who moved. Nothing here is a claim: each is a question the coach can send.
+ */
+export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
+  if (data.role === 'player') {
+    // Only the player's own questions and the week: the shared suggestions are about the team. One a focus line above already asks is left out.
+    const asked = new Set((data.focus ?? []).map((f) => sameWords(f.ask ?? '')));
+    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
+  }
+  if (data.noRounds) return FIRST_TIME_STARTERS.map(({ id, text }) => ({ id, text }));
+  const findings = data.pulse?.findings ?? [];
+  const taken = new Set([...findings.map((f) => f.ask ?? ''), ...(data.digest?.lines ?? []).map((l) => l.question)].map(sameWords));
+  const out: ChAskAStarter[] = [];
+  const add = (s: ChAskAStarter | null) => {
+    if (!s || taken.has(sameWords(s.text))) return;
+    taken.add(sameWords(s.text));
+    out.push(s);
+  };
+  for (const f of findings) if (out.length < 2) add(fromFinding(f, data.players));
+  const moved = findings.some((f) => f.id.startsWith('movement'));
+  for (const s of data.suggestions) if (!(moved && s.id === 'trending')) add({ id: s.id, text: s.text });
+  return out.slice(0, limit);
+}
+
+/** The chat to pick up again: the newest one, while it is under a week old. Older than that it is history, not unfinished business. */
+export function chatToResume(list: readonly ChAskConversation[], nowIso: string): ChAskConversation | null {
+  const newest = list.reduce<ChAskConversation | null>((best, c) => (!best || c.updatedAt > best.updatedAt ? c : best), null);
+  if (!newest) return null;
+  const age = new Date(nowIso).getTime() - new Date(newest.updatedAt).getTime();
+  return age < 7 * 86_400_000 ? newest : null;
+}
+
+/** "One step and I can start.", "Two steps and I can start.": the first-time card's own count of what is left. */
+export function stepsLeft(rows: readonly ChAskASetupRow[]): string {
+  const left = rows.filter((r) => !r.done).length;
+  const said = ['', 'One step', 'Two steps', 'Three steps'][left] ?? plural(left, 'step');
+  return left === 0 ? 'You’re set up.' : `${said} and I can start.`;
 }
 
 export interface ChAskASetupRow {

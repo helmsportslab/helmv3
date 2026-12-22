@@ -739,9 +739,6 @@
     justify-content: flex-start;
     overflow-x: auto;
   }
-  .ch-surface__head {
-    flex-wrap: wrap;
-  }
   .ch-set-matrix__row,
   .ch-set-matrix.is-3 .ch-set-matrix__row {
     grid-template-columns: minmax(0, 1fr) 48px 48px;

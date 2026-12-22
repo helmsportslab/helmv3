@@ -131,10 +131,13 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
             />
             <Source
               name="Google Calendar"
-              state={health.calendar.connected ? 'Working' : 'Not connected'}
-              detail={[health.calendar.connected
-                ? `Demos and calls you schedule here are added to ${health.calendar.calendarName ?? 'your calendar'}.`
-                : 'Demos and calls you schedule stay in the CRM only.']}
+              state={!health.calendar.connected ? 'Not connected' : health.calendar.bookingsReadAt && isLate(health.calendar.bookingsReadAt, 2 * HOUR) ? 'Late' : 'Working'}
+              detail={health.calendar.connected
+                ? [
+                  `Demos and calls you schedule here are added to ${health.calendar.calendarName ?? 'your calendar'}, and times coaches book on it show up here.`,
+                  health.calendar.bookingsReadAt ? `Bookings read ${formatDistanceToNow(new Date(health.calendar.bookingsReadAt), { addSuffix: true })}.` : 'Bookings are read within 15 minutes.',
+                ]
+                : ['Demos and calls you schedule stay in the CRM, and times coaches book don’t show up here. Connect the Google account whose calendar the booking page belongs to.']}
               action={
                 !health.calendar.connected ? (
                   <Button variant="ghost" disabled={busy} onClick={() => void connect()} className={CRM_SECONDARY_ACTION_CLASS}>Connect</Button>

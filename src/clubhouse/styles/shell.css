@@ -719,6 +719,13 @@
   gap: 8px;
   margin-top: 12px;
 }
+/* The first action, then the other under it, as the empty designs draw them on a phone. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-empty__action {
+    flex-direction: column;
+    align-items: center;
+  }
+}
 
 /* The notice (InlineNotice, PageNotice): a part of the page could not load. Inside a card, and on the desktop Ledger
    (lead decision under the owner's full-auto brief, 2026-10-08), it draws nothing of its own, no fill, no ring and no
@@ -1171,7 +1178,8 @@ button.ch-more__row[disabled] {
     /* No bar at the bottom (section-strip.md): the page runs to the edge, its last row clear of the home indicator. */
     padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
   }
-  /* The owner's phone top bar (m-shell.jsx MTop): ivory at 90%, a hairline, a 44px row under the status bar. */
+  /* The owner's phone top bar (m-shell.jsx MTop): ivory at 90%, a hairline, a 44px row under the status bar. Its left edge is the page's,
+     and the menu key moves it in (section-menu.css): say the edge once, here, or the two tie and the sheet that loads last decides. */
   .ch-topbar {
     gap: 8px;
     height: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
@@ -1195,9 +1203,6 @@ button.ch-more__row[disabled] {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ch-topbar[data-phone='page'] {
-    padding-left: var(--ch-page-x-phone);
-  }
   /* A page's own top replaces the title and the bell (its action takes the right edge). */
   .ch-topbar[data-phone='page'] .ch-topbar__ptitle,
   .ch-topbar[data-phone='page'] .ch-topbar__actions {
@@ -1211,9 +1216,6 @@ button.ch-more__row[disabled] {
     display: contents;
   }
   /* A tab root that draws its own title (PhoneTop start, no action): its title, and the bell stays. */
-  .ch-topbar[data-phone='start'] {
-    padding-left: var(--ch-page-x-phone);
-  }
   .ch-topbar[data-phone='start'] .ch-topbar__ptitle {
     display: none;
   }

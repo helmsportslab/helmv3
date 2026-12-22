@@ -313,12 +313,12 @@ its own.
 | 130702 | — | `WRITES_REFUSE_OFFLINE` | Assign as focus, Dismiss and Undo are refused while the browser is offline, before anything is sent: the shell's toast (CH-1903) names what did not happen (Couldn’t assign the focus to Jonah: you’re offline), the error haptic fires and Retry is offered. Dismiss's warning haptic has already fired when the refusal comes. |
 | 130703 | CH-13902 | `A_PROPOSED_FOCUS_AREA_IS_ACCEPTED_OR` | A proposed focus area is accepted or declined |
 | 130704 | CH-13920 | `ASK_SEND_WHILE_OFFLINE` | Ask: Send while offline |
-| 130705 | CH-13921 | `ASK_A_SEND_FAILS` | Ask: A send fails |
+| 130705 | CH-13921 | `ASK_A_SEND_FAILS` | Ask: A send is refused for good (no Try again) |
 | 130706 | CH-13922 | `ASK_A_NEW_THREAD_STARTS` | Ask: A new thread starts |
 | 130707 | CH-13923 | `ASK_THE_SUB_TAB_STRIP` | Ask: The sub-tab strip |
 | 130708 | CH-13950 | `ASK_COPY_AN_ANSWER` | Ask: Copy an answer |
 | 130709 | CH-13951 | `ASK_COACHHELM_PROPOSES_AN_ACTION` | Ask: CoachHelm proposes an action |
-| 130710 | CH-13952 | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | Ask: A proposed action is cancelled |
+| 130710 | CH-13952 | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | Ask: A proposed action is set aside |
 | 130711 | CH-13953 | `ASK_A_CONFIRMED_ACTION_LANDS` | Ask: A confirmed action lands |
 | 130712 | CH-13930 | `PLAYER_THE_SUB_NAVIGATION` | Player: the sub-navigation |
 | 130713 | CH-13931 | `PLAYER_DEVELOPMENT` | Player: Development |

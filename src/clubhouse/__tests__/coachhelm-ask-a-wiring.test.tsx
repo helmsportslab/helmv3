@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GolfSessionProfile } from '@/lib/auth/session';
 
 /**
- * CoachHelm Ask option A (docs/clubhouse/coachhelm-ask/BUILD.md): the coach's Ask is always `look="a"` (no flag: a redesign
- * replaces its page on the route), and only the coach's. A player's Ask gets no look, so it draws exactly as before; every
- * option A rule is scoped to .ch-ask-a (the class Ask adds beside data-ask-look='a'), so nothing in the new stylesheet can reach it.
+ * CoachHelm Ask option A (docs/clubhouse/coachhelm-ask/BUILD.md): a coach's Ask is always `look="a"` (no flag: a redesign
+ * replaces its page on the route), and since 21 Dec 2026 so is a player's. Every option A rule is scoped to .ch-ask-a (the class
+ * Ask adds beside data-ask-look='a'), so nothing in the new stylesheet reaches another page.
  */
 
 vi.mock('server-only', () => ({}));
@@ -59,12 +59,16 @@ describe('the coach’s Ask is option A', () => {
     expect(askRead.load).not.toHaveBeenCalled();
   });
 
-  it('a player’s Ask never gets option A', async () => {
+  // 21 Dec 2026: this pinned "a player's Ask never gets option A", from when the design was the coach's alone. The player's page now
+  // wears the same look, and what a player may see is held where it is drawn: ask-a-home.test.tsx (no teammate, finding, digest or
+  // chat on the home, even when the data holds them) and ask-a-player.test.tsx (the thread).
+  it('a player’s Ask is option A too, with the player’s own read', async () => {
     session.current = { coach: null, player: { id: 'player-1', onboarding_completed: true } } as unknown as GolfSessionProfile;
     team.resolve.mockResolvedValue({ role: 'player', teamId: 'team-p', playerId: 'player-1' });
-    const el = (await resolved(await ClubhouseCoachHelmRoute({ view: 'ask' }))) as ReactElement<{ look?: string }>;
+    const el = (await resolved(await ClubhouseCoachHelmRoute({ view: 'ask' }))) as ReactElement<{ look?: string; load: unknown }>;
     expect(el.type).toBe(Ask);
-    expect(el.props.look).toBeUndefined();
+    expect(el.props.look).toBe('a');
+    expect(el.props.load).toBe(READY);
   });
 });
 

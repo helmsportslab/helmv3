@@ -171,6 +171,11 @@ export interface ActionReceipt {
   /** Populated on `partial` — what succeeded and what did not. */
   partial_failures: string[];
   error?: string;
+  /**
+   * With `failed`: the write may have landed and nobody could look (the read-back failed, or the run was cut off). The card
+   * then never says that nothing was saved, and points at the place to look. `retryable` still says whether doing it again is safe.
+   */
+  outcome_unknown?: true;
   /** True when re-running with the same key is safe. */
   retryable: boolean;
   at: string;

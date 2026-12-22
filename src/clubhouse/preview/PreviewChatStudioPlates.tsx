@@ -196,7 +196,7 @@ export function BatchPlate({ initial, autoplay = false, density, renderCard }: {
           cards={cards}
           phase={phase}
           seconds={Math.ceil(left)}
-          stoppedAt={phase === 'stopped' ? { head: plan.go[1]?.head ?? '', reopened: Math.max(0, plan.go.length - 2) } : null}
+          stoppedAt={phase === 'stopped' ? { head: plan.go[1]?.head ?? '', place: 2, reopened: Math.max(0, plan.go.length - 2) } : null}
           onApproveAll={() => (setRun(true), setPhase('confirming'))}
           onUndoAll={() => choose('undone')}
         />

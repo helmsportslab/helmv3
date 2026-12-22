@@ -1,86 +1,87 @@
 'use client';
 
-import { Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronRight, History } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
-import type { ChAskData } from '../../../data/coachhelm-chat-shape';
+import type { ReactNode } from 'react';
+import type { ChAskConversation, ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
+import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { haptic } from '../../../lib/haptics';
-import { ListSheet } from '../../../ui/FormSheet';
 import { Icon } from '../../../ui/Icon';
 import { CoachMark } from './CoachMark';
 import { AskDigestCard } from './DigestCard';
-import { FIRST_TIME_STARTERS, findingFigure, findingTone, movedLabel, setupRows } from './home-a';
+import { chatToResume, findingFigure, findingTone, homeStarters, setupRows, stepsLeft, worthLabel } from './home-a';
+import { whenLabel } from './HistoryA';
 import { zoneHour } from './Home';
+import { AllowanceMeter } from './parts/Allowance';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 
-const TAG: Record<ChAskData['suggestions'][number]['id'], string> = { brief: 'Team', strokes: 'Strokes gained', trending: 'Season', week: 'Practice plan' };
-
 /**
- * CoachHelm Ask option A's home on the phone (docs/clubhouse/coachhelm-ask SPEC "Home", STATES `home`, `sheet` and `first`; BUILD step 2).
- * The mark and the greeting sit in the middle of the page; "N things moved since Monday" opens the Since Monday sheet, whose lines each
- * ask about themselves; the starters are a row of cards over the composer the screen pins. A team with players and no round yet gets the
- * first-time card instead: what is set up, what is left, and starters that need no stats. On a desk (step 10) the composer is
- * centered under the greeting, Since Monday is three cards in a row, and the starters sit under them.
+ * CoachHelm Ask option A's home (docs/clubhouse/coachhelm-ask SPEC "Home", STATES `home` and `first`). It leads with what changed: the
+ * newest event's digest, then what the program pulse found, each line open on the page and a question about itself. Under them, the
+ * questions this team's own players and events make worth asking, and the last chat to pick up. The greeting is one line while there is
+ * something to lead with, and the page's middle when there is not.
+ *
+ * A team with players and no round yet gets the first-time card instead: what is set up, what is left, and questions that need no
+ * stats. On a desk the composer sits under the greeting, the findings are cards in a row, and the questions are chips.
+ *
+ * A player's home (`role: 'player'`) reads only their own data: their focus, the week's Ask word, and questions about their own game.
+ * It never reads the pulse, the digest, the roster or the chats, so nothing about a teammate can be drawn here.
  */
-export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode }) {
-  // On a desk the composer sits in the page, and Since Monday is three cards in a row instead of a pill that opens a sheet.
+export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused }: { data: ChAskData; onAsk: (text: string) => void; heroComposer?: ReactNode; /** The coach's chats as they stand now (renamed and deleted ones applied). */ recent?: readonly ChAskConversation[]; onOpenChat?: (id: string) => void; /** A player is out of this week's Ask: the card that says so. Nothing on the page then offers a question, as none would be answered. */ paused?: ReactNode }) {
+  // On a desk the composer sits in the page.
   const desk = heroComposer !== undefined;
-  const [sheet, setSheet] = useState(false);
-  const findings = data.noRounds ? [] : (data.pulse?.findings ?? []).slice(0, 3);
-  const name = data.firstName ?? 'Coach';
+  const player = data.role === 'player';
+  const name = data.firstName ?? (player ? null : 'Coach');
   const greeting = getGreeting(timeOfDayForHour(zoneHour(data.nowIso, data.timezone)));
-  const rows = data.noRounds ? setupRows(data.setup) : [];
+  const findings = player || data.noRounds ? [] : (data.pulse?.findings ?? []).slice(0, 3);
+  const digest = player ? null : data.digest;
+  const focus = player ? (data.focus ?? []) : [];
+  const rows = !player && data.noRounds ? setupRows(data.setup) : [];
   const done = rows.filter((r) => r.done).length;
-  const starters = data.noRounds ? FIRST_TIME_STARTERS : data.suggestions.slice(0, 4).map((s) => ({ id: s.id, text: s.text, tag: TAG[s.id] }));
-  const askFinding = (f: (typeof findings)[number]) => {
-    setSheet(false);
-    onAsk(f.ask ?? `${f.headline}. What’s behind it, and what should I do?`);
-  };
+  const starters = paused ? [] : homeStarters(data);
+  // The desk has the chats beside the page; the phone keeps them behind a key, so the newest is offered here.
+  const resume = !desk && !player && onOpenChat ? chatToResume(recent ?? data.conversations.list, data.nowIso) : null;
+  const leads = findings.length > 0 || !!digest || focus.length > 0 || !!paused;
+  const askFinding = (f: ChAskFinding) => onAsk(f.ask ?? `${f.headline}. What’s behind it, and what should I do?`);
 
   return (
-    <div className={'ch-aka-home' + (desk ? ' is-desk' : '')} data-ch="ask-home">
+    <div className={'ch-aka-home' + (desk ? ' is-desk' : '')} data-ch="ask-home" data-leads={leads || undefined}>
       <div className="ch-aka-home__hi">
         <span className="ch-aka-home__mark" aria-hidden="true">
-          <CoachMark size={46} />
+          <CoachMark size={leads ? (desk ? 36 : 28) : 46} />
         </span>
-        {data.noRounds ? (
+        {rows.length > 0 ? (
           <>
             <h2>Hi {name}, I’m CoachHelm.</h2>
-            <p>I read every round, shot and practice your team logs. Two steps and I can start.</p>
+            <p>I read every round, shot and practice your team logs. {stepsLeft(rows)}</p>
           </>
         ) : (
-          <h2>
-            {greeting}, {name}. What should we look at?
-          </h2>
-        )}
-        {!desk && findings.length > 0 && (
-          <button
-            data-ctl="CTL-P013-315"
-            type="button"
-            className="ch-aka-moved"
-            aria-haspopup="dialog"
-            aria-expanded={sheet}
-            onClick={() => {
-              haptic('select');
-              setSheet(true);
-            }}
-          >
-            <span className="ch-aka-moved__dots" aria-hidden="true">
-              {findings.map((f) => (
-                <i key={f.id} data-tone={findingTone(f.tone)} />
-              ))}
-            </span>
-            <span>{movedLabel(findings.length)}</span>
-            <Icon icon={ChevronDown} size={16} />
-          </button>
+          <>
+            <h2>
+              <span>
+                {greeting}
+                {name && `, ${name}`}.
+              </span>
+              {(desk || !leads) && !paused && <span> What should we look at?</span>}
+            </h2>
+            {player && <p>I read your rounds and shots. Only you and your coaches see this.</p>}
+            {!player && !leads && <NothingFound data={data} />}
+          </>
         )}
       </div>
 
+      {paused}
+
       {desk && heroComposer}
 
-      {desk && findings.length > 0 && (
-        <section className="ch-aka-cards" aria-label="Since Monday">
-          <h3>{movedLabel(findings.length)}</h3>
+      {digest && <AskDigestCard digest={digest} show={3} />}
+
+      {findings.length > 0 && (
+        <section className={'ch-aka-cards' + (desk ? ' is-desk' : '')} aria-labelledby="ch-aka-worth">
+          <header>
+            <h3 id="ch-aka-worth">{worthLabel(findings.length)}</h3>
+            {data.pulse?.asOfLabel && <small>as of {data.pulse.asOfLabel}</small>}
+          </header>
           <ul>
             {findings.map((f) => {
               const figure = findingFigure(f.headline);
@@ -91,12 +92,39 @@ export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk
                       {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
                       <small>{f.category}</small>
                     </span>
-                    <span className="ch-aka-cards__t">{f.headline}</span>
-                    {f.evidence && <small>{f.evidence}</small>}
+                    <span className="ch-aka-cards__t">
+                      <b>{f.headline}</b>
+                      {/* The dot between two players stays with the one before it, so no line starts with a dot. */}
+                      {f.evidence && <small>{f.evidence.replaceAll(' · ', '\u00a0· ')}</small>}
+                    </span>
+                    {!desk && <Icon icon={ChevronRight} size={16} />}
                   </button>
                 </li>
               );
             })}
+          </ul>
+          <Gaps data={data} />
+        </section>
+      )}
+
+      {focus.length > 0 && (
+        <section className={'ch-aka-cards is-focus' + (desk ? ' is-desk' : '')} aria-labelledby="ch-aka-focus">
+          <header>
+            <h3 id="ch-aka-focus">Your focus</h3>
+          </header>
+          <ul>
+            {focus.map((l) => (
+              <li key={l.text}>
+                <button data-ctl="CTL-P013-346" type="button" data-ch-ask-source="" data-ch-code="CH-13721" disabled={!l.ask || !!paused} onClick={() => l.ask && onAsk(l.ask)}>
+                  {/* A focus area with no outcome yet has no dot, so nothing on the row claims a direction. */}
+                  {l.trend && <i className="ch-aka-cards__dot" data-tone={l.trend === 'up' ? 'gain' : 'loss'} aria-hidden="true" />}
+                  <span className="ch-aka-cards__t">
+                    <b>{l.text}</b>
+                  </span>
+                  {l.ask && !paused && <Icon icon={ChevronRight} size={16} />}
+                </button>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -138,44 +166,57 @@ export function AskHomeA({ data, onAsk, heroComposer }: { data: ChAskData; onAsk
         </section>
       )}
 
-      {data.digest && <AskDigestCard digest={data.digest} />}
+      {player && data.allowance && !paused && <AllowanceMeter bucket={data.allowance} />}
 
-      {starters.length > 0 && (
-        <ul className={'ch-aka-starters' + (desk ? ' is-desk' : '')} aria-label="Questions to start with">
-          {starters.map((s) => (
-            <li key={s.id}>
-              <button data-ctl="CTL-P013-317" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => onAsk(s.text)}>
-                <b>{s.text}</b>
-                <small>{s.tag}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <ListSheet open={sheet} onClose={() => setSheet(false)} title="Since Monday" subtitle="Tap one and I’ll dig in." code="CH-13721">
-        <ul className="ch-aka-since">
-          {findings.map((f) => {
-            const figure = findingFigure(f.headline);
-            const tone = findingTone(f.tone);
-            return (
-              <li key={f.id}>
-                <button data-ctl="CTL-P013-318" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => askFinding(f)}>
-                  <span className="ch-aka-since__fig ch-num" data-tone={tone}>
-                    {figure ? <b>{figure}</b> : <i aria-hidden="true" />}
-                    <small>{f.category}</small>
-                  </span>
-                  <span className="ch-aka-since__t">
-                    <b>{f.headline}</b>
-                    {f.evidence && <small>{f.evidence}</small>}
-                  </span>
-                  <Icon icon={ChevronRight} size={16} />
+      {(starters.length > 0 || resume) && (
+        <div className={'ch-aka-starters' + (desk ? ' is-desk' : '')}>
+          <h3>Ask</h3>
+          <ul aria-label="Questions to start with">
+            {starters.map((s) => (
+              <li key={s.id}>
+                <button data-ctl="CTL-P013-317" type="button" data-ch-ask-source="" data-ch-code="CH-13721" onClick={() => onAsk(s.text)}>
+                  <b>{s.text}</b>
+                  {!desk && <Icon icon={ArrowUpRight} size={16} />}
                 </button>
               </li>
-            );
-          })}
-        </ul>
-      </ListSheet>
+            ))}
+            {resume && (
+              <li key="resume">
+                <button
+                  data-ctl="CTL-P013-343"
+                  type="button"
+                  className="is-resume"
+                  data-ch-code="CH-13820"
+                  aria-label={`Back to ${resume.title} ${whenLabel(resume.updatedAt, data.nowIso, data.timezone)}`}
+                  onClick={() => {
+                    haptic('select');
+                    onOpenChat?.(resume.id);
+                  }}
+                >
+                  <Icon icon={History} size={16} />
+                  <b>{resume.title}</b>
+                  <small>{whenLabel(resume.updatedAt, data.nowIso, data.timezone)}</small>
+                </button>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {!player && !data.noRounds && data.pulse?.coverage && <p className="ch-aka-home__cover">{data.pulse.coverage}</p>}
     </div>
   );
+}
+
+/** Part of the pulse did not read: said under what was found, so a short list never reads as the whole of it. */
+function Gaps({ data }: { data: ChAskData }) {
+  const missing = data.pulse?.missing;
+  return missing?.length ? <p className="ch-aka-cards__gap">{pulseGapsLabel(missing)} didn’t load, so there may be more.</p> : null;
+}
+
+/** Nothing to lead with, and why: the pulse did not load, part of it did not, or it all did and nothing stands out. */
+function NothingFound({ data }: { data: ChAskData }) {
+  if (!data.pulse) return <p>I couldn’t check what’s new just now. You can still ask me anything.</p>;
+  if (data.pulse.missing?.length) return <p>{pulseGapsLabel(data.pulse.missing)} didn’t load, so I can’t say what stands out. You can still ask.</p>;
+  return <p>Nothing stands out as of {data.pulse.asOfLabel ?? 'now'}. Pick a question or ask your own.</p>;
 }

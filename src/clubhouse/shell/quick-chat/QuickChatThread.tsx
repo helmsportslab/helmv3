@@ -4,13 +4,14 @@ import { ArrowUpRight, MapPin, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { describeChatError } from '../../data/coachhelm-chat-error';
+import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
 import { ASK_STARTERS } from '../../data/coachhelm-chat-shape';
-import { buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
+import { answerNeverCame, buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
 import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
 import type { ChMotionMode } from '../../lib/reduced-motion';
+import { isUnclear } from '../../screens/coachhelm/chat/cards/truth';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
 import { AskLook } from '../../screens/coachhelm/chat/look';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
@@ -100,10 +101,9 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const pending = pendingApproval(chat.messages);
   // A fresh object each render: effects key on its id, or setting the key's state re-renders into a loop.
   const pendingId = pending?.approvalId ?? null;
-  const notice = chat.error ? describeChatError(chat.error) : null;
+  // As in Ask: a thread that ends on a question nobody is answering says so, with Try again.
+  const notice = chat.error ? describeChatError(chat.error) : !chat.busy && answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : null;
   const mic = useDictation((words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words)));
-  // The turn that was stopped, not the session: an earlier finished turn stays finished. `pending`: stopped before the server opened one.
-  const [stoppedTurn, setStoppedTurn] = useState<string | null>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(null);
   /** A row landing in the page behind, said once: "Added to Tasks: Putting ladder for Eli." */
@@ -113,7 +113,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     setSession(chat);
     return () => setSession(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hook's result changes when the run does
-  }, [chat.messages, chat.busy, chat.conversationId]);
+  }, [chat.messages, chat.busy, chat.conversationId, chat.phase, chat.error]);
 
   // The team this thread began on, so it is only ever picked up again for that team (coach audit, 13 Nov 2026).
   const golfUser = useGolfUserOptional();
@@ -166,18 +166,20 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     announce: setLandedLine,
   });
   /** What the card in this sitting last said. A stored receipt is not an event: reopening a finished thread lands nothing and says nothing. */
-  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null } | null>(null);
+  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null; unclear: boolean } | null>(null);
   const seenPhase = useRef(new Map<string, TaskPhase>());
   const views = useRef<AskProposalView[]>([]);
   views.current = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view] : [])) : []));
-  const onCardPhase = (key: string, phase: TaskPhase, receipt: ActionReceipt | null) => {
+  const onCardPhase = (key: string, phase: TaskPhase | null, receipt: ActionReceipt | null) => {
     const before = seenPhase.current.get(key);
-    seenPhase.current.set(key, phase);
+    if (phase) seenPhase.current.set(key, phase);
+    else seenPhase.current.delete(key);
     const until = receipt?.status === 'held' ? (receipt.held_until ?? null) : null;
     const confirmedNow = confirmAt.current > 0 && performance.now() - confirmAt.current < CONFIRM_FRESH_MS;
     // A stored card reports once when it is drawn: that is not an event (a reloaded Undo lands nothing and says nothing).
     if (!phaseIsNow(before, phase, { heldUntil: until, confirmedNow })) return;
-    setCard({ phase, until });
+    // Given back to the coach: the key says "Needs your OK" from the card itself, and the card that stopped the batch keeps its word.
+    if (phase) setCard({ phase, until, unclear: isUnclear(receipt) });
     const view = views.current.find((v) => v.key === key);
     if (!view) return;
     const made = receipt?.created[0];
@@ -198,6 +200,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stepLabel = ([...(assistant?.steps ?? [])].reverse().find((s) => s.state === 'active') ?? assistant?.steps[assistant.steps.length - 1])?.label ?? 'Working';
   const lastReceipt = assistant?.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view.receipt] : b.kind === 'receipt' ? [b.receipt] : [])).find(Boolean) ?? null;
   const storedFailed = lastReceipt?.status === 'failed';
+  const storedUnclear = isUnclear(lastReceipt);
   const [clock, tick] = useState(0);
   useEffect(() => {
     const left = card?.phase === 'held' && card.until ? Math.ceil((Date.parse(card.until) - Date.now()) / SECOND_MS) : 0;
@@ -211,7 +214,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       return () => clearTimeout(t);
     }
     if (chat.busy && card?.phase !== 'held') return setRun({ state: 'work', label: stepLabel });
-    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: 'Didn’t go through' });
+    // Nobody could check: the key does not say that it failed, because it may not have.
+    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: (card ? card.unclear : storedUnclear) ? 'Check it went through' : 'Didn’t go through' });
     if (left > 0) {
       // The hold's clock on the pill, from the server's instant: "Saves in 5".
       setRun({ state: 'wait', label: `Saves in ${left}` });
@@ -230,7 +234,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setRun({ state: 'idle', label: '' });
     return undefined;
-  }, [pendingId, chat.busy, stepLabel, storedFailed, card, open, setRun, setFlag, clock]);
+  }, [pendingId, chat.busy, stepLabel, storedFailed, storedUnclear, card, open, setRun, setFlag, clock]);
 
   /** MO-2-3: the starts step back for the question; the one that was tapped has become it. */
   const [stepping, setStepping] = useState<{ rows: QuickStart[]; from: string | null } | null>(null);
@@ -244,7 +248,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setText('');
     setChipHeld(false);
-    setStoppedTurn(null);
     haptic('press');
     chat.send(clean);
     return true;
@@ -252,8 +255,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stop = () => {
     haptic('press');
     chat.stop();
-    const last = turns[turns.length - 1];
-    setStoppedTurn(last?.role === 'assistant' ? last.id : 'pending');
   };
 
   const dropChip = () => {
@@ -386,15 +387,16 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
               <AskThread
                 density="compact"
-                jumpHost={body}
+                // The panel, not its body: the Latest key stands above the message box, and the body has no place of its own to stand in.
+                jumpHost={body?.closest<HTMLElement>('.qc')}
                 messages={chat.messages}
                 busy={chat.busy}
+                rejoining={chat.phase === 'rejoining'}
                 error={notice}
                 offline={!online}
                 // The panel is a phone-wide column on a desk too: the thread takes its phone page edge, not a desk's centred measure.
                 phone
                 players={[]}
-                stoppedTurn={stoppedTurn}
                 onApprove={(id) => {
                   confirmAt.current = performance.now();
                   chat.approve(id);
@@ -411,10 +413,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 }
                 onSend={(t) => send(t)}
                 onStop={stop}
-                onRetry={() => {
-                  setStoppedTurn(null);
-                  chat.retry();
-                }}
+                onRetry={chat.retry}
                 onNewChat={chat.newConversation}
                 evidenceFocus={evidence}
                 onOpenEvidence={setEvidence}

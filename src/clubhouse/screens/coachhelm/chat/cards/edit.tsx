@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus, TriangleAlert, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button, IconButton } from '../../../../ui/Button';
 import { Checkbox } from '../../../../ui/Checkbox';
 import { DateField } from '../../../../ui/DateField';
@@ -10,6 +10,7 @@ import { Segmented } from '../../../../ui/Segmented';
 import { Select } from '../../../../ui/Select';
 import { Switch } from '../../../../ui/Switch';
 import { TimeField } from '../../../../ui/TimeField';
+import { bringIntoView } from '../thread-place';
 import { count } from './facts';
 import type { EditableField } from './types';
 import { Input, Textarea } from '../../../../ui/Input';
@@ -192,8 +193,17 @@ export function EditForm({ fields, busy, error, onSubmit, onClose }: { fields: r
   );
   const changed = Object.keys(patch).length;
   const why = blocked(fields, values);
+  // The form opens under all the card says, which on a phone is under the message box, and the Edit key that opened it is gone: it
+  // comes into view and takes the focus the key gave up. The form itself, not its first field, so no keyboard covers the rest of it.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.focus({ preventScroll: true });
+    bringIntoView(form.current);
+  }, []);
   return (
     <form
+      ref={form}
+      tabIndex={-1}
       className="ch-akc-edit"
       aria-label="Change this card"
       aria-busy={busy}

@@ -197,6 +197,9 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
    They used to take 480 ms and 0 ms. Reduce Motion: both jump to place. */
 .ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
 .ch-qcs.is-reduce .qc__foot { transition: none; }
+/* The Latest key stands on the composer, so its strip rides the keys with it. */
+.ch-qcs [data-ch-jump] { transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
+.ch-qcs.is-reduce [data-ch-jump] { transition: none; }
 .ch-qcs .qc__body { padding-bottom: calc(16px + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc__body .qc__inner { position: relative; min-height: 100%; }
 /* The starts sit on the composer they feed, at the foot of the open page; the one that is tapped rises to its top as the question. */
@@ -331,6 +334,9 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
    under 16 px; its plus is a plain 44 x 44 key; it grows to five lines (composer-grow.ts) and the sixth scrolls inside it.
    --------------------------------------------------------------------------------------------------------------- */
 .ch-qcs .qc .cmp { min-height: 56px; gap: 0; padding: var(--ch-space-1_5) var(--ch-space-2) var(--ch-space-1_5) var(--ch-space-1_5); border-radius: var(--ch-radius-full); }
+/* One line is a capsule. With more, the box takes a corner (a capsule that grows is an oval) and its keys stay at the foot, by the last line. */
+.ch-qcs .qc .cmp:has(.cmp__t[data-tall]) { align-items: flex-end; border-radius: var(--ch-radius-xl); }
+.ch-qcs .qc .cmp__t[data-tall] ~ :is(.cmp__mic, .cmp__send) { margin-block-end: var(--ch-space-1); }
 .ch-qcs .qc .cmp__t { min-height: 0; padding: var(--ch-space-2) var(--ch-space-1); overflow-y: hidden; }
 .ch-qcs .qc .cmp__plus { width: 44px; height: 44px; background: none; color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus svg { width: 22px; height: 22px; stroke-width: 2; }

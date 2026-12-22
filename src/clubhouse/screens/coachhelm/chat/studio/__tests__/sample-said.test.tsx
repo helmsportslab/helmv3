@@ -47,6 +47,18 @@ describe('a sample said once', () => {
     expect(container.querySelector('.ch-aks-title')?.textContent).toContain('9 rounds each');
   });
 
+  it('one large figure over the sample its card already names says it once, and still asks with it', () => {
+    const figure: StudioPart = { kind: 'figure', data: { title: null, figures: [{ key: 'w', label: 'Long par 4s', value: '+0.41', sub: '105 holes', tone: 'plain' as const }] } };
+    const { container } = render(
+      <SampleSaid.Provider value="105 holes">
+        <Studio part={figure} size="full" />
+      </SampleSaid.Provider>,
+    );
+    expect(container.querySelector('.ch-aks-fig__sub')).toBeNull();
+    cleanup();
+    expect(render(<Studio part={figure} size="full" />).container.querySelector('.ch-aks-fig__sub')?.textContent).toBe('105 holes');
+  });
+
   it('reads the sample a provenance line opens with, and nothing when it opens with something else', () => {
     expect(sampleOfProvenance('9 rounds · Sep 1 to Nov 30 · computed Dec 10')).toBe('9 rounds');
     expect(sampleOfProvenance('Sep 1 to Nov 30 · computed Dec 10')).toBeNull();

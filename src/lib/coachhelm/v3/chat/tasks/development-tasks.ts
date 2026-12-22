@@ -120,7 +120,7 @@ export const setFocusAreaStatus: TaskTool<FocusInput, StoredProposal> = {
     const name = 'set_focus_area_status';
     coachOnly(ctx);
     const parsed = FocusStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,
@@ -220,7 +220,7 @@ export const setGoalState: TaskTool<GoalInput, StoredProposal> = {
     const name = 'set_goal_state';
     coachOnly(ctx);
     const parsed = GoalStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const call = () => (s.state === 'paused' ? pauseGoal(s.goal_id) : s.state === 'active' ? resumeGoal(s.goal_id) : abandonGoal(s.goal_id, s.reason ?? undefined));
     return settle({
@@ -303,7 +303,7 @@ export const markSignalHandled: TaskTool<SignalInput, StoredProposal> = {
     const name = 'mark_signal_handled';
     const who = coachOnly(ctx);
     const parsed = SignalStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,
@@ -369,7 +369,7 @@ export const dismissSignal: TaskTool<SignalInput, StoredProposal> = {
     const name = 'dismiss_signal';
     const who = coachOnly(ctx);
     const parsed = SignalStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,
@@ -489,7 +489,7 @@ export const logFocusProgress: TaskTool<ProgressInput, StoredProposal> = {
     const name = 'log_focus_progress';
     coachOnly(ctx);
     const parsed = ProgressStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     return settle({
       action: name,
@@ -568,7 +568,7 @@ export const recordFocusOutcome: TaskTool<OutcomeInput, StoredProposal> = {
     const name = 'record_focus_outcome';
     coachOnly(ctx);
     const parsed = OutcomeStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     const word = OUTCOME_WORDS[s.outcome];
     const created = [{ kind: 'focus_area', count: 1, id: s.focus_area_id, label: s.title }];

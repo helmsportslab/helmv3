@@ -6,9 +6,9 @@ import { addUsage, callCostUsd, CHAT_RATES, emptyUsage, lookupRates, RATE_CARD_V
 import { buildChatLlmCallRow } from '@/lib/coachhelm/v3/llm/chat-call-row';
 
 /**
- * The ledger prices a turn from the tokens the API reports. A cache hit is 0.05x of input on Claude Sonnet 5.5 and Claude Opus 5.5, 0.025x on
+ * The ledger prices a turn from the tokens the API reports. A cache hit is 0.05x of input on Claude Sonnet and Opus 5.5 and 5.6, 0.025x on
  * Claude Fable 5.2 and 0.1x on every other model here, so one multiplier for all of them mis-states the cost of the model that matters most.
- * Rates are from Anthropic's pricing page, read 18 Dec 2026. Every token count below is synthetic.
+ * Rates are from Anthropic's pricing page, read 18 Dec 2026, and 21 Dec 2026 for the 5.6 models. Every token count below is synthetic.
  */
 
 const call = (model: string, over: Partial<CallUsage> = {}): CallUsage => ({ model, kind: 'message', input: 0, output: 0, cache_read: 0, cache_write_5m: 0, cache_write_1h: 0, dropped_thinking: 0, ...over });
@@ -16,9 +16,11 @@ const perMillion = (usd: number, tokens: number) => (usd * tokens) / 1e6;
 
 describe('a cache hit is priced per model', () => {
   it.each([
+    ['claude-sonnet-5-6', 0.1],
     ['claude-sonnet-5-5', 0.1],
     ['claude-sonnet-5', 0.2],
     ['claude-haiku-5-5', 0.01],
+    ['claude-opus-5-6', 0.2],
     ['claude-opus-5-5', 0.2],
     ['claude-fable-5-2', 0.2],
   ])('%s: a cache hit costs $%s per million tokens', (model, usd) => {

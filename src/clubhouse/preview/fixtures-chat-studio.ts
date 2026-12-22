@@ -185,6 +185,19 @@ export const STUDIO_SPECIMENS: readonly StudioSpecimen[] = [
   }),
   { id: 'schedule_read', kind: 'schedule', title: 'The calendar, from the schedule read', read: 'r8', part: fromReadOr(STUDIO_READ_SCHEDULE, 'schedule'), note: 'What a real answer draws: the read’s own events, in the team’s time zone.' },
   { id: 'board_read', kind: 'qualifier_board', title: 'A board, from the qualifier read', read: 'r9', part: fromReadOr(STUDIO_READ_BOARD, 'qualifier_board'), note: 'The read carries each card’s total, not each round, and the cut is the squad less the coach’s picks.' },
+  make('plan_saved', 'practice_plan', 'A saved practice plan, from the practice read', 'r10', {
+    form: 'saved',
+    sheet: {
+      title: 'Thursday practice',
+      status: 'Draft\u00a0· 90 minutes',
+      href: '#plan',
+      blocks: [
+        { id: '1', starts: '3:30 pm', minutes: 15, title: 'Warm-up', detail: 'Putting green\u00a0· Everyone' },
+        { id: '2', starts: '3:45 pm', minutes: 45, title: 'Wedge ladder, 50 to 100 yards', detail: '3 stations\u00a0· Range\u00a0· Groups A and B' },
+        { id: '3', starts: '4:30 pm', minutes: 30, title: 'Lag putting for score', detail: '40-foot ladder\u00a0· Putting green\u00a0· Everyone' },
+      ],
+    },
+  }),
   { id: 'round_read', kind: 'round', title: 'A round, from the round read', read: 'r5', part: fromReadOr(STUDIO_READ_ROUND, 'round') },
   make('round_strip', 'round', 'A round hole by hole, to par', 'r5', { title: null, strip: { type: 'hole_strip', holes: PAR.map((par, i) => ({ hole_number: i + 1, to_par: SHOT[i]! - par })) } }),
   make('distance_misses', 'distance_profile', 'Where the misses go', 'r7', { form: 'misses', misses: { type: 'miss_pattern', total: 64, no_direction: 6, inside_15: 14, inside_25: 31, wedges: [{ direction: 'long', count: 4, avg_left_ft: 31 }, { direction: 'long_right', count: 6, avg_left_ft: 34 }, { direction: 'right', count: 17, avg_left_ft: 38 }, { direction: 'short_right', count: 11, avg_left_ft: 42 }, { direction: 'short', count: 9, avg_left_ft: 36 }, { direction: 'short_left', count: 5, avg_left_ft: 29 }, { direction: 'left', count: 4, avg_left_ft: 27 }, { direction: 'long_left', count: 2, avg_left_ft: 24 }] } }),

@@ -5,7 +5,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { readRun } from './action-runs';
 import { playerHeldCommitFor } from './held-runner';
 import { sweepHeld } from './undo-hold';
-import { CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, type ChatCardRevision, type ChatEvent, type WireDataPart } from './engine/protocol';
+import { CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, receiptPart, type ChatCardRevision, type ChatEvent, type WireDataPart } from './engine/protocol';
 import { declineTask, reviseTask, startConfirm, startConfirmAll, type DecisionOutcome, type TaskDeps } from './engine/tasks';
 import type { ChatTool, PlayerChatContext, ScreenLoaders, TaskTool, ToolContext } from './engine/tool';
 import type { TurnInput } from './engine/turn';
@@ -24,7 +24,6 @@ import type { TurnInput } from './engine/turn';
 
 export type PlayerDecision = Exclude<TurnInput, { kind: 'message' }>;
 
-const receiptPart = (key: string, receipt: unknown): WireDataPart => ({ type: 'data-action-receipt', id: `receipt-${key}`, data: receipt });
 const proposalPart = (key: string, proposal: unknown): WireDataPart => ({ type: 'data-action-proposal', id: `proposal-${key}`, data: proposal });
 const revisionPart = (data: ChatCardRevision): WireDataPart => ({ type: CARD_REVISION_PART, id: `revision-${data.key}`, data });
 const CHANGED = 'This card was changed somewhere else. This is how it stands now. Nothing was confirmed.';

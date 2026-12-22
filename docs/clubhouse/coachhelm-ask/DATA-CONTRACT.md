@@ -13,7 +13,7 @@ Most of this design is a new face on events the backend already sends. The new w
 - **Words** come from `text_delta`. The reveal pace is client side (`reveal.ts`, `REVEAL_CLEAR`); the design's ≤ 40 words/s fits it.
 - **Follow-ups** come from `suggestions` (engine/suggestions.ts). The design shows two.
 - **Sources** come from the answer's evidence parts; "What I read" is `EvidencePanel.tsx`.
-- **Stop**: the route passes `req.signal` into the turn, and an aborted request finishes as `stopped` (`ChatTurnStatus`). The client's Stop aborts the request, so Stop is real end to end. The design's freeze-and-morph is client only.
+- **Stop**: for a coach, `DELETE` on the stream route ends the turn as `stopped` (`ChatTurnStatus`), keeps the words that had arrived, and undoes a card still counting down (`engine/running.ts`, since 2026-12-22). A browser that only goes away does not end a coach's turn: the answer is finished, stored, and picked up again with `GET` (`src/hooks/coachhelm/pick-up.ts`). Before that Stop ended only the browser's side: Vercel does not tell the function the request was aborted. A player's turn is not stored; it ends with its request. The design's freeze-and-morph is client only.
 
 ### Blocks
 

@@ -51,7 +51,7 @@ describe('close_poll', () => {
     expect(fact(p, 'Cannot answer after this')).toBe('Blake Ortiz');
     expect(fact(p, 'Who is told')).toBe('Nobody. The poll reads closed in the thread.');
     expect([p.recipients, p.delivery, p.notifications]).toEqual([[], null, ['Nobody is told.']]);
-    expect(p.undo).toEqual({ window: true, after: 'None after the window: the app cannot reopen a poll.' });
+    expect(p.undo).toEqual({ window: true, after: 'Once closed, a poll cannot be reopened in the app.' });
   });
 
   it('draws no card for a poll the app would not let this coach close', async () => {

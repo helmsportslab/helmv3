@@ -4,6 +4,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logError } from '@/lib/error-logging';
+import { linkMeeting } from '@/app/golf/actions/crm-meeting-path';
 import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { format, addDays, addHours, parseISO } from 'date-fns';
 import type { Coach } from '../crm-config';
@@ -133,6 +134,8 @@ export function ScheduleEventModal({
   const [error, setError] = useState<string | null>(null);
 
   const [removing, setRemoving] = useState(false);
+  /** Who Google writes to when a booking of theirs changes. */
+  const told = event?.source === 'google' && Date.parse(event.end_time) > Date.now() ? event.coach_name ?? 'whoever booked it' : null;
 
   const [selectedCoach, setSelectedCoach] = useState<Coach | null>(coach || null);
 
@@ -193,6 +196,10 @@ export function ScheduleEventModal({
             .eq('id', event.coach_id)
             .eq('next_follow_up_at', new Date(event.start_time).toISOString());
           if (stepError) toast.error('The event moved', 'The coach’s next step didn’t. Set it from their panel.');
+        }
+        // They booked with an address the CRM doesn't have. Now it knows who, and they are moved on as if it had.
+        if (!event.coach_id && form.coachId) {
+          await linkMeeting(event.id).catch(() => toast.error('The event is saved', 'The coach didn’t move on. Set their stage and next step from their panel.'));
         }
         void mirrorToGoogle(event.id);
       } else {
@@ -273,7 +280,7 @@ export function ScheduleEventModal({
     return (
       <CrmDialog
         title="Delete this event?"
-        note={`“${event.title}” also comes off your Google calendar.`}
+        note={`“${event.title}” also comes off your Google calendar${told ? `, and Google emails ${told}` : ''}.`}
         width="sm"
         onClose={() => setRemoving(false)}
         footer={<CrmDialogKeys onCancel={() => setRemoving(false)} save="Delete" busy={submitting} onSave={() => void handleDelete()} />}
@@ -287,7 +294,7 @@ export function ScheduleEventModal({
   return (
     <CrmDialog
       title={isEditing ? 'Edit event' : 'Schedule an event'}
-      note={selectedCoach ? `With ${selectedCoach.name}, ${selectedCoach.school}` : undefined}
+      note={[selectedCoach && `With ${selectedCoach.name}, ${selectedCoach.school}.`, told && `Google emails ${told} when you change the time or the place.`].filter(Boolean).join(' ') || undefined}
       onClose={onClose}
       onSubmit={() => void handleSubmit()}
       start={isEditing && <Button variant="ghost" type="button" onClick={() => setRemoving(true)} className={CRM_DANGER_ACTION_CLASS}>Delete</Button>}
@@ -295,8 +302,8 @@ export function ScheduleEventModal({
     >
       {error && <CrmNotice tone="danger" title="That didn’t save">{error}</CrmNotice>}
 
-      {!isEditing && (selectedCoach ? (
-        <Button variant="ghost" type="button" onClick={() => { setSelectedCoach(null); set({ coachId: null }); }} className="crm-plain justify-self-start">Schedule it with someone else</Button>
+      {!event?.coach_id && (selectedCoach ? (
+        <Button variant="ghost" type="button" onClick={() => { setSelectedCoach(null); set({ coachId: null }); }} className="crm-plain justify-self-start">{isEditing ? 'Choose someone else' : 'Schedule it with someone else'}</Button>
       ) : (
         <CrmField label="Coach" htmlFor={`${uid}-coach-search`} optional>
           <CoachPicker id={`${uid}-coach-search`} coaches={coaches} onPick={(c) => { setSelectedCoach(coaches.find((x) => x.id === c.id) ?? null); set({ coachId: c.id }); }} />

@@ -4,7 +4,7 @@ import { compileComposition } from '@/lib/coachhelm/v3/chat/visuals/compile-comp
 import { CompositionSpecV2 } from '@/lib/coachhelm/v3/chat/visuals/composition';
 
 /**
- * The chart grammar on the preview (`/clubhouse-preview/coachhelm-ask-charts?chart=…`): seven questions a coach asks, each
+ * The chart grammar on the preview (`/clubhouse-preview/coachhelm-ask-charts?chart=…`): eight questions a coach asks, each
  * answered the way the engine would answer it. The reads are fixtures; the chart is the model's design (a `show_visual`
  * spec) compiled by the real compiler, so every figure on screen is copied from a read exactly as it is in Ask. Server
  * only: the compiler is.
@@ -49,7 +49,23 @@ interface ChartQuestion {
   after?: string;
 }
 
-/** The six questions, each designed differently: the point of the grammar is that the chart follows the question. */
+/** Eli’s and Theo’s rounds, one read each: drawn over each other, and one panel a player. */
+const ELI_AND_THEO: ChartQuestion['reads'] = {
+  e1: {
+    tool: 'get_rounds',
+    envelope: env('Score to par by round for Eli Brandt.', {
+      series: [s(P.eli, 'score_to_par', 'Score to par', [['2026-09-08', 5, null, 1], ['2026-09-15', 6, null, 1], ['2026-09-22', 4, null, 1], ['2026-10-06', 3, null, 1], ['2026-10-13', 1, null, 1], ['2026-10-27', 2, null, 1], ['2026-11-03', 0, null, 1], ['2026-11-17', -1, null, 1]])],
+    }),
+  },
+  e2: {
+    tool: 'get_rounds',
+    envelope: env('Score to par by round for Theo Marchetti.', {
+      series: [s(P.theo, 'score_to_par', 'Score to par', [['2026-09-08', 3, null, 1], ['2026-09-22', 4, null, 1], ['2026-10-06', 2, null, 1], ['2026-10-20', 4, null, 1], ['2026-11-03', 3, null, 1], ['2026-11-17', 4, null, 1]])],
+    }),
+  },
+};
+
+/** The eight questions, each designed differently: the point of the grammar is that the chart follows the question. */
 export const ASK_CHART_QUESTIONS: Record<string, ChartQuestion> = {
   scorers: {
     q: 'Who’s been our best scorer this fall?',
@@ -87,23 +103,20 @@ export const ASK_CHART_QUESTIONS: Record<string, ChartQuestion> = {
       ['Reading Eli’s rounds', 'get_rounds'],
       ['Reading Theo’s rounds', 'get_rounds'],
     ],
-    reads: {
-      e1: {
-        tool: 'get_rounds',
-        envelope: env('Score to par by round for Eli Brandt.', {
-          series: [s(P.eli, 'score_to_par', 'Score to par', [['2026-09-08', 5, null, 1], ['2026-09-15', 6, null, 1], ['2026-09-22', 4, null, 1], ['2026-10-06', 3, null, 1], ['2026-10-13', 1, null, 1], ['2026-10-27', 2, null, 1], ['2026-11-03', 0, null, 1], ['2026-11-17', -1, null, 1]])],
-        }),
-      },
-      e2: {
-        tool: 'get_rounds',
-        envelope: env('Score to par by round for Theo Marchetti.', {
-          series: [s(P.theo, 'score_to_par', 'Score to par', [['2026-09-08', 3, null, 1], ['2026-09-22', 4, null, 1], ['2026-10-06', 2, null, 1], ['2026-10-20', 4, null, 1], ['2026-11-03', 3, null, 1], ['2026-11-17', 4, null, 1]])],
-        }),
-      },
-    },
+    reads: ELI_AND_THEO,
     lead: 'Yes. Eli has come down from 5 over to 1 under across his last eight rounds, while Theo has stayed between 2 and 4 over.',
     spec: { kind: 'compose', title: 'Score to par, round by round', blocks: [{ type: 'chart', refs: ['e1', 'e2'], mark: 'line', by: 'round', highlight: ['Eli Brandt'], notes: [{ on: 'Oct 6', text: 'swing change' }] }] },
     after: 'Eight rounds is a short run, but every round since the change has been better than every round before it.',
+  },
+  eli_apart: {
+    q: 'Show me Eli and Theo side by side, round by round',
+    steps: [
+      ['Reading Eli’s rounds', 'get_rounds'],
+      ['Reading Theo’s rounds', 'get_rounds'],
+    ],
+    reads: ELI_AND_THEO,
+    lead: 'Eli has come down from 5 over to 1 under across the fall, while Theo has stayed between 2 and 4 over.',
+    spec: { kind: 'compose', title: 'Score to par, a player each', blocks: [{ type: 'chart', refs: ['e1', 'e2'], mark: 'line', by: 'round', split: 'player', highlight: ['Eli Brandt'], notes: [{ on: 'Oct 6', text: 'swing change' }] }] },
   },
   putting_bands: {
     q: 'Where are we losing putts by distance?',

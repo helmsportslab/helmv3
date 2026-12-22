@@ -172,6 +172,26 @@ function isOnGreen(row: ApproachShotRow): boolean {
   return r === 'green' || r === 'hole' || r === 'gir' || (row.lie_after ?? '').toLowerCase() === 'green';
 }
 
+/** What one logged approach is to a proximity figure: a shot that counts, a lay-up, an entry that cannot be right, or one with no distances. */
+export type ApproachReading = { kind: 'counts'; fromYards: number; leftFeet: number; onGreen: boolean } | { kind: 'layup' | 'slip' | 'no_distance' };
+
+/**
+ * The one rule for which approaches count, for the Stats page's proximity and for every read Ask makes (`get_shots`, `work_out_stat`).
+ * Ask had two rules of its own, and over the same shots from 125 to 175 yards one of them read 34 feet where Stats reads 46 (22 Dec 2026).
+ */
+export function readApproach(row: ApproachShotRow): ApproachReading {
+  const beforeRaw = row.distance_to_hole_before;
+  const afterRaw = row.distance_to_hole_after;
+  if (beforeRaw === null || Number.isNaN(beforeRaw) || afterRaw === null || Number.isNaN(afterRaw)) return { kind: 'no_distance' };
+  // Units mirror the standing RPC: before defaults to yards, after to feet.
+  const fromYards = (row.distance_unit_before ?? 'yards').toLowerCase() === 'feet' ? beforeRaw / 3 : beforeRaw;
+  const leftFeet = (row.distance_unit_after ?? 'feet').toLowerCase() === 'yards' ? afterRaw * 3 : afterRaw;
+  const onGreen = isOnGreen(row);
+  if (leftFeet < 0 || (onGreen && leftFeet > ON_GREEN_CEILING_FT)) return { kind: 'slip' };
+  if (bandFor(APPROACH_BANDS, fromYards)?.bucket_id === '175_plus' && classifyParFiveLongApproach({ par: row.par ?? null, onGreen, leaveFeet: leftFeet }) === 'layup') return { kind: 'layup' };
+  return { kind: 'counts', fromYards, leftFeet, onGreen };
+}
+
 export function aggregateApproachBuckets(
   rows: readonly ApproachShotRow[],
   refs: ReadonlyMap<string, PgaRef>,
@@ -180,29 +200,16 @@ export function aggregateApproachBuckets(
   const greens = new Map<string, number>();
   const layups = new Map<string, number>();
   for (const row of rows) {
-    const beforeRaw = row.distance_to_hole_before;
-    const afterRaw = row.distance_to_hole_after;
-    if (beforeRaw === null || Number.isNaN(beforeRaw)) continue;
-    if (afterRaw === null || Number.isNaN(afterRaw)) continue;
-    // Units mirror the standing RPC: before defaults to yards, after to feet.
-    const beforeYd = (row.distance_unit_before ?? 'yards').toLowerCase() === 'feet' ? beforeRaw / 3 : beforeRaw;
-    const afterFt = (row.distance_unit_after ?? 'feet').toLowerCase() === 'yards' ? afterRaw * 3 : afterRaw;
-    const band = bandFor(APPROACH_BANDS, beforeYd);
+    const read = readApproach(row);
+    // Only the longest band can hold a lay-up.
+    if (read.kind === 'layup') layups.set('175_plus', (layups.get('175_plus') ?? 0) + 1);
+    if (read.kind !== 'counts') continue;
+    const band = bandFor(APPROACH_BANDS, read.fromYards);
     if (!band) continue;
-    const onGreen = isOnGreen(row);
-    if (afterFt < 0) continue;
-    if (onGreen && afterFt > ON_GREEN_CEILING_FT) continue;
-    if (band.bucket_id === '175_plus') {
-      const intent = classifyParFiveLongApproach({ par: row.par ?? null, onGreen, leaveFeet: afterFt });
-      if (intent === 'layup') {
-        layups.set(band.bucket_id, (layups.get(band.bucket_id) ?? 0) + 1);
-        continue;
-      }
-    }
     const list = leaves.get(band.bucket_id) ?? [];
-    list.push(afterFt);
+    list.push(read.leftFeet);
     leaves.set(band.bucket_id, list);
-    if (onGreen) greens.set(band.bucket_id, (greens.get(band.bucket_id) ?? 0) + 1);
+    if (read.onGreen) greens.set(band.bucket_id, (greens.get(band.bucket_id) ?? 0) + 1);
   }
   return APPROACH_BANDS.map((band) => {
     const xs = leaves.get(band.bucket_id) ?? [];

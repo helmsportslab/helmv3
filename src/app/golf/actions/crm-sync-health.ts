@@ -24,6 +24,8 @@ export interface JobHealth {
 export interface CalendarConnection {
   connected: boolean;
   calendarName: string | null;
+  /** When bookings were last read from it. Null before the first time. */
+  bookingsReadAt?: string | null;
   /** Upcoming CRM events that are not on Google. */
   pendingEvents: number;
 }
@@ -70,12 +72,11 @@ async function jobHealth(admin: Admin, jobType: string): Promise<JobHealth> {
 async function calendarConnection(admin: Admin, userId: string): Promise<CalendarConnection> {
   const [token, pending] = await Promise.all([
     // Never select the tokens themselves: this result goes to the browser.
-    admin
-      .from('crm_google_calendar_tokens')
-      .select('calendar_name')
+    fromUntyped(admin, 'crm_google_calendar_tokens')
+      .select('calendar_name, bookings_read_at')
       .eq('user_id', userId)
       .eq('is_active', true)
-      .maybeSingle(),
+      .maybeSingle() as PromiseLike<{ data: { calendar_name: string | null; bookings_read_at: string | null } | null; error: { message: string } | null }>,
     admin
       .from('crm_events')
       .select('id', { count: 'exact', head: true })
@@ -88,6 +89,7 @@ async function calendarConnection(admin: Admin, userId: string): Promise<Calenda
   return {
     connected: token.data !== null,
     calendarName: token.data?.calendar_name ?? null,
+    bookingsReadAt: token.data?.bookings_read_at ?? null,
     pendingEvents: pending.count ?? 0,
   };
 }

@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 import { carriesTurnEffort, isWhyQuestion, standingEffort, turnEffortFor, withoutTurnEffort, withTurnEffort } from '../effort';
 import { MODEL_PROFILES, profileFor, type ModelMessage } from '../model';
 
-const SONNET = MODEL_PROFILES['claude-sonnet-5-5'];
+const SONNET = MODEL_PROFILES['claude-sonnet-5-6'];
 
 describe('a why question, told from a look-up by its words alone', () => {
   it.each([
@@ -97,11 +97,9 @@ describe('the effort a turn carries', () => {
     expect(turnEffortFor({ why: true, profile: player, features: { ...player.features, turnEffort: true }, history: [] })).toBeNull();
   });
 
-  it('rides on the turn’s system note when there is one, else is an effort-only message after the coach’s words', () => {
-    expect(withTurnEffort([user('Why?'), note('Today is Tuesday.')], 'high')).toEqual([user('Why?'), { role: 'system', content: 'Today is Tuesday.', output_config: { effort: 'high' } }]);
+  it('is an effort-only message after the coach’s words, and nothing when the level does not move', () => {
     expect(withTurnEffort([user('Why?')], 'high')).toEqual([user('Why?'), { role: 'system', content: [], output_config: { effort: 'high' } }]);
-    const asked = [user('What is next?'), note('Today is Tuesday.')];
-    expect(withTurnEffort(asked, null)).toEqual(asked);
+    expect(withTurnEffort([user('What is next?')], null)).toEqual([user('What is next?')]);
   });
 
   it('given up, every per-message effort leaves the messages: an effort-only message whole, a note keeps its words', () => {

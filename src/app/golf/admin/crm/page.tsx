@@ -91,6 +91,7 @@ import { SendingCard } from './components/settings/SendingCard';
 import { YourDetails } from './components/settings/YourDetails';
 import { SyncStatusPanel } from './components/sync/SyncStatusPanel';
 import { CalendarView, type CRMEvent } from './components/CalendarView';
+import type { ContactKind } from './components/coach/log-contact';
 import { getCoachSigns } from '@/app/golf/actions/crm-coach-signs';
 import { getCalendarConnection } from '@/app/golf/actions/crm-sync-health';
 import { getInboxCounts, type InboxCounts } from '@/app/golf/actions/crm-unmatched';
@@ -210,10 +211,13 @@ export default function CRMPage() {
   );
   const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
   const [logCoach, setLogCoach] = useState<Coach | null>(null);
+  const [logKind, setLogKind] = useState<ContactKind | undefined>();
   const [scheduleModalCoach, setScheduleModalCoach] = useState<Coach | null>(null);
   const [scheduleModalDate, setScheduleModalDate] = useState<Date | undefined>(undefined);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CRMEvent | null>(null);
+  /** The event opens at "How did it go?". */
+  const [finishing, setFinishing] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CRMEvent | null>(null);
   const [showBulkEmailModal, setShowBulkEmailModal] = useState(false);
   const [bulkEmailCoaches, setBulkEmailCoaches] = useState<Coach[]>([]);
@@ -882,7 +886,8 @@ export default function CRMPage() {
     updateCoach(id, { status });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const handleLogContact = useCallback((coach: Coach) => {
+  const handleLogContact = useCallback((coach: Coach, kind?: ContactKind) => {
+    setLogKind(kind);
     setLogCoach(coach);
   }, []);
 
@@ -1191,6 +1196,9 @@ export default function CRMPage() {
                 }}
                 onOpenCalendar={() => setActiveTab('calendar')}
                 onOpenEvent={setSelectedEvent}
+                onFinishEvent={(event) => { setFinishing(true); setSelectedEvent(event); }}
+                onSchedule={(coach) => { setScheduleModalCoach(coach); setShowScheduleModal(true); }}
+                onLogged={(coachId, updates) => { void updateCoach(coachId, updates); }}
                 onChanged={refreshInboxCounts}
                 onCoachAdded={() => { void fetchAllCoaches(); }}
                 onFollowUpSet={(coachId, followUpAt) => {
@@ -1441,6 +1449,7 @@ export default function CRMPage() {
       {logCoach && (
         <LogContactDialog
           coach={logCoach}
+          kind={logKind}
           onClose={() => { setLogCoach(null); refreshInboxBehindPanel(); }}
           onLogged={(updates) => { if (Object.keys(updates).length > 0) void updateCoach(logCoach.id, updates); }}
         />
@@ -1459,10 +1468,11 @@ export default function CRMPage() {
       {selectedEvent && !editingEvent && (
         <EventDetailModal
           event={selectedEvent}
-          onClose={() => setSelectedEvent(null)}
-          onEdit={() => { setEditingEvent(selectedEvent); setShowScheduleModal(true); setSelectedEvent(null); }}
+          finish={finishing}
+          onClose={() => { setSelectedEvent(null); setFinishing(false); }}
+          onEdit={() => { setEditingEvent(selectedEvent); setShowScheduleModal(true); setSelectedEvent(null); setFinishing(false); }}
           onRefresh={refreshEvents}
-          onOpenCoach={(id) => { setSelectedEvent(null); openCoachById(id); }}
+          onOpenCoach={(id) => { setSelectedEvent(null); setFinishing(false); openCoachById(id); }}
         />
       )}
       {showAddModal && (

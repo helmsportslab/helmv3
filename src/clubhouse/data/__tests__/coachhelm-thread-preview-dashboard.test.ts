@@ -61,6 +61,31 @@ describe('the pieces, alone', () => {
     expect(readNameOf('some_new_tool', { ...base, summary: 'Putts by distance: 11 figures.' })).toBe('Putts by distance');
   });
 
+  it('readNameOf: a player reading their own is "Your", never their own name back to them', () => {
+    const base = read('e1').envelope;
+    const one = { ...base, window_label: 'last 10 rounds', measurements: base.measurements.filter((m) => m.entity.kind === 'player').slice(0, 1) } as ToolEnvelope;
+    const who = one.measurements[0]?.entity.label ?? '';
+    expect(readNameOf('get_player_stats', one)).toBe(`${who}’s stats, last 10 rounds`);
+    expect(readNameOf('get_player_stats', one, true)).toBe('Your stats, last 10 rounds');
+    const messages = [{ id: 'a1', role: 'assistant', parts: [{ type: 'data-evidence', id: 'ev', data: { ref: 'e1', tool: 'get_player_stats', envelope: one } }] }] as unknown as UIMessage[];
+    const names = (own: boolean) => buildTurns(messages, { busy: false, own }).flatMap((t) => (t.role === 'assistant' ? (t.reads ?? []).map((r) => r.name) : []));
+    expect(names(false)).toEqual([`${who}’s stats, last 10 rounds`]);
+    expect(names(true)).toEqual(['Your stats, last 10 rounds']);
+  });
+
+  it('readNameOf: a worked-out stat, a distance report, a change and a verified page are named for what they are', () => {
+    const base = { ...read('e1').envelope, summary: 'Jonah Okafor: why scoring changed.', window_label: 'last 20 rounds', detail: undefined };
+    const jonah = { ...base, measurements: base.measurements.filter((m) => m.entity.kind === 'player').slice(0, 1).map((m) => ({ ...m, entity: { ...m.entity, label: 'Jonah Okafor' } })) } as ToolEnvelope;
+    const worked = { ...jonah, detail: { kind: 'worked_stat', name: 'Make rate inside 3.5 feet', who: 'Jonah Okafor' } } as ToolEnvelope;
+    expect(readNameOf('work_out_stat', worked)).toBe('Make rate inside 3.5 feet, Jonah Okafor, last 20 rounds');
+    expect(readNameOf('work_out_stat', worked, true)).toBe('Make rate inside 3.5 feet, last 20 rounds');
+    // Cut at the first colon, these two were listed as "Jonah Okafor" and nothing else.
+    expect(readNameOf('explain_change', jonah)).toBe('Jonah Okafor’s scoring change, last 20 rounds');
+    expect(readNameOf('get_distance_report', jonah)).toBe('Jonah Okafor’s distance report, last 20 rounds');
+    const verified = { ...base, measurements: [], verified: { id: 'team_calendar', question: 'What is coming up on the team calendar?', basis: 'team calendar', window: null } } as unknown as ToolEnvelope;
+    expect(readNameOf('get_verified_answer', verified)).toBe('Team calendar, last 20 rounds');
+  });
+
   it('the team beside one player is not a comparison table', () => {
     const blocks = evidenceBlocks(read('e1').envelope);
     expect(blocks.some((b) => b.kind === 'compare')).toBe(false);

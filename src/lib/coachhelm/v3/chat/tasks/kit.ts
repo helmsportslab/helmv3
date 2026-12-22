@@ -12,6 +12,7 @@
  * was saved" on the action's word alone.
  */
 import 'server-only';
+import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import type { ActionProposal, ActionReceipt } from '../action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo, CardVisibility, EditableField } from '../card-types';
@@ -46,6 +47,12 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 export const list = (names: readonly string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 export const sentence = (s: string): string => s.trim().replace(/[.\s]*$/, '.');
 
+/** A v4-shaped id from a seed: the same seed, the same id. A task's request id is made from its card's key with this, so a retried Confirm is one row. */
+export function stableUuid(seed: string): string {
+  const hex = createHash('sha256').update(seed).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** A task is a coach's. A player's context is refused before anything is read. */
 export function coachOnly(ctx: ToolContext): CoachChatContext {
   if (isPlayerContext(ctx.who)) throw new CoachContextError('Only a coach can do that.', 403);
@@ -60,6 +67,9 @@ export function rosterPlayer(who: CoachChatContext, id: string): CoachChatContex
 }
 
 export const failed = (action: string, summary: string, retryable: boolean, error?: string): ActionReceipt => ({ status: 'failed', action, summary, created: [], notifications: [], partial_failures: [], ...(error ? { error } : {}), retryable, at: now() });
+
+/** A write that may have landed and could not be looked for. It says where to look, and never that nothing happened. `again`: doing it again is safe. */
+export const unsure = (action: string, summary: string, error?: string, again = false): ActionReceipt => ({ ...failed(action, summary, again, error), outcome_unknown: true });
 
 export const done = (action: string, summary: string, created: ActionReceipt['created'] = [], notifications: ActionReceipt['notifications'] = []): ActionReceipt => ({ status: 'completed', action, summary, created, notifications, partial_failures: [], retryable: false, at: now() });
 
@@ -80,20 +90,24 @@ export async function settle(opts: {
   nothing: string;
   /** Where the coach can look when the tool could not. */
   where: string;
-  /** A refusal the action makes on purpose (a stale card, a missing row): its sentence, or null to fall through to the look. */
-  refusal?: (answer: ActionAnswer) => string | null;
+  /**
+   * A refusal the action makes on purpose (a missing row, a rule): its sentence, or null to fall through to the look. `outOfDate`:
+   * the thing changed after the card was made, so this card can never go through and a new one can.
+   */
+  refusal?: (answer: ActionAnswer) => string | { outOfDate: string } | null;
 }): Promise<ActionReceipt> {
   const before = await opts.look().catch(() => null);
   if (before === true) return opts.receipt();
   const answer = await opts.write().catch((err: unknown): ActionAnswer => ({ success: false, error: err instanceof Error ? err.message : 'That didn’t go through.' }));
   if (answer.success) return opts.receipt();
   const refused = opts.refusal?.(answer);
-  if (refused) return failed(opts.action, `${sentence(refused)} ${opts.nothing}`, false, answer.error ?? undefined);
+  if (typeof refused === 'string') return failed(opts.action, `${sentence(refused)} ${opts.nothing}`, false, answer.error ?? undefined);
+  if (refused) return failed(opts.action, `${sentence(refused.outOfDate)} ${opts.nothing}`, false, 'card_out_of_date');
   const after = await opts.look().catch(() => null);
   if (after === true) return opts.receipt();
   const reason = sentence(answer.error?.trim() || 'That didn’t go through');
   if (after === false) return failed(opts.action, new RegExp(opts.nothing.replace(/\.$/, ''), 'i').test(reason) ? reason : `${reason} ${opts.nothing}`, true, answer.error ?? undefined);
-  return failed(opts.action, `${reason} I could not check whether it went through: look in ${opts.where} before trying again.`, false, answer.error ?? undefined);
+  return unsure(opts.action, `${reason} I could not check whether it went through: look in ${opts.where} before trying again.`, answer.error ?? undefined);
 }
 
 /** Which of these players has an account, so a notification has somewhere to go. Null when it could not be read. */

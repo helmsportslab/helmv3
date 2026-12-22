@@ -1,6 +1,6 @@
 /**
  * RD-006 I-12: a message that already ends by saying what was not done ("Lost the connection. Nothing was saved.") needs no second
- * line saying the same thing. One shared test for the turn notice and the failed receipt, so the Ask page and quick chat agree.
+ * line saying the same thing. The turn notice's test; a failed card has more to weigh, and its words are in `failed-words.ts`.
  */
 const ENDS_SAYING_NOTHING_HAPPENED = /\bNothing was (?:saved|changed|sent|created|posted)\.\s*$/;
 
