@@ -592,6 +592,21 @@ html:has([data-crm]) .font-fw-sans {
   font-weight: 600;
   line-height: 1;
 }
+/* A suggestion or a check: what it says, and its buttons beside it, or under it on a phone. */
+.crm-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+.crm-update > :first-child {
+  flex-basis: 290px;
+}
+.crm-update__name.crm-update__name {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/22px var(--fw-font-sans);
+}
 .crm-person-row {
   display: flex;
   align-items: center;
@@ -1392,7 +1407,7 @@ html:has([data-crm]) select.crm-select.crm-select {
 :is(.crm-panel__top, .crm-facts, .crm-details) .crm-plain::after {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -13px 0;
 }
 .crm-panel__star.crm-panel__star {
   margin: -2px 34px 0 0;

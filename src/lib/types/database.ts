@@ -9596,6 +9596,60 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_booking_opens: {
+        Row: {
+          coach_id: string | null
+          id: string
+          opened_at: string
+          source: string
+          traffic_quality: string
+        }
+        ComputedFields: never
+        Insert: {
+          coach_id?: string | null
+          id?: string
+          opened_at?: string
+          source?: string
+          traffic_quality?: string
+        }
+        Update: {
+          coach_id?: string | null
+          id?: string
+          opened_at?: string
+          source?: string
+          traffic_quality?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_booking_opens_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coach_engagement"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_booking_opens_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "crm_coaches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_booking_opens_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coach_signal_summary"
+            referencedColumns: ["coach_id"]
+          },
+          {
+            foreignKeyName: "crm_booking_opens_coach_id_fkey"
+            columns: ["coach_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_coaches_by_school"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_coaches: {
         Row: {
           archived_at: string | null
@@ -9917,6 +9971,7 @@ export type Database = {
       crm_events: {
         Row: {
           all_day: boolean | null
+          booked_at: string | null
           coach_id: string | null
           completed_at: string | null
           created_at: string | null
@@ -9938,6 +9993,7 @@ export type Database = {
           recurrence_rule: string | null
           reminder_sent: boolean | null
           reminder_time: number | null
+          source: string
           start_time: string
           status: string | null
           title: string
@@ -9946,6 +10002,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           all_day?: boolean | null
+          booked_at?: string | null
           coach_id?: string | null
           completed_at?: string | null
           created_at?: string | null
@@ -9967,6 +10024,7 @@ export type Database = {
           recurrence_rule?: string | null
           reminder_sent?: boolean | null
           reminder_time?: number | null
+          source?: string
           start_time: string
           status?: string | null
           title: string
@@ -9974,6 +10032,7 @@ export type Database = {
         }
         Update: {
           all_day?: boolean | null
+          booked_at?: string | null
           coach_id?: string | null
           completed_at?: string | null
           created_at?: string | null
@@ -9995,6 +10054,7 @@ export type Database = {
           recurrence_rule?: string | null
           reminder_sent?: boolean | null
           reminder_time?: number | null
+          source?: string
           start_time?: string
           status?: string | null
           title?: string
@@ -10048,6 +10108,7 @@ export type Database = {
       crm_google_calendar_tokens: {
         Row: {
           access_token: string
+          bookings_read_at: string | null
           calendar_id: string | null
           calendar_name: string | null
           created_at: string | null
@@ -10064,6 +10125,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           access_token: string
+          bookings_read_at?: string | null
           calendar_id?: string | null
           calendar_name?: string | null
           created_at?: string | null
@@ -10079,6 +10141,7 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          bookings_read_at?: string | null
           calendar_id?: string | null
           calendar_name?: string | null
           created_at?: string | null
@@ -25327,9 +25390,12 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           asked_at: string
+          booked_at: string
           coach_id: string
+          meeting_at: string
           opened_at: string
           replied_at: string
+          times_at: string
           toured_at: string
         }[]
       }
@@ -25346,6 +25412,7 @@ export type Database = {
         Args: { p_since?: string }
         Returns: {
           answered: number
+          booked: number
           bounced: number
           clicked: number
           delivered: number
@@ -25379,12 +25446,20 @@ export type Database = {
           id: string
           location: string
           meeting_url: string
+          source: string
           start_time: string
           status: string
           title: string
         }[]
       }
       get_crm_funnel: { Args: { p_window?: string }; Returns: Json }
+      get_crm_meeting_path: {
+        Args: { p_since?: string }
+        Returns: {
+          coach_ids: string[]
+          step: string
+        }[]
+      }
       get_crm_stage_ages: {
         Args: Record<PropertyKey, never>
         Returns: {

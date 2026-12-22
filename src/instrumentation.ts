@@ -26,6 +26,7 @@ import { uiSurfaceForRequest } from '@/lib/observability/ui-surface';
 import { resolveServerEnvironment, sendsErrorEventsToSentry } from '@/lib/sentry-environment';
 import { enforceMetricAttributeAllowlist } from '@/lib/observability/metrics';
 import { enforceLogAttributeAllowlist } from '@/lib/observability/structured-log';
+import { originPatternFromUrl } from '@/lib/observability/trace-targets';
 import { fingerprintSupabaseAutoCapture, isReadinessProbeTimeoutCapture } from '@/lib/observability/supabase-error-grouping';
 
 const release = process.env.NEXT_PUBLIC_SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA;
@@ -344,6 +345,17 @@ const scrubPii: Sentry.NodeOptions['beforeSend'] = (event, hint) => {
   );
 };
 
+/**
+ * The only origins an outgoing server request may carry `sentry-trace`, `traceparent` and `baggage` to: this app and its
+ * Supabase project. Without a list the SDK sends all three to every host it calls, and `baggage` names our public key,
+ * the release and the route. No localhost entry, unlike the browser's list: a local Supabase is covered by its own URL.
+ */
+function serverTracePropagationTargets(): RegExp[] {
+  return [getAppBaseUrl(), process.env.NEXT_PUBLIC_SUPABASE_URL]
+    .map(originPatternFromUrl)
+    .filter((pattern) => pattern !== null);
+}
+
 export async function register() {
   const isDev = process.env.NODE_ENV === 'development';
 
@@ -365,6 +377,7 @@ export async function register() {
       // Supabase JS uses the W3C traceparent header when its tracing runtime
       // is loaded. Sentry must emit that header instead of only sentry-trace.
       propagateTraceparent: true,
+      tracePropagationTargets: serverTracePropagationTargets(),
 
       integrations: [
         ...(!isDev && profilingIntegration ? [profilingIntegration] : []),
@@ -461,6 +474,7 @@ export async function register() {
       environment,
       debug: false,
       propagateTraceparent: true,
+      tracePropagationTargets: serverTracePropagationTargets(),
       integrations: [
         Sentry.consoleLoggingIntegration({ levels: ['log', 'warn', 'error'] }),
         Sentry.captureConsoleIntegration({ levels: ['error'] }),

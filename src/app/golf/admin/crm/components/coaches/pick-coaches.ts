@@ -57,7 +57,8 @@ export function coachFits(filters: Filters, { signs, enrollments }: KnownAbout, 
     if (filters.noContact30Days && c.last_contacted_at && c.last_contacted_at >= cutoff) return false;
     if (filters.starred && !c.is_starred) return false;
     if (filters.hasNotes && !c.notes) return false;
-    if (filters.hasPhone && !c.phone?.trim()) return false;
+    if (filters.hasPhone && !c.phone?.trim() && !c.cell_phone?.trim()) return false;
+    if (filters.hasCell && !c.cell_phone?.trim()) return false;
     if (filters.primaryOnly && !c.is_primary_contact) return false;
     if (queue !== 'all') {
       const on = enrollments[c.id];

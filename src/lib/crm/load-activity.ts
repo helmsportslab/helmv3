@@ -2,7 +2,6 @@ import 'server-only';
 import type { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { fromUntyped } from '@/lib/supabase/untyped';
 import type { Json } from '@/lib/types';
 import {
   findWaiting, type BookingRow, type CoachRef, type LogRow, type ReplyRow, type RequestRow, type VisitRow, type WaitingItem,
@@ -65,7 +64,8 @@ export async function loadInbound(admin: Admin) {
         .order('id', { ascending: true })
         .range(from, to)),
     loadAll<BookingRow>('meetings', (from, to) =>
-      fromUntyped(admin, 'crm_events')
+      admin
+        .from('crm_events')
         .select('id, coach_id, booked_at, created_at')
         .not('coach_id', 'is', null)
         .in('event_type', ['demo', 'meeting'])
