@@ -37,8 +37,10 @@ Not to be confused with **`recruiting`** — the runtime registry labels that on
 products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
-the "tabs" are client state plus `history.replaceState` (`?tab=`, `?outreach=`,
-`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes. A coach is a panel over
+the "tabs" are client state mirrored to the address (`?tab=`, `?outreach=`,
+`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes. `components/shell/address.ts`
+is the only writer: a new tab or an open item gets a history entry, so Back closes what
+is open and then returns to the tab before. A coach is a panel over
 the list; `/golf/admin/crm/coach/<id>` redirects to `?tab=list&coach=<id>`.
 
 **Eight places:** Today, Inbox, Coaches, Calendar, Templates, Sequences, Results and

@@ -47,7 +47,7 @@ export function InboxView(props: InboxViewProps) {
   return (
     <div className="space-y-4">
       {gmail && gmailStopped(gmail) && (
-        <div className="crm-inbox-note">
+        <div className="crm-inbox-tools">
           <CrmNotice
             tone="warning"
             title="New replies are not arriving"
