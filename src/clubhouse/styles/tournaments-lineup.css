@@ -172,6 +172,23 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
+.ch-tour-lu-clash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+  border: 1px solid var(--ch-border-hairline);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  font: var(--ch-type-body);
+}
+.ch-tour-lu-clash__a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
 .ch-tour-lu-body {
   display: flex;
   flex-direction: column;

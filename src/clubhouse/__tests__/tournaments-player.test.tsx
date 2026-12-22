@@ -252,6 +252,18 @@ describe('PlayerEvent, the reflection', () => {
     expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled();
   });
 
+  it('stops at 2,000 characters and counts down near the end', () => {
+    draw(unwritten(oakmont));
+    const box = screen.getByLabelText(/What went well/);
+    expect(box).toHaveAttribute('maxlength', '2000');
+    fireEvent.change(box, { target: { value: 'a'.repeat(1500) } });
+    expect(screen.queryByText(/ left$/)).toBeNull();
+    fireEvent.change(box, { target: { value: 'a'.repeat(1900) } });
+    expect(screen.getByText('100 characters left')).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: 'a'.repeat(2000) } });
+    expect(screen.getByRole('status')).toHaveTextContent('No characters left');
+  });
+
   it('keeps what was typed and says why when the save is refused (CH-16092)', async () => {
     reflect.mockResolvedValue({ success: false, error: 'It didn’t save. Try again.', code: 'failed' });
     draw(unwritten(oakmont));

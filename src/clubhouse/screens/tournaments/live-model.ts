@@ -34,6 +34,11 @@ export function progressOf(rows: readonly LiveHoleRow[]): { holes: Array<ChTourH
   };
 }
 
+/** Players with no total for the round yet: finishing it closes their cards. A withdrawal or DQ is already settled. */
+export function stillOut(lanes: readonly ChTourLivePlayer[], event: Pick<ChTourEvent, 'playerRounds'>, roundNumber: number): ChTourLivePlayer[] {
+  return lanes.filter((l) => l.status === 'ok' && event.playerRounds.find((p) => p.roundNumber === roundNumber && p.playerId === l.playerId)?.total == null);
+}
+
 /** Maps the engine's round onto the snapshot's team shape, with how many counting scores are still to come while live. */
 function teamOf(r: ChTourTeamRound, counting: number): TeamRoundResult {
   return {

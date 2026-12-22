@@ -62,7 +62,7 @@ describe('LiveRound', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Round total'), { target: { value: '71' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save score' }));
-    await waitFor(() => expect(enter).toHaveBeenCalledWith(fx.round.roundEventId, l.playerId, expect.objectContaining({ total: 71, status: 'ok' })));
+    await waitFor(() => expect(enter).toHaveBeenCalledWith(fx.round.roundEventId, l.playerId, { total: 71 }, expect.anything()));
     await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
   });
 
@@ -120,7 +120,7 @@ describe('LiveRound', () => {
     fireEvent.change(within(dialog).getByLabelText('How the round ended'), { target: { value: 'wd' } });
     fireEvent.change(within(dialog).getByLabelText(/Withdrew after hole/), { target: { value: '11' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save score' }));
-    await waitFor(() => expect(enter).toHaveBeenCalledWith(fx.round.roundEventId, fx.lanes[0]!.playerId, expect.objectContaining({ total: null, status: 'wd', wdAfterHole: 11 })));
+    await waitFor(() => expect(enter).toHaveBeenCalledWith(fx.round.roundEventId, fx.lanes[0]!.playerId, { status: 'wd', wdAfterHole: 11 }, expect.anything()));
   });
 
   it('a live round offers Finish round (asking first, CH-16570) and Suspend play', async () => {

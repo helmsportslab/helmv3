@@ -117,6 +117,21 @@ export function closeLabel(close: { round: number; live: boolean }): string {
 }
 
 /**
+ * The round a coach starts today: the first one not over on an event whose day has come and whose lineup is out, null
+ * otherwise. `resume` when it was suspended. A round left open on an earlier day never gets here (`needs_closing`).
+ */
+export function roundToStart(e: Pick<ChTourEvent, 'show' | 'lineup' | 'rounds'>): { round: number; resume: boolean } | null {
+  if (e.show !== 'today' || (e.lineup.status !== 'published' && e.lineup.status !== 'locked')) return null;
+  const next = e.rounds.find((r) => !r.cancelled && (r.status === 'upcoming' || r.status === 'suspended'));
+  return next ? { round: next.number, resume: next.status === 'suspended' } : null;
+}
+
+/** "Start round 1", or "Resume round 1" after a delay. */
+export function startLabel(start: { round: number; resume: boolean }): string {
+  return `${start.resume ? 'Resume' : 'Start'} round ${start.round}`;
+}
+
+/**
  * The coach's word for an event now, on the team's day: "Needs closing" past its day and not final, "Live now" in play
  * today, "Today" on its first day before play, else how far off it is.
  */

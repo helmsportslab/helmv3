@@ -46,7 +46,7 @@ function teeOf(instant: string | null, timeZone: string): string | null {
 }
 
 export function stateFromDraft(draft: ChTourEventDraft, courses: ReadonlyArray<{ id: string; name: string; tees: string[] }>, timeZone: string): ChTourState {
-  const rounds = draft.rounds.reduce<ChRoundDraft[]>((list, r) => [...list, { id: nextRoundId(list), date: r.date, tee: teeOf(r.firstTee, timeZone), startType: r.startType, courseId: r.courseId }], []);
+  const rounds = draft.rounds.reduce<ChRoundDraft[]>((list, r) => [...list, { id: nextRoundId(list), date: r.date, tee: teeOf(r.firstTee, timeZone), startType: r.startType, courseId: r.courseId, ...(r.eventId ? { saved: { eventId: r.eventId, courseId: r.courseId, teeId: r.teeId ?? null } } : {}) }], []);
   const first = rounds[0]?.courseId ?? null;
   const sameCourse = rounds.every((r) => (r.courseId ?? null) === first);
   const named = (id: string | null) => {
@@ -99,11 +99,18 @@ export function toUpdateInput(s: ChTourState, timeZone: string): Partial<TourEve
     fieldSize: s.fieldSize,
     host: s.host.trim() || null,
     resultsUrl: s.resultsUrl.trim() || null,
-    rounds: rounds.map((r) => ({
-      date: r.date,
-      courseId: s.sameCourse ? course : (r.courseId ?? course),
-      startType: r.startType,
-      firstTeeAt: r.tee ? zonedIso(r.date, r.tee, timeZone) : null,
-    })),
+    rounds: rounds.map((r) => {
+      const courseId = s.sameCourse ? course : (r.courseId ?? course);
+      // A tee belongs to its course: the one just picked with it, else the saved one while the course is still the same.
+      const picked = courseId === course ? (s.course?.teeId ?? null) : null;
+      return {
+        ...(r.saved ? { id: r.saved.eventId } : {}),
+        date: r.date,
+        courseId,
+        teeId: picked ?? (r.saved && r.saved.courseId === courseId ? r.saved.teeId : null),
+        startType: r.startType,
+        firstTeeAt: r.tee ? zonedIso(r.date, r.tee, timeZone) : null,
+      };
+    }),
   };
 }

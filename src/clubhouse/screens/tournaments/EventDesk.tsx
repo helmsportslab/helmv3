@@ -16,7 +16,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
-import { closeLabel, countLabel, finishTeams, countsEachRound, formatToPar, holesLabel, playLabel, tourDayTime, tourRange } from './format';
+import { closeLabel, countLabel, finishTeams, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, tourDayTime, tourRange } from './format';
 import { HoleEntry } from './HoleEntry';
 import { HoleGrid } from './HoleGrid';
 import { ImportResults } from './ImportResults';
@@ -145,6 +145,9 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const primary = (() => {
     // Past its day and not final, the one action closes the round it left open (coach audit, 13 Nov 2026), never Follow live.
     if (e.show === 'needs_closing' && e.close) return { label: closeLabel(e.close), icon: Flag, href: paths.live(e.id, e.close.round) };
+    // On the day, with the lineup out, the next thing is the round itself. The lineup stays a key beside it.
+    const start = roundToStart(e);
+    if (start) return { label: startLabel(start), icon: Radio, href: paths.live(e.id, start.round) };
     switch (e.mood) {
       case 'prep':
         return { label: e.lineup.status === 'none' ? 'Build lineup' : 'Edit lineup', icon: Users, href: paths.lineup(e.id) };
@@ -156,6 +159,8 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         return { label: 'Compare', icon: GitCompare, onClick: () => openTab('compare') };
     }
   })();
+  // The lineup is a key of its own whenever the primary is something else: in the head on a desk, in the menu on a phone.
+  const manageLineup = e.status !== 'complete' && primary.href !== paths.lineup(e.id);
   const actions = (
     <div className="ch-tour-desk-side">
       {result?.total != null && (
@@ -190,13 +195,13 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         {/* T9: the other teams' totals and places by hand, when there is no results file. */}
         {canImport && !phone && <Button data-ctl="CTL-P016-140" onClick={() => setFielding(true)}>{e.field ? 'Edit the field' : 'Add the field'}</Button>}
         {!e.legacy && !e.cancelled && <OfficialKey event={e} phone={phone} />}
-        {e.status !== 'complete' && primary.href !== paths.lineup(e.id) && !phone && (
+        {manageLineup && (!phone || !data.track) && (
           <Button data-ctl="CTL-P016-013" leftIcon={Users} href={paths.lineup(e.id)}>
             Manage lineup
           </Button>
         )}
         {/* P-5 4.11.5: Cancel or Restore tournament, and Stop tracking. */}
-        <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} />
+        <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} lineupHref={phone && manageLineup ? paths.lineup(e.id) : undefined} />
         {'href' in primary ? (
           <Button data-ctl="CTL-P016-014" variant="primary" leftIcon={primary.icon} href={primary.href}>
             {primary.label}
@@ -507,7 +512,7 @@ function scoreEvidence(data: ChTourDeskData, row: DeskRow | null, pr: ChTourPlay
     ref: {
       title: `${name} · round ${pr.roundNumber}`,
       figure: pr.total == null ? null : `${pr.total} (${formatToPar(pr.toPar)})`,
-      formula: individual ? 'An individual entry is shown with the field and is never part of the team score.' : `The team’s round is the lowest ${e.format.counting} of ${e.format.players} whole-round scores.`,
+      formula: round?.cancelled ? `Round ${pr.roundNumber} was cancelled, so its scores don’t count.` : individual ? 'An individual entry is shown with the field and is never part of the team score.' : `The team’s round is the lowest ${e.format.counting} of ${e.format.players} whole-round scores.`,
       denominator: individual ? 'Not in the team score' : `${lineup.length} lineup scores in round ${pr.roundNumber}`,
       rounds: individual
         ? [{ key: `${pr.playerId}-${pr.roundNumber}`, label: name, date, value: pr.total == null ? null : String(pr.total), included: false, reason: 'individual' as const }]

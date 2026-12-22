@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { saveTournamentReflection } from '@/app/golf/actions/tournaments-player';
+import { TOUR_REFLECTION_MAX } from '@/lib/golf/tournaments-tables';
 import { formatClock } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
@@ -29,7 +30,8 @@ import '../../styles/tournaments-player.css';
 import { Textarea } from '../../ui/Input';
 
 const TITLE_ID = 'ch-tour-pl-title';
-const REFLECTION_MAX = 4000;
+/** The count shows from here, so the limit never stops typing (or cuts a paste) unannounced. */
+const REFLECTION_COUNT_FROM = 200;
 
 /**
  * The player's Tournaments (plan 4.33, 5.11): the list of the season’s events, and one event with the days, tee times and
@@ -404,8 +406,10 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
                         <TourChip tone="warn">{STATUS_WORDS[mine.status]}</TourChip>
                       ) : mine?.total != null ? (
                         <span className="ch-num">
-                          {mine.total} <ToPar value={mine.toPar} />
+                          {mine.total} {r.cancelled ? <span className="ch-tour-pl-muted">Cancelled, doesn’t count</span> : <ToPar value={mine.toPar} />}
                         </span>
+                      ) : r.cancelled ? (
+                        <span className="ch-tour-pl-muted">Cancelled</span>
                       ) : (
                         <span className="ch-tour-pl-muted">{r.status === 'upcoming' ? 'Not played yet' : 'No score yet'}</span>
                       )}
@@ -516,6 +520,7 @@ function Reflection({ ev, started, error }: { ev: ChTourPlayerEvent; started: bo
   const [text, setText] = useState(saved);
   const [last, setLast] = useState(saved);
   const dirty = text.trim() !== last.trim();
+  const left = TOUR_REFLECTION_MAX - text.length;
   const save = useAction<[], unknown>(
     'tournaments.reflection',
     async () => {
@@ -548,10 +553,18 @@ function Reflection({ ev, started, error }: { ev: ChTourPlayerEvent; started: bo
         >
           <label className="ch-field">
             <span className="ch-field__label">What went well, what cost strokes, what you will work on</span>
-            <Textarea kind="notes" className="ch-input ch-tour-pl-reflect__box" rows={5} maxLength={REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
+            <Textarea kind="notes" className="ch-input ch-tour-pl-reflect__box" rows={5} maxLength={TOUR_REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
           </label>
           <div className="ch-tour-pl-reflect__a">
-            <span className="ch-tour-pl-muted">{ev.reflection?.updatedAt && !dirty ? 'Saved' : dirty ? 'Not saved yet' : ''}</span>
+            <span className="ch-tour-pl-muted">
+              <span>{ev.reflection?.updatedAt && !dirty ? 'Saved' : dirty ? 'Not saved yet' : ''}</span>
+              {left <= REFLECTION_COUNT_FROM && (
+                <>
+                  {dirty || ev.reflection?.updatedAt ? ' · ' : ''}
+                  {left <= 0 ? <span role="status">No characters left</span> : <span className="ch-num">{plural(left, 'character')} left</span>}
+                </>
+              )}
+            </span>
             <Button data-ctl="CTL-P016-102" variant="primary" type="submit" busy={save.pending} disabled={!dirty || !text.trim()}>
               Save reflection
             </Button>

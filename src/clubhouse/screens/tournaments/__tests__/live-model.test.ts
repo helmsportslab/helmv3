@@ -90,7 +90,7 @@ describe('validateScore (the Enter score sheet)', () => {
   const form = (over: Partial<ReturnType<typeof emptyForm>>) => ({ ...emptyForm(), ...over });
 
   it('turns a total into the action’s input', () => {
-    expect(validateScore(form({ total: '71' }))).toEqual({ ok: true, clears: false, input: { total: 71, front: null, back: null, status: 'ok', wdAfterHole: null, note: null } });
+    expect(validateScore(form({ total: '71' }))).toEqual({ ok: true, input: { total: 71, front: null, back: null, status: 'ok', wdAfterHole: null, note: null } });
   });
 
   it('keeps the nines only when they add to the total', () => {
@@ -115,12 +115,8 @@ describe('validateScore (the Enter score sheet)', () => {
     expect(validateScore(form({ status: 'ok', wdAfterHole: '11', total: '70' }))).toMatchObject({ ok: true, input: { wdAfterHole: null } });
   });
 
-  it('an empty form is a clear (no total, played)', () => {
-    expect(validateScore(emptyForm())).toMatchObject({ ok: true, clears: true });
-  });
-
-  it('starts from the saved score', () => {
-    expect(formOf({ total: 74, status: 'dq_pending' })).toMatchObject({ total: '74', status: 'dq_pending' });
+  it('starts from the whole saved score', () => {
+    expect(formOf({ total: 74, front: 36, back: 38, status: 'wd', wdAfterHole: 12, note: 'Wrist', roundId: null })).toEqual({ total: '74', front: '36', back: '38', status: 'wd', wdAfterHole: '12', note: 'Wrist' });
     expect(formOf(null)).toEqual(emptyForm());
   });
 });

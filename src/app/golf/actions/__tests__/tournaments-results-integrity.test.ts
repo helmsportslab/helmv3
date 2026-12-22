@@ -40,6 +40,10 @@ vi.mock('@/lib/supabase/server', () => ({
           state.calls.push(`upsert ${t}`);
           return { error: null };
         },
+        insert: async () => {
+          state.calls.push(`insert ${t}`);
+          return { error: null };
+        },
         update: () => {
           state.calls.push(`update ${t}`);
           return q;
@@ -75,8 +79,9 @@ describe('linkTournamentRound', () => {
 
   it('links the player’s own round', async () => {
     state.rows.golf_rounds = { player_id: P2 };
+    state.rows.golf_tournaments = { holes_per_round: 18 };
     await expect(linkTournamentRound(ID, P2, R3)).resolves.toEqual({ success: true, data: null });
-    expect(state.calls).toEqual(['upsert golf_tournament_player_rounds']);
+    expect(state.calls).toEqual(['insert golf_tournament_player_rounds']);
   });
 });
 
@@ -89,6 +94,11 @@ describe('publishTournamentLineup', () => {
   it('a first, immediate publish tells the squad', async () => {
     await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true });
     expect(state.fanout).toEqual([[ID, ['user-2'], 'Fall Classic', true]]);
+  });
+
+  it('says which version it published over and which it left, so the open lineup can keep saving', async () => {
+    state.rows.golf_tournaments = { name: 'Fall Classic', lineup_published_at: null, version: 7 };
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { version: { was: 7, now: 7 } } });
   });
 
   it('a re-publish says the lineup changed', async () => {

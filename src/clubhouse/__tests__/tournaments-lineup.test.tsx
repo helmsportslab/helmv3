@@ -101,6 +101,61 @@ describe('LineupBuilder', () => {
     expect(setEntries.mock.invocationCallOrder[0]).toBeLessThan(publish.mock.invocationCallOrder[0]!);
   });
 
+  it('publish, swap a player, save: the save goes at the version the publish left, so it is not refused as changed', async () => {
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 9 } });
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', version: { was: 9, now: 10 } } });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 11 } });
+    fireEvent.change(spot(5), { target: { value: '' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(setEntries).toHaveBeenCalledTimes(2));
+    expect(setEntries.mock.calls[1]![2]).toBe(10);
+  });
+
+  it('a publish that went over someone else’s change does not hide it: the next save still says so', async () => {
+    publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', version: { was: (fx.version ?? 0) + 3, now: (fx.version ?? 0) + 4 } } });
+    setEntries.mockResolvedValue({ success: false, error: 'x', code: 'stale' });
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+    await waitFor(() => expect(publish).toHaveBeenCalled());
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(setEntries).toHaveBeenCalled());
+    expect(setEntries.mock.calls[0]![2]).toBe(fx.version);
+  });
+
+  it('on a real clash the picks stay and can be saved over the newer lineup (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    draw();
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    const mine = await screen.findByRole('button', { name: 'Save my picks' });
+    expect(spot(5).value).toBe(free.id);
+    setEntries.mockResolvedValueOnce({ success: true, data: { version: 12 } });
+    fireEvent.click(mine);
+    await waitFor(() => expect(setEntries).toHaveBeenCalledTimes(2));
+    expect(setEntries.mock.calls[1]![2]).toBeNull();
+    expect(setEntries.mock.calls[1]![1]).toContainEqual({ playerId: free.id, role: 'lineup', slot: 5 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull());
+  });
+
+  it('or the newer lineup can be opened instead, once it has been read again (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    const { rerender } = render(<LineupBuilder data={fx} load="ready" phone={false} />);
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the newer lineup' }));
+    expect(refresh).toHaveBeenCalled();
+    expect(spot(5).value).toBe(free.id);
+    rerender(<LineupBuilder data={{ ...fx, version: 40, slots: fx.slots.map((s) => (s.playerId === fx.slots[0]!.playerId ? { ...s, playerId: null } : s)) }} load="ready" phone={false} />);
+    await waitFor(() => expect(spot(1).value).toBe(''));
+    expect(spot(5).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull();
+  });
+
   it('each failure says what failed, with the server’s words, under its own code (CH-16062, CH-16063, CH-16064)', async () => {
     setEntries.mockResolvedValueOnce({ success: false, error: 'The lineup is locked. Make a substitution instead.', code: 'locked' });
     draw();

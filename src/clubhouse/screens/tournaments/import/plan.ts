@@ -340,13 +340,18 @@ export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanC
   }
   if (read.holes && !pars) warnings.push('The course has no hole pars yet, so holes can’t be saved. Round totals are saved instead.');
 
-  // Our team's rounds count only our lineup: an individual in the file plays for no team score (the other teams' files
-  // don't say who is an individual, so theirs count everyone listed, as the host's own team rows would).
+  // Our team's rounds count only our lineup, as the event has it. Another team's count everyone listed but the players the
+  // file marks as individuals; a list longer than a lineup with no marks can't say who counts, so it stays blank.
   const benched = (key: string, roundNumber: number) => {
     const p = players.find((x) => x.key === key);
     return !p?.playerId || !countsForTeam(ev, p.playerId, roundNumber);
   };
-  const teams = planTeams(read, ctx, usKey, pickRound, benched);
+  const crowded = new Set<string>();
+  const teams = planTeams(read, ctx, usKey, pickRound, benched, crowded);
+  if (crowded.size) {
+    const one = crowded.size === 1;
+    warnings.push(`${listOf([...crowded])} ${one ? 'has' : 'have'} more players than a lineup and no team total in the file, so ${one ? 'its' : 'their'} score is left blank. Type it on the field if you have it.`);
+  }
   const places = placesOf(read, ctx, teams, usKey, pickRound, benched);
   if (places.places !== 'none') for (const t of teams) t.place = places.byKey.get(t.key) ?? t.place;
   return { players, teams, pickRound, places: places.places, warnings };
@@ -356,7 +361,7 @@ type Benched = (key: string, roundNumber: number) => boolean;
 
 function playerScores(team: readonly ChFilePlayer[], roundNumber: number, pick: number | null, benched?: Benched): ChTourPlayerScore[] {
   return team.flatMap((p) => {
-    if (benched?.(p.key, roundNumber)) return [];
+    if (benched ? benched(p.key, roundNumber) : p.individual) return [];
     const entry = Object.entries(p.rounds).find(([n]) => resolveRound(Number(n), pick) === roundNumber)?.[1];
     if (!entry) return [];
     const holes = entry.holes;
@@ -365,7 +370,7 @@ function playerScores(team: readonly ChFilePlayer[], roundNumber: number, pick: 
   });
 }
 
-function planTeams(read: ChResultsRead, ctx: ChPlanContext, usKey: string | null, pick: number | null, benched: Benched): ChPlanTeam[] {
+function planTeams(read: ChResultsRead, ctx: ChPlanContext, usKey: string | null, pick: number | null, benched: Benched, crowded: Set<string>): ChPlanTeam[] {
   const ev = ctx.event;
   const format = formatOf(ev.format.kind, ev.format.players, ev.format.counting, ev.format.holes);
   const names = new Map<string, string>();
@@ -382,7 +387,12 @@ function planTeams(read: ChResultsRead, ctx: ChPlanContext, usKey: string | null
       if (written != null) return written;
       if (!squad.length) return null;
       from = 'players';
-      const tr = teamRound(playerScores(squad, r.number, pick, us ? benched : undefined), format, r.par);
+      const scores = playerScores(squad, r.number, pick, us ? benched : undefined);
+      if (!us && ev.format.kind !== 'individual' && scores.length > format.players) {
+        crowded.add(name);
+        return null;
+      }
+      const tr = teamRound(scores, format, r.par);
       return tr.kind === 'complete' ? tr.total : null;
     });
     const complete = rounds.length > 0 && rounds.every((v) => v != null);

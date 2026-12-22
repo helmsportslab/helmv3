@@ -746,6 +746,7 @@ function emptyLiveSnapshot(now: string, e34: ChTourEvent): ChTourLiveSnapshot {
     appScoring: 'off',
     moments: [],
     projection: null,
+    scoreSheets: {},
     errors: {},
   };
 }
@@ -842,6 +843,7 @@ function liveSnapshot(e34: ChTourEvent): ChTourLiveSnapshot {
       { id: 'm5', at: '2026-10-20T12:40:00-04:00', kind: 'field', playerId: null, text: 'Field updated: 9 of 15 teams.' },
     ],
     projection: { toPar: -2, lo: -6, hi: 2 },
+    scoreSheets: {},
     errors: {},
   };
 }

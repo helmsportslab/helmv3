@@ -2153,6 +2153,17 @@
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
+    "id": 20632,
+    "page": "P002",
+    "category": 6,
+    "item": 32,
+    "name": "THE_TERM_DATES_OR_A_BREAK_SAVED",
+    "chCode": "CH-2073",
+    "meaning": "The term dates or a break saved, but the classes on the calendar could not be brought in line",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/home.md"
+  },
+  {
     "id": 20701,
     "page": "P002",
     "category": 7,
@@ -6991,6 +7002,17 @@
     "name": "PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT",
     "chCode": "CH-6286",
     "meaning": "Practice hours: a player's own row doesn't load (the roster read their row comes from failed)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60661,
+    "page": "P006",
+    "category": 6,
+    "item": 61,
+    "name": "AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE",
+    "chCode": "CH-6026",
+    "meaning": "An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -23538,6 +23560,17 @@
     "chCode": "CH-16393",
     "meaning": "Retired 2026-12-03: the team’s result is the coach’s (D-85). Player event: a \"Team results\" section that only ever said the result was elsewhere, even with every round final",
     "status": "deprecated",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160427,
+    "page": "P016",
+    "category": 4,
+    "item": 27,
+    "name": "LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE",
+    "chCode": "CH-16383",
+    "meaning": "Lineup builder: a save was refused because the event changed since the page was read",
+    "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {

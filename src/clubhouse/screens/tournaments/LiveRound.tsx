@@ -3,7 +3,7 @@
 import { ChevronRight, CloudRain, Flag, Pause, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { enterTournamentScore, setTournamentRoundStatus } from '@/app/golf/actions/tournaments';
+import { enterTournamentScore, publishTournamentLineup, setTournamentRoundStatus, type TourScoreNow } from '@/app/golf/actions/tournaments';
 import { formatClock } from '../../lib/dates';
 import { useLocalDraft } from '../../lib/use-local-draft';
 import { haptic } from '../../lib/haptics';
@@ -11,6 +11,7 @@ import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { ConfirmAction } from '../../ui/ConfirmAction';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
@@ -23,11 +24,12 @@ import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
 import { tourDay } from './format';
 import { HoleSheet, type SheetHole } from './HoleSheet';
+import { stillOut } from './live-model';
 import { ReasonSheet, SwapSheet } from './round-actions';
-import { emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
+import { changedScore, emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
-import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStatus, LiveRoundProps } from './types';
+import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStatus, ChTourScoreSheet, LiveRoundProps } from './types';
 import { useChangedWash } from './use-changed-wash';
 import { RankChip } from '../qualifiers/RankChip';
 import { useMoverGlide, useRankMovers } from '../qualifiers/rank-slide';
@@ -109,6 +111,9 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   const [swapping, setSwapping] = useState(false);
   const sheetHoles = (l: ChTourLivePlayer): SheetHole[] => courseHoles.map((h) => ({ n: h.n, par: h.par, strokes: l.holes.find((x) => x.n === h.n)?.strokes ?? null }));
   const [finishing, setFinishing] = useState(false);
+  const [starting, setStarting] = useState(false);
+  // Going live locks the lineup but doesn't send it: a start with one players can't see asks to publish it too.
+  const lineupHidden = e.lineup.publishedAt == null || !!e.lineup.unpublished;
   const player = (id: string) => data.players.find((p) => p.id === id);
   const lineup = data.lanes.filter((l) => l.role === 'lineup');
   const individuals = data.lanes.filter((l) => l.role === 'individual');
@@ -116,13 +121,23 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   // Nobody in the round yet: the empty state says so once and offers the lineup; going live has no one to score.
   const nobody = data.lanes.length === 0;
 
-  const status = useAction<[ 'live' | 'suspended_weather' | 'suspended_other' | 'final' | 'cancelled', string?], unknown>(
+  const status = useAction<[ 'live' | 'suspended_weather' | 'suspended_other' | 'final' | 'cancelled', string?, boolean?], unknown>(
     'tournaments.roundStatus',
-    async (to, why) => {
+    async (to, why, publish) => {
+      if (publish) {
+        const out = await publishTournamentLineup(e.id);
+        if (!out.success) return out;
+      }
       const res = await setTournamentRoundStatus(r.roundEventId, to, why ?? null);
       if (res.success) {
         setReason(null);
+        setStarting(false);
         router.refresh();
+      } else if (publish) {
+        // Half done: players have the lineup now, so the page has to show it as out.
+        setStarting(false);
+        router.refresh();
+        return { ...res, error: `The lineup is published, but the round didn’t start. ${res.error}` };
       }
       return res;
     },
@@ -149,7 +164,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   const primary =
     r.status === 'upcoming' ? (
       nobody ? null : (
-        <Button data-ctl="CTL-P016-073" variant="primary" busy={status.pending} onClick={() => void status.run('live')}>
+        <Button data-ctl="CTL-P016-073" variant="primary" busy={status.pending} onClick={() => (lineupHidden ? setStarting(true) : void status.run('live'))}>
           Go live
         </Button>
       )
@@ -325,6 +340,20 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
             : undefined
         }
       />
+      <ConfirmAction
+        open={starting}
+        onClose={() => setStarting(false)}
+        title={`Publish the lineup and start round ${r.number}?`}
+        body={
+          e.lineup.publishedAt == null
+            ? 'Players can’t see this lineup yet. They’ll be told now, and it locks when the round starts.'
+            : 'Players can’t see your latest lineup changes yet. They’ll be told now, and it locks when the round starts.'
+        }
+        confirm="Publish and start"
+        destructive={false}
+        busy={status.pending}
+        onConfirm={() => void status.run('live', undefined, true)}
+      />
       <Modal
         code="CH-16570"
         open={finishing}
@@ -332,7 +361,9 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         width={440}
         icon={Flag}
         title={`Finish round ${r.number}?`}
-        description="Scores can still be corrected after this. The round counts as final and the next one can start."
+        description={finishWords(
+          stillOut(data.lanes, e, r.number).map((l) => `${player(l.playerId)?.name ?? 'A player'} (${l.thru ? `thru ${l.thru}` : 'no score yet'})`),
+        )}
         footer={
           <>
             <Button data-ctl="CTL-P016-080" variant="ghost" onClick={() => setFinishing(false)}>
@@ -354,6 +385,14 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
       />
     </TourMain>
   );
+}
+
+/** What finishing does, and who it closes the card on. */
+function finishWords(out: readonly string[]): string {
+  const rest = 'The round counts as final and the next one can start. To correct a score after this, reopen the round.';
+  if (!out.length) return rest;
+  const who = out.length === 1 ? out[0] : `${out.slice(0, -1).join(', ')} and ${out[out.length - 1]}`;
+  return `Still out: ${who}. ${out.length === 1 ? 'Their card stops' : 'Their cards stop'} saving once you finish. ${rest}`;
 }
 
 /** The counting line: the team's to par now, and how many counting scores are in. */
@@ -525,8 +564,17 @@ function swapCandidates(data: ChTourLiveSnapshot) {
 /** What the score sheet keeps as a draft (KB-3): the fields the coach typed, and the saved score they were typed over. */
 interface ScoreDraft {
   form: ScoreForm;
-  over: { total: number | null; status: ScoreForm['status'] };
+  over: { total: number | null; status: ScoreForm['status']; saved?: ScoreForm };
 }
+
+/** What the sheet asks before it writes over a score: another coach's newer save, or a linked GolfHelm round. */
+interface ScoreQuestion {
+  code: 'score_changed' | 'score_linked';
+  now: TourScoreNow;
+  clear: boolean;
+}
+
+const nowWords = (n: TourScoreNow) => (n.status !== 'ok' && n.total == null ? STATUS_WORDS[n.status] : n.total != null ? String(n.total) : 'no score');
 
 const sameForm = (a: ScoreForm, b: ScoreForm) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -542,7 +590,10 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
   const router = useRouter();
   const row = lane ? data.event.playerRounds.find((p) => p.roundNumber === data.round.number && p.playerId === lane.playerId) : null;
   // The sheet is keyed by player, so what it opened with is fixed for its life.
-  const [opening] = useState<ScoreForm>(() => (lane ? formOf(row) : emptyForm()));
+  const [saved] = useState<ChTourScoreSheet | null>(() => (lane ? (data.scoreSheets[lane.playerId] ?? (row ? { total: row.total, front: null, back: null, status: row.status, wdAfterHole: null, note: null, roundId: row.roundId } : null)) : null));
+  const [opening] = useState<ScoreForm>(() => formOf(saved));
+  const linked = saved?.roundId != null;
+  const [ask, setAsk] = useState<ScoreQuestion | null>(null);
   const [form, setForm] = useState<ScoreForm>(opening);
   const [fill, setFill] = useState<{ key: NineKey; from: string } | null>(null);
   const [errors, setErrors] = useState<ScoreErrors>({});
@@ -555,10 +606,10 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
   const totalNow = /^\d{1,3}$/.test(form.total.trim()) ? Number(form.total.trim()) : null;
   const toPar = par != null && totalNow != null && totalNow >= 20 && totalNow <= 200 ? totalNow - par : null;
 
-  const over: ScoreDraft['over'] = { total: row?.total ?? null, status: row?.status ?? 'ok' };
+  const over: ScoreDraft['over'] = { total: row?.total ?? null, status: row?.status ?? 'ok', saved: opening };
   const { found, keptAt, keep, clear: forget, dismiss } = useLocalDraft<ScoreDraft>('tournaments.score', lane ? `${data.round.roundEventId}:${lane.playerId}` : 'none', !!lane);
   // A draft typed over a score that has changed since (another coach saved, a card came in) is never offered over it.
-  const stale = !!found && (found.value.over.total !== over.total || found.value.over.status !== over.status);
+  const stale = !!found && (found.value.over.total !== over.total || found.value.over.status !== over.status || !sameForm(found.value.over.saved ?? emptyForm(), opening));
   const [setAside, setSetAside] = useState(false);
   useEffect(() => {
     if (!found) return;
@@ -591,29 +642,68 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
     keep({ form: found.value.form, over });
   };
 
-  const write = useAction<[boolean], unknown>(
+  // Only what the coach changed goes up, with the score the sheet opened on: a newer save, or a logged round, comes back
+  // as a question instead of being written over. `yes` is the coach's answer to it.
+  const write = useAction<[boolean, ScoreQuestion?], unknown>(
     'tournaments.score',
-    async (clear) => {
+    async (clear, yes) => {
       if (!lane) return { success: false as const };
-      const checked = clear ? { ok: true as const, input: { total: null, front: null, back: null, status: 'ok' as const, wdAfterHole: null, note: null }, clears: true } : validateScore(form);
-      if (!checked.ok) {
-        setErrors(checked.errors);
-        setTouched(true);
-        return { success: false as const, error: 'busy' };
+      const changes = clear ? {} : changedScore(opening, form);
+      if (!clear) {
+        const checked = validateScore(form);
+        // Emptying a logged round's total does nothing on its own: the coach unlinks it, or types another.
+        const errs: ScoreErrors = checked.ok ? (linked && changes.total === null ? { total: 'This total comes from a logged round. Choose Unlink round to take it off.' } : {}) : checked.errors;
+        if (Object.keys(errs).length) {
+          setErrors(errs);
+          setTouched(true);
+          return { success: false as const, error: 'busy' };
+        }
+        if (!Object.keys(changes).length) {
+          forget();
+          onClose();
+          return { success: false as const, error: 'busy' };
+        }
       }
-      const res = await enterTournamentScore(data.round.roundEventId, lane.playerId, checked.input);
+      const seen = yes ? yes.now : saved ? { total: saved.total, status: saved.status, roundId: saved.roundId } : null;
+      const res = await enterTournamentScore(data.round.roundEventId, lane.playerId, changes, { seen, ...(clear ? { clear: true } : {}), ...(yes ? { replaceLinked: true } : {}) });
       if (res.success) {
         forget();
         onClose();
         router.refresh();
+      } else if ('now' in res && (res.code === 'score_changed' || res.code === 'score_linked')) {
+        setAsk({ code: res.code, now: res.now, clear });
+        return { success: false as const, error: 'busy' };
       }
       return res;
     },
-    (clear) => ({ done: clear ? `${name}’s score is cleared` : `${name}’s score is saved`, failed: `Couldn’t save ${name}’s score`, hint: 'Nothing was changed. Try again.', code: 'CH-16070' }),
+    (clear) => ({ done: clear ? (linked ? `${name}’s round is unlinked` : `${name}’s score is cleared`) : `${name}’s score is saved`, failed: `Couldn’t save ${name}’s score`, hint: 'Nothing was changed. Try again.', code: 'CH-16070' }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
+  const keepSaved = () => {
+    if (ask?.code === 'score_changed') {
+      forget();
+      onClose();
+      router.refresh();
+      return;
+    }
+    // The logged round stays: only the typed numbers go back, and anything else the coach changed is still here to save.
+    const back = { ...form, total: opening.total, front: opening.front, back: opening.back };
+    setAsk(null);
+    setFill(null);
+    setForm(back);
+    if (sameForm(back, opening)) forget();
+    else keep({ form: back, over });
+  };
+  const askWords =
+    ask == null
+      ? null
+      : ask.code === 'score_linked'
+      ? { body: `${name} has a logged round for this${ask.now.total != null ? `, ${ask.now.total}` : ''}. A typed total takes its place here. The logged round itself is kept.`, keep: 'Keep the logged round', use: `Use ${form.total.trim() || 'the typed score'}` }
+      : { body: `This score changed while you had it open. It now says ${nowWords(ask.now)}.`, keep: 'Keep the saved score', use: ask.clear ? 'Clear it anyway' : form.total.trim() && form.total !== opening.total ? `Save ${form.total.trim()} instead` : 'Save my change' };
 
-  const hasScore = row?.total != null || (row && row.status !== 'ok');
+  const hasScore = saved != null && (saved.total != null || saved.roundId != null || saved.status !== 'ok');
+  // A logged round's nines are on its own card, so the two fields wait until the coach types another total.
+  const showNines = !linked || form.total.trim() !== opening.total;
   return (
     <Modal
       open={!!lane}
@@ -622,10 +712,20 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
       title={lane ? `Score for ${name}` : 'Score'}
       description={`Round ${data.round.number} · ${data.event.format.holes} holes. The team line updates when you save.`}
       footer={
+        ask && askWords ? (
+          <>
+            <Button data-ctl="CTL-P016-158" variant="secondary" disabled={write.pending} onClick={keepSaved}>
+              {askWords.keep}
+            </Button>
+            <Button data-ctl="CTL-P016-159" variant="primary" busy={write.pending} onClick={() => void write.run(ask.clear, ask)}>
+              {askWords.use}
+            </Button>
+          </>
+        ) : (
         <>
           {hasScore && (
             <Button data-ctl="CTL-P016-085" variant="ghost" disabled={write.pending} onClick={() => void write.run(true)}>
-              Clear score
+              {linked ? 'Unlink round' : 'Clear score'}
             </Button>
           )}
           <Button data-ctl="CTL-P016-086" variant="ghost" onClick={onClose}>
@@ -635,6 +735,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
             Save score
           </Button>
         </>
+        )
       }
     >
       <form
@@ -642,9 +743,15 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
         noValidate
         onSubmit={(ev) => {
           ev.preventDefault();
-          void write.run(false);
+          // Return never answers the question for the coach.
+          if (!ask) void write.run(false);
         }}
       >
+        {askWords && (
+          <p className="ch-tour-live-sheet__ask" role="alert">
+            {askWords.body}
+          </p>
+        )}
         {found && !stale && !sameForm(found.value.form, opening) && (
           <DraftOffer
             title="Pick up where you left off?"
@@ -678,6 +785,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
             fill?.key === 'total' && <span className="ch-field__help ch-num">{`${fill.from}: the two nines added. Type the total to change it.`}</span>
           )}
         </label>
+        {showNines && (
         <div className="ch-tour-live-sheet__nines">
           <label className="ch-field">
             <span className="ch-field__label">
@@ -694,6 +802,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
             {touched && errors.back && <span className="ch-field__help is-error">{errors.back}</span>}
           </label>
         </div>
+        )}
         {(fill?.key === 'front' || fill?.key === 'back') && !(touched && (errors.front || errors.back)) && (
           <p className="ch-field__help ch-tour-live-sheet__fillnote">{`The ${fill.key} nine is what’s left of the total. Type it to change it.`}</p>
         )}
@@ -717,6 +826,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
             Note <span className="ch-field__opt">Optional</span>
           </span>
           <Input kind="text" enterKeyHint="done" className="ch-input" maxLength={280} value={form.note} onChange={(ev) => set({ note: ev.target.value })} />
+          {data.errors.notes && <span className="ch-field__help">The saved note didn’t load. It stays as it is unless you type a new one.</span>}
         </label>
         {/* Return in any field saves the score, so every key reads Done. */}
         <button data-ctl="CTL-P016-089" type="submit" hidden />

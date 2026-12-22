@@ -20,6 +20,7 @@ import type {
   ChTourAvailability,
   ChTourCount,
   ChTourCourse,
+  ChTourCourseHole,
   ChTourEntry,
   ChTourEvent,
   ChTourEventKind,
@@ -137,10 +138,12 @@ export interface TourCourseInput {
   par: number | null;
   rating: number | null;
   tees: string | null;
+  /** The course's saved holes, in any order. Without them a round takes totals only. */
+  holes?: readonly ChTourCourseHole[];
 }
 
 export function courseOf(c: TourCourseInput, holes: 9 | 18 = 18): ChTourCourse {
-  return { id: c.id, name: c.name, tees: c.tees ?? '', par: c.par ?? (holes === 9 ? 36 : 72), rating: c.rating, holes: [] };
+  return { id: c.id, name: c.name, tees: c.tees ?? '', par: c.par ?? (holes === 9 ? 36 : 72), rating: c.rating, holes: [...(c.holes ?? [])].sort((a, b) => a.n - b.n) };
 }
 
 // ── One event ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -246,6 +249,16 @@ const parOf = (r: TourRawRound, holes: 9 | 18) => r.par ?? (holes === 9 ? 36 : 7
 export function eventRoundPar(par18: number | null | undefined, holesPerRound: number | null | undefined): number | null {
   if (par18 == null) return null;
   return holesPerRound === 9 && par18 >= 45 ? Math.round(par18 / 2) : par18;
+}
+
+/**
+ * How far a total is from the course rating, put on eighteen holes so nine and eighteen hole rounds compare. A course's
+ * rating is stored for eighteen, so a nine hole total has half of it taken off.
+ */
+export function vsRatingOf(total: number, rating18: number | null | undefined, holesPlayed: number): number | null {
+  if (rating18 == null || holesPlayed <= 0) return null;
+  const rating = holesPlayed === 9 ? rating18 / 2 : rating18;
+  return Math.round(((total - rating) / holesPlayed) * 18 * 10) / 10;
 }
 
 /** The engine's team round in the views' shape (`reason` and `missing` are optional there). */
