@@ -19,18 +19,27 @@
 // (docs/clubhouse/audit/WRITES-ON-OPEN.md), which is why a signed-in sweep belongs on seeded local data, as in the
 // journeys workflow. A route that makes a paid AI call on open is skipped unless --allow-paid.
 //
+// Every run records which commit it shows, on which branch, with unsaved changes or not, and what data. That is read from
+// the server (server-facts.mjs), before and after, and never taken from the command line; --commit <sha> only says which
+// one you expect, and another one stops the run. What cannot be read is recorded as unknown.
+// Every page runs behind the staging guard: a request to production, or to another Supabase project, is stopped and ends
+// the run with nothing kept. --webp keeps the pictures as WebP, not JPEG.
+// To keep a set and find a picture later, use scripts/screens/gallery.mjs, which runs this.
+//
 // --start-dev starts `next dev` for the run with every key from the env files blanked except an allowlist (so no email,
 // push or AI provider is reachable) and a fake Supabase, which is what the Clubhouse fixtures and the public pages need.
 // Screens that need a session are listed as skipped, with why, unless a matching --session is given.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { attachStagingGuard } from '../clubhouse/audit/staging-guard.mjs';
 import { assertLocalServerAllowed } from '../lib/local-browser-guard.mjs';
 import { isProductionSite, productionAllowed } from '../lib/production-site-guard.mjs';
 import { listScreens, ROOT } from './list.mjs';
+import { readServer } from './server-facts.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const AUDIT = join(ROOT, 'scripts/clubhouse/audit');
@@ -110,6 +119,37 @@ export function blankedEnv(base = process.env, root = ROOT) {
   return env;
 }
 
+const gitHere = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+
+/** What the pictures show: this checkout with made-up data for --start-dev, else what the server itself says. */
+export async function provenance({ startDev, base, commit }, { git = gitHere, read = readServer } = {}) {
+  const shows = startDev
+    ? { commit: git(['rev-parse', 'HEAD']), branch: git(['branch', '--show-current']) || null, edited: git(['--no-optional-locks', 'status', '--porcelain']) !== '', database: 'made-up data', why: [] }
+    : await read(base);
+  if (commit) {
+    const asked = git(['rev-parse', '--verify', `${commit}^{commit}`]);
+    const files = (c) => git(['rev-parse', `${c}^{tree}`]);
+    // Two commits with the same files look the same, so either name is right; the one asked for is used.
+    if (shows.commit && shows.commit !== asked && files(shows.commit) === files(asked)) return { ...shows, commit: asked };
+    if (shows.commit !== asked) throw new Error(`${base} shows ${shows.commit ? shows.commit.slice(0, 9) : 'an unknown version'}, not ${asked.slice(0, 9)}`);
+  }
+  return shows;
+}
+
+/** The label for a run, from the server's answer before the first picture and after the last. It must be one version. */
+export function sameServer(before, after) {
+  for (const k of ['commit', 'database']) {
+    if (before[k] !== after[k]) throw new Error(`the server changed during the run (${k}: ${before[k]}, then ${after[k]}), so the pictures show more than one version. Nothing was kept`);
+  }
+  return { commit: after.commit, branch: after.branch, edited: before.edited || after.edited, database: after.database };
+}
+
+/** Ends the run when a page called production, another project, or staging from a server that is not on staging. */
+export function checkGuard(guard, database) {
+  guard.assertClean();
+  if (guard.connections.size && database !== 'staging') throw new Error(`STAGING GUARD: a page called staging, but this server's data is ${database ?? 'unknown'}. Nothing was kept`);
+}
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** One self-contained HTML page over the run's results (images by relative path). */
@@ -171,7 +211,7 @@ details{font-size:12px}ul{margin:4px 0 0;padding-left:16px}.sum{color:var(--mute
 <select id="vp"><option value="">Phone and desk</option><option>phone</option><option>desktop</option></select>
 <select id="theme"><option value="">Light and dark</option><option>light</option><option>dark</option></select>
 <label><input type="checkbox" id="only"> Only with findings</label><span id="count"></span></header>
-<p class="sum">${esc(report.base)} · ${esc(report.at)} · ${rows.length} shots of ${report.screens} screens · tiers: phone W (Playwright WebKit, iPhone 17 Pro), desk C (Chromium 1440×900). Not real Safari, not a real iPhone, no frame timing.</p>
+<p class="sum">${report.commit ? `commit ${esc(report.commit.slice(0, 9))}${report.branch ? ` (${esc(report.branch)})` : ''}${report.edited ? ' with unsaved changes' : ''}` : '<b class="bad">commit not recorded</b>'} · data: ${esc(report.database ?? 'not recorded')} · ${esc(report.base)} · ${esc(report.at)} · ${rows.length} shots of ${report.screens} screens · tiers: phone W (Playwright WebKit, iPhone 17 Pro), desk C (Chromium 1440×900). Not real Safari, not a real iPhone, no frame timing.</p>
 <main>${cards}</main>
 ${skipped ? `<section class="sum"><h2>Not opened (${report.skipped.length})</h2><ul>${skipped}</ul></section>` : ''}
 <script>
@@ -199,6 +239,8 @@ function args(argv) {
     allowPaid: argv.includes('--allow-paid'),
     desktopEngine: get('--desktop-engine', 'chromium'),
     contrast: argv.includes('--contrast'),
+    commit: get('--commit', null),
+    webp: argv.includes('--webp'),
     scroll: get('--scroll', '0').split(',').filter(Boolean),
     help: argv.includes('--help') || argv.includes('-h'),
   };
@@ -213,10 +255,12 @@ async function waitFor(url, ms) {
   throw new Error(`${url} did not answer within ${ms / 1000} s`);
 }
 
-export async function main(argv = process.argv.slice(2)) {
+/** `sessions` adds sign-ins a script holds in memory: { 'golf:coach': async () => storageState }, asked before each picture. */
+export async function main(argv = process.argv.slice(2), { sessions = {} } = {}) {
   const o = args(argv);
+  Object.assign(o.sessions, sessions);
   if (o.help) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 20).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 25).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
     return 0;
   }
   if (!o.base && !o.startDev) throw new Error('Give --base <url> or --start-dev.');
@@ -233,8 +277,19 @@ export async function main(argv = process.argv.slice(2)) {
     server = spawn(join(ROOT, 'node_modules/.bin/next'), ['dev', '--webpack', '--hostname', '127.0.0.1', '--port', String(o.port)], { cwd: ROOT, env: blankedEnv(), stdio: ['ignore', 'ignore', 'inherit'] });
     await waitFor(`${base}/manifest.json`, 240_000);
   }
+  const who = { startDev: o.startDev, base, commit: o.commit };
+  let shows;
+  try {
+    shows = await provenance(who);
+  } catch (e) {
+    server?.kill('SIGTERM');
+    throw e;
+  }
+  // An owner-approved production run is the one case in which production is meant to be called.
+  const guarded = !isProductionSite(base);
   const require = createRequire(join(ROOT, 'package.json'));
   const pw = require('playwright');
+  const sharp = o.webp ? require('sharp') : null;
   const { AxeBuilder } = require('@axe-core/playwright');
   const screens = (await listScreens({ products: o.products })).filter((s) => !o.access?.length || o.access.includes(s.access));
   const { visits, skipped } = plan(screens, { sessions: o.sessions, allowPaid: o.allowPaid });
@@ -247,13 +302,15 @@ export async function main(argv = process.argv.slice(2)) {
   try {
     const shoot = async (visit, url, vp, theme, collect) => {
       const spec = VP[vp];
-      browsers[spec.engine] ??= await pw[spec.engine].launch();
+      // Playwright ends the process on Ctrl-C; a script that holds sign-ins has to end those first.
+      browsers[spec.engine] ??= await pw[spec.engine].launch({ handleSIGINT: !Object.keys(sessions).length });
       const ctx = await browsers[spec.engine].newContext({
         ...(spec.device ? pw.devices[spec.device] : { viewport: spec.viewport }),
         colorScheme: theme,
         reducedMotion: 'reduce',
-        storageState: visit.storage ?? undefined,
+        storageState: (typeof visit.storage === 'function' ? await visit.storage() : visit.storage) ?? undefined,
       });
+      const guard = guarded ? attachStagingGuard(ctx, { block: true }) : null;
       await ctx.addInitScript({ path: join(AUDIT, 'probe.js') });
       const page = await ctx.newPage();
       const consoleErrors = [];
@@ -305,8 +362,9 @@ export async function main(argv = process.argv.slice(2)) {
           const inventory = await page.evaluate(() => (document.querySelector('.ch-root') ? window.__chAudit.inventory({ limit: 6 }) : null)).catch(() => null);
           const contrast = measureContrast ? await measureContrast(page, { label: `${url} ${vp} ${theme} @${pos}` }).catch((e) => [{ error: String(e.message).slice(0, 120) }]) : null;
           const slug = `${url.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'root'}__${visit.session.replace(/[^a-z0-9]+/gi, '-')}__${vp}__${theme}${pos === '0' ? '' : `__s${pos}`}`;
-          const shot = `shots/${slug}.jpg`;
-          await page.screenshot({ path: join(o.out, shot), type: 'jpeg', quality: 70 });
+          const shot = `shots/${slug}.${sharp ? 'webp' : 'jpg'}`;
+          if (sharp) await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(join(o.out, shot));
+          else await page.screenshot({ path: join(o.out, shot), type: 'jpeg', quality: 70 });
           const fails = contrast?.filter((r) => r.failWcag || r.failApca) ?? [];
           results.push({
             url, route: visit.screen.route, product: visit.screen.product, access: visit.screen.access, session: visit.session,
@@ -328,6 +386,8 @@ export async function main(argv = process.argv.slice(2)) {
       } finally {
         await ctx.close();
       }
+      // After the catch above on purpose: this ends the run instead of becoming one screen's error.
+      if (guard) checkGuard(guard, shows.database);
     };
     const hrefs = new Set();
     const run = async (list) => {
@@ -349,11 +409,12 @@ export async function main(argv = process.argv.slice(2)) {
       else skipped.push({ screen: v.screen, why: `no link to a ${v.screen.route} on the screens opened (it needs ${v.screen.dynamic.join(', ')})` });
     }
     if (!o.limit || seen.size < o.limit) await run(second);
+    shows = sameServer(shows, await provenance(who));
   } finally {
     for (const b of Object.values(browsers)) await b.close();
     server?.kill('SIGTERM');
   }
-  const report = { base, at: new Date().toISOString(), screens: screens.length, results, skipped: skipped.map((s) => ({ route: s.screen.route, product: s.screen.product, why: s.why })) };
+  const report = { base, at: new Date().toISOString(), ...shows, screens: screens.length, results, skipped: skipped.map((s) => ({ route: s.screen.route, product: s.screen.product, why: s.why })) };
   writeFileSync(join(o.out, 'results.json'), `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(join(o.out, 'index.html'), gallery(report));
   const withFindings = results.filter((r) => r.error || r.status !== 200 || r.findings.axe?.length || r.findings.smallTargets?.length || r.findings.clipped?.length || r.findings.sideways || r.findings.consoleErrors?.length || r.findings.contrast?.length || r.findings.themeMismatch);

@@ -17,6 +17,12 @@ production, and `npm run dev:prod` is the deliberate way to real data).
 next-devtools finds it on its own: `nextjs_index` lists the port and the runtime
 tools, and every Next call below is `nextjs_call` with that port.
 
+What a screen looks like **live**, without a server:
+`npm run screens:find -- calendar player phone`. Every picture says who sees it,
+live or not, the day and the commit. None of the live version yet:
+`npm run screens:gallery -- --live` takes them. Never pass off a picture without
+those labels as today's app.
+
 ## 0. Before you design: research, then a bar
 
 The standard is Apple's own apps, not "clean and consistent". For a new screen, a redesign, or

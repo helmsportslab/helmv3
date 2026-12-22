@@ -37,6 +37,8 @@ import { stagingEnv } from './signed-in.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const STORE = join(homedir(), '.helm', 'live-compare');
 const STAMP = '.helm-live-compare.json';
+// The type check inside the build needs more than the 8 GB `npm run build` gives it: the same as vercel.json and ci.yml.
+const BUILD_HEAP = '--max-old-space-size=12288';
 
 export function options(argv) {
   const { values, positionals } = parseArgs({
@@ -123,7 +125,7 @@ export function treeOfCheckout(root = ROOT) {
 }
 
 /** The commit production serves, read from its own bundle. Throws when it cannot be read. */
-function liveCommit() {
+export function liveCommit() {
   let said;
   try {
     said = JSON.parse(execFileSync(process.execPath, [join(ROOT, 'scripts/release-status.mjs'), '--json'], { cwd: ROOT, encoding: 'utf8' }));
@@ -148,7 +150,7 @@ function builtTree(stamp) {
 }
 
 /** A real build of one git tree in its own folder, made once. Everything but node_modules is replaced. */
-async function buildOf({ tree, slot, env, label }) {
+export async function buildOf({ tree, slot, env, label }) {
   const dir = join(STORE, slot);
   const stamp = join(dir, STAMP);
   if (builtTree(stamp) === tree) return dir;
@@ -175,8 +177,18 @@ const freePort = () =>
     });
   });
 
+/** What both builds and their servers run with. With no VERCEL_ENV a real build answers flags as production does (src/lib/flags/environment.ts). */
+export const buildEnv = async () => ({ ...stagingEnv(await stagingKeys()), VERCEL_ENV: '', NODE_OPTIONS: BUILD_HEAP });
+
+/** A real build of what production serves. Builds of commits that were live before it are deleted. */
+export async function buildLive(commit, env) {
+  const dir = await buildOf({ tree: git(['rev-parse', `${commit}^{tree}`]), slot: `live-${commit.slice(0, 9)}`, env, label: `the live commit ${commit.slice(0, 9)}` });
+  for (const old of readdirSync(STORE)) if (/^live-[0-9a-f]{9}$/.test(old) && old !== basename(dir)) rmSync(join(STORE, old), { recursive: true, force: true });
+  return dir;
+}
+
 /** `next start` for one build, on a port nothing else holds, so a picture can never come from another server. */
-async function serve(dir, env, running) {
+export async function serve(dir, env, running) {
   const port = await freePort();
   const fd = openSync(join(dir, 'server.log'), 'w');
   const child = spawn(join(dir, 'node_modules/.bin/next'), ['start', '-p', String(port)], { cwd: dir, env, stdio: ['ignore', fd, fd] });
@@ -288,13 +300,11 @@ async function main() {
   }
   const edited = tree.here !== git(['rev-parse', 'HEAD^{tree}']);
   const labels = [`Live now (${commit.slice(0, 9)})`, `This branch (${head.slice(0, 9)}${edited ? ' with uncommitted edits' : ''})`];
-  // With no VERCEL_ENV a real build answers flags as production does (src/lib/flags/environment.ts).
-  const env = { ...stagingEnv(await stagingKeys()), VERCEL_ENV: '' };
+  const env = await buildEnv();
   const dirs = [
-    await buildOf({ tree: tree.live, slot: `live-${commit.slice(0, 9)}`, env, label: `the live commit ${commit.slice(0, 9)}` }),
+    await buildLive(commit, env),
     await buildOf({ tree: tree.here, slot: `here-${basename(ROOT)}`, env, label: 'this checkout' }),
   ];
-  for (const old of readdirSync(STORE)) if (/^live-[0-9a-f]{9}$/.test(old) && old !== basename(dirs[0])) rmSync(join(STORE, old), { recursive: true, force: true });
 
   const [flags, packages] = [
     flagDifferences(...dirs.map((d) => join(d, 'config/feature-flags.yml')).map((f) => (existsSync(f) ? readFlagsFile(f) : []))),
