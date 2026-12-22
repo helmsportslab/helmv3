@@ -25715,6 +25715,10 @@ export type Database = {
           shares_conversation: boolean
         }[]
       }
+      golf_can_edit_shared_course: {
+        Args: { p_creator: string; p_team: string }
+        Returns: boolean
+      }
       golf_change_marks_capability: {
         Args: Record<PropertyKey, never>
         Returns: {

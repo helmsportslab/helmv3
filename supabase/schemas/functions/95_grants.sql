@@ -1667,6 +1667,10 @@ GRANT EXECUTE ON FUNCTION "public"."golf_coachhelm_adjust_budget"("p_coach_id" "
 REVOKE ALL ON FUNCTION "public"."golf_coachhelm_reserve_budget"("p_coach_id" "uuid", "p_date" "date", "p_estimate" numeric, "p_budget_if_new" numeric) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."golf_coachhelm_reserve_budget"("p_coach_id" "uuid", "p_date" "date", "p_estimate" numeric, "p_budget_if_new" numeric) TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."golf_change_marks_capability"() FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."golf_change_marks_capability"() TO "service_role";
 

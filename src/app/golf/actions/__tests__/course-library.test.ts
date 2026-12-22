@@ -14,7 +14,7 @@ vi.mock('@/lib/golf/resolve-team-server', () => ({
 let currentClient: unknown = null;
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => currentClient }));
 
-import { createCourse, createTee, listCourses, saveTeamCourse, updateTee, getTeeRoundDefaults, getTeamSavedCourses, updateCourse, restoreCourse, softDeleteCourse, getCourseDetail, getCourseTeeHoles, contributeCourseFromRound, listCoursesStrict, getCourseTeeCountsStrict, getTeamSavedCoursesStrict } from '../course-library';
+import { createCourse, createTee, listCourses, saveTeamCourse, updateTee, getTeeRoundDefaults, getTeamSavedCourses, updateCourse, restoreCourse, softDeleteCourse, softDeleteTee, getCourseDetail, getCourseTeeHoles, contributeCourseFromRound, listCoursesStrict, getCourseTeeCountsStrict, getTeamSavedCoursesStrict } from '../course-library';
 
 /** A caller WITH a golf_coaches row — passes the course-library-write-scoping coach gate. */
 const asCoach = { maybeSingle: { data: { id: 'co1', organization_id: 'org1' }, error: null } };
@@ -485,7 +485,7 @@ describe('#913 part 2 — library-owned courses require a super admin to edit/re
     expect(res.success).toBe(true);
   });
 
-  it('updateCourse leaves a team/user-contributed course editable by any authenticated coach (open-contribution model unchanged)', async () => {
+  it('updateCourse saves a contributed course when the database lets this coach change it', async () => {
     const before = {
       id: 'c1', name: 'My Local Club', normalized_name: 'my local club',
       deleted_at: null, created_by_user_id: 'some-other-real-user',
@@ -524,7 +524,7 @@ describe('#913 part 2 — library-owned courses require a super admin to edit/re
     vi.stubEnv('SUPER_ADMIN_USER_IDS', 'u1');
     const courses = tableBuilder({
       maybeSingle: { data: { id: 'c1', created_by_user_id: null }, error: null },
-      resolve: { data: null, error: null },
+      resolve: { data: [{ id: 'c1' }], error: null },
     });
     currentClient = makeClient({ id: 'u1' }, {
       golf_coaches: tableBuilder({ maybeSingle: { data: null, error: null } }),
@@ -536,10 +536,10 @@ describe('#913 part 2 — library-owned courses require a super admin to edit/re
     expect(res.success).toBe(true);
   });
 
-  it('softDeleteCourse leaves a team/user-contributed course removable by any authenticated coach (open-contribution model unchanged)', async () => {
+  it('softDeleteCourse removes a contributed course when the database lets this coach change it', async () => {
     const courses = tableBuilder({
       maybeSingle: { data: { id: 'c1', created_by_user_id: 'some-other-real-user' }, error: null },
-      resolve: { data: null, error: null },
+      resolve: { data: [{ id: 'c1' }], error: null },
     });
     currentClient = makeClient({ id: 'u1' }, {
       golf_coaches: tableBuilder(asCoach),
@@ -549,6 +549,47 @@ describe('#913 part 2 — library-owned courses require a super admin to edit/re
 
     const res = await softDeleteCourse('c1');
     expect(res.success).toBe(true);
+  });
+});
+
+describe('a course another school added: the database changes no row, and the coach is told', () => {
+  // The write is refused by the rule in 20261223050200: no row comes back and
+  // there is no other error, so an unread result would look like a save.
+  const REFUSED = { success: false, error: 'Only coaches at the school that added this course can change it.' };
+  const noRow = { data: null, error: { code: 'PGRST116', message: 'no rows' } };
+  const course = {
+    id: 'c1', name: 'My Local Club', normalized_name: 'my local club',
+    deleted_at: null, created_by_user_id: 'coach-elsewhere',
+  };
+  const tee = { id: 't1', course_id: 'c1', tee_name: 'Blue', deleted_at: null, created_by_user_id: 'coach-elsewhere' };
+  const history = tableBuilder({ resolve: { data: null, error: null } });
+  const signIn = (tables: Record<string, ReturnType<typeof tableBuilder>>) => {
+    currentClient = makeClient({ id: 'u1' }, {
+      golf_coaches: tableBuilder(asCoach), golf_course_edit_history: history, ...tables,
+    });
+  };
+
+  it.each([
+    ['updateCourse', () => updateCourse('c1', { name: 'Renamed' })],
+    ['softDeleteCourse', () => softDeleteCourse('c1')],
+    ['restoreCourse', () => restoreCourse('c1')],
+  ])('%s', async (_name, act) => {
+    signIn({ golf_courses: tableBuilder({
+      maybeSingle: { data: course, error: null }, single: noRow, resolve: { data: [], error: null },
+    }) });
+    expect(await act()).toEqual(REFUSED);
+    expect(history._calls.insert).toBeUndefined();
+  });
+
+  it.each([
+    ['updateTee', () => updateTee('t1', { teeName: 'Back' })],
+    ['softDeleteTee', () => softDeleteTee('t1')],
+  ])('%s', async (_name, act) => {
+    signIn({ golf_course_tees: tableBuilder({
+      maybeSingle: { data: tee, error: null }, single: noRow, resolve: { data: [], error: null },
+    }) });
+    expect(await act()).toEqual(REFUSED);
+    expect(history._calls.insert).toBeUndefined();
   });
 });
 

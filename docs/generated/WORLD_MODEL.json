@@ -4442,6 +4442,10 @@
         "definedIn": "supabase/migrations/20261216120000_golf_ugc_reports_blocks.sql"
       },
       {
+        "id": "golf_can_edit_shared_course",
+        "definedIn": "supabase/migrations/20261223050200_golf_course_library_edit_scope.sql"
+      },
+      {
         "id": "golf_change_marks_capability",
         "definedIn": "supabase/migrations/20261025080000_golf_events_change_marks.sql"
       },

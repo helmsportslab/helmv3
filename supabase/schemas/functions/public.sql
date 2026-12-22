@@ -15263,6 +15263,50 @@ $$;
 
 ALTER FUNCTION "public"."golf_coachhelm_reserve_budget"("p_coach_id" "uuid", "p_date" "date", "p_estimate" numeric, "p_budget_if_new" numeric) OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_creator IS NOT NULL
+     AND public.is_golf_coach()
+     AND (
+          p_creator = (SELECT auth.uid())
+          OR EXISTS (
+            SELECT 1
+            FROM public.golf_coaches me
+            JOIN public.golf_team_coach_staff mine ON mine.coach_id = me.id
+            JOIN public.golf_teams my_team ON my_team.id = mine.team_id
+            JOIN public.golf_teams added_by
+              ON added_by.organization_id = my_team.organization_id
+            WHERE me.user_id = (SELECT auth.uid())
+              AND (
+                added_by.id = p_team
+                OR (p_team IS NULL AND (
+                  EXISTS (
+                    SELECT 1
+                    FROM public.golf_players p
+                    JOIN public.golf_team_members m ON m.player_id = p.id
+                    WHERE p.user_id = p_creator
+                      AND m.team_id = added_by.id
+                      AND m.status = 'active'
+                  )
+                  OR EXISTS (
+                    SELECT 1
+                    FROM public.golf_coaches c
+                    JOIN public.golf_team_coach_staff s ON s.coach_id = c.id
+                    WHERE c.user_id = p_creator
+                      AND s.team_id = added_by.id
+                  )
+                ))
+              )
+          )
+     );
+$$;
+
+ALTER FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_can_edit_shared_course"("p_creator" "uuid", "p_team" "uuid") IS 'Whether the caller may change a shared course or tee, given who added it: a golf coach who added it, or is staff at the school that did. False for the library''s own rows (no creator); rules pair it with is_super_admin(). Definer, so it reads the team tables without their own rules.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_change_marks_capability"()
 RETURNS TABLE (marks boolean, pushes boolean)
 LANGUAGE sql
