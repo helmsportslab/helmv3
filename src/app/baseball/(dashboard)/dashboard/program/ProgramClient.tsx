@@ -45,6 +45,9 @@ interface OrganizationData {
 // coach settings screen. The recruiting wording returns with the module.
 const PUBLIC_PAGE_AUDIENCE = isRecruitingEnabled() ? 'recruits' : 'players and families';
 
+// What a coach without the settings permission reads when a save is refused.
+const NOT_ALLOWED = 'Only the head coach or staff who manage settings can change this.';
+
 export default function ProgramClient() {
   const { user, coach, loading: authLoading } = useAuth();
   const { showToast } = useToast();
@@ -113,7 +116,7 @@ export default function ProgramClient() {
     setSaveMessage(null);
 
     const supabase = createClient();
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from('organizations')
       .update({
         name: formData.name,
@@ -127,12 +130,16 @@ export default function ProgramClient() {
         secondary_color: formData.secondary_color,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', organization.id);
+      .eq('id', organization.id)
+      .select('id');
 
     setSaving(false);
 
     if (error) {
       setSaveMessage({ type: 'error', text: 'Failed to save changes. Please try again.' });
+    } else if (!saved?.length) {
+      // Refused by the school's rule, which changes nothing and gives no error.
+      setSaveMessage({ type: 'error', text: NOT_ALLOWED });
     } else {
       setSaveMessage({ type: 'success', text: 'Program info saved successfully!' });
       setTimeout(() => setSaveMessage(null), 3000);
@@ -180,13 +187,14 @@ export default function ProgramClient() {
         .getPublicUrl(filePath);
 
       // Update organization with new logo URL
-      const { error: updateError } = await supabase
+      const { data: saved, error: updateError } = await supabase
         .from('organizations')
         .update({ logo_url: publicUrl, updated_at: new Date().toISOString() })
-        .eq('id', organization.id);
+        .eq('id', organization.id)
+        .select('id');
 
-      if (updateError) {
-        showToast(updateError.message || 'Failed to update logo', 'error');
+      if (updateError || !saved?.length) {
+        showToast(updateError ? updateError.message || 'Failed to update logo' : NOT_ALLOWED, 'error');
         return;
       }
 

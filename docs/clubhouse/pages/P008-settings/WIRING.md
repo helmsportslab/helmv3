@@ -213,8 +213,9 @@ Storage:  avatars (public URL; the path starts with the user's folder)
 Realtime: none
 Cache:    none on the server; the page keeps its own copy of the data (81204) and a fresh read replaces it
 RLS:      own rows for profile and golf details; any staff coach for the team settings (golf_team_settings, via
-          golf_team_coach_staff); any staff coach of the team whose own organization is the team's for the team row
-          (golf_teams_update_coach); any coach of the organization for the organization; a player can delete their own
+          golf_team_coach_staff); the team's head coach whose own organization is the team's for the team row
+          (golf_teams_update_coach) and for the organization (can_edit_organization), both from migration
+          20261223050100; nobody signed in deletes a team; a player can delete their own
           team membership; the head coach only for the team CoachHelm row (is_golf_team_head_coach; the action checks
           too); own rows for golf_coachhelm_settings and golf_coach_philosophy. Checked against the live policies
           (pg_policies, read-only) on 2026-10-17.

@@ -783,13 +783,16 @@ export const updateOrganizationProfile = withBaseballAction(
     }
     if (Object.keys(update).length === 1) return { success: true }; // nothing to do
 
-    const { error } = await supabase
+    // Read the row back: the school's rule refuses by changing nothing, with no
+    // error, so a refused save would otherwise look saved.
+    const { data: saved, error } = await supabase
       .from('organizations')
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .update(update as any)
-      .eq('id', orgId);
+      .eq('id', orgId)
+      .select('id');
 
-    if (error) throw new Error('Failed to update program profile.');
+    if (error || !saved?.length) throw new Error('Failed to update program profile.');
 
     revalidatePath('/baseball/dashboard/program');
     revalidateSettings();
@@ -816,12 +819,13 @@ export const updateOrganizationLogoUrl = withBaseballAction(
       throw new Error('Logo must be a valid https URL.');
     }
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from('organizations')
       .update({ logo_url: logoUrl, updated_at: new Date().toISOString() })
-      .eq('id', orgId);
+      .eq('id', orgId)
+      .select('id');
 
-    if (error) throw new Error('Failed to update logo URL.');
+    if (error || !saved?.length) throw new Error('Failed to update logo URL.');
 
     revalidatePath('/baseball/dashboard/program');
     return { success: true };

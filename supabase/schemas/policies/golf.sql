@@ -1200,19 +1200,13 @@ CREATE POLICY "golf_team_saved_courses_select" ON "public"."golf_team_saved_cour
 
 CREATE POLICY "golf_team_saved_courses_write" ON "public"."golf_team_saved_courses" TO "authenticated" USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK ("public"."is_golf_team_coach"("team_id"));
 
-CREATE POLICY "golf_teams_delete_coach" ON "public"."golf_teams" FOR DELETE USING ("public"."is_golf_team_coach"("id"));
-
-CREATE POLICY "golf_teams_delete_creator" ON "public"."golf_teams" FOR DELETE USING ((EXISTS ( SELECT 1
-   FROM "public"."golf_coaches"
-  WHERE (("golf_coaches"."id" = "golf_teams"."created_by") AND ("golf_coaches"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
-
 CREATE POLICY "golf_teams_insert_coaches" ON "public"."golf_teams" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
    FROM "public"."golf_coaches" "gc"
   WHERE (("gc"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("gc"."organization_id" = "golf_teams"."organization_id")))));
 
 CREATE POLICY "golf_teams_select" ON "public"."golf_teams" FOR SELECT TO "authenticated" USING (("public"."is_golf_team_coach"("id") OR "public"."is_golf_team_player"("id")));
 
-CREATE POLICY "golf_teams_update_coach" ON "public"."golf_teams" FOR UPDATE TO "authenticated" USING ("public"."is_golf_team_coach"("id")) WITH CHECK (("public"."is_golf_team_coach"("id") AND (EXISTS ( SELECT 1
+CREATE POLICY "golf_teams_update_coach" ON "public"."golf_teams" FOR UPDATE TO "authenticated" USING ("public"."is_golf_team_head_coach"("id")) WITH CHECK (("public"."is_golf_team_head_coach"("id") AND (EXISTS ( SELECT 1
    FROM "public"."golf_coaches" "gc"
   WHERE (("gc"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("gc"."organization_id" = "golf_teams"."organization_id"))))));
 

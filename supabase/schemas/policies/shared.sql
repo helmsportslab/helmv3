@@ -382,13 +382,7 @@ CREATE POLICY "organizations_insert_coaches" ON "public"."organizations" FOR INS
 
 CREATE POLICY "organizations_select_all" ON "public"."organizations" FOR SELECT TO "authenticated" USING (true);
 
-CREATE POLICY "organizations_update_own" ON "public"."organizations" FOR UPDATE TO "authenticated" USING ((EXISTS ( SELECT 1
-   FROM "public"."baseball_coaches"
-  WHERE (("baseball_coaches"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("baseball_coaches"."organization_id" = "organizations"."id"))
-UNION
- SELECT 1
-   FROM "public"."golf_coaches"
-  WHERE (("golf_coaches"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("golf_coaches"."organization_id" = "organizations"."id")))));
+CREATE POLICY "organizations_update_own" ON "public"."organizations" FOR UPDATE TO "authenticated" USING ("public"."can_edit_organization"("id")) WITH CHECK ("public"."can_edit_organization"("id"));
 
 CREATE POLICY "users_insert_own" ON "public"."users" FOR INSERT TO "authenticated" WITH CHECK ((( SELECT "auth"."uid"() AS "uid") = "id"));
 
