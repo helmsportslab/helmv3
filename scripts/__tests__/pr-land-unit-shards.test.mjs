@@ -1,7 +1,7 @@
 // scripts/pr-land.mjs refuses to land unless one CI run of the head commit ran all five unit shards. A follow-up push runs only the
 // related tests (a separate step of each shard) and skips the full-suite step, so every required context can be green without the suite having run (#2269 / #2270).
 import { describe, expect, it } from 'vitest';
-import { checkUnitShards, evaluateUnitShards, newestAttempts, unitShardVerdict, workflowFile } from '../pr-land.mjs';
+import { checkUnitShards, evaluateUnitShards, newestAttempts, nextBuildVerdict, unitShardVerdict, workflowFile } from '../pr-land.mjs';
 
 const SHA = 'a'.repeat(40);
 
@@ -15,11 +15,33 @@ const job = (n, { scope = 'success', test } = {}) => ({
     ...(test === undefined ? [] : [{ name: `Unit tests (shard ${n}/5)`, conclusion: test }]),
   ],
 });
-const fullRun = (id) => ({ id, jobs: [1, 2, 3, 4, 5].map((n) => job(n, { test: 'success' })) });
+/** The production build's job. CI skips it on a follow-up push. */
+const build = (conclusion = 'success') => ({ name: 'Next build', status: 'completed', conclusion, steps: [{ name: 'Build', conclusion }] });
+const fullRun = (id) => ({ id, jobs: [...[1, 2, 3, 4, 5].map((n) => job(n, { test: 'success' })), build()] });
 /** The follow-up-push shape: every shard runs its related tests in a differently named step and skips the full-suite step. */
 const scopedRun = (id) => ({
   id,
   jobs: [1, 2, 3, 4, 5].map((n) => job(n, { test: 'skipped' })),
+});
+
+describe('the production build', () => {
+  it('a build that ran is a pass; skipped, failed, running or absent is not', () => {
+    expect(nextBuildVerdict(build())).toEqual({ ok: true, why: 'ran' });
+    expect(nextBuildVerdict(build('skipped')).why).toMatch(/follow-up push/);
+    expect(nextBuildVerdict(build('failure'))).toEqual({ ok: false, why: 'job failure' });
+    expect(nextBuildVerdict({ name: 'Next build', status: 'in_progress', conclusion: null })).toEqual({ ok: false, why: 'job in_progress' });
+    expect(nextBuildVerdict(undefined).ok).toBe(false);
+  });
+  it('refuses a run whose five shards passed and whose build was skipped (#3122)', () => {
+    const run = fullRun(60);
+    run.jobs[5] = build('skipped');
+    expect(evaluateUnitShards([run])).toEqual({ ok: false, runId: 60, problems: ['Next build: skipped (a follow-up push does not build)'] });
+  });
+  it('lands on a later full run of the same head that built it', () => {
+    const early = fullRun(61);
+    early.jobs[5] = build('skipped');
+    expect(evaluateUnitShards([early, fullRun(62)])).toMatchObject({ ok: true, runId: 62 });
+  });
 });
 
 describe('unitShardVerdict', () => {
@@ -58,7 +80,7 @@ describe('evaluateUnitShards', () => {
     const r = evaluateUnitShards([scopedRun(11)]);
     expect(r.ok).toBe(false);
     expect(r.runId).toBe(11);
-    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['shard 1/5', 'shard 2/5', 'shard 3/5', 'shard 4/5', 'shard 5/5']);
+    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['shard 1/5', 'shard 2/5', 'shard 3/5', 'shard 4/5', 'shard 5/5', 'Next build']);
   });
   it('refuses one red shard in an otherwise full run', () => {
     const run = fullRun(12);
@@ -176,7 +198,7 @@ describe('checkUnitShards (gh faked)', () => {
   it('with no steps kept anywhere, a successful job whose log ran its full shard counts; one that ran only related tests does not', () => {
     const mk = (logFor) => (args) => {
       if (args[1].includes('/actions/runs?')) return { ok: true, stdout: JSON.stringify({ workflow_runs: [wr(12)] }) };
-      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [1, 2, 3, 4, 5].map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })) }) };
+      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })), build()] }) };
       const logs = args.find((a) => /actions\/jobs\/\d+\/logs$/.test(a));
       if (logs) return { ok: true, stdout: logFor(Number(logs.match(/jobs\/(\d+)/)[1]) - 1200) };
       if (/actions\/jobs\/\d+$/.test(args[1])) return { ok: true, stdout: JSON.stringify({ steps: [] }) };
@@ -198,6 +220,7 @@ describe('newestAttempts — a failed-jobs rerun keeps the shards that already p
       ...[1, 2, 3, 4].map((n, i) => at(job(n, { test: 'success' }), 1, 10 + i)),
       at(job(5, { test: 'failure' }), 1, 14),
       at(job(5, { test: 'success' }), 2, 20),
+      at(build(), 1, 15),
     ];
     expect(evaluateUnitShards([{ id: 7, jobs: newestAttempts(jobs) }])).toMatchObject({ ok: true, runId: 7 });
   });
@@ -209,7 +232,7 @@ describe('newestAttempts — a failed-jobs rerun keeps the shards that already p
   });
   it('checkUnitShards reads every attempt and pages past 100 jobs', () => {
     const first = Array.from({ length: 100 }, (_, i) => ({ name: `Other ${i}`, id: i, run_attempt: 1, steps: [] }));
-    const second = [1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n }));
+    const second = [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n })), { ...build(), run_attempt: 1, id: 206 }];
     const calls = [];
     const run = (args) => {
       calls.push(args[1]);
@@ -235,7 +258,7 @@ describe('workflowFile — the run path with or without a ref suffix', () => {
       if (args[1].includes('/actions/runs?')) {
         return { ok: true, stdout: JSON.stringify({ workflow_runs: [{ id: 3, path: '.github/workflows/ci.yml@refs/pull/9/merge', head_sha: SHA }] }) };
       }
-      return { ok: true, stdout: JSON.stringify({ jobs: [1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })) }) };
+      return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })), { ...build(), run_attempt: 1, id: 6 }] }) };
     };
     expect(checkUnitShards({ repo: 'o/r', sha: SHA, run })).toEqual({ ok: true, runId: 3, problems: [] });
   });

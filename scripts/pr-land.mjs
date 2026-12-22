@@ -145,8 +145,23 @@ export function unitShardVerdict(job, shard, total = UNIT_SHARDS.length) {
 }
 
 /**
- * Whether ONE CI run of the head commit ran all five shards. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
- * with their latest-attempt jobs. The shards must all pass inside the same run, so a scoped follow-up run plus an old full run cannot
+ * The production build's verdict from its job. CI skips the whole job on a follow-up push, and "CI aggregate" stays green; a push that
+ * ran the full unit suite anyway (its diff touched the dependencies) then landed without a build, and main could not be built
+ * (#3122, 2026-12-22). A job that ran and succeeded either built the app or found no code-relevant change.
+ *
+ * @returns {{ok: boolean, why: string}}
+ */
+export const BUILD_JOB = 'Next build';
+export function nextBuildVerdict(job) {
+  if (!job) return { ok: false, why: 'no such job in the run' };
+  if (job.conclusion === 'success') return { ok: true, why: 'ran' };
+  if (job.conclusion === 'skipped') return { ok: false, why: 'skipped (a follow-up push does not build)' };
+  return { ok: false, why: `job ${job.conclusion ?? job.status ?? 'unfinished'}` };
+}
+
+/**
+ * Whether ONE CI run of the head commit ran all five shards and the production build. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
+ * with their latest-attempt jobs. They must all pass inside the same run, so a scoped follow-up run plus an old full run cannot
  * be mixed. With no passing run, the report names the best run's shortfalls (most shards passing, then the newest).
  *
  * @returns {{ok: boolean, runId: number|null, problems: string[]}}
@@ -156,11 +171,14 @@ export function evaluateUnitShards(runs, shards = UNIT_SHARDS) {
   let best = null;
   for (const run of runs) {
     const verdicts = shards.map((n) => ({ n, ...unitShardVerdict((run.jobs ?? []).find((j) => j.name === `Unit tests (${n})`), n, shards.length) }));
+    const build = nextBuildVerdict((run.jobs ?? []).find((j) => j.name === BUILD_JOB));
     const passing = verdicts.filter((v) => v.ok).length;
-    if (passing === shards.length) return { ok: true, runId: run.id, problems: [] };
-    if (!best || passing > best.passing || (passing === best.passing && run.id > best.run.id)) best = { run, passing, verdicts };
+    if (passing === shards.length && build.ok) return { ok: true, runId: run.id, problems: [] };
+    if (!best || passing > best.passing || (passing === best.passing && run.id > best.run.id)) best = { run, passing, verdicts, build };
   }
-  return { ok: false, runId: best.run.id, problems: best.verdicts.filter((v) => !v.ok).map((v) => `shard ${v.n}/${shards.length}: ${v.why}`) };
+  const problems = best.verdicts.filter((v) => !v.ok).map((v) => `shard ${v.n}/${shards.length}: ${v.why}`);
+  if (!best.build.ok) problems.push(`${BUILD_JOB}: ${best.build.why}`);
+  return { ok: false, runId: best.run.id, problems };
 }
 
 /**
@@ -236,7 +254,7 @@ export function checkUnitShards({ repo, sha, run }) {
     const checks = graphRuns.get(runId);
     if (!checks) return null;
     const jobs = [];
-    for (const c of checks.filter((x) => /^Unit tests \(\d+\)$/.test(x.name ?? ''))) {
+    for (const c of checks.filter((x) => x.name === BUILD_JOB || /^Unit tests \(\d+\)$/.test(x.name ?? ''))) {
       const job = readJsonRetry(['api', `repos/${repo}/actions/jobs/${c.databaseId}`]);
       if (!job || !Array.isArray(job.steps)) return null;
       jobs.push(job);
@@ -649,10 +667,10 @@ async function main(argv) {
     ? checkUnitShards({ repo, sha: pr.headRefOid, run: (a) => exec('gh', a, { cwd: canonicalRoot }) })
     : { ok: false, runId: null, problems: ['could not resolve the repository or the head commit'] };
   if (!shards.ok) {
-    // Follow-up pushes run the quick tier (ci.yml), so the full suite runs once, here, on the head about to merge.
+    // Follow-up pushes run the quick tier (ci.yml), so the full suite and the production build run once, here, on the head about to merge.
     const dispatched = exec('gh', ['workflow', 'run', 'ci.yml', '--ref', String(pr.headRefName)], { cwd: canonicalRoot });
     process.stderr.write(
-      `pr-land: PR #${args.prNumber} is green on its required contexts, but the whole unit suite has not run on ${String(pr.headRefOid ?? '').slice(0, 9)}:\n` +
+      `pr-land: PR #${args.prNumber} is green on its required contexts, but the whole unit suite and the production build have not both run on ${String(pr.headRefOid ?? '').slice(0, 9)}:\n` +
         shards.problems.map((p) => `  ${p}\n`).join('') +
         (dispatched.ok
           ? `Started the full CI run on ${pr.headRefName} (gh workflow run ci.yml). Land it again when that run is green.\n`
