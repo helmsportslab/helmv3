@@ -471,10 +471,10 @@ Status: DEFINED
 Cancelling an event asks first (61101) and says what happens. One event is a
 soft cancel: everyone invited is told, replies and attendance are kept, and the
 event stays on the calendar marked cancelled. A series asks which events, and
-"This and following" and "All in series" go through `deleteRecurringEvent`,
-which deletes the events (everyone invited is told, and the replies and
-attendance go with them); the question says so, and until 2026-09-30 it promised
-the soft cancel for those scopes too. Removing busy time asks first (61102).
+"This and following" and "All upcoming" go through `deleteRecurringEvent`,
+which deletes the dates still to come (everyone invited is told, and their
+replies go with them) and never a date that has started, so its attendance
+stays (2026-12-22). The question says so. Removing busy time asks first (61102).
 Both fire the warning haptic. Removing a file does not ask: it is undone with
 Undo (61302). Closing the editor with unpublished changes asks before anything
 is lost (61201).

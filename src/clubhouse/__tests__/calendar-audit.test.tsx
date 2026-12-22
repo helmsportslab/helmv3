@@ -219,7 +219,7 @@ describe('Calendar · swap audit §8 edits', () => {
     wrap(cal([ev({ id: 'rp', title: 'Range work', seriesId: 'rp', recurring: 'Weekly on Wed' })]), 'rp');
     await user.click(await screen.findByRole('button', { name: 'Edit event' }));
     await retitle(user, 'Range and wedges');
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(a.editRecurringEvent).toHaveBeenCalled());
     const updates = (a.editRecurringEvent.mock.calls[0]![0] as { updates: Record<string, unknown> }).updates;
@@ -232,7 +232,7 @@ describe('Calendar · swap audit §8 edits', () => {
     const user = userEvent.setup();
     wrap(cal([ev({ id: 'rp', title: 'Range work', seriesId: 'rp', recurring: 'Weekly on Wed', location: 'Range', notes: 'Bring wedges' })]), 'rp');
     await user.click(await screen.findByRole('button', { name: 'Edit event' }));
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
     expect((screen.getByRole('checkbox', { name: 'All day' }) as HTMLInputElement).disabled).toBe(true);
     await user.clear(screen.getByPlaceholderText("What to bring, what you’ll work on"));
     await user.clear(screen.getByPlaceholderText('Practice green, Finley GC'));
@@ -292,7 +292,7 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
     wrap(cal([off({ seriesId: 'np', recurring: 'Weekly on Thu' })]), 'np');
     await user.click(await screen.findByRole('button', { name: 'Edit event' }));
     await retitle(user, 'Range and wedges');
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(a.editRecurringEvent).toHaveBeenCalledTimes(1));
     expect('requiresRsvp' in (a.editRecurringEvent.mock.calls[0]![0] as { updates: Record<string, unknown> }).updates).toBe(false);
@@ -303,7 +303,7 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
     wrap(cal([off({ seriesId: 'np', recurring: 'Weekly on Thu' })]), 'np');
     await user.click(await screen.findByRole('button', { name: 'Edit event' }));
     await user.click(screen.getByRole('checkbox', { name: 'Ask players to accept' }));
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(a.editRecurringEvent).toHaveBeenCalledTimes(1));
     expect(a.editRecurringEvent.mock.calls[0]![0]).toMatchObject({ scope: 'all', updates: { requiresRsvp: true } });

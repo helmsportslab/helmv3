@@ -653,7 +653,7 @@ describe('Calendar · saves that fail', () => {
     await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
   });
 
-  it('CH-6501 61101 cancelling one event keeps its replies, but the series scopes delete the events, and the question says which', async () => {
+  it('CH-6501 61101 cancelling one event keeps its replies; the series scopes remove the dates to come and keep the played ones, and the question says which', async () => {
     const user = userEvent.setup();
     a.deleteGolfEvent.mockResolvedValue({ success: true });
     a.deleteRecurringEvent.mockResolvedValue({ success: true });
@@ -662,8 +662,9 @@ describe('Calendar · saves that fail', () => {
     await expectCode('CH-6501', /Cancel Short-game block\?/);
     const asked = () => code('CH-6501')!.textContent ?? '';
     expect(asked()).toMatch(/Replies and attendance are kept, and the event stays on the calendar marked cancelled/);
-    await user.click(screen.getByRole('radio', { name: 'All in series' }));
-    expect(asked()).toMatch(/removed from the calendar, and their replies and attendance with them/);
+    await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
+    expect(asked()).toMatch(/Dates still to come are removed from the calendar, and their replies with them/);
+    expect(asked()).toMatch(/Dates already played stay, with their attendance/);
     expect(asked()).not.toMatch(/are kept/);
     await user.click(screen.getByRole('button', { name: 'Cancel event' }));
     await waitFor(() => expect(a.deleteRecurringEvent).toHaveBeenCalledWith('e4', '2026-10-14T12:00:00Z', 'all'));

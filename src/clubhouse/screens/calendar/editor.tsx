@@ -919,10 +919,10 @@ export function EventEditor({
                   options={[
                     { value: 'this', label: 'This event' },
                     { value: 'thisAndFuture', label: 'This and following' },
-                    { value: 'all', label: 'All in series' },
+                    { value: 'all', label: 'All upcoming' },
                   ]}
                 />
-                {scope !== 'this' && <p className="ch-field__help">Series changes cover title, time, place and notes. Type, All day and invitees change one event at a time.</p>}
+                {scope !== 'this' && <p className="ch-field__help">Series changes cover title, time, place and notes. Dates already played stay as they were. Type, All day and invitees change one event at a time.</p>}
               </div>
             )}
           </div>
@@ -1095,15 +1095,15 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       icon={CircleX}
       title={`Cancel ${event?.title ?? 'event'}?`}
       description={
-        // One event is a soft cancel. The series scopes go through deleteRecurringEvent, which deletes the rows, so
+        // One event is a soft cancel. The series scopes go through deleteRecurringEvent, which deletes the rows still to come, so
         // the copy must not promise what only the soft cancel does (61101).
         // Only an event that asks for replies notifies anyone of its cancellation (owner, 2026-10-08).
         event?.rsvpRequired
           ? event.seriesId && scope !== 'this'
-            ? 'Everyone invited is notified. These events are removed from the calendar, and their replies and attendance with them.'
+            ? 'Everyone invited is notified. Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance.'
             : 'Everyone invited is notified. Replies and attendance are kept, and the event stays on the calendar marked cancelled.'
           : event?.seriesId && scope !== 'this'
-            ? 'No one is notified, since these events don’t ask players to accept. They are removed from the calendar, and their attendance with them.'
+            ? 'No one is notified, since these events don’t ask players to accept. Dates still to come are removed from the calendar. Dates already played stay, with their attendance.'
             : 'No one is notified, since this event doesn’t ask players to accept. Attendance is kept, and the event stays on the calendar marked cancelled.'
       }
       footer={
@@ -1129,7 +1129,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           options={[
             { value: 'this', label: 'This event' },
             { value: 'thisAndFuture', label: 'This and following' },
-            { value: 'all', label: 'All in series' },
+            { value: 'all', label: 'All upcoming' },
           ]}
         />
       )}
