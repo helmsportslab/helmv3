@@ -4,6 +4,13 @@ import type { Coach } from '../../../crm-config';
 
 const getCoachHistory = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/crm-timeline', () => ({ getCoachHistory }));
+const archived = vi.hoisted(() => ({ result: { data: [] as unknown[] | null, error: null as { message: string } | null } }));
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => {
+    const query: object = new Proxy({}, { get: (_t, step: string) => (step === 'then' ? (done: (r: unknown) => unknown) => Promise.resolve(archived.result).then(done) : () => query) });
+    return query;
+  },
+}));
 
 import { SchoolPanel } from '../SchoolPanel';
 
@@ -14,7 +21,10 @@ const email = (coachId: string, title: string) => ({
   coach_id: coachId, metadata: { contact_log_id: title },
 });
 
-beforeEach(() => getCoachHistory.mockReset().mockResolvedValue({ items: [email('a', 'Hello'), email('b', 'Pricing')], failedSources: [] }));
+beforeEach(() => {
+  archived.result = { data: [], error: null };
+  getCoachHistory.mockReset().mockResolvedValue({ items: [email('a', 'Hello'), email('b', 'Pricing')], failedSources: [] });
+});
 
 describe('SchoolPanel', () => {
   it('asks for everyone at the school, however it was typed, and nobody else', async () => {
@@ -32,10 +42,30 @@ describe('SchoolPanel', () => {
     expect(onCoachClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
   });
 
+  it('includes what was said to coaches archived since', async () => {
+    archived.result.data = [coach('z', { school: 'Example College ', is_archived: true }), coach('y', { school: 'Example College North', is_archived: true })];
+    render(<SchoolPanel school="Example College" coaches={[coach('a')]} onClose={vi.fn()} onCoachClick={vi.fn()} />);
+    expect(await screen.findByText('Archived')).toBeInTheDocument();
+    expect(screen.queryByText('Coach y')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 coach, 1 archived' })).toBeInTheDocument();
+    expect([...getCoachHistory.mock.lastCall![0]].sort()).toEqual(['a', 'z']);
+  });
+
+  it('does not say “Never” when the archived coaches could not be read', async () => {
+    archived.result = { data: null, error: { message: 'down' } };
+    getCoachHistory.mockResolvedValue({ items: [], failedSources: [] });
+    render(<SchoolPanel school="Example College" coaches={[coach('a')]} onClose={vi.fn()} onCoachClick={vi.fn()} />);
+    expect(await screen.findByText(/Couldn.t load archived coaches/)).toBeInTheDocument();
+    expect(screen.getAllByText('Unknown')).toHaveLength(2);
+    expect(screen.queryByText('Nobody here has been contacted.')).not.toBeInTheDocument();
+  });
+
   it('says so when part of the history could not be read', async () => {
     getCoachHistory.mockResolvedValue({ items: [], failedSources: ['replies'] });
     render(<SchoolPanel school="Example College" coaches={[coach('a')]} onClose={vi.fn()} onCoachClick={vi.fn()} />);
     expect(await screen.findByText(/Couldn.t load replies/)).toBeInTheDocument();
+    expect(screen.getAllByText('Unknown')).toHaveLength(2);
+    expect(screen.queryByText('Never')).not.toBeInTheDocument();
     expect(screen.queryByText('Never contacted', { selector: 'h3, h4, p' })).not.toBeInTheDocument();
   });
 });

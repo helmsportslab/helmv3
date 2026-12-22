@@ -1,16 +1,16 @@
 'use client';
 
 /**
- * OtherMailView — Inbox → Other mail. Messages from addresses no coach has:
- * file one under a coach, or clear it. Newsletters stay folded away.
+ * OtherMailView: Inbox, Other. Messages from addresses no coach has: file one
+ * under a coach, or clear it. Newsletters stay folded away.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
-import { IconCheck, IconChevronDown, IconMail } from '@/components/icons';
+import { format, formatDistanceToNowStrict } from 'date-fns';
+import { IconCheck, IconChevronDown } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
-import { EmptyState, InlineNotice, SkeletonList, StatusPill, Surface } from '@/components/fairway';
+import { EmptyState, SkeletonList } from '@/components/fairway';
 import { cn } from '@/lib/utils';
 import {
   linkUnmatchedToCoach,
@@ -19,8 +19,11 @@ import {
   type SuggestedCoach,
   type UnmatchedMail,
 } from '@/app/golf/actions/crm-unmatched';
-import { CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
+import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { errorText } from '../error-text';
+import { MailFrame, MailRow, PaneHead } from '../inbox/MailFrame';
+import { CrmAvatar } from '../shell/parts';
+import { CrmNotice } from '../shell/CrmNotice';
 
 export interface LinkableCoach extends SuggestedCoach {
   email: string | null;
@@ -38,6 +41,8 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [showBulk, setShowBulk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -81,80 +86,95 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
 
   if (error) {
     return (
-      <InlineNotice
+      <CrmNotice
         tone="danger"
         title="Couldn’t load this mail"
         action={<Button variant="ghost" onClick={() => void load()} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       >
         {error}
-      </InlineNotice>
+      </CrmNotice>
     );
   }
-  if (!mail) return <SkeletonList rows={4} label="Loading other mail" />;
+  if (!mail) return <div className="crm-card p-4"><SkeletonList rows={6} label="Loading other mail" /></div>;
+  if (mail.length === 0) {
+    return (
+      <div className="crm-card">
+        <EmptyState variant="subtle" icon={<IconCheck size={20} />} title="Nothing to file" description="Mail from people outside the CRM shows here within the hour." />
+      </div>
+    );
+  }
 
+  const found = mail.find((m) => m.id === chosen);
+  const selected = found ?? people[0];
+  const rowOf = (m: UnmatchedMail) => (
+    <MailRow
+      key={m.id}
+      name={m.from}
+      when={formatDistanceToNowStrict(new Date(m.receivedAt))}
+      waiting={m.kind !== 'bulk'}
+      selected={m === selected}
+      line={
+        <>
+          <span className="block truncate text-text-primary">{m.subject || 'No subject'}</span>
+          <span className="block truncate">{m.body.trim().replace(/\s+/g, ' ')}</span>
+        </>
+      }
+      onSelect={() => { setChosen(m.id); setOpen(true); }}
+    />
+  );
   return (
-    <div className="space-y-4">
-      <p className="max-w-prose text-sm text-text-secondary">
-        Mail sent to the outreach mailbox from an address that isn&rsquo;t in the CRM. File it under a coach, or clear it.
-      </p>
-      {people.length === 0 ? (
-        <Surface>
-          <EmptyState variant="subtle" icon={<IconCheck size={20} />} title="Nothing waiting" description="New mail from people outside the CRM shows here within the hour." />
-        </Surface>
-      ) : (
-        <ul className="space-y-2">
-          {people.map((m) => (
-            <MailItem key={m.id} mail={m} coaches={coaches} busy={busy} onReview={() => review([m.id])} onLink={(c) => link(m.id, c)} />
-          ))}
-        </ul>
-      )}
-      {bulk.length > 0 && (
-        <Surface padding="none">
-          <div className="flex flex-wrap items-center gap-2 px-2 py-2">
-            <Button
-              variant="ghost"
-              aria-expanded={showBulk}
-              onClick={() => setShowBulk((v) => !v)}
-              className={cn(CRM_TERTIARY_ACTION_CLASS, 'flex-1 justify-start')}
-            >
-              <IconChevronDown size={16} aria-hidden className={cn('transition-transform', showBulk && 'rotate-180')} />
-              Newsletters and alerts ({bulk.length})
-            </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => review(bulk.map((m) => m.id))} className={CRM_SECONDARY_ACTION_CLASS}>
-              Clear all
-            </Button>
-          </div>
-          {showBulk && (
-            <ul className="divide-y divide-border-subtle border-t border-border-subtle">
-              {bulk.map((m) => (
-                <li key={m.id} className="px-4 py-2.5">
-                  <p className="truncate text-sm text-text-primary">{m.subject || '(no subject)'}</p>
-                  <p className="truncate text-xs text-text-tertiary">{m.from} · {ago(m.receivedAt)}</p>
-                </li>
-              ))}
-            </ul>
+    <MailFrame
+      label="Other mail"
+      title={selected?.subject || 'No subject'}
+      onClose={() => setOpen(false)}
+      open={open && found !== undefined}
+      list={
+        <>
+          {people.length > 0 ? <ul>{people.map(rowOf)}</ul> : <p className="crm-card__empty">No mail from people is waiting.</p>}
+          {bulk.length > 0 && (
+            <>
+              <div className="flex items-center border-t border-border-subtle pr-3">
+                <Button variant="ghost" aria-expanded={showBulk} onClick={() => setShowBulk((v) => !v)} className="crm-more border-t-0">
+                  <span className="flex-1 text-left">Newsletters and alerts ({bulk.length})</span>
+                  <IconChevronDown size={16} aria-hidden className={cn('transition-transform', showBulk && 'rotate-180')} />
+                </Button>
+                <Button variant="ghost" disabled={busy} onClick={() => review(bulk.map((m) => m.id))} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0')}>
+                  Clear all
+                </Button>
+              </div>
+              {showBulk && <ul>{bulk.map(rowOf)}</ul>}
+            </>
           )}
-        </Surface>
-      )}
-      {total > mail.length && (
-        <p className="text-sm text-text-tertiary">Showing the newest {mail.length} of {total}. Clear some to see the rest.</p>
-      )}
-    </div>
+          {total > mail.length && (
+            <p className="px-4 py-3 crm-card__note">The newest {mail.length} of {total}. Clear some to see the rest.</p>
+          )}
+        </>
+      }
+      pane={
+        selected ? (
+          <MailPane
+            key={selected.id}
+            mail={selected}
+            coaches={coaches}
+            busy={busy}
+            onReview={() => review([selected.id])}
+            onLink={(c) => link(selected.id, c)}
+          />
+        ) : (
+          <p className="crm-card__empty">Pick a message to read it.</p>
+        )
+      }
+    />
   );
 }
 
-function ago(iso: string): string {
-  return formatDistanceToNow(new Date(iso), { addSuffix: true });
-}
-
-function MailItem({ mail, coaches, busy, onReview, onLink }: {
+function MailPane({ mail, coaches, busy, onReview, onLink }: {
   mail: UnmatchedMail;
   coaches: LinkableCoach[];
   busy: boolean;
   onReview: () => void;
   onLink: (coach: SuggestedCoach) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const choices: SuggestedCoach[] = q
@@ -162,55 +182,45 @@ function MailItem({ mail, coaches, busy, onReview, onLink }: {
     : mail.suggestions;
 
   return (
-    <li>
-      <Surface padding="none" className="overflow-hidden">
-        <Button
-          variant="ghost"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="flex w-full items-start justify-start gap-3 rounded-none px-4 py-3 text-left hover:bg-surface-tint active:bg-surface-tint"
-        >
-          <IconMail size={16} aria-hidden className="mt-0.5 shrink-0 text-text-tertiary" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-text-primary">{mail.subject || '(no subject)'}</span>
-            <span className="block truncate text-xs font-normal text-text-secondary">{mail.from} · {ago(mail.receivedAt)}</span>
-          </span>
-          {mail.kind === 'school' && <StatusPill tone="accent" size="sm" dot={false}>School</StatusPill>}
-          <IconChevronDown size={16} aria-hidden className={cn('mt-0.5 shrink-0 text-text-tertiary transition-transform', open && 'rotate-180')} />
+    <>
+      <PaneHead name={mail.subject || 'No subject'} line={`${mail.from} · ${format(new Date(mail.receivedAt), 'MMM d, yyyy')}`} avatar={false}>
+        <Button variant="ghost" disabled={busy} onClick={onReview} className={CRM_SECONDARY_ACTION_CLASS}>
+          <IconCheck size={16} aria-hidden /> Clear
         </Button>
-        {open && (
-          <div className="space-y-4 border-t border-border-subtle px-4 py-4">
-            <p className="max-h-72 max-w-prose overflow-y-auto whitespace-pre-wrap wrap-anywhere text-sm text-text-primary">
-              {mail.body || 'This message has no text.'}
-            </p>
-            <div className="space-y-2">
-              <label htmlFor={`link-${mail.id}`} className="block text-sm font-medium text-text-secondary">File under a coach</label>
-              <Input
-                id={`link-${mail.id}`}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, school or email"
-                className="max-w-md"
-              />
-              {choices.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {choices.map((c) => (
-                    <Button key={c.id} variant="ghost" disabled={busy} onClick={() => onLink(c)} className={CRM_SECONDARY_ACTION_CLASS}>
-                      {c.name} · {c.school}
-                    </Button>
-                  ))}
-                </div>
-              ) : (
-                q && <p className="text-sm text-text-tertiary">No coach matches.</p>
-              )}
-            </div>
-            <Button variant="ghost" disabled={busy} onClick={onReview} className={CRM_TERTIARY_ACTION_CLASS}>
-              <IconCheck size={16} aria-hidden /> Clear without filing
-            </Button>
-          </div>
-        )}
-      </Surface>
-    </li>
+      </PaneHead>
+      <div className="crm-mail__body">
+        <article className="crm-letter">
+          <p className="whitespace-pre-wrap crm-text wrap-anywhere">{mail.body || 'This message has no text.'}</p>
+        </article>
+        <section aria-label="File under a coach" className="space-y-3">
+          <label htmlFor={`link-${mail.id}`} className="crm-section block">File under a coach</label>
+          <Input
+            id={`link-${mail.id}`}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name, school or email"
+          />
+          {choices.length > 0 ? (
+            <ul className="crm-rows -mx-4">
+              {choices.map((c) => (
+                <li key={c.id}>
+                  <Button variant="ghost" disabled={busy} onClick={() => onLink(c)} aria-label={`File under ${c.name}, ${c.school}`} className="crm-person">
+                    <CrmAvatar name={c.name} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="crm-row-name">{c.name}</span>
+                      <span className="crm-row-line">{c.school}</span>
+                    </span>
+                    <span className="text-sm font-semibold text-accent-700">File</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            q && <p className="text-sm text-text-tertiary">No coach matches.</p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

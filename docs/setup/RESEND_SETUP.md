@@ -62,19 +62,23 @@ Log in as an admin user and navigate to:
 /golf/admin/crm?tab=resend
 ```
 
-You'll see five sub-tabs:
+That opens **Results → Delivery**: totals for the period, sent and opened by
+day, the newest events as they arrive (Supabase Realtime), every email with a
+search and a status filter, the ones that failed with "Stop emailing", results
+by recipient domain, and the SPF/DKIM/DMARC check. It covers everything Helm
+sends through Resend, product mail included.
 
-- **Overview** — KPIs, daily volume chart, source breakdown
-- **Activity** — live event feed (Supabase Realtime, no refresh needed)
-- **All emails** — searchable, filterable table of every tracked email
-- **Failed** — bounces & complaints that need attention
-- **Domains** — deliverability by recipient domain
+Clicking an email opens its timeline and every link that was clicked
+(`email_clicks`, through `getEmailClicks(resendMessageId)`). **Send follow-up**
+opens the bulk email dialog with that recipient picked: matched by `coach_id`
+first, then by address, and by address alone when nobody in the CRM has it.
 
-Clicking any row opens a side panel with the full event timeline for that message. Below the metadata block, a **Clicks** section lists every link the recipient opened — recipient address, clicked URL, user agent / device, and timestamp — sourced from `email_clicks` via `getEmailClicks(resendMessageId)`. The panel header also carries a **Send follow-up** action: it fires the `onSendFollowup` callback that `ResendActivityView` forwards up to the admin CRM page, which opens `BulkEmailModal` with recipients prefilled. Recipients are matched to `crm_coaches` by `coach_id` first, then by case-insensitive email; anyone not found in CRM is synthesized as an ad-hoc recipient so the send flow still works.
+## 6. Email status in the coach list
 
-## 6. Email status in the coaches & inbound views
-
-`CoachTable` and `InboundLeadsView` render an **Email** status badge column, hydrated in bulk via `getCoachLastEmailActivity(coachIds)` against the new `crm_coaches.last_email_event_{type,at}` columns. The badge follows a fixed priority so the worst-signal-wins: `bounced`/`complained` override everything, otherwise `clicked` → `opened` → `delivered` → `delivery_delayed` → `sent`. Coaches with no recorded email event render an em-dash.
+The coach list's email column shows the last thing that happened to a coach's
+mail, from `crm_coaches.last_email_event_{type,at}` on the coach's own row. A
+bounce or a complaint outranks everything; otherwise clicked, opened, delivered,
+delayed, sent.
 
 ## 7. What's automatic vs. manual
 

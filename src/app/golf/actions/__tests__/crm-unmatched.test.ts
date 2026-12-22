@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   role: 'admin',
   createAdminClient: vi.fn(),
   getWaiting: vi.fn(async () => [{}, {}]),
-  listMyDueTasks: vi.fn(async () => [{}]),
   results: {} as Record<string, Result[]>,
   calls: [] as Array<{ table: string; method: string; args: unknown[] }>,
 }));
@@ -20,7 +19,6 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 vi.mock('@/app/golf/actions/crm-activity', () => ({ getWaiting: mocks.getWaiting }));
-vi.mock('@/app/golf/actions/crm-foundations', () => ({ listMyDueTasks: mocks.listMyDueTasks }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 
 import { getInboxCounts, linkUnmatchedToCoach, listUnmatchedMail, markUnmatchedReviewed } from '../crm-unmatched';
@@ -93,7 +91,7 @@ describe('unmatched mail', () => {
       data: [{ from_address: 'pat@example.edu', subject: '' }, { from_address: 'no-reply@example.com', subject: '' }],
       error: null,
     }];
-    expect(await getInboxCounts()).toEqual({ waiting: 2, tasks: 1, other: 1 });
+    expect(await getInboxCounts()).toEqual({ waiting: 2, other: 1 });
   });
 
   it('counts mail from a coach’s domain as the list does, even from an address that looks automated', async () => {

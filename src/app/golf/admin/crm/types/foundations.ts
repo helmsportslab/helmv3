@@ -157,7 +157,10 @@ export type TimelineSource =
   | 'reply'
   // golf_demo_sessions, the other inbound source. Visits marked 'automated' are
   // never mapped to it — see the traffic_quality guard in crm-timeline.ts.
-  | 'demo_session';
+  | 'demo_session'
+  // crm_coach_stage_history. crm-timeline.ts never returns it: one coach's history
+  // merges it in on the client (build-history.ts).
+  | 'stage';
 
 export interface TimelineItem {
   id: string;

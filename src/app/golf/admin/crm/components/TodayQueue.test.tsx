@@ -56,7 +56,6 @@ describe('TodayQueue eligibility filter', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText('Jamie Coach')).toBeTruthy();
@@ -70,11 +69,20 @@ describe('TodayQueue eligibility filter', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
     expect(screen.getByText('All caught up')).toBeTruthy();
+  });
+
+  it('excludes a coach on the do-not-email list', () => {
+    render(<TodayQueue coaches={[makeCoach({ email_status: 'blocked' })]} onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    expect(screen.queryByText('Jamie Coach')).toBeNull();
+  });
+
+  it('says when it could not check who a sequence is emailing', () => {
+    render(<TodayQueue coaches={[makeCoach()]} enrollmentsFailed onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t check who a sequence is already emailing');
   });
 
   it('excludes a coach whose email_status is complained', () => {
@@ -85,7 +93,6 @@ describe('TodayQueue eligibility filter', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
@@ -99,7 +106,6 @@ describe('TodayQueue eligibility filter', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
@@ -116,7 +122,6 @@ describe('TodayQueue sequence enrollments', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
 
@@ -159,7 +164,6 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
@@ -184,7 +188,6 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText(/High priority · D1/)).toBeTruthy();
@@ -204,7 +207,6 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText(/High priority/)).toBeNull();
@@ -220,7 +222,6 @@ describe('TodayQueue loading state', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
         loading
       />,
     );
@@ -234,9 +235,17 @@ describe('TodayQueue loading state', () => {
         onCoachClick={noop}
         onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText('All caught up')).toBeTruthy();
+  });
+});
+
+describe('TodayQueue Gmail button', () => {
+  it('works before a template is picked', () => {
+    render(
+      <TodayQueue coaches={[makeCoach()]} onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} getGmailHref={(c) => `https://mail.example/?to=${c.email}`} />,
+    );
+    expect(screen.getByRole('link', { name: 'Open Gmail for Jamie Coach' })).toHaveAttribute('href', 'https://mail.example/?to=jamie@example.edu');
   });
 });

@@ -31,12 +31,16 @@ let dueEnrollments: Array<{
 let sequencesById: Record<string, { is_active: boolean }> = {};
 let coachesById: Record<string, Record<string, unknown>> = {};
 let contacts: Array<{ contact_type: string; notes: string | null }> = [];
+let listDown = false;
 
 function resolveFor(table: string, op: string, argsLog: unknown[][]): Resp {
   if (table === 'crm_contact_log' && op === 'select') {
     // The daily-cap count (kept at 0 so the cap never gates the test), and a
     // coach's contacts since enrolling.
     return { data: contacts, error: null, count: 0 };
+  }
+  if (table === 'crm_email_suppressions' && listDown) {
+    return { data: null, error: { message: 'timeout' } };
   }
   if (table === 'crm_sequence_enrollments' && op === 'select') {
     return { data: dueEnrollments, error: null };
@@ -227,6 +231,7 @@ describe('GET /api/cron/process-sequences — a coach someone took over by hand'
     sequencesById = { s: { is_active: true } };
     coachesById = { c: { id: 'c', name: 'Pat', email: 'pat@example.edu', status: 'contacted', is_archived: false } };
     contacts = [];
+    listDown = false;
     dueEnrollments = [{ id: 'e', sequence_id: 's', coach_id: 'c', status: 'active', current_step: 0, next_send_at: new Date().toISOString() }];
   });
 
@@ -246,6 +251,12 @@ describe('GET /api/cron/process-sequences — a coach someone took over by hand'
     ];
     await run();
     expect(stepLookups()).toBe(1);
+  });
+
+  it('sends nothing to someone it cannot check against the do-not-email list', async () => {
+    listDown = true;
+    expect(await run()).toMatchObject({ sent: 0, stopped: 0 });
+    expect(stepLookups()).toBe(0);
   });
 
   it('never emails a customer', async () => {

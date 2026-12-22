@@ -41,8 +41,10 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 // deleted with that unreachable tree (next.config.mjs 308-redirects
 // `/golf/admin` to `/admin`; Helm Bridge is the live admin surface now).
 // Dropped from TARGETS rather than left dangling.
+//
+// The CRM's CoachTable is one table that reshapes itself, not a table and a
+// card list side by side, so it has its own test below for the same rule.
 const TARGETS = [
-  'src/app/golf/admin/crm/components/CoachTable.tsx',
   'src/components/golf/calendar/WeekView.tsx',
 ];
 
@@ -115,4 +117,26 @@ test('WeekView mobile companion is a vertical day-list, not the 800px grid', asy
       `"hidden md:block" so it never forces a horizontal scroll on <md. ` +
       `The <md surface is the md:hidden vertical day-list.`,
   );
+});
+
+test('the CRM coach table keeps every row whole on a phone, without a second copy of the list', async () => {
+  // One table: below 1024px each data column goes, and the row itself says what the main ones said. The same rule as
+  // above: nothing sits off the side of a phone, and no value or action is lost there.
+  const rel = 'src/app/golf/admin/crm/components/CoachTable.tsx';
+  const content = stripComments(await readFile(join(REPO_ROOT, rel), 'utf8'));
+  const row = content.slice(content.indexOf('const CoachRow = memo('));
+
+  const gate = /const columnClass = \(id: ColumnId\) => \((.*)\);/.exec(content)?.[1] ?? '';
+  const classes = [...gate.matchAll(/'([^']*)'/g)].map((m) => m[1]).filter((c) => c !== 'conference');
+  assert.ok(classes.length > 0 && classes.every((c) => /^max-(lg|xl):hidden$/.test(c)), `${rel}: every data column must be hidden below 1024px, found ${JSON.stringify(classes)}`);
+  assert.match(content, /<Heading key=\{c\.id\}[^\n]*columnClass\(c\.id\)/, `${rel}: a heading must go with its column`);
+  assert.match(row, /<td key=\{c\.id\} className=\{columnClass\(c\.id\)\}/, `${rel}: a cell must go with its column`);
+  assert.doesNotMatch(content, /min-w-\[\d/, `${rel}: a fixed width would push the table past a phone's edge`);
+
+  const phoneLine = /<span className="[^"]*\blg:hidden\b[^"]*">([\s\S]*?)<\/span>\s*<\/span>\s*<\/span>/.exec(row)?.[1] ?? '';
+  assert.match(phoneLine, /StageWord/, `${rel}: on a phone the row must say the stage`);
+  assert.match(phoneLine, /last contacted/, `${rel}: on a phone the row must say when they were last contacted`);
+  assert.match(row, /<td onClick=\{\(e\) => e\.stopPropagation\(\)\}><CoachRowMenu /, `${rel}: the row's actions must stay on a phone`);
+  // A group's heading counts only the columns on screen, or the names lose their room.
+  assert.match(content, /colSpan=\{shownColumns \+ 2\}/, `${rel}: a group must span only the columns shown`);
 });

@@ -1,7 +1,7 @@
 {
-  "total": 900,
+  "total": 895,
   "byArea": {
-    "app/golf/actions": 305,
+    "app/golf/actions": 303,
     "app/baseball/actions": 216,
     "lib/baseball/read-models": 62,
     "lib/admin/data": 43,

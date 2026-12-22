@@ -274,8 +274,10 @@ export function buildActivity(input: {
   for (const log of input.logs) {
     if (log.contact_type === 'note') continue;
     const subject = subjectOf(log);
+    // A call or a meeting has no subject; what was written about it says more than "No subject".
+    const said = subject ?? (log.contact_type === 'email' ? null : log.notes?.trim().slice(0, 300) || null);
     const row: ActivityRow = {
-      id: `log-${log.id}`, at: log.contact_date, direction: 'sent', type: log.contact_type, subject, coachIds: [log.coach_id],
+      id: `log-${log.id}`, at: log.contact_date, direction: 'sent', type: log.contact_type, subject: said, coachIds: [log.coach_id],
       from: archivedName.get(log.coach_id) ?? null,
     };
     if (!mass.has(log.id)) {

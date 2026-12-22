@@ -1,8 +1,7 @@
 'use server';
 
 /**
- * Server actions powering the CRM Insights dashboard at
- * `/golf/admin/crm/insights`.
+ * Server actions behind the CRM's Results tab.
  *
  * Wraps three SECURITY DEFINER RPCs declared in
  * supabase/migrations/20260527000000_prod_public_baseline.sql and amended by
@@ -20,12 +19,6 @@
  * run their RPC call through `createAdminClient()` after `requireAdmin()`
  * has already verified the caller is an admin.
  *
- * Plus a deliverability summary that calls `get_resend_activity_stats`
- * directly (rather than through `resend-activity.ts`'s
- * `getResendActivityStats`, whose `ActivityWindow` type only accepts
- * `'24h' | '7d' | '30d' | 'all'`) so the dashboard's native `'90d'` window
- * reaches the RPC instead of being aliased to the unbounded `'all'` window.
- *
  * Plus `get_crm_funnel(window)` — the stage-transition-tracking RPC from
  * the `feat/crm-visibility-tracking` foundation — backing the outreach
  * funnel card (sent → delivered → opened → clicked → replied, plus
@@ -34,21 +27,14 @@
  * Auth: every action enforces admin role at the action layer, mirroring
  * `crm-engagement.ts:28` and `resend-activity.ts:121`.
  *
- * Error contract: all five actions in this file re-throw on RPC failure
- * (rather than swallowing to `[]` / `null` / a zeroed summary) so a real
- * failure is distinguishable from a genuinely empty result. This used to
- * be true for three of the five only — `getDeliverabilitySummary` and
- * `getCrmFunnel` returned safe-looking defaults on error, which rendered
- * identically to "no activity in this window" with no signal anywhere.
- * InsightsDashboard.fetchAll relies on every action rejecting consistently
- * to track and surface per-call failures (2026-07-20 metric-alignment fix).
+ * Error contract: every action re-throws on RPC failure rather than returning
+ * [] / null / zeroes, so a card can tell "didn't load" from "nothing yet".
  */
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
-import type { ResendActivityStats } from './resend-activity';
 
 // ---------------------------------------------------------------------------
 // Types — exported for component consumers
@@ -95,24 +81,6 @@ export interface CrmFunnel {
   coaches_opened: number;
   coaches_clicked: number;
   coaches_replied: number;
-}
-
-export interface DeliverabilitySummary {
-  window: InsightsWindow;
-  total_sent: number;
-  delivered: number;
-  opened: number;
-  clicked: number;
-  bounced: number;
-  complained: number;
-  /** delivered / total_sent, 0..1, null when total_sent = 0. */
-  delivery_rate: number | null;
-  /** opened / delivered, 0..1, null when delivered = 0. */
-  open_rate: number | null;
-  /** clicked / delivered, 0..1, null when delivered = 0. */
-  click_rate: number | null;
-  /** bounced / total_sent, 0..1, null when total_sent = 0. */
-  bounce_rate: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -182,9 +150,8 @@ export async function getTemplatePerformance(
         errorDetails: error.details,
       },
     );
-    // Re-throw (rather than returning []) so the dashboard's error banner
-    // can distinguish a real failure from a genuinely empty result —
-    // InsightsDashboard.fetchAll's Promise.allSettled already handles this.
+    // Re-throw (rather than returning []) so the card can tell a
+    // real failure from a genuinely empty result.
     throw new Error(`Failed to load template performance: ${describeError(error)}`);
   }
 
@@ -301,80 +268,6 @@ export async function getClickDestinations(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Deliverability summary
-// ---------------------------------------------------------------------------
-// Calls get_resend_activity_stats directly (rather than through
-// resend-activity.ts's getResendActivityStats, whose ActivityWindow type is
-// '24h' | '7d' | '30d' | 'all' only) so the insights dashboard's native
-// '90d' window reaches the RPC's own v_since CASE instead of being aliased
-// to the unbounded 'all' window. The RPC has a matching `WHEN '90d' THEN
-// now() - interval '90 days'` branch (added alongside this fix).
-export async function getDeliverabilitySummary(
-  window: InsightsWindow,
-): Promise<DeliverabilitySummary> {
-  const supabase = await requireAdmin();
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc('get_resend_activity_stats', {
-    p_window: window,
-  });
-
-  if (error) {
-    await logServerError(
-      `[crm-insights] deliverability summary rpc failed: ${describeError(error)}`,
-      {
-        action: 'crm_insights.getDeliverabilitySummary',
-        errorCode: error.code,
-        errorHint: error.hint,
-        errorDetails: error.details,
-      },
-    );
-    // Re-throw (rather than silently falling back to a zeroed summary) —
-    // same pattern as the other four insights actions in this file. Before
-    // this fix, a real RPC failure here rendered identically to "no
-    // activity in this window": InsightsDashboard.fetchAll's Promise.all
-    // never rejected, so the dashboard showed a confident "Sent 0 /
-    // Delivered 0 / ..." KPI row with no error signal at all.
-    throw new Error(`Failed to load deliverability summary: ${describeError(error)}`);
-  }
-
-  const stats = data as ResendActivityStats | null;
-
-  if (!stats) {
-    return {
-      window,
-      total_sent: 0,
-      delivered: 0,
-      opened: 0,
-      clicked: 0,
-      bounced: 0,
-      complained: 0,
-      delivery_rate: null,
-      open_rate: null,
-      click_rate: null,
-      bounce_rate: null,
-    };
-  }
-
-  return {
-    window,
-    // `sent` (sent_at IS NOT NULL), not `total` (every row in the window —
-    // includes rows that haven't gone out yet). The RPC's own field names
-    // already disambiguate these; `total` never belongs on a "Sent" KPI.
-    total_sent: stats.sent ?? 0,
-    delivered: stats.delivered ?? 0,
-    opened: stats.opened ?? 0,
-    clicked: stats.clicked ?? 0,
-    bounced: stats.bounced ?? 0,
-    complained: stats.complained ?? 0,
-    delivery_rate: safeRate(stats.delivered ?? 0, stats.sent ?? 0),
-    open_rate: safeRate(stats.opened ?? 0, stats.delivered ?? 0),
-    click_rate: safeRate(stats.clicked ?? 0, stats.delivered ?? 0),
-    bounce_rate: safeRate(stats.bounced ?? 0, stats.sent ?? 0),
-  };
-}
-
-// ---------------------------------------------------------------------------
 // 5. Outreach funnel (sent → delivered → opened → clicked → replied)
 // ---------------------------------------------------------------------------
 export async function getCrmFunnel(window: InsightsWindow): Promise<CrmFunnel | null> {
@@ -395,10 +288,10 @@ export async function getCrmFunnel(window: InsightsWindow): Promise<CrmFunnel | 
         errorDetails: error.details,
       },
     );
-    // Re-throw (rather than returning null) — same pattern as the other
-    // four insights actions in this file. `null` stays reserved for the
+    // Re-throw (rather than returning null) — same pattern as the
+    // rest of this file. `null` stays reserved for the
     // RPC genuinely returning no row (see below); an RPC-level error must
-    // surface distinctly so InsightsDashboard can tell "funnel empty" from
+    // surface distinctly so Results can tell "funnel empty" from
     // "funnel failed to load" instead of rendering both identically.
     throw new Error(`Failed to load outreach funnel: ${describeError(error)}`);
   }

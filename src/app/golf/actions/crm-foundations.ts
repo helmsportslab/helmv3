@@ -18,6 +18,8 @@
 // ============================================================================
 
 import { revalidatePath } from 'next/cache';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
 import { wallClockInZone } from '@/lib/golf/timezone';
@@ -112,16 +114,25 @@ export async function getSuppressions(emails?: string[]): Promise<EmailSuppressi
   const { supabase } = await getAuthedClient();
   try {
     const client = supabase as AnySupabase;
-    let query = client
-      .from('crm_email_suppressions')
-      .select('*')
-      .order('suppressed_at', { ascending: false });
-
     if (emails && emails.length > 0) {
-      query = query.in('email', emails);
+      // The addresses travel in the URL, so a long list goes in parts. In one
+      // request, a big selection failed and nobody was held back.
+      const parts = await Promise.all(
+        chunkIds(emails).map((some) => client.from('crm_email_suppressions').select('*').in('email', some)),
+      );
+      const failed = parts.find((part) => part.error);
+      if (failed) throw new Error(`Failed to load suppressions: ${failed.error.message}`);
+      return parts.flatMap((part) => part.data ?? []) as EmailSuppression[];
     }
 
-    const { data, error } = await query;
+    const { data, error } = await fetchAllRowsResult<EmailSuppression>((from, to) =>
+      client
+        .from('crm_email_suppressions')
+        .select('*')
+        .order('suppressed_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    );
     if (error) {
       throw new Error(`Failed to load suppressions: ${error.message}`);
     }
@@ -158,6 +169,17 @@ export async function addSuppression(input: {
       .select('*')
       .single();
 
+    if (error?.code === '23505') {
+      // Already on the list for this reason, which is what was asked for.
+      const { data: there, error: readError } = await client
+        .from('crm_email_suppressions')
+        .select('*')
+        .eq('email', input.email)
+        .eq('reason', input.reason)
+        .single();
+      if (readError) throw new Error(`Failed to read the suppression: ${readError.message}`);
+      return there as EmailSuppression;
+    }
     if (error) {
       throw new Error(`Failed to add suppression: ${error.message}`);
     }
@@ -175,22 +197,62 @@ export async function addSuppression(input: {
   }
 }
 
-export async function removeSuppression(id: string): Promise<{ ok: true }> {
+/** The coach status each reason leaves behind. An address added by hand leaves none. */
+const STATUS_FROM: Partial<Record<SuppressionReason, string>> = {
+  hard_bounce: 'bounced',
+  invalid: 'bounced',
+  complained: 'complained',
+  unsubscribed: 'unsubscribed',
+};
+
+/**
+ * Takes one entry off the do-not-email list. The coach's own record holds them
+ * back too, so it is cleared as well, but only of what this entry put there:
+ * undoing a bounce must never undo an unsubscribe. `still` says what blocks
+ * them after this, or null when they can get email again.
+ */
+export async function removeSuppression(id: string): Promise<{ still: string | null }> {
   const { supabase } = await getAuthedClient();
   try {
     const client = supabase as AnySupabase;
+    const must = <T>(what: string, { data, error }: { data: T; error: { message: string } | null }): T => {
+      if (error) throw new Error(`Failed to ${what}: ${error.message}`);
+      return data;
+    };
 
-    const { error } = await client
-      .from('crm_email_suppressions')
-      .delete()
-      .eq('id', id);
+    const entry = must<{ email: string; reason: SuppressionReason } | null>(
+      'read the entry',
+      await client.from('crm_email_suppressions').select('email, reason').eq('id', id).maybeSingle(),
+    );
+    if (!entry) return { still: null };
+    const others = must<Array<{ reason: SuppressionReason }> | null>(
+      'read the list',
+      await client.from('crm_email_suppressions').select('reason').eq('email', entry.email).neq('id', id),
+    ) ?? [];
 
-    if (error) {
-      throw new Error(`Failed to remove suppression: ${error.message}`);
+    // `ilike` finds the address in any case. It also reads some characters as
+    // "anything", so only an exact match counts.
+    const address = entry.email.trim().toLowerCase();
+    const held = (must<Array<{ id: string; email: string | null; email_status: string | null }> | null>(
+      'read their coach record',
+      await client.from('crm_coaches').select('id, email, email_status')
+        .ilike('email', address.replace(/[\\%_]/g, '\\$&'))
+        .in('email_status', ['bounced', 'complained', 'unsubscribed']),
+    ) ?? []).filter((c) => c.email?.trim().toLowerCase() === address);
+
+    const left = new Set(others.map((o) => STATUS_FROM[o.reason]));
+    const mine = held.filter((c) => c.email_status === STATUS_FROM[entry.reason] && !left.has(c.email_status));
+    // The record first: if that fails the entry is still on the list, to try again.
+    if (mine.length > 0) {
+      must('clear their coach record', await client
+        .from('crm_coaches')
+        .update({ email_status: 'valid', updated_at: new Date().toISOString() })
+        .in('id', mine.map((c) => c.id)));
     }
+    must('remove the entry', await client.from('crm_email_suppressions').delete().eq('id', id));
 
     revalidatePath(CRM_REVALIDATE_PATH);
-    return { ok: true };
+    return { still: others[0]?.reason ?? held.find((c) => !mine.includes(c))?.email_status ?? null };
   } catch (error) {
     void logServerException(error, {
       action: 'crm_foundations.removeSuppression',
@@ -205,33 +267,6 @@ export async function removeSuppression(id: string): Promise<{ ok: true }> {
 // ============================================================================
 // NOTES
 // ============================================================================
-export async function listCoachNotes(coachId: string): Promise<CrmNote[]> {
-  const { supabase } = await getAuthedClient();
-  try {
-    const client = supabase as AnySupabase;
-
-    const { data, error } = await client
-      .from('crm_notes')
-      .select('*')
-      .eq('coach_id', coachId)
-      .order('is_pinned', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      throw new Error(`Failed to load notes: ${error.message}`);
-    }
-    return (data ?? []) as CrmNote[];
-  } catch (error) {
-    void logServerException(error, {
-      action: 'crm_foundations.listCoachNotes',
-      source: 'server_action',
-      sport: 'golf',
-      featureArea: 'crm',
-    });
-    throw error;
-  }
-}
-
 export async function createCoachNote(input: {
   coach_id: string;
   body: string;

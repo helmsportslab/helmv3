@@ -4,7 +4,7 @@ import { checkSuperAdminAccess } from '@/lib/admin/require-super-admin';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { logServerError } from '@/lib/server-error-logger';
 import { mergeTags } from '@/lib/crm/merge-tags';
-import { applyUnsubTag } from '@/lib/crm/unsubscribe-token';
+import { applyUnsubTag, canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
 import { buildOutreachExtras } from '@/lib/crm/outreach-headers';
 import { describeError } from '@/lib/utils/describe-error';
 
@@ -103,20 +103,24 @@ export async function POST(request: Request) {
 
       for (const recipient of recipients) {
         try {
-          await supabase.from('crm_contact_log').insert({
+          // Supabase returns its errors instead of throwing them. Unread, a row that never saved counted as logged.
+          const { error: logError } = await supabase.from('crm_contact_log').insert({
             coach_id: recipient.id,
             contact_type: 'email',
             notes: `Sent via Gmail (BCC): "${subject}"`,
             created_by: actorId,
           });
+          if (logError) throw new Error(logError.message);
           // Auto-advance new_lead → contacted on first outreach
-          await supabase.from('crm_coaches').update({
+          const { error: dateError } = await supabase.from('crm_coaches').update({
             last_contacted_at: now,
             updated_at: now,
           }).eq('id', recipient.id);
-          await supabase.from('crm_coaches').update({
+          if (dateError) throw new Error(dateError.message);
+          const { error: stageError } = await supabase.from('crm_coaches').update({
             status: 'contacted',
           }).eq('id', recipient.id).eq('status', 'new_lead');
+          if (stageError) throw new Error(stageError.message);
         } catch (error) {
           loggingFailures.push({
             recipientId: recipient.id,
@@ -144,7 +148,10 @@ export async function POST(request: Request) {
         }, 'warning');
       }
 
-      return NextResponse.json({ logged: recipients.length });
+      return NextResponse.json({
+        logged: recipients.length - loggingFailures.length,
+        failed: loggingFailures.map((f) => f.recipientEmail),
+      });
     }
 
     // ── Send mode (individual branded emails via Resend) ──
@@ -152,15 +159,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Message body is required for sending' }, { status: 400 });
     }
 
+    if (!canSignUnsubLinks()) return NextResponse.json({ error: NO_UNSUB_KEY }, { status: 503 });
+
     // ── Daily limit check ──
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const { count: dailyCount } = await supabase
+    const cannotCheck = async (what: string, message: string) => {
+      await logServerError(`CRM send-email could not read the ${what}: ${message}`, {
+        action: 'crmSendEmailApi.cannotCheck',
+        source: 'route_handler',
+        featureArea: 'admin_crm',
+        route: '/api/admin/crm/send-email',
+        userId,
+        userEmail,
+        extra: { recipientCount: recipients.length },
+      });
+      return NextResponse.json({ error: `Nothing was sent, because the ${what} couldn’t be checked. Try again in a minute.` }, { status: 503 });
+    };
+    const { count: dailyCount, error: dailyError } = await supabase
       .from('crm_contact_log')
       .select('*', { count: 'exact', head: true })
       .not('resend_message_id', 'is', null)
       .gte('contact_date', today.toISOString());
 
+    if (dailyError) return await cannotCheck('day’s email count', dailyError.message);
     if ((dailyCount ?? 0) >= 500) {
       return NextResponse.json({ error: 'Daily email limit reached (500). Try again tomorrow.' }, { status: 429 });
     }
@@ -184,10 +206,11 @@ export async function POST(request: Request) {
 
     // ── Fetch email_status for all recipients to skip bounced ──
     const recipientIds = recipients.map(r => r.id);
-    const { data: coachStatuses } = await supabase
+    const { data: coachStatuses, error: coachError } = await supabase
       .from('crm_coaches')
       .select('id, email_status')
-      .in('id', recipientIds) as { data: Array<{ id: string; email_status: string | null }> | null };
+      .in('id', recipientIds) as { data: Array<{ id: string; email_status: string | null }> | null; error: { message: string } | null };
+    if (coachError) return await cannotCheck('coaches', coachError.message);
 
     // Map of coach id → email status. Reject any recipient that doesn't exist in crm_coaches.
     const statusMap = new Map<string, string>();
@@ -218,10 +241,12 @@ export async function POST(request: Request) {
     // Audiences unsubscribe, or an email shared across multiple coach rows. Checking
     // only email_status would re-mail those, the exact harm suppression prevents.
     const recipientEmailsLower = recipients.map(r => r.email.toLowerCase());
-    const { data: suppRows } = await supabase
+    const { data: suppRows, error: suppError } = await supabase
       .from('crm_email_suppressions')
       .select('email')
-      .in('email', recipientEmailsLower) as { data: Array<{ email: string }> | null };
+      .in('email', recipientEmailsLower) as { data: Array<{ email: string }> | null; error: { message: string } | null };
+    // A list that can't be read is not an empty list: send to nobody.
+    if (suppError) return await cannotCheck('do-not-email list', suppError.message);
     const suppressedEmails = new Set((suppRows ?? []).map(s => (s.email ?? '').toLowerCase()));
 
     let sent = 0;

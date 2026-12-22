@@ -25,21 +25,8 @@ vi.mock('@/app/golf/actions/crm-foundations', () => ({
   getSuppressions: (...args: [string[]?]) => getSuppressionsMock(...args),
 }));
 
-// BulkEmailModal renders TemplatePicker (mode defaults to 'helm'), which fetches
-// templates via a direct supabase-client call on mount. Stub the chain it uses
-// (`.from().select().order().order()`) so that fetch resolves to an empty list
-// instead of throwing in this environment.
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    from: () => ({
-      select: () => ({
-        order: () => ({
-          order: () => Promise.resolve({ data: [], error: null }),
-        }),
-      }),
-    }),
-  }),
-}));
+vi.mock('@/app/golf/actions/crm-templates', () => ({ listTemplates: vi.fn(async () => []) }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
 
 import { BulkEmailModal } from './BulkEmailModal';
 
@@ -113,11 +100,10 @@ describe('BulkEmailModal recipient suppression gate', () => {
     render(<BulkEmailModal coaches={[validCoach, bouncedCoach]} onClose={noop} onSuccess={noop} />);
 
     await waitFor(() => expect(getSuppressionsMock).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.getByText(/1 excluded — unsubscribed\/bounced/)).toBeTruthy();
-    expect(screen.getByText(/1 coach excluded \(unsubscribed\/bounced\): Bounced Coach/)).toBeTruthy();
-    // The excluded coach must never appear in the recipient chip list.
-    expect(screen.queryByText('Bounced Coach')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.getByText('Bounced Coach is left out: unsubscribed, bounced or marked us as spam.')).toBeTruthy();
+    // The excluded coach must never appear among the people it goes to.
+    expect(screen.getByText('To').nextElementSibling).toHaveTextContent(/^Jamie Coach$/);
   });
 
   it('excludes a coach on the crm_email_suppressions do-not-contact list even when email_status is valid', async () => {
@@ -139,9 +125,9 @@ describe('BulkEmailModal recipient suppression gate', () => {
         expect.arrayContaining(['valid@example.edu', 'suppressed@example.edu']),
       ),
     );
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.getByText(/1 excluded — unsubscribed\/bounced/)).toBeTruthy();
-    expect(screen.queryByText('Suppressed Coach')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.getByText(/^Suppressed Coach is left out/)).toBeTruthy();
+    expect(screen.getByText('To').nextElementSibling).toHaveTextContent(/^Jamie Coach$/);
   });
 
   it('keeps the send button disabled (and labeled) while the suppression list is loading, then enables it once loaded', async () => {
@@ -154,7 +140,7 @@ describe('BulkEmailModal recipient suppression gate', () => {
     const coach = makeCoach({ id: 'c-1', email: 'a@example.edu', email_status: 'valid' });
     render(<BulkEmailModal coaches={[coach]} onClose={noop} onSuccess={noop} />);
 
-    expect(screen.getByRole('button', { name: /checking suppressions/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /checking who unsubscribed/i })).toBeDisabled();
 
     resolveSuppressions([]);
 
@@ -167,7 +153,17 @@ describe('BulkEmailModal recipient suppression gate', () => {
     const coach = makeCoach({ id: 'c-clean', email: 'clean@example.edu', email_status: 'valid' });
     render(<BulkEmailModal coaches={[coach]} onClose={noop} onSuccess={noop} />);
 
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.queryByText(/excluded — unsubscribed\/bounced/)).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.queryByText(/left out/)).toBeNull();
+  });
+
+  it('will not open Gmail when it cannot tell who unsubscribed', async () => {
+    getSuppressionsMock.mockRejectedValueOnce(new Error('down'));
+    const { user } = render(<BulkEmailModal coaches={[makeCoach({ id: 'c-1' })]} onClose={noop} onSuccess={noop} />);
+    expect(await screen.findByText('Couldn’t read the do-not-email list')).toBeTruthy();
+    // Helm checks the list again as it sends. Gmail has nothing behind it.
+    expect(screen.getByRole('button', { name: 'Send to 1 coach' })).toBeEnabled();
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    expect(screen.getByRole('button', { name: 'Open Gmail for 1 coach' })).toBeDisabled();
   });
 });

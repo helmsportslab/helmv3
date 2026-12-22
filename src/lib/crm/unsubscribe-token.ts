@@ -35,13 +35,19 @@ function resolveUnsubSecret(): string | null {
   return process.env.CRM_UNSUB_SECRET || null;
 }
 
+/** What an admin reads when a send is refused because nobody could unsubscribe from it. */
+export const NO_UNSUB_KEY = 'The CRM can’t send email yet, because its unsubscribe links have no key. Add CRM_UNSUB_SECRET in Vercel, then deploy.';
+
+/** Whether outreach can carry a working unsubscribe link. Without one, every send is refused. */
+export function canSignUnsubLinks(): boolean {
+  return resolveUnsubSecret() !== null;
+}
+
 /** Signing key. Throws (fail closed) when unset -- never sign with a source-visible key. */
 function requireUnsubSecret(): string {
   const value = resolveUnsubSecret();
   if (!value) {
-    throw new Error(
-      'CRM_UNSUB_SECRET is not set -- refusing to sign unsubscribe tokens with a hardcoded key.',
-    );
+    throw new Error(NO_UNSUB_KEY);
   }
   return value;
 }

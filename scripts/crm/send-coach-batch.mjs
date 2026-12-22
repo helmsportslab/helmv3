@@ -59,8 +59,10 @@ if (tErr || !tpl) { console.error('template fetch failed:', tErr?.message); proc
 if (tpl.format !== 'text') { console.error(`Expected text format, got ${tpl.format} — aborting`); process.exit(1); }
 
 const { data: coaches } = await supa.from('crm_coaches').select('id, name, email, school, status, email_status, is_archived');
-const { data: supp } = await supa.from('crm_email_suppressions').select('email');
-const suppressed = new Set((supp ?? []).map(s => (s.email || '').toLowerCase().trim()));
+const { data: supp, error: suppErr } = await supa.from('crm_email_suppressions').select('email');
+// One read returns at most 1,000 rows. A failed or cut-off list is not an empty one: send to nobody.
+if (suppErr || !supp || supp.length >= 1000) { console.error('Could not read the whole do-not-email list:', suppErr?.message ?? `${supp?.length} rows`); process.exit(1); }
+const suppressed = new Set(supp.map(s => (s.email || '').toLowerCase().trim()));
 const { data: admin } = await supa.from('profiles').select('id').eq('role', 'admin').limit(1).maybeSingle();
 const createdBy = admin?.id ?? null;
 

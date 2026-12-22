@@ -79,6 +79,7 @@ interface ContactLogRow {
   contact_date: string | null;
   subject: string | null;
   notes: string | null;
+  next_action?: string | null;
   created_by: string | null;
 }
 
@@ -248,7 +249,7 @@ async function loadHistory(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_contact_log')
-      .select('id, coach_id, contact_type, contact_date, subject, notes, created_by')
+      .select('id, coach_id, contact_type, contact_date, subject, notes, next_action, created_by')
       .in('coach_id', idChunk)
       .gte('contact_date', since)
       .order('contact_date', { ascending: false })
@@ -398,6 +399,7 @@ async function loadHistory(
       metadata: {
         contact_log_id: r.id,
         subject,
+        next_action: r.next_action ?? null,
       },
     });
   }

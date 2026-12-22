@@ -3506,10 +3506,10 @@ BEGIN
     GROUP BY sent.contact_log_id, sent.occurred_at
   ),
   bucketed AS (
-    SELECT CASE WHEN seconds_to_open < 60 THEN '0-60' WHEN seconds_to_open < 600 THEN '60-600' WHEN seconds_to_open < 3600 THEN '600-3600' WHEN seconds_to_open < 14400 THEN '3600-14400' WHEN seconds_to_open < 86400 THEN '14400-86400' ELSE '86400+' END AS bucket FROM paired
+    SELECT CASE WHEN seconds_to_open < 60 THEN 0 WHEN seconds_to_open < 600 THEN 60 WHEN seconds_to_open < 3600 THEN 600 WHEN seconds_to_open < 14400 THEN 3600 WHEN seconds_to_open < 86400 THEN 14400 ELSE 86400 END AS starts FROM paired
   )
-  SELECT (split_part(bucket, '-', 1))::int, CASE WHEN bucket = '86400+' THEN 999999 ELSE (split_part(bucket, '-', 2))::int END, COUNT(*)::int
-  FROM bucketed GROUP BY bucket ORDER BY 1;
+  SELECT starts, CASE starts WHEN 0 THEN 60 WHEN 60 THEN 600 WHEN 600 THEN 3600 WHEN 3600 THEN 14400 WHEN 14400 THEN 86400 ELSE 999999 END, COUNT(*)::int
+  FROM bucketed GROUP BY starts ORDER BY starts;
 END;
 $$;
 
