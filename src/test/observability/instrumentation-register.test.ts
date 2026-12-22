@@ -58,3 +58,45 @@ describe('instrumentation register() — start-up wiring', () => {
     expect(mocks.registerProcessErrorHandlers).not.toHaveBeenCalled();
   });
 });
+
+/** What arrives over the wire is tested with the real SDK in src/__tests__/instrumentation-trace-targets-*.test.ts. */
+describe.each(['nodejs', 'edge'])('trace header targets on the %s runtime', (runtime) => {
+  async function targets(): Promise<RegExp[]> {
+    mocks.init.mockClear();
+    await register();
+    return mocks.init.mock.calls[0]?.[0].tracePropagationTargets;
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.stubEnv('NEXT_RUNTIME', runtime);
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://app.example');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['https://app.example/warm', true],
+    ['https://project.supabase.co/rest/v1/rpc/x?y=1', true],
+    ['https://project.supabase.co.evil.example/', false],
+    ['https://app.example.evil.example/', false],
+    ['https://project.supabase.co@evil.example/', false],
+    ['https://project.supabase.co:8443/', false],
+    ['http://project.supabase.co/', false],
+    ['https://other.supabase.co/', false],
+    ['https://evil.example/?u=https://project.supabase.co/', false],
+    ['https://evil.example/https://app.example/', false],
+    ['http://localhost:3000/', false],
+    ['https://www.googleapis.com/calendar/v3', false],
+  ])('%s: %s', async (url, expected) => {
+    expect((await targets()).some((target) => target.test(url))).toBe(expected);
+  });
+
+  it('are still a list, never unset, when the Supabase URL is missing', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    expect(await targets()).toHaveLength(1);
+  });
+});

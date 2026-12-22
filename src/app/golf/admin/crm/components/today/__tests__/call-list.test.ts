@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SignsByCoach } from '@/lib/crm/coach-signs';
 import type { Coach } from '../../../crm-config';
-import { callList, dialable, workday } from '../call-list';
+import { callList, dialable, numberFor, workday } from '../call-list';
 
 const NOW = Date.parse('2026-12-22T15:00:00Z');
 let n = 0;
@@ -55,12 +55,19 @@ describe('who to ring', () => {
   it('rings a school and a phone number once, and stops at eight', () => {
     expect(ids([coach('a', { school: 'S', priority: 2 }), coach('b', { school: 'S' })])).toEqual(['a']);
     expect(ids([coach('a', { phone: '(555) 010-9999', priority: 2 }), coach('b', { phone: '+1 555.010.9999' })])).toEqual(['a']);
+    expect(ids([coach('a', { cell_phone: '555-010-7777', phone: '(555) 010-9999', priority: 2 }), coach('b', { phone: '555.010.9999' })])).toEqual(['a']);
     expect(ids(Array.from({ length: 12 }, (_, i) => coach(`c${i}`)))).toHaveLength(8);
   });
 });
 
 it('reads a number the ways colleges write them', () => {
   expect(['555-010-1234', '+1 (555) 010-1234', '555.010.1234 x22', '555-010-1234 ext. 9', '010-1234', '', null].map(dialable)).toEqual(['5550101234', '5550101234', '5550101234', '5550101234', null, null, null]);
+});
+
+it('rings the cell where there is one, and a coach who only has a cell', () => {
+  expect(numberFor(coach('a', { cell_phone: '555-010-7777' }))).toBe('555-010-7777');
+  expect(numberFor(coach('a', { cell_phone: null, phone: '555-010-1234' }))).toBe('555-010-1234');
+  expect(callList({ coaches: [coach('a', { phone: null, cell_phone: '555-010-7777' })], signs: {} }).map((row) => row.coach.id)).toEqual(['a']);
 });
 
 it('comes back on a working day', () => {
