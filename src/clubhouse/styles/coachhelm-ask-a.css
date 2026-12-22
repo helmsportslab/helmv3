@@ -591,8 +591,8 @@
 }
 .ch-ask.ch-ask-a .ch-aka-work .tg:focus-visible,
 .ch-ask.ch-ask-a .ch-aka-work .op:focus-visible {
-  outline: var(--ch-space-0_5) solid var(--ch-ask-a-gr);
-  outline-offset: 0;
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
 }
 .ch-ask.ch-ask-a .ch-aka-work .hd:has(.tg[data-ch-pressed]) {
   opacity: 0.6;
@@ -682,7 +682,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-work .st.is-active .lb {
   color: var(--ch-ask-a-ink);
-  font: inherit;
+  font-weight: inherit;
 }
 .ch-ask.ch-ask-a .ch-aka-work .st.is-active .dt,
 .ch-ask.ch-ask-a .ch-aka-work .st.is-waiting .dt,
@@ -1432,7 +1432,7 @@
   font: var(--ch-type-ask-fact-label);
 }
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on {
-  background: var(--ch-ask-a-sf3);
+  background: var(--ch-selected-bg);
 }
 /* With a pointer the row is its title and its time; the "…" takes the time's place on the row the pointer or the focus is on. */
 @media (hover: hover) and (pointer: fine) {
@@ -1451,6 +1451,12 @@
   .ch-ask.ch-ask-a .ch-ask-hist__item.is-a:focus-within .ch-aka-hist__when,
   .ch-ask.ch-ask-a .ch-ask-hist__item.is-a:has([aria-expanded='true']) .ch-aka-hist__when {
     opacity: 0;
+  }
+}
+/* A finger has nothing to hover with: the "…" stands beside the time at rest. */
+@media (pointer: coarse) {
+  .ch-ask.ch-ask-a .ch-ask-hist__item.is-a .ch-ask-hist__more {
+    opacity: 1;
   }
 }
 /* The rail on a desk: New chat is a quiet key (Send is the page's one filled one), and settings are one key at the foot. */
@@ -2366,6 +2372,7 @@
   .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice,
   .ch-ask.ch-ask-a .ch-ak-jump,
   .ch-ask.ch-ask-a .ch-aka-cards ul,
+  .ch-ask.ch-ask-a .ch-aka-cards.is-desk button,
   .ch-ask.ch-ask-a .ch-aka-stat {
     border: 1px solid CanvasText;
   }
