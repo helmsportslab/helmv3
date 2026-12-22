@@ -129,6 +129,17 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
               state={isLate(health.resendLastEventAt, 72 * HOUR) ? 'Late' : 'Working'}
               detail={['Deliveries, opens, clicks and bounces, as they happen.', last('event', health.resendLastEventAt)]}
             />
+            {health.schoolPages && (
+              <Source
+                name="School pages"
+                state={isLate(health.schoolPages.lastOkAt, 3 * HOUR) ? 'Late' : 'Working'}
+                detail={[
+                  'Golf coaches as their schools list them, a few schools every 15 minutes. What differs waits in Coaches, under Updates.',
+                  last('run', health.schoolPages.lastOkAt),
+                  health.schoolPages.failuresThisWeek > 0 && `${health.schoolPages.failuresThisWeek} failed this week.`,
+                ]}
+              />
+            )}
             <Source
               name="Google Calendar"
               state={!health.calendar.connected ? 'Not connected' : health.calendar.bookingsReadAt && isLate(health.calendar.bookingsReadAt, 2 * HOUR) ? 'Late' : 'Working'}

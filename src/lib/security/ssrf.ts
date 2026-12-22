@@ -17,36 +17,59 @@
 // =============================================================================
 
 import { promises as dns } from 'node:dns';
+import { isIPv6 } from 'node:net';
 
-/** True for an IPv4 literal in a private, loopback, link-local or multicast range. */
+/** True for an IPv4 literal in a private, shared, reserved, loopback, link-local or multicast range. */
 export function isBlockedIpv4(literal: string): boolean {
   if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(literal)) return false;
   const octets = literal.split('.').map(Number);
   const a = octets[0] ?? -1;
   const b = octets[1] ?? -1;
+  const c = octets[2] ?? -1;
   if (a === 10 || a === 127 || a === 0 || (a === 169 && b === 254)) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 carrier-grade NAT, also used inside clouds
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 benchmarking
   if (a >= 224) return true;
   return false;
 }
 
 /**
- * True for a blocked IPv6 literal. `literal` is bracket-stripped and lowercased;
- * the WHATWG URL parser has already canonicalised it (`[::ffff:127.0.0.1]` ->
- * `[::ffff:7f00:1]`), so a textual test on the first hextet is sound.
+ * The eight 16-bit groups of an IPv6 literal in any spelling: `::` compression, leading zeros, a dotted IPv4 tail,
+ * a `%zone` suffix. Null when it is not an IPv6 address.
+ */
+function ipv6Groups(literal: string): number[] | null {
+  const address = literal.replace(/%.*$/, '');
+  if (!isIPv6(address)) return null;
+  const hex = address.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_match, a, b, c, d) =>
+    [Number(a) * 256 + Number(b), Number(c) * 256 + Number(d)].map((n) => n.toString(16)).join(':'),
+  );
+  const [head = [], tail = []] = hex.split('::').map((half) => (half === '' ? [] : half.split(':')));
+  const zeros = Array<string>(8 - head.length - tail.length).fill('0');
+  return [...head, ...zeros, ...tail].map((group) => parseInt(group, 16));
+}
+
+/**
+ * True for a blocked IPv6 literal, bracket-stripped, in any spelling. A string that is not an IPv6 address is blocked
+ * too: it names nothing this server should connect to.
  */
 export function isBlockedIpv6(literal: string): boolean {
-  const groups = literal.split(':');
-  // A leading `::` covers the unspecified address, `::1` loopback, and every
-  // IPv4-mapped/compatible form. No real push service is reachable at one.
-  if (groups[0] === '') return true;
-  // Hextets may omit leading zeros, so compare the 4-digit form: `fc0::1` is
-  // 0fc0:: and NOT unique-local, while `fc00::1` is.
-  const first = (groups[0] ?? '').padStart(4, '0');
-  if (first.startsWith('fc') || first.startsWith('fd')) return true; // fc00::/7
-  if (/^fe[89ab]/.test(first)) return true; // fe80::/10 link-local
-  if (first.startsWith('ff')) return true; // ff00::/8 multicast
+  const groups = ipv6Groups(literal);
+  if (!groups) return true;
+  const first = groups[0] ?? 0;
+  // Unspecified, `::1` loopback, and every IPv4-mapped/compatible form. No real push service is reachable at one.
+  if (first === 0) return true;
+  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
+  if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  // The next four carry an IPv4 address inside them, 169.254.169.254 included, so the whole range is refused.
+  if (first === 0x2002) return true; // 2002::/16 6to4
+  if (first === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0)) return true; // 64:ff9b::/96 NAT64
+  if (first === 0x64 && groups[1] === 0xff9b && groups[2] === 1) return true; // 64:ff9b:1::/48 local-use NAT64
+  if (first === 0x2001 && groups[1] === 0) return true; // 2001::/32 Teredo
   return false;
 }
 
