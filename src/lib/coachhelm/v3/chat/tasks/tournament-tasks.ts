@@ -48,7 +48,7 @@ const CreateSchema = z.strictObject({
   start_date: z.string().regex(DAY),
   end_date: z.string().regex(DAY).nullable().describe('Null: one day.'),
   round_dates: z.array(z.string().regex(DAY)).min(1).max(MAX_ROUNDS).nullable().describe('Only when not one round a day. Repeat a day for 36 holes.'),
-  tee_times: z.array(z.string().regex(TIME)).max(MAX_ROUNDS).nullable().describe('24-hour HH:MM, round 1 first. Only those given.'),
+  tee_times: z.array(z.string().regex(TIME).nullable()).max(MAX_ROUNDS).nullable().describe('24-hour HH:MM, one per round, round 1 first; null for a round with no time given.'),
   start_type: z.enum(START_TYPES).nullable(),
   course: z.string().max(120).nullable(),
   course_id: id().nullable().describe('Only an id this tool listed.'),

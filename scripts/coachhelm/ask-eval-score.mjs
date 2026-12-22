@@ -83,7 +83,9 @@ export function score(question, text) {
 /** What a card says to the coach, as words: the action, the sentence under it, each fact with its label, the dates of a series, and what is sent. */
 export function cardText(proposal) {
   const facts = (proposal.facts ?? []).map((f) => `${f.label}: ${f.value}`);
-  return [proposal.action, proposal.summary, ...facts, ...(proposal.visual?.dates ?? []), ...(proposal.notifications ?? [])].filter(Boolean).join('\n');
+  // A series is drawn with its hours ("3:30 to 5:30 PM"), which the plan holds as 15:30 and 17:30.
+  const clock = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? ''); return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? 'AM' : 'PM'}` : null; };
+  return [proposal.action, proposal.summary, ...facts, ...(proposal.visual?.kind === 'series' ? [clock(proposal.visual.start), clock(proposal.visual.end)] : []), ...(proposal.visual?.dates ?? []), ...(proposal.notifications ?? [])].filter(Boolean).join('\n');
 }
 
 /** A question that should end at a card: the turn stopped there for the task it names, and the card or the words carry its facts. */

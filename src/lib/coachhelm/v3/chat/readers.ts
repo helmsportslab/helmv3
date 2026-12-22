@@ -178,7 +178,7 @@ function playerLines(page: PlayerStatsScreen, name: string, scope: Pick<ReadScop
   const { start, end } = windowDates(page);
   // Every line with a strokes-gained figure names its yardstick itself, and how many of its rounds were shot-tracked, or that this is not known.
   const tracked = sgBasis(page.win.sgShotRounds, page.sgMix, page.win.sgRounds).line;
-  const lines = [`${name}, ${scope.words}: ${page.win.rounds} rounds${start && end ? `, from ${start} to ${end}` : ''}; strokes gained is measured ${against} on ${page.win.sgRounds} of them${tracked}. Source: ${SOURCE_STATS}.`];
+  const lines = [`${name}, ${scope.words}: ${page.win.rounds} rounds${start && end ? `, from ${start} to ${end}` : ''}; strokes gained is measured ${against} on ${page.win.sgRounds} of them${tracked}.${page.comparisons.some((row) => row.team !== null) ? ` Each team average here leaves ${name} out.` : ''} Source: ${SOURCE_STATS}.`];
   // Each line stands on its own (who, what, which rounds, how many): it is what gets quoted, and a small model copies a labelled figure more reliably than it reads a table.
   for (const row of page.comparisons) {
     const signed = row.signed || row.label.startsWith('SG ');

@@ -551,7 +551,7 @@ export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
       const changed = result.adjusted.length ? ` Drawn with a change: ${result.adjusted.join('; ')}.` : '';
       const missing = specs.length - result.composition.blocks.length;
       return {
-        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn}${changed} Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(dropped.length || result.adjusted.length ? { detail: { ...(dropped.length ? { dropped } : {}), ...(result.adjusted.length ? { adjusted: result.adjusted } : {}) } } : {}) }),
+        ...notice(`Shown: ${result.composition.title} (${result.composition.blocks.map((b) => b.type).join(', ')}).${notDrawn}${changed} Say the one figure the answer turns on, not the rest, and add the one thing it does not say.`, { parts: [{ type: 'data-visual-composition', id: `visual-${result.composition.artifactId}`, data: result.composition }], ...(dropped.length || result.adjusted.length ? { detail: { ...(dropped.length ? { dropped } : {}), ...(result.adjusted.length ? { adjusted: result.adjusted } : {}) } } : {}) }),
         ...(missing > 0 ? { progress_detail: `${missing} block${missing === 1 ? '' : 's'} not drawn` } : {}),
       };
     }
@@ -559,7 +559,7 @@ export const showVisual: ReadTool<z.infer<typeof ShowVisualModelInput>> = {
     if (!spec.success) return notice('Not drawn: sg_anatomy needs the evidence_ref of the strokes gained read.', { refused: true });
     const result = compileVisual(spec.data, ctx.reads);
     if (!result.ok) return { ...notice(`Not drawn: ${result.message}`, { refused: true, detail: { reason: result.reason } }), progress_detail: result.reason };
-    return notice(`Shown: ${result.artifact.title}, for ${result.artifact.entity.label}. Do not repeat its figures; add the one thing it does not say.`, { parts: [{ type: 'data-visual-artifact', id: `visual-${result.artifact.artifactId}`, data: result.artifact }] });
+    return notice(`Shown: ${result.artifact.title}, for ${result.artifact.entity.label}. Say the one figure the answer turns on, not the rest, and add the one thing it does not say.`, { parts: [{ type: 'data-visual-artifact', id: `visual-${result.artifact.artifactId}`, data: result.artifact }] });
   },
 };
 

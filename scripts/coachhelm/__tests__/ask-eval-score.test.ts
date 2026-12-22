@@ -125,6 +125,10 @@ describe('ask-eval stream reader (the chat wire protocol)', () => {
     const question = { card: 'create_event', facts: [{ label: 'time', kind: 'phrase', re: /\b8:30\b/ }, { label: 'name', kind: 'text', value: 'Spring Preview' }] };
     const proposal = { action: 'Create an event', summary: 'Spring Preview, one day', facts: [{ label: 'Starts', value: '8:30 am' }], notifications: [], visual: { dates: ['2027-03-13'] } };
     expect(cardText(proposal)).toBe('Create an event\nSpring Preview, one day\nStarts: 8:30 am\n2027-03-13');
+    // A repeating practice is drawn with its hours, which only the plan's picture holds.
+    const series = { action: 'Schedule practice', summary: 'Practice', facts: [], notifications: [], visual: { kind: 'series', dates: ['2027-01-12'], start: '15:30', end: '17:30' } };
+    expect(cardText(series)).toBe('Schedule practice\nPractice\n3:30 PM\n5:30 PM\n2027-01-12');
+    expect(cardText({ ...series, visual: { ...series.visual, start: '00:05', end: null } })).toBe('Schedule practice\nPractice\n12:05 AM\n2027-01-12');
     const stream = (tool: string, end: 'awaiting_decision' | 'complete') => read([
       { type: 'proposal', part: { type: 'data-action-proposal', id: 'proposal-k', data: proposal } },
       { type: 'decision_needed', key: 'k', tool, tool_use_id: 't' },

@@ -176,14 +176,14 @@ describe('the whole cached policy', () => {
     expect(rules).toContain('For one player or one figure, call the read directly');
     // Said once, under "Figures", and by name: the reruns of 11 Nov 2026 had a total ("23 in all"), a difference of two counts ("20 more
     // rounds") and a spread ("0.31 between the best and worst") worked out by the model, each a figure in no read.
-    expect(rules).toMatch(/State only a number that a read returned or the coach gave you\. Rounding it to one decimal is the only change allowed: never estimate or recall one\./);
+    expect(rules).toMatch(/State only a number that a read returned or the coach gave you\. That rounding is the only change allowed: never estimate or recall one\./);
     expect(rules).toMatch(/Do no arithmetic yourself: no total, no difference, no spread, no count of lines/);
     // 21 Dec 2026: a stat no read has is counted by the server (`work_out_stat`), never by the model and never called missing.
     expect(rules).toMatch(/call summarise_data over the rows a read returned, or work_out_stat over the holes and shots, or leave that number out/);
     expect(rules).toMatch(/When no read has the measure asked for, work it out with work_out_stat/);
     expect(rules).toMatch(/A stat a read already has comes from that read, so there is one figure for it/);
     expect(rules.match(/arithmetic/g)).toHaveLength(1);
-    expect(rulesBlock('player')).toMatch(/State only a number a read returned or they gave you, rounded to one decimal and otherwise unchanged\. Do no arithmetic yourself, not even a total or a difference/);
+    expect(rulesBlock('player')).toMatch(/State only a number a read returned or they gave you, rounded that way and otherwise unchanged\. Do no arithmetic yourself, not even a total or a difference/);
     expect(rules).toContain('A task is never called from code: call the task tool directly, so the coach gets the card to confirm.');
     expect(rulesBlock('quick_chat')).toBe(rules);
     expect(rulesBlock('practice_helper')).toBe(rules);
@@ -239,14 +239,14 @@ describe('how answers read', () => {
     const rules = rulesBlock('ask');
     expect(rules).toContain('# How your answers read');
     // W48 (preview, 12 Nov): "as the read gave them" read as two decimals, nine figures like −4.37 in one answer.
-    expect(rules).toMatch(/1\. Give every figure to one decimal \("−4\.4", not "−4\.37"\), with its window and sample in words, inside the sentence: "over the last 10 rounds", "across 38 putts"\. When several figures share one window, say it once\./);
+    expect(rules).toMatch(/1\. Give every figure to one decimal \("−4\.4", not "−4\.37"\), an average per hole to two, with its window and sample in words, inside the sentence: "over the last 10 rounds", "across 38 putts"\. When several figures share one window, say it once\./);
     expect(rules).toMatch(/Never "n=10", "N-4", "\(10\)" or any other notation/);
     expect(rules).toMatch(/Write "strokes gained" in lower case and name its yardstick as the read does: "against the Tour benchmark"/);
     expect(rules).toMatch(/Never "ft", "yd", "avg", "SG", "GIR" or "L10"/);
     expect(rules).toMatch(/Use sentence case\. No Title Case and no word in capitals\./);
     // The rules' own examples follow the rule: no figure in them carries a bracketed sample.
     expect(rules).not.toMatch(/\d \(\d+ rounds?\)/);
-    expect(rulesBlock('player')).toMatch(/4\. Give every figure to one decimal, with its window and sample in words/);
+    expect(rulesBlock('player')).toMatch(/4\. Give every figure to one decimal, an average per hole to two, with its window and sample in words/);
     expect(`${rules}${rulesBlock('player')}`).not.toMatch(/as the read gave them/);
     // A small sample is said once.
     expect(rules.match(/sample is small/g)).toHaveLength(1);
