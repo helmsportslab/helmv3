@@ -1,43 +1,24 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { cn } from '@/lib/utils';
-import { IconChevronDown, IconEye, IconLoader, IconTrash } from '@/components/icons';
+/** One email of a sequence: when it goes, and what it says. */
+import { useState } from 'react';
+import { deleteSequenceStep, upsertSequenceStep, type CrmSequenceStep } from '@/app/golf/actions/crm-sequences';
+import type { CrmEmailTemplate, TemplateFormat } from '@/app/golf/actions/crm-templates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { mergeTags, type Recipient } from '@/lib/crm/merge-tags';
-import {
-  upsertSequenceStep,
-  deleteSequenceStep,
-  type CrmSequenceStep,
-} from '@/app/golf/actions/crm-sequences';
-import {
-  listTemplates,
-  type CrmEmailTemplate,
-  type TemplateFormat,
-} from '@/app/golf/actions/crm-templates';
+import { CRM_DANGER_ACTION_CLASS } from '../../page-contracts';
+import { errorText } from '../error-text';
+import { CrmConfirm } from '../shell/CrmConfirm';
+import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
+import { EmailChecks } from '../templates/EmailChecks';
+import { EmailPreview } from '../templates/EmailPreview';
+import { TemplateOptions } from '../templates/TemplateOptions';
+import { waitHours, waitParts } from './sequence-words';
+import { CrmNotice } from '../shell/CrmNotice';
 
-// ============================================================================
-// SequenceStepEditor — form for one step. Used inline by SequenceBuilder.
-//
-// A "step" is the unit fired by the cron: optional template (subject/body
-// pulled from crm_email_templates) plus optional per-step subject/body
-// overrides plus a delay_hours (wait BEFORE firing this step relative to
-// the previous one).
-//
-// Template options are loaded via the same listTemplates() server action
-// TemplateManager uses (not a raw client-side select) — that gets us the
-// full subject/body/format for every template in one round trip, so
-// picking a template needs no follow-up fetch to power the live preview.
-// ============================================================================
-
-// Resolves what will actually be SENT for this step: override wins over the
-// template, exactly mirroring scripts/crm/process-sequence-batch.mjs's
-// `step.subject_override || tpl?.subject || ''` / same-for-body / `tpl?.format
-// || 'text'` — so what the operator previews here is what the cron sends.
-// Exported (pure, no I/O) for colocated unit coverage.
+/** What the step sends. Your own words win over the template's, the same as scripts/crm/process-sequence-batch.mjs. */
 export function resolveStepPreview(
   overrides: { subjectOverride: string; bodyOverride: string },
   template: CrmEmailTemplate | null,
@@ -49,376 +30,113 @@ export function resolveStepPreview(
   };
 }
 
-// Format chip labels — mirror TemplateManager's FORMAT_META wording exactly
-// so the same format reads identically in both surfaces.
-const STEP_FORMAT_META: Record<TemplateFormat, { label: string; badge: string }> = {
-  text: { label: 'Plain text', badge: 'bg-surface-sunken text-text-secondary border border-border-subtle' },
-  plain: { label: 'Branded shell', badge: 'bg-nav-bg text-nav-text' },
-  html: { label: 'Full HTML', badge: 'bg-accent-50 text-accent-700 border border-accent-200' },
-};
-
-// Mirrors TemplateManager's SAMPLE_RECIPIENT so a step's preview renders
-// with the exact same sample values as the template's own live preview.
-const PREVIEW_COACH: Recipient = {
-  id: 'preview',
-  email: 'coach.sample@stateu.edu',
-  name: 'Jordan Sample',
-  title: 'Head Coach',
-  school: 'State University',
-  conference: 'Atlantic Coast',
-  division: 'D1',
-  program: 'mens',
-  team_size: 10,
-  current_software: 'spreadsheets',
-};
-
-// ── Preview pane ──
-// Same idiom as TemplateManager's PreviewPane: runs the shared mergeTags()
-// against the sample coach, html format renders in a sandboxed iframe
-// (srcDoc, empty sandbox — no scripts, no same-origin), text/plain renders
-// whitespace-preserved.
-function StepPreviewPane({
-  subject,
-  body,
-  format,
-}: {
-  subject: string;
-  body: string;
-  format: TemplateFormat;
-}) {
-  const mergedSubject = useMemo(() => mergeTags(subject, PREVIEW_COACH), [subject]);
-  const mergedBody = useMemo(() => mergeTags(body, PREVIEW_COACH), [body]);
-  const fmt = STEP_FORMAT_META[format];
-
-  return (
-    <div className="rounded-fw-md border border-border-subtle border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] overflow-clip">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border-subtle bg-surface-sunken/60">
-        <span
-          className={cn(
-            'px-2 py-0.5 rounded-full text-caption font-bold',
-            fmt.badge,
-          )}
-        >
-          {fmt.label}
-        </span>
-        <span className="ml-auto text-caption text-text-tertiary">
-          rendered for {PREVIEW_COACH.name}
-        </span>
-      </div>
-      <div className="px-3 py-2.5 border-b border-border-subtle">
-        <p className="text-caption text-text-tertiary mb-0.5">Subject</p>
-        <p className="text-sm font-semibold text-text-primary wrap-break-word">
-          {mergedSubject || <span className="text-text-tertiary italic">No subject</span>}
-        </p>
-      </div>
-      <div className="p-3 max-h-64 overflow-auto bg-canvas/50">
-        {format === 'html' ? (
-          mergedBody.trim() ? (
-            <iframe
-              title="Step email preview"
-              sandbox=""
-              srcDoc={mergedBody}
-              className="w-full min-h-56 rounded-fw-sm border border-border-subtle bg-surface"
-            />
-          ) : (
-            <p className="text-sm text-text-tertiary italic">No HTML body yet</p>
-          )
-        ) : mergedBody.trim() ? (
-          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-text-secondary">
-            {mergedBody}
-          </pre>
-        ) : (
-          <p className="text-sm text-text-tertiary italic">No body yet</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-interface SequenceStepEditorProps {
+export function SequenceStepEditor({ sequenceId, step, taken, templates, onClose, onSaved }: {
   sequenceId: string;
+  /** Left out for a new one. */
   step?: CrmSequenceStep;
-  /** Used when creating a new step (server enforces uniqueness on this). */
-  defaultStepOrder: number;
-  onSaved: (step: CrmSequenceStep) => void;
-  onDeleted?: (stepId: string) => void;
-  onCancel?: () => void;
-}
-
-export function SequenceStepEditor({
-  sequenceId,
-  step,
-  defaultStepOrder,
-  onSaved,
-  onDeleted,
-  onCancel,
-}: SequenceStepEditorProps) {
-  const [stepOrder, setStepOrder] = useState<number>(
-    step?.step_order ?? defaultStepOrder,
-  );
-  const [delayHours, setDelayHours] = useState<number>(step?.delay_hours ?? 0);
-  const [templateId, setTemplateId] = useState<string>(step?.template_id ?? '');
-  const [subjectOverride, setSubjectOverride] = useState<string>(
-    step?.subject_override ?? '',
-  );
-  const [bodyOverride, setBodyOverride] = useState<string>(
-    step?.body_override ?? '',
-  );
-  const [templates, setTemplates] = useState<CrmEmailTemplate[]>([]);
-  const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  /** The places already in use. A new one goes after the last, and never into one of these. */
+  taken: readonly number[];
+  templates: readonly CrmEmailTemplate[] | undefined;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const wait = waitParts(step?.delay_hours ?? 0);
+  const [order, setOrder] = useState(String(step?.step_order ?? Math.max(0, ...taken) + 1));
+  const [amount, setAmount] = useState(String(wait.amount));
+  const [unit, setUnit] = useState(wait.unit);
+  const [templateId, setTemplateId] = useState(step?.template_id ?? '');
+  const [subject, setSubject] = useState(step?.subject_override ?? '');
+  const [body, setBody] = useState(step?.body_override ?? '');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Default open — the whole point is to remove the "cross-reference the
-  // Templates tab" step, so don't make the operator click to discover it.
-  const [showPreview, setShowPreview] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const template = templates?.find((t) => t.id === templateId) ?? null;
+  const email = resolveStepPreview({ subjectOverride: subject, bodyOverride: body }, template);
 
-  // Load template options once on mount, via the same server action
-  // TemplateManager uses — full subject/body/format per template, no
-  // per-selection follow-up fetch needed.
-  useEffect(() => {
-    let cancelled = false;
-    listTemplates()
-      .then((data) => {
-        if (cancelled) return;
-        setTemplates(data);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(
-          `Failed to load templates: ${err instanceof Error ? err.message : 'unknown error'}`,
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const selectedTemplate = useMemo(
-    () => templates.find((t) => t.id === templateId) ?? null,
-    [templates, templateId],
-  );
-
-  const preview = useMemo(
-    () => resolveStepPreview({ subjectOverride, bodyOverride }, selectedTemplate),
-    [subjectOverride, bodyOverride, selectedTemplate],
-  );
-
-  const hasPreviewContent =
-    Boolean(templateId) || subjectOverride.trim().length > 0 || bodyOverride.trim().length > 0;
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (stepOrder < 1) {
-      setError('Step number must be 1 or greater');
-      return;
-    }
-    if (delayHours < 0) {
-      setError('Delay must be 0 or greater');
-      return;
-    }
-    if (!templateId && !subjectOverride.trim()) {
-      setError('Pick a template or supply a subject override');
-      return;
-    }
-    if (!templateId && !bodyOverride.trim()) {
-      setError('Pick a template or supply a body override');
-      return;
-    }
-
-    setSubmitting(true);
+  const run = async (work: () => Promise<unknown>) => {
+    setBusy(true);
     setError(null);
     try {
-      const saved = await upsertSequenceStep({
-        // Editing an existing step must carry its id so the action moves the
-        // SAME row (atomic reorder) instead of upserting a duplicate.
-        ...(step?.id ? { id: step.id } : {}),
-        sequence_id: sequenceId,
-        step_order: stepOrder,
-        delay_hours: delayHours,
-        ...(templateId ? { template_id: templateId } : {}),
-        ...(subjectOverride.trim()
-          ? { subject_override: subjectOverride.trim() }
-          : {}),
-        ...(bodyOverride.trim() ? { body_override: bodyOverride.trim() } : {}),
-      });
-      onSaved(saved);
+      await work();
+      onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save step');
-    } finally {
-      setSubmitting(false);
+      setError(errorText(err));
+      setBusy(false);
     }
   };
-
-  const handleDelete = async () => {
-    if (!step?.id) return;
-    if (typeof window !== 'undefined') {
-      const ok = window.confirm('Delete this step?');
-      if (!ok) return;
-    }
-    setDeleting(true);
-    setError(null);
-    try {
-      await deleteSequenceStep(step.id);
-      onDeleted?.(step.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete step');
-    } finally {
-      setDeleting(false);
-    }
+  const save = () => {
+    const position = Number(order);
+    const delay = waitHours(Number(amount), unit);
+    if (!Number.isInteger(position) || position < 1) return setError('Its place in the sequence is a number from 1.');
+    if (!step && taken.includes(position)) return setError(`There is already a step ${position}. Pick another number.`);
+    if (!Number.isInteger(delay) || delay < 0) return setError('The wait is a number of days or hours, from 0.');
+    if (!templateId && (!subject.trim() || !body.trim())) return setError('Pick a template, or write a subject and a message.');
+    return void run(() => upsertSequenceStep({
+      // The id moves this step. Without it, a new place in the order would make a copy.
+      ...(step ? { id: step.id } : {}),
+      sequence_id: sequenceId,
+      step_order: position,
+      delay_hours: delay,
+      ...(templateId ? { template_id: templateId } : {}),
+      ...(subject.trim() ? { subject_override: subject.trim() } : {}),
+      ...(body.trim() ? { body_override: body.trim() } : {}),
+    }));
   };
 
+  if (deleting && step) {
+    return (
+      <CrmConfirm
+        title={`Delete step ${step.step_order}?`}
+        note="Coaches who haven’t had this email yet won’t get it."
+        confirm="Delete"
+        busy={busy}
+        onClose={() => setDeleting(false)}
+        onConfirm={() => void run(() => deleteSequenceStep(step.id))}
+      />
+    );
+  }
   return (
-    <form
-      onSubmit={handleSave}
-      className="border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] rounded-fw-md p-4 space-y-3"
+    <CrmDialog
+      title={step ? `Step ${step.step_order}` : 'New step'}
+      width="xl"
+      onClose={onClose}
+      onSubmit={save}
+      start={step && <Button type="button" variant="ghost" disabled={busy} onClick={() => setDeleting(true)} className={CRM_DANGER_ACTION_CLASS}>Delete</Button>}
+      footer={<CrmDialogKeys onCancel={onClose} save={step ? 'Save' : 'Add step'} busy={busy} />}
     >
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Input
-            id="step-order"
-            type="number"
-            label="Step #"
-            min={1}
-            value={stepOrder}
-            onChange={(e) => setStepOrder(Number.parseInt(e.target.value, 10) || 1)}
-            className="px-3 py-2 text-sm rounded-fw-sm"
-          />
-        </div>
-        <div>
-          <Input
-            id="step-delay"
-            type="number"
-            label="Delay (hours)"
-            min={0}
-            value={delayHours}
-            onChange={(e) =>
-              setDelayHours(Math.max(0, Number.parseInt(e.target.value, 10) || 0))
-            }
-            className="px-3 py-2 text-sm rounded-fw-sm"
-          />
-        </div>
-      </div>
-
-      <div>
-        <Select
-          options={[
-            { value: '', label: '— No template (use overrides below) —' },
-            ...templates.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` })),
-          ]}
-          value={templateId}
-          onChange={(v) => setTemplateId(v)}
-          label="Template"
-        />
-      </div>
-
-      <div>
-        <Input
-          id="step-subject"
-          type="text"
-          label="Subject override (optional)"
-          value={subjectOverride}
-          onChange={(e) => setSubjectOverride(e.target.value)}
-          placeholder="Leave blank to use template subject"
-          className="px-3 py-2 text-sm rounded-fw-sm"
-        />
-      </div>
-
-      <div>
-        <Textarea
-          id="step-body"
-          label="Body override (optional)"
-          rows={4}
-          value={bodyOverride}
-          onChange={(e) => setBodyOverride(e.target.value)}
-          placeholder="Leave blank to use template body"
-          className="px-3 py-2 text-sm rounded-fw-sm resize-none"
-        />
-      </div>
-
-      {/* Preview — resolved subject/body/format, exactly what the cron sends */}
-      {hasPreviewContent && (
-        <div className="pt-1 border-t border-border-subtle">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setShowPreview((v) => !v)}
-            aria-expanded={showPreview}
-            className="w-full flex items-center justify-between px-2 py-2 min-h-0 text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface transition-colors"
-          >
-            <span className="flex items-center gap-1.5">
-              <IconEye size={13} className="text-accent-ink" aria-hidden />
-              Preview
-            </span>
-            <IconChevronDown
-              size={14}
-              aria-hidden
-              className={cn(
-                'text-text-tertiary transition-transform duration-200',
-                showPreview && 'rotate-180',
-              )}
-            />
-          </Button>
-          {showPreview && (
-            <div className="pb-1">
-              <StepPreviewPane
-                subject={preview.subject}
-                body={preview.body}
-                format={preview.format}
-              />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4">
+          <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3">
+            <CrmField label="Step" htmlFor="step-order"><Input id="step-order" type="number" inputMode="numeric" min={1} value={order} onChange={(e) => setOrder(e.target.value)} /></CrmField>
+            <div role="group" aria-labelledby="step-wait">
+              <span id="step-wait" className="crm-label">{Number(order) <= 1 ? 'Wait after they join' : 'Wait after the step before'}</span>
+              <div className="grid grid-cols-2 gap-2">
+                <Input aria-label="How long" type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <NativeSelect aria-label="Days or hours" value={unit} onChange={(e) => setUnit(e.target.value as 'days' | 'hours')}>
+                  <option value="days">days</option>
+                  <option value="hours">hours</option>
+                </NativeSelect>
+              </div>
             </div>
-          )}
+          </div>
+          <CrmField label="Template" htmlFor="step-template">
+            <NativeSelect id="step-template" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+              <option value="">None, I’ll write it here</option>
+              <TemplateOptions templates={templates} />
+            </NativeSelect>
+          </CrmField>
+          <CrmField label={template ? 'A different subject' : 'Subject'} optional={!!template} htmlFor="step-subject"><Input id="step-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={template?.subject} /></CrmField>
+          <CrmField label={template ? 'A different message' : 'Message'} optional={!!template} htmlFor="step-body"><Textarea id="step-body" rows={template ? 5 : 10} value={body} onChange={(e) => setBody(e.target.value)} className="resize-y" /></CrmField>
+          {error && <CrmNotice tone="danger" title="Not saved">{error}</CrmNotice>}
         </div>
-      )}
-
-      {error && <p className="text-xs text-fw-danger-ink">{error}</p>}
-
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          {step?.id && onDeleted && (
-            <Button variant="danger"
-              type="button"
-              onClick={handleDelete}
-              disabled={deleting}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-fw-sm text-sm',
-                'text-fw-danger-ink hover:bg-fw-danger-bg/50 transition-colors',
-                'disabled:opacity-50',
-              )}
-            >
-              {deleting ? (
-                <IconLoader size={14} className="animate-spin" />
-              ) : (
-                <IconTrash size={14} />
-              )}
-              Delete step
-            </Button>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {onCancel && (
-            <Button variant="ghost"
-              type="button"
-              onClick={onCancel}
-              disabled={submitting}
-              className="px-3 py-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </Button>
-          )}
-          <Button variant="primary"
-            type="submit"
-            disabled={submitting}
-            className={cn(
-              'flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold rounded-fw-md shadow-flat',
-              'bg-accent-650 text-text-on-accent hover:bg-accent-750 transition-colors',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
-            )}
-          >
-            {submitting && <IconLoader size={14} className="animate-spin" />}
-            Save step
-          </Button>
+        <div className="space-y-5">
+          <div>
+            <p className="crm-label">What a coach reads</p>
+            <EmailPreview {...email} />
+          </div>
+          {(email.subject || email.body) && <EmailChecks {...email} />}
         </div>
       </div>
-    </form>
+    </CrmDialog>
   );
 }

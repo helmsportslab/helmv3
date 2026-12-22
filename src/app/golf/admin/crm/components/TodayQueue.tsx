@@ -1,7 +1,7 @@
 'use client';
 
 // ============================================================================
-// TodayQueue — the operator's daily "who do I work right now" worklist
+// TodayQueue: Today's "Reach out" card, the new leads to write to next
 // ============================================================================
 // A ranked, client-side-computed shortlist (top ~40) of SCHOOLS due a manual
 // touch today, ONE main contact per school. It mirrors the intent of
@@ -15,31 +15,29 @@
 //       mutually exclusive); a stalled enrollment does not count
 //   • rank the per-school mains by an explainable fit score: conferences with
 //       customers first, then division (D3 > NAIA/D2 > JUCO > D1)
-// Each row exposes quick actions: Open in Gmail (when a template is armed),
-// open the detail panel, log a touch, and an assignee picker.
+// A row's one button is Gmail; logging a call, assigning and opening sit in its menu.
 // ============================================================================
 
-import { useCallback, useMemo } from 'react';
-import {
-  IconMail,
-  IconSend,
-  IconUser,
-  IconMaximize,
-  IconMessageSquare,
-  IconCheckCircle2,
-  IconCalendar,
-} from '@/components/icons';
+import { useMemo, useState, type ReactNode } from 'react';
+import { IconMoreHorizontal } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { NativeSelect } from '@/components/ui/select';
+import { Button, IconButton } from '@/components/ui/button';
 import {
-  type Coach,
-  CRM_ASSIGNEES,
-  type CrmAssignee,
-} from '../crm-config';
-import { SignalsPanel } from './today/SignalsPanel';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { SkeletonList } from '@/components/fairway';
+import { type Coach, CRM_ASSIGNEES, type CrmAssignee } from '../crm-config';
+import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { isEnrollmentWorking, type EnrollmentState } from './enrollment-state';
+import { CrmAvatar, CrmCard } from './shell/parts';
 
+/** Rows before "Show all": this list sits under the people already waiting. */
+const SHOWN = 5;
 const MAX_ROWS = 40;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -169,34 +167,16 @@ function isBetterContact(cand: Coach, cur: Coach, mix: CustomerMix): boolean {
   return (cand.name || '').localeCompare(cur.name || '') < 0;
 }
 
-// Division chip palette (kept local; soft tints, brand-green for the strongest fit).
-const DIVISION_CHIP: Record<string, string> = {
-  D1: 'bg-surface-tint text-text-secondary ring-border-subtle',
-  D2: 'bg-surface-tint text-text-secondary ring-border-subtle',
-  D3: 'bg-accent-50 text-fw-success-ink ring-accent-200',
-  NAIA: 'bg-surface-tint text-text-secondary ring-border-subtle',
-  JUCO: 'bg-surface-tint text-text-secondary ring-border-subtle',
-};
-
 interface TodayQueueProps {
   coaches: Coach[];
   onCoachClick: (coach: Coach) => void;
   /** Called when the Gmail link is clicked — logs the touch (the <a href> opens the tab). */
   onOpenInGmail: (coach: Coach) => void;
-  /** Builds the Gmail compose URL for a coach (subject + body merged), or null if not armed. */
+  /** The Gmail compose address for a coach, with the picked template or empty; null for someone who can't be emailed. */
   getGmailHref?: (coach: Coach) => string | null;
   onLogTouch: (coach: Coach) => void;
   /** Set/clear the manual work-division label on a coach. Optional. */
   onSetAssignee?: (coachId: string, assignee: CrmAssignee | null) => void;
-  /**
-   * Forwarded to SignalsPanel — called after a Signals quick-set follow-up
-   * write succeeds, with the coach id and the new `next_follow_up_at` ISO
-   * timestamp. Optional; wire it to keep a parent's own coach list (e.g.
-   * `coaches` here) in sync instead of going stale after a quick-set.
-   */
-  onFollowUpSet?: (coachId: string, followUpAt: string) => void;
-  /** Whether a Gmail template is armed (enables the "Gmail" quick action). */
-  manualTemplateArmed: boolean;
   /**
    * When true, the Gmail button SENDS directly via the Gmail API (a real
    * <button> that calls onOpenInGmail) instead of opening a compose tab.
@@ -208,6 +188,8 @@ interface TodayQueueProps {
    * mutually exclusive). See enrollment-state.ts.
    */
   enrollmentMap?: Record<string, EnrollmentState>;
+  /** Who a sequence is emailing couldn't be read, so nobody was left out for it. */
+  enrollmentsFailed?: boolean;
   /**
    * True while the parent's coach list is still loading. When set, the
    * "All caught up" empty state is suppressed so an empty `coaches` prop
@@ -215,7 +197,13 @@ interface TodayQueueProps {
    * the real data has arrived.
    */
   loading?: boolean;
+  /** Coaches already placed higher up the page, left out so nobody is listed twice. */
+  exclude?: ReadonlySet<string>;
+  /** The Gmail template picker, which decides what the Gmail button writes. */
+  picker?: ReactNode;
 }
+
+const NOBODY: ReadonlySet<string> = new Set();
 
 export function TodayQueue({
   coaches,
@@ -224,12 +212,14 @@ export function TodayQueue({
   getGmailHref,
   onLogTouch,
   onSetAssignee,
-  manualTemplateArmed,
   gmailDirectSend = false,
   enrollmentMap,
+  enrollmentsFailed = false,
   loading = false,
-  onFollowUpSet,
+  exclude = NOBODY,
+  picker,
 }: TodayQueueProps) {
+  const [all, setAll] = useState(false);
   const mix = useMemo(() => customerMix(coaches), [coaches]);
 
   const { queue, total } = useMemo(() => {
@@ -252,7 +242,7 @@ export function TodayQueue({
     // Collapse to ONE main contact per school (highest level).
     const bySchool = new Map<string, Coach>();
     for (const c of coaches) {
-      if (c.status !== 'new_lead') continue;
+      if (c.status !== 'new_lead' || exclude.has(c.id)) continue;
       if (!hasValidEmail(c.email)) continue;
       // Never queue a coach whose email is known-bad — mirrors the send gate in
       // crm-gmail-send.ts (sendCoachViaGmail/sendNextBatchViaGmail), which skips
@@ -286,228 +276,101 @@ export function TodayQueue({
         (a.name || '').localeCompare(b.name || ''),
     );
     return { queue: mains.slice(0, MAX_ROWS), total: mains.length };
-  }, [coaches, enrollmentMap, mix]);
+  }, [coaches, enrollmentMap, mix, exclude]);
 
-  // SignalsPanel's rows only carry a coach_id — adapt it back to the full
-  // Coach object the rest of this component (and its onCoachClick prop)
-  // works with, using the already-loaded `coaches` list.
-  const handleSignalCoachClick = useCallback(
-    (coachId: string) => {
-      const coach = coaches.find((c) => c.id === coachId);
-      if (coach) onCoachClick(coach);
-    },
-    [coaches, onCoachClick],
-  );
-
-  if (loading && queue.length === 0) {
-    return (
-      <div className="space-y-4">
-        <SignalsPanel onCoachClick={handleSignalCoachClick} onFollowUpSet={onFollowUpSet} />
-        <div className="space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-3">
-              <div className="flex items-center gap-3">
-                <div className="h-7 w-7 shrink-0 rounded-full bg-surface-sunken skeleton-shimmer" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 w-40 rounded bg-surface-sunken skeleton-shimmer" />
-                  <div className="h-2.5 w-28 rounded bg-surface-sunken skeleton-shimmer" />
-                </div>
-                <div className="h-8 w-20 rounded-fw-md bg-surface-sunken skeleton-shimmer" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+  const gmailAction = (coach: Coach) => {
+    const look = cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3');
+    // Direct mode sends through the Gmail API; onOpenInGmail is wired to that send.
+    if (gmailDirectSend) {
+      return (
+        <Button
+          variant="ghost"
+          type="button"
+          onClick={() => onOpenInGmail(coach)}
+          aria-label={`Send via Gmail to ${coach.name}`}
+          className={look}
+        >
+          Send
+        </Button>
+      );
+    }
+    const href = getGmailHref?.(coach);
+    // A real link, not window.open, so the compose tab opens under every browser; the click logs the email.
+    return href && (
+      <Button asChild variant="ghost" className={look}>
+        <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => onOpenInGmail(coach)} aria-label={`Open Gmail for ${coach.name}`}>
+          Gmail
+        </a>
+      </Button>
     );
-  }
+  };
 
-  if (queue.length === 0) {
-    return (
-      <div className="space-y-4">
-        <SignalsPanel onCoachClick={handleSignalCoachClick} onFollowUpSet={onFollowUpSet} />
-        <div className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-10 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-card bg-accent-50">
-            <IconCheckCircle2 size={26} className="text-accent-700" />
-          </div>
-          <h3 className="text-lg font-bold text-text-primary">All caught up</h3>
-          <p className="mt-1 text-sm text-text-tertiary">No fresh leads due today.</p>
-        </div>
-      </div>
-    );
-  }
+  const note =
+    queue.length === 0 ? undefined
+    : total > queue.length ? `Best ${queue.length} of ${total} schools, one contact each`
+    : `${total} school${total === 1 ? '' : 's'}, one contact each`;
 
   return (
-    <div className="space-y-4">
-      <SignalsPanel onCoachClick={handleSignalCoachClick} onFollowUpSet={onFollowUpSet} />
-
-      {/* Header / count */}
-      <div className="flex items-center justify-between rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <IconCalendar size={16} className="text-accent-ink" />
-          <h3 className="text-sm font-bold text-text-primary">Today&rsquo;s worklist</h3>
-          <span className="text-xs text-text-tertiary">
-            {total > queue.length ? `Top ${queue.length} of ${total} schools` : `${total} school${total === 1 ? '' : 's'}`} · one main contact each
-          </span>
-        </div>
-      </div>
-
-      {/* Ranked list — cards on mobile, denser rows at sm+ */}
-      <ol className="space-y-2">
-        {queue.map((coach, idx) => {
-          const div = (coach.division ?? '').toString().toUpperCase();
-          const chip = DIVISION_CHIP[div] ?? 'bg-surface-sunken text-text-secondary ring-border-subtle';
-          return (
-            <li
-              key={coach.id}
-              className="rounded-card border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-3 transition-colors hover:bg-surface-tint"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                {/* Rank + identity */}
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => onCoachClick(coach)}
-                  className="group flex flex-1 items-start justify-start gap-3 rounded-none px-0 py-0 text-left min-h-0"
-                >
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-xs font-bold tabular-nums text-text-secondary">
-                    {idx + 1}
+    <CrmCard title="Reach out" note={note} action={queue.length > 0 ? picker : undefined}>
+      {enrollmentsFailed && queue.length > 0 && (
+        <p role="alert" className="px-4 pb-3 text-sm text-text-secondary">Couldn’t check who a sequence is already emailing. Look at a coach’s history before you write.</p>
+      )}
+      {queue.length === 0 ? (
+        loading ? (
+          <div className="px-4 pb-4"><SkeletonList rows={4} label="Loading who to reach out to" /></div>
+        ) : (
+          <div className="crm-card__empty">
+            <h3 className="font-semibold text-text-primary">All caught up</h3>
+            <p>There are no new leads to write to today.</p>
+          </div>
+        )
+      ) : (
+        <ol className="crm-rows">
+          {(all ? queue : queue.slice(0, SHOWN)).map((coach) => (
+            <li key={coach.id} className="crm-person-row">
+              <Button variant="ghost" type="button" onClick={() => onCoachClick(coach)} className="crm-person">
+                <CrmAvatar name={coach.name} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="crm-row-name">{coach.name}</span>
+                  <span className="crm-row-line">{[coach.school, coach.title].filter(Boolean).join(' · ')}</span>
+                  <span className="crm-row-line max-lg:whitespace-normal!">
+                    {fitReason(coach, mix)}
+                    {coach.assigned_to ? ` · ${coach.assigned_to}` : ''}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-semibold text-text-primary group-hover:text-fw-success-ink">
-                        {coach.name}
-                      </span>
-                      <span
-                        className={cn(
-                          'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-semibold uppercase tracking-wide ring-1',
-                          chip,
-                        )}
-                      >
-                        {div || '—'}
-                      </span>
-                      {coach.assigned_to && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-50 px-2 py-0.5 text-caption font-medium text-accent-700 ring-1 ring-accent-200">
-                          <IconUser size={11} />
-                          {coach.assigned_to}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-text-tertiary">
-                      {coach.school}
-                      {coach.title ? ` · ${coach.title}` : ''}
-                    </span>
-                    <span className="mt-0.5 block truncate text-caption text-text-tertiary">
-                      {fitReason(coach, mix)}
-                    </span>
-                  </span>
-                </Button>
-
-                {/* Quick actions */}
-                <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
-                  {(() => {
-                    const armed = manualTemplateArmed && !!coach.email;
-                    // Direct mode: a real <button> that SENDS via the Gmail API
-                    // (no compose tab). onOpenInGmail is wired to the direct send.
-                    if (gmailDirectSend) {
-                      return (
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          disabled={!armed}
-                          onClick={() => onOpenInGmail(coach)}
-                          aria-label={`Send via Gmail to ${coach.name}`}
-                          title={armed ? 'Send via Gmail' : 'Arm a Gmail template first'}
-                          className={cn(
-                            'inline-flex min-h-[44px] items-center gap-1.5 rounded-fw-md px-3 py-1.5 text-xs font-semibold transition-colors',
-                            armed ? 'bg-accent-650 text-text-on-accent hover:bg-accent-750' : 'bg-surface text-text-tertiary',
-                          )}
-                        >
-                          <IconSend size={14} /> Send
-                        </Button>
-                      );
-                    }
-                    const href = armed ? getGmailHref?.(coach) ?? null : null;
-                    // Real <a href> (not a programmatic window.open) so the merged
-                    // compose URL opens reliably under browser automation too. The
-                    // click still logs the touch via onOpenInGmail.
-                    return href ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => onOpenInGmail(coach)}
-                        aria-label={`Open Gmail for ${coach.name}`}
-                        title="Open in Gmail"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-fw-md px-3 py-1.5 text-xs font-medium transition-colors bg-accent-50 text-accent-700 hover:bg-accent-100"
-                      >
-                        <IconMail size={14} /> Gmail
-                      </a>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        disabled
-                        aria-label={`Open Gmail for ${coach.name}`}
-                        title="Arm a Gmail template first"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-fw-md px-3 py-1.5 text-xs font-medium border border-border-subtle bg-surface-tint text-text-tertiary"
-                      >
-                        <IconMail size={14} /> Gmail
-                      </Button>
-                    );
-                  })()}
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => onLogTouch(coach)}
-                    aria-label={`Log a touch for ${coach.name}`}
-                    title="Log touch"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-fw-md border border-border-subtle bg-surface-tint px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-sunken hover:text-text-primary"
-                  >
-                    <IconMessageSquare size={14} /> Log touch
-                  </Button>
+                </span>
+              </Button>
+              {gmailAction(coach)}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton variant="default" aria-label={`More for ${coach.name}`} className={cn(CRM_ICON_ACTION_CLASS, 'shrink-0')}>
+                    <IconMoreHorizontal size={18} aria-hidden />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="crm-menu">
+                  <DropdownMenuItem onSelect={() => onLogTouch(coach)}>Log a contact</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onCoachClick(coach)}>Open coach</DropdownMenuItem>
                   {onSetAssignee && (
-                    <div className="relative inline-flex items-center">
-                      <IconUser
-                        size={13}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-2.5 text-text-tertiary"
-                      />
-                      <NativeSelect
-                        aria-label={`Assign ${coach.name}`}
-                        value={coach.assigned_to ?? ''}
-                        onChange={(e) =>
-                          onSetAssignee(
-                            coach.id,
-                            e.target.value ? (e.target.value as CrmAssignee) : null,
-                          )
-                        }
-                        className="min-h-[44px] cursor-pointer rounded-fw-md border-border-subtle border border-border-subtle bg-surface-tint pl-7 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-tint focus:outline-hidden focus:ring-2 focus:ring-border-focus/30"
-                      >
-                        <option value="">Unassigned</option>
-                        {CRM_ASSIGNEES.map((a) => (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel>Assigned to</DropdownMenuLabel>
+                      {[null, ...CRM_ASSIGNEES].map((who) => (
+                        <DropdownMenuItem key={who ?? 'none'} selected={(coach.assigned_to ?? null) === who} onSelect={() => onSetAssignee(coach.id, who)}>
+                          {who ?? 'Nobody'}
+                        </DropdownMenuItem>
+                      ))}
+                    </>
                   )}
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => onCoachClick(coach)}
-                    aria-label={`Open ${coach.name} details`}
-                    title="Open details"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-fw-md border border-border-subtle bg-surface-tint px-2.5 py-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-text-primary"
-                  >
-                    <IconMaximize size={14} />
-                  </Button>
-                </div>
-              </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </li>
-          );
-        })}
-      </ol>
-    </div>
+          ))}
+        </ol>
+      )}
+      {queue.length > SHOWN && (
+        <Button variant="ghost" type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="crm-more">
+          {all ? 'Show fewer' : `Show all ${queue.length}`}
+        </Button>
+      )}
+    </CrmCard>
   );
 }

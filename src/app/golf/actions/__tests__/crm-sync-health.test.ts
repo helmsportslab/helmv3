@@ -18,7 +18,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.createAdminClient }));
 
-import { getCrmSyncHealth } from '../crm-sync-health';
+import { getCrmSyncHealth, getGmailHealth } from '../crm-sync-health';
 
 function from(table: string) {
   const chain: Record<string, unknown> = {};
@@ -78,5 +78,22 @@ describe('getCrmSyncHealth', () => {
     mocks.role = 'coach';
     await expect(getCrmSyncHealth()).rejects.toThrow('Forbidden');
     expect(mocks.createAdminClient).not.toHaveBeenCalled();
+  });
+});
+
+describe('getGmailHealth', () => {
+  it('gives the Inbox the same answer Settings shows, without reading the rest', async () => {
+    mocks.rows.background_job_logs = { started_at: '2026-12-21T22:20:00Z', metadata: { skipped: 'not-armed' } };
+    const gmail = await getGmailHealth();
+    expect(new Set(mocks.selects.map(([table]) => table))).toEqual(new Set(['background_job_logs']));
+    expect(gmail).toEqual((await getCrmSyncHealth()).gmail);
+    expect(gmail.blockedReason).toBe('not-armed');
+  });
+
+  it('fails when it can’t tell, and refuses anyone who is not an admin', async () => {
+    mocks.failing = 'background_job_logs';
+    await expect(getGmailHealth()).rejects.toThrow('Could not read the');
+    mocks.role = 'coach';
+    await expect(getGmailHealth()).rejects.toThrow('Forbidden');
   });
 });

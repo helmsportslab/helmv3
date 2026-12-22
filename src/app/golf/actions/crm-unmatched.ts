@@ -11,7 +11,6 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerException } from '@/lib/server-error-logger';
 import { getWaiting } from '@/app/golf/actions/crm-activity';
-import { listMyDueTasks } from '@/app/golf/actions/crm-foundations';
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
 import { addressOf, baseDomain, classifyUnmatched, domainOf, type UnmatchedKind } from '@/lib/crm/unmatched-mail';
 
@@ -41,8 +40,6 @@ export interface UnmatchedFeed {
 export interface InboxCounts {
   /** People with no personal answer yet. */
   waiting: number;
-  /** The signed-in admin's tasks due today. */
-  tasks: number;
   /** Unreviewed mail from a school or a person; newsletters are left out. */
   other: number;
 }
@@ -139,9 +136,8 @@ export async function getInboxCounts(): Promise<InboxCounts> {
   await requireAdmin();
   try {
     const admin = createAdminClient();
-    const [waiting, tasks, unmatched] = await Promise.all([
+    const [waiting, unmatched] = await Promise.all([
       getWaiting(),
-      listMyDueTasks({ byEod: true }),
       admin
         .from('crm_unmatched_inbound')
         .select('from_address, subject')
@@ -154,7 +150,6 @@ export async function getInboxCounts(): Promise<InboxCounts> {
     const coaches = await coachesByDomain(admin, unmatched.data.map((m) => m.from_address));
     return {
       waiting: waiting.length,
-      tasks: tasks.length,
       other: unmatched.data.filter((m) => kindOf(m, coaches) !== 'bulk').length,
     };
   } catch (error) {

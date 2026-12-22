@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityRow, WaitingItem } from '@/lib/crm/activity-model';
 
@@ -8,18 +9,16 @@ const mocks = vi.hoisted(() => ({
   markHandled: vi.fn(),
   addLeadToCrm: vi.fn(),
   restoreCoach: vi.fn(),
-  listMyDueTasks: vi.fn(),
-  completeCrmTask: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/crm-activity', () => ({
   getWaiting: mocks.getWaiting, getActivity: mocks.getActivity, markHandled: mocks.markHandled, addLeadToCrm: mocks.addLeadToCrm,
   restoreCoach: mocks.restoreCoach,
 }));
-vi.mock('@/app/golf/actions/crm-foundations', () => ({ listMyDueTasks: mocks.listMyDueTasks, completeCrmTask: mocks.completeCrmTask }));
+vi.mock('../../timeline/CoachHistory', () => ({ CoachHistory: () => <p>History</p> }));
 vi.mock('@/app/golf/actions/crm-unmatched', () => ({}));
 
 import { ActivityView } from '../ActivityView';
-import { NeedsYouView } from '../NeedsYouView';
+import { WaitingView } from '../WaitingView';
 
 const coaches = [
   { id: 'a', name: 'Pat Able', school: 'Able College', email: 'pat@able.edu' },
@@ -35,23 +34,30 @@ const row = (over: Partial<ActivityRow>): ActivityRow => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getWaiting.mockResolvedValue([waiting({})]);
-  mocks.listMyDueTasks.mockResolvedValue([]);
   mocks.markHandled.mockResolvedValue(undefined);
 });
 
-describe('NeedsYouView', () => {
+const list = () => screen.findByRole('region', { name: 'Waiting for an answer' });
+/** "Open coach" sits in the menu beside the answer keys. */
+async function openCoach(name: string) {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: new RegExp(`More for (${name})`) }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Open coach' }));
+}
+
+describe('WaitingView', () => {
   const open = () => {
     const props = { onOpenCoach: vi.fn(), onChanged: vi.fn(), onCoachAdded: vi.fn() };
-    render(<NeedsYouView coaches={coaches} {...props} />);
+    render(<WaitingView coaches={coaches} {...props} />);
     return props;
   };
 
   it('names who is waiting, says what went out since, and opens them', async () => {
     mocks.getWaiting.mockResolvedValue([waiting({ massEmailSince: '2026-08-01T12:00:00Z' })]);
     const { onOpenCoach } = open();
-    expect(await screen.findByText('Pat Able')).toBeInTheDocument();
+    expect(await list()).toHaveTextContent('Pat Able');
     expect(screen.getByText(/Only a mass email since, on Aug 1/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open coach' }));
+    await openCoach('Pat Able');
     expect(onOpenCoach).toHaveBeenCalledWith('a');
   });
 
@@ -60,7 +66,7 @@ describe('NeedsYouView', () => {
     const { onChanged } = open();
     fireEvent.click(await screen.findByRole('button', { name: 'Already answered' }));
     await waitFor(() => expect(mocks.markHandled).toHaveBeenCalledWith('request', 'r1', 'answered'));
-    expect(screen.getByText('Pat Able')).toBeInTheDocument();
+    expect(await list()).toHaveTextContent('Pat Able');
     expect(onChanged).not.toHaveBeenCalled();
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Already answered' })).toBeEnabled());
@@ -72,9 +78,10 @@ describe('NeedsYouView', () => {
   it('adds someone new to the CRM and then offers to open them', async () => {
     mocks.getWaiting.mockResolvedValue([waiting({ coachId: null, name: 'New Person', email: 'new@else.edu' })]);
     mocks.addLeadToCrm.mockResolvedValue('b');
-    const { onCoachAdded } = open();
+    const { onCoachAdded, onOpenCoach } = open();
     fireEvent.click(await screen.findByRole('button', { name: 'Add to CRM' }));
-    expect(await screen.findByRole('button', { name: 'Open coach' })).toBeInTheDocument();
+    await openCoach('New Person|Sam Baker');
+    expect(onOpenCoach).toHaveBeenCalledWith('b');
     expect(onCoachAdded).toHaveBeenCalled();
   });
 
@@ -82,17 +89,17 @@ describe('NeedsYouView', () => {
     mocks.getWaiting.mockResolvedValue([waiting({ archived: true, name: 'Pat Able' })]);
     const { onCoachAdded } = open();
     fireEvent.click(await screen.findByRole('button', { name: 'Bring back from the archive' }));
-    expect(await screen.findByRole('button', { name: 'Open coach' })).toBeInTheDocument();
+    await openCoach('Pat Able');
     expect(mocks.restoreCoach).toHaveBeenCalledWith('a');
     expect(onCoachAdded).toHaveBeenCalled();
   });
 
   it('reloads when the page says something changed behind the coach panel', async () => {
     const props = { coaches, onOpenCoach: vi.fn() };
-    const { rerender } = render(<NeedsYouView {...props} refreshKey={0} />);
-    await screen.findByText('Pat Able');
+    const { rerender } = render(<WaitingView {...props} refreshKey={0} />);
+    expect(await list()).toHaveTextContent('Pat Able');
     mocks.getWaiting.mockResolvedValue([]);
-    rerender(<NeedsYouView {...props} refreshKey={1} />);
+    rerender(<WaitingView {...props} refreshKey={1} />);
     expect(await screen.findByText('Everyone has an answer')).toBeInTheDocument();
   });
 
@@ -112,12 +119,14 @@ describe('ActivityView', () => {
     ]);
     const onOpenCoach = vi.fn();
     render(<ActivityView coaches={coaches} onOpenCoach={onOpenCoach} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Reply from Pat Able/ }));
+    const rows = within(await screen.findByRole('region', { name: 'All activity' }));
+    fireEvent.click(rows.getByRole('button', { name: /Pat Able/ }));
+    const pane = within(screen.getByRole('region', { name: 'Open item' }));
+    fireEvent.click(pane.getByRole('button', { name: 'Open coach' }));
     expect(onOpenCoach).toHaveBeenLastCalledWith('a');
 
-    const batch = screen.getByRole('button', { name: /Emailed 2 coaches/ });
-    fireEvent.click(batch);
-    fireEvent.click(within(batch.closest('li')!).getByRole('button', { name: /Sam Baker/ }));
+    fireEvent.click(rows.getByRole('button', { name: /2 coaches/ }));
+    fireEvent.click(pane.getByRole('button', { name: /Sam Baker/ }));
     expect(onOpenCoach).toHaveBeenLastCalledWith('b');
   });
 
@@ -127,11 +136,11 @@ describe('ActivityView', () => {
       row({ id: '2', subject: 'Launch', coachIds: ['a', 'b'] }),
     ]);
     render(<ActivityView coaches={coaches} onOpenCoach={vi.fn()} />);
-    await screen.findByText('Walk In');
+    expect((await screen.findAllByText('Walk In')).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search activity' }), { target: { value: 'baker' } });
     expect(screen.queryByText('Walk In')).not.toBeInTheDocument();
-    expect(screen.getByText('2 coaches')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Demos' }));
+    expect(screen.getAllByText(/2 coaches/).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Show' }), { target: { value: 'demo' } });
     expect(screen.getByText('Nothing matches')).toBeInTheDocument();
   });
 });

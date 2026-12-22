@@ -37,8 +37,29 @@ Not to be confused with **`recruiting`** — the runtime registry labels that on
 products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
-the "tabs" are client state plus `history.replaceState` (`?tab=`, `?outreach=`,
-`?view=`, `?inbox=`), not distinct Next.js routes.
+the "tabs" are client state mirrored to the address (`?tab=`, `?outreach=`,
+`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes.
+`components/shell/address.ts` is the only writer: a new tab or an open item gets
+a history entry, so Back closes what is open and then returns to the tab before.
+A coach is a panel over the list; `/golf/admin/crm/coach/<id>` redirects to
+`?tab=list&coach=<id>`.
+
+**Eight places:** Today, Inbox, Coaches, Calendar, Templates, Sequences, Results
+and Settings. Results has one toggle (Pipeline, Email, Delivery) where four
+screens used to show the same numbers. Older `?tab=` values open the place that
+took over; the map is in `page-contracts.ts` and `page.test.ts` holds it.
+
+**Today is a plan, not a set of lists.** `today/today-plan.ts` puts each coach
+in one place: waiting for an answer, a task or follow-up due today, or in play
+with no next step. The longest-waiting person is the one green card at the top.
+
+**It looks like Clubhouse without importing it.** Code outside `src/clubhouse`
+may not import from it, so `crm-clubhouse.css` gives Fairway's tokens
+Clubhouse's values under `html:has([data-crm])` (dialogs render on `<body>`, so
+the scope has to be the page). `__tests__/crm-clubhouse-css.test.ts` fails when
+Clubhouse changes a colour the CRM copied. Parts shared by the screens are in
+`components/shell/`: `CrmDialog`, `CrmConfirm`, `CrmNotice`, `CrmSegmented`,
+`Facts`.
 
 **Inbox is the one place for who got in touch and what was sent.** Needs you lists
 demo requests, replies and demo visits with no personal email, call or meeting
@@ -80,7 +101,7 @@ CRM-specific.
 
 ### Components
 
-Colocated at `src/app/golf/admin/crm/components/**` — roughly ninety files, and
+Colocated at `src/app/golf/admin/crm/components/**`, one folder per place, and
 deliberately NOT under `src/components/**`. From the shared design system it
 consumes only Fairway primitives and `src/components/ui/*`.
 
@@ -160,6 +181,26 @@ lists coaches who have a Helm account but are not marked Won.
 hand, so one whose `next_send_at` passed more than 14 days ago is *stalled*
 (`components/enrollment-state.ts`): it no longer hides the school from Today.
 
+**An archived coach is in no list, but still opens.** Their address
+(`?coach=<id>`), an Inbox row or their school's panel shows their history, read
+only, with one button: Bring back. A school's history includes theirs.
+
+**A coach on the do-not-email list reads as `blocked`.** An address added by hand
+leaves no mark on `crm_coaches`, so the page lays the list over the coaches it
+loads. `blocked` is never written to the database, and it turns off every email
+button the way a bounce does.
+
+**The do-not-email list decides, and it is asked first.** Bulk email, Gmail
+included, waits for `getSuppressions` and sends to nobody when that read fails.
+Taking an address off the list also clears the coach's `email_status`, which
+blocks on its own.
+
+**Merging duplicates moves everything that points at the coach**, demo requests,
+demo visits, calendar events and email events included (`COACH_LINKS` in
+`crm-dedup.ts` goes through the service role, after the admin check, because row
+security lets nobody else change those tables). The duplicate is archived last,
+and only when all of it moved.
+
 ## Integrations
 
 - **Resend** — bulk send, inbound receiving, and the outbound event webhook
@@ -192,6 +233,9 @@ Background work is **Vercel Cron** only.
   `crm-engagement.ts` both say "every 5 minutes"; `vercel.json` schedules
   `10 */4 * * *`. `vercel.json` is what runs. Recorded rather than silently
   corrected, because which one is intended is a product question.
+- **Sending needs `CRM_UNSUB_SECRET`.** Without it no unsubscribe link can be
+  signed, so every send is refused, and Settings → Sync says so on the Resend
+  row. On 2026-12-21 it was not among production's settings.
 - **A dated cleanup**: `src/lib/crm/unsubscribe-token.ts` carries
   `TODO(2026-11-01)` to delete the `CRM_UNSUB_LEGACY_SECRET` fallback, tied to a
   hardcoded `LEGACY_VERIFY_UNTIL` cutoff.

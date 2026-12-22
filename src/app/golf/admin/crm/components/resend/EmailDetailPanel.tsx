@@ -1,539 +1,173 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '@/lib/utils';
+/** One email: what became of it, who opened it and what they clicked. */
+import { useCallback, type ReactNode } from 'react';
+import { getEmailClicks, getEmailDetail, type EmailClick, type EmailEventRow, type EmailRow } from '@/app/golf/actions/resend-activity';
+import { Sheet, SkeletonList } from '@/components/fairway';
+import { IconMoreHorizontal } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
-import {
-  IconX,
-  IconExternalLink,
-  IconCopy,
-  IconMail,
-  IconSend,
-} from '@/components/icons';
-import type {
-  EmailRow,
-  EmailEventRow,
-  EmailClick,
-} from '@/app/golf/actions/resend-activity';
-import {
-  getEmailDetail,
-  getEmailClicks,
-} from '@/app/golf/actions/resend-activity';
-import {
-  deriveStatus,
-  STATUS_CONFIG,
-  EVENT_CONFIG,
-  formatFullTimestamp,
-  formatRelative,
-} from './shared';
-import { useReducedMotionGuard } from '@/lib/coachhelm/v3/motion';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { toast } from '@/components/ui/sonner';
+import { cn } from '@/lib/utils';
+import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
+import { Facts } from '../shell/Facts';
+import { CrmCard } from '../shell/parts';
+import { useLoad } from '../results/use-load';
+import { deriveStatus, EVENT_WORDS, formatFullTimestamp, formatRelative, STATUS_WORDS, type EmailStatus } from './shared';
+import { CrmNotice } from '../shell/CrmNotice';
 
-export type FollowupRecipient = {
-  email: string;
-  name?: string | null;
-  coach_id?: string | null;
+export type FollowupRecipient = { email: string; name?: string | null; coach_id?: string | null };
+
+/** When the email last did what its status says. */
+const AT: Record<EmailStatus, (e: EmailRow) => string | null> = {
+  complained: (e) => e.complained_at,
+  bounced: (e) => e.bounced_at,
+  clicked: (e) => e.clicked_at,
+  opened: (e) => e.opened_at,
+  delivered: (e) => e.delivered_at,
+  delayed: (e) => e.delivery_delayed_at,
+  pending: (e) => e.sent_at,
 };
 
-interface EmailDetailPanelProps {
-  resendMessageId: string | null;
-  onClose: () => void;
-  onSendFollowup?: (recipients: FollowupRecipient[]) => void;
-}
+const SOURCE: Record<string, string> = { crm: 'Outreach from the CRM', transactional: 'Product mail' };
 
-export function EmailDetailPanel({
-  resendMessageId,
-  onClose,
-  onSendFollowup,
-}: EmailDetailPanelProps) {
-  const prefersReducedMotion = useReducedMotionGuard();
-  const [email, setEmail] = useState<EmailRow | null>(null);
-  const [events, setEvents] = useState<EmailEventRow[]>([]);
-  const [clicks, setClicks] = useState<EmailClick[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  // ESC to close
-  useEffect(() => {
-    if (!resendMessageId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [resendMessageId, onClose]);
-
-  useEffect(() => {
-    if (!resendMessageId) {
-      setEmail(null);
-      setEvents([]);
-      setClicks([]);
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const [detail, clickRows] = await Promise.all([
-        getEmailDetail(resendMessageId),
-        getEmailClicks(resendMessageId),
-      ]);
-      if (cancelled) return;
-      setEmail(detail.email);
-      setEvents(detail.events);
-      setClicks(clickRows);
-      setLoading(false);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [resendMessageId]);
-
-  const handleSendFollowup = () => {
-    if (!onSendFollowup || !email) return;
-    const addresses = email.to_addresses ?? [];
-    if (addresses.length === 0) return;
-    const recipients: FollowupRecipient[] = addresses.map((addr) => ({
-      email: addr,
-      name: null,
-      coach_id: null,
-    }));
-    onSendFollowup(recipients);
-  };
-
-  return (
-    <AnimatePresence>
-      {resendMessageId && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={prefersReducedMotion ? { duration: 0 } : ({ duration: 0.2 })}
-            className="fixed inset-0 bg-nav-bg/25 backdrop-blur-sm z-40"
-            onClick={onClose}
-          />
-
-          {/* Panel */}
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={prefersReducedMotion ? { duration: 0 } : ({ type: 'spring', damping: 30, stiffness: 300 })}
-            className="fixed top-0 right-0 h-full w-full max-w-2xl z-50 bg-elevated shadow-raise overflow-y-auto"
-          >
-            {/* Header */}
-            <div className="sticky top-0 z-10 border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] px-6 py-4 border-b border-border-subtle/60 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-fw-sm bg-accent-50 text-accent-700">
-                  <IconMail size={16} />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-text-primary">
-                    Email details
-                  </p>
-                  {resendMessageId && (
-                    <p className="text-caption text-text-tertiary font-mono">
-                      {resendMessageId.slice(0, 18)}…
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {onSendFollowup && email && (email.to_addresses?.length ?? 0) > 0 && (
-                  <Button variant="ghost"
-                    onClick={handleSendFollowup}
-                    className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-fw-sm text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-sunken transition-colors"
-                    title="Send follow-up email to this recipient"
-                  >
-                    <IconSend size={14} />
-                    Send follow-up
-                  </Button>
-                )}
-                {resendMessageId && (
-                  <a
-                    href={`https://resend.com/emails/${resendMessageId}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-1.5 rounded-fw-sm text-text-tertiary hover:text-text-primary hover:bg-surface-sunken transition-colors"
-                    title="Open in Resend"
-                  >
-                    <IconExternalLink size={14} />
-                  </a>
-                )}
-                <IconButton variant="default"
-                  onClick={onClose}
-                  className="p-1.5 rounded-fw-sm text-text-tertiary hover:text-text-primary hover:bg-surface-sunken transition-colors"
-                  aria-label="Close"
-                >
-                  <IconX size={14} />
-                </IconButton>
-              </div>
-            </div>
-
-            {/* Body */}
-            {loading ? (
-              <DetailSkeleton />
-            ) : !email ? (
-              <NotFound />
-            ) : (
-              <div className="p-6 space-y-6">
-                <StatusBanner email={email} />
-                <Metadata email={email} />
-                <ClicksSection clicks={clicks} clickCount={email.click_count} />
-                <EventTimeline events={events} />
-              </div>
-            )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Status banner
-// ---------------------------------------------------------------------------
-function StatusBanner({ email }: { email: EmailRow }) {
-  const status = deriveStatus(email);
-  const cfg = STATUS_CONFIG[status];
-
-  return (
-    <div
-      className={cn(
-        'rounded-fw-md p-4 flex items-start gap-3 border',
-        status === 'bounced' || status === 'complained'
-          ? 'bg-fw-danger-bg border-fw-danger/25'
-          : status === 'delayed'
-            ? 'bg-fw-warning-bg border-fw-warning-ring'
-            : status === 'opened' || status === 'clicked' || status === 'delivered'
-              ? 'bg-accent-50 border-accent-200'
-              : 'bg-surface-sunken border-border-subtle'
-      )}
-    >
-      <div className={cn('mt-0.5', cfg.color)}>{cfg.icon}</div>
-      <div className="flex-1">
-        <p className={cn('text-sm font-semibold', cfg.color)}>
-          {cfg.label}
-        </p>
-        <p className="text-xs text-text-secondary mt-0.5">
-          {describeStatus(email, status)}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function describeStatus(email: EmailRow, status: string): string {
-  switch (status) {
-    case 'complained':
-      return `Recipient marked as spam ${formatRelative(email.complained_at)}`;
-    case 'bounced':
-      return `Delivery bounced ${formatRelative(email.bounced_at)}`;
-    case 'clicked':
-      return `${email.click_count} click${email.click_count === 1 ? '' : 's'} — last ${formatRelative(email.clicked_at)}`;
-    case 'opened':
-      return `${email.open_count} open${email.open_count === 1 ? '' : 's'} — last ${formatRelative(email.opened_at)}`;
-    case 'delivered':
-      return `Delivered ${formatRelative(email.delivered_at)}`;
-    case 'delayed':
-      return `Delivery delayed ${formatRelative(email.delivery_delayed_at)}`;
-    default:
-      return `Sent ${formatRelative(email.sent_at)} — awaiting delivery`;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Metadata
-// ---------------------------------------------------------------------------
-function Metadata({ email }: { email: EmailRow }) {
-  return (
-    <div className="rounded-fw-md border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-5 space-y-4">
-      <div className="grid grid-cols-[100px_1fr] gap-y-3 gap-x-4 text-sm">
-        <Label>From</Label>
-        <div className="text-text-primary break-all">
-          {email.from_address ?? <em className="text-text-tertiary">Unknown</em>}
-        </div>
-
-        <Label>To</Label>
-        <div className="text-text-primary space-y-1">
-          {email.to_addresses?.length ? (
-            email.to_addresses.map((addr) => (
-              <div key={addr} className="flex items-center gap-1 group">
-                <span className="break-all">{addr}</span>
-                <CopyButton text={addr} />
-              </div>
-            ))
-          ) : (
-            <em className="text-text-tertiary">No recipients</em>
-          )}
-        </div>
-
-        <Label>Subject</Label>
-        <div className="text-text-primary">
-          {email.subject || <em className="text-text-tertiary">(no subject)</em>}
-        </div>
-
-        <Label>Source</Label>
-        <div>
-          <span
-            className={cn(
-              'inline-block text-caption font-medium px-1.5 py-0.5 rounded',
-              email.source === 'crm'
-                ? 'bg-surface-sunken text-text-secondary'
-                : email.source === 'transactional'
-                  ? 'bg-surface-sunken text-text-secondary'
-                  : 'bg-surface-sunken text-text-tertiary'
-            )}
-          >
-            {email.source}
-          </span>
-          {email.contact_log_id && (
-            <span className="ml-2 text-xs text-text-tertiary">
-              Contact log: {email.contact_log_id.slice(0, 8)}…
-            </span>
-          )}
-        </div>
-
-        <Label>Message ID</Label>
-        <div className="flex items-center gap-1 text-text-secondary font-mono text-xs break-all group">
-          {email.resend_message_id}
-          <CopyButton text={email.resend_message_id} />
-        </div>
-
-        <Label>First seen</Label>
-        <div className="text-text-secondary">
-          {formatFullTimestamp(email.first_seen_at)}
-        </div>
-
-        <Label>Last event</Label>
-        <div className="text-text-secondary">
-          {formatFullTimestamp(email.last_event_at)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-xs font-semibold text-text-tertiary uppercase tracking-wide pt-0.5">
-      {children}
-    </div>
-  );
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <IconButton variant="default"
-      onClick={(e) => {
-        e.stopPropagation();
-        navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-surface-sunken text-text-tertiary hover:text-text-secondary transition"
-      title={copied ? 'Copied!' : 'Copy'}
-      aria-label="Copy to clipboard"
-    >
-      <IconCopy size={11} />
-    </IconButton>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Event timeline
-// ---------------------------------------------------------------------------
-function EventTimeline({ events }: { events: EmailEventRow[] }) {
-  if (events.length === 0) {
-    return (
-      <div className="rounded-fw-md border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-6 text-center">
-        <p className="text-sm text-text-tertiary">No events recorded yet.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wide mb-3">
-        Event timeline
-      </h4>
-      <ol className="relative border-l-2 border-border-subtle ml-2 space-y-5">
-        {events.map((ev) => {
-          const cfg = EVENT_CONFIG[ev.event_type] ?? {
-            label: ev.event_type,
-            color: 'text-text-secondary',
-            dotColor: 'bg-text-tertiary',
-            icon: null,
-          };
-
-          return (
-            <li key={ev.id} className="relative pl-6">
-              <span
-                className={cn(
-                  'absolute left-[-7px] top-1 w-3 h-3 rounded-full ring-4 ring-surface',
-                  cfg.dotColor
-                )}
-              />
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide',
-                    cfg.color
-                  )}
-                >
-                  {cfg.icon}
-                  {cfg.label}
-                </span>
-                {ev.recipient_email && (
-                  <span className="text-xs text-text-secondary truncate">
-                    {ev.recipient_email}
-                  </span>
-                )}
-              </div>
-              <p
-                className="text-xs text-text-tertiary mt-0.5 tabular-nums"
-                title={ev.occurred_at}
-              >
-                {formatFullTimestamp(ev.occurred_at)}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Clicks section
-// ---------------------------------------------------------------------------
-function parseDeviceLabel(userAgent: string | null): string {
-  if (!userAgent) return 'Other';
-  const ua = userAgent.toLowerCase();
-  if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) return 'iPhone';
+/** "iPhone", from a browser's own description of itself. */
+export function deviceWords(userAgent: string | null): string {
+  const ua = (userAgent ?? '').toLowerCase();
+  if (/iphone|ipad|ipod/.test(ua)) return 'iPhone or iPad';
   if (ua.includes('android')) return 'Android';
-  if (ua.includes('mac os') || ua.includes('macintosh')) return 'Mac';
+  if (/mac os|macintosh/.test(ua)) return 'Mac';
   if (ua.includes('windows')) return 'Windows';
   if (ua.includes('linux')) return 'Linux';
-  return 'Other';
+  return 'Unknown device';
 }
 
-function ClicksSection({
-  clicks,
-  clickCount,
-}: {
-  clicks: EmailClick[];
-  clickCount: number;
-}) {
-  // No clicks at all — hide the section entirely
-  if (clickCount === 0 && clicks.length === 0) return null;
+async function copy(text: string, what: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${what} copied`);
+  } catch {
+    toast.error(`Couldn’t copy the ${what.toLowerCase()}`);
+  }
+}
 
-  // Click count > 0 but fetch returned nothing — show neutral helper
-  if (clicks.length === 0) {
-    return (
-      <div>
-        <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wide mb-3">
-          Clicks
-        </h4>
-        <div className="rounded-fw-md border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-4">
-          <p className="text-xs text-text-tertiary">Click details not captured</p>
+export function EmailDetailPanel({ resendMessageId, onClose, onSendFollowup }: { resendMessageId: string | null; onClose: () => void; onSendFollowup?: (recipients: FollowupRecipient[]) => void }) {
+  if (!resendMessageId) return null;
+  return <Panel key={resendMessageId} id={resendMessageId} onClose={onClose} onSendFollowup={onSendFollowup} />;
+}
+
+function Panel({ id, onClose, onSendFollowup }: { id: string; onClose: () => void; onSendFollowup?: (recipients: FollowupRecipient[]) => void }) {
+  const mail = useLoad(useCallback(() => getEmailDetail(id), [id]));
+  const clicks = useLoad(useCallback(() => getEmailClicks(id), [id]));
+  const email = mail.data?.email;
+  const to = email?.to_addresses ?? [];
+  const tryAgain = (reload: () => void) => <Button variant="ghost" onClick={reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>;
+
+  return (
+    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} side="right" mobileSide="bottom" title={email?.subject || 'Email'} customTitle className="crm-panel">
+      <div className="crm-panel__top">
+        <div className="min-w-0 flex-1 pr-10">
+          <Sheet.Title className="crm-section wrap-anywhere">{email ? email.subject || 'No subject' : 'Email'}</Sheet.Title>
+          {to.length > 0 && <p className="text-sm leading-5 text-text-secondary wrap-anywhere">To {to.join(', ')}</p>}
         </div>
       </div>
-    );
-  }
+      <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
+        {mail.error ? (
+          <CrmNotice tone="danger" title="Couldn’t load this email" action={tryAgain(mail.reload)}>{mail.error}</CrmNotice>
+        ) : !mail.data ? (
+          <SkeletonList rows={5} label="Loading the email" />
+        ) : !email ? (
+          <CrmNotice tone="info" title="Nothing on file for this email yet">Resend’s report on a new email can take a few minutes.</CrmNotice>
+        ) : (
+          <>
+            <Outcome email={email} />
+            <div className="flex gap-2">
+              {onSendFollowup && to.length > 0 && (
+                <Button variant="ghost" onClick={() => onSendFollowup(to.map((address) => ({ email: address, name: null, coach_id: null })))} className={cn(CRM_PRIMARY_ACTION_CLASS, 'flex-1')}>Send a follow-up</Button>
+              )}
+              <a href={`https://resend.com/emails/${id}`} target="_blank" rel="noopener noreferrer" className={cn('inline-flex flex-1 items-center justify-center', CRM_SECONDARY_ACTION_CLASS)}>Open in Resend</a>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton variant="default" aria-label="More for this email" className={cn(CRM_ICON_ACTION_CLASS, 'shrink-0')}><IconMoreHorizontal size={18} aria-hidden /></IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="crm-menu">
+                  {to.length > 0 && <DropdownMenuItem onSelect={() => void copy(to.join(', '), 'Address')}>Copy the address</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => void copy(id, 'Message ID')}>Copy the message ID</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <Events events={mail.data.events} />
+            {clicks.error ? (
+              <CrmNotice tone="danger" title="Couldn’t load the clicks" action={tryAgain(clicks.reload)}>{clicks.error}</CrmNotice>
+            ) : (clicks.data?.length ?? 0) > 0 || email.click_count > 0 ? (
+              <Clicks clicks={clicks.data ?? []} />
+            ) : null}
+            <CrmCard title="Details">
+              <dl className="crm-details">
+                <Detail label="From">{email.from_address ?? 'Unknown'}</Detail>
+                <Detail label="Kind">{SOURCE[email.source] ?? email.source}</Detail>
+                <Detail label="First seen">{formatFullTimestamp(email.first_seen_at)}</Detail>
+                <Detail label="Last report">{formatFullTimestamp(email.last_event_at)}</Detail>
+              </dl>
+            </CrmCard>
+          </>
+        )}
+      </Sheet.Body>
+    </Sheet>
+  );
+}
 
+const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div><dt>{label}</dt><dd className="wrap-anywhere">{children}</dd></div>
+);
+
+function Outcome({ email }: { email: EmailRow }) {
+  const status = deriveStatus(email);
+  const bad = status === 'bounced' || status === 'complained';
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <h4 className="text-xs font-semibold text-text-tertiary uppercase tracking-wide">
-          Clicks
-        </h4>
-        <span className="text-caption text-text-tertiary tabular-nums">
-          {clicks.length.toLocaleString()} recorded
-        </span>
-      </div>
-      <ul className="rounded-fw-md border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] divide-y divide-border-subtle/60 overflow-hidden">
-        {clicks.map((click) => {
-          const device = parseDeviceLabel(click.user_agent);
-          return (
-            <li key={click.id} className="px-4 py-3">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-xs text-text-secondary truncate max-w-[40%]">
-                  {click.recipient_email}
-                </span>
-                {click.clicked_url ? (
-                  <a
-                    href={click.clicked_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={click.clicked_url}
-                    className="inline-flex items-center gap-1 text-xs text-accent-700 hover:text-fw-success-ink truncate flex-1 min-w-0"
-                  >
-                    <IconExternalLink size={12} className="shrink-0" />
-                    <span className="truncate">{click.clicked_url}</span>
-                  </a>
-                ) : (
-                  <span className="text-xs text-text-tertiary italic flex-1 min-w-0">
-                    (no URL)
-                  </span>
-                )}
-                <span className="text-caption px-1.5 py-0.5 rounded bg-surface-sunken text-text-secondary shrink-0">
-                  {device}
-                </span>
-                <span
-                  className="text-xs text-text-tertiary tabular-nums shrink-0"
-                  title={click.occurred_at}
-                >
-                  {formatRelative(click.occurred_at)}
-                </span>
-              </div>
+    <Facts
+      facts={[
+        { label: 'Result', value: <span className={bad ? 'crm-late' : undefined}>{STATUS_WORDS[status]}</span>, note: formatRelative(AT[status](email)) },
+        { label: 'Opens', value: email.open_count.toLocaleString() },
+        { label: 'Clicks', value: email.click_count.toLocaleString() },
+      ]}
+    />
+  );
+}
+
+function Events({ events }: { events: EmailEventRow[] }) {
+  return (
+    <CrmCard title="What happened">
+      {events.length === 0 ? <p className="crm-card__empty">No report yet.</p> : (
+        <ol className="crm-rows">
+          {events.map((e) => (
+            <li key={e.id} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+              <span className="min-w-0">
+                <span className={cn('block crm-text', /bounced|complained/.test(e.event_type) && 'crm-late')}>{EVENT_WORDS[e.event_type] ?? e.event_type}</span>
+                {e.recipient_email && <span className="crm-row-line">{e.recipient_email}</span>}
+              </span>
+              <span className="crm-row-when">{formatFullTimestamp(e.occurred_at)}</span>
             </li>
-          );
-        })}
-      </ul>
-    </div>
+          ))}
+        </ol>
+      )}
+    </CrmCard>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Skeleton / not found
-// ---------------------------------------------------------------------------
-function DetailSkeleton() {
+function Clicks({ clicks }: { clicks: EmailClick[] }) {
   return (
-    <div className="p-6 space-y-6 animate-pulse">
-      <div className="h-16 bg-surface-sunken rounded-fw-md" />
-      <div className="rounded-fw-md border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)] p-5 space-y-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex gap-4">
-            <div className="h-4 w-20 bg-surface-sunken rounded" />
-            <div className="h-4 flex-1 bg-surface-sunken rounded" />
-          </div>
-        ))}
-      </div>
-      <div className="space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-12 bg-surface-sunken rounded" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function NotFound() {
-  return (
-    <div className="py-20 flex flex-col items-center justify-center text-center px-6">
-      <div className="p-3 rounded-full bg-surface-sunken mb-3">
-        <IconMail size={20} className="text-text-tertiary" />
-      </div>
-      <p className="text-sm font-medium text-text-secondary">Email not found</p>
-      <p className="text-xs text-text-tertiary mt-1 max-w-xs">
-        This message isn&apos;t in our tracked set yet. It may be a newly sent
-        email still propagating, or outside the backfill window.
-      </p>
-    </div>
+    <CrmCard title="Clicks">
+      {clicks.length === 0 ? <p className="crm-card__empty">They clicked, but Resend didn’t say which link.</p> : (
+        <ul className="crm-rows">
+          {clicks.map((c) => (
+            <li key={c.id} className="px-4 py-2.5">
+              {c.clicked_url ? <a href={c.clicked_url} target="_blank" rel="noopener noreferrer" className="crm-plain crm-text wrap-anywhere">{c.clicked_url}</a> : <span className="crm-text">Link not recorded</span>}
+              <span className="crm-row-line">{[c.recipient_email, deviceWords(c.user_agent), formatRelative(c.occurred_at)].filter(Boolean).join(', ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </CrmCard>
   );
 }

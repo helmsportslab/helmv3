@@ -1,0 +1,2126 @@
+/*
+ * The CRM in Clubhouse's material. Clubhouse's own --ch-* tokens live only under [data-ui='clubhouse'], and code outside
+ * src/clubhouse may not import from it, so the CRM re-declares Fairway's tokens with Clubhouse's current values: every
+ * component keeps its Fairway classes and takes the ivory, the ink and the greens. __tests__/crm-clubhouse-css.test.ts
+ * reads both files and fails when a value here stops matching src/clubhouse/styles/tokens.css.
+ *
+ * The scope is :has() on <html>, so sheets and dialogs that render on <body> match, and the first paint is already right
+ * (layout.tsx puts [data-crm] in the server's HTML).
+ */
+html:has([data-crm]) {
+  color-scheme: light;
+
+  /* Paper. The page is ivory, a card one step lighter, a well one step darker. Nothing is white. */
+  --fw-color-canvas: #fbf9f4;
+  --fw-color-surface: #fefdf9;
+  --fw-color-elevated: #fffefb;
+  --fw-color-surface-tint: #f1ede2;
+  --fw-color-surface-sunken: #f1ede2;
+  --fw-color-surface-tile: #f1ede2;
+  --fw-color-skeleton: #ebe4d2;
+  --fw-gradient-canvas: none;
+
+  /* Ink. */
+  --fw-color-text-primary: #1c1b18;
+  --fw-color-text-secondary: #3a3833;
+  --fw-color-text-tertiary: #55524b;
+  --fw-color-text-on-accent: #f9f7f1;
+  --fw-color-text-on-accent-fill: #f9f7f1;
+  --fw-color-ink-on-deep: #f4eedd;
+  --fw-color-ink-on-deep-soft: rgb(244 238 221 / 0.78);
+  --fw-color-metric-face: #1c1b18;
+
+  /* Augusta green. The light steps are linen, so a chosen or healthy thing is green words on paper, never a mint tile. */
+  --fw-color-accent-50: #ebe4d2;
+  --fw-color-accent-100: #e3ddcf;
+  --fw-color-accent-200: rgb(28 25 18 / 0.14);
+  --fw-color-accent-300: #6db488;
+  --fw-color-accent-400: #2d6a47;
+  --fw-color-accent-500: #1f6b45;
+  --fw-color-accent-600: #155a39;
+  --fw-color-accent-650: #0b3a25;
+  --fw-color-accent-700: #155a39;
+  --fw-color-accent-750: #124b2e;
+  --fw-color-accent-800: #0f4a2f;
+  --fw-color-accent-900: #0b3a25;
+  --fw-color-accent-ink: #155a39;
+  --fw-color-accent-fill: #0b3a25;
+  --fw-color-accent-fill-hover: #124b2e;
+  --fw-color-accent-wash: #ebe4d2;
+  --c-primary-500: 11 58 37;
+  --c-primary-600: 11 58 37;
+  --c-primary-700: 18 75 46;
+
+  /* Lines. */
+  --fw-color-border-subtle: rgb(28 27 24 / 0.1);
+  --fw-color-border-strong: rgb(28 25 18 / 0.22);
+  --fw-color-border-control: #7d7972;
+  --fw-color-border-focus: #1f6b45;
+
+  /* Waiting is champagne. Red is only for something that failed. */
+  --fw-color-success: #1f6b45;
+  --fw-color-success-bg: #ebe4d2;
+  --fw-color-success-ink: #155a39;
+  --fw-color-warning: #a8853f;
+  --fw-color-warning-bg: #efe6d2;
+  --fw-color-warning-ink: #725b2c;
+  --fw-color-warning-text: #725b2c;
+  --fw-color-warning-ring: rgb(114 91 44 / 0.28);
+  --fw-color-danger: #b3261e;
+  --fw-color-danger-bg: #f6e9e2;
+  --fw-color-danger-ink: #b3261e;
+
+  /* The frame: green around the ivory page. */
+  --fw-color-nav-bg: #0a331f;
+  --fw-color-nav-surface: rgb(244 238 221 / 0.12);
+  --fw-color-nav-text: #f4eedd;
+  --fw-color-nav-text-dim: rgb(244 238 221 / 0.78);
+  --fw-color-nav-icon: #f0e9d6;
+  --fw-color-nav-accent: #9fe0b6;
+
+  /* One corner family. The 1px subtle border is the card's ring, so the shadow carries none. */
+  --fw-radius-card: 16px;
+  --fw-radius-lg: 20px;
+  --fw-radius-md: 12px;
+  --fw-radius-sm: 8px;
+  --fw-shadow-flat: 0 1px 2px rgb(28 25 18 / 0.05);
+  --fw-shadow-soft: 0 1px 2px rgb(28 25 18 / 0.07);
+  --fw-shadow-card: 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+  --fw-shadow-raise: 0 0 0 1px rgb(28 25 18 / 0.1), 0 2px 6px rgb(28 25 18 / 0.08), 0 16px 36px -10px rgb(28 25 18 / 0.22);
+  --fw-shadow-pop: var(--fw-shadow-raise);
+  --fw-shadow-modal: var(--fw-shadow-raise);
+  --fw-glass-bg: rgb(251 249 244 / 0.92);
+  --fw-glass-bg-strong: rgb(251 249 244 / 0.97);
+  --fw-glass-border: rgb(28 25 18 / 0.08);
+
+  /* By name, not by --bridge-font-sans: next/font sets that on the layout's own element, and <html> can't read it. */
+  --fw-font-sans: 'Instrument Sans', 'Instrument Sans Fallback', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --fw-font-display: var(--fw-font-sans);
+  --fw-font-mono: var(--fw-font-sans);
+  --font-fw-sans: var(--fw-font-sans);
+  --font-fw-display: var(--fw-font-sans);
+  --font-fw-mono: var(--fw-font-sans);
+
+  /* The recessed well and its green pill. */
+  --crm-title: #082b1c;
+  --crm-well: #ddd8ca;
+  --crm-well-shadow:
+    inset 0 2px 3px rgb(28 25 18 / 0.2), inset 0 4px 10px -2px rgb(28 25 18 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px rgb(28 25 18 / 0.13);
+  --crm-pill: linear-gradient(180deg, #1f6b45 0%, #0f4a2f 100%);
+  --crm-pill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(11 58 37 / 0.35), 0 3px 8px -2px rgb(11 58 37 / 0.3);
+  --crm-pill-ink: #f9f7f1;
+  --crm-key-shadow: 0 0 0 1px #0e462c, inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+}
+
+html:has([data-crm]) body {
+  background: var(--fw-color-canvas);
+}
+/* The body for what portals there (menus, dialogs); .fairway-ds because it sets the system font on itself. */
+html:has([data-crm]) body,
+[data-crm],
+html:has([data-crm]) .fairway-ds.fairway-ds {
+  font-family: var(--fw-font-sans);
+  letter-spacing: 0;
+}
+
+/* ── Page title: Clubhouse's large title, 40/46 on the desktop and 34/41 on the phone. ── */
+.crm-title {
+  color: var(--crm-title);
+  font: 700 34px/41px var(--fw-font-sans);
+  font-variation-settings: 'wdth' 88;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.crm-section {
+  color: var(--fw-color-text-primary);
+  font: 600 22px/28px var(--fw-font-sans);
+  letter-spacing: -0.01em;
+}
+.crm-sub {
+  color: var(--fw-color-text-secondary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-text {
+  color: var(--fw-color-text-primary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-strong {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
+
+/* ── The one toggle: a linen well and a raised green pill. State comes from the control's own ARIA. ── */
+.crm-seg {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--crm-well);
+  box-shadow: var(--crm-well-shadow);
+}
+.crm-seg::-webkit-scrollbar {
+  display: none;
+}
+.crm-seg .crm-seg__b {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fw-color-text-secondary);
+  font: 600 13px/1.1 var(--fw-font-sans);
+  letter-spacing: -0.003em;
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-seg .crm-seg__b:hover {
+    background: rgb(28 25 18 / 0.06);
+    color: var(--fw-color-text-primary);
+  }
+}
+.crm-seg .crm-seg__b:is(.is-on, [aria-selected='true'], [aria-checked='true'], [aria-pressed='true'], [data-state='active'], [data-state='on']) {
+  background: var(--crm-pill);
+  box-shadow: var(--crm-pill-shadow);
+  color: var(--crm-pill-ink);
+}
+.crm-seg .crm-seg__b:focus-visible {
+  outline: 2px solid var(--fw-color-border-focus);
+  outline-offset: 1px;
+}
+.crm-seg__n {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+/* ── The main button. ── */
+.crm-key {
+  background: var(--fw-color-accent-650);
+  box-shadow: var(--crm-key-shadow);
+  color: var(--crm-pill-ink);
+}
+
+/* ── The sidebar on the green frame. ── */
+.crm-side {
+  padding: 14px 10px 12px;
+}
+.crm-nav {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 12px;
+  color: var(--fw-color-nav-text);
+  font: 500 14px/1 var(--fw-font-sans);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.crm-nav svg {
+  flex: none;
+  color: var(--fw-color-nav-icon);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-nav:hover {
+    background: rgb(244 238 221 / 0.08);
+  }
+}
+.crm-nav[aria-current='page'] {
+  background: rgb(244 238 221 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(244 238 221 / 0.12);
+  font-weight: 600;
+}
+.crm-side .crm-nav:focus-visible {
+  outline: 2px solid #9fe0b6;
+  outline-offset: 2px;
+}
+.crm-nav[aria-pressed='true'] {
+  background: rgb(244 238 221 / 0.16);
+}
+/* A saved list and its menu, which shows on hover, on focus, or always on a touch screen. */
+.crm-nav__row {
+  position: relative;
+}
+.crm-nav__row .crm-nav {
+  padding-right: 36px;
+}
+.crm-nav__more.crm-nav__more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 32px;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fw-color-nav-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-nav__more.crm-nav__more:not(:focus-visible, [data-state='open']) {
+    opacity: 0;
+  }
+  .crm-nav__row:hover .crm-nav__more.crm-nav__more {
+    opacity: 1;
+  }
+}
+.crm-nav__n {
+  margin-left: auto;
+  font: 600 12px/1 var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.crm-nav__head {
+  padding: 12px 8px 6px;
+  color: var(--fw-color-nav-accent);
+  font: 600 12px/1 var(--fw-font-sans);
+  letter-spacing: 0.01em;
+}
+
+/* ── The page: an ivory sheet set into the green frame. It scrolls inside itself, so the frame never moves. ── */
+.crm-page {
+  background: var(--fw-color-canvas);
+}
+@media (min-width: 1024px) {
+  .crm-title {
+    font-size: 40px;
+    line-height: 46px;
+  }
+  .crm-seg .crm-seg__b {
+    min-height: 28px;
+    padding: 0 12px;
+  }
+  .crm-frame {
+    background: var(--fw-color-nav-bg);
+  }
+  .crm-page {
+    height: calc(100dvh - 16px);
+    margin-block: 8px;
+    margin-right: 8px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: linear-gradient(90deg, rgb(11 58 37 / 0.04), rgb(11 58 37 / 0.01) 90px, transparent 200px), var(--fw-color-canvas);
+    box-shadow: 0 0 0 1px rgb(28 25 18 / 0.08), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
+  }
+}
+/* The phone keeps Clubhouse's green top bar, and the page meets it with a rounded lip. */
+@media (max-width: 1023.98px) {
+  .crm-topbar {
+    background: #0b3a25;
+  }
+  .crm-topbar::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 16px;
+    background: radial-gradient(circle at 16px 16px, transparent 15.5px, #0b3a25 16px) 0 0 / 16px 16px no-repeat,
+      radial-gradient(circle at 0 16px, transparent 15.5px, #0b3a25 16px) 100% 0 / 16px 16px no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* ── Rows on one card, split by an inset hairline. ── */
+.crm-rows > * + * {
+  position: relative;
+}
+.crm-rows > * + *::before {
+  content: '';
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  background: var(--fw-color-border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-nav,
+  .crm-seg .crm-seg__b {
+    transition: none;
+  }
+}
+
+/* ── The rest of the shell. ── */
+.crm-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  margin-bottom: 14px;
+  padding: 0 8px;
+  border-radius: 12px;
+  color: var(--fw-color-nav-text);
+}
+.crm-side .crm-nav {
+  justify-content: flex-start;
+}
+.crm-side .crm-nav--icon {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+.crm-nav--icon .crm-nav__n {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 10px;
+}
+.crm-search {
+  min-height: 36px;
+  gap: 8px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--fw-color-canvas);
+  box-shadow: inset 0 0 0 1px var(--fw-color-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  color: var(--fw-color-text-tertiary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-tabbar {
+  border-top: 1px solid var(--fw-color-border-subtle);
+  background: var(--fw-color-canvas);
+}
+.crm-tabbar .crm-tab {
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  background: transparent;
+  color: var(--fw-color-text-tertiary);
+  font: 600 11px/13px var(--fw-font-sans);
+}
+.crm-tabbar .crm-tab:is([aria-current='page'], [data-on]) {
+  color: var(--fw-color-accent-700);
+}
+.crm-tab__n {
+  position: absolute;
+  top: -5px;
+  left: 19px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--fw-color-accent-650);
+  box-shadow: 0 0 0 2px var(--fw-color-canvas);
+  color: var(--crm-pill-ink);
+  font: 600 11px/17px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.crm-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fw-color-text-primary);
+  font: 500 16px/22px var(--fw-font-sans);
+  text-align: left;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-row:hover {
+    background: var(--fw-color-surface-tint);
+  }
+}
+.crm-wheel {
+  flex: none;
+  color: #d9b66e;
+}
+.crm-menu {
+  border-radius: 16px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+}
+.crm-menu [role^='menuitem'] {
+  gap: 10px;
+  min-height: 40px;
+  color: var(--fw-color-text-primary);
+  font: 500 14px/20px var(--fw-font-sans);
+}
+.crm-menu [role^='menuitem'][data-highlighted] {
+  background: var(--fw-color-surface-tint);
+}
+
+/* ── Cards and people. ── */
+.crm-card {
+  border-radius: 16px;
+  background: var(--fw-color-surface);
+  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.08), var(--fw-shadow-card);
+}
+.crm-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 16px 10px;
+}
+/* A short key stays beside the title on a phone. A menu or a toggle may take a line of its own. */
+.crm-card__head:not(:has(select, .crm-seg)) {
+  flex-wrap: nowrap;
+}
+.crm-card__head > button {
+  flex: none;
+}
+.crm-card__title {
+  color: var(--fw-color-text-primary);
+  font: 600 17px/24px var(--fw-font-sans);
+  letter-spacing: -0.005em;
+}
+.crm-card__note {
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+}
+.crm-card__empty {
+  padding: 2px 16px 16px;
+  color: var(--fw-color-text-secondary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: #e4e1d8;
+  box-shadow: inset 0 0 0 1px rgb(28 25 18 / 0.1);
+  color: var(--fw-color-text-secondary);
+  font-weight: 600;
+  line-height: 1;
+}
+.crm-person-row {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+.crm-person {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: transparent;
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: left;
+  white-space: normal;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-person:hover {
+    background: rgb(28 25 18 / 0.03);
+  }
+}
+.crm-row-name {
+  display: block;
+  overflow: hidden;
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-row-line {
+  display: block;
+  overflow: hidden;
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-row-when {
+  flex: none;
+  align-self: flex-start;
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.crm-late {
+  color: var(--fw-color-warning-ink);
+  font-weight: 600;
+}
+.crm-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fw-color-accent-700);
+  font: 600 14px/20px var(--fw-font-sans);
+  text-align: left;
+  white-space: normal;
+}
+.crm-more:last-child {
+  border-radius: 0 0 16px 16px;
+}
+/* Rows under a card's title or its search: a line above the first one too. */
+.crm-rows--under > :first-child {
+  position: relative;
+}
+.crm-rows--under > :first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  background: var(--fw-color-border-subtle);
+}
+.crm-rows--fold {
+  max-height: 420px;
+  overflow-y: auto;
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+
+/* ── The page's one green card. ── */
+.crm-feature {
+  display: flex;
+  flex-direction: column;
+  min-height: 216px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--fw-color-accent-650);
+  box-shadow: var(--fw-shadow-card);
+  color: var(--fw-color-ink-on-deep);
+}
+.crm-feature .crm-text {
+  color: inherit;
+}
+.crm-feature .crm-feature__who {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.crm-feature__kicker {
+  color: inherit;
+  font: 600 14px/20px var(--fw-font-sans);
+  opacity: 0.86;
+}
+.crm-feature .crm-feature__key,
+.crm-feature .crm-feature__quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font: 600 14px/20px var(--fw-font-sans);
+}
+.crm-feature .crm-feature__key {
+  background: var(--fw-color-elevated);
+  color: #0b3a25;
+}
+.crm-feature .crm-feature__quiet {
+  background: rgb(244 238 221 / 0.14);
+  color: var(--fw-color-ink-on-deep);
+}
+.crm-feature :focus-visible {
+  outline-color: #9fe0b6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-feature .crm-feature__key:hover {
+    background: #fff9ec;
+  }
+  .crm-feature .crm-feature__quiet:hover {
+    background: rgb(244 238 221 / 0.22);
+  }
+}
+@media (min-width: 1024px) {
+  .crm-feature .crm-feature__key,
+  .crm-feature .crm-feature__quiet {
+    min-height: 36px;
+  }
+}
+
+/* ── Inbox: a list with the open item beside it. A phone shows one of them. ── */
+.crm-mail {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--fw-color-surface);
+  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.08), var(--fw-shadow-card);
+}
+.crm-mail__list ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 8px;
+}
+.crm-mail__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 4px;
+}
+.crm-mailrow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 11px 10px;
+  border-radius: 12px;
+  background: transparent;
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: left;
+  white-space: normal;
+}
+.crm-mailrow--short {
+  min-height: 56px;
+}
+.crm-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  align-self: center;
+  border-radius: 999px;
+  background: var(--fw-color-accent-700);
+}
+.crm-mail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--fw-color-border-subtle);
+}
+.crm-mail__body {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  max-width: 672px;
+  padding: 16px;
+}
+/* Facts inside the open item: part of the page it's on, not a card on a card. */
+.crm-mail__body .crm-facts {
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+  box-shadow: none;
+}
+.crm-mail__pane:focus {
+  outline: none;
+}
+.crm-letter {
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-mailrow:hover {
+    background: rgb(28 25 18 / 0.03);
+  }
+}
+@media (max-width: 1023px) {
+  .crm-mail[data-open='true'] .crm-mail__list,
+  .crm-mail[data-open='false'] .crm-mail__pane {
+    display: none;
+  }
+  /* The open item takes the page over, the way a phone pushes a screen. */
+  [data-crm]:has(.crm-mail[data-open='true']) :is(.crm-head, .crm-inbox-tools) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .crm-mail {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100dvh - 252px);
+    min-height: 520px;
+  }
+  .crm-mail__list {
+    overflow-y: auto;
+    border-right: 1px solid var(--fw-color-border-subtle);
+  }
+  .crm-mail__pane {
+    overflow-y: auto;
+  }
+  .crm-mail__head {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    min-height: 64px;
+    background: var(--fw-color-surface);
+  }
+  .crm-mailrow[aria-current='true'] {
+    background: var(--fw-color-accent-50);
+    box-shadow: inset 0 0 0 1px rgb(28 25 18 / 0.08);
+  }
+}
+
+html:has([data-crm]) :where(input, textarea)::placeholder {
+  color: var(--fw-color-text-tertiary);
+  opacity: 1;
+}
+/* ── Fields and notices, everywhere in the CRM. 16px on a phone, or iOS zooms the page in on focus. ── */
+html:has([data-crm])
+  :where(input, select, textarea):not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [cmdk-input], .crm-bare) {
+  min-height: 44px;
+  border: 1px solid var(--fw-color-border-control);
+  border-radius: 12px;
+  background-color: var(--fw-color-canvas);
+  color: var(--fw-color-text-primary);
+  font: 450 16px/22px var(--fw-font-sans);
+  letter-spacing: 0;
+}
+html:has([data-crm]) :where(input, select):not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [cmdk-input], .crm-bare) {
+  height: auto;
+  padding-block: 6px;
+}
+@media (min-width: 1024px) {
+  html:has([data-crm])
+    :where(input, select, textarea):not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [cmdk-input], .crm-bare) {
+    min-height: 36px;
+    font-size: 15px;
+  }
+  /* A notice's button sits beside its words, not under them. */
+  [data-crm] .rounded-card:is([role='alert'], [role='status']) > div:has(> div + div) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+  [data-crm] .rounded-card:is([role='alert'], [role='status']) > div:has(> div + div) > div:last-child {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    margin: 0;
+  }
+}
+
+/* A menu of choices: it looks like a button, because it is not something you type in. */
+/* The shared select fills its parent; beside a title or a toggle it is as wide as its words. */
+html:has([data-crm]) div:has(> select.crm-select) {
+  width: auto;
+}
+html:has([data-crm]) select.crm-select.crm-select {
+  padding: 6px 34px 6px 12px;
+  border-color: var(--fw-color-border-subtle);
+  background: var(--fw-color-elevated)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23444038' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  box-shadow: var(--fw-shadow-soft);
+  font-weight: 600;
+  appearance: none;
+}
+
+/* ── The coach table. One element at every width: below 1024px its columns fold into the row. ── */
+.crm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--fw-color-text-secondary);
+  font: 450 14px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.crm-table thead th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: 40px;
+  padding: 0 12px 0 0;
+  border-bottom: 1px solid var(--fw-color-border-subtle);
+  background: var(--fw-color-surface);
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+  text-align: left;
+  white-space: nowrap;
+}
+.crm-table .crm-table__sort {
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+@media (pointer: coarse) {
+  .crm-table .crm-table__sort {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.crm-table th[aria-sort] .crm-table__sort {
+  color: var(--fw-color-text-primary);
+  font-weight: 600;
+}
+.crm-table tbody td {
+  height: 64px;
+  padding: 0 12px 0 0;
+  vertical-align: middle;
+}
+.crm-table.is-compact tbody td {
+  height: 48px;
+}
+.crm-table.is-compact .crm-avatar {
+  display: none;
+}
+.crm-table :is(td, th):first-child {
+  padding: 0 0 0 4px;
+}
+.crm-table :is(td, th):last-child {
+  padding-right: 10px;
+}
+/* The hairline starts at the name, as Clubhouse's Roster does. */
+.crm-table__row > td:not(:first-child) {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-table tbody:first-of-type > .crm-table__row:first-child > td {
+  border-top-color: transparent;
+}
+.crm-table__row {
+  cursor: pointer;
+}
+.crm-table__row[aria-selected='true'] {
+  background: var(--fw-color-accent-50);
+}
+.crm-table__row[data-focused] > td {
+  background: rgb(28 25 18 / 0.05);
+}
+.crm-table .crm-table__who {
+  position: relative;
+}
+/* The name is the button, and the button is the whole cell. */
+.crm-table .crm-table__name {
+  position: static;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  transform: none;
+}
+.crm-table .crm-table__name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.crm-table .crm-table__name:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.crm-table .crm-table__name:focus-visible::after {
+  border-radius: 8px;
+  outline: 2px solid var(--fw-color-border-focus);
+  outline-offset: -2px;
+}
+.crm-table__group > :is(td, th) {
+  height: 60px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  font-weight: 450;
+  text-align: left;
+}
+.crm-table .crm-table__group > td {
+  padding: 0 0 0 4px;
+}
+/* A tick box with a finger's room around it, without moving what is beside it. */
+.crm-checkkey {
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  margin-inline: -13px;
+  place-items: center;
+  cursor: pointer;
+}
+.crm-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #0b3a25;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-table__row:not([aria-selected='true']):hover,
+  .crm-table__group:hover {
+    background: rgb(28 25 18 / 0.03);
+  }
+}
+@media (max-width: 1023px) {
+  .crm-table tbody td,
+  .crm-table.is-compact tbody td {
+    height: 76px;
+  }
+}
+
+/* ── Filters, their chips, and the bar for ticked coaches. ── */
+.crm-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--fw-color-text-secondary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+.crm-chip.crm-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fw-color-elevated);
+  box-shadow: inset 0 0 0 1px var(--fw-color-border-strong);
+  color: var(--fw-color-text-secondary);
+  font: 500 13px/18px var(--fw-font-sans);
+}
+.crm-chip.crm-chip[aria-pressed='true'] {
+  background: var(--crm-pill);
+  box-shadow: var(--crm-pill-shadow);
+  color: var(--crm-pill-ink);
+  font-weight: 600;
+}
+.crm-filters.crm-filters {
+  display: grid;
+  gap: 16px;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(640px, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+}
+.crm-selected {
+  position: fixed;
+  z-index: 50;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+}
+@media (min-width: 1024px) {
+  .crm-chip.crm-chip {
+    min-height: 32px;
+    padding: 0 12px;
+  }
+  .crm-selected {
+    right: auto;
+    bottom: 24px;
+    left: calc(50% + 116px);
+    width: max-content;
+    max-width: calc(100vw - 280px);
+    transform: translateX(-50%);
+  }
+}
+.crm-menu [data-state='open'][role^='menuitem'] {
+  background: var(--fw-color-surface-tint);
+}
+/* Every group closed: the headings have nothing under them, but this row still sets the columns' widths. */
+.crm-table.is-closed thead th {
+  height: 0;
+  padding-block: 0;
+  border: 0;
+  font-size: 0;
+  line-height: 0;
+}
+.crm-table.is-closed thead th > * {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .crm-table thead th {
+    height: 36px;
+  }
+}
+
+/* ── Stages: a linen well for each, with the coaches on it as small ivory cards. ── */
+.crm-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 8px 8px;
+  border-radius: 16px;
+  background: var(--fw-color-surface-tint);
+  box-shadow: inset 0 0 0 1px rgb(28 25 18 / 0.06);
+}
+.crm-column[data-over] {
+  background: var(--fw-color-accent-50);
+  box-shadow: inset 0 0 0 2px var(--fw-color-border-focus);
+}
+.crm-stagecard {
+  position: relative;
+  padding: 12px 12px 6px;
+  border-radius: 12px;
+  background: var(--fw-color-surface);
+  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.08), var(--fw-shadow-flat);
+  cursor: grab;
+}
+.crm-stagecard[data-selected] {
+  background: var(--fw-color-accent-50);
+}
+.crm-stagecard .crm-cover {
+  position: static;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  transform: none;
+}
+.crm-stagecard .crm-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.crm-stagecard .crm-cover:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.crm-stagecard .crm-cover:focus-visible::after {
+  outline: 2px solid var(--fw-color-border-focus);
+  outline-offset: -2px;
+}
+.crm-stagecard .crm-stagecard__key {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fw-color-text-tertiary);
+}
+@media (pointer: coarse) {
+  .crm-stagecard .crm-stagecard__key {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-stagecard:not([data-selected]):hover {
+    background: var(--fw-color-elevated);
+    box-shadow: 0 0 0 1px rgb(28 25 18 / 0.14), var(--fw-shadow-card);
+  }
+  .crm-stagecard .crm-stagecard__key:hover {
+    background: var(--fw-color-surface-tint);
+    color: var(--fw-color-text-primary);
+  }
+}
+
+/* ── Dialogs. ── */
+.crm-dialog.crm-dialog {
+  width: calc(100vw - 32px);
+  border: 0;
+  border-radius: 20px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+}
+.crm-dialog h2 {
+  color: var(--fw-color-text-primary);
+  font: 600 20px/26px var(--fw-font-sans);
+  letter-spacing: -0.01em;
+}
+.crm-dialog p {
+  color: var(--fw-color-text-secondary);
+}
+.crm-dialog.crm-dialog--parts {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: min(860px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+.crm-dialog__head {
+  flex: none;
+  padding: 18px 60px 10px 20px;
+}
+.crm-dialog__body {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 20px 20px;
+}
+.crm-dialog__foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+/* The dialog's own close key: a 44px target. */
+.crm-dialog > button.absolute {
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--fw-color-text-secondary);
+  opacity: 1;
+}
+@media (max-width: 639px) {
+  .crm-dialog.crm-dialog--parts {
+    top: auto;
+    bottom: var(--keyboard-height, 0px);
+    left: 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 56px - var(--keyboard-height, 0px));
+    border-radius: 20px 20px 0 0;
+    translate: none;
+    animation: crm-rise 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes crm-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-dialog.crm-dialog--parts {
+    animation: none;
+  }
+}
+
+/* ── A coach or a school, opened over the page. ── */
+.crm-panel.crm-panel {
+  background: var(--fw-color-canvas);
+}
+@media (min-width: 768px) {
+  .crm-panel.crm-panel {
+    width: min(496px, calc(100vw - 48px));
+  }
+}
+@media (max-width: 767px) {
+  .crm-panel.crm-panel {
+    height: calc(100dvh - 40px - var(--keyboard-height, 0px));
+    max-height: none;
+  }
+}
+.crm-panel__top {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 16px 8px;
+}
+.crm-panel .crm-panel__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  padding: 0 16px max(24px, env(safe-area-inset-bottom));
+}
+.crm-plain.crm-plain {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fw-color-accent-700);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-plain.crm-plain:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* A one-line link in running text keeps its line and gets a finger-sized target around it. */
+.crm-panel__top .crm-plain,
+.crm-details .crm-plain {
+  position: relative;
+  overflow: visible;
+}
+:is(.crm-panel__top, .crm-details) .crm-plain::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.crm-panel__star.crm-panel__star {
+  margin: -10px 34px 0 0;
+}
+@media (max-width: 767px) {
+  .crm-panel__top {
+    padding-top: 4px;
+  }
+}
+.crm-waiting {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: var(--fw-color-warning-bg);
+}
+.crm-facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.crm-facts > div {
+  min-width: 0;
+  padding: 12px 8px 12px 14px;
+}
+.crm-facts > div + div {
+  border-left: 1px solid var(--fw-color-border-subtle);
+}
+.crm-facts dt {
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+}
+.crm-facts__value {
+  margin-top: 2px;
+  color: var(--fw-color-text-primary);
+  font: 600 16px/22px var(--fw-font-sans);
+  letter-spacing: -0.005em;
+}
+.crm-facts__note {
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+}
+/* The date is a button. It fills its fact, so the target is the fact. */
+.crm-facts .crm-facts__key {
+  position: static;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fw-color-accent-700);
+  font: inherit;
+  transform: none;
+}
+.crm-facts > div:has(.crm-facts__key) {
+  position: relative;
+}
+.crm-facts .crm-facts__key::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.crm-facts .crm-facts__key:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.crm-facts .crm-facts__key:focus-visible::after {
+  outline: 2px solid var(--fw-color-border-focus);
+  outline-offset: -3px;
+}
+.crm-tick.crm-tick {
+  position: relative;
+  margin-right: -4px;
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  flex: none;
+  padding: 0;
+  background: transparent;
+}
+.crm-tick.crm-tick::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--fw-color-border-control);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-tick.crm-tick:hover::after {
+    background: var(--fw-color-accent-650);
+    box-shadow: none;
+  }
+}
+.crm-details > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-details dt {
+  color: var(--fw-color-text-tertiary);
+  font: 450 14px/20px var(--fw-font-sans);
+}
+.crm-details dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--fw-color-text-primary);
+  font: 450 15px/20px var(--fw-font-sans);
+}
+.crm-person.crm-person--task {
+  min-height: 52px;
+  padding-left: 0;
+}
+
+/* ── Numbers: facts that wrap, bars, days and small tables. ── */
+@media (max-width: 767px) {
+  .crm-facts:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crm-facts:has(> :nth-child(4)) > :nth-child(odd) {
+    border-left: 0;
+  }
+  .crm-facts:has(> :nth-child(4)) > :nth-child(n + 3) {
+    border-top: 1px solid var(--fw-color-border-subtle);
+  }
+}
+@media (min-width: 768px) {
+  .crm-page .crm-facts > div {
+    padding: 14px 16px;
+  }
+  .crm-page .crm-facts__value {
+    font: 600 22px/28px var(--fw-font-sans);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.crm-bars {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr) auto auto;
+  gap: 0 12px;
+  padding: 0 16px 12px;
+}
+.crm-bars > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 36px;
+}
+.crm-bars__label {
+  overflow: hidden;
+  color: var(--fw-color-text-primary);
+  font: 450 15px/20px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-bars__track {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(28 25 18 / 0.06);
+}
+.crm-bars__track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fw-color-accent-650);
+}
+.crm-bars__value {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.crm-bars__note {
+  min-width: 36px;
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: right;
+}
+.crm-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 168px;
+}
+.crm-days > li {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+}
+.crm-days i {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 4px 4px 0 0;
+}
+.crm-days i[data-step='sent'],
+.crm-days__key i[data-step='sent'] {
+  background: #d8d2c2;
+}
+.crm-days i[data-step='delivered'],
+.crm-days__key i[data-step='delivered'] {
+  background: #a9c4b2;
+}
+.crm-days i[data-step='opened'],
+.crm-days__key i[data-step='opened'] {
+  background: var(--fw-color-accent-500);
+}
+.crm-days i[data-step='clicked'],
+.crm-days__key i[data-step='clicked'] {
+  background: var(--fw-color-accent-800);
+}
+.crm-days__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.crm-days__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crm-days__key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.crm-figures {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: 450 15px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.crm-figures :is(th, td) {
+  height: 44px;
+  padding: 6px 0 6px 12px;
+  color: var(--fw-color-text-secondary);
+  font-weight: 450;
+  text-align: right;
+}
+.crm-figures :is(th, td):first-child {
+  width: 40%;
+  padding-left: 16px;
+  color: var(--fw-color-text-primary);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.crm-figures :is(th, td):last-child {
+  padding-right: 16px;
+}
+.crm-figures.crm-figures--words :is(th, td) {
+  text-align: left;
+}
+.crm-figures.crm-figures--words :is(th, td):first-child {
+  width: auto;
+  padding-left: 0;
+}
+.crm-figures td.crm-late {
+  color: var(--fw-color-warning-ink);
+  font-weight: 600;
+}
+.crm-figures thead th,
+.crm-figures thead th:first-child {
+  height: 36px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+}
+.crm-figures thead th button {
+  min-height: 36px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.crm-figures thead th[aria-sort] button {
+  color: var(--fw-color-text-primary);
+  font-weight: 600;
+}
+.crm-figures tbody :is(th, td) {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+@media (max-width: 767px) {
+  .crm-figures thead th button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .crm-figures thead th:not(:first-child) button {
+    justify-content: flex-end;
+  }
+}
+
+/* While a list loads: quiet lines where the rows will be, not solid blocks. */
+html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex {
+  padding-inline: 0;
+  background: transparent;
+}
+
+/* ── Calendar ── */
+.crm-cal__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .crm-cal__bar > * {
+    width: 100%;
+  }
+}
+.crm-cal {
+  overflow: hidden;
+}
+.crm-cal__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.crm-cal__week--names {
+  padding: 10px 0 8px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+  text-align: center;
+}
+.crm-cal > .crm-cal__week--names {
+  padding-left: 12px;
+  text-align: left;
+}
+.crm-cal__days > div {
+  position: relative;
+  min-width: 0;
+  min-height: 116px;
+  padding: 6px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  border-left: 1px solid var(--fw-color-border-subtle);
+}
+.crm-cal__days > div:nth-child(7n + 1) {
+  border-left: 0;
+}
+.crm-cal__days > div[data-outside] {
+  background: var(--fw-color-canvas);
+}
+.crm-cal__days > div[data-outside] .crm-cal__date {
+  color: var(--fw-color-text-tertiary);
+  font-weight: 450;
+}
+.crm-cal__slot,
+.crm-hours__slot {
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.crm-cal__slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.crm-cal__date {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 999px;
+  color: var(--fw-color-text-primary);
+  font: 600 14px/20px var(--fw-font-sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.crm-cal__date[data-today],
+.crm-cal__days > div[data-outside] .crm-cal__date[data-today] {
+  background: var(--fw-color-accent-700);
+  color: #fefdf9;
+}
+.crm-cal__line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fw-color-text-primary);
+  font: 500 13px/18px var(--fw-font-sans);
+  text-align: left;
+}
+.crm-cal__line[style]::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--kind);
+}
+.crm-cal__time {
+  flex: none;
+  color: var(--fw-color-text-tertiary);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.crm-cal__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+}
+.crm-cal__key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crm-cal__key i,
+.crm-cal__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.crm-cal__pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
+  padding: 2px 0;
+  border-radius: 12px;
+  background: transparent;
+}
+.crm-cal__pick[aria-pressed='true'] {
+  background: rgb(28 25 18 / 0.07);
+}
+.crm-cal__pick .crm-cal__date {
+  margin: 0;
+  font-size: 16px;
+}
+.crm-cal__dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.crm-cal__dots i {
+  width: 5px;
+  height: 5px;
+}
+.crm-hours__head,
+.crm-hours__untimed,
+.crm-hours__body {
+  display: grid;
+  grid-template-columns: 64px repeat(var(--days), minmax(0, 1fr));
+}
+.crm-hours__head > * {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 6px;
+  color: var(--fw-color-text-tertiary);
+  font: 500 13px/18px var(--fw-font-sans);
+}
+.crm-hours__head .crm-cal__date {
+  margin: 0;
+}
+.crm-hours__untimed {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__untimed:first-child {
+  border-top: 0;
+}
+.crm-hours__untimed > * {
+  min-width: 0;
+  padding: 6px 4px;
+}
+.crm-hours__untimed > span,
+.crm-hours__hour {
+  color: var(--fw-color-text-tertiary);
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: right;
+}
+.crm-hours__untimed > span {
+  padding: 9px 8px 0 0;
+  white-space: nowrap;
+}
+.crm-hours__hour {
+  display: block;
+  height: var(--hour);
+  padding: 4px 10px 0 0;
+}
+.crm-hours__slot {
+  display: block;
+  width: 100%;
+  height: var(--hour);
+}
+.crm-hours__body > div,
+.crm-hours__untimed > div,
+.crm-hours__head > * + * {
+  border-left: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__body > div:first-child {
+  border-left: 0;
+}
+.crm-hours__hour,
+.crm-hours__slot {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-hours__event {
+  position: absolute;
+  display: block;
+  min-height: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kind) 16%, #fefdf9);
+  text-align: left;
+}
+.crm-hours__event.crm-hours__more {
+  left: calc(50% + 3px);
+  width: calc(50% - 6px);
+  background: var(--fw-color-surface-sunken);
+  color: var(--fw-color-text-secondary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+.crm-hours__title {
+  display: block;
+  overflow: hidden;
+  color: var(--fw-color-text-primary);
+  font: 600 14px/19px var(--fw-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-hours__event .crm-row-line {
+  color: var(--fw-color-text-secondary);
+}
+@media (hover: hover) {
+  .crm-cal__slot:hover,
+  .crm-hours__slot:hover,
+  .crm-cal__line:hover {
+    background: rgb(28 25 18 / 0.04);
+  }
+  .crm-hours__event:hover {
+    background: color-mix(in srgb, var(--kind) 24%, #fefdf9);
+  }
+}
+@media (max-width: 767px) {
+  .crm-hours__untimed .crm-cal__line {
+    min-height: 44px;
+  }
+}
+
+/* ── Work in progress: one bar that fills. ── */
+.crm-progress {
+  flex: 1;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fw-color-surface-tint);
+}
+.crm-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.crm-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--fw-color-accent-700);
+  transition: inline-size 200ms ease-out;
+}
+.crm-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--fw-color-accent-700);
+}
+
+/* ── A sequence's emails, in order. ── */
+.crm-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 -10px;
+}
+.crm-steps__row.crm-steps__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px;
+  border-radius: 12px;
+  background: transparent;
+  font: 450 13px/18px var(--fw-font-sans);
+  text-align: left;
+  white-space: normal;
+}
+.crm-steps__n {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: 4px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--fw-color-surface-tint);
+  color: var(--fw-color-text-primary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crm-steps__row.crm-steps__row:hover {
+    background: rgb(28 25 18 / 0.03);
+  }
+}
+/* Outside a card there is no edge for the last row to meet. */
+:is(.crm-mail__body, .crm-dialog) .crm-more {
+  padding: 0;
+  border-radius: 0;
+}
+
+/* ── A notice: linen, with the colour in its title only. ── */
+.crm-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+}
+.crm-notice__title {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
+.crm-notice[data-tone='warning'] .crm-notice__title {
+  color: var(--fw-color-warning-ink);
+}
+.crm-notice[data-tone='danger'] .crm-notice__title {
+  color: var(--fw-color-danger-ink);
+}
+.crm-notice__text {
+  margin-top: 2px;
+  color: var(--fw-color-text-secondary);
+  font: 450 14px/20px var(--fw-font-sans);
+  overflow-wrap: anywhere;
+}
+/* The dialog itself takes focus when it opens; its title says so, a ring round the page doesn't. */
+.crm-dialog.crm-dialog:focus,
+.crm-dialog.crm-dialog:focus-visible {
+  outline: none;
+}
+
+/* ── Settings: one row for each source, rule or address. ── */
+.crm-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+
+/* ── The parts of a form most people never open. ── */
+.crm-fold > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--fw-color-accent-700);
+  font: 600 14px/20px var(--fw-font-sans);
+  cursor: pointer;
+}
+
+/* ── Pick one record out of a few that look the same. ── */
+.crm-pick {
+  overflow: hidden;
+  border: 1px solid var(--fw-color-border-subtle);
+  border-radius: 12px;
+}
+.crm-pick label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.crm-pick label + label {
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-pick label:has(:checked) {
+  background: var(--fw-color-surface-tint);
+}
+.crm-pick input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--fw-color-accent-700);
+}
+
+/* ── Search: one field over what it finds. ── */
+.crm-find {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+}
+.crm-find__field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px 0 18px;
+  border-bottom: 1px solid var(--fw-color-border-subtle);
+}
+.crm-find [cmdk-input] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 56px;
+  background: transparent;
+  outline: none;
+  font: 450 17px/24px var(--fw-font-sans);
+}
+.crm-find.crm-find [cmdk-input]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.crm-find [cmdk-input]::placeholder {
+  color: var(--fw-color-text-tertiary);
+}
+.crm-find [cmdk-list] {
+  max-height: min(56dvh, 480px);
+  padding: 8px;
+  overflow-y: auto;
+}
+.crm-find [cmdk-group-heading] {
+  padding: 10px 10px 4px;
+  color: var(--fw-color-text-tertiary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+.crm-find [cmdk-item] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font: 500 15px/20px var(--fw-font-sans);
+  cursor: pointer;
+}
+.crm-find [cmdk-item][data-selected='true'] {
+  background: var(--fw-color-surface-tint);
+}
+.crm-find [cmdk-empty] {
+  padding: 28px 10px;
+  color: var(--fw-color-text-secondary);
+  font: 450 15px/22px var(--fw-font-sans);
+  text-align: center;
+}
+.crm-findbox.crm-findbox {
+  top: max(12dvh, calc(env(safe-area-inset-top) + 12px));
+  width: calc(100vw - 32px);
+  max-width: 600px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  box-shadow: none;
+  translate: -50% 0;
+}
+.crm-findbox.crm-findbox:focus-visible {
+  outline: none;
+}
+.crm-findbox > button.absolute {
+  display: none;
+}
+
+/* ── What just happened. The toasts are the app's own; on this page they wear its paper and type. ── */
+html:has([data-crm]) [data-sonner-toast][data-styled='true'] {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 48px 14px 16px !important;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+  font-family: var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-title] {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-description] {
+  color: var(--fw-color-text-secondary);
+  font: 450 14px/20px var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-close-button] {
+  top: 4px;
+  right: 4px;
+  left: auto;
+  width: 40px;
+  height: 40px;
+  transform: none;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text-secondary);
+}
+
+/* ── One line of an automation: its parts wrap, its remove key stays at the end. ── */
+.crm-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.crm-rule__parts {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.crm-rule__parts > div {
+  flex: 1 1 128px;
+  min-width: 0;
+}
+.crm-rule__parts > div:has(.crm-chip) {
+  flex-basis: 100%;
+}
+
+.crm-brand .crm-strong {
+  color: inherit;
+}
+.crm-bar__title {
+  color: var(--fw-color-nav-text);
+  font: 600 17px/24px var(--fw-font-sans);
+}
+.crm-stage--small * {
+  font-size: 13px;
+}
+.crm-feature__name {
+  font: 600 22px/28px var(--fw-font-sans);
+}
+.crm-star {
+  color: #b98a2f;
+  fill: currentColor;
+}

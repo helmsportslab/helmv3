@@ -100,12 +100,12 @@ export function lintTemplate(input: {
     );
   checks.push(
     hasOptOut
-      ? check('opt-out', 'pass', 'Opt-out path', 'An unsubscribe / opt-out line is present.')
+      ? check('opt-out', 'pass', 'Way to unsubscribe', 'There’s a way to stop these emails.')
       : check(
           'opt-out',
           'fail',
-          'Opt-out path',
-          'CAN-SPAM requires a clear way to stop receiving email — add an unsubscribe or "reply STOP" line.',
+          'Way to unsubscribe',
+          'The law asks for a way to stop these emails. Link {unsubscribe_url}, or write "Reply STOP".',
         ),
   );
 
@@ -116,12 +116,12 @@ export function lintTemplate(input: {
     ) || /\b[A-Z][a-z]+,?\s+(?:[A-Z]{2})\s+\d{5}(?:-\d{4})?\b/.test(combined);
   checks.push(
     hasAddress
-      ? check('address', 'pass', 'Postal address', 'A physical mailing address is present.')
+      ? check('address', 'pass', 'Postal address', 'Your postal address is there.')
       : check(
           'address',
           'fail',
           'Postal address',
-          'CAN-SPAM requires a valid physical postal address in every commercial email.',
+          'The law asks for your postal address in every sales email.',
         ),
   );
 
@@ -133,9 +133,9 @@ export function lintTemplate(input: {
           'subject-honesty',
           'fail',
           'Honest subject',
-          '"Re:"/"Fwd:" on a first-touch email fakes a prior conversation — deceptive subjects violate CAN-SPAM.',
+          '"Re:" or "Fwd:" on a first email pretends you already talked. The law forbids misleading subjects.',
         )
-      : check('subject-honesty', 'pass', 'Honest subject', 'Subject does not fake a prior thread.'),
+      : check('subject-honesty', 'pass', 'Honest subject', 'It doesn’t pretend to be a reply.'),
   );
 
   // ── Merge-tag hygiene ─────────────────────────────────────────────────────
@@ -143,40 +143,40 @@ export function lintTemplate(input: {
   const unknownTags = [...new Set(tags.filter((t) => !KNOWN_MERGE_TAGS.has(t)))];
   checks.push(
     unknownTags.length === 0
-      ? check('merge-tags', 'pass', 'Merge tags', tags.length ? 'All merge tags are resolvable.' : 'No merge tags used.')
+      ? check('merge-tags', 'pass', 'Filled-in details', tags.length ? 'Every {detail} can be filled in.' : 'Nothing to fill in.')
       : check(
           'merge-tags',
           'fail',
-          'Merge tags',
-          `Unknown tag(s) would render literally: ${unknownTags.map((t) => `{${t}}`).join(', ')}.`,
+          'Filled-in details',
+          `Coaches would see these as written: ${unknownTags.map((t) => `{${t}}`).join(', ')}.`,
         ),
   );
 
   // ── Subject length ────────────────────────────────────────────────────────
   if (!subject.trim()) {
-    checks.push(check('subject-length', 'fail', 'Subject length', 'Subject is empty.'));
+    checks.push(check('subject-length', 'fail', 'Subject length', 'There’s no subject yet.'));
   } else if (subject.length > 70) {
     checks.push(
       check(
         'subject-length',
         'warn',
         'Subject length',
-        `${subject.length} chars — subjects over ~70 get truncated and correlate with spam filtering.`,
+        `${subject.length} characters. Past 70, inboxes cut it off and filters trust it less.`,
       ),
     );
   } else {
-    checks.push(check('subject-length', 'pass', 'Subject length', `${subject.length} chars.`));
+    checks.push(check('subject-length', 'pass', 'Subject length', `${subject.length} characters.`));
   }
 
   // ── Trigger vocabulary ────────────────────────────────────────────────────
   const hits = SPAM_TRIGGER_PATTERNS.filter(({ re }) => re.test(combined)).map((h) => h.phrase);
   checks.push(
     hits.length === 0
-      ? check('trigger-words', 'pass', 'Trigger words', 'No common spam-trigger phrases found.')
+      ? check('trigger-words', 'pass', 'Spammy phrases', 'None of the usual ones.')
       : check(
           'trigger-words',
           hits.length >= 3 ? 'fail' : 'warn',
-          'Trigger words',
+          'Spammy phrases',
           `Found: ${hits.join(', ')}.`,
         ),
   );
@@ -190,29 +190,29 @@ export function lintTemplate(input: {
       check(
         'shouting',
         'warn',
-        'Caps & punctuation',
-        `${Math.round(capsRatio * 100)}% caps, ${exclamations} exclamation marks — reads as shouting to filters.`,
+        'Capitals and exclamation marks',
+        `${Math.round(capsRatio * 100)}% capitals and ${exclamations} exclamation marks. Filters read that as shouting.`,
       ),
     );
   } else {
-    checks.push(check('shouting', 'pass', 'Caps & punctuation', 'Caps and punctuation look natural.'));
+    checks.push(check('shouting', 'pass', 'Capitals and exclamation marks', 'Reads like normal writing.'));
   }
 
   // ── Body substance ────────────────────────────────────────────────────────
   const wordCount = bodyText.split(/\s+/).filter(Boolean).length;
   if (wordCount === 0) {
-    checks.push(check('substance', 'fail', 'Body content', 'Body is empty.'));
+    checks.push(check('substance', 'fail', 'Length', 'There’s no message yet.'));
   } else if (wordCount < 35) {
     checks.push(
       check(
         'substance',
         'warn',
-        'Body content',
-        `${wordCount} words — very thin content is a spam signal (and rarely converts).`,
+        'Length',
+        `${wordCount} words. Very short emails look like spam and rarely get an answer.`,
       ),
     );
   } else {
-    checks.push(check('substance', 'pass', 'Body content', `${wordCount} words.`));
+    checks.push(check('substance', 'pass', 'Length', `${wordCount} words.`));
   }
 
   // ── HTML-specific: link balance + insecure links + image-only ─────────────
@@ -221,12 +221,12 @@ export function lintTemplate(input: {
     const insecure = links.filter((href) => /^http:\/\//i.test(href));
     checks.push(
       insecure.length === 0
-        ? check('link-security', 'pass', 'Link security', links.length ? 'All links are https.' : 'No links.')
+        ? check('link-security', 'pass', 'Safe links', links.length ? 'All links are https.' : 'No links.')
         : check(
             'link-security',
             'warn',
-            'Link security',
-            `${insecure.length} plain-http link(s) — filters distrust them.`,
+            'Safe links',
+            `${insecure.length === 1 ? 'One link starts' : `${insecure.length} links start`} with http, not https. Filters distrust those.`,
           ),
     );
 
@@ -235,12 +235,12 @@ export function lintTemplate(input: {
         check(
           'link-balance',
           'warn',
-          'Link balance',
-          `${links.length} links for ${wordCount} words — link-heavy emails score worse.`,
+          'Number of links',
+          `${links.length} links in ${wordCount} words. Emails full of links do worse.`,
         ),
       );
     } else {
-      checks.push(check('link-balance', 'pass', 'Link balance', `${links.length} link(s).`));
+      checks.push(check('link-balance', 'pass', 'Number of links', `${links.length} in total.`));
     }
 
     const hasImages = /<img\s/i.test(input.body);
@@ -249,12 +249,12 @@ export function lintTemplate(input: {
         check(
           'image-only',
           'warn',
-          'Image/text ratio',
-          'Mostly-image emails with little text are a classic spam signature.',
+          'Pictures and text',
+          'Mostly pictures and hardly any text, which is how spam often looks.',
         ),
       );
     } else {
-      checks.push(check('image-only', 'pass', 'Image/text ratio', 'Healthy text-to-image balance.'));
+      checks.push(check('image-only', 'pass', 'Pictures and text', 'Enough text beside the pictures.'));
     }
   }
 

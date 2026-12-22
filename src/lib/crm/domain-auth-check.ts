@@ -60,7 +60,7 @@ export async function checkDomainAuth(domain: string): Promise<DomainAuthResult>
   const dkimRec = dkimRecs.find((r) => /v=DKIM1|k=rsa|p=[A-Za-z0-9+/]/i.test(r));
   const dkim: AuthCheck = dkimRec
     ? { ok: true, detail: 'DKIM present (selector: google)' }
-    : { ok: false, detail: 'No DKIM at google._domainkey — enable in Admin → Authenticate email (or a custom selector is in use)' };
+    : { ok: false, detail: 'No DKIM at google._domainkey. Turn it on in Google Admin under Authenticate email, unless you use another selector.' };
 
   return { domain: d, spf, dkim, dmarc, ok: spf.ok && dkim.ok && dmarc.ok };
 }

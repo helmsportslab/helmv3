@@ -347,7 +347,11 @@ async function processEnrollment(
       .select('id')
       .eq('email', coach.email)
       .limit(1);
-    if (!suppErr && supp && (supp as Array<unknown>).length > 0) {
+    // A list that can't be read is not an empty list: try this coach again next run.
+    if (suppErr) {
+      throw new Error(`Failed to check the do-not-email list: ${suppErr.message}`);
+    }
+    if (supp && (supp as Array<unknown>).length > 0) {
       await stopEnrollment(client, enrollment.id, 'unsubscribed');
       return { outcome: 'stopped' };
     }

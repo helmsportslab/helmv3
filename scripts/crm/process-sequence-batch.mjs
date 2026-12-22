@@ -94,8 +94,10 @@ const { data: tpls } = tplIds.length
   ? await supa.from('crm_email_templates').select('id, subject, body, format').in('id', tplIds)
   : { data: [] };
 const tplById = new Map((tpls ?? []).map(t => [t.id, t]));
-const { data: supp } = await supa.from('crm_email_suppressions').select('email');
-const suppressed = new Set((supp ?? []).map(s => (s.email || '').toLowerCase().trim()));
+const { data: supp, error: suppErr } = await supa.from('crm_email_suppressions').select('email');
+// One read returns at most 1,000 rows. A failed or cut-off list is not an empty one: send to nobody.
+if (suppErr || !supp || supp.length >= 1000) { console.error('Could not read the whole do-not-email list:', suppErr?.message ?? `${supp?.length} rows`); process.exit(1); }
+const suppressed = new Set(supp.map(s => (s.email || '').toLowerCase().trim()));
 
 // 7-DAY FREQUENCY CAP — at most one email per coach per week. Built from real send
 // events so it holds regardless of which tool/session did the prior send.

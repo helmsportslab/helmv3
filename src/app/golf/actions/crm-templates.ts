@@ -35,7 +35,7 @@ import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
 
 // ============================================================================
-// Types — exported for consumers (TemplateManager, TemplatePicker)
+// Types — exported for consumers (TemplateManager, the email dialog)
 // ============================================================================
 //
 // `plain` = legacy paragraph text wrapped in the greeting/signature shell.

@@ -1,19 +1,12 @@
 import {
+  IconActivity,
+  IconCalendar,
   IconChartBar,
   IconClock3,
-  IconMail,
-  IconSend,
-  IconMessageSquare,
-  IconBell,
-  IconGauge,
-  IconActivity,
-  IconLayers,
-  IconSettings,
-  IconCalendar,
-  IconClipboardList as ClipboardList,
-  IconLayoutGrid as LayoutDashboard,
-  IconBuilding as Building2,
   IconFileText,
+  IconMessageSquare,
+  IconSettings,
+  IconUsers,
 } from '@/components/icons';
 import type { Coach } from './crm-config';
 
@@ -29,8 +22,8 @@ import type { Coach } from './crm-config';
 // the full client page.
 
 // ── Sidebar tabs ──
-// Flat list of every NAVIGABLE destination, each with a STABLE id, a fixed
-// keyboard shortcut, and a section it belongs to. Shortcuts are bound to ids
+// Every destination, with a STABLE id, a fixed keyboard shortcut and the
+// sidebar group it sits in. Shortcuts are bound to ids
 // (not array position) so regrouping/reordering never silently re-points a
 // key.
 //
@@ -40,31 +33,30 @@ import type { Coach } from './crm-config';
 // coach destination with an internal view switcher (see COACH_VIEWS), and
 // Inbox owns everything incoming (replies, demo requests, tasks). Legacy ids
 // keep working via LEGACY_TAB_ALIASES below.
+//
+// 2026-12-21, the Clubhouse pass: 'dashboard' and 'outreach' showed the same
+// email numbers on four screens, so they are one destination, Results, with one
+// toggle (see OUTREACH_SUBTABS). The id stays 'outreach' so ?tab=outreach links
+// keep working; ?tab=dashboard and the 2 key go to its Overview.
 export const TABS = [
-  // ── WORK ──
-  { id: 'today', label: 'Today', Icon: IconClock3, shortcut: '1', description: 'Signals + ranked call & email worklist', section: 'work' },
-  { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard, shortcut: '2', description: 'KPIs, trends & pipeline overview', section: 'work' },
-  { id: 'list', label: 'Coaches', Icon: ClipboardList, shortcut: '3', description: 'Every coach — table, board or by conference', section: 'work' },
+  { id: 'today', label: 'Today', Icon: IconClock3, shortcut: '1', description: 'Who to contact next, in order', section: 'work' },
   { id: 'inbox', label: 'Inbox', Icon: IconMessageSquare, shortcut: '4', description: 'Who is waiting, and everything sent and received', section: 'work' },
-  { id: 'outreach', label: 'Outreach', Icon: IconMail, shortcut: '5', description: 'Email tracking, deliverability & analytics', section: 'work' },
-  // 2026-07-29: the CRM had no calendar. CalendarView, the only surface that
-  // renders crm_events as a schedule, was never mounted, and the two event modals
-  // had no external opener (see the Calendar block in page.tsx). Events were
-  // creatable via QuickActionsPanel and readable per-coach via getCoachTimeline —
-  // what was missing was the schedule itself and any way to open an event.
-  // Shortcut is the mnemonic 'C' rather than '6' on purpose: the digits are bound
-  // to existing ids, and renumbering Sequences 6→7 would silently re-point a key
-  // someone already has in muscle memory — exactly what the id-bound-shortcut
-  // rule above exists to prevent.
-  { id: 'calendar', label: 'Calendar', Icon: IconCalendar, shortcut: 'C', description: 'Demos, calls & follow-ups on a month/week/day grid', section: 'work' },
-  // ── AUTOMATE ──
-  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'Drip campaigns & enrollments', section: 'automate' },
-  { id: 'templates', label: 'Templates', Icon: IconFileText, shortcut: '7', description: 'Author, preview & test reusable emails', section: 'automate' },
-  // ── ADMIN ──
-  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Sync, automations & suppressions', section: 'admin' },
+  { id: 'list', label: 'Coaches', Icon: IconUsers, shortcut: '3', description: 'Every coach you know, by list, stage or conference', section: 'work' },
+  // Shortcut is the mnemonic 'C' rather than a digit on purpose: the digits are
+  // bound to existing ids, and renumbering would silently re-point a key.
+  { id: 'calendar', label: 'Calendar', Icon: IconCalendar, shortcut: 'C', description: 'Demos, calls and follow-ups', section: 'work' },
+  { id: 'templates', label: 'Templates', Icon: IconFileText, shortcut: '7', description: 'The emails you reuse', section: 'email' },
+  { id: 'sequences', label: 'Sequences', Icon: IconActivity, shortcut: '6', description: 'A few emails with days between them. Nothing sends from this page', section: 'email' },
+  { id: 'outreach', label: 'Results', Icon: IconChartBar, shortcut: '5', description: 'What your outreach is getting back', section: 'email' },
+  { id: 'settings', label: 'Settings', Icon: IconSettings, shortcut: 'S', description: 'Sync, automations and people who opted out', section: 'admin' },
 ] as const;
 
 export type TabId = (typeof TABS)[number]['id'];
+
+/** Keys that opened a destination which now lives inside another one. */
+export const LEGACY_SHORTCUTS: Record<string, { tab: TabId; outreach?: OutreachSubTabId }> = {
+  '2': { tab: 'outreach', outreach: 'overview' },
+};
 
 // ── Coach views ──
 // The three ways to look at the one coach list, switched INSIDE the 'list'
@@ -72,9 +64,9 @@ export type TabId = (typeof TABS)[number]['id'];
 // only the presentation changes. These were previously separate top-level
 // tabs, which fragmented filter state and tripled the nav surface.
 export const COACH_VIEWS = [
-  { id: 'table', label: 'Table', Icon: ClipboardList },
-  { id: 'board', label: 'Board', Icon: IconLayers },
-  { id: 'conferences', label: 'Conferences', Icon: Building2 },
+  { id: 'table', label: 'List' },
+  { id: 'board', label: 'Stages' },
+  { id: 'conferences', label: 'Conferences' },
 ] as const;
 
 export type CoachViewId = (typeof COACH_VIEWS)[number]['id'];
@@ -87,25 +79,28 @@ export const LEGACY_TAB_ALIASES: Record<
   string,
   { tab: TabId; view?: CoachViewId; outreach?: OutreachSubTabId }
 > = {
+  dashboard: { tab: 'outreach', outreach: 'overview' },
   pipeline: { tab: 'list', view: 'board' },
   conferences: { tab: 'list', view: 'conferences' },
   email: { tab: 'outreach', outreach: 'email' },
   resend: { tab: 'outreach', outreach: 'resend' },
-  insights: { tab: 'outreach', outreach: 'insights' },
+  insights: { tab: 'outreach', outreach: 'email' },
   // Demo requests moved from an Outreach sub-tab into Inbox → Needs you.
   inbound: { tab: 'inbox' },
 };
 
-// ── Outreach sub-tabs ──
-// The four legacy email surfaces, merged behind a horizontal sub-tab switcher
-// inside the Outreach panel. Each renders the exact same component as before.
+// ── Results ──
+// Three questions about how outreach is doing, behind one toggle: where does everyone stand, did the emails work, did
+// they arrive. The ids are the old ones, so a saved ?outreach= link still opens. People waiting for an answer aren't
+// here: they are in the Inbox.
 export const OUTREACH_SUBTABS = [
-  { id: 'email', label: 'Tracking', Icon: IconSend },
-  { id: 'resend', label: 'Deliverability', Icon: IconGauge },
-  { id: 'insights', label: 'Analytics', Icon: IconChartBar },
-  // Demo requests live in the Inbox with everything else that came in.
-  // ?tab=inbound deep links alias there.
+  { id: 'overview', label: 'Pipeline' },
+  { id: 'email', label: 'Email' },
+  { id: 'resend', label: 'Delivery' },
 ] as const;
+
+/** Old ?outreach= ids that became part of another. Trends is the lower half of Email. */
+export const LEGACY_OUTREACH: Record<string, OutreachSubTabId> = { insights: 'email', dashboard: 'overview' };
 
 export type OutreachSubTabId = (typeof OUTREACH_SUBTABS)[number]['id'];
 
@@ -114,81 +109,51 @@ export type OutreachSubTabId = (typeof OUTREACH_SUBTABS)[number]['id'];
 // `activity` is every email, call, reply, demo request and demo visit in one
 // list, `other` is mail from addresses that match no coach.
 export const INBOX_SECTIONS = [
-  { id: 'needs', label: 'Needs you', Icon: IconBell },
-  { id: 'activity', label: 'All activity', Icon: IconActivity },
-  { id: 'other', label: 'Other mail', Icon: IconMail },
+  { id: 'needs', label: 'Waiting' },
+  { id: 'activity', label: 'All' },
+  { id: 'other', label: 'Other' },
 ] as const;
 
 export type InboxSectionId = (typeof INBOX_SECTIONS)[number]['id'];
 
-// ── Mobile bottom tab bar ──
-// Below `lg` the dark desktop sidebar is hidden and replaced by a fixed,
-// safe-area-aware bottom tab bar. It surfaces the four highest-traffic
-// destinations directly, plus a "More" entry that opens a sheet listing the
-// rest — so every sidebar destination stays reachable on mobile. Ids reference
-// the same stable TabId values, so tapping a bar item calls setActiveTab
-// exactly like the sidebar.
-// 2026-07-20: Inbox swapped onto the bar in place of Sequences — mobile
-// doctrine is "the bar surfaces the daily loop"; Inbox (replies, demo
-// requests, tasks due) is the daily incoming hub, while Sequences is a
-// set-up-once-and-check-occasionally automation surface that belongs in More.
-export const MOBILE_BAR_TABS = ['today', 'list', 'outreach', 'inbox'] as const;
-// Destinations that live behind the "More" sheet (everything not on the bar).
-// Must cover every TABS id not already on the bar.
-export const MOBILE_MORE_TABS = ['dashboard', 'calendar', 'sequences', 'templates', 'settings'] as const;
+// ── Phone tab bar ──
+// Below `lg` the sidebar gives way to a tab bar with the four things done every
+// day, in the sidebar's order, and More for the rest. Every TABS id must be on
+// one list or the other, or it can't be reached on a phone (page.test.ts).
+export const MOBILE_BAR_TABS = ['today', 'inbox', 'list', 'calendar'] as const;
+export const MOBILE_MORE_TABS = ['templates', 'sequences', 'outreach', 'settings'] as const;
 
-// ── Segmented-control spec ──
-// ONE visual spec for every horizontal switcher in the CRM shell (Outreach
-// sub-tabs, Coach views, Inbox sections). Drift between these controls was a
-// cohesion bug — change them together or not at all.
-export const SEGMENTED_TABLIST_CLASS =
-  'inline-flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide rounded-fw-md border border-border-subtle bg-surface-tint/70 p-1';
+// ── The one toggle ──
+// Clubhouse has one: a recessed linen well with a raised green pill. Every tab
+// list, filter and form choice in the CRM uses it. The look is in
+// crm-clubhouse.css (.crm-seg) and follows the control's own ARIA state, so the
+// Radix and the plain controls can't drift. Use <CrmSegmented> for a new one.
+export const SEGMENTED_TABLIST_CLASS = 'crm-seg';
 
 export function segmentedTabClass(isActive: boolean): string {
-  return [
-    'flex shrink-0 items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-fw-sm border text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform] duration-200 active:scale-[0.98]',
-    isActive
-      ? 'border-accent-200 bg-accent-50 text-fw-success-ink shadow-flat'
-      : 'border-transparent text-text-tertiary hover:bg-elevated hover:text-text-primary',
-  ].join(' ');
+  return `crm-seg__b min-h-11${isActive ? ' is-on' : ''}`;
 }
 
-export function segmentedTabIconClass(isActive: boolean): string {
-  return `shrink-0 ${isActive ? 'text-accent-700' : 'text-text-tertiary'}`;
-}
+export const CRM_RADIX_TAB_CLASS = 'crm-seg__b min-h-11 before:hidden';
 
-export const CRM_RADIX_TAB_CLASS =
-  'min-h-11 rounded-fw-sm border px-3 py-1.5 text-sm font-medium whitespace-nowrap before:hidden data-[state=active]:border-accent-200 data-[state=active]:bg-accent-50 data-[state=active]:text-fw-success-ink data-[state=active]:shadow-flat data-[state=inactive]:border-transparent data-[state=inactive]:text-text-tertiary data-[state=inactive]:hover:bg-elevated data-[state=inactive]:hover:text-text-primary';
-
+// ── Buttons ──
+// One green key per screen; everything beside it is an ivory key or plain words.
 export const CRM_PRIMARY_ACTION_CLASS =
-  'min-h-11 rounded-fw-md bg-accent-650 px-4 text-sm font-semibold text-text-on-accent shadow-soft hover:bg-accent-750 hover:shadow-raise focus-visible:ring-border-focus';
+  'crm-key min-h-11 py-0 lg:min-h-9 rounded-fw-md bg-accent-650 px-4 text-sm font-semibold text-text-on-accent hover:bg-accent-750 focus-visible:ring-border-focus';
 
 export const CRM_SECONDARY_ACTION_CLASS =
-  'min-h-11 rounded-fw-md border border-border-subtle bg-elevated px-4 text-sm font-medium text-text-secondary shadow-flat hover:border-border-strong hover:bg-surface-tint hover:text-text-primary';
+  'min-h-11 py-0 lg:min-h-9 rounded-fw-md border border-border-subtle bg-elevated px-4 text-sm font-semibold text-text-secondary shadow-soft hover:border-border-strong hover:bg-surface-tint hover:text-text-primary';
 
 export const CRM_TERTIARY_ACTION_CLASS =
-  'min-h-11 rounded-fw-md px-3 text-sm font-medium text-text-secondary hover:bg-surface-tint hover:text-text-primary';
+  'min-h-11 py-0 lg:min-h-9 rounded-fw-md bg-transparent px-3 text-sm font-semibold text-accent-700 hover:bg-surface-tint hover:text-accent-800';
 
 export const CRM_DANGER_ACTION_CLASS =
-  'min-h-11 rounded-fw-md border border-fw-danger/30 bg-fw-danger-bg px-4 text-sm font-semibold text-fw-danger-ink hover:border-fw-danger/50';
+  'min-h-11 py-0 lg:min-h-9 rounded-fw-md border border-border-subtle bg-elevated px-4 text-sm font-semibold text-fw-danger-ink shadow-soft hover:bg-fw-danger-bg';
 
 export const CRM_ICON_ACTION_CLASS =
-  'min-h-11 min-w-11 rounded-fw-md text-text-tertiary hover:bg-surface-tint hover:text-text-primary';
+  'size-11 p-0 lg:size-9 min-h-0 min-w-0 rounded-fw-md bg-transparent text-text-secondary hover:bg-surface-tint hover:text-text-primary';
 
-export const CRM_CHOICE_GROUP_CLASS =
-  'inline-flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide rounded-fw-md border border-border-subtle bg-surface-tint/70 p-1';
-
-export function crmChoiceClass(isActive: boolean): string {
-  return [
-    'min-h-10 rounded-fw-sm border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-[background-color,color,border-color,transform] duration-200 active:scale-[0.98]',
-    isActive
-      ? 'border-accent-200 bg-accent-50 text-fw-success-ink'
-      : 'border-transparent text-text-tertiary hover:bg-elevated hover:text-text-primary',
-  ].join(' ');
-}
-
-export const CRM_RADIX_CHOICE_CLASS =
-  'min-h-10 rounded-fw-sm border px-3 py-1.5 text-xs font-medium whitespace-nowrap data-[state=on]:border-accent-200 data-[state=on]:bg-accent-50 data-[state=on]:text-fw-success-ink data-[state=off]:border-transparent data-[state=off]:text-text-tertiary data-[state=off]:hover:bg-elevated data-[state=off]:hover:text-text-primary';
+export const CRM_RADIX_CHOICE_CLASS = 'crm-seg__b min-h-11';
 
 // Email statuses that must never receive a manual Gmail send. Mirrors the
 // email_status/suppression gate that already exists server-side for the
@@ -196,5 +161,14 @@ export const CRM_RADIX_CHOICE_CLASS =
 // skip non-'valid' status), extended to the compose-tab path — the only
 // channel reachable while direct-send is unconfigured (the current default).
 export function isSuppressedEmailStatus(status: Coach['email_status'] | null | undefined): boolean {
-  return status === 'bounced' || status === 'complained' || status === 'unsubscribed';
+  return status === 'bounced' || status === 'complained' || status === 'unsubscribed' || status === 'blocked';
+}
+
+/**
+ * A coach's email status with the do-not-email list laid over it. An address added by hand leaves no mark on the coach.
+ * `listed` holds lower-case addresses. A reason already on the coach says more, so it stays.
+ */
+export function withDoNotEmail(coach: { email?: string | null; email_status?: Coach['email_status'] | null }, listed: ReadonlySet<string>): Coach['email_status'] {
+  if (!isSuppressedEmailStatus(coach.email_status) && coach.email && listed.has(coach.email.trim().toLowerCase())) return 'blocked';
+  return coach.email_status ?? 'unknown';
 }

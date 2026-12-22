@@ -7,7 +7,7 @@
 //
 // Comparisons are CALENDAR-DAY granular, not raw-millisecond: a follow-up at
 // 11pm tonight and "now" at 6am today are both "today" even though they're
-// ~17h apart, and a follow-up at 1am tomorrow is "in 1d" even though it's only
+// ~17h apart, and a follow-up at 1am tomorrow is "in 1 day" even though it's only
 // a couple of hours away. We truncate both sides to local midnight before
 // diffing so the label matches what a human would say looking at a calendar.
 // ============================================================================
@@ -27,7 +27,7 @@ function startOfDay(d: Date): Date {
 }
 
 /**
- * nextStepLabel('2026-07-19T08:00:00Z') -> { text: 'in 3d', tone: 'future' }  (when now = 2026-07-16)
+ * nextStepLabel('2026-07-19T08:00:00Z') -> { text: 'in 3 days', tone: 'future' }  (when now = 2026-07-16)
  * nextStepLabel(null)                    -> { text: '—', tone: 'none' }
  *
  * `now` is injectable for deterministic tests; defaults to the real clock.
@@ -41,6 +41,6 @@ export function nextStepLabel(iso: string | null | undefined, now: Date = new Da
   const dayDiff = Math.round((startOfDay(target).getTime() - startOfDay(now).getTime()) / MS_PER_DAY);
 
   if (dayDiff === 0) return { text: 'today', tone: 'today' };
-  if (dayDiff > 0) return { text: `in ${dayDiff}d`, tone: 'future' };
-  return { text: `${Math.abs(dayDiff)}d overdue`, tone: 'overdue' };
+  const days = `${Math.abs(dayDiff)} day${Math.abs(dayDiff) === 1 ? '' : 's'}`;
+  return dayDiff > 0 ? { text: `in ${days}`, tone: 'future' } : { text: `${days} late`, tone: 'overdue' };
 }

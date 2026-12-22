@@ -17,6 +17,7 @@ const healthy = {
   gmail: { lastOkAt: minutesAgo(20), failuresThisWeek: 0, blockedReason: null as string | null },
   engagement: { lastOkAt: minutesAgo(100), failuresThisWeek: 0, blockedReason: null },
   resendLastEventAt: minutesAgo(300),
+  cannotSend: null as string | null,
   calendar: { connected: false, calendarName: null, pendingEvents: 0 },
   signedUp: [] as Array<{ id: string; name: string; school: string; status: string }>,
 };
@@ -39,7 +40,23 @@ describe('SyncStatusPanel', () => {
     mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'not-armed' } });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     expect(await screen.findByText('Late')).toBeTruthy();
-    expect(screen.getByText(/refusing to let the CRM read the mailbox/)).toBeTruthy();
+    expect(screen.getByText(/won’t let the CRM read the mailbox.*Workspace admin.*gmail\.readonly/)).toBeTruthy();
+    // An import would be refused the same way.
+    expect(screen.queryByRole('button', { name: 'Import older mail' })).toBeNull();
+  });
+
+  it('sends you to the settings, not to Google, when the Gmail account is missing', async () => {
+    mocks.health.mockResolvedValue({ ...healthy, gmail: { ...healthy.gmail, blockedReason: 'gmail-env-missing' } });
+    render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText(/Add GMAIL_SA_CLIENT_EMAIL/)).toBeTruthy();
+    expect(screen.queryByText(/admin\.google\.com/)).toBeNull();
+  });
+
+  it('says why nothing can be sent, even while deliveries still come in', async () => {
+    mocks.health.mockResolvedValue({ ...healthy, cannotSend: 'The CRM can’t send email yet.' });
+    render(<SyncStatusPanel onOpenCoach={() => {}} />);
+    expect(await screen.findByText('Can’t send')).toBeTruthy();
+    expect(screen.getByText(/The CRM can’t send email yet\. Deliveries/)).toBeTruthy();
   });
 
   it('shows how far the older-mail import has got', async () => {
@@ -50,7 +67,7 @@ describe('SyncStatusPanel', () => {
     });
     render(<SyncStatusPanel onOpenCoach={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Import older mail' }));
-    expect(await screen.findByRole('button', { name: 'Reading Apr 5…' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Reading Apr 5' })).toBeDisabled();
     finish({ day: null, sent: 1, replies: 0, other: 2 });
     expect(await screen.findByRole('button', { name: 'Import older mail' })).toBeEnabled();
   });
@@ -68,11 +85,11 @@ describe('SyncStatusPanel', () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
   });
 
-  it('opens a coach who signed up but is not marked Won', async () => {
+  it('opens a coach who signed up but is not marked Customer', async () => {
     const onOpenCoach = vi.fn();
     mocks.health.mockResolvedValue({ ...healthy, signedUp: [{ id: 'c1', name: 'Pat', school: 'Example', status: 'engaged' }] });
     render(<SyncStatusPanel onOpenCoach={onOpenCoach} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Pat · Example/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pat.*Example/ }));
     expect(onOpenCoach).toHaveBeenCalledWith('c1');
   });
 });

@@ -15,8 +15,8 @@ export default function Error({
       reset={reset}
       route="/golf/admin/crm"
       component="GolfAdminCRMPage"
-      title="Failed to load CRM"
-      message="We couldn't load the CRM. Please try again."
+      title="Couldn’t load the CRM"
+      message="Something went wrong while opening it. Try again."
       homePath="/admin"
     />
   );

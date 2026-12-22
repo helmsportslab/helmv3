@@ -4,17 +4,13 @@
  * useFocusTrap)
  * ----------------------------------------------------------------------------
  * Locks in the two standard dismiss paths (Escape key, backdrop click) now
- * wired through the shared useFocusTrap hook.
+ * owned by CrmDialog.
  * ========================================================================== */
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@/test/utils';
 import { fireEvent } from '@testing-library/react';
+import { expectClosesOnClickOutside } from './__tests__/click-outside';
 import { AddCoachModal } from './AddCoachModal';
-
-// jsdom has no scrollIntoView; the Select's highlighted-option effect calls it.
-if (!Element.prototype.scrollIntoView) {
-  Element.prototype.scrollIntoView = vi.fn();
-}
 
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
@@ -23,27 +19,22 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 
 describe('AddCoachModal — a11y dismiss paths', () => {
-  const statusConfig = {
-    new_lead: { label: 'New Lead', iconLabel: null },
-  } as never;
-
   it('closes on Escape', async () => {
     const onClose = vi.fn();
-    const { user } = render(<AddCoachModal onClose={onClose} onSuccess={vi.fn()} statusConfig={statusConfig} />);
+    const { user } = render(<AddCoachModal onClose={onClose} onSuccess={vi.fn()} />);
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('closes on backdrop click, not on content click', () => {
+  it('closes on backdrop click, not on content click', async () => {
     const onClose = vi.fn();
-    const { container, getByText } = render(
-      <AddCoachModal onClose={onClose} onSuccess={vi.fn()} statusConfig={statusConfig} />
+    const { getByText } = render(
+      <AddCoachModal onClose={onClose} onSuccess={vi.fn()} />
     );
 
-    fireEvent.click(getByText('Add New Coach'));
+    fireEvent.click(getByText('Add a coach'));
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(container.firstElementChild as HTMLElement);
-    expect(onClose).toHaveBeenCalled();
+    await expectClosesOnClickOutside(onClose);
   });
 });

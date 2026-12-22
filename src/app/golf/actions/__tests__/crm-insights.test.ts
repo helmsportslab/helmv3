@@ -6,19 +6,9 @@
 //      the service-role admin client (authenticated/anon EXECUTE was
 //      revoked on both functions), not the cookie/session client — after
 //      requireAdmin() has already verified the caller is an admin.
-//   2. All five RPC-backed actions re-throw on error instead of silently
-//      returning [] / null / a zeroed summary — see this file's fetchAll()
-//      Promise.allSettled pattern in InsightsDashboard.tsx.
-//   3. getDeliverabilitySummary passes '90d' straight through to
-//      get_resend_activity_stats instead of aliasing it to 'all'.
-//   4. (2026-07-20 metric-alignment fix) getDeliverabilitySummary maps the
-//      "Sent" KPI from the RPC's `sent` field (sent_at IS NOT NULL), not
-//      `total` (every row in the window, including never-sent ones) — and
-//      delivery_rate/bounce_rate use `sent` as their denominator to match.
-//   5. (2026-07-20 metric-alignment fix) getDeliverabilitySummary and
-//      getCrmFunnel now re-throw on RPC error instead of swallowing it to a
-//      zeroed summary / null, matching the other three insights actions.
-//   6. (2026-07-20 metric-alignment fix) getTemplatePerformance's open_rate/
+//   2. Every RPC-backed action re-throws on error instead of silently
+//      returning [] / null, so a card can say it didn't load.
+//   3. (2026-07-20 metric-alignment fix) getTemplatePerformance's open_rate/
 //      click_rate return null (not a rate against sent_count) when
 //      delivered_count is 0, instead of fabricating a rate.
 // =============================================================================
@@ -60,7 +50,6 @@ import {
   getTemplatePerformance,
   getClickDestinations,
   getTimeToOpenDistribution,
-  getDeliverabilitySummary,
   getCrmFunnel,
 } from '../crm-insights';
 
@@ -175,65 +164,6 @@ describe('getTimeToOpenDistribution', () => {
     });
 
     await expect(getTimeToOpenDistribution('30d')).rejects.toThrow(/Failed to load time-to-open distribution/);
-  });
-});
-
-describe('getDeliverabilitySummary', () => {
-  it('passes the "90d" window straight through to get_resend_activity_stats instead of aliasing to "all"', async () => {
-    mocks.sessionRpc.mockResolvedValue({
-      data: {
-        total: 120,
-        sent: 100,
-        delivered: 90,
-        opened: 40,
-        clicked: 10,
-        bounced: 5,
-        complained: 1,
-      },
-      error: null,
-    });
-
-    const summary = await getDeliverabilitySummary('90d');
-
-    expect(mocks.sessionRpc).toHaveBeenCalledWith('get_resend_activity_stats', { p_window: '90d' });
-    expect(summary.window).toBe('90d');
-    expect(summary.total_sent).toBe(100);
-  });
-
-  it('maps the "Sent" KPI from `sent` (sent_at IS NOT NULL), not `total` (every row in the window)', async () => {
-    // `total` intentionally differs from `sent` here — rows that landed in
-    // the window but haven't gone out yet (draft/queued) count toward
-    // `total` but must never inflate the "Sent" KPI.
-    mocks.sessionRpc.mockResolvedValue({
-      data: {
-        total: 250,
-        sent: 100,
-        delivered: 90,
-        opened: 40,
-        clicked: 10,
-        bounced: 5,
-        complained: 1,
-      },
-      error: null,
-    });
-
-    const summary = await getDeliverabilitySummary('30d');
-
-    expect(summary.total_sent).toBe(100);
-    expect(summary.total_sent).not.toBe(250);
-    // delivery_rate / bounce_rate denominators track `sent`, matching the
-    // "Sent" KPI they're displayed next to.
-    expect(summary.delivery_rate).toBe(0.9);
-    expect(summary.bounce_rate).toBe(0.05);
-  });
-
-  it('re-throws (does not return a zeroed summary) when the RPC errors', async () => {
-    mocks.sessionRpc.mockResolvedValue({
-      data: null,
-      error: { message: 'boom', code: 'XX000' },
-    });
-
-    await expect(getDeliverabilitySummary('30d')).rejects.toThrow(/Failed to load deliverability summary/);
   });
 });
 
