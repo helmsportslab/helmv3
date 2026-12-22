@@ -599,7 +599,7 @@ function Leaderboard({
                           type="button"
                           className="ch-qf-open"
                           aria-expanded={isOpen}
-                          aria-controls={`ch-qf-tray-${r.playerId}`}
+                          aria-controls={isOpen ? `ch-qf-tray-${r.playerId}` : undefined}
                           aria-label={`${isOpen ? 'Hide' : 'Show'} ${me ? 'your' : `${r.name}’s`} scorecards`}
                           onClick={(e) => {
                             e.stopPropagation();
