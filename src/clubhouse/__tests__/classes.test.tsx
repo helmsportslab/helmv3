@@ -103,6 +103,7 @@ import {
   parseCredits,
   syncStartFor,
   tabParts,
+  termEnd,
   termOn,
   termOptions,
   timeRange,
@@ -249,6 +250,13 @@ describe('Classes shaping', () => {
     // Between terms it is the next one, never a winter term the player has no class in.
     expect(termOn('2026-12-22')).toMatchObject({ label: 'Spring 2027', week: null, startsIn: 24, forNew: 'Spring 2027' });
     expect(termOn('2026-12-22', ['Winter 2026'])).toMatchObject({ label: 'Winter 2026', week: 2, forNew: 'Spring 2027' });
+  });
+
+  it('classes-02 the term is the team’s own dates when the coach has saved them', () => {
+    const own = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+    expect(termOn('2026-10-14', [], own)).toMatchObject({ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', week: 9, weeks: 16 });
+    expect(termEnd('Fall 2026', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2026-12-04');
+    expect(termEnd('Spring 2027', { label: 'Fall 2026', end: '2026-12-04' }, own)).toBe('2027-05-15');
   });
 
   it('a class saved with no term counts as this term; one from another term does not', () => {
@@ -2277,6 +2285,25 @@ describe('Classes, calendar sync in the background', () => {
     expect(starts()).toEqual({ 'GEOG 110': { semesterStartDate: '2026-10-19' }, 'MATH 232': undefined });
     // Each class repeats until the end of its own term, not one date for both.
     expect(await inSheet().findByText("They’re on your calendar and repeat weekly until the end of their terms, Dec 15 and May 15.")).toBeTruthy();
+  });
+
+  const OWN_TERM = [{ label: 'Fall 2026', start: '2026-08-17', end: '2026-12-04', timeZone: null }];
+  it('classes-02 the form names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await user.click(headerButton('Add class'));
+    await screen.findByRole('dialog', { name: 'Add a class' });
+    expect(screen.getByText('Repeats weekly until Dec 4, the end of the term.')).toBeTruthy();
+  });
+
+  it('classes-02 the import names the last day the calendar uses, the team’s own', async () => {
+    const user = userEvent.setup();
+    show({ ...PREVIEW_CLASSES, teamTerms: OWN_TERM });
+    await openImport(user);
+    await pasteAndRead(user);
+    await reviewArrived();
+    await user.click(inSheet().getByRole('button', { name: 'Import 5 classes' }));
+    expect(await inSheet().findByText(/repeat weekly until Dec 4\./)).toBeTruthy();
   });
 
   it('classes-01 a class added in the last weeks of a term defaults to the coming one', async () => {

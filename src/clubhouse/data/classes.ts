@@ -5,6 +5,7 @@ import { chLogServer } from '../lib/track-server';
 import { loadInvitedCounts, loadOwnRows } from './attendance-counts';
 import { playerSeesMeeting } from '../screens/calendar/model';
 import { homeClock } from './home';
+import { loadTeamTerms } from './class-day';
 import { addDays, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent } from './classes-shape';
 import { isoDay } from '../lib/dates';
 
@@ -59,7 +60,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
     const first = await readClasses(`${CLASS_COLUMNS}, status_enabled`);
     return first.error?.code === '42703' ? readClasses(CLASS_COLUMNS) : first;
   };
-  const [classesRes, eventsRes] = await Promise.all([
+  const [classesRes, eventsRes, savedTerms] = await Promise.all([
     readClassesAware(),
     supabase
       .from('golf_events')
@@ -70,6 +71,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
       .lt('start_time', toIso)
       .order('start_time', { ascending: true })
       .limit(500),
+    loadTeamTerms(supabase, input.teamId),
   ]);
   if (classesRes.error) log('classes', classesRes.error);
   if (eventsRes.error) log('events', eventsRes.error);
@@ -79,13 +81,15 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
   const events = rows.filter((r) => !hidden.has(r.id)).map((r) => toTeamEvent(r, clock.tz)).filter((e): e is ChTeamEvent => e != null);
 
   const list = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
-  const term = termOn(todayIso, list.map((c) => c.semester));
+  const teamTerms = (savedTerms ?? []).map((t) => ({ label: t.label, start: t.classesStart, end: t.classesEnd, timeZone: t.timeZone }));
+  const term = termOn(todayIso, list.map((c) => c.semester), teamTerms);
   if (!term) throw new Error('Clubhouse: no academic term for ' + todayIso);
 
   return {
     clock: { tz: clock.tz, day: todayIso },
     todayIso,
     term,
+    teamTerms,
     classes: { list, error: !!classesRes.error },
     week: { dates, events, error: !!eventsRes.error },
   };

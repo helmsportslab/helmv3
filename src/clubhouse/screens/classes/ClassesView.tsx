@@ -541,6 +541,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         editing={form?.editing ?? null}
         classes={classes}
         term={term}
+        teamTerms={data.teamTerms}
         week={week}
         saving={save.pending}
         onSave={(input, editing) => save.run(input, editing, form?.id || newClassId())}
@@ -560,6 +561,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         imported={importedNow}
         syncState={importSync}
         term={term}
+        teamTerms={data.teamTerms}
         week={week}
       />
       <Modal

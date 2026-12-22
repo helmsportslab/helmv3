@@ -1,5 +1,6 @@
 import { isClassEvent } from '@/lib/calendar/class-events';
 import { inferTermForImport, parseSemesterDates, termInProgress } from '@/lib/golf/semester';
+import { classWindow, type TeamTermDates } from '@/lib/golf/class-calendar';
 import type { ParsedClass } from '@/lib/utils/schedule-parser';
 import type { ChClock } from '../lib/clock-cookie';
 import { clockFromMinutes } from '../lib/clock-format';
@@ -315,7 +316,7 @@ export const joinList = (items: readonly string[]) => new Intl.ListFormat('en-US
 export interface ChTerm {
   /** "Fall 2026". */
   label: string;
-  /** Inclusive first and last day of the term window (`parseSemesterDates`, the window the calendar sync uses). */
+  /** Inclusive first and last day of the term window: the team's saved dates or the usual ones, as the calendar sync uses. */
   start: string;
   end: string;
   /** The week of the term today falls in (1-based), or null before it starts. */
@@ -332,9 +333,9 @@ export interface ChTerm {
 const DAY_MS = 86_400_000;
 
 /** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
-export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = []): ChTerm | null {
+export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = []): ChTerm | null {
   const label = termInProgress(todayIso, tagged);
-  const window = label ? parseSemesterDates(label) : null;
+  const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
   if (!label || !window) return null;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
   const sinceStart = Math.round((dateOf(todayIso).getTime() - dateOf(window.start).getTime()) / DAY_MS);
@@ -360,7 +361,8 @@ export const inTermLabel = (c: Pick<ChClass, 'semester'>, label: string, current
 export const inTerm = (c: Pick<ChClass, 'semester'>, term: Pick<ChTerm, 'label'>) => inTermLabel(c, term.label, term.label);
 
 /** The last day of a class's own term (the calendar sync's window for it), or the current term's end when its label can't be read. */
-export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'end'>) => parseSemesterDates(semester || term.label)?.end ?? term.end;
+export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'end'>, teamTerms: readonly TeamTermDates[] = []) =>
+  classWindow(semester || term.label, { terms: [...teamTerms], breaks: [] })?.end ?? term.end;
 
 /**
  * The first day to put a class on the calendar from, or undefined for the term's whole window. Like the current importer it is the Monday
@@ -735,6 +737,8 @@ export interface ChClassesPage {
   term: ChTerm;
   classes: { list: ChClass[]; error: boolean };
   week: ChWeek;
+  /** The terms the coach has saved: a class ends with its own (classes-02). None saved, or not read: the usual dates. */
+  teamTerms?: TeamTermDates[];
   /** The team's zone and day, so a page left open reads again at the team's midnight. Used behind the lane's flag. */
   clock?: { tz: string; day: string };
 }

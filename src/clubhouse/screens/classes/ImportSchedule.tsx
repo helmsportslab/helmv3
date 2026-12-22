@@ -18,6 +18,7 @@ import {
   timeRange,
   type ChClass,
   type ChImportRow,
+  type ChClassesPage,
   type ChTerm,
   type ChWeek,
 } from '../../data/classes-shape';
@@ -80,6 +81,7 @@ export function ImportSchedule({
   imported,
   syncState,
   term,
+  teamTerms,
   week,
 }: {
   open: boolean;
@@ -94,6 +96,7 @@ export function ImportSchedule({
   /** Whether the imported classes have reached the calendar. */
   syncState: 'syncing' | 'failed' | 'ok';
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
 }) {
   const hours = useChClock();
@@ -258,7 +261,7 @@ export function ImportSchedule({
       >
         <div className="ch-cl-imp">
           {done ? (
-            <ImportedView imported={imported} syncState={syncState} term={term} week={week} onEdit={onEdit} />
+            <ImportedView imported={imported} syncState={syncState} term={term} teamTerms={teamTerms} week={week} onEdit={onEdit} />
           ) : step === 'reading' && !readingShown ? (
             // The first beat of a read: nothing yet (delay then minimum), so a quick read never flashes a state.
             <div className="ch-cl-read is-wait" role="status" aria-label="Reading your schedule" />
@@ -507,12 +510,14 @@ function ImportedView({
   imported,
   syncState,
   term,
+  teamTerms,
   week,
   onEdit,
 }: {
   imported: { classes: ChClass[]; skipped: string[] };
   syncState: 'syncing' | 'failed' | 'ok';
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   onEdit?: (c: ChClass) => void;
 }) {
@@ -535,7 +540,7 @@ function ImportedView({
   const onCalendar = imported.classes.filter((c) => calendarGap(c) == null);
   const on = onCalendar.length;
   // Each class repeats until the end of its own term; the classes of one import can be in more than one.
-  const ends = [...new Set(onCalendar.map((c) => termEnd(c.semester, term)))].sort();
+  const ends = [...new Set(onCalendar.map((c) => termEnd(c.semester, term, teamTerms)))].sort();
   const until = ends.length === 1 ? `until ${shortDay(ends[0]!)}` : `until the end of their terms, ${joinList(ends.map(shortDay))}`;
   const lead = on === n ? (n === 1 ? "It’s" : "They’re") : on === 1 ? `1 of ${n} is` : `${on} of ${n} are`;
   return (
