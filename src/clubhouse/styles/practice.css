@@ -246,7 +246,7 @@ span.ch-prc-tile__it {
   letter-spacing: var(--ch-track-15);
 }
 .ch-prc-next .ch-prc-next__edits {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
