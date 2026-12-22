@@ -24,7 +24,7 @@ export interface PlanEnds {
 /** The package's failed-card line, kept in one place (not in a client file) so the card and the preview read the same words. */
 export const PLAN_REASSURE = 'Your plans are safe.';
 
-export type PlanChip = 'Draft' | 'Updated' | 'Done';
+export type PlanChip = 'Draft' | 'Edits not published' | 'Done';
 
 export type TodaysPlanView =
   /** The team has no practice feature: the card isn't drawn and the board closes the gap. */
@@ -70,7 +70,7 @@ export function minutesInZone(ms: number, zone: string): number {
   return wall ? wall.hour * 60 + wall.minute : 0;
 }
 
-const stateChip = (s: string | undefined): PlanChip | null => (s === 'Draft' ? 'Draft' : s === 'Updated' ? 'Updated' : s === 'Done' ? 'Done' : null);
+const stateChip = (s: string | undefined): PlanChip | null => (s === 'Draft' ? 'Draft' : s === 'Edits not published' ? s : s === 'Done' ? 'Done' : null);
 
 /** Which block is on: the one running now; before the day starts, the first; once it is over, none. Earlier blocks are past, later ones later. */
 function blockStates(starts: Array<{ start: number; min: number }>, nowMin: number | null, over: boolean): PlanBlockState[] {

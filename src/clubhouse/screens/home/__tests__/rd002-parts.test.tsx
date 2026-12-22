@@ -118,7 +118,7 @@ describe('Today’s plan model', () => {
     expect(p.blocks.map((b) => [b.min, b.name, b.state])).toEqual([[60, 'Putting rotation', 'next'], [13, null, 'later'], [7, null, 'later']]);
     expect(p.ends).toEqual({ from: '3:30', mid: { label: '4:30', at: 0.75 }, to: '4:50' });
     expect(coach('draft')).toMatchObject({ kind: 'plan', chip: 'Draft', href: '/golf/dashboard/practice/plan/p-today/edit' });
-    expect(coach('updated')).toMatchObject({ kind: 'plan', chip: 'Updated' });
+    expect(coach('updated')).toMatchObject({ kind: 'plan', chip: 'Edits not published' });
   });
   it('the green fill moves on as a block’s start passes, and everything is past when the day is done', () => {
     const at = (clock: string) => Date.parse(`2026-10-14T${clock}:00Z`);
@@ -187,7 +187,7 @@ describe('Today’s plan card', () => {
     expect(screen.getByText('Draft')).toBeTruthy();
     cleanup();
     draw('player', 'published');
-    expect(container_text()).not.toMatch(/Draft|Updated/);
+    expect(container_text()).not.toMatch(/Draft|Updated|Edits not published/);
   });
   it('empty cards: the title line and sentence by role; a coach’s action once, never a player’s', () => {
     draw('coach', 'none');

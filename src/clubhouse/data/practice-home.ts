@@ -96,6 +96,9 @@ function blockLine(body: PlanBodyV2 | null, start: Date, zone: string, allDay = 
   return out.join(' · ');
 }
 
+/** A plan's length: its main layout's blocks, end to end. */
+const bodyMinutes = (body: PlanBodyV2): number => body.variants.main.blocks.reduce((n, b) => n + b.len, 0);
+
 function scheduleRows(body: PlanBodyV2, start: Date, zone: string): ChPracticeUpNext['rows'] {
   let at = start.getTime();
   return body.variants.main.blocks.map((b) => {
@@ -120,7 +123,7 @@ function stateOf(p: PlanRow | undefined, ended: boolean): ChPracticeState {
   if (!p) return 'No plan';
   if (p.status === 'draft') return 'Draft';
   if (ended) return 'Done';
-  return editedAfterPublish(p) ? 'Updated' : 'Published';
+  return editedAfterPublish(p) ? 'Edits not published' : 'Published';
 }
 
 /** Monday to Sunday of the team-zone week holding `now`. */
@@ -241,6 +244,15 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     const own = ownTimes.byEvent.get(e.id);
     return own ? { ...e, start_time: own.start, end_time: own.end } : e;
   };
+  // PRAC-C8: a published plan with edits is drawn as players have it, its live version. The plan's own body is then the edits,
+  // which only the coach has. With nothing edited the two are the same, so no version is read.
+  const live = await readLiveBodies(sb, plans.filter(editedAfterPublish));
+  /** What the page draws for a plan: its body and title, or `unread` when the live version of an edited plan didn't read. */
+  const shownOf = (p: PlanRow): { title: string; body: PlanBodyV2 | null; unread: boolean } => {
+    if (!editedAfterPublish(p)) return { title: p.title ?? '', body: parsePlanBody(p.body), unread: false };
+    const v = live.get(p.id);
+    return v ? { ...v, unread: !v.body } : { title: p.title ?? '', body: null, unread: true };
+  };
   type Row = ChPracticeRow & { at: string; ended: boolean; weekday: number; minutes: number; plainTitle: string };
   const rowOf = (p: PlanRow, event: EventRow): Row => {
     const e = timed(event);
@@ -249,8 +261,10 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     const body = parsePlanBody(p.body);
     const state = stateOf(p, ended);
     const weekday = new Date(`${eventDay(e, zone)}T12:00:00Z`).getUTCDay();
-    const minutes = body ? body.variants.main.blocks.reduce((n, b) => n + b.len, 0) : 0;
-    return { id: p.id, day: dayWords(e, zone, dayShort), title: p.title || e.title, time: span(e, zone), line: blockLine(body, start, zone, !!e.all_day), state, href: planHref(p, ended), edits: !ended && editedAfterPublish(p), at: e.start_time, ended, weekday, minutes, plainTitle: p.title || e.title };
+    // A copy is made from the plan's own body, so its length is that body's.
+    const minutes = body ? bodyMinutes(body) : 0;
+    const shown = shownOf(p);
+    return { id: p.id, day: dayWords(e, zone, dayShort), title: shown.title || e.title, time: span(e, zone), line: blockLine(shown.body, start, zone, !!e.all_day), state, href: planHref(p, ended), at: e.start_time, ended, weekday, minutes, plainTitle: p.title || e.title };
   };
   const rows = plans.flatMap((p): Row[] => {
     const e = p.event_id ? known.get(p.event_id) : undefined;
@@ -267,7 +281,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const past = rows.filter((r) => r.ended).sort((a, b) => b.at.localeCompare(a.at)).map(bare);
   // PRAC-8: the rows' follow-up line, batched for the team. Started now, read before the page returns; it never fails Home.
   const planById = new Map(plans.map((p) => [p.id, p]));
-  const followRead = started(loadRowFollow(sb, { seen: published.filter((r) => r.state === 'Published' || r.state === 'Updated'), past: past.map((r) => ({ id: r.id, liveVersion: planById.get(r.id)?.published_version ?? null })), roster: new Set(roster.map((r) => r.id)) }));
+  const followRead = started(loadRowFollow(sb, { seen: published.filter((r) => r.state === 'Published' || r.state === 'Edits not published'), past: past.map((r) => ({ id: r.id, liveVersion: planById.get(r.id)?.published_version ?? null })), roster: new Set(roster.map((r) => r.id)) }));
 
   const events = [...known.values()];
   const week = weekTiles(
@@ -297,24 +311,29 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   if (next) {
     const { event: nextEvent, planned } = next;
     const p = byEvent.get(nextEvent.id);
-    const body = p ? parsePlanBody(p.body) : null;
+    const shown = p ? shownOf(p) : null;
+    const body = shown?.body ?? null;
+    const edits = p && editedAfterPublish(p) ? parsePlanBody(p.body) : null;
     const start = new Date(planned.start_time);
     upNext = {
-      title: p?.title || nextEvent.title,
+      title: shown?.title || nextEvent.title,
       // The strip's two ends: the practice's start and where the plan's last block ends (the strip draws the plan, not the calendar's window).
       from: clock(start, zone),
-      to: body ? clock(new Date(start.getTime() + body.variants.main.blocks.reduce((n, b) => n + b.len, 0) * 60_000), zone) : undefined,
+      to: body ? clock(new Date(start.getTime() + bodyMinutes(body) * 60_000), zone) : undefined,
       when: [dayShort(start, zone), span(planned, zone), nextEvent.location].filter(Boolean).join(' · '),
       rows: body ? scheduleRows(body, start, zone) : [],
       day: body ? await daySegs(sb, teamId, body) : undefined,
       state: p ? stateOf(p, false) : undefined,
+      ...(body ? { minutes: bodyMinutes(body) } : {}),
+      ...(edits ? { draftMinutes: bodyMinutes(edits) } : {}),
+      ...(shown?.unread ? { liveUnread: true } : {}),
       planHref: p && p.status === 'published' ? `${HREF}${p.id}` : null,
       editHref: p ? `${HREF}${p.id}/edit` : null,
       eventId: p ? null : nextEvent.id,
     };
     // PRAC-1: on the day, Up next becomes On now. Read only inside Run's window, and only the live version (R13).
-    const live = p && p.status === 'published' && p.published_version != null && now.getTime() >= start.getTime() - RUN_LEAD_MS ? await readLiveBody(sb, p.id, p.published_version) : null;
-    if (live) upNext.run = { body: live, start: start.toISOString(), zone, serverNow: now.getTime() };
+    const running = p && p.status === 'published' && p.published_version != null && now.getTime() >= start.getTime() - RUN_LEAD_MS ? await readLiveBody(sb, p.id, p.published_version) : null;
+    if (running) upNext.run = { body: running, start: start.toISOString(), zone, serverNow: now.getTime() };
   }
   const follow = await followRead;
   const withFollow = (r: ChPracticeRow): ChPracticeRow => (follow.has(r.id) ? { ...r, follow: follow.get(r.id) } : r);
@@ -335,6 +354,23 @@ async function readLiveBody(sb: Awaited<ReturnType<typeof createClient>>, planId
     return null;
   }
   return data ? parseVersionBody((data as { body: unknown }).body) : null;
+}
+
+/** Each plan's live version, by plan id: its title and blocks as players have them. A read that failed is logged and left out. */
+async function readLiveBodies(sb: Sb, plans: PlanRow[]): Promise<Map<string, { title: string; body: PlanBodyV2 | null }>> {
+  const versionOf = new Map(plans.flatMap((p) => (p.published_version != null ? [[p.id, p.published_version] as const] : [])));
+  const out = new Map<string, { title: string; body: PlanBodyV2 | null }>();
+  if (!versionOf.size) return out;
+  const reads = await Promise.all(
+    chunks([...versionOf.keys()]).map((ids) =>
+      practiceTables(sb).from('golf_practice_plan_versions').select('plan_id, version, title, body').in('plan_id', ids).in('version', [...new Set(ids.map((id) => versionOf.get(id)!))]),
+    ),
+  );
+  for (const { data, error } of reads) {
+    if (error) chLogServer('practice.home', 'live versions', error, 'practice_plans');
+    for (const v of (error ? [] : (data ?? [])) as Array<Pick<PracticePlanVersionRow, 'plan_id' | 'version' | 'title' | 'body'>>) if (versionOf.get(v.plan_id) === v.version) out.set(v.plan_id, { title: v.title, body: parseVersionBody(v.body) });
+  }
+  return out;
 }
 
 /** How many of the newest live plans a player's Practice keeps for Past plans. Coming plans are kept in full, whatever this says. */

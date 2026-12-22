@@ -18,6 +18,7 @@ import { EmptyState } from '../../ui/States';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { DayLegend, DayStrip, type DaySeg } from './DayStrip';
+import { fmtMinutes } from './builder/builder-model';
 import { wholeFacts } from './facts';
 import { NewPlanSheet, type NewPlanStart } from './NewPlanSheet';
 import { OnNowCard } from './OnNowCard';
@@ -28,22 +29,29 @@ const STATE: Record<ChPracticeState, { word: string; tone: BadgeTone; dot?: bool
   'No plan': { word: 'No plan', tone: 'neutral' },
   Draft: { word: 'Draft', tone: 'neutral', dot: true },
   Published: { word: 'Published', tone: 'positive' },
-  Updated: { word: 'Updated', tone: 'positive' },
+  'Edits not published': { word: 'Edits not published', tone: 'warning' },
   Done: { word: 'Ended', tone: 'neutral' },
 };
 
-export function StateChip({ state }: { state: ChPracticeState }) {
+/** `narrow`: a day's tile, a seventh of the page, has room for the first word of "Edits not published"; the rest is still read out. */
+export function StateChip({ state, narrow = false }: { state: ChPracticeState; narrow?: boolean }) {
   const s = STATE[state];
   return (
     <Badge tone={s.tone} dot={s.dot}>
-      {s.word}
+      {narrow && state === 'Edits not published' ? (
+        <span>
+          Edits<span className="ch-sr-only"> not published</span>
+        </span>
+      ) : (
+        s.word
+      )}
     </Badge>
   );
 }
 
 /**
  * The states a player's Practice draws. A player sees only published plans, so "Published" says nothing to them and is left
- * off (audit 1 Dec 2026, screenshot 08); "Updated" and "Ended" still say something.
+ * off (audit 1 Dec 2026, screenshot 08); "Ended" still says something.
  */
 const shows = (state: ChPracticeState, player: boolean) => !(player && state === 'Published');
 
@@ -79,7 +87,7 @@ export function WeekStrip({ week, onPlan, player = false }: { week: ChPracticeTi
             const inner = (
               <>
                 <span className="ch-num">{it.time}</span>
-                {shows(it.state, player) && <StateChip state={it.state} />}
+                {shows(it.state, player) && <StateChip state={it.state} narrow />}
               </>
             );
             return it.href ? (
@@ -145,7 +153,6 @@ export function PlanRows({ rows, label, player = false }: { rows: ChPracticeRow[
                 {wholeFacts(`${r.day} · ${r.time}`)}
               </span>
               {r.line && <span className="ch-prc-row__l ch-num">{r.line}</span>}
-              {r.edits && <span className="ch-prc-row__e">Edits not published</span>}
               {!player && r.follow && <FollowLine follow={r.follow} />}
             </span>
             <Icon icon={ChevronRight} size={16} />
@@ -273,6 +280,12 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               </div>
               <h2 id="ch-prc-next">{up.title}</h2>
               <p className="ch-prc-next__w ch-num">{wholeFacts(up.when)}</p>
+              {/* PRAC-C8: the blocks below are what players have. The edits only the coach has are named with their own length. */}
+              {up.draftMinutes != null && (
+                <p className="ch-prc-next__edits ch-num">
+                  {up.minutes != null && <span>Players have {fmtMinutes(up.minutes)}.</span>} <span>Your edits: {fmtMinutes(up.draftMinutes)}.</span>
+                </p>
+              )}
               {up.rows.length > 0 ? (
                 <>
                   <div className="ch-prc-next__day">
@@ -299,7 +312,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
                     ))}
                 </>
               ) : (
-                <p className="ch-prc-next__none">{up.eventId ? 'No plan for this practice yet.' : 'This plan has no blocks yet.'}</p>
+                <p className="ch-prc-next__none">{up.eventId ? 'No plan for this practice yet.' : up.liveUnread ? 'The plan players have didn’t load. Open the plan to see it.' : 'This plan has no blocks yet.'}</p>
               )}
               {/* PRAC-7: the lead key is the step the plan is waiting for, in the plan page's words, filled; the rest are text keys.
                   Review and publish and Publish edits go to the builder's Review: Home never publishes (R9, R11). */}

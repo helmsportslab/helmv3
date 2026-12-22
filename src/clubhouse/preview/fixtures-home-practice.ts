@@ -28,7 +28,7 @@ const ROWS: ChPracticeUpNext['rows'] = [
   { time: '4:43', title: 'Cool-down', place: 'Range', min: 7 },
 ];
 
-const STATE_OF: Record<string, ChPracticeState> = { draft: 'Draft', published: 'Published', updated: 'Updated', done: 'Done' };
+const STATE_OF: Record<string, ChPracticeState> = { draft: 'Draft', published: 'Published', updated: 'Edits not published', done: 'Done' };
 
 function coach(plan: HomePlanState): ChPracticeLoad<ChPracticeHome> {
   if (plan === 'failed') return { status: 'failed' };
@@ -60,7 +60,7 @@ function coach(plan: HomePlanState): ChPracticeLoad<ChPracticeHome> {
       weekLine: plan === 'none' ? null : '1 h 20 of practice this week',
       upNext,
       drafts: state === 'Draft' ? [row] : [],
-      published: state === 'Published' || state === 'Updated' ? [row] : [],
+      published: state === 'Published' || state === 'Edits not published' ? [row] : [],
       past: state === 'Done' ? [row] : [],
       open: noPlan ? [{ id: 'e-today', label: 'Wednesday, Oct 14', detail: '3:30 to 4:50 PM · Practice green', title: 'Short-game block', place: 'Practice green', allDay: false, minutes: 80, date: '2026-10-14', clock: '15:30' }] : [],
       copies: [],

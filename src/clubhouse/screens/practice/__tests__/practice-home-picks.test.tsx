@@ -22,7 +22,7 @@ describe('PRAC-7: the lead key is the step the plan is waiting for', () => {
   it('maps the state the way the plan page does', () => {
     expect(upNextKeys(up({ eventId: 'e1' }))).toEqual({ lead: 'build', open: false, edit: false });
     expect(upNextKeys(up({ state: 'Draft', editHref: '/p/1/edit' }))).toEqual({ lead: 'review', open: false, edit: true });
-    expect(upNextKeys(up({ state: 'Updated', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'publishEdits', open: true, edit: false });
+    expect(upNextKeys(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'publishEdits', open: true, edit: false });
     expect(upNextKeys(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }))).toEqual({ lead: 'open', open: false, edit: true });
     expect(upNextKeys(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }), 'live')).toEqual({ lead: 'run', open: false, edit: true });
   });
@@ -32,8 +32,21 @@ describe('PRAC-7: the lead key is the step the plan is waiting for', () => {
     expect(screen.getByRole('link', { name: 'Review and publish' }).getAttribute('href')).toBe('/golf/dashboard/practice/p1/edit?step=review');
   });
   it('unpublished edits lead with Publish edits, and Open plan steps down', () => {
-    render(<PracticeHome data={home(up({ state: 'Updated', planHref: '/golf/dashboard/practice/p1', editHref: '/golf/dashboard/practice/p1/edit' }))} />);
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/golf/dashboard/practice/p1', editHref: '/golf/dashboard/practice/p1/edit' }))} />);
     expect(keys()).toEqual(['Publish edits (filled)', 'Open plan']);
+  });
+  it('unpublished edits: the state in the warning tone, what players have, and the edits’ length', () => {
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit', minutes: 60, draftMinutes: 90 }))} />);
+    const chip = screen.getByText('Edits not published');
+    expect(chip.className).toContain('ch-badge--warning');
+    expect(screen.getByText('Players have 1 h.')).toBeTruthy();
+    expect(screen.getByText('Your edits: 1 h 30.')).toBeTruthy();
+    expect(screen.queryByText('Updated')).toBeNull();
+  });
+  it('when the live version did not read, the card says that and not "no blocks"', () => {
+    render(<PracticeHome data={home(up({ state: 'Edits not published', planHref: '/p/1', editHref: '/p/1/edit', rows: [], liveUnread: true, draftMinutes: 90 }))} />);
+    expect(screen.getByText('The plan players have didn’t load. Open the plan to see it.')).toBeTruthy();
+    expect(screen.queryByText('This plan has no blocks yet.')).toBeNull();
   });
   it('a published plan with nothing pending keeps Open plan, and no plan gives Build plan', () => {
     const { unmount } = render(<PracticeHome data={home(up({ state: 'Published', planHref: '/p/1', editHref: '/p/1/edit' }))} />);

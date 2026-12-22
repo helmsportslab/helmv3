@@ -114,7 +114,7 @@ describe('the coach’s Practice', () => {
     tables.current = { ...base, golf_practice_plans: { data: [plan('p-past-draft', 'e-mon', 'draft'), plan('p-next', 'e-thu', 'draft')], count: 2 }, golf_events: { data: [ended, coming] } };
     const load = await loadCoachPracticeHome('t1', NOW);
     if (load.status !== 'ready') throw new Error(load.status);
-    expect(load.data.past.map((r) => [r.id, r.href, r.edits])).toEqual([['p-past-draft', '/golf/dashboard/practice/plan/p-past-draft', false]]);
+    expect(load.data.past.map((r) => [r.id, r.href, r.state])).toEqual([['p-past-draft', '/golf/dashboard/practice/plan/p-past-draft', 'Draft']]);
     expect(load.data.drafts.map((r) => r.href)).toEqual(['/golf/dashboard/practice/plan/p-next/edit']);
     const monday = load.data.week.find((t) => t.key === '2026-11-30')!.items[0]!;
     expect(monday.href).toBe('/golf/dashboard/practice/plan/p-past-draft');

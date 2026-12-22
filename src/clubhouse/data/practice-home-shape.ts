@@ -2,7 +2,7 @@ import type { PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model
 import type { PlayerStop } from '../screens/coachhelm/plan/player/PlayerPractice';
 
 /** What Practice draws: plain data, so a preview can hand it over without a read. */
-export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Updated' | 'Done';
+export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done';
 
 export interface ChPracticeRow {
   id: string;
@@ -13,8 +13,6 @@ export interface ChPracticeRow {
   line: string;
   state: ChPracticeState;
   href: string;
-  /** A published plan with edits not published yet. */
-  edits?: boolean;
   /** PRAC-8: a coach row's quiet follow-up line. Coach rows only; a player's rows never carry it (R20). */
   follow?: ChPracticeFollow;
 }
@@ -64,8 +62,14 @@ export interface ChPracticeUpNext {
   /** The strip's ends, "2:00 PM" and "5:00 PM": the clock under the day. */
   from?: string;
   to?: string;
-  /** Draft, Published or Updated; left out when the practice has no plan. */
+  /** Draft, Published or Edits not published; left out when the practice has no plan. */
   state?: ChPracticeState;
+  /** The length of the plan drawn here: for a published plan, what players have. */
+  minutes?: number;
+  /** PRAC-C8: a published plan has edits players don't have yet: how long the plan is with them. The blocks above are never these. */
+  draftMinutes?: number;
+  /** The live version of an edited plan didn't read: the card says so and draws no blocks, never the edits. */
+  liveUnread?: boolean;
   planHref: string | null;
   editHref: string | null;
   eventId: string | null;
