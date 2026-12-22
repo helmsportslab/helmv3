@@ -85,7 +85,7 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
   if (plan === 'unavailable') return { status: 'unavailable' };
   // A player reads live plans only: a coach's draft or "no plan" is, to them, a practice today with nothing posted yet.
   const posted = plan === 'published' || plan === 'updated';
-  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: plan === 'done' ? 'Done' : posted ? 'Published' : 'Draft', href: PLAN, eventId: null }];
+  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: plan === 'done' ? 'Done' : posted ? 'Published' : 'No plan', href: posted || plan === 'done' ? PLAN : null, eventId: null, hasPlan: posted || plan === 'done', title: 'Short-game block', place: 'Practice green' }];
   const unposted = plan === 'draft' || plan === 'open';
   return {
     status: 'ready',
@@ -94,7 +94,8 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
         ? { planHref: PLAN, planId: 'p-today', zone: ZONE, title: 'Short-game block', when: '3:30 to 4:50 PM · Practice green', context: 'Today', group: { name: 'Putting rotation', me: 'Jonah', mates: ['Eli', 'Owen'] }, stops: STOPS }
         : null,
       week: week(items),
-      upcoming: unposted ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Draft', href: PLAN }] : [],
+      waiting: unposted ? { id: 'e-today', title: 'Short-game block', day: 'Wednesday', date: 'Wed, Oct 14', time: '3:30 to 4:50 PM', place: 'Practice green' } : null,
+      upcoming: [],
       past: plan === 'done' ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Done', href: PLAN }] : [],
     },
   };

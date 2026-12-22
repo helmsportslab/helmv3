@@ -23,7 +23,7 @@ import { blockDaySegs, fmtMinutes, keyOfDrill } from '../screens/practice/builde
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { clockAt, clockBare, clockRange } from './practice-home-time';
-import type { ChBankDrill, ChBuilderData, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
+import type { ChBankDrill, ChBuilderData, ChPlayerComingRow, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 interface EventRow {
@@ -138,7 +138,8 @@ function weekDays(now: Date, zone: string): Array<{ key: string; at: Date }> {
   });
 }
 
-function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null }>(items: T[], now: Date, zone: string): ChPracticeTile[] {
+/** `says`: what a player's tile carries for Home beside its time (its plan or none, its title and place). */
+function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: string | null; eventId: string | null; says?: { hasPlan: boolean; title: string; place: string } }>(items: T[], now: Date, zone: string): ChPracticeTile[] {
   const today = dayKey(now, zone);
   return weekDays(now, zone).map(({ key, at }) => ({
     key,
@@ -148,7 +149,7 @@ function weekTiles<T extends { event: EventRow; state: ChPracticeState; href: st
     items: items
       .filter((x) => eventDay(x.event, zone) === key)
       .sort((a, b) => a.event.start_time.localeCompare(b.event.start_time))
-      .map((x) => ({ time: x.event.all_day ? 'All day' : clock(new Date(x.event.start_time), zone), state: x.state, href: x.href, eventId: x.eventId })),
+      .map((x) => ({ time: x.event.all_day ? 'All day' : clock(new Date(x.event.start_time), zone), state: x.state, href: x.href, eventId: x.eventId, ...x.says })),
   }));
 }
 
@@ -373,6 +374,9 @@ async function readLiveBodies(sb: Sb, plans: PlanRow[]): Promise<Map<string, { t
   return out;
 }
 
+/** How far ahead a player's list names practices with no plan yet. Past a week a missing plan is no news; the nearest practice always shows. */
+const NO_PLAN_AHEAD = 7 * DAY;
+
 /** How many of the newest live plans a player's Practice keeps for Past plans. Coming plans are kept in full, whatever this says. */
 export const PLAYER_PAST_CAP = 60;
 
@@ -381,6 +385,7 @@ export const PLAYER_PAST_CAP = 60;
  * versions table; each body comes back cut to the caller's own group, and a called-off practice's plan is not returned). The next
  * one is drawn as their own path. The coming practices are read first and their plans kept whatever their age, so Thursday's plan
  * is on the page however many plans were published since (audit 1 Dec 2026). Past plans are the newest others, up to PLAYER_PAST_CAP.
+ * A practice on the calendar with no live plan is still theirs (PRAC-C3): it is on its day and in the list with its time and place.
  */
 export async function loadPlayerPracticeHome(teamId: string, playerId: string, now: Date = new Date()): Promise<ChPracticeLoad<ChPlayerPracticeHome>> {
   const sb = await createClient();
@@ -443,6 +448,12 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     return [{ row, event: e, ended }];
   });
   const upcoming = rows.filter((r) => !r.ended).sort((a, b) => a.event.start_time.localeCompare(b.event.start_time));
+  // The calendar's practices no live plan covers. One that is over is kept for today only, so today never reads as a day off.
+  const planned = new Set(rows.map((r) => r.event.id));
+  const bare = soonEvents
+    .filter((e) => !isCancelled(e) && !planned.has(e.id))
+    .map((event) => ({ event, ended: isOver(event, now, zone) }))
+    .filter((r) => !r.ended || eventDay(r.event, zone) === dayKey(now, zone));
   const past = rows.filter((r) => r.ended).sort((a, b) => b.event.start_time.localeCompare(a.event.start_time));
   const first = upcoming[0];
   let next: ChPlayerPracticeHome['next'] = null;
@@ -452,8 +463,27 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     if (mine.status === 'failed') return { status: 'failed' };
     if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops };
   }
-  const week = weekTiles(rows.map((r) => ({ event: r.event, state: r.row.state, href: r.row.href, eventId: null })), now, zone);
-  return { status: 'ready', data: { next, week, upcoming: upcoming.slice(1).map((r) => r.row), past: past.map((r) => r.row) } };
+  const bareComing = bare.filter((r) => !r.ended).map((r) => r.event).sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const nearest = bareComing[0];
+  const lead = nearest && (!first || nearest.start_time < first.event.start_time) ? nearest : null;
+  const waiting: ChPlayerPracticeHome['waiting'] = lead
+    ? { id: lead.id, title: lead.title, day: dayWords(lead, zone, (d, z) => formatWith(d, { weekday: 'long', timeZone: z })), date: dayWords(lead, zone, dayShort), time: span(lead, zone), place: lead.location ?? '' }
+    : null;
+  const listed: Array<{ at: string; row: ChPlayerComingRow }> = [
+    ...upcoming.slice(1).map((r) => ({ at: r.event.start_time, row: r.row })),
+    ...bareComing
+      .filter((e) => e !== lead && Date.parse(e.start_time) - now.getTime() <= NO_PLAN_AHEAD)
+      .map((e) => ({ at: e.start_time, row: { id: e.id, day: dayWords(e, zone, dayShort), title: e.title, time: span(e, zone), place: e.location ?? '', line: 'No plan yet', state: 'No plan' as const, href: null } })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const week = weekTiles(
+    [
+      ...rows.map((r) => ({ event: r.event, state: r.row.state, href: r.row.href, eventId: null, says: { hasPlan: true, title: r.row.title, place: r.event.location ?? '' } })),
+      ...bare.map((r) => ({ event: r.event, state: r.ended ? ('Done' as const) : ('No plan' as const), href: null, eventId: null, says: { hasPlan: false, title: r.event.title, place: r.event.location ?? '' } })),
+    ],
+    now,
+    zone,
+  );
+  return { status: 'ready', data: { next, waiting, week, upcoming: listed.map((r) => r.row), past: past.map((r) => r.row) } };
 }
 
 const LIB_AREA: Record<string, { area: string; kind: ChBankDrill['kind'] }> = {

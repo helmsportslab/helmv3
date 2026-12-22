@@ -5,7 +5,7 @@ import { PracticeTabs } from './PracticeTabs';
 import { CalendarDays, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { ChPracticeHome, ChPracticeRow, ChPracticeState, ChPracticeTile } from '../../data/practice-home-shape';
+import type { ChPlayerComingRow, ChPracticeHome, ChPracticeRow, ChPracticeState, ChPracticeTile } from '../../data/practice-home-shape';
 import { NoData } from '../../ui/NoData';
 import { pluralWord } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
@@ -138,27 +138,35 @@ function FollowLine({ follow }: { follow: NonNullable<ChPracticeRow['follow']> }
   );
 }
 
-export function PlanRows({ rows, label, player = false }: { rows: ChPracticeRow[]; label: string; player?: boolean }) {
+export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComingRow[]; label: string; player?: boolean }) {
   return (
     <ul className="ch-prc-rows" aria-label={label}>
-      {rows.map((r) => (
-        <li key={r.id}>
-          <Link data-ctl="CTL-P017-043" href={r.href} className="ch-prc-row" data-ch-press=".97">
-            <span className="ch-prc-row__m">
-              <span className="ch-prc-row__top">
-                <b>{r.title}</b>
-                {shows(r.state, player) && <StateChip state={r.state} />}
-              </span>
-              <span className="ch-prc-row__w ch-num">
-                {wholeFacts(`${r.day} · ${r.time}`)}
-              </span>
-              {r.line && <span className="ch-prc-row__l ch-num">{r.line}</span>}
-              {!player && r.follow && <FollowLine follow={r.follow} />}
+      {rows.map((r) => {
+        const words = (
+          <span className="ch-prc-row__m">
+            <span className="ch-prc-row__top">
+              <b>{r.title}</b>
+              {/* A player's practice with no plan says so in its own line. */}
+              {r.href && shows(r.state, player) && <StateChip state={r.state} />}
             </span>
-            <Icon icon={ChevronRight} size={16} />
-          </Link>
-        </li>
-      ))}
+            <span className="ch-prc-row__w ch-num">{wholeFacts([r.day, r.time, r.place].filter(Boolean).join(' · '))}</span>
+            {r.line && <span className="ch-prc-row__l ch-num">{r.line}</span>}
+            {!player && r.follow && <FollowLine follow={r.follow} />}
+          </span>
+        );
+        return (
+          <li key={r.id}>
+            {r.href ? (
+              <Link data-ctl="CTL-P017-043" href={r.href} className="ch-prc-row" data-ch-press=".97">
+                {words}
+                <Icon icon={ChevronRight} size={16} />
+              </Link>
+            ) : (
+              <div className="ch-prc-row">{words}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

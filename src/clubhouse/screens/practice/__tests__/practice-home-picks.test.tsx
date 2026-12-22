@@ -139,3 +139,30 @@ describe('PRAC-8: a coach row says who has seen it and who did their part', () =
     expect(document.querySelector('[data-ch="row-follow"]')).toBeNull();
   });
 });
+
+/** The page keeps a time together with no-break spaces (`wholeFacts`). */
+const plain = (el: HTMLElement) => el.textContent!.replace(/\s+/g, ' ');
+
+describe('PRAC-C3: a player sees a practice that has no plan yet', () => {
+  const waiting = { id: 'e1', title: 'Practice', day: 'Tuesday', date: 'Tue, Nov 17', time: '8:00 to 10:00 PM', place: 'Lakeside' };
+  it('leads with its time and place, and says how they will hear', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting, week: [], upcoming: [], past: [] }} />);
+    const card = plain(screen.getByRole('region', { name: 'Next practice' }));
+    expect(card).toContain('Practice');
+    expect(card).toContain('8:00 to 10:00 PM');
+    expect(card).toContain('Lakeside');
+    expect(card).toContain('No plan yet. You’ll get an alert when your coach posts it.');
+    expect(screen.queryByText('No practice coming up')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Open plan/ })).toBeNull();
+  });
+  it('a later plan under it says its own day, so it isn’t read as tonight’s', () => {
+    render(<PlayerPracticeHome data={{ next: { planHref: '/p/2', planId: 'p2', title: 'Wedges', when: '2:00 to 4:00 PM', context: 'Thursday', group: null, stops: [] }, waiting, week: [], upcoming: [], past: [] }} />);
+    expect(plain(screen.getByRole('region', { name: 'Next plan' }))).toContain('Thursday · 2:00 to 4:00 PM');
+  });
+  it('a row with no plan is not a link; a row with one is', () => {
+    const row = { id: 'e2', day: 'Thu, Nov 19', title: 'Thursday practice', time: '2:00 to 4:00 PM', place: 'Lakeside', line: 'No plan yet', state: 'No plan' as const, href: null };
+    render(<PlayerPracticeHome data={{ next: null, waiting, week: [], upcoming: [row, { ...row, id: 'p3', title: 'Lag day', line: '2:00 Warm-up', state: 'Published', href: '/p/3' }], past: [] }} />);
+    expect(screen.getByText('No plan yet').closest('a')).toBeNull();
+    expect(screen.getByText('Lag day').closest('a')?.getAttribute('href')).toBe('/p/3');
+  });
+});

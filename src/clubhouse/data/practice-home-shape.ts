@@ -49,7 +49,8 @@ export interface ChPracticeTile {
   day: string;
   date: string;
   today: boolean;
-  items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null }>;
+  /** `hasPlan`, `title` and `place` come on a player's tiles only: a practice with no plan yet is one of the day's, and Home names it. */
+  items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null; hasPlan?: boolean; title?: string; place?: string }>;
 }
 
 export interface ChPracticeUpNext {
@@ -126,10 +127,26 @@ export interface ChPlayerPracticeNext {
   group?: { name: string; mates: string[]; me?: string } | null;
   stops: PlayerStop[];
 }
+/** A practice to come on a player's list. One with no plan yet has nothing to open: its `href` is null, and its place is said. */
+export type ChPlayerComingRow = Omit<ChPracticeRow, 'href'> & { href: string | null; place?: string };
+
+/** The player's nearest practice, when the coach hasn't published its plan (PRAC-C3): `day` "Tuesday", `date` "Tue, Nov 17". */
+export interface ChPlayerPracticeWaiting {
+  id: string;
+  title: string;
+  day: string;
+  date: string;
+  time: string;
+  place: string;
+}
+
 export interface ChPlayerPracticeHome {
+  /** The nearest practice with a published plan. */
   next: ChPlayerPracticeNext | null;
+  /** The practice before `next` (or the only one) that has no plan yet. */
+  waiting?: ChPlayerPracticeWaiting | null;
   week: ChPracticeTile[];
-  upcoming: ChPracticeRow[];
+  upcoming: ChPlayerComingRow[];
   past: ChPracticeRow[];
 }
 

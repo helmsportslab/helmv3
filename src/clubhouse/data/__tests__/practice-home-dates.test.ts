@@ -80,7 +80,10 @@ describe('Practice reads the team’s clock, drops called-off practices and keep
     if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
     const listed = [...load.data.upcoming, ...load.data.past].map((r) => r.id);
     expect(listed).not.toContain('p-off');
-    expect(load.data.week.flatMap((t) => t.items)).toHaveLength(1);
-    expect(load.data.week.find((t) => t.key === '2026-11-18')!.items).toHaveLength(1);
+    // Wednesday's plan and Friday's all-day practice, which has no plan yet (PRAC-C3); the called-off one is on no day.
+    expect(load.data.week.flatMap((t) => t.items)).toHaveLength(2);
+    expect(load.data.week.find((t) => t.key === '2026-11-18')!.items).toMatchObject([{ state: 'Published', hasPlan: true }]);
+    expect(load.data.week.find((t) => t.key === '2026-11-19')!.items).toEqual([]);
+    expect(load.data.week.find((t) => t.key === '2026-11-20')!.items).toMatchObject([{ time: 'All day', state: 'No plan', hasPlan: false }]);
   });
 });

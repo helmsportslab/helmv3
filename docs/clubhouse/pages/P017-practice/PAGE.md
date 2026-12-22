@@ -149,6 +149,8 @@ and player screens are retired, so this is the whole of that gate now).
 | A plan that is gone | plan page, print, builder | "This plan isn't available" | the plan row or its event did not read |
 | No plan ever made | home | "Plan your first practice" and three starts | `firstRun` (no plan rows) |
 | No practice this week | home | "No practices this week"; earlier plans still list | no event ahead |
+| A practice with no plan yet (player) | Practice home, Home's Today's plan | The practice keeps its day, time and place. The nearest leads the page: "No plan yet. You’ll get an alert when your coach posts it."; one in the next 7 days is a row that opens nothing, "No plan yet"; the week tile says "No plan". One that is over is kept for today only | a practice on the calendar with no live version (`loadPlayerPracticeHome`) |
+| No practice ahead (player) | Practice home | "No practice coming up" | no practice ahead, no live plan |
 | Draft | home rows, Up next, plan page | "Draft"; on the plan page "Only coaches can see this. Players get it when you publish." | `status = 'draft'` |
 | Published | the same | "Published"; "Players have this plan." | `status = 'published'`, `edited_after_publish = false` |
 | Published, with edits players do not have | the same | "Edits not published" in the warning color ("Edits" on a week tile, the rest read out). Up next draws the plan players have, says "Players have 1 h." and "Your edits: 1 h 30.", and keeps the edits off the page; if the live version did not read it says so and draws no blocks. On the plan page "Players still have the plan as you last published it." | `edited_after_publish = true` |

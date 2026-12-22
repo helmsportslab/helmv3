@@ -200,9 +200,9 @@ describe('the landing', () => {
       expect(n.querySelector('.ch-sr-only')!.textContent).toBe('No practice');
     }
   });
-  it('CH-13397 a player with nothing published is told so, with no New plan', () => {
-    render(<PlayerPracticeHome data={{ next: null, week: [], upcoming: [], past: [] }} />);
-    expect(screen.getByText(/hasn’t published a plan/)).toBeTruthy();
+  it('CH-13397 a player with no practice coming up is told so, with no New plan', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting: null, week: [], upcoming: [], past: [] }} />);
+    expect(screen.getByText('No practice coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New plan/ })).toBeNull();
   });
 });

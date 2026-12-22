@@ -35,7 +35,7 @@ export type TodaysPlanView =
   /** A practice today, no plan written (a coach). */
   | { kind: 'noplan'; time: string; title: string; place: string; newHref: string }
   /** A practice today the coach hasn't posted a plan for (a player). */
-  | { kind: 'unposted'; time: string; title: string | null }
+  | { kind: 'unposted'; time: string; title: string; place: string; /** The practice is over: no plan was ever posted for it. */ over: boolean }
   | {
       kind: 'plan';
       chip: PlanChip | null;
@@ -141,15 +141,15 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
   const items = d.week.find((t) => t.today)?.items ?? [];
   if (items.length === 0) return { kind: 'none' };
   const next = d.next;
-  // `next` is today's when its plan is an item on today's tile; if it isn't, the plan today isn't posted yet.
+  // `next` is today's when its plan is an item on today's tile. If it isn't, today is a practice with no plan, or one that has run.
   const item = next ? items.find((i) => i.href === next.planHref) : undefined;
   if (!next || !item) {
-    const first = items[0]!;
+    // Of two practices today, the one still to come; else the last that ran.
+    const first = items.find((i) => i.state !== 'Done') ?? items[items.length - 1]!;
     // A plan that was posted and has run: the loader moves it to `past` and `next` points at a later day. It is done, not unposted.
-    const done = d.past.find((r) => r.href === first.href);
+    const done = first.href ? d.past.find((r) => r.href === first.href) : undefined;
     if (done) return { kind: 'plan', chip: 'Done', time: first.time, title: done.title, place: '', minutes: null, label: null, blocks: [], ends: null, href: done.href };
-    const row = d.upcoming.find((r) => r.href === first.href);
-    return { kind: 'unposted', time: first.time, title: row?.title ?? null };
+    return { kind: 'unposted', time: first.time, title: first.title ?? 'Practice', place: first.place ?? '', over: first.state === 'Done' };
   }
   const stops = next.stops.filter((s) => s.startsAt != null && s.endsAt != null && s.endsAt > s.startsAt);
   const mins = stops.map((s) => Math.round((s.endsAt! - s.startsAt!) / 60_000));
