@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 import { fakeSb, type FakeTable } from '@/lib/coachhelm/v3/chat/context/__tests__/fake-sb';
 import type { ToolContext, ToolResult } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { workOutStat, type WorkOutInput } from '@/lib/coachhelm/v3/chat/work-out/tool';
-import { evidenceBlocks } from '../data/coachhelm-chat-thread';
+import { evidenceBlocks, readNameOf } from '../data/coachhelm-chat-thread';
 
 /**
  * A stat Ask works out itself (`work_out_stat`, 21 Dec 2026), from the tool's own output to the card a coach sees. No screen
@@ -73,5 +73,17 @@ describe('a stat Ask worked out, on its card', () => {
 
   it('that fits no hole says so', async () => {
     expect((await drawn({ where: [{ field: 'hole_yards', op: 'gt', value: 600 }] })).map((b) => b.kind)).toEqual(['empty']);
+  });
+});
+
+describe('the holes or shots behind a figure', () => {
+  it('are a table of where each was and what happened, under the name asked for', async () => {
+    const read = await work({ name: 'Bogeys on long par 4s', measure: 'list', field: undefined, where: [{ field: 'to_par', op: 'gte', value: 1 }] });
+    expect(readNameOf('work_out_stat', read)).toBe('Bogeys on long par 4s, Rini University, this season');
+    const [block] = evidenceBlocks(read, 'America/New_York');
+    if (block?.kind !== 'table') throw new Error('not a table');
+    expect(block.table.columns).toEqual(['Hole', 'What happened']);
+    expect(block.table.rows[0]![0]).toMatch(/^(Eli Brandt|Maya Ortiz|Sam Lee), 18 October(?: 2026)?, Hilltop, hole \d+ \(par 4\)$/);
+    expect(block.table.rows[0]![1]).toMatch(/^score \d, 2 putts, green hit, fairway hit$/);
   });
 });

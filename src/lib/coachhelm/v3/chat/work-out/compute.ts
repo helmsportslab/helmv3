@@ -13,7 +13,7 @@ export interface Condition {
   op: WhereOp;
   value: string | number | boolean | Array<string | number>;
 }
-export const MEASURES = ['rate', 'average', 'median', 'total', 'count', 'lowest', 'highest'] as const;
+export const MEASURES = ['rate', 'average', 'median', 'total', 'count', 'lowest', 'highest', 'list'] as const;
 export type MeasureKind = (typeof MEASURES)[number];
 export interface Split {
   field: string;
@@ -106,7 +106,8 @@ export function problemWith(spec: StatSpec): string | null {
   }
   if (spec.measure === 'rate' && spec.made.length === 0) return 'A rate needs "made": what counts as done among the holes or shots that count.';
   if (spec.measure !== 'rate' && spec.made.length > 0) return '"made" belongs to a rate. For a count, put the condition in "where".';
-  if (!['rate', 'count'].includes(spec.measure)) {
+  if (spec.measure === 'list' && (spec.per_18 || spec.by.length > 0)) return `A list is the ${spec.of} themselves: it takes "where" and nothing else.`;
+  if (!['rate', 'count', 'list'].includes(spec.measure)) {
     const f = spec.field ? fieldOf(spec.of, spec.field) : null;
     if (!f) return `${spec.measure} needs "field": the number to work on. ${known()}`;
     if (f.kind !== 'number') return `"${f.id}" is not a number, so it has no ${spec.measure}. Use a rate or a count.`;
@@ -195,6 +196,14 @@ function figureOf(spec: StatSpec, counted: readonly Row[], holes: number, looked
   if (spec.measure === 'total') return { value: per18(sum), n: spec.per_18 ? holes : xs.length, made: null, rounds, few: spec.per_18 && holes < FEW_ROUNDS * 18 };
   const value = spec.measure === 'average' ? sum / xs.length : spec.measure === 'median' ? (xs.length % 2 ? xs[mid]! : (xs[mid - 1]! + xs[mid]!) / 2) : spec.measure === 'lowest' ? xs[0]! : xs[xs.length - 1]!;
   return { value: decimals(value, 2), n: xs.length, made: null, rounds, few: xs.length < FEW };
+}
+
+/** The rows a question is about, newest round first and in the order they were played: what stands behind a figure, to be looked at. */
+export function rowsThatFit(spec: StatSpec, rows: readonly Row[]): Row[] {
+  const at = (r: Row, k: string) => Number(r[k] ?? 0);
+  return rows
+    .filter((r) => all(r, spec.where, spec.of) === true)
+    .sort((a, b) => String(b.round).localeCompare(String(a.round)) || a.round_id.localeCompare(b.round_id) || at(a, 'hole') - at(b, 'hole') || at(a, 'shot') - at(b, 'shot'));
 }
 
 /**
@@ -318,6 +327,7 @@ export function definitionOf(spec: StatSpec): string {
   // Only a distance can fall on an edge between two bands: whole numbers are named by the ones they hold.
   const edges = spec.by.some((b) => b.cuts?.length && !isWhole(fieldOf(spec.of, b.field)!)) ? ' Each band includes its upper end.' : '';
   if (spec.measure === 'rate') return `Of ${spec.where.length ? `the ${from}` : from}, the share where ${join(spec.made)}.${edges}`;
+  if (spec.measure === 'list') return `Every one of ${from}.`.replace('of all', 'of the').replace('of holes', 'of the holes').replace('of shots', 'of the shots');
   const per = spec.per_18 ? ', for every 18 holes played' : '';
   if (spec.measure === 'count') return `The number of ${from}${per}.${edges}`;
   const label = fieldOf(spec.of, spec.field!)!.label;

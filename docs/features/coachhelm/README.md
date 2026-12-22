@@ -323,8 +323,13 @@ Older plans and audits stay where they are; link them here when they matter.
   range that ends inside 50 yards, tee shots only for the driver, never a
   penalty row. Its `last_rounds` are each player's own newest rounds that Stats
   counts (`loadRounds`, shared with `work_out_stat`). Its bands count every
-  approach, misses in and lay-ups out, as the Stats page's proximity does
-  (`classifyParFiveLongApproach`, `ON_GREEN_CEILING_FT`); a band owns
+  approach, misses in and lay-ups out, by the Stats page's own rule
+  (`readApproach` in `leak-map-buckets.ts`, which `work_out_stat` calls too), and
+  its rounds, holes and shots come from `loadRounds` and `loadPlay`. The Stats
+  page's three bands carry its edges and metric ids. `ask-stats-parity.test.ts`
+  holds the tools to the page. `measure: list` shows the holes or shots behind a
+  figure (40 at most), and `engine/cross-check.ts` tells the model when two reads
+  of one figure disagree. Any other band owns
   its top yardage and a standalone penalty row is not a swing. A title may
   state the read's own limit ("150 yards", "10 rounds") and is reset if it
   names a block that was not drawn; after two refused drawings in a turn

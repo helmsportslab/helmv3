@@ -33,10 +33,10 @@ const round = (id: string, player_id: string, round_date: string, more: Record<s
 });
 const ROUNDS = [round('r-1', 'p-1', '2026-07-04'), round('r-2', 'p-1', '2026-09-26')];
 /** The filters that decide these reads (days, ids, players) are applied; the rest pass everything through. */
-function sb(rounds: Array<ReturnType<typeof round>> = ROUNDS, shots: ShotRow[] = SHOTS) {
+function sb(rounds: Array<ReturnType<typeof round>> = ROUNDS, shots: ShotRow[] = SHOTS, pars: Record<string, number> = {}) {
   return {
     from: (t: string) => {
-      let rows: Array<Record<string, unknown>> = t === 'golf_rounds' ? [...rounds] : [...(shots as unknown as Array<Record<string, unknown>>)];
+      let rows: Array<Record<string, unknown>> = t === 'golf_rounds' ? [...rounds] : t === 'golf_holes' ? Object.entries(pars).map(([id, par]) => ({ id, par, round_id: 'r-1' })) : [...(shots as unknown as Array<Record<string, unknown>>)];
       const q: Record<string, unknown> = {
         in: (c: string, v: unknown[]) => ((rows = rows.filter((x) => v.includes(x[c]))), q),
         gte: (c: string, v: string) => ((rows = rows.filter((x) => String(x[c]) >= v)), q),
@@ -93,24 +93,27 @@ describe('get_shots: what counts as a shot at the green', () => {
 
 describe('a lay-up is not a miss of the green', () => {
   // The Stats page's rule: a par 5 shot from 175 yards or more that missed the green and was left 50 yards or more short.
-  const far = (id: string, par: number, leftFeet: number, more: Record<string, unknown> = {}) => ({ ...shot(id, 'approach', 240, leftFeet, { lie_after: 'fairway', miss_direction: 'short', ...more }), golf_holes: { par } }) as ShotRow;
+  const far = (id: string, par: number, leftFeet: number, more: Record<string, unknown> = {}) => ({ ...shot(id, 'approach', 240, leftFeet, { lie_after: 'fairway', miss_direction: 'short', ...more }), hole_id: `h-par${par}` }) as ShotRow;
+  const PARS = { 'h-par4': 4, 'h-par5': 5 };
   const shots = [far('lay', 5, 300), far('go', 5, 90, { miss_direction: 'right' }), far('par4', 4, 300), far('green', 5, 45, { lie_after: 'green', miss_direction: null })];
 
   it('is out of the miss read and the bands, and counted apart', async () => {
-    const env = await getShotPattern(sb(ROUNDS, shots), ctx, { player_id: 'p-1', since_days: 60, last_rounds: 10 });
-    const d = env.detail as { pattern: { total: number; wedges: Array<{ direction: string; count: number }> }; layups_left_out?: number };
-    expect([d.pattern.total, d.layups_left_out]).toEqual([3, 1]);
+    const env = await getShotPattern(sb(ROUNDS, shots, PARS), ctx, { player_id: 'p-1', since_days: 60, last_rounds: 10 });
+    const d = env.detail as { pattern: { total: number; wedges: Array<{ direction: string; count: number }> }; how_counted: string };
+    expect(d.pattern.total).toBe(3);
+    // The model is told what was left out, so a figure that differs from another can be traced to why.
+    expect(d.how_counted).toBe('Approach shots, by the Stats page\'s rule, from the 1 round with shots logged, misses included; left out: 1 lay-up.');
     expect(d.pattern.wedges.filter((w) => w.count).map((w) => [w.direction, w.count])).toEqual([['short', 1], ['right', 1]]);
-    const bands = await getProximityByBand(sb(ROUNDS, shots), ctx, { player_id: 'p-1', bands: [[175, 300]], since_days: 60, last_rounds: 10 });
+    const bands = await getProximityByBand(sb(ROUNDS, shots, PARS), ctx, { player_id: 'p-1', bands: [[175, 300]], since_days: 60, last_rounds: 10 });
     expect((bands.detail as { bands: unknown[] }).bands).toEqual([{ from_yards: 175, to_yards: 300, shots: 3, missing_finish: 0, layups_left_out: 1, avg_left_ft: 145 }]);
-    expect(bands.summary).toContain('misses in and lay-ups out as on the Stats page');
+    expect(bands.measurements[0]).toMatchObject({ metric_id: 'approach_proximity_175_plus_ft', value: 145, sample_size: 3 });
   });
 
   it('agrees with the Stats page over the same shots', async () => {
     const { aggregateApproachBuckets } = await import('@/lib/golf/leak-map-buckets');
     const many = Array.from({ length: 24 }, (_, i) => far(`m${i}`, [4, 5, 5][i % 3]!, 30 + i * 14, i % 4 === 0 ? { lie_after: 'green', miss_direction: null } : {}));
-    const page = aggregateApproachBuckets(many.map((s) => ({ ...s, result: null, par: (s as unknown as { golf_holes: { par: number } }).golf_holes.par })) as never, new Map()).find((b) => b.bucket_id === '175_plus')!;
-    const env = await getProximityByBand(sb(ROUNDS, many), ctx, { player_id: 'p-1', bands: [[175, 300]], since_days: 60, last_rounds: 10 });
+    const page = aggregateApproachBuckets(many.map((s) => ({ ...s, result: null, par: PARS[s.hole_id as keyof typeof PARS] })) as never, new Map()).find((b) => b.bucket_id === '175_plus')!;
+    const env = await getProximityByBand(sb(ROUNDS, many, PARS), ctx, { player_id: 'p-1', bands: [[175, 300]], since_days: 60, last_rounds: 10 });
     const [band] = (env.detail as { bands: Array<{ shots: number; avg_left_ft: number; layups_left_out: number }> }).bands;
     expect(page.excluded_layups).toBeGreaterThan(0);
     expect([band!.shots, band!.avg_left_ft, band!.layups_left_out]).toEqual([page.sample_n, page.team_value, page.excluded_layups]);
@@ -146,7 +149,7 @@ describe('the last N rounds are the rounds Stats counts', () => {
 
   it('a failed read of the rounds is said as a failure, never as no shots', async () => {
     const q: Record<string, unknown> = { range: () => Promise.resolve({ data: null, error: { message: 'down' } }) };
-    for (const k of ['select', 'in', 'eq', 'order']) q[k] = () => q;
+    for (const k of ['select', 'in', 'eq', 'gte', 'order']) q[k] = () => q;
     const env = await getShotPattern({ from: () => q } as never, ctx, { player_id: 'p-1', since_days: 60, last_rounds: 5 });
     expect(env.coverage).toBe('unavailable');
   });

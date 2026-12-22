@@ -237,3 +237,33 @@ describe('a player\u2019s own', () => {
     expect((await ask(ctxFor(world(moved), me).ctx, {}, workOutMyStat)).summary).toContain('(2 rounds)');
   });
 });
+
+describe('the holes and shots behind a figure', () => {
+  const cards = [card('r1', ELI, '2026-10-04', [1, -1]), card('r2', ELI, '2026-10-11', [1, -1]), card('r3', MAYA, '2026-10-04', [1, 0])];
+
+  it('are listed as they were played, newest round first, with how they were chosen and no figure to add up', async () => {
+    const r = await ask(ctxFor(world(cards)).ctx, { name: 'Birdies on the first four', measure: 'list', where: [{ field: 'to_par', op: 'lte', value: -1 }, { field: 'hole', op: 'lte', value: 4 }], made: [], player_ids: [ELI] });
+    expect(r.measurements).toEqual([]);
+    expect(r.detail).toMatchObject({ kind: 'worked_rows', matches: 4, who: 'Eli Brandt', player_id: ELI });
+    const lines = r.model_text!.split('\n').filter((l) => l.startsWith('  '));
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toMatch(/^ {2}11 October(?: 2026)?, Hilltop, hole 2 \(par 4\): score 3, 2 putts, green hit, fairway hit$/);
+    expect(lines[2]).toMatch(/^ {2}4 October/);
+    expect(r.model_text).toContain('How it was counted: Every one of');
+  });
+
+  it('for the team each says whose it was, and a long list says how many it left out', async () => {
+    const r = await ask(ctxFor(world(cards)).ctx, { name: 'Every hole', measure: 'list', where: [], made: [] });
+    expect(r.coverage).toBe('partial');
+    expect(r.coverage_note).toBe('The newest 40 of 54 are listed. For a figure over all of them, use a rate, a count or an average.');
+    expect(r.model_text!.split('\n').filter((l) => l.startsWith('  '))).toHaveLength(40);
+    expect(r.model_text).toMatch(/ {2}Eli Brandt, 11 October/);
+  });
+
+  it('takes no split and no per 18, and a player\u2019s own list names nobody', async () => {
+    const wrong = await ask(ctxFor(world(cards)).ctx, { measure: 'list', made: [], by: [{ field: 'par' }] });
+    expect(wrong.model_text).toMatch(/A list is the holes themselves/);
+    const mine = await ask(ctxFor(world(cards), { coach_id: undefined, player_id: ELI, roster: [roster[0]] }).ctx, { measure: 'list', made: [], where: [{ field: 'hole', op: 'eq', value: 1 }] }, workOutMyStat);
+    expect(mine.model_text).not.toMatch(/ {2}Eli Brandt,/);
+  });
+});

@@ -19,6 +19,7 @@ import { CoachContextError } from '../context';
 import { inputProblems } from '../input-problems';
 import type { ToolEnvelope } from '../provenance';
 import { addUsage, buildModelRequest, groupToDrop, isModelApiError, isRejectedRequest, MODEL_CALL_MIN_MS, MODEL_CALL_TIMEOUT_MS, rejectionOf, withoutGroup, type ChatFeatures, type FeatureGroup, type ModelRejection, type ModelClient, type ModelMessage, type ModelProfile, type ModelResponse, type SearchResultBlock, type SystemPrompt, type ToolResultBlock, type ToolUseBlock, type UsageTotals } from './model';
+import { disagreements } from './cross-check';
 import { partialInput } from './draft';
 import { carriesTurnEffort } from './effort';
 import { COMPUTED_PART, eventForPart, type ChatComputed, type ChatEvent, type ChatStep, type ChatStepSubject, type ChatToolOutcome, type ChatToolOutcomeKind } from './protocol';
@@ -500,6 +501,7 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
     // `model_text` stays on the envelope: the grounding check reads the lines the model was shown.
     const { parts, evidence, end_turn, progress_detail, progress_picture, ...envelope } = await tool.run({ ...deps.toolContext, reads: state.reads }, input);
     const isEvidence = evidence !== false;
+    const clash = isEvidence ? disagreements(state.reads, envelope) : null;
     const ref = `e${refNumber}`;
     if (isEvidence) {
       state.reads.set(ref, envelope);
@@ -546,13 +548,14 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
     });
 
     noteTool(state, tool.name, finished ? 'ok' : 'unavailable');
-    const lines = typeof envelope.model_text === 'string' && envelope.model_text.trim() ? capToolText(envelope.model_text) : null;
-    const wholeEnvelope = (): string => capToolText(JSON.stringify(envelope));
+    const withClash = (text: string): string => (clash ? `${text}\n${clash}` : text);
+    const lines = typeof envelope.model_text === 'string' && envelope.model_text.trim() ? withClash(capToolText(envelope.model_text)) : null;
+    const wholeEnvelope = (): string => withClash(capToolText(JSON.stringify(envelope)));
     let content: StoredToolResult['content'];
     if (!isEvidence) content = lines ?? wholeEnvelope();
     // The model's code can only be handed text, and a read that failed has nothing to cite.
     else if (state.features.citations && !programmatic && envelope.coverage !== 'unavailable') content = searchResult(ref, envelope.summary || label, lines ?? wholeEnvelope());
-    else content = lines ? `[${ref}] ${lines}` : capToolText(JSON.stringify({ ...envelope, evidence_ref: ref }));
+    else content = lines ? `[${ref}] ${lines}` : withClash(capToolText(JSON.stringify({ ...envelope, evidence_ref: ref })));
     return { result: { content }, endTurn: end_turn === true };
   } catch (err) {
     if (deps.signal.aborted) throw err;

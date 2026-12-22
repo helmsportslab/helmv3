@@ -652,7 +652,7 @@ export function readNameOf(tool: string, envelope: ToolEnvelope, own = false): s
   const detail = envelope.detail as { kind?: unknown; name?: unknown; who?: unknown } | undefined;
   if (detail?.kind === 'season_compare') return 'This season against last';
   // A stat worked out for this question has the name it was asked for, then whose it is.
-  if (detail?.kind === 'worked_stat' && typeof detail.name === 'string' && typeof detail.who === 'string') return [detail.name, own ? null : detail.who, window].filter(Boolean).join(', ');
+  if ((detail?.kind === 'worked_stat' || detail?.kind === 'worked_rows') && typeof detail.name === 'string' && typeof detail.who === 'string') return [detail.name, own ? null : detail.who, window].filter(Boolean).join(', ');
   // A verified answer is the figures of a page, and is named by the page.
   const base = typeof verified?.basis === 'string' ? `${verified.basis.charAt(0).toUpperCase()}${verified.basis.slice(1)}` : READ_NAME[tool];
   if (!base) return envelope.summary?.split(/[.:]/)[0]?.trim().slice(0, 60) || 'Read';

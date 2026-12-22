@@ -7,7 +7,7 @@
  */
 import { calculateHoleStatsFromShots, isGreenHit, normalizeShotType, type RawShot } from '@/lib/utils/golf-stats-calculator-shots';
 import { normalizePuttFeet, puttMakeStartFeet, isPuttMade } from '@/lib/golf/putt-make';
-import { isPlausibleApproach } from '@/lib/golf/approach-plausibility';
+import { readApproach } from '@/lib/golf/leak-map-buckets';
 import { holeScramble } from '@/lib/golf/stat-formulas';
 import { shotSgForRound, type RawShotRow } from '@/lib/coachhelm/v3/generators/insight-angles/shot-sg';
 import { AREAS, RESULTS, type Cell, type Row } from './fields';
@@ -76,7 +76,7 @@ export function resultOf(toPar: number | null): (typeof RESULTS)[number] | null 
   return toPar <= -2 ? 'eagle_or_better' : toPar === -1 ? 'birdie' : toPar === 0 ? 'par' : toPar === 1 ? 'bogey' : 'double_or_worse';
 }
 
-const isPenaltyRow = (s: ShotDb): boolean => s.is_penalty === true || s.shot_type === 'penalty';
+export const isPenaltyRow = (s: Pick<ShotDb, 'is_penalty' | 'shot_type'>): boolean => s.is_penalty === true || s.shot_type === 'penalty';
 
 /** The part of the game a shot is counted in: the rule of `calculate_round_strokes_gained` (a par 3 tee shot is an approach). */
 export function areaOf(s: Pick<ShotDb, 'shot_type'>, par: number): Area {
@@ -199,7 +199,8 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
         driver: tee?.club_type ? tee.club_type === 'driver' : null,
         drive_finish: tee?.result ? (drew.has(tee.id) ? 'penalty' : (TEE_FINISH[tee.result] ?? tee.result)) : null,
         approach_yards: tenth(played?.approachDistance ?? null),
-        approach_lie: played?.approachLie ?? null,
+        // The lie as it was, so a par 3 tee shot is never an approach from the fairway: greens hit by lie are then the Stats page's.
+        approach_lie: played?.approachRawLie ?? null,
         approach_left_feet: tenth(approachLeft),
         chip_yards: tenth(played?.chipDistance ?? null),
         chip_lie: played?.chipLie ?? null,
@@ -221,11 +222,13 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
         const before = num(s.distance_to_hole_before);
         const after = num(s.distance_to_hole_after);
         const fromYards = isPutt ? null : yardsOf(before, s.distance_unit_before);
+        const approach = areaOf(s, h.par) === 'approach' ? readApproach({ ...s, distance_to_hole_before: before, distance_to_hole_after: after, par: h.par }) : null;
         out.shots.push({
           ...about,
           ...place,
           type: isPutt ? 'putt' : type,
-          at_green: (type === 'approach' || (type === 'tee' && h.par === 3)) && isPlausibleApproach({ distanceToHoleBeforeYards: fromYards, distanceToHoleAfterYards: isGreenHit(s.result) ? null : yardsOf(after, s.distance_unit_after), lieBefore: s.lie_before, par: h.par }),
+          // Not logged well enough to tell a lay-up from a miss is not known, as Stats leaves it out.
+          at_green: approach === null ? false : approach.kind === 'no_distance' ? null : approach.kind !== 'layup',
           shot: swings.indexOf(s) + 1,
           putt: isPutt ? putt : null,
           lie: isPutt ? 'green' : s.lie_before,
@@ -234,7 +237,7 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
           finish: holed ? 'holed' : drew.has(s.id) ? 'penalty' : s.result === 'gir' ? 'green' : s.result,
           on_green: holed || isGreenHit(s.result),
           holed,
-          left_feet: holed ? 0 : after === null ? null : isPutt ? normalizePuttFeet(after) : tenth(feetOf(after, s.distance_unit_after)),
+          left_feet: holed ? 0 : after === null || approach?.kind === 'slip' ? null : isPutt ? normalizePuttFeet(after) : tenth(feetOf(after, s.distance_unit_after)),
           shot_yards: isPutt ? null : tenth(num(s.shot_distance)),
           // The app asks for a side only when a shot missed: one that hit the green, was holed, or a drive in the fairway has none. A missed putt with no side was not logged.
           miss: s.miss_direction ?? (holed || (type !== 'putting' && s.result === 'green') || (type === 'tee' && s.result === 'fairway') ? 'none' : null),
