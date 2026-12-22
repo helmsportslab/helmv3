@@ -89,6 +89,8 @@ function tabRoots(): string[] {
 }
 
 function clear() {
+  // Runs on a timer: a test may have closed its page by then, and there is nothing left to clear.
+  if (typeof document === 'undefined') return;
   navKind = 'fade';
   navTab = false;
   navSideways = false;

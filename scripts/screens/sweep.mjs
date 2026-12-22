@@ -318,7 +318,9 @@ export async function main(argv = process.argv.slice(2), { sessions = {} } = {})
       page.on('pageerror', (e) => consoleErrors.push(`pageerror ${String(e.message).slice(0, 160)}`));
       let status = null;
       try {
-        const resp = await page.goto(base + url, { waitUntil: 'load', timeout: 120_000 });
+        // A page now and then never finishes loading (the coach's Home did once, on the first real run). One more try.
+        const open = (timeout) => page.goto(base + url, { waitUntil: 'load', timeout });
+        const resp = await open(45_000).catch((e) => (/Timeout/.test(String(e?.message)) ? open(120_000) : Promise.reject(e)));
         status = resp?.status() ?? null;
         await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
         // The app sets data-fw-theme from the colour scheme at load. Check it took; preview fixtures skip the theme
