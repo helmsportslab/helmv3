@@ -1210,6 +1210,7 @@ function CalendarBody({
       {coach && (
         <DeleteEvent
           event={deleting}
+          preview={preview}
           onClose={() => setDeleting(null)}
           onDone={() => {
             setDeleting(null);

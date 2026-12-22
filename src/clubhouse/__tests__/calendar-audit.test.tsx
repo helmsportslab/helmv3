@@ -449,7 +449,7 @@ describe('Calendar · all-day rows written as the team’s own day edges (audit 
   });
 });
 
-describe('Calendar · an event someone else changed while it was open (calendar-04)', () => {
+describe('Calendar · an event someone else changed while it was open (calendar-04, CH-6026)', () => {
   const opened = ev({ id: 'ed', title: 'Short game', location: 'Range', notes: 'Bring wedges', canEdit: true, version: 'v1' });
   const page = (events: ChCalEvent[]) => (
     <LazyMotion features={domAnimation}>

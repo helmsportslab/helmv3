@@ -143,11 +143,18 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalE
  * team). Nothing is drawn while it reads, when there is no trip, or when the read fails (reported, never shown as a trip).
  */
 export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: boolean }) {
+  const trip = useLinkedTrip(eventId, preview);
+  if (!trip) return null;
+  return <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />;
+}
+
+/** The trip linked to an event, or null: while it reads, when there is none, and when the read fails (reported). */
+export function useLinkedTrip(eventId: string | null, preview?: boolean) {
   const [trip, setTrip] = useState<{ id: string; event_name: string; destination: string } | null>(null);
   useEffect(() => {
     let live = true;
     setTrip(null);
-    if (preview) return;
+    if (preview || !eventId) return;
     getItineraryForEvent(eventId)
       .then((res) => {
         if (!live) return;
@@ -161,8 +168,7 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
       live = false;
     };
   }, [eventId, preview]);
-  if (!trip) return null;
-  return <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />;
+  return trip;
 }
 
 /** "View itinerary · Pinehurst", to Team Hub's Travel with that trip scrolled to: for an event's linked trip and a trip of its own. */

@@ -30,6 +30,7 @@ import { useChPhone } from '../../lib/use-phone';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel, restyleClock } from '../../lib/clock-format';
 import { TYPE_LABEL, addDays, busyFor, coachBlocksOn, dayNum, dowOf, fmtHour, monthName, overlaps, listedCount, seedWindow, type ChCalEvent, type ChCalPerson, type ChCalType } from './model';
+import { useLinkedTrip } from './extras';
 import { TYPE_ICON } from './views';
 import { tournamentSavedToast, TournamentSaveNotice, TournamentSection, type TrackBlock } from './editor-tournament';
 import { LIVE_WRITES, type ChQWrites } from '../qualifiers/writes';
@@ -1264,9 +1265,11 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
 /**
  * Delete permanently (a cancelled event's menu, coach), as Fairway's EventActionsMenu offers it: `deleteGolfEventPermanently`,
  * which the server allows only for a cancelled event (or one with no attendance rows), and which erases its replies and
- * attendance. Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
+ * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
-export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
+export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void; preview?: boolean }) {
+  const trip = useLinkedTrip(event?.id ?? null, preview);
+  const tripName = trip?.event_name || trip?.destination;
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.
   const remove = useAction(
     'calendar.deleteEvent',
@@ -1285,7 +1288,7 @@ export function DeleteEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
       onClose={onClose}
       icon={Trash2}
       title={`Delete ${event?.title ?? 'this event'} permanently?`}
-      description="Every reply and attendance record for it is erased. This can’t be undone."
+      description={`Every reply and attendance record for it is erased. ${trip ? `The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it. ` : ''}This can’t be undone.`}
       footer={
         <>
           <Button data-ctl="CTL-P006-081" variant="ghost" onClick={onClose}>

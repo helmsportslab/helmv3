@@ -58,6 +58,7 @@ const a = vi.hoisted(() => ({
   getPreviewUrl: vi.fn(),
   getAttendanceReport: vi.fn(),
   markAttendance: vi.fn(),
+  getItineraryForEvent: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/calendar-events', () => ({
   createGolfEvent: a.createGolfEvent,
@@ -76,7 +77,7 @@ vi.mock('@/app/golf/actions/event-documents', () => ({ getEventDocuments: a.getE
 vi.mock('@/app/golf/actions/documents', () => ({ getDocuments: a.getDocuments, getPreviewUrl: a.getPreviewUrl }));
 vi.mock('@/app/golf/actions/attendance', () => ({ getAttendanceReport: a.getAttendanceReport, markAttendance: a.markAttendance }));
 // The linked trip on an open event (LinkedTrip): none, unless a case says otherwise.
-vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: () => Promise.resolve({ success: true, data: null }) }));
+vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: a.getItineraryForEvent }));
 
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import GolfCalendarPage from '@/app/golf/(dashboard)/dashboard/calendar/page';
@@ -137,6 +138,7 @@ beforeEach(() => {
   gate.on = true;
   tables.current = {};
   for (const f of Object.values(a)) f.mockReset();
+  a.getItineraryForEvent.mockResolvedValue({ success: true, data: null });
   a.getEventDocuments.mockResolvedValue({ success: true, data: [] });
   a.getCalendarFeeds.mockResolvedValue({ success: true, data: [] });
   a.getDocuments.mockResolvedValue({ success: true, data: [] });
@@ -2692,6 +2694,19 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Travel briefing' })).toBeNull());
   });
 
+  it('CH-6506 names the trip that stays behind (HUB-C03); with no trip, or when that read fails, it says what it says today', async () => {
+    const user = userEvent.setup();
+    a.getItineraryForEvent.mockResolvedValue({ success: true, data: { id: 't1', event_name: 'Seahawk', destination: 'Wilmington' } });
+    const view = wrap(cancelled(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Delete permanently');
+    await expectCode('CH-6506', /is erased\. The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\. This can’t be undone\./);
+    view.unmount();
+    a.getItineraryForEvent.mockResolvedValue({ success: false, error: 'timeout' });
+    wrap(cancelled(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Delete permanently');
+    await expectCode('CH-6506', /is erased\. This can’t be undone\./);
+  });
+
   it('a live event offers neither, and a player never gets them (the server refuses a player too)', async () => {
     const user = userEvent.setup();
     wrap(cal(), { initialEvent: 'e9' });
@@ -2719,6 +2734,8 @@ describe('Calendar · this file', () => {
       'src/app/golf/actions/__tests__/hours.test.ts',
       // Copy a week (CAL-3) is proved in its own file (CH-6025).
       'src/clubhouse/__tests__/calendar-copy-week.test.tsx',
+      // An event that changed while its form was open is proved beside the other two-people cases (CH-6026).
+      'src/clubhouse/__tests__/calendar-audit.test.tsx',
     ]
       .map(read)
       .join('\n');
