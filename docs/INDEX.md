@@ -66,6 +66,10 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 
 ## Pictures and past evidence
 
+- **A picture of a screen:** `npm run screens:find -- calendar player phone`
+  prints its path and says whether it is live. The set is in
+  `~/helm-audit-runs/gallery/` on Nick's Mac; `npm run screens:gallery` takes a
+  new one.
 - **A screen as it looks now:** take it yourself with the `ux-check` skill. The pictures that CI compares against, and
   how to renew them, are under "Pixel regression" in `docs/clubhouse/QUALITY_TOOLING.md`.
 - **Evidence from past work** (audits, before-and-after pictures, logs) is on Nick's Mac, one folder per task:
