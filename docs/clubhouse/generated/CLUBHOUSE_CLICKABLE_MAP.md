@@ -1977,15 +1977,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 425 `button` "Chat settings" (button, onClick)
-- CTL-P013-012 596 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-333 611 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 615 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-013 621 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-334 622 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 661 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 667 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 683 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-345 427 `button` "Chat settings" (button, onClick)
+- CTL-P013-012 601 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-333 616 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 620 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-013 626 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-334 627 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 666 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 672 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 688 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 

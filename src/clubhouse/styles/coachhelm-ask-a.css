@@ -197,6 +197,14 @@
     background: var(--ch-ask-a-line);
     content: '';
   }
+  /* The left is the way back to the CoachHelm page, whose bar has the menu (owner, 22 Dec 2026): one 44px round on the pill's fill. */
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-menubtn {
+    display: none;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-pbar__back {
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-ask-a-sf2);
+  }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar [class~='ch-topbar__group--trail'] {
     display: none;
