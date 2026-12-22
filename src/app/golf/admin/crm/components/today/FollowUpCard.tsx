@@ -1,21 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { IconCheck, IconChevronDown, IconMoreHorizontal } from '@/components/icons';
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button, IconButton } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
+import { whoToFollowUp } from '@/app/golf/actions/crm-gmail-send';
 import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
 import { completeCrmTask } from '@/app/golf/actions/crm-foundations';
+import type { SignsByCoach } from '@/lib/crm/coach-signs';
 import type { Coach } from '../../crm-config';
 import type { CrmTask } from '../../types/foundations';
-import { CRM_SECONDARY_ACTION_CLASS, isSuppressedEmailStatus } from '../../page-contracts';
+import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, isSuppressedEmailStatus } from '../../page-contracts';
 import { useEmailKit } from '../email/email-kit';
+import { FollowUpBatchDialog, GMAIL_BATCH } from '../email/GmailBatchDialog';
 import { errorText } from '../error-text';
+import { useLoad } from '../results/use-load';
 import { CrmAvatar, CrmCard } from '../shell/parts';
-import { lateness, morningIn } from './today-plan';
+import { lateness, morningIn, toFollowUp } from './today-plan';
 import { CrmNotice } from '../shell/CrmNotice';
+import { OutreachKeys } from './OutreachKeys';
 
 const SHOWN = 5;
 const canEmail = (c: Coach) => !!c.email && !isSuppressedEmailStatus(c.email_status);
@@ -36,16 +41,31 @@ interface FollowUpCardProps {
   onOpenCoach: (coachId: string) => void;
   onFollowUpSet: (coachId: string, followUpAt: string) => void;
   onRetryTasks: () => void;
+  /** Left out until it has loaded. */
+  signs?: SignsByCoach | null;
+  /** Someone in a batch got their email. */
+  onSent?: (coachId: string, followUpAt?: string | null) => void;
 }
 
 /** What you said you would do: tasks due today and follow-ups that came due. Coaches with no date at all fold in below. */
 export function FollowUpCard(props: FollowUpCardProps) {
   const { tasks, tasksError, followUps, noNextStep, coachById, loading, onOpenCoach, onFollowUpSet } = props;
-  const { write } = useEmailKit();
+  const { write, gmail } = useEmailKit();
+  const [batch, setBatch] = useState<Coach[] | null>(null);
   const [all, setAll] = useState(false);
   const [undated, setUndated] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const now = new Date();
+  const quiet = useMemo(() => toFollowUp({ followUps, noNextStep, signs: props.signs, now: Date.now() }), [followUps, noNextStep, props.signs]);
+  const canSend = gmail.data?.configured === true;
+  // Asked once per visit to this page. Whoever comes in later is asked about on the next one.
+  const asks = canSend && quiet.length > 1;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the list changes with each email of a batch, and those have their answer
+  const states = useLoad(useCallback(async () => (asks ? await whoToFollowUp(quiet.map((c) => c.id)) : {}), [asks]));
+  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
+  const ready = quiet.filter((c) => { const state = states.data?.[c.id]; return !!state && !('skip' in state) && !refused.has(c.id); });
+  const next = ready.slice(0, GMAIL_BATCH);
+  const subjects = Object.fromEntries(Object.entries(states.data ?? {}).flatMap(([id, s]) => ('skip' in s || !s.gmailId || !s.subject ? [] : [[id, `Re: ${s.subject.replace(/^(\s*re:\s*)+/i, '')}`]])));
 
   const save = async (id: string, work: () => Promise<void>, failed: string) => {
     setBusy(id);
@@ -67,14 +87,13 @@ export function FollowUpCard(props: FollowUpCardProps) {
   const whenMenu = (coach: Coach, label: string) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" disabled={busy === coach.id} aria-label={`${label} for ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 gap-1 px-3')}>
-          {/* A phone keeps the room for their name. */}
-          <span className="max-md:hidden">{label}</span>
-          <IconChevronDown size={14} aria-hidden className="max-md:hidden" />
-          <IconMoreHorizontal size={18} aria-hidden className="md:hidden" />
-        </Button>
+        <IconButton variant="default" disabled={busy === coach.id} aria-label={`${label} for ${coach.name}`} className={cn(CRM_ICON_ACTION_CLASS, 'shrink-0')}>
+          <IconMoreHorizontal size={18} aria-hidden />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="crm-menu">
+        {coach.phone && <DropdownMenuItem asChild><a href={`tel:${coach.phone}`}>Call</a></DropdownMenuItem>}
+        <DropdownMenuLabel>Remind me</DropdownMenuLabel>
         {WHEN.map((w) => (
           <DropdownMenuItem key={w.days} onSelect={() => void setDate(coach, w.days)}>{w.label}</DropdownMenuItem>
         ))}
@@ -90,7 +109,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
           <span className="crm-row-line">{line}</span>
           {late && <span className="crm-row-line crm-late md:hidden!">{late}</span>}
         </span>
-        {late && <span className="crm-row-when crm-late max-md:hidden">{late}</span>}
+        {late && <span className="crm-row-when self-center! crm-late max-md:hidden">{late}</span>}
       </Button>
       {canEmail(coach) && <Button variant="ghost" onClick={() => write({ coachId: coach.id })} aria-label={`Write to ${coach.name}`} className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3')}>Write</Button>}
       {whenMenu(coach, label)}
@@ -108,7 +127,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
             <span className="crm-row-line">{[coach && `${coach.name}, ${coach.school}`, task.description].filter(Boolean).join(' · ')}</span>
             {task.due_at && <span className="crm-row-line crm-late md:hidden!">{lateness(task.due_at, now)}</span>}
           </span>
-          {task.due_at && <span className="crm-row-when crm-late max-md:hidden">{lateness(task.due_at, now)}</span>}
+          {task.due_at && <span className="crm-row-when self-center! crm-late max-md:hidden">{lateness(task.due_at, now)}</span>}
         </Button>
         <Button
           variant="ghost"
@@ -131,7 +150,6 @@ export function FollowUpCard(props: FollowUpCardProps) {
     <CrmCard
       title="Follow up"
       note={rows.length > 0 ? `${rows.length} due` : undefined}
-      action={toWrite.length > 1 && <Button variant="ghost" onClick={() => write(toWrite.map((c) => ({ coachId: c.id })))} className={CRM_SECONDARY_ACTION_CLASS}>Write to all {toWrite.length}, one by one</Button>}
     >
       {tasksError && (
         <div className="px-4 pb-3">
@@ -140,6 +158,18 @@ export function FollowUpCard(props: FollowUpCardProps) {
           </CrmNotice>
         </div>
       )}
+      {asks && states.error && (
+        <div className="px-4 pb-3">
+          <CrmNotice title="Follow-ups in tens aren’t ready" action={<Button variant="ghost" onClick={states.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>
+            Who can get one couldn’t be checked. You can still write to people one by one.
+          </CrmNotice>
+        </div>
+      )}
+      <OutreachKeys
+        tens={asks && next.length > 1 ? { count: next.length, who: 'who haven’t answered', onSend: () => setBatch(next) } : undefined}
+        each={toWrite.length > 1 ? { count: toWrite.length, onWrite: () => write(toWrite.map((c) => ({ coachId: c.id }))) } : undefined}
+        note={asks && next.length > 1 ? `${ready.length} coaches haven’t answered your last email.` : undefined}
+      />
       {rows.length === 0 ? (
         !tasksError && <p className="crm-card__empty">{loading || !tasks ? 'Loading your follow-ups' : 'Nothing is due today.'}</p>
       ) : (
@@ -163,6 +193,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
           )}
         </>
       )}
+      {batch && <FollowUpBatchDialog coaches={batch} subjects={subjects} onSkipped={(id) => setRefused((prev) => new Set(prev).add(id))} onSent={(id, at) => props.onSent?.(id, at)} onClose={() => setBatch(null)} />}
     </CrmCard>
   );
 }

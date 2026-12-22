@@ -7,10 +7,10 @@ export interface Fact {
   note?: ReactNode;
 }
 
-/** Two or three facts side by side on one card, split by hairlines. */
-export function Facts({ facts }: { facts: Fact[] }) {
-  return (
-    <dl className="crm-card crm-facts">
+/** Two or three facts side by side on one card, split by hairlines, with whatever else is worth knowing under them. */
+export function Facts({ facts, more }: { facts: Fact[]; more?: ReactNode }) {
+  const row = (
+    <dl className={more ? 'crm-facts' : 'crm-card crm-facts'}>
       {facts.map((fact) => (
         <div key={fact.label}>
           <dt>{fact.label}</dt>
@@ -20,4 +20,5 @@ export function Facts({ facts }: { facts: Fact[] }) {
       ))}
     </dl>
   );
+  return more ? <div className="crm-card">{row}{more}</div> : row;
 }

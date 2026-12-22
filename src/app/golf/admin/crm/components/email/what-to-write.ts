@@ -23,17 +23,26 @@ const ASKS_PRICE = /\b(?:pric(?:e|es|ing)|costs?|how much|quote|budget)\b/i;
 export interface Reader {
   coach: Pick<Coach, 'status' | 'last_contacted_at'> | null;
   waiting?: Pick<WaitingItem, 'kind' | 'text' | 'at'>;
+  /** They asked, wrote back or toured. Left out when that isn't known. */
+  interested?: boolean;
 }
 
+/** "Talking" can be set on a whole list, so it counts only for someone who did something. */
+const stageOf = ({ coach, interested }: Reader): CoachStatus => (coach?.status === 'engaged' && interested === false ? 'contacted' : coach?.status ?? 'new_lead');
+/** A conversation, which needs no postal address and no way out. */
+export const isTalking = (reader: Reader) => !!reader.waiting || (!!reader.coach && ['engaged', 'proposal', 'won'].includes(stageOf(reader)));
+
 /** Answers what they did first; otherwise where they stand decides. */
-export function fitting({ coach, waiting }: Reader, now = Date.now()): Starter {
+export function fitting(reader: Reader, now = Date.now()): Starter {
+  const { coach, waiting } = reader;
+  const stage = stageOf(reader);
   const id = (): StarterId => {
     if (waiting?.kind === 'request') return 'demo-request';
     if (waiting?.kind === 'visit') return 'after-tour';
     if (waiting) return ASKS_PRICE.test(ownWords(waiting.text).own) ? 'price' : 'answer';
     // "I wrote to you about GolfHelm" is an odd thing to read eight months later.
-    if (coach?.status === 'contacted' && coach.last_contacted_at && Date.parse(coach.last_contacted_at) < now - 60 * DAY) return 'new-season';
-    return BY_STAGE[coach?.status ?? 'new_lead'];
+    if (stage === 'contacted' && coach?.last_contacted_at && Date.parse(coach.last_contacted_at) < now - 60 * DAY) return 'new-season';
+    return BY_STAGE[stage];
   };
   return starterById(id())!;
 }

@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdmin } from '@/lib/crm/require-crm-admin';
-import { readCrmSettings, type CrmSettings } from '@/lib/crm/settings';
+import { DAILY_GOAL, readCrmSettings, type CrmSettings } from '@/lib/crm/settings';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { createClient } from '@/lib/supabase/server';
 import { logServerException } from '@/lib/server-error-logger';
@@ -11,22 +11,25 @@ export async function getCrmSettings(): Promise<CrmSettings> {
   return readCrmSettings(await createClient());
 }
 
-/** Saves all three. What's wrong comes back as words, because a thrown message is hidden in production. */
+/** Saves them all. What's wrong comes back as words, because a thrown message is hidden in production. */
 export async function saveCrmSettings(input: CrmSettings): Promise<{ settings: CrmSettings } | { error: string }> {
   const { userId } = await requireAdmin();
   const settings: CrmSettings = {
     signOff: input.signOff.trim(),
     bookingUrl: input.bookingUrl.trim(),
     postalAddress: input.postalAddress.trim().replace(/\s*\n\s*/g, ', '),
+    dailyGoal: input.dailyGoal ?? DAILY_GOAL,
   };
   if (settings.bookingUrl && !/^https:\/\/\S+$/.test(settings.bookingUrl)) return { error: 'The booking link has to start with https:// and have no spaces.' };
   if (settings.signOff.length > 200 || settings.postalAddress.length > 200) return { error: 'That’s too long. Keep each under 200 characters.' };
+  if (!Number.isInteger(settings.dailyGoal) || settings.dailyGoal! < 0 || settings.dailyGoal! > 50) return { error: 'The daily goal has to be a whole number from 0 to 50, which is the most Gmail sends from here in a day.' };
   try {
     const { error } = (await fromUntyped(await createClient(), 'crm_settings').upsert({
       id: true,
       sign_off: settings.signOff,
       booking_url: settings.bookingUrl,
       postal_address: settings.postalAddress,
+      daily_goal: settings.dailyGoal,
       updated_at: new Date().toISOString(),
       updated_by: userId,
     })) as { error: { message: string } | null };

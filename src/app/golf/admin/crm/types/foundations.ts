@@ -109,6 +109,7 @@ export interface SegmentDefinition {
   noContact30Days: boolean;
   // Primary-contact filter: when true, only coaches with is_primary_contact=true are enrolled
   primaryOnly?: boolean;
+  hasPhone?: boolean;
   // Next-step follow-up tracking quick filters — mirrors CoachFilters.tsx
   // Filters in lockstep (see this file's header comment).
   overdueFollowUp?: boolean;
@@ -148,7 +149,10 @@ export type TimelineSource =
   | 'demo_session'
   // crm_coach_stage_history. crm-timeline.ts never returns it: one coach's history
   // merges it in on the client (build-history.ts).
-  | 'stage';
+  | 'stage'
+  // demo_requests: they asked for a demo on the website.
+  | 'demo_request'
+  | 'app_mail';
 
 export interface TimelineItem {
   id: string;

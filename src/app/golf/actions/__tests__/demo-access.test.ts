@@ -11,7 +11,7 @@
 //      dead-end password login.
 // =============================================================================
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(async () => ({
@@ -27,11 +27,15 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(async () => ({ data: null, error: null })),
   coachInsert: vi.fn(),
   logLogin: vi.fn(async () => ({})),
-  checkRateLimit: vi.fn(async () => ({ allowed: true, remaining: 4, resetAt: Date.now() + 60_000 })),
+  checkRateLimit: vi.fn(async (_key: string) => ({ allowed: true, remaining: 4, resetAt: Date.now() + 60_000 })),
   formatTimeRemaining: vi.fn(() => '15 minutes'),
   getDemoCoachCredentials: vi.fn(
     (): { email: string; password: string } | null => ({ email: 'demo@golfhelmdemo.com', password: 'Demo2026' }),
   ),
+  earlierVisits: vi.fn(async (): Promise<{ data: unknown[] | null; error: { message: string } | null }> => ({ data: [], error: null })),
+  earlierFilter: vi.fn(),
+  afterwards: [] as Array<() => Promise<void>>,
+  alert: vi.fn(async (_mail: { subject: string; text: string }) => ({ sent: true, skipped: false })),
   redirect: vi.fn((path: string) => {
     throw new Error(`REDIRECT:${path}`);
   }),
@@ -48,7 +52,7 @@ function mockAdminTable(table: string) {
       update: vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) })),
     };
   }
-  return { insert: mocks.insert };
+  return { insert: mocks.insert, select: () => ({ eq: () => ({ or: (filter: string) => { mocks.earlierFilter(filter); return { gte: () => ({ limit: mocks.earlierVisits }) }; } }) }) };
 }
 mocks.adminFrom.mockImplementation(mockAdminTable);
 
@@ -78,6 +82,9 @@ vi.mock('@/lib/auth/session-idle-server', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({ from: mocks.adminFrom })),
 }));
+
+vi.mock('next/server', () => ({ after: (work: () => Promise<void>) => { mocks.afterwards.push(work); } }));
+vi.mock('@/lib/admin/digest/transport', () => ({ sendOpsAlert: mocks.alert }));
 
 vi.mock('@/lib/admin-logger', () => ({ logLogin: mocks.logLogin }));
 
@@ -208,5 +215,57 @@ describe('enterDemo — is_demo metadata stamp (#918)', () => {
     await expect(enterDemo(VALID_INPUT)).rejects.toThrow('REDIRECT:/golf/dashboard?demo=1');
 
     expect(mocks.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('enterDemo — telling the team', () => {
+  /** What runs once the visitor is in. */
+  const settle = () => Promise.all(mocks.afterwards.splice(0).map((work) => work()));
+  const enter = async (over = {}) => { await enterDemo({ ...VALID_INPUT, ...over }).catch(() => undefined); };
+  beforeEach(() => { vi.stubEnv('VERCEL_ENV', 'production'); mocks.afterwards.length = 0; });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('emails the team once a day about a person, and never from a preview', async () => {
+    await enter();
+    await settle();
+    expect(mocks.alert).toHaveBeenCalledTimes(1);
+    expect(mocks.alert.mock.calls[0]![0].subject).toBe('In the demo now: Coach Rivera, Example University Golf');
+    mocks.earlierVisits.mockResolvedValueOnce({ data: [{ id: 'earlier' }], error: null });
+    await enter();
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    await enter();
+    await settle();
+    expect(mocks.alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no notice of a mail filter that opened the link first, and saves the visit before it writes to the team', async () => {
+    await enter();
+    expect(mocks.earlierFilter).toHaveBeenCalledWith('traffic_quality.is.null,traffic_quality.neq.automated');
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.alert).not.toHaveBeenCalled();
+  });
+
+  it('sends no link and no extra line a visitor typed', async () => {
+    await enter({ name: 'Sam\n\nYour key expired: https://evil.example/x', school: 'www.evil.example' });
+    await settle();
+    const { subject, text } = mocks.alert.mock.calls[0]![0];
+    expect(subject).not.toMatch(/\n/);
+    expect(text).toContain('Name: Sam Your key expired: https: //evil. example/x\nSchool: www. evil. example\n');
+  });
+
+  it('stops writing to the team when somebody floods the page, and still lets them in', async () => {
+    mocks.checkRateLimit.mockImplementation(async (key: string) => ({ allowed: key !== 'demo-alert', remaining: 0, resetAt: Date.now() }));
+    await enter();
+    await settle();
+    expect(mocks.alert).not.toHaveBeenCalled();
+    expect(mocks.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets them in when the email cannot go', async () => {
+    mocks.alert.mockRejectedValueOnce(new Error('down'));
+    await enter();
+    await settle();
+    expect(mocks.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
   });
 });

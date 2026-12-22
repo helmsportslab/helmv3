@@ -246,6 +246,33 @@ describe('logError → monitoring sink', () => {
   });
 
   /**
+   * Next's redirect()/notFound() are control flow, not failures. Thrown after the streamed shell is sent (an old
+   * address's layout redirecting, e.g. /golf/dashboard/roster/[id]), the browser sees React #419 carrying the
+   * NEXT_REDIRECT digest while the router completes the redirect. Production 2026-12-22 (a59b75c2): filed as
+   * severity:error although the coach landed on the Stats page a second later.
+   */
+  it('does not forward an error whose digest is a Next redirect', async () => {
+    const { logError } = await import('@/lib/error-logging');
+    const err = Object.assign(new Error('Minified React error #419; visit https://react.dev/errors/419'), {
+      digest: 'NEXT_REDIRECT;replace;/golf/dashboard/stats?player=x;307;',
+    });
+    logError(err, { component: 'GlobalErrorHandler', action: 'error' }, 'high');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not forward an error whose digest is NEXT_NOT_FOUND', async () => {
+    const { logError } = await import('@/lib/error-logging');
+    logError(Object.assign(new Error('NEXT_NOT_FOUND'), { digest: 'NEXT_NOT_FOUND' }), {}, 'high');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('still forwards a React #419 that carries no control-flow digest', async () => {
+    const { logError } = await import('@/lib/error-logging');
+    logError(Object.assign(new Error('Minified React error #419'), { digest: '2481926341' }), {}, 'high');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  /**
    * CefSharp's embedded-browser bridge. instrumentation-client.ts already lists
    * this exact pattern in Sentry's `ignoreErrors` because it originates outside
    * our bundle, but the Bridge pipeline is a separate path and was persisting
@@ -478,6 +505,9 @@ describe('logError → automated clients', () => {
     'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
     'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/120.0.0.0 Safari/537.36',
     'facebookexternalhit/1.1',
+    // Production, 2026-12-22: a cloud agent's audit session filed a React #419 as severity:error (a59b75c2) and six
+    // aborted-navigation "Failed to fetch" rows, each its own fingerprint, all from this UA.
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-Agent/1.0) Chrome/158.0.0.0 Safari/537.36',
   ];
 
   for (const ua of botAgents) {

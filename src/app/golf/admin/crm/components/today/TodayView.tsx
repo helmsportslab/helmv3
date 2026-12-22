@@ -40,7 +40,7 @@ interface TodayViewProps {
   enrollmentsFailed: boolean;
   signs: Loaded<SignsByCoach>;
   /** Someone in a batch got their email. */
-  onSent: (coachId: string) => void;
+  onSent: (coachId: string, followUpAt?: string | null) => void;
   /** What the page's line says, counted from what the page shows. Null until both lists are in. */
   onCounts: (counts: { waiting: number; due: number } | null) => void;
 }
@@ -89,6 +89,8 @@ export function TodayView(props: TodayViewProps) {
             loading={loading}
             onOpenCoach={onOpenCoach}
             onFollowUpSet={props.onFollowUpSet}
+            signs={props.signs.data}
+            onSent={props.onSent}
           />
           <TodayQueue
             loading={loading}

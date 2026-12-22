@@ -7,15 +7,20 @@ export interface CrmSettings {
   signOff: string;
   bookingUrl: string;
   postalAddress: string;
+  /** Coaches to contact in a day. 0 for no goal. */
+  dailyGoal?: number;
 }
 
-export const NO_SETTINGS: CrmSettings = { signOff: '', bookingUrl: '', postalAddress: '' };
+/** 20 a weekday reaches every school nobody has written to in about two months. */
+export const DAILY_GOAL = 20;
+export const NO_SETTINGS: CrmSettings = { signOff: '', bookingUrl: '', postalAddress: '', dailyGoal: DAILY_GOAL };
 
 /** Throws when they can't be read. An email must not go out without its address because a read failed. */
 export async function readCrmSettings(client: SupabaseClient): Promise<CrmSettings> {
+  // Every column, so the page still opens on a database that doesn't have the newest one yet.
   const { data, error } = (await fromUntyped(client, 'crm_settings')
-    .select('sign_off, booking_url, postal_address')
-    .maybeSingle()) as { data: { sign_off: string; booking_url: string; postal_address: string } | null; error: { message: string } | null };
+    .select('*')
+    .maybeSingle()) as { data: { sign_off: string; booking_url: string; postal_address: string; daily_goal?: number } | null; error: { message: string } | null };
   if (error) throw new Error(`Your sender details couldn’t be read: ${error.message}`);
-  return data ? { signOff: data.sign_off, bookingUrl: data.booking_url, postalAddress: data.postal_address } : NO_SETTINGS;
+  return data ? { signOff: data.sign_off, bookingUrl: data.booking_url, postalAddress: data.postal_address, dailyGoal: data.daily_goal ?? DAILY_GOAL } : NO_SETTINGS;
 }

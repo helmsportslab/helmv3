@@ -7526,6 +7526,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
           "anchor": "src/lib/supabase/server"
         },
         {
@@ -7536,6 +7541,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-manual-send.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
           "anchor": "src/lib/supabase/server"
         },
         {
@@ -7582,6 +7592,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-sync-health.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sync-health.ts",
+          "anchor": "src/lib/supabase/untyped"
         },
         {
           "kind": "import_graph",
@@ -8034,6 +8049,16 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/follow-ups"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/gmail-read"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
           "anchor": "src/lib/crm/gmail-send"
         },
         {
@@ -8084,6 +8109,31 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-manual-send.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
+          "anchor": "src/lib/crm/activity-model"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
+          "anchor": "src/lib/crm/compose-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
+          "anchor": "src/lib/crm/gmail-read"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
+          "anchor": "src/lib/crm/html-to-text"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-sent-email.ts",
           "anchor": "src/lib/crm/require-crm-admin"
         },
         {
@@ -10213,6 +10263,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/demo-access.ts",
+          "anchor": "src/lib/admin/digest/transport"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/demo-access.ts",
           "anchor": "src/lib/admin/observed-action"
         },
         {
@@ -10386,6 +10441,16 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/demo-access.ts",
           "anchor": "src/lib/crm/lead-email"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/demo-access.ts",
+          "anchor": "src/lib/crm/school-place"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/demo-access.ts",
+          "anchor": "src/lib/crm/typed-text"
         }
       ]
     },
@@ -17717,6 +17782,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/crm/follow-ups.ts",
+          "anchor": "src/app/golf/admin/crm/components/enrollment-state"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/follow-ups.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/crm/load-activity.ts",
           "anchor": "src/lib/supabase/admin"
         },
@@ -17737,6 +17812,16 @@
       "target": "auth_onboarding_join",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/follow-ups.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/follow-ups.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/crm/load-activity.ts",

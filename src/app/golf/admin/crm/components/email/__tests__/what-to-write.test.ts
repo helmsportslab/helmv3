@@ -3,7 +3,7 @@ import type { CrmEmailTemplate } from '@/app/golf/actions/crm-templates';
 import type { WaitingItem } from '@/lib/crm/activity-model';
 import { NO_SETTINGS } from '@/lib/crm/settings';
 import type { Coach } from '../../../crm-config';
-import { fitting, readyId, startWith, usualDays, wordsFor } from '../what-to-write';
+import { fitting, isTalking, readyId, startWith, usualDays, wordsFor } from '../what-to-write';
 
 const NOW = Date.parse('2026-12-22T15:00:00Z');
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -24,6 +24,13 @@ describe('the email that fits', () => {
     expect(fitting({ coach: coach('contacted') }, NOW).id).toBe('no-reply');
     expect(fitting({ coach: coach('contacted', { last_contacted_at: ago(200) }) }, NOW).id).toBe('new-season');
   });
+});
+
+it('takes “talking” at its word only for someone who did something', () => {
+  const engaged = { coach: coach('engaged') };
+  expect([fitting(engaged, NOW).id, isTalking(engaged)]).toEqual(['check-back', true]);
+  expect([fitting({ ...engaged, interested: true }, NOW).id, isTalking({ ...engaged, interested: true })]).toEqual(['check-back', true]);
+  expect([fitting({ ...engaged, interested: false }, NOW).id, isTalking({ ...engaged, interested: false })]).toEqual(['no-reply', false]);
 });
 
 describe('what the window opens on', () => {

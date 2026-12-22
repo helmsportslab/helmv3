@@ -3,8 +3,8 @@ import type { TemplateCategory, TemplateFormat } from '@/app/golf/actions/crm-te
 
 /** What a template is for, in the order you'd use them. */
 export const PURPOSES: ReadonlyArray<{ id: TemplateCategory; label: string }> = [
-  { id: 'cold_outreach', label: 'Cold outreach' },
-  { id: 'intro', label: 'Intro' },
+  { id: 'cold_outreach', label: 'First email' },
+  { id: 'intro', label: 'Introduction' },
   { id: 'follow_up', label: 'Follow-up' },
   { id: 'demo_invite', label: 'Demo invite' },
   { id: 'proposal', label: 'Proposal' },
@@ -14,6 +14,15 @@ export const PURPOSES: ReadonlyArray<{ id: TemplateCategory; label: string }> = 
   { id: 'close', label: 'Close' },
   { id: 'post_close', label: 'After they sign' },
   { id: 'general', label: 'General' },
+];
+/** The shelf, by the moment you are in. Each purpose is in one of them. */
+export const MOMENTS: ReadonlyArray<{ id: string; label: string; purposes: readonly TemplateCategory[] }> = [
+  { id: 'first', label: 'First email', purposes: ['cold_outreach', 'intro'] },
+  { id: 'follow', label: 'No answer yet', purposes: ['follow_up', 'check_in', 're_engage'] },
+  { id: 'demo', label: 'The demo', purposes: ['demo_invite'] },
+  { id: 'talking', label: 'You’re talking', purposes: ['active_conversation', 'proposal', 'close'] },
+  { id: 'customer', label: 'Customers', purposes: ['post_close'] },
+  { id: 'other', label: 'Anything else', purposes: ['general'] },
 ];
 export const purposeWords = (id: string) => PURPOSES.find((p) => p.id === id)?.label ?? id;
 

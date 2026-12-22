@@ -4,6 +4,7 @@
  * waiting, then follow up, then showing interest. Pure, so the rules can be tested without a screen.
  */
 import type { WaitingItem, WaitingKind } from '@/lib/crm/activity-model';
+import { isInterested, type SignsByCoach } from '@/lib/crm/coach-signs';
 import type { Coach } from '../../crm-config';
 import { isSuppressedEmailStatus } from '../../page-contracts';
 import type { CrmTask } from '../../types/foundations';
@@ -56,6 +57,28 @@ export function planToday(input: {
     .sort((a, b) => b.priority - a.priority || (a.last_contacted_at ?? '').localeCompare(b.last_contacted_at ?? ''));
 
   return { followUps, noNextStep, placed };
+}
+
+/** Who has had enough time to answer. The server checks again, and refuses a third follow-up. */
+const TIME_TO_ANSWER = 4 * 86_400_000;
+
+/**
+ * Who a follow-up can go to without a word written for them: contacted, able to get email, and they did nothing yet.
+ * Those due come first. Nobody is in it until what coaches did is known.
+ */
+export function toFollowUp({ followUps, noNextStep, signs, now }: Pick<TodayPlan, 'followUps' | 'noNextStep'> & { signs: SignsByCoach | null | undefined; now: number }): Coach[] {
+  if (!signs) return [];
+  return [...followUps, ...noNextStep].filter((c) =>
+    c.status === 'contacted' && !!c.email && (!c.email_status || c.email_status === 'valid')
+    && !!c.last_contacted_at && Date.parse(c.last_contacted_at) <= now - TIME_TO_ANSWER
+    && !isInterested(signs[c.id]));
+}
+
+/** How the day is going: the coaches contacted since midnight, and how many weekdays the schools left will take. */
+export function pace({ coaches, goal, left, now }: { coaches: readonly Pick<Coach, 'last_contacted_at'>[]; goal: number; left: number; now: Date }): { done: number; days: number | null } {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const done = coaches.filter((c) => c.last_contacted_at && Date.parse(c.last_contacted_at) >= midnight).length;
+  return { done, days: goal > 0 && left > 0 ? Math.ceil(left / goal) : null };
 }
 
 /** "Today", "1 day late", "17 days late". Counted in calendar days, so 9 am yesterday is a day late at 8 am. */

@@ -3,7 +3,7 @@
 /**
  * Server actions powering the CRM coach activity timeline.
  *
- * `getCoachTimeline` performs a UNION-ALL across 7 sources:
+ * `getCoachTimeline` performs a UNION-ALL across 9 sources:
  *   1. crm_contact_log     -> source='contact_log'
  *   2. email_events        -> source='email_event' (joined via contact_log)
  *   3. crm_events          -> source='crm_event'
@@ -11,6 +11,9 @@
  *   5. crm_tasks           -> source='task'
  *   6. crm_replies         -> source='reply'
  *   7. golf_demo_sessions  -> source='demo_session'
+ *   8. emails              -> source='app_mail' (what the product sent a coach who
+ *                             uses it; the outreach in that table is already in 1)
+ *   9. demo_requests       -> source='demo_request' (asked for one on the website)
  *
  * 2026-07-29: crm_replies was the missing sixth. Every other source is outbound
  * activity (what we sent, scheduled, or logged) or internal record-keeping — so a
@@ -81,6 +84,26 @@ interface ContactLogRow {
   notes: string | null;
   next_action?: string | null;
   created_by: string | null;
+  resend_message_id?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+interface AppMailRow {
+  resend_message_id: string;
+  to_addresses: string[];
+  subject: string | null;
+  sent_at: string | null;
+  first_seen_at: string;
+  bounced_at: string | null;
+}
+
+interface DemoRequestRow {
+  id: string;
+  email: string;
+  organization: string | null;
+  message: string | null;
+  created_at: string | null;
+  crm_coach_id: string | null;
 }
 
 interface EmailEventRow {
@@ -181,7 +204,7 @@ export async function getCoachTimeline(
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_COACHES = 200;
 
-/** The ids go into a raw filter below, and eight queries run per call. */
+/** The ids go into a raw filter below, and nine queries run per call. */
 function assertCoachIds(ids: unknown): asserts ids is string[] {
   if (!Array.isArray(ids) || ids.length > MAX_COACHES || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
     throw new Error('Invalid coach selection');
@@ -220,8 +243,12 @@ const SOURCE_LABELS: Record<string, string> = {
   crm_replies: 'replies',
   crm_coaches_email_lookup: 'demo visits',
   golf_demo_sessions: 'demo visits',
+  demo_requests: 'demo requests',
+  app_mail: 'email from the app',
 };
 
+/** A customer gets one or more a day, so only the newest are read. */
+const APP_MAIL = 100;
 const ALL_TIME = '1970-01-01T00:00:00.000Z';
 
 /** `idChunk` is one chunk of coach ids, so it is safe in a filter. */
@@ -249,7 +276,7 @@ async function loadHistory(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_contact_log')
-      .select('id, coach_id, contact_type, contact_date, subject, notes, next_action, created_by')
+      .select('id, coach_id, contact_type, contact_date, subject, notes, next_action, created_by, resend_message_id, metadata')
       .in('coach_id', idChunk)
       .gte('contact_date', since)
       .order('contact_date', { ascending: false })
@@ -330,6 +357,7 @@ async function loadHistory(
       .map((c) => [c.email!.trim().toLowerCase(), c.id] as const),
   );
   let demoSessionsRes: { data: DemoSessionTimelineRow[] | null; error: unknown };
+  let demoRequestsRes: { data: DemoRequestRow[] | null; error: unknown };
   try {
     const admin = createAdminClient();
     // `.or()` takes a RAW PostgREST expression, so each address is quoted, with
@@ -340,7 +368,14 @@ async function loadHistory(
       `crm_coach_id.in.(${idChunk.join(',')})`,
       ...[...coachIdByEmail.keys()].filter((email) => !email.includes('*')).map((email) => `email.ilike.${pattern(email)}`),
     ].join(',');
-    demoSessionsRes = await (admin as unknown as { from: (t: string) => any }) // eslint-disable-line @typescript-eslint/no-explicit-any
+    const requests = admin
+      .from('demo_requests')
+      .select('id, email, organization, message, created_at, crm_coach_id')
+      .or(matchClause)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    const visits = (admin as unknown as { from: (t: string) => any }) // eslint-disable-line @typescript-eslint/no-explicit-any
       .from('golf_demo_sessions')
       .select('id, name, email, school, referrer, entered_at, traffic_quality, quality_reason, crm_coach_id')
       .or(matchClause)
@@ -353,9 +388,23 @@ async function loadHistory(
       .gte('entered_at', since)
       .order('entered_at', { ascending: false })
       .limit(limit);
+    [demoSessionsRes, demoRequestsRes] = await Promise.all([visits, requests]);
   } catch (error) {
     demoSessionsRes = { data: null, error };
+    demoRequestsRes = { data: null, error };
   }
+
+  // 8. Mail from the product: sign-up, passwords, messages. Resend reports it by address only.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const appMailRes: { data: AppMailRow[] | null; error: unknown } = coachIdByEmail.size === 0 ? { data: [], error: null } : await (supabase as any)
+    .from('emails')
+    .select('resend_message_id, to_addresses, subject, sent_at, first_seen_at, bounced_at')
+    .eq('source', 'transactional')
+    .is('contact_log_id', null)
+    .overlaps('to_addresses', [...coachIdByEmail.keys()])
+    .gte('first_seen_at', since)
+    .order('first_seen_at', { ascending: false })
+    .limit(APP_MAIL);
 
   // A partial history is better than none, so a failed source is logged and
   // named to the caller instead of thrown.
@@ -369,6 +418,8 @@ async function loadHistory(
     ['crm_replies', crmRepliesRes],
     ['crm_coaches_email_lookup', coachEmailRes],
     ['golf_demo_sessions', demoSessionsRes],
+    ['demo_requests', demoRequestsRes],
+    ['app_mail', appMailRes],
   ] as const) {
     if (res?.error) {
       failedSources.add(SOURCE_LABELS[name] ?? name);
@@ -400,7 +451,40 @@ async function loadHistory(
         contact_log_id: r.id,
         subject,
         next_action: r.next_action ?? null,
+        sent_with: r.resend_message_id ? 'resend' : typeof r.metadata?.gmail_message_id === 'string' ? 'gmail' : null,
+        follow_up: r.metadata?.follow_up === true,
       },
+    });
+  }
+
+  // ---- app_mail --------------------------------------------------------------
+  for (const r of appMailRes?.data ?? []) {
+    items.push({
+      id: `app_mail-${r.resend_message_id}`,
+      source: 'app_mail',
+      type: 'email',
+      occurred_at: r.sent_at ?? r.first_seen_at,
+      title: r.subject ?? 'Email from the app',
+      body: null,
+      actor_id: null,
+      coach_id: r.to_addresses.map((to) => coachIdByEmail.get(to.trim().toLowerCase())).find(Boolean) ?? null,
+      metadata: { bounced: r.bounced_at !== null },
+    });
+  }
+
+  // ---- demo_request ----------------------------------------------------------
+  for (const r of demoRequestsRes.data ?? []) {
+    if (!r.created_at) continue;
+    items.push({
+      id: `demo_request-${r.id}`,
+      source: 'demo_request',
+      type: 'request',
+      occurred_at: r.created_at,
+      title: 'Asked for a demo',
+      body: r.message,
+      actor_id: null,
+      coach_id: r.crm_coach_id ?? coachIdByEmail.get(r.email.trim().toLowerCase()) ?? null,
+      metadata: { school: r.organization },
     });
   }
 
@@ -543,7 +627,7 @@ async function loadHistory(
       // UI can style on it, not buried in metadata.
       type: r.is_read ? 'read' : 'unread',
       occurred_at: r.received_at,
-      title: r.subject ? `Reply: ${r.subject}` : 'Reply',
+      title: r.subject ? `Wrote back: ${r.subject.replace(/^(\s*re:\s*)+/i, '')}` : 'Wrote back',
       // body_text can be a full quoted thread; the timeline clamps display, and
       // truncating here would throw away text a rep may want to expand.
       body: r.body_text,

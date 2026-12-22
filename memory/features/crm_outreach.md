@@ -75,7 +75,16 @@ The morning email (`admin-digest`) counts with the same loader, `load-activity.t
 **The coach panel and the school panel show all contact on record**, read by
 `getCoachHistory` (`crm-timeline.ts`) and folded by
 `components/timeline/build-history.ts`. A school is every coach whose school name
-matches after trimming and ignoring case (`sameGroupKey`).
+matches after trimming and ignoring case (`sameGroupKey`). Each thing we sent says
+what they did next, by the rule of `get_crm_email_results`: the last contact before
+it, within three weeks (`whatItLedTo`). The lines over it are facts with their dates
+(`coach-insights.ts`), never a score, and "no answer" is said only when every source
+was read. What the product emailed a customer (`emails.source = 'transactional'`) is
+behind its own filter, because it arrives daily.
+
+**The words of a sent email are read when somebody asks** (`crm-sent-email.ts`):
+from Resend or Gmail by id, for a BCC send by its subject and day, and last from its
+template, which the screen then says. Nothing is copied into the database.
 
 **A person or a machine.** A school's mail filter opens an email and presses its
 links within two minutes of delivery, so an open or click that early never counts,
@@ -94,8 +103,25 @@ included. Three formats: plain text, a Helm letter (Helm adds the greeting,
 signature and footer) and your own HTML. A coach saved under a piece of their
 address ("new.person") is greeted "Hi Coach,". The checks before sending and their
 one-press fixes are `spam-compliance.ts`; the ready-written emails are
-`starter-templates.ts`. The sign-off, booking link and postal address are written
+`starter-templates.ts`. An HTML template is changed by its words
+(`email-words.ts`, `WordsEditor`), which leaves every other byte alone, and a new one
+can start from a design (`email-designs.ts`). The sign-off, booking link and postal address are written
 once, in Settings (`crm_settings`), and never in code.
+
+**Templates is one shelf by moment**, own ones before the ready-written ones. One
+nobody uses is put away (`archived_at`), not deleted: its results stay, it can be
+brought back, and one that a sequence sends can't be put away.
+
+**A follow-up is a rule, not a template.** `sendCoachViaGmail({ followUp: true })`
+refuses someone who wrote back, asked for or toured the demo, never had an email,
+is in a sequence, was contacted in the last four days or had two already, and puts
+the email in the same Gmail conversation when the last one went from Gmail within
+60 days. The rule is `src/lib/crm/follow-ups.ts`. Today asks it (`whoToFollowUp`)
+before it offers a batch of ten, so nobody it refuses holds up the ones behind them. The pace line counts coaches
+contacted since midnight against `crm_settings.daily_goal`.
+
+**"Talking" counts only for someone who did something** (`what-to-write.ts`), since a
+stage can be set on a whole list.
 
 **"Reply STOP" is honoured, once we know who sent it.** `opt-out.ts` recognises
 it, and the Gmail job puts the address on the do-not-email list
@@ -145,7 +171,7 @@ consumes only Fairway primitives and `src/components/ui/*`.
 
 ### Actions
 
-Nineteen `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
+Twenty `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
 that break the naming convention and are easy to miss:
 
 - `src/app/golf/actions/resend-activity.ts` — the Resend activity dashboard;
@@ -199,13 +225,14 @@ reads it), `background_job_logs`.
 | --- | --- |
 | Coaches | CSV import (`ImportModal`, `scripts/crm/*`), Add Coach, and website demo requests (`src/app/actions/demo-request.ts`) |
 | Replies | Gmail → `ingest-gmail-replies` → `crm_replies` when the sender is a known coach |
+| An answer from another address | same job: filed under the coach whose email it answers (by `In-Reply-To`), one message at a time, when it is exactly one coach and Gmail confirmed the sender |
 | Mail from anyone else | same job → `crm_unmatched_inbound`, worked in Inbox → Other mail (`crm-unmatched.ts`): file under a coach, which inserts the `crm_replies` row, or clear |
 | Mail sent by hand | Gmail Sent folder → same job → `crm_contact_log` (`metadata.source = 'gmail_sent_sync'`) |
 | Mail sent by the app | `crm-gmail-send.ts`, `send-email` route, `process-sequences` → `crm_contact_log` |
 | Deliveries, opens, clicks, bounces | Resend webhook → `email_events`. This includes product mail: outreach figures must filter on `contact_log_id` |
 | Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
-| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere |
-| Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run only looks back seven days |
+| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`) |
+| Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run looks back seven days, then reads one older week by itself until it meets them (`crm_settings.older_mail_read_to`) |
 | Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
 
 **The contact log owns "contacted".** Inserting any `crm_contact_log` row that is

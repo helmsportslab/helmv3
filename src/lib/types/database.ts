@@ -10455,6 +10455,42 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_settings: {
+        Row: {
+          booking_url: string
+          id: boolean
+          postal_address: string
+          sign_off: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_url?: string
+          id?: boolean
+          postal_address?: string
+          sign_off?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          booking_url?: string
+          id?: boolean
+          postal_address?: string
+          sign_off?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_stage_transitions: {
         Row: {
           changed_at: string
@@ -10878,6 +10914,13 @@ export type Database = {
             columns: ["email_event_id"]
             isOneToOne: false
             referencedRelation: "email_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_clicks_email_event_id_fkey"
+            columns: ["email_event_id"]
+            isOneToOne: false
+            referencedRelation: "v_crm_people_events"
             referencedColumns: ["id"]
           },
         ]
@@ -24864,6 +24907,16 @@ export type Database = {
         }
         Relationships: []
       }
+      v_crm_answers: {
+        Row: {
+          answered_at: string | null
+          coach_id: string | null
+          id: string | null
+          kind: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_crm_coach_activity: {
         Row: {
           coach_id: string | null
@@ -24918,6 +24971,42 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_crm_people_events: {
+        Row: {
+          contact_log_id: string | null
+          event_type: string | null
+          id: string | null
+          occurred_at: string | null
+          recipient_email: string | null
+          resend_message_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_log_id?: string | null
+          event_type?: string | null
+          id?: string | null
+          occurred_at?: string | null
+          recipient_email?: string | null
+          resend_message_id?: string | null
+        }
+        Update: {
+          contact_log_id?: string | null
+          event_type?: string | null
+          id?: string | null
+          occurred_at?: string | null
+          recipient_email?: string | null
+          resend_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_email_events_contact_log_id_fkey"
+            columns: ["contact_log_id"]
+            isOneToOne: false
+            referencedRelation: "crm_contact_log"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -25222,6 +25311,16 @@ export type Database = {
           subject: string
         }[]
       }
+      get_crm_coach_signs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          asked_at: string
+          coach_id: string
+          opened_at: string
+          replied_at: string
+          toured_at: string
+        }[]
+      }
       get_crm_coach_stage_history: {
         Args: { p_coach_id: string }
         Returns: {
@@ -25229,6 +25328,24 @@ export type Database = {
           from_status: string
           source: string
           to_status: string
+        }[]
+      }
+      get_crm_email_results: {
+        Args: { p_since?: string }
+        Returns: {
+          answered: number
+          bounced: number
+          clicked: number
+          delivered: number
+          last_sent_at: string
+          opened: number
+          opens_reported: boolean
+          sent: number
+          subject: string
+          template_id: string
+          template_name: string
+          tracked: number
+          visited: number
         }[]
       }
       get_crm_email_stats: { Args: Record<PropertyKey, never>; Returns: Json }

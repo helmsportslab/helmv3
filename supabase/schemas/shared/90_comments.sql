@@ -18,9 +18,17 @@ COMMENT ON TABLE "public"."email_events" IS 'Immutable event log for all Resend 
 
 COMMENT ON COLUMN "public"."email_events"."coach_id" IS 'The crm_coaches row associated directly with this engagement event when contact_log_id is absent. ON DELETE SET NULL preserves the raw event.';
 
+COMMENT ON COLUMN "public"."crm_email_templates"."archived_at" IS 'When it was put away. The CRM then offers it nowhere, but keeps it.';
+
 COMMENT ON COLUMN "public"."crm_email_templates"."format" IS 'Body format. plain = legacy paragraph-text wrapped in greeting/signature shell. html = full HTML document, sent as-is (merge tags still substituted).';
 
 COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of the most recent email sent with this template (any send path). Maintained by the send paths alongside usage_count (which counts emails sent, not send-clicks).';
+
+COMMENT ON COLUMN "public"."crm_settings"."daily_goal" IS 'First emails to send each weekday. 0 turns the count on Today off.';
+
+COMMENT ON COLUMN "public"."crm_settings"."older_mail_read_to" IS 'Written by the hourly Gmail job: it has read the mailbox up to here.';
+
+COMMENT ON COLUMN "public"."crm_settings"."older_mail_tries" IS 'Written by the hourly Gmail job: failed tries at the week after that.';
 
 COMMENT ON TABLE "public"."crm_settings" IS 'One row: the sign-off, booking link and postal address that CRM outreach carries.';
 

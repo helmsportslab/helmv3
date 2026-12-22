@@ -59,6 +59,8 @@ export function CrmSegmented<V extends string>({
           <Button
             key={option.id}
             ref={(el) => { refs.current[i] = el; }}
+            // In a form, a button without a type saves it.
+            type="button"
             variant="ghost"
             role={tabs ? 'tab' : 'radio'}
             aria-selected={tabs ? on : undefined}

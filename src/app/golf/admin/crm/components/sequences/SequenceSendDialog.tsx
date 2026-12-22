@@ -52,7 +52,7 @@ export function SequenceSendDialog({ sequenceId, steps, onClose }: { sequenceId:
       wordsTo={(coach) => byCoach.get(coach.id)!.words}
       templateFor={(coach) => byCoach.get(coach.id)!.templateId}
       send={(coach) => sendSequenceEmail(byCoach.get(coach.id)!.id)}
-      note={incomplete.length > 0 && <p className="crm-sub">Passed over: {incomplete[0]}{incomplete.length > 1 && ` and ${count(incomplete.length - 1, 'other')}`}. The email uses a detail they don&rsquo;t have.</p>}
+      note={incomplete.length > 0 ? `Passed over: ${incomplete[0]}${incomplete.length > 1 ? ` and ${count(incomplete.length - 1, 'other')}` : ''}. The email uses a detail they don’t have.` : undefined}
       onClose={onClose}
     />
   );

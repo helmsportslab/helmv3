@@ -84,6 +84,19 @@ describe('LogContactDialog — a11y dismiss paths', () => {
   });
 });
 
+describe('LogContactDialog, what was it', () => {
+  it('saves nothing when a kind is picked, only when Save is pressed', async () => {
+    const onLogged = vi.fn();
+    const { user, getByRole } = render(<LogContactDialog coach={COACH} onClose={vi.fn()} onLogged={onLogged} />);
+    await user.click(getByRole('radio', { name: 'Demo' }));
+    expect(getByRole('radio', { name: 'Demo' }).getAttribute('aria-checked')).toBe('true');
+    expect(mocks.insert).not.toHaveBeenCalled();
+    await user.click(getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1));
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('what logging a contact changes', () => {
   const now = new Date('2026-12-21T15:00:00Z');
 

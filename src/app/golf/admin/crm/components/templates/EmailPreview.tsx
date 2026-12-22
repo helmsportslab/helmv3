@@ -23,15 +23,16 @@ export function EmailPreview({ words, to = SAMPLE_COACH }: { words: Words; to?: 
     () => composeEmail(words, to, { postalAddress: settings.postalAddress, keepMissing: true }),
     [words, to, settings.postalAddress],
   );
+  const drawn = html !== null && isHtmlBody(words) && words.body.trim() !== '';
   return (
-    <div className="crm-letter">
+    <div className={drawn ? 'crm-letter crm-letter--drawn' : 'crm-letter'}>
       <p className="crm-card__title wrap-anywhere">{subject ? withGaps(subject) : <span className="text-text-tertiary">No subject yet</span>}</p>
       <p className="mb-3 crm-card__note wrap-anywhere">{to.email ? `To ${to.name}, ${to.email}` : 'To everyone, in BCC'}</p>
       {!words.body.trim() ? (
         <p className="crm-text text-text-tertiary!">Nothing written yet</p>
-      ) : html !== null && isHtmlBody(words) ? (
+      ) : drawn ? (
         // No scripts and no access to this page: the template's HTML only draws.
-        <iframe title="The email" sandbox="" srcDoc={html} className="h-[min(60vh,640px)] w-full rounded-fw-md bg-surface" />
+        <iframe title="The email" sandbox="" srcDoc={html} className="h-[min(60vh,640px)] w-full rounded-fw-md border border-border-subtle bg-surface" />
       ) : (
         <div className="whitespace-pre-wrap crm-text wrap-anywhere">{withGaps(text)}</div>
       )}

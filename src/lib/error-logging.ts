@@ -299,7 +299,9 @@ function capSeverityForSelfRecovering(
  * included because that is what Lighthouse CI and the synthetic checks in
  * `.circleci/config.yml` report, and their failures are CI's to surface.
  */
-const AUTOMATED_CLIENT_UA = /bot|crawl|spider|slurp|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|pingdom|uptimerobot|semrush|ahrefs|bingpreview|facebookexternalhit|preview/i;
+// `claude-agent`: a cloud agent's browser (`compatible; Claude-Agent/1.0`), which carries none of the tokens above.
+// Production 2026-12-22: one audit session filed a59b75c2 at severity:error plus six aborted-navigation rows.
+const AUTOMATED_CLIENT_UA = /bot|crawl|spider|slurp|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|pingdom|uptimerobot|semrush|ahrefs|bingpreview|facebookexternalhit|preview|claude-agent/i;
 
 function isAutomatedClient(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -308,6 +310,18 @@ function isAutomatedClient(): boolean {
   // Selenium set it even when the UA is spoofed to look like a real browser.
   if ((navigator as Navigator & { webdriver?: boolean }).webdriver === true) return true;
   return typeof ua === 'string' && AUTOMATED_CLIENT_UA.test(ua);
+}
+
+/**
+ * Next's `redirect()` and `notFound()` throw an error carrying a `NEXT_REDIRECT…` or `NEXT_NOT_FOUND` digest; the
+ * router handles it. Thrown after a streamed shell was sent (an old address whose layout redirects, e.g.
+ * /golf/dashboard/roster/[id]), the browser also sees React #419 with that digest while the redirect completes. That
+ * is control flow, not a failure (prod 2026-12-22, a59b75c2). Same rule as `isNextControlFlowError` in
+ * src/lib/admin/observed-action.ts, kept here so the client bundle does not import the server-side Bridge writer.
+ */
+function isNextControlFlowDigest(error: Error): boolean {
+  const digest = (error as Error & { digest?: unknown }).digest;
+  return typeof digest === 'string' && (digest.startsWith('NEXT_REDIRECT') || digest === 'NEXT_NOT_FOUND');
 }
 
 /**
@@ -460,6 +474,11 @@ function admitClientReport(
   // not just from Sentry's ignoreErrors. See isResizeObserverLoopNoise and
   // isEmbeddedBrowserBridgeNoise above.
   if (isResizeObserverLoopNoise(error.message) || isEmbeddedBrowserBridgeNoise(error.message)) {
+    return null;
+  }
+
+  // A redirect or 404 Next is already carrying out. See isNextControlFlowDigest above.
+  if (isNextControlFlowDigest(error)) {
     return null;
   }
 
