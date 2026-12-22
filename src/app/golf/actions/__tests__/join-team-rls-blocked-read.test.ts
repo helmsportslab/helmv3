@@ -86,6 +86,8 @@ const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
   return { data: null, error: null };
 });
 
+/** The joined team's staff, which only the SERVICE-ROLE client can read for someone who isn't on the team yet. */
+let teamStaff: Array<{ coach: { user_id: string } }> = [];
 /** Rows written with the SERVICE-ROLE client, per table. */
 const adminInserts: Array<{ table: string; rows: unknown }> = [];
 
@@ -101,7 +103,7 @@ function makeAdminChain(table: string) {
   chain.single = vi.fn(async () => ({ data: null, error: null }));
   chain.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
   chain.then = vi.fn((onFulfilled: (v: unknown) => void) => {
-    void Promise.resolve({ data: null, error: null }).then(onFulfilled);
+    void Promise.resolve({ data: table === 'golf_team_coach_staff' ? teamStaff : null, error: null }).then(onFulfilled);
   });
   return chain;
 }
@@ -136,6 +138,7 @@ describe('joining a team when golf_teams is not readable by the joiner', () => {
   beforeEach(() => {
     rpcCalls.length = 0;
     adminInserts.length = 0;
+    teamStaff = [{ coach: { user_id: 'user-coach-1' } }];
     joinRpcError = null;
     lookupRpcError = null;
     teamMembership = null;

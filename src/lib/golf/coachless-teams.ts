@@ -43,6 +43,14 @@ export async function teamsOnlyCoachedBy(admin: Admin, userId: string): Promise<
   };
 }
 
+/** The logins of the coaches on one team's staff: who hears about that team, and nobody from the school's other team. */
+export async function coachUserIdsOf(admin: Admin, teamId: string): Promise<Read<string[]>> {
+  const staff = await admin.from('golf_team_coach_staff').select('coach:golf_coaches!inner(user_id)').eq('team_id', teamId);
+  if (staff.error) return { data: null, error: staff.error };
+  const ids = (staff.data ?? []).map((row) => row.coach.user_id).filter((id): id is string => Boolean(id));
+  return { data: [...new Set(ids)], error: null };
+}
+
 /**
  * Whether the school already on Helm under this name has a golf coach who could invite someone. `false` means there is
  * nobody to ask: its coaches have left, or it has no golf team yet.

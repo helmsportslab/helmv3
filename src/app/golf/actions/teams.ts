@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
+import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import {
   signStaffInvite,
@@ -463,13 +464,12 @@ async function joinGolfTeamImpl(
   }
 
   // Notify coaches about the new team member
-  if (player && team?.organization_id) {
+  if (player && team) {
     try {
-      // Find all coaches for this organization
-      const { data: coaches, error: coachesError } = await supabase
-        .from('golf_coaches')
-        .select('id, user_id')
-        .eq('organization_id', team.organization_id);
+      // This team's own staff, read by the server: the player may not be allowed to see any coach yet, and the
+      // school's other team has coaches of its own.
+      const admin = createAdminClient();
+      const { data: coaches, error: coachesError } = await coachUserIdsOf(admin, teamId);
 
       if (coachesError) {
         await logServerError(
@@ -483,8 +483,8 @@ async function joinGolfTeamImpl(
         const playerName = `${player.first_name} ${player.last_name}`.trim();
 
         // Create notifications for each coach
-        const notifications = coaches.map((coach) => ({
-          user_id: coach.user_id,
+        const notifications = coaches.map((userId) => ({
+          user_id: userId,
           type: 'team_join' as const,
           title: 'New Player Joined',
           body: `${playerName} has joined ${team.name}`,
@@ -508,10 +508,9 @@ async function joinGolfTeamImpl(
         //
         // Elevating is safe here: the join itself was already authorized by
         // golf_join_team_with_code above, the recipients are exactly the
-        // coaches of the org that owns the joined team, and the payload is
+        // coaches on the joined team's staff, and the payload is
         // server-derived. Same pattern as the CoachHelm dispatcher's in-app
         // receipt (lib/coachhelm/v3/notifications/dispatch.ts).
-        const admin = createAdminClient();
         const { error: notifyError } = await fromUntyped(admin, 'notifications').insert(notifications);
         if (notifyError) {
           await logServerError(
@@ -1085,62 +1084,66 @@ async function createTeamJoinRequestImpl(
   }
 
   // Notify coaches about the join request
-  if (team.organization_id) {
-    try {
-      const { data: coaches, error: coachesError } = await supabase
-        .from('golf_coaches')
-        .select('id, user_id')
-        .eq('organization_id', team.organization_id);
+  try {
+    // This team's own staff, read by the server, as joinGolfTeam does: someone with no team can't see any coach.
+    const admin = createAdminClient();
+    const { data: coaches, error: coachesError } = await coachUserIdsOf(admin, team.id);
 
-      // Best-effort notification: a failed read means we can't know who to
-      // notify — skip explicitly rather than treating it as "no coaches".
-      if (!coachesError && coaches && coaches.length > 0) {
-        const playerName = `${player.first_name} ${player.last_name}`.trim();
-
-        const notifications = coaches.map((coach) => ({
-          user_id: coach.user_id,
-          type: 'team_join_request' as const,
-          title: 'New Join Request',
-          body: `${playerName} has requested to join ${team.name}`,
-          action_url: '/golf/dashboard/roster?tab=requests',
-          data: {
-            request_id: request.id,
-            player_id: playerId,
-            player_name: playerName,
-            team_id: team.id,
-            team_name: team.name,
-          },
-          read: false,
-        }));
-
-        // ADMIN client, and the error is READ.
-        //
-        // `notifications_insert_own` is WITH CHECK (user_id = auth.uid()), so
-        // writing a row addressed to the COACH with the PLAYER's own client is
-        // refused every single time — and this call discarded the result, so
-        // the refusal was invisible. The player filed a request and was told it
-        // was sent; the coach was never told anything. Notifying another user is
-        // by definition a cross-user write and belongs on the service client.
-        const { error: notifyError } = await fromUntyped(createAdminClient(), 'notifications')
-          .insert(notifications);
-
-        if (notifyError) {
-          // A request nobody is told about is functionally a request that was
-          // never made — worth an incident, not silence.
-          await logServerError(
-            `[createTeamJoinRequest] coach notification insert failed: ${describeError(notifyError)}`,
-            { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
-          );
-        }
-      }
-    } catch (error) {
-      // Don't fail the request if notification fails
+    // The request itself stands; a failed read means we can't know who to tell.
+    if (coachesError) {
       await logServerError(
-        `Unexpected error: ${describeError(error)}`,
+        `coach lookup failed after a join request; nobody was notified: ${describeError(coachesError)}`,
         { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
         'warning'
       );
     }
+
+    if (coaches && coaches.length > 0) {
+      const playerName = `${player.first_name} ${player.last_name}`.trim();
+
+      const notifications = coaches.map((userId) => ({
+        user_id: userId,
+        type: 'team_join_request' as const,
+        title: 'New Join Request',
+        body: `${playerName} has requested to join ${team.name}`,
+        action_url: '/golf/dashboard/roster?tab=requests',
+        data: {
+          request_id: request.id,
+          player_id: playerId,
+          player_name: playerName,
+          team_id: team.id,
+          team_name: team.name,
+        },
+        read: false,
+      }));
+
+      // ADMIN client, and the error is READ.
+      //
+      // `notifications_insert_own` is WITH CHECK (user_id = auth.uid()), so
+      // writing a row addressed to the COACH with the PLAYER's own client is
+      // refused every single time — and this call discarded the result, so
+      // the refusal was invisible. The player filed a request and was told it
+      // was sent; the coach was never told anything. Notifying another user is
+      // by definition a cross-user write and belongs on the service client.
+      const { error: notifyError } = await fromUntyped(admin, 'notifications')
+        .insert(notifications);
+
+      if (notifyError) {
+        // A request nobody is told about is functionally a request that was
+        // never made — worth an incident, not silence.
+        await logServerError(
+          `[createTeamJoinRequest] coach notification insert failed: ${describeError(notifyError)}`,
+          { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
+        );
+      }
+    }
+  } catch (error) {
+    // Don't fail the request if notification fails
+    await logServerError(
+      `Unexpected error: ${describeError(error)}`,
+      { action: 'teams.createTeamJoinRequest', featureArea: 'teams' },
+      'warning'
+    );
   }
 
   revalidatePath('/golf/dashboard');
