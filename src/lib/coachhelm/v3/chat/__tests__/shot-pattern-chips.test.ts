@@ -1,10 +1,13 @@
-/** An approach read is approaches: a chip from beside the green or a penalty row is not a shot "from 150 and in" (22 Dec 2026). */
+/**
+ * An approach read is approaches: a chip from beside the green, a drive or a penalty row is not a shot "from 150 and in", and "the
+ * last N rounds" are each player's own newest N that Stats counts, for the team as well (22 Dec 2026).
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
 import type { CoachChatContext } from '../context';
-import { getShotPattern, type ShotRow } from '../shot-reads';
+import { getProximityByBand, getShotPattern, type ShotRow } from '../shot-reads';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -12,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const ctx = { coach_id: 'c1', user_id: 'u1', team_id: 'team-1', team_name: 'Finley University', timezone: 'America/New_York', roster: [{ id: 'p-1', name: 'Jonah Okafor' }] } as unknown as CoachChatContext;
+const ctx = { coach_id: 'c1', user_id: 'u1', team_id: 'team-1', team_name: 'Finley University', timezone: 'America/New_York', roster: [{ id: 'p-1', name: 'Jonah Okafor' }, { id: 'p-2', name: 'Priya Natarajan' }] } as unknown as CoachChatContext;
 const shot = (id: string, shot_type: string | null, yards: number, leftFeet: number, more: Partial<ShotRow> = {}): ShotRow => ({
   id, round_id: 'r-1', hole_id: null, shot_type, miss_direction: null, distance_to_hole_before: yards, distance_unit_before: 'yards', distance_to_hole_after: leftFeet, distance_unit_after: 'feet',
   lie_before: 'fairway', lie_after: 'green', club_type: 'non_driver', is_penalty: false, putt_distance_feet: null, putt_made: null, ...more,
@@ -20,23 +23,39 @@ const shot = (id: string, shot_type: string | null, yards: number, leftFeet: num
 const SHOTS = [
   shot('a1', 'approach', 120, 40), shot('a2', 'approach', 60, 12), shot('a3', null, 90, 30),
   shot('c1', 'around_green', 10, 3), shot('c2', 'around_green', 25, 9),
+  shot('t1', 'tee', 390, 420, { club_type: 'driver', miss_direction: 'right' }), shot('t2', 'tee', 148, 60),
   shot('x1', 'penalty', 125, 375, { is_penalty: true }), shot('p1', 'putting', 4, 1, { putt_distance_feet: 12 }),
 ];
-function sb() {
-  const answer = { data: [{ id: 'r-1', round_date: '2026-07-04', course_name: 'Hilltop', player_id: 'p-1' }, { id: 'r-2', round_date: '2026-09-26', course_name: 'Hilltop', player_id: 'p-1' }], error: null };
-  const rounds: Record<string, unknown> = { then: (ok: (v: unknown) => unknown) => ok(answer) };
-  for (const k of ['select', 'eq', 'gte', 'order', 'limit', 'in']) rounds[k] = () => rounds;
-  const shots: Record<string, unknown> = { range: (from: number, to: number) => Promise.resolve({ data: SHOTS.slice(from, to + 1), error: null }) };
-  for (const k of ['select', 'in', 'order']) shots[k] = () => shots;
-  return { from: (t: string) => (t === 'golf_rounds' ? rounds : shots) } as never;
+/** A scored 18-hole round as the database holds it. `totalOnly`: posted as a score, with no holes and no shots. */
+const round = (id: string, player_id: string, round_date: string, more: Record<string, unknown> = {}, totalOnly = false) => ({
+  id, player_id, round_date, created_at: `${round_date}T20:00:00Z`, round_type: 'tournament', course_name: 'Hilltop', holes_played: 18, total_score: 74, score_to_par: 2,
+  front_nine: totalOnly ? null : 37, back_nine: totalOnly ? null : 37, total_putts: totalOnly ? null : 31, strokes_gained_total: null, ...more,
+});
+const ROUNDS = [round('r-1', 'p-1', '2026-07-04'), round('r-2', 'p-1', '2026-09-26')];
+/** The filters that decide these reads (days, ids, players) are applied; the rest pass everything through. */
+function sb(rounds: Array<ReturnType<typeof round>> = ROUNDS, shots: ShotRow[] = SHOTS) {
+  return {
+    from: (t: string) => {
+      let rows: Array<Record<string, unknown>> = t === 'golf_rounds' ? [...rounds] : [...(shots as unknown as Array<Record<string, unknown>>)];
+      const q: Record<string, unknown> = {
+        in: (c: string, v: unknown[]) => ((rows = rows.filter((x) => v.includes(x[c]))), q),
+        gte: (c: string, v: string) => ((rows = rows.filter((x) => String(x[c]) >= v)), q),
+        eq: (c: string, v: unknown) => ((rows = c === 'player_id' ? rows.filter((x) => x[c] === v) : rows), q),
+        range: (from: number, to: number) => Promise.resolve({ data: rows.slice(from, to + 1), error: null }),
+        then: (ok: (v: unknown) => unknown) => ok({ data: rows, error: null }),
+      };
+      for (const k of ['select', 'order']) q[k] = () => q;
+      return q;
+    },
+  } as never;
 }
 const figures = (env: Awaited<ReturnType<typeof getShotPattern>>) => Object.fromEntries(env.measurements.map((m) => [m.metric_id, m.value]));
 
 describe('get_shots: what counts as a shot at the green', () => {
-  it('from 150 and in is the approaches, never the chips, the penalty row or a putt', async () => {
+  it('from 150 and in is the approaches, never the chips, a drive, the penalty row or a putt', async () => {
     const env = await getShotPattern(sb(), ctx, { player_id: 'p-1', from_yards: 0, to_yards: 150, since_days: 60, last_rounds: 10 });
     expect(figures(env)).toEqual({ shots_logged: 3, shots_inside_15ft: 1, shots_inside_25ft: 1 });
-    expect(env.summary).toBe('Jonah Okafor: 3 shots, chips left out, last 2 rounds.');
+    expect(env.summary).toBe('Jonah Okafor: 3 approach shots, last 2 rounds.');
   });
 
   it('a range that ends inside 50 yards is asking about the short game, so chips count', async () => {
@@ -47,8 +66,62 @@ describe('get_shots: what counts as a shot at the green', () => {
   it('rounds chosen by number start at the oldest of them, not sixty days ago; a window of days keeps its own start', async () => {
     const byRounds = await getShotPattern(sb(), ctx, { player_id: 'p-1', since_days: 60, last_rounds: 10 });
     expect((byRounds.detail as { since: string }).since).toBe('2026-07-04');
-    const byDays = await getShotPattern(sb(), ctx, { player_id: 'p-1', since_days: 60 });
+    expect(byRounds.detail).toMatchObject({ last_rounds: 10, rounds: 2 });
+    expect(byRounds.detail).not.toHaveProperty('since_days');
+    const recent = [round('r-1', 'p-1', '2026-11-20')];
+    const byDays = await getShotPattern(sb(recent), ctx, { player_id: 'p-1', since_days: 60 });
     expect((byDays.detail as { since: string }).since).toBe('2026-10-23');
-    expect(byDays.summary).toBe('Jonah Okafor: 3 shots, chips left out, last 60 days.');
+    expect(byDays.summary).toBe('Jonah Okafor: 3 approach shots, last 60 days.');
+  });
+
+  it('where the misses go leaves drives out, unless the driver is the club asked about', async () => {
+    const all = await getShotPattern(sb(), ctx, { player_id: 'p-1', since_days: 60, last_rounds: 10 });
+    expect((all.detail as { pattern: { wedges: Array<{ count: number }> } }).pattern.wedges.every((w) => w.count === 0)).toBe(true);
+    const driver = await getShotPattern(sb(), ctx, { player_id: 'p-1', club_type: 'driver', since_days: 60, last_rounds: 10 });
+    expect(figures(driver).shots_logged).toBe(1);
+    expect(driver.summary).toBe('Jonah Okafor: 1 tee shot, last 2 rounds.');
+  });
+
+  it('a distance band counts the same shots: no drive from inside its yardage, no chip unless the band ends there', async () => {
+    const env = await getProximityByBand(sb(), ctx, { player_id: 'p-1', bands: [[0, 50], [50, 150]], since_days: 60, last_rounds: 10 });
+    expect((env.detail as { bands: unknown[] }).bands).toEqual([
+      { from_yards: 0, to_yards: 50, shots: 2, missing_finish: 0, avg_left_ft: 6 },
+      { from_yards: 50, to_yards: 150, shots: 3, missing_finish: 0, avg_left_ft: 27.3 },
+    ]);
+  });
+});
+
+describe('the last N rounds are the rounds Stats counts', () => {
+  const at = (id: string, round_id: string, left: number) => shot(id, 'approach', 120, left, { round_id });
+
+  it('a team read takes each player’s own newest N, not the team’s newest N of anyone', async () => {
+    // The three newest rounds of the team were posted as totals: by date alone, "the last 2" held no shot at all.
+    const rounds = [
+      round('b-3', 'p-2', '2026-12-10', {}, true), round('b-2', 'p-2', '2026-12-08', {}, true), round('b-1', 'p-2', '2026-12-01'),
+      round('a-2', 'p-1', '2026-10-02'), round('a-1', 'p-1', '2026-10-01'), round('a-0', 'p-1', '2026-09-01'),
+    ];
+    const shots = [at('s1', 'a-2', 20), at('s2', 'a-1', 40), at('s0', 'a-0', 900), at('s3', 'b-1', 900)];
+    const env = await getProximityByBand(sb(rounds, shots), ctx, { bands: [[50, 150]], since_days: 60, last_rounds: 2 });
+    expect((env.detail as { bands: unknown[] }).bands).toEqual([{ from_yards: 50, to_yards: 150, shots: 2, missing_finish: 0, avg_left_ft: 30 }]);
+    expect(env.summary).toContain('each player\'s last 2 rounds, 4 in all');
+    expect(env.coverage).toBe('partial');
+    expect(env.coverage_note).toBe('2 of these 4 rounds were posted as a total only and have no shots.');
+  });
+
+  it('practice stays out, and two rounds on one day go by when they were posted', async () => {
+    const rounds = [
+      round('early', 'p-1', '2026-10-02', { created_at: '2026-10-02T12:00:00Z' }), round('late', 'p-1', '2026-10-02', { created_at: '2026-10-02T21:00:00Z' }),
+      round('range', 'p-1', '2026-10-09', { round_type: 'practice' }),
+    ];
+    const env = await getShotPattern(sb(rounds, [at('s1', 'early', 10), at('s2', 'late', 30), at('s3', 'range', 5)]), ctx, { player_id: 'p-1', since_days: 60, last_rounds: 1 });
+    expect(figures(env)).toEqual({ shots_logged: 1, shots_inside_15ft: 0, shots_inside_25ft: 0 });
+    expect(env.coverage).toBe('complete');
+  });
+
+  it('a failed read of the rounds is said as a failure, never as no shots', async () => {
+    const q: Record<string, unknown> = { range: () => Promise.resolve({ data: null, error: { message: 'down' } }) };
+    for (const k of ['select', 'in', 'eq', 'order']) q[k] = () => q;
+    const env = await getShotPattern({ from: () => q } as never, ctx, { player_id: 'p-1', since_days: 60, last_rounds: 5 });
+    expect(env.coverage).toBe('unavailable');
   });
 });

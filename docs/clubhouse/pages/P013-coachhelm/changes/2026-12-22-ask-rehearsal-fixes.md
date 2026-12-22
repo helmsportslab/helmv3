@@ -71,6 +71,21 @@ requires it. The switch above it (Board, Standing, Deep dive, Ask) is unchanged.
 
 - A worked-out stat counts the rounds Stats counts, also for a coach of two
   teams, and gets a drawing: by hole, by shot, by band, or yes and no.
+- "From 150 yards and in" counts approaches. Chips from beside the green, drives
+  and penalty rows were in it, which made players look far closer than they are.
+  The Miss Compass had drives in it too. Chips count when the range asked for
+  ends inside 50 yards; drives when the coach asks about the driver.
+- "The last 10 rounds" of shots are each player's own newest ten that Stats
+  counts, the rounds a worked-out stat uses. For the team they were the ten
+  newest rounds of anyone, and when those were posted as totals only, Ask said
+  there were no approach shots. Rounds without shots are now said.
+- An average per hole keeps two decimals: +0.38 and +0.25 no longer read as 0.4
+  and 0.3, "too close to call".
+- An answer beside a chart says the one figure it turns on.
+- A tournament round with no tee time given stays empty on the card, and the
+  day after keeps its own time.
+- A player's figures say that the team averages beside them leave that player
+  out, which is why they differ a little from the team's own page.
 - Players who tie share a place in the answer, its card and the calculation.
 - A step that failed is not ticked, and a stopped answer says how many of its
   steps finished.
@@ -108,4 +123,6 @@ saves refused on purpose, showed what those could not.
 - The live version next to this branch, both real builds
   (`npm run clubhouse:live`): only Ask differs by design, plus the search field
   beside CoachHelm's switch and 4px on Home.
+- 98 coach questions on the staging demo team, with Sonnet 5.6 answering as an
+  agent in place of the API: speed, cost and the API's own checks are not proven.
 - Not run: a live model call, VoiceOver, the Simulator, a real iPhone.

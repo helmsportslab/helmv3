@@ -319,8 +319,11 @@ Older plans and audits stay where they are; link them here when they matter.
   through 150 yards and around the green, and feet left on green hits, each
   with its shots (`approachCells` and `atgCells` on the calculator output,
   from the same arrays as the displayed averages). It is drawn as a real table
-  (`distance_profile`, form `matrix`). `get_shots` bands are the separately
-  named all-attempts view (misses included) and take `last_rounds`; a band owns
+  (`distance_profile`, form `matrix`). `get_shots` counts approaches: chips only for a
+  range that ends inside 50 yards, tee shots only for the driver, never a
+  penalty row. Its `last_rounds` are each player's own newest rounds that Stats
+  counts (`loadRounds`, shared with `work_out_stat`). Its bands are the separately
+  named all-attempts view (misses included); a band owns
   its top yardage and a standalone penalty row is not a swing. A title may
   state the read's own limit ("150 yards", "10 rounds") and is reset if it
   names a block that was not drawn; after two refused drawings in a turn
