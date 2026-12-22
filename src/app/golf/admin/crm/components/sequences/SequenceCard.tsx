@@ -1,14 +1,17 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { IconChevronRight, IconTrash, IconPlay } from '@/components/icons';
+import { IconChevronRight, IconTrash } from '@/components/icons';
 import type { CrmSequence } from '@/app/golf/actions/crm-sequences';
-import { IconButton } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
+import { CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
 
 interface SequenceCardProps {
   sequence: CrmSequence;
   stepCount?: number;
   activeEnrollmentCount?: number;
+  /** Active enrollments whose send date passed long ago. */
+  stalledCount?: number;
   isSelected?: boolean;
   onClick?: () => void;
   onToggleActive?: (next: boolean) => void;
@@ -25,6 +28,7 @@ export function SequenceCard({
   sequence,
   stepCount,
   activeEnrollmentCount,
+  stalledCount = 0,
   isSelected = false,
   onClick,
   onToggleActive,
@@ -80,6 +84,11 @@ export function SequenceCard({
             {sequence.description}
           </p>
         )}
+        {stalledCount > 0 && (
+          <p className="mt-0.5 text-xs font-medium text-fw-warning-ink">
+            {stalledCount.toLocaleString()} waiting on a send that never went out. Sequences only send when you run them.
+          </p>
+        )}
       </div>
 
       {/* Counts */}
@@ -105,20 +114,14 @@ export function SequenceCard({
         onClick={(e) => e.stopPropagation()}
       >
         {onToggleActive && (
-          <IconButton variant="primary"
-            aria-label={sequence.is_active ? 'Pause sequence' : 'Activate sequence'}
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => onToggleActive(!sequence.is_active)}
-            title={sequence.is_active ? 'Pause sequence' : 'Activate sequence'}
-            className={cn(
-              'p-1.5 rounded-fw-sm transition-colors',
-              sequence.is_active
-                ? 'text-accent-700 hover:bg-accent-50'
-                : 'text-text-tertiary hover:bg-surface-sunken',
-            )}
+            className={CRM_TERTIARY_ACTION_CLASS}
           >
-            <IconPlay size={14} />
-          </IconButton>
+            {sequence.is_active ? 'Pause' : 'Activate'}
+          </Button>
         )}
         {onDelete && (
           <IconButton variant="default" aria-label="Delete"

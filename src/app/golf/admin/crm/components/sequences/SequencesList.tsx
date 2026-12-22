@@ -24,6 +24,8 @@ interface SequencesListProps {
   /** Optional preloaded counts: stepCounts[id] and activeEnrollmentCounts[id]. */
   stepCounts?: Record<string, number>;
   activeEnrollmentCounts?: Record<string, number>;
+  /** Active enrollments per sequence whose send date passed long ago. */
+  stalledCounts?: Record<string, number>;
   /** Bumped by parent to force a refetch (e.g. after step edits change counts). */
   refreshKey?: number;
 }
@@ -38,6 +40,7 @@ export function SequencesList({
   onSelect,
   stepCounts,
   activeEnrollmentCounts,
+  stalledCounts,
   refreshKey,
 }: SequencesListProps) {
   const [sequences, setSequences] = useState<CrmSequence[]>([]);
@@ -153,6 +156,7 @@ export function SequencesList({
               sequence={seq}
               stepCount={stepCounts?.[seq.id]}
               activeEnrollmentCount={activeEnrollmentCounts?.[seq.id]}
+              stalledCount={stalledCounts?.[seq.id]}
               isSelected={selectedId === seq.id}
               onClick={() => onSelect(seq.id === selectedId ? null : seq.id)}
               onToggleActive={(next) => handleToggleActive(seq.id, next)}

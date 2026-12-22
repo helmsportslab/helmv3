@@ -127,8 +127,8 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
         emptyLabel="No hot engagement in the last 90 days."
       >
         {signals.hot.length > 0 && (
-          <ul className="space-y-1">
-            {signals.hot.slice(0, 8).map((coach) => (
+          <SignalList>
+            {signals.hot.map((coach) => (
               <SignalRow key={coach.id} coach={coach} onCoachClick={onCoachClick}>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {typeof coach.score === 'number' && (
@@ -142,7 +142,7 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
                 </span>
               </SignalRow>
             ))}
-          </ul>
+          </SignalList>
         )}
       </SignalCard>
 
@@ -153,8 +153,8 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
         emptyLabel="Nothing overdue."
       >
         {signals.overdue.length > 0 && (
-          <ul className="space-y-1">
-            {signals.overdue.slice(0, 8).map((coach) => (
+          <SignalList>
+            {signals.overdue.map((coach) => (
               <SignalRow key={coach.id} coach={coach} onCoachClick={onCoachClick}>
                 <span className="flex shrink-0 items-center gap-1.5">
                   <span className="text-microlabel font-medium tabular-nums text-fw-warning-ink">
@@ -178,7 +178,7 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
                 </span>
               </SignalRow>
             ))}
-          </ul>
+          </SignalList>
         )}
       </SignalCard>
 
@@ -190,8 +190,8 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
         headline={`${signals.noNextStepTotal} in pipeline with no follow-up`}
       >
         {signals.noNextStep.length > 0 && (
-          <ul className="space-y-1">
-            {signals.noNextStep.slice(0, 8).map((coach) => (
+          <SignalList>
+            {signals.noNextStep.map((coach) => (
               <SignalRow key={coach.id} coach={coach} onCoachClick={onCoachClick}>
                 <span className="flex shrink-0 items-center gap-1">
                   {([
@@ -218,7 +218,7 @@ export function SignalsPanel({ onCoachClick, onFollowUpSet }: SignalsPanelProps)
                 </span>
               </SignalRow>
             ))}
-          </ul>
+          </SignalList>
         )}
       </SignalCard>
     </div>
@@ -256,6 +256,30 @@ function SignalCard({ title, iconBg, icon, emptyLabel, headline, children }: Sig
         )}
       </div>
     </div>
+  );
+}
+
+/** The first few rows, with the rest one press away: the worklist sits below. */
+const ROWS_SHOWN = 5;
+
+function SignalList({ children }: { children: ReactNode[] }) {
+  const [showAll, setShowAll] = useState(false);
+  return (
+    <>
+      <ul className="space-y-1">{showAll ? children : children.slice(0, ROWS_SHOWN)}</ul>
+      {children.length > ROWS_SHOWN && (
+        <Button
+          variant="ghost"
+          type="button"
+          haptic="none"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-1 min-h-11 w-full rounded-fw-md text-xs font-medium text-text-secondary"
+        >
+          {showAll ? 'Show fewer' : `Show ${children.length - ROWS_SHOWN} more`}
+        </Button>
+      )}
+    </>
   );
 }
 

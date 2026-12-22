@@ -1767,7 +1767,6 @@ features:
         # than shot_tracking's, so it does not touch that feature's mapping.
         - supabase/migrations/*helm_debug_agent_runs*.sql
         - supabase/migrations/*admin*.sql
-        - supabase/migrations/*crm*.sql
         - supabase/migrations/*audit*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — Bridge/Engineering-OS infra

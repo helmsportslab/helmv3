@@ -8,9 +8,7 @@
  * back. Every source present was outbound activity or our own record-keeping;
  * the one inbound signal was the one missing, and it is the one a rep acts on.
  *
- * 2026-07-31: golf_demo_sessions was added as a seventh source — the single
- * strongest buying signal in the system (170 real coaches toured the demo),
- * completely absent before this. It reads through createAdminClient() rather
+ * 2026-07-31: golf_demo_sessions was added as a seventh source. It reads through createAdminClient() rather
  * than the RLS-scoped client (the table has a RESTRICTIVE deny-all policy), so
  * this file also mocks '@/lib/supabase/admin' — reusing the exact same
  * builder()/TABLE_DATA mechanism as every other source for consistency.
@@ -25,6 +23,7 @@ const HOURS_AGO = (h: number) => new Date(Date.now() - h * 3600_000).toISOString
 
 // Matches REPLY.from_address on purpose — exercises the demo-session email
 // fallback match (demo-1 has crm_coach_id: null) against the same coach.
+const COACH = '33333333-3333-4333-8333-333333333333';
 const COACH_EMAIL = 'assistant@stanford.edu';
 
 // Captured once so the fixture and the assertion that checks against it can
@@ -99,7 +98,7 @@ const TABLE_DATA: Record<string, unknown[]> = {
     },
   ],
   crm_replies: [REPLY],
-  crm_coaches: [{ id: 'coach-1', email: COACH_EMAIL }],
+  crm_coaches: [{ id: COACH, email: COACH_EMAIL }],
   golf_demo_sessions: [
     // No crm_coach_id — must match via the email fallback against coach-1.
     {
@@ -125,7 +124,7 @@ const TABLE_DATA: Record<string, unknown[]> = {
       entered_at: HOURS_AGO(0.1),
       traffic_quality: 'automated',
       quality_reason: 'headless-ua',
-      crm_coach_id: 'coach-1',
+      crm_coach_id: COACH,
     },
     // NULL traffic_quality — must be treated as showable, not excluded.
     {
@@ -137,7 +136,7 @@ const TABLE_DATA: Record<string, unknown[]> = {
       entered_at: HOURS_AGO(3.5),
       traffic_quality: null,
       quality_reason: null,
-      crm_coach_id: 'coach-1',
+      crm_coach_id: COACH,
     },
   ],
 };
@@ -183,14 +182,14 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}) }));
 
-import { getCoachTimeline } from '@/app/golf/actions/crm-timeline';
+import { getCoachHistory, getCoachTimeline } from '@/app/golf/actions/crm-timeline';
 import { TIMELINE_CONFIG } from '@/app/golf/admin/crm/components/timeline/timeline-config';
 
 describe('getCoachTimeline — inbound replies', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('includes the coach reply in the timeline', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const replies = items.filter((i) => i.source === 'reply');
 
     expect(replies, 'crm_replies must be one of the unioned sources').toHaveLength(1);
@@ -200,7 +199,7 @@ describe('getCoachTimeline — inbound replies', () => {
   });
 
   it('sorts the reply into the merged feed by time, not by source', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     // demo-2 ('automated') is the single most-recent timestamp of any fixture
     // (0.1h ago) but must be excluded, so the reply — the most recent
     // *surfaced* item — still has to lead. A source appended after the sort
@@ -226,19 +225,19 @@ describe('getCoachTimeline — inbound replies', () => {
    * — worse — credit a staff member with words they did not write.
    */
   it('does not attribute an inbound reply to an internal actor', async () => {
-    const [reply] = (await getCoachTimeline('coach-1')).filter((i) => i.source === 'reply');
+    const [reply] = (await getCoachTimeline(COACH)).filter((i) => i.source === 'reply');
     expect(reply!.actor_id).toBeNull();
     expect(reply!.metadata.from_address).toBe(REPLY.from_address);
   });
 
   it('carries unread state where the UI can style on it', async () => {
-    const [reply] = (await getCoachTimeline('coach-1')).filter((i) => i.source === 'reply');
+    const [reply] = (await getCoachTimeline(COACH)).filter((i) => i.source === 'reply');
     expect(reply!.type).toBe('unread');
     expect(reply!.metadata.is_read).toBe(false);
   });
 
   it('keeps thread identifiers so a reply can be traced back to its send', async () => {
-    const [reply] = (await getCoachTimeline('coach-1')).filter((i) => i.source === 'reply');
+    const [reply] = (await getCoachTimeline(COACH)).filter((i) => i.source === 'reply');
     expect(reply!.metadata.thread_id).toBe(REPLY.thread_id);
     expect(reply!.metadata.message_id).toBe(REPLY.message_id);
     expect(reply!.metadata.contact_log_id).toBe(REPLY.contact_log_id);
@@ -273,7 +272,7 @@ describe('getCoachTimeline — demo sessions', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('surfaces a likely_human session matched via the email fallback', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const demo1 = items.find((i) => i.id === 'demo_session-demo-1');
 
     expect(demo1, 'demo-1 has no crm_coach_id — must match via the email fallback').toBeDefined();
@@ -283,7 +282,7 @@ describe('getCoachTimeline — demo sessions', () => {
   });
 
   it('surfaces a NULL traffic_quality session matched directly via crm_coach_id', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const demo3 = items.find((i) => i.id === 'demo_session-demo-3');
 
     expect(demo3, 'NULL traffic_quality must be treated as showable, not excluded').toBeDefined();
@@ -292,8 +291,8 @@ describe('getCoachTimeline — demo sessions', () => {
   });
 
   it('never surfaces an automated session, even when crm_coach_id matches directly', async () => {
-    const items = await getCoachTimeline('coach-1');
-    // demo-2 is 'automated' AND has crm_coach_id: 'coach-1' — the strongest
+    const items = await getCoachTimeline(COACH);
+    // demo-2 is 'automated' AND has crm_coach_id: COACH — the strongest
     // possible case for it leaking through. This mock's .or() is a no-op, so
     // this test exercises the app-level
     // `if (r.traffic_quality !== null && r.traffic_quality !== 'likely_human') continue;`
@@ -302,13 +301,13 @@ describe('getCoachTimeline — demo sessions', () => {
   });
 
   it('exactly two demo_session items surface (automated excluded)', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const demoSessions = items.filter((i) => i.source === 'demo_session');
     expect(demoSessions.map((i) => i.id).sort()).toEqual(['demo_session-demo-1', 'demo_session-demo-3']);
   });
 
   it('carries visitor metadata for the operator', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const demo1 = items.find((i) => i.id === 'demo_session-demo-1');
     expect(demo1!.title).toBe('Toured the demo (Stanford)');
     expect(demo1!.metadata.name).toBe('Coach Smith');
@@ -334,7 +333,7 @@ describe('getCoachTimeline — email click scanner caveat', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('labels a click with a scanner caveat', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const click = items.find((i) => i.id === 'email_event-ee-click-1');
 
     expect(click).toBeDefined();
@@ -344,11 +343,42 @@ describe('getCoachTimeline — email click scanner caveat', () => {
   });
 
   it('does not caveat an open — opens are a real signal', async () => {
-    const items = await getCoachTimeline('coach-1');
+    const items = await getCoachTimeline(COACH);
     const open = items.find((i) => i.id === 'email_event-ee-open-1');
 
     expect(open).toBeDefined();
     expect(open!.title.toLowerCase()).not.toContain('scanner');
     expect(open!.metadata.scanner_caveat).toBeNull();
+  });
+});
+
+describe('getCoachHistory', () => {
+  it('refuses ids that are not uuids, or far more than one school has, before reading anything', async () => {
+    await expect(getCoachHistory(['x),id.not.is.null'])).rejects.toThrow('Invalid coach selection');
+    await expect(getCoachHistory(Array.from({ length: 201 }, () => COACH))).rejects.toThrow('Invalid coach selection');
+  });
+
+  it('says how an email was sent in plain words, and finds a subject kept in the note', async () => {
+    const [row] = TABLE_DATA.crm_contact_log as Array<{ subject: string | null; notes: string | null }>;
+    const before = { ...row! };
+    const shown = async (over: Partial<typeof before>) => {
+      Object.assign(row!, before, over);
+      const item = (await getCoachHistory([COACH])).items.find((i) => i.source === 'contact_log')!;
+      return [item.title, item.body];
+    };
+    try {
+      expect(await shown({ notes: 'Synced from Gmail Sent (ingest-gmail-replies)' })).toEqual(['Email: Helm demo', 'Sent from Gmail']);
+      expect(await shown({ subject: null, notes: 'Sent via Gmail (BCC): "Introducing GolfHelm"' })).toEqual(['Email: Introducing GolfHelm', 'Mass email']);
+      expect(await shown({ notes: 'Wants pricing by May' })).toEqual(['Email: Helm demo', 'Wants pricing by May']);
+    } finally {
+      Object.assign(row!, before);
+    }
+  });
+
+  it('drops opens and deliveries, not contacts, when a history is too long', async () => {
+    const { items } = await getCoachHistory([COACH], { limit: 2 });
+    expect(items.some((i) => i.source === 'email_event')).toBe(false);
+    expect(items.some((i) => i.source === 'contact_log')).toBe(true);
+    expect(items.some((i) => i.source === 'reply')).toBe(true);
   });
 });

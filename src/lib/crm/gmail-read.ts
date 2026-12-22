@@ -470,9 +470,8 @@ export const DEFAULT_LOOKBACK_DAYS = 7;
  * to recover replies from. The actual runtime safety valve is MAX_MESSAGES
  * (500), NOT this constant — MAX_MESSAGES is independent of `days`, so
  * raising the day ceiling does not raise the worst-case GET count per run,
- * it only lets a wider window be requested. Recover a gap wider than one
- * page's worth of mail as consecutive narrower windows — both destination
- * tables enforce UNIQUE(message_id), so overlaps are free.
+ * it only lets a wider window be requested. Every `?days=` window ends now, so
+ * a narrower one never reaches older mail: for that, use a DateRange.
  */
 export const MAX_LOOKBACK_DAYS = 365;
 export const MIN_LOOKBACK_DAYS = 1;
@@ -516,6 +515,33 @@ export function resolveLookbackWindow(rawDays: string | null): {
   return { days, maxMessages: Math.min(MAX_MESSAGES, days * MESSAGES_PER_DAY) };
 }
 
+/** Mail between two moments (epoch ms), for reaching back past MAX_MESSAGES. */
+export interface DateRange {
+  after: number;
+  before: number;
+}
+
+const MAX_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
+
+/** Null when the pair is not a real range of at most 31 days. */
+export function resolveDateRange(after: string | null, before: string | null): DateRange | null {
+  const range = { after: Date.parse(after ?? ''), before: Date.parse(before ?? '') };
+  const length = range.before - range.after;
+  return length > 0 && length <= MAX_RANGE_MS ? range : null;
+}
+
+/** `listed` counts what Gmail found, `skipped` those that then could not be fetched. */
+export interface MailPage<T> {
+  messages: T[];
+  listed: number;
+  skipped: number;
+}
+
+function whenTerm(lookback: number | DateRange): string {
+  if (typeof lookback === 'number') return `newer_than:${lookback}d`;
+  return `after:${Math.floor(lookback.after / 1000)} before:${Math.ceil(lookback.before / 1000)}`;
+}
+
 /**
  * List inbound messages from the impersonated mailbox within the lookback
  * window (not sent by the mailbox itself). Read-only. Scans ALL mail, not
@@ -525,12 +551,11 @@ export function resolveLookbackWindow(rawDays: string | null): {
  * There is no pagination here on purpose: every listed message costs a second
  * GET and the cron's maxDuration is 120s. Message detail requests are fetched
  * in bounded parallel batches so a normal seven-day window does not serialize
- * hundreds of independent round trips. A backfill wider than one page's worth
- * of mail should still be run as several narrower `?days=` windows —
+ * hundreds of independent round trips. Reach older mail with several DateRanges;
  * crm_replies.message_id and crm_unmatched_inbound.message_id are both UNIQUE,
- * so overlapping windows are free.
+ * so overlapping ranges are free.
  */
-export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<InboundGmailMessage[]> {
+export async function listInboundMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<InboundGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
   // No `in:` qualifier searches ALL mail (archived, labelled, filtered —
@@ -538,7 +563,7 @@ export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<I
   // excludes Spam and Trash without an explicit -in:spam -in:trash (documented
   // Gmail search behavior). -in:drafts keeps an unsent draft in our own
   // Compose window from ever being read as "inbound".
-  const q = encodeURIComponent(`-from:me -in:drafts newer_than:${lookbackDays}d`);
+  const q = encodeURIComponent(`-from:me -in:drafts ${whenTerm(lookback)}`);
   const list = await gmailGet<{ messages?: Array<{ id: string }> }>(
     token,
     `/messages?q=${q}&maxResults=${max}`,
@@ -586,7 +611,7 @@ export async function listInboundMessages(lookbackDays = 2, max = 50): Promise<I
     }
   }
   await reportSkippedMessages('listInboundMessages', skippedInbound, firstInboundError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedInbound };
 }
 
 // ---------------------------------------------------------------------------
@@ -775,10 +800,10 @@ export interface SentGmailMessage {
  * format=metadata + repeated metadataHeaders keeps each fetch small since
  * only the recipient and subject are read — no body decode needed.
  */
-export async function listSentMessages(lookbackDays = 2, max = 50): Promise<SentGmailMessage[]> {
+export async function listSentMessages(lookback: number | DateRange = 2, max = 50): Promise<MailPage<SentGmailMessage>> {
   if (!isGmailReadConfigured()) throw new Error('Gmail read is not configured (missing service-account env).');
   const token = await getReadToken();
-  const q = encodeURIComponent(`in:sent newer_than:${lookbackDays}d`);
+  const q = encodeURIComponent(`in:sent ${whenTerm(lookback)}`);
   const list = await gmailGet<{ messages?: Array<{ id: string }> }>(
     token,
     `/messages?q=${q}&maxResults=${max}`,
@@ -810,7 +835,7 @@ export async function listSentMessages(lookbackDays = 2, max = 50): Promise<Sent
     }
   }
   await reportSkippedMessages('listSentMessages', skippedSent, firstSentError);
-  return out;
+  return { messages: out, listed: refs.length, skipped: skippedSent };
 }
 
 /**

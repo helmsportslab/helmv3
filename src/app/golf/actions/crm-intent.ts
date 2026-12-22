@@ -99,8 +99,7 @@ interface SignalSummaryRow {
 
 // v_crm_coach_signal_summary isn't in the generated Database type yet (the
 // migration landed 2026-08-01) — widen createClient()'s strictly-typed
-// `.from()` for this one view, mirroring crm-demo-sessions.ts:96-104's
-// identical widening for golf_demo_sessions.
+// `.from()` for this one view.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type WidenedFrom = { from: (table: string) => any };
 

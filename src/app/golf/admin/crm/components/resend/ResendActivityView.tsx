@@ -137,7 +137,7 @@ export function ResendActivityView({ onSendFollowup }: ResendActivityViewProps =
             </a>
           </div>
           <p className="text-sm text-text-tertiary mt-1">
-            Email deliverability mirrored from the Resend dashboard, in real time.
+            Every email Helm sends through Resend, product emails included. Outreach sent from Gmail isn&rsquo;t counted here.
           </p>
         </div>
 

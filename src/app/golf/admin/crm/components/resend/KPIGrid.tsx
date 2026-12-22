@@ -173,6 +173,13 @@ export function KPIGrid({ stats, loading }: KPIGridProps) {
 // ---------------------------------------------------------------------------
 // DailyTrendChart — minimal inline chart of sends/delivers/opens by day
 // ---------------------------------------------------------------------------
+const DAILY_SERIES = [
+  { key: 'sent', label: 'Sent', color: 'bg-border-strong' },
+  { key: 'delivered', label: 'Delivered', color: 'bg-accent-200' },
+  { key: 'opened', label: 'Opened', color: 'bg-accent-500' },
+  { key: 'clicked', label: 'Clicked', color: 'bg-accent-800' },
+] as const;
+
 interface DailyTrendChartProps {
   data: ResendActivityStats['by_day'] | null;
 }
@@ -199,19 +206,12 @@ export function DailyTrendChart({ data }: DailyTrendChartProps) {
           <p className="text-xs text-text-tertiary mt-0.5">Sends, delivers, opens, and clicks per day</p>
         </div>
         <div className="flex items-center gap-3 text-xs flex-wrap">
-          <LegendDot color="bg-text-tertiary"     label="Sent" />
-          <LegendDot color="bg-accent-500" label="Delivered" />
-          <LegendDot color="bg-text-tertiary"    label="Opened" />
-          <LegendDot color="bg-accent-500"  label="Clicked" />
+          {DAILY_SERIES.map(({ key, label, color }) => <LegendDot key={key} color={color} label={label} />)}
         </div>
       </div>
 
       <div className="flex items-end gap-1.5 h-48">
         {data.map((d) => {
-          const sentH    = (d.sent / maxSent)    * 100;
-          const delivH   = (d.delivered / maxSent) * 100;
-          const openH    = (d.opened / maxSent)  * 100;
-          const clickH   = (d.clicked / maxSent) * 100;
           return (
             <div key={d.day} className="flex-1 flex flex-col justify-end h-full relative group">
               <div className="absolute -top-1 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
@@ -226,24 +226,15 @@ export function DailyTrendChart({ data }: DailyTrendChartProps) {
                   {d.bounced > 0 && <div className="text-fw-danger/70">Bounced: {d.bounced}</div>}
                 </div>
               </div>
-              <div className="flex flex-col justify-end items-stretch gap-px h-full">
+              {/* Each step is a share of the one before it, so the bars overlay from
+                  the baseline: what is left showing is the drop-off. */}
+              {DAILY_SERIES.map(({ key, color }) => (
                 <div
-                  className="bg-border-strong rounded-t-fw-sm transition-[height]"
-                  style={{ height: `${sentH}%` }}
+                  key={key}
+                  className={`absolute inset-x-0 bottom-0 rounded-t-fw-sm transition-[height] ${color}`}
+                  style={{ height: `${Math.min(100, (d[key] / maxSent) * 100)}%` }}
                 />
-                <div
-                  className="bg-accent-500"
-                  style={{ height: `${delivH}%`, marginTop: `-${delivH}%` }}
-                />
-                <div
-                  className="bg-text-tertiary"
-                  style={{ height: `${openH}%`, marginTop: `-${openH}%` }}
-                />
-                <div
-                  className="bg-accent-500 rounded-b-fw-sm"
-                  style={{ height: `${clickH}%`, marginTop: `-${clickH}%` }}
-                />
-              </div>
+              ))}
             </div>
           );
         })}

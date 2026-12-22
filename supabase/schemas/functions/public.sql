@@ -3515,6 +3515,39 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_time_to_open"("p_window" "text") OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."crm_contact_log_touch_coach"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  v_at timestamptz := COALESCE(NEW.contact_date, now());
+BEGIN
+  IF NEW.coach_id IS NULL
+     OR NEW.contact_type = 'note'
+     OR v_at > now() + interval '5 minutes' THEN
+    RETURN NEW;
+  END IF;
+
+  UPDATE crm_coaches c
+     SET last_contacted_at = GREATEST(c.last_contacted_at, v_at)
+   WHERE c.id = NEW.coach_id
+     AND (c.last_contacted_at IS NULL OR c.last_contacted_at < v_at);
+
+  UPDATE crm_coaches c
+     SET status = 'contacted',
+         next_follow_up_at = COALESCE(c.next_follow_up_at, v_at + interval '3 days')
+   WHERE c.id = NEW.coach_id
+     AND c.status = 'new_lead'
+     AND c.is_archived IS NOT TRUE;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."crm_contact_log_touch_coach"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."get_crm_weekly_kpis"("p_weeks" integer DEFAULT 8) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -3548,11 +3581,13 @@ BEGIN
     'opened', (
       SELECT count(DISTINCT ee.resend_message_id) FROM email_events ee
       WHERE ee.event_type = 'email.opened'
+        AND ee.contact_log_id IS NOT NULL  -- CRM mail only, not product mail
         AND ee.occurred_at >= w.week_start AND ee.occurred_at < w.week_start + 7
     ),
     'clicked', (
       SELECT count(DISTINCT ee.resend_message_id) FROM email_events ee
       WHERE ee.event_type = 'email.clicked'
+        AND ee.contact_log_id IS NOT NULL  -- CRM mail only, not product mail
         AND ee.occurred_at >= w.week_start AND ee.occurred_at < w.week_start + 7
     ),
     'replied', (

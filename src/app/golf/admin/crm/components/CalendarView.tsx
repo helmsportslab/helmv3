@@ -56,6 +56,8 @@ interface CalendarViewProps {
   onSlotClick?: (date: Date) => void;
   onScheduleDemo?: (coachId: string, date: Date) => void;
   googleConnected?: boolean;
+  /** Bump after an event is saved or deleted to reload the visible range. */
+  refreshKey?: number;
   onConnectGoogle?: () => void;
 }
 
@@ -121,6 +123,7 @@ export function CalendarView({
   onSlotClick,
   googleConnected,
   onConnectGoogle,
+  refreshKey = 0,
 }: CalendarViewProps) {
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -128,7 +131,7 @@ export function CalendarView({
   const [loading, setLoading] = useState(true);
   const [hoveredEvent, setHoveredEvent] = useState<string | null>(null);
 
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
 
   // ============================================================================
   // COMPUTED DATES
@@ -185,7 +188,7 @@ export function CalendarView({
 
   useEffect(() => {
     fetchEvents();
-  }, [fetchEvents]);
+  }, [fetchEvents, refreshKey]);
 
   // ============================================================================
   // NAVIGATION
@@ -576,7 +579,10 @@ export function CalendarView({
     <div className={cn(
       // Shorter floor + tighter padding on a phone: 500px of calendar plus the
       // CRM's fixed bottom tab bar and page chrome does not fit a 667px viewport.
-      'flex flex-col h-[calc(100dvh-220px)] min-h-[420px] sm:min-h-[500px]',
+      // The month grid and the empty state are taller than that, so on a phone the
+      // card grows with them; week and day scroll inside a fixed height.
+      'flex flex-col min-h-[420px] sm:h-[calc(100dvh-220px)] sm:min-h-[500px]',
+      viewMode !== 'month' && 'h-[calc(100dvh-220px)]',
       'border border-border-subtle bg-surface [box-shadow:var(--fw-shadow-card)]',
       'rounded-card p-3 sm:p-5',
       'shadow-[0_1px_3px_rgba(0,0,0,0.04),inset_0_1px_0_rgba(255,255,255,0.7)]'

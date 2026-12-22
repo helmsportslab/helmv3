@@ -135,7 +135,8 @@ describe('nav consolidation (2026-07-20)', () => {
 
   it('demo requests moved out of Outreach into Inbox', () => {
     expect(OUTREACH_SUBTABS.map((s) => s.id as string)).not.toContain('inbound');
-    expect(INBOX_SECTIONS.map((s) => s.id)).toContain('demos');
+    // Requests are answered in "Needs you" and kept in "All activity".
+    expect(INBOX_SECTIONS.map((s) => s.id)).toEqual(['needs', 'activity', 'other']);
   });
 
   it('every legacy tab id aliases to a live destination', () => {

@@ -4,6 +4,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { useState, useEffect, useId, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logError } from '@/lib/error-logging';
+import { pushEventToGoogle } from '@/lib/crm/google-calendar-client';
 import { cn } from '@/lib/utils';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { format, addDays, addHours, parseISO } from 'date-fns';
@@ -12,6 +13,7 @@ import type { CRMEvent, CRMEventType } from './CalendarView';
 import { IconX, IconCalendar, IconVideo, IconPhone, IconMail, IconUsers, IconMapPin, IconTrash } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
+import { toast } from '@/components/ui/sonner';
 
 // ============================================================================
 // TYPES
@@ -66,6 +68,13 @@ const QUICK_TIMES = [
 
 const inputClass = 'min-h-0 w-full bg-surface-sunken border border-border-subtle rounded-fw-sm px-4 py-2.5 text-sm transition-colors focus:ring-2 focus:ring-border-focus/30 focus:border-accent-400 outline-hidden';
 const labelClass = 'text-xs font-medium text-text-secondary uppercase tracking-wider mb-1.5 block';
+
+// The CRM event is saved by now, so a Google failure is a warning, not an error.
+async function mirrorToGoogle(eventId: string): Promise<void> {
+  if (!(await pushEventToGoogle(eventId))) {
+    toast.error('Google Calendar', 'Saved in the CRM, but Google Calendar did not update.');
+  }
+}
 
 // ============================================================================
 // MAIN COMPONENT
@@ -195,12 +204,16 @@ export function ScheduleEventModal({
           .eq('id', event.id);
 
         if (updateError) throw updateError;
+        void mirrorToGoogle(event.id);
       } else {
-        const { error: insertError } = await supabase
+        const { data: created, error: insertError } = await supabase
           .from('crm_events')
-          .insert(payload);
+          .insert(payload)
+          .select('id')
+          .single();
 
         if (insertError) throw insertError;
+        void mirrorToGoogle(created.id);
 
         // Update coach status if scheduling a demo
         if (form.coachId && form.type === 'demo') {
@@ -240,6 +253,10 @@ export function ScheduleEventModal({
 
     setSubmitting(true);
     try {
+      // Always asked: `event` can be older than the id Google gave it.
+      if (!(await pushEventToGoogle(event.id, 'delete'))) {
+        toast.error('Google Calendar', 'It may still be on your Google calendar. Delete it there too.');
+      }
       const { error } = await supabase
         .from('crm_events')
         .delete()
