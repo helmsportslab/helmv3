@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { escapeLikePattern } from '@/lib/utils/escape-like';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { revalidatePath } from 'next/cache';
 import {
   formatSafeErrorResponse,
@@ -25,6 +26,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { assertGolfConversationAudience } from '@/lib/golf/conversation-audience';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { readViewerParticipants } from '@/lib/golf/unread-message-count';
+import { heldTable } from '@/lib/supabase/held-table';
 import { validateGolfReplyTarget } from '@/lib/golf/message-replies';
 
 type Sport = 'baseball' | 'golf';
@@ -1422,6 +1424,7 @@ export async function deleteMessage({
       await logServerError(`[Messages] Failed to delete message: ${describeError(deleteError)}`, { action: 'messages.deleteMessage' });
       throw new Error('Failed to delete message');
     }
+    if (sport === 'golf') removeFilesAfterDelete(messageId);
     await touchConversation(supabase, sport, msg.conversation_id);
 
     return { success: true };
@@ -1884,10 +1887,10 @@ async function loadGolfGroupIOwn(
   supabase: Awaited<ReturnType<typeof createClient>>,
   conversationId: string,
   userId: string,
-): Promise<{ id: string; team_id: string | null }> {
+): Promise<{ id: string; team_id: string | null; is_team_channel: boolean }> {
   const { data: conversation, error } = await supabase
     .from('golf_conversations')
-    .select('id, team_id, created_by, is_team_chat')
+    .select('id, team_id, created_by, is_team_chat, is_team_channel')
     .eq('id', conversationId)
     .maybeSingle();
 
@@ -1915,7 +1918,35 @@ async function loadGolfGroupIOwn(
     throw new Error('Only the group creator can change members');
   }
 
-  return { id: conversation.id, team_id: conversation.team_id };
+  return { id: conversation.id, team_id: conversation.team_id, is_team_channel: conversation.is_team_channel === true };
+}
+
+/** What a column that a migration hasn't added yet answers: Postgres' own code, and PostgREST's for a write. */
+const isMissingColumn = (error: { code?: string }) => error.code === '42703' || error.code === 'PGRST204';
+
+/** How many messages "Share the last 25 messages" hands a new member. */
+const SHARED_HISTORY = 25;
+
+/**
+ * Where a new seat starts when the coach shares the last 25 messages: the time of the oldest of them, exactly as the
+ * database wrote it (a Date would drop the microseconds and lose that message). Null when the group has none yet.
+ */
+async function sharedHistoryStart(supabase: Awaited<ReturnType<typeof createClient>>, conversationId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('golf_messages')
+    .select('created_at')
+    .eq('conversation_id', conversationId)
+    .eq('is_deleted', false)
+    .order('created_at', { ascending: false })
+    .limit(SHARED_HISTORY);
+  if (error) {
+    await logServerError(`[Messages] Failed to read the messages to share: ${describeError(error)}`, {
+      action: 'messages.addGolfGroupMember',
+      metadata: { code: error.code, conversationId },
+    });
+    throw new Error('Could not add that member');
+  }
+  return data?.at(-1)?.created_at ?? null;
 }
 
 /**
@@ -1926,7 +1957,7 @@ async function loadGolfGroupIOwn(
  */
 async function getGolfGroupAddCandidatesImpl(
   conversationId: string,
-): Promise<{ candidates: GolfGroupMemberCandidate[] } | { error: string }> {
+): Promise<{ candidates: GolfGroupMemberCandidate[]; mayShareLast: boolean } | { error: string }> {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -1937,11 +1968,12 @@ async function getGolfGroupAddCandidatesImpl(
     const conversation = await loadGolfGroupIOwn(supabase, conversationId, user.id);
     const teamId = conversation.team_id as string;
 
-    const [existing, members, staff] = await Promise.all([
+    const [existing, seats, members, staff] = await Promise.all([
       supabase
         .from('golf_conversation_participants')
         .select('user_id')
         .eq('conversation_id', conversationId),
+      heldTable(supabase, 'golf_conversation_participants').select('sees_from').eq('conversation_id', conversationId).limit(1),
       supabase
         .from('golf_team_members')
         .select('status, player:golf_players(user_id, first_name, last_name, avatar_url, graduation_year)')
@@ -2045,7 +2077,9 @@ async function getGolfGroupAddCandidatesImpl(
 
     candidates.sort((a, b) => a.name.localeCompare(b.name));
 
-    return { candidates };
+    // The choice to share is offered only where the database can keep it: until 20261223050000 is applied a new member
+    // reads everything, and a switch that did nothing would be a promise we don't keep.
+    return { candidates, mayShareLast: !seats.error };
   } catch (err) {
     return formatSafeErrorResponse(err);
   }
@@ -2059,13 +2093,14 @@ const observedGetGolfGroupAddCandidates = withAdminObserved(
 
 export async function getGolfGroupAddCandidates(
   conversationId: string,
-): Promise<{ candidates: GolfGroupMemberCandidate[] } | { error: string }> {
+): Promise<{ candidates: GolfGroupMemberCandidate[]; mayShareLast: boolean } | { error: string }> {
   return observedGetGolfGroupAddCandidates(conversationId);
 }
 
 async function addGolfGroupMemberImpl(
   conversationId: string,
   userId: string,
+  options: { shareLast?: boolean } = {},
 ): Promise<{ success: true } | { error: string }> {
   try {
     const supabase = await createClient();
@@ -2076,9 +2111,12 @@ async function addGolfGroupMemberImpl(
 
     await loadGolfGroupIOwn(supabase, conversationId, user.id);
 
-    const { error } = await supabase
-      .from('golf_conversation_participants')
-      .insert({ conversation_id: conversationId, user_id: userId });
+    // A new member starts from now: the database sets that. Sharing says otherwise.
+    const seat = { conversation_id: conversationId, user_id: userId };
+    const seesFrom = options.shareLast ? await sharedHistoryStart(supabase, conversationId) : null;
+    let { error } = await heldTable(supabase, 'golf_conversation_participants').insert(seesFrom ? { ...seat, sees_from: seesFrom } : seat);
+    // Without the column a new member already reads everything, so the plain seat keeps what was asked.
+    if (error && seesFrom && isMissingColumn(error)) ({ error } = await heldTable(supabase, 'golf_conversation_participants').insert(seat));
 
     if (error) {
       // 23505 is a duplicate participant, which is a race (two coaches, or a
@@ -2127,8 +2165,9 @@ const observedAddGolfGroupMember = withAdminObserved(
 export async function addGolfGroupMember(
   conversationId: string,
   userId: string,
+  options: { shareLast?: boolean } = {},
 ): Promise<{ success: true } | { error: string }> {
-  return observedAddGolfGroupMember(conversationId, userId);
+  return observedAddGolfGroupMember(conversationId, userId, options);
 }
 
 async function removeGolfGroupMemberImpl(
@@ -2150,7 +2189,10 @@ async function removeGolfGroupMemberImpl(
       throw new Error('Use Leave group to remove yourself');
     }
 
-    await loadGolfGroupIOwn(supabase, conversationId, user.id);
+    const group = await loadGolfGroupIOwn(supabase, conversationId, user.id);
+    // The Team Channel follows the roster, so a seat taken away here would come back, or leave a player out of the
+    // one place team news goes.
+    if (group.is_team_channel) return { error: 'The Team Channel follows the roster. Take them off the roster to remove them here.' };
 
     // Deleting by (conversation_id, user_id) rather than by the row's own id:
     // the caller names a person, not a row, and the pair is what RLS is written

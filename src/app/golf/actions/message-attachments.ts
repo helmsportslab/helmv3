@@ -381,8 +381,9 @@ async function getGolfMessageAttachmentsImpl(messageId: string): Promise<{
       return { error: 'Unauthorized' };
     }
 
-    // A deleted message shows no files. The storage objects stay (the sender can still be audited), but nobody
-    // gets a signed URL for them any more. A failed read here falls through: RLS still scopes the attachment rows.
+    // A deleted message shows no files. They leave storage just after the delete (after-message-delete.ts; a reported
+    // message's stay for the admin), and nobody gets a signed URL for them either way. A failed read here falls
+    // through: RLS still scopes the attachment rows.
     const { data: parent, error: parentError } = await supabase
       .from('golf_messages')
       .select('is_deleted')

@@ -28,7 +28,7 @@ import { useNow } from '../../lib/use-now';
 import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, friendlyReason, isOffline } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
-import type { ChAttachmentRecovery, ChMessagesApi } from './api/types';
+import type { ChAddCandidates, ChAttachmentRecovery, ChMessagesApi } from './api/types';
 import { MessagesView } from './MessagesScreen';
 import type { MessagesApiCtx } from './api/ctx';
 import { useInboxApi } from './api/use-inbox-api';
@@ -683,19 +683,22 @@ export function Messages({ data }: { data: ChMessagesData }) {
     });
 
   // Stable, like loadAttachments: the Add sheet and the Files list key their fetch on them.
-  const addCandidates = useCallback(async (): Promise<ChMember[] | null> => {
+  const addCandidates = useCallback(async (): Promise<ChAddCandidates | null> => {
     if (!selectedId) return null;
     const res = await getGolfGroupAddCandidates(selectedId);
     if ('error' in res) {
       chReport(new Error(res.error), { surface: 'messages.addCandidates', severity: 'low' });
       return null;
     }
-    return res.candidates.map((c) => ({
-      userId: c.userId,
-      name: people.get(c.userId)?.name ?? c.name,
-      subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
-      role: c.type,
-    }));
+    return {
+      mayShareLast: res.mayShareLast,
+      people: res.candidates.map((c) => ({
+        userId: c.userId,
+        name: people.get(c.userId)?.name ?? c.name,
+        subtitle: people.get(c.userId)?.subtitle ?? c.subtitle ?? (c.type === 'coach' ? 'Coach' : 'Player'),
+        role: c.type,
+      })),
+    };
   }, [selectedId, people]);
   const loadFiles = useCallback(async (conversationId: string): Promise<ChFile[] | null> => {
     const res = await getGolfConversationFiles(conversationId);

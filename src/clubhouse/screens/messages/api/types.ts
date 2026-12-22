@@ -22,6 +22,12 @@ export interface ChAttachmentRecovery {
   resumed?: ChPendingAttachmentSend | null;
 }
 
+/** Who can be added to the open group, and whether the coach may share the last 25 messages with them. */
+export interface ChAddCandidates {
+  people: ChMember[];
+  mayShareLast: boolean;
+}
+
 export interface ChMessagesApi {
   /** Set once by a handoff from Ask: the phone's back key returns there, the one time (W-MSG-16). */
   leaveToAsk?: () => void;
@@ -99,8 +105,9 @@ export interface ChMessagesApi {
    */
   deleteConversation: ((conversationId: string) => Promise<boolean>) | null;
   /** The open group's creator only: who on the team isn't in it yet, and adding one (D-47). */
-  addCandidates: () => Promise<ChMember[] | null>;
-  addMember: (userId: string, name: string) => Promise<boolean>;
+  addCandidates: () => Promise<ChAddCandidates | null>;
+  /** `shareLast`: they can read the last 25 messages too. Without it they start from now. */
+  addMember: (userId: string, name: string, shareLast: boolean) => Promise<boolean>;
   /**
    * The open group's creator only, never on their own row (removeGolfGroupMember, as Fairway's group details allow):
    * after a confirm (CH-7504) the row leaves at once and comes back if the server refuses (CH-7024). Absent in the

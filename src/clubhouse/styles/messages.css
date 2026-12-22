@@ -1180,6 +1180,20 @@
   color: var(--ch-text-primary);
   quotes: '\201C' '\201D';
 }
+/* The one choice above the people to add: what it does, then what happens without it. */
+.ch-ms-share {
+  display: grid;
+  gap: 2px;
+}
+.ch-ms-share > b {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-ms-share > span {
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
 .ch-ms-pick {
   display: flex;
   flex-direction: column;

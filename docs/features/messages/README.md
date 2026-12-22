@@ -52,6 +52,20 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Until `20261216120000_golf_ugc_reports_blocks.sql` is applied, none of
   Report/Block/Remove is offered and the filter still runs.
 
+## Who can read what in a group, and what deleting takes (2026-12-22)
+
+- **New members** read from the moment they join (`sees_from` on the seat, set by
+  the database). In Add, the coach can share the last 25 messages instead. Until
+  `20261223050000_golf_message_seats.sql` is applied a new member reads
+  everything and the choice isn't offered (`mayShareLast`).
+- **The Team Channel follows the roster**: nobody is removed from it by hand, in
+  the app or in the database.
+- **Deleting a message** (its sender, or a coach's Remove) also takes its files
+  out of storage, after the answer (`after-message-delete.ts`). A reported
+  message keeps its files for `/admin/reports`. A failure is logged;
+  `scripts/repair/remove-deleted-message-files.ts` takes what was left, dry run
+  unless `--confirm`.
+
 ## Shared references
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 

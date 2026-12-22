@@ -890,7 +890,41 @@ describe('Messages · group members (D-45, D-47)', () => {
     await expectCode('CH-7018', /Couldn’t add Nora/);
     await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
     expect(await screen.findByText(/Added Nora to Varsity team/)).toBeTruthy();
-    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora');
+    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: false });
+  });
+
+  it('messages-11: a new person starts from now; the coach can share the last 25 messages', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: true });
+    a.addGolfGroupMember.mockResolvedValue({ success: true });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    const share = await screen.findByRole('checkbox', { name: /Share the last 25 messages/ });
+    expect(share).not.toBeChecked();
+    await user.click(share);
+    await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
+    await waitFor(() => expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: true }));
+  });
+
+  it('messages-11: no choice is offered before the database can keep it', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: false });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    await screen.findByRole('button', { name: 'Add Nora Castillo' });
+    expect(screen.queryByRole('checkbox', { name: /Share the last 25/ })).toBeNull();
+  });
+
+  it('messages-16: nobody is removed from the Team Channel by hand', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [{ ...team, is_team_channel: true }];
+    a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [{ conversationId: 'team', userId: 'eli', name: 'Eli Brandt', subtitle: 'Junior', avatar: null, type: 'player' }] });
+    show();
+    await openDetails(user);
+    expect((await screen.findAllByText('Eli Brandt')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
   });
 
 });

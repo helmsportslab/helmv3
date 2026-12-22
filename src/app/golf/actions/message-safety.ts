@@ -3,6 +3,7 @@
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
@@ -214,6 +215,7 @@ async function moderateDeleteGolfMessageImpl(messageId: string): Promise<{ succe
     }
     return { success: false, error: message };
   }
+  removeFilesAfterDelete(messageId);
   return { success: true };
 }
 
