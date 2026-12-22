@@ -1820,18 +1820,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/sheets.tsx`
 
-- CTL-P011-162 28 `button` "{title} {{detail}|}" (button, onClick)
-- CTL-P011-163 93 `Button` "Cancel" (button, onClick) CH-11503
-- CTL-P011-164 94 `Button` "Add 1 stroke" (button, onClick) CH-11503
-- CTL-P011-165 138 `Button` "Stay" (button, onClick) CH-11504
-- CTL-P011-166 139 `Button` "Leave without it" (button, onClick) CH-11504
-- CTL-P011-167 218 `Button` "Keep it" (button, onClick) CH-11505
-- CTL-P011-168 220 `Button` "{Deleting…|Delete shot}" (button, onClick) CH-11505
-- CTL-P011-169 226 `Button` "Delete" (button, onClick) CH-11505
-- CTL-P011-170 228 `Button` "Cancel" (button, onClick) CH-11505
-- CTL-P011-171 229 `Button` "{Saving…|{Save anyway|…" (button, onClick) CH-11505
-- CTL-P011-172 334 `button` "{l}" (button, onClick) CH-11505
-- CTL-P011-173 357 `button` "{label}" (button, onClick) CH-11505
+- CTL-P011-162 36 `button` "{title} {{detail}|}" (button, onClick)
+- CTL-P011-163 153 `Button` "Cancel" (button, onClick) CH-11503
+- CTL-P011-164 154 `Button` "{Add shot and penalty|…" (button, onClick) CH-11503
+- CTL-P011-165 239 `Button` "Stay" (button, onClick) CH-11504
+- CTL-P011-166 240 `Button` "Leave without it" (button, onClick) CH-11504
+- CTL-P011-167 319 `Button` "Keep it" (button, onClick) CH-11505
+- CTL-P011-168 321 `Button` "{Deleting…|Delete shot}" (button, onClick) CH-11505
+- CTL-P011-169 327 `Button` "Delete" (button, onClick) CH-11505
+- CTL-P011-170 329 `Button` "Cancel" (button, onClick) CH-11505
+- CTL-P011-171 330 `Button` "{Saving…|{Save anyway|…" (button, onClick) CH-11505
+- CTL-P011-172 435 `button` "{l}" (button, onClick) CH-11505
+- CTL-P011-173 458 `button` "{label}" (button, onClick) CH-11505
 
 ## P012 Classes
 

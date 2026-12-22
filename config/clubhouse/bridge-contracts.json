@@ -15651,7 +15651,7 @@
     "name": "A_SUBMIT_COULDNT_REACH_THE_SERVER_AND",
     "chCode": "CH-11905",
     "meaning": "A submit couldn't reach the server, and the round is saved on the device",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {

@@ -404,6 +404,11 @@ describe('isRecoverableRoundSubmitError', () => {
     expect(isRecoverableRoundSubmitError('round_missing')).toBe(true);
   });
 
+  it('knows what an iPhone says when there is no signal', () => {
+    expect(isRecoverableRoundSubmitError('Load failed')).toBe(true);
+    expect(isRecoverableRoundSubmitError('The Internet connection appears to be offline.')).toBe(true);
+  });
+
   it('still refuses to route a genuinely terminal submit failure to recovery', () => {
     expect(isRecoverableRoundSubmitError('This round has already been submitted.')).toBe(false);
   });

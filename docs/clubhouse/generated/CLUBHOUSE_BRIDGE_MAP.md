@@ -1592,7 +1592,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110703 | CH-11902 | 07 Network / offline | `THE_ROUND_CHANGED_ON_ANOTHER_DEVICE_AND` | implemented | The round changed on another device and this one stopped saving |
 | 110704 | CH-11903 | 07 Network / offline | `THE_ENGINE_REPORTS_THAT_AUTO_SAVE_IS` | implemented | The engine reports that auto-save is having trouble ("Auto-save is having trouble. …", both engines) |
 | 110705 | CH-11904 | 07 Network / offline | `THE_DEVICE_COULDNT_KEEP_ITS_QUICK_LOCAL` | implemented | The device couldn't keep its quick local backup |
-| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | implemented | A submit couldn't reach the server, and the round is saved on the device |
+| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | reserved | A submit couldn't reach the server, and the round is saved on the device |
 | 110707 | CH-11906 | 07 Network / offline | `A_CLOSED_QUALIFIER_ROUND_IS_CHANGED_TO` | implemented | A closed-qualifier round is changed to practice |
 | 110708 | CH-11907 | 07 Network / offline | `STARTING_A_QUALIFIER_ROUND_FINDS_THE_PLAYERS` | implemented | Starting a qualifier round finds the player's own round in progress for that qualifier |
 | 110709 | CH-11908 | 07 Network / offline | `ANY_OTHER_NOTE_AN_ENGINE_RAISES` | implemented | Any other note an engine raises (an error outside an action, or a wording this screen doesn't know) |
