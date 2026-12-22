@@ -355,6 +355,16 @@
   --ch-score-double-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(28 25 18 / 0.3);
   /* Green, not ink: the owner rejected the black keyboard outline (F-46). */
   --ch-border-focus: var(--ch-green-500);
+  /* A box a person types or picks in (owner, 2026-12-22: "it can't be the same color as the gradient, and it needs more green
+     all around"). Its own green tint, never the sheet's cream, and a green edge at 3:1 or more on every sheet, card and
+     page. Focus is the deeper green, thicker, with the halo. Checkboxes, switches and chart tracks keep --ch-border-control. */
+  --ch-input-bg: var(--ch-green-50);
+  --ch-input-edge: var(--ch-green-400);
+  --ch-input-edge-hover: var(--ch-green-500);
+  --ch-input-ring: inset 0 0 0 1.5px var(--ch-input-edge);
+  --ch-input-ring-hover: inset 0 0 0 1.5px var(--ch-input-edge-hover);
+  --ch-input-ring-focus: inset 0 0 0 2px var(--ch-green-600), 0 0 0 4px var(--ch-focus-halo);
+  --ch-input-ring-warning: inset 0 0 0 1.5px var(--ch-warning-600);
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
@@ -479,6 +489,8 @@
      hero figure (40 and up), at Apple's Title 1 (28/34) and Large Title (34/41) sizes, the same on phone and desk. Not a
      page title (that is large-title). Weight is set by the rule through --ch-fw-*. */
   --ch-type-display: 600 calc(28 * var(--ch-type-k))/calc(34 * var(--ch-type-k)) var(--ch-font-sans);
+  /* The display step's size alone, for a field that has to outrank the phone's 16px zoom guard. */
+  --ch-type-display-size: calc(28 * var(--ch-type-k));
   --ch-type-display-xl: 600 calc(34 * var(--ch-type-k))/calc(41 * var(--ch-type-k)) var(--ch-font-sans);
   /* The subhead (dsx-07): a row's name, a secondary line, a label or a row figure at 15/20 (Apple's Subheadline), the
      same on phone and desk. It sits a step under the phone's 17 body, so phone secondary text keeps its hierarchy; the
@@ -860,8 +872,6 @@
   --ch-chart-track: #e3ddcf;
   /* A track and a par bar are light fills (1.30:1); their 1px control ring is what holds 3:1 on the card (audit S2.6). */
   --ch-chart-track-ring: inset 0 0 0 1px var(--ch-border-control);
-  /* A field's 3:1 edge: the outlined capsule of a composer (DM-07), as iMessage draws its field. */
-  --ch-field-ring: 0 0 0 1px var(--ch-border-control);
   /* S2.2: a gridline, 1px dashed 2 4, at most three, 3.48:1 on the card. */
   --ch-separator-chart: #8a867c;
   /* The data gilt: a qualifier's outline and the average line on a chart, 3.97:1 on the card (audit H393-135). */
@@ -2321,8 +2331,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-note: 400 calc(15 * var(--ch-type-k-read))/20px var(--ch-font-sans);
-  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
-  --ch-shadow-qc-focus: 0 0 0 2px var(--ch-ask-a-gr);
+  --ch-shadow-qc-composer: 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(28 25 18 / 0.2), 0 2px 5px rgb(28 25 18 / 0.05);
   --ch-type-ask-headline: 600 calc(21 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
   --ch-type-ask-message: 400 calc(17 * var(--ch-type-k-read))/1.4 var(--ch-font-sans);
@@ -2370,7 +2379,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-sky: #9cc3dc;
   --ch-ask-a-skyt: #172530;
   --ch-ask-a-bub: #262c26;
-  --ch-shadow-qc-composer: 0 0 0 1px var(--ch-ask-a-line), 0 8px 22px -8px rgb(0 0 0 / 0.6);
+  --ch-shadow-qc-composer: 0 8px 22px -8px rgb(0 0 0 / 0.6);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(0 0 0 / 0.55);
 }
 

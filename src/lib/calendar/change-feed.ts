@@ -2,7 +2,7 @@ import { composeChangeCopy, markIsLive, parseStoredChange, snapshotOf } from './
 
 /**
  * The line a subscribed calendar (the P-3 iCal feed) shows above an event's description while its change mark is live
- * (P-14): "Moved from 3:00 PM by Coach Reyes on Tue 14 April." A mark this version cannot read, one past its lifetime and
+ * (P-14): "Moved from 3:00 PM by Coach Reyes on Tue, April 14." A mark this version cannot read, one past its lifetime and
  * one on an event that has ended add nothing, so the feed is exactly what it was. Pure: the route reads the rows.
  */
 export interface FeedChangeRow {

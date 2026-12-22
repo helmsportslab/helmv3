@@ -2679,17 +2679,17 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-ed__title {
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 0;
+  padding: 8px 12px;
   border: 0;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-subtle);
-  background: transparent;
+  background: var(--ch-input-bg);
   font: var(--ch-type-title);
   font-size: calc(22 * var(--ch-type-k));
   letter-spacing: var(--ch-track-22);
   font-variation-settings: 'wdth' 96;
   color: var(--ch-text-primary);
   outline: none;
-  transition: border-color var(--ch-dur-quick) var(--ch-ease-out);
+  border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-input-ring);
 }
 /* The title field is a full 44 to the finger on the phone (F-0021). */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -2701,10 +2701,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   color: var(--ch-text-placeholder);
 }
 .ch-ed__title:focus {
-  border-bottom-color: var(--ch-border-focus);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ed__title[aria-invalid='true'] {
-  border-bottom-color: var(--ch-warning-600);
+  box-shadow: var(--ch-input-ring-warning);
 }
 .ch-ed__lbl {
   display: block;

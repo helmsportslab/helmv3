@@ -80,12 +80,12 @@ export function dayOfWeek(iso: string): number {
   return p ? noon(p).getUTCDay() : 0;
 }
 
-/** "Thu 15 Oct 2026"; "Thu 15 Oct" with `omitYear` (a field showing a date in this year, as iOS does, so a half-width field keeps the day). */
+/** "Thu, Oct 15, 2026"; "Thu, Oct 15" with `omitYear` (a field showing a date in this year, as iOS does, so a half-width field keeps the day). */
 export function formatDate(iso: string | null | undefined, { omitYear = false }: { omitYear?: boolean } = {}): string {
   const p = parseIso(iso);
   if (!p) return '';
-  const day = `${DOW_SHORT[dayOfWeek(toIso(p))]} ${p.d} ${MONTHS_SHORT[p.m - 1]!.replace(/^./, (c) => c.toUpperCase())}`;
-  return omitYear ? day : `${day} ${p.y}`;
+  const day = `${DOW_SHORT[dayOfWeek(toIso(p))]}, ${MONTHS_SHORT[p.m - 1]!.replace(/^./, (c) => c.toUpperCase())} ${p.d}`;
+  return omitYear ? day : `${day}, ${p.y}`;
 }
 
 /** "October 2026". */
@@ -157,7 +157,7 @@ export function moveDay(iso: string, key: string, opts: { min?: string; max?: st
  *
  *   "2026-10-15", "10/15", "10/15/26", "10-15-2026"   month first, as the app writes dates; "15/10" when the first
  *                                                       number can only be a day
- *   "oct 15", "15 oct", "October 15, 2026", "Thu 15 Oct 2026"   (the field's own words read back)
+ *   "oct 15", "15 oct", "October 15, 2026", "Thu, Oct 15, 2026"   (the field's own words read back)
  *   "today", "tomorrow", "yesterday"
  *   "fri", "friday", "next fri"   the next one after today; the one before today when `max` rules the next out
  *                                  (a round can't be dated ahead, so "fri" is last Friday there)
@@ -189,7 +189,7 @@ export function parseDateInput(text: string, opts: { today: string; min?: string
     }
   }
 
-  // The field's own format leads with a weekday: "thu 15 oct 2026". It is decoration; the date is what follows.
+  // The field's own format leads with a weekday: "thu oct 15 2026". It is decoration; the date is what follows.
   const bare = raw.replace(/^(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*\.? /, '');
 
   const fit = (m: number, d: number, year: number | null): string | null => {

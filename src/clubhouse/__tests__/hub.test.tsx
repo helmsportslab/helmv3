@@ -1330,7 +1330,7 @@ describe('Team Hub · the loader', () => {
     expect(f.ago('2026-10-14T13:05:00Z')).toBe('Today 9:05 AM');
     expect(f.ago('2026-10-13T13:05:00Z')).toBe('Yesterday');
     expect(f.due('2026-10-15', '2026-10-14')).toBe('Tomorrow');
-    expect(f.range('2026-11-03', '2026-11-05')).toBe('Tue 3 – Thu 5 Nov');
+    expect(f.range('2026-11-03', '2026-11-05')).toBe('Tue, Nov 3 – Thu 5');
     expect(f.clock('15:30:00')).toBe('3:30 PM');
   });
 });

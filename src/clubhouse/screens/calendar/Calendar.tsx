@@ -283,7 +283,7 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
             if (held.current === entry) flush();
           },
         });
-        setSaid(`${base.title} ${same ? `moved to ${dowLong(to.from)} ${dayNum(to.from)} ${monthName(to.from)}` : label.toLowerCase()}. ${undoHint()}`);
+        setSaid(`${base.title} ${same ? `moved to ${dowLong(to.from)}, ${monthName(to.from)} ${dayNum(to.from)}` : label.toLowerCase()}. ${undoHint()}`);
         return;
       }
       const day = to.date === base.date ? '' : ` ${to.date === today ? 'today' : `on ${dowOf(to.date)} ${dayNum(to.date)}`}`;
@@ -315,7 +315,7 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
           if (held.current === entry) flush();
         },
       });
-      const when = `${dowLong(to.date)} ${dayNum(to.date)} ${monthName(to.date)}`;
+      const when = `${dowLong(to.date)}, ${monthName(to.date)} ${dayNum(to.date)}`;
       setSaid(
         `${base.title} ${kind === 'resize' ? `now ${to.end !== base.end ? `ends at ${fmtHour(to.end, true, clock)}` : `starts at ${at}`}` : `moved to ${at}, ${when}`}.${clash.line ? ` It overlaps ${clash.line.replace(/^Overlaps /, '')}.` : ''} ${undoHint()}`,
       );
@@ -419,7 +419,7 @@ function JumpPanel({ anchor, today, view, trigger, onPick, onClose }: { anchor: 
             key={date}
             type="button"
             className={'ch-cal-jump__d' + (out ? ' is-out' : '') + (date === today ? ' is-today' : '') + (range.has(date) ? ' is-range' : '')}
-            aria-label={`${dayNum(date)} ${monthName(date)}${date === today ? ', today' : ''}`}
+            aria-label={`${monthName(date)} ${dayNum(date)}${date === today ? ', today' : ''}`}
             onClick={() => {
               haptic('select');
               onPick(date);

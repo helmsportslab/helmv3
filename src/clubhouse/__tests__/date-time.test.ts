@@ -25,8 +25,8 @@ describe('calendar days', () => {
   });
 
   it('writes a day in the app voice', () => {
-    expect(formatDate('2026-10-15')).toBe('Thu 15 Oct 2026');
-    expect(formatDate('2027-01-01')).toBe('Fri 1 Jan 2027');
+    expect(formatDate('2026-10-15')).toBe('Thu, Oct 15, 2026');
+    expect(formatDate('2027-01-01')).toBe('Fri, Jan 1, 2027');
     expect(formatDate('')).toBe('');
   });
 
@@ -85,6 +85,8 @@ describe('typed dates', () => {
     expect(d('October 15, 2027')).toBe('2027-10-15');
     expect(d('15 Oct 2026')).toBe('2026-10-15');
     expect(d('Thu 15 Oct 2026')).toBe('2026-10-15');
+    expect(d('Thu, Oct 15, 2026')).toBe('2026-10-15');
+    expect(d(formatDate('2026-10-15'))).toBe('2026-10-15');
     expect(d('sept 3')).toBe('2026-09-03');
     expect(d('oct 15th')).toBe('2026-10-15');
     expect(d('smarch 3')).toBeNull();

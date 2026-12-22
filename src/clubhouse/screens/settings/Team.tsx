@@ -87,7 +87,7 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
       <div className="ch-set-grid">
         <Field id="set-team-name" kind="text" label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
         {/* #2865: computed from 1 August in the team's zone, as every other tab reads it; a typed season never turned over. */}
-        <Field id="set-team-season" kind="text" label="Season" readOnly value={season} help="Turns over on 1 August." />
+        <Field id="set-team-season" kind="text" label="Season" readOnly value={season} help="Turns over on August 1." />
       </div>
       {org && (
         <>

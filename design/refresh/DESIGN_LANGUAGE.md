@@ -95,7 +95,8 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 |---|---|---|---|---|---|
 | `--ch-card-ring` | `rgb(28 25 18 / 0.08)` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.17 on card-bg, 1.17 on workspace | 1.25 on card-bg, 1.20 on workspace |
 | `--ch-separator` | `rgb(28 27 24 / 0.1)` | `rgb(241 236 223 / 0.1)` | Row hairlines, inset 16 from the leading edge | 1.22 on card-bg | 1.33 on card-bg |
-| `--ch-border-control` | `#7d7972` | `#807b6e` | Inputs, search, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.25 on card-bg, 4.12 on workspace | 3.61 on card-bg, 4.40 on workspace |
+| `--ch-input-edge` | `#4f8a64` | `#5fa57a` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 4.00 on card-bg, 3.87 on workspace, 3.68 on input-bg | 5.19 on card-bg, 6.33 on workspace, 5.50 on input-bg |
+| `--ch-border-control` | `#7d7972` | `#807b6e` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 4.25 on card-bg, 4.12 on workspace | 3.61 on card-bg, 4.40 on workspace |
 | `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 6.15 on workspace | 6.19 on card-bg, 7.55 on workspace |
 
 #### Data marks

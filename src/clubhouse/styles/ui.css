@@ -1776,10 +1776,13 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   min-width: 0;
   flex: 1;
   border: 0;
-  background: none;
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
-  text-align: right;
+  min-height: 44px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-set-course__pin::placeholder {
   color: var(--ch-text-placeholder);

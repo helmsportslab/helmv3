@@ -734,7 +734,7 @@ describe('Messages · more actions that fail', () => {
     show({ ...player, signers: { 'c-maya': { name: 'Maya Reyes', title: 'Head coach' } } });
     await openAnnouncement(user);
     const head = document.querySelector('.ch-ms-ann__head')!;
-    expect(head.textContent).toMatch(/Wednesday 14 October/);
+    expect(head.textContent).toMatch(/Wednesday, October 14/);
     expect(head.textContent).toMatch(/Urgent · please acknowledge/);
     expect(document.querySelector('.ch-ms-ann__sig')!.textContent).toBe('Maya ReyesHead coach');
     // No chips: the asks are words.

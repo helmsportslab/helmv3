@@ -156,7 +156,7 @@ describe('playerScoring and ScoreLine', () => {
 const round = (i: number, over: Partial<ChLatestRound> = {}): ChLatestRound => ({
   ...PREVIEW_PLAYER_HOME.latest.rounds[0]!,
   id: `p${i}`,
-  meta: `Course ${i} · Mon ${i} Oct · Member tees`,
+  meta: `Course ${i} · Mon, Oct ${i} · Member tees`,
   score: 70 + i,
   toPar: i - 2,
   ...over,
@@ -184,7 +184,7 @@ describe('RoundsTile as the player’s Your rounds', () => {
     expect(t.querySelector('.ch-h-rd.is-newest')!.textContent).toContain('Course 1');
     const compact = [...t.querySelectorAll('.ch-h-rd__row.is-compact')];
     // A player's rows are their own: the course and day, not a first name.
-    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Course 2 · Mon 2 Oct · Member tees', 'Course 3 · Mon 3 Oct · Member tees']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Course 2 · Mon, Oct 2 · Member tees', 'Course 3 · Mon, Oct 3 · Member tees']);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['72', '73']);
     expect(t.querySelectorAll('.ch-h-strip')).toHaveLength(1);
     expect(within(t).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');

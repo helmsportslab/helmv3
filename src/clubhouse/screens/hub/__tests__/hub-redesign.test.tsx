@@ -251,7 +251,7 @@ describe('Team Hub · the trip card at phone width (A24)', () => {
     const card = focal();
     // Visual pass 2026-10-28: the space before a separator is U+00A0 as well, so a wrapped line breaks after "·" or "–",
     // never opening on one.
-    expect(card.querySelector('.ch-hn-focal__name span')?.textContent).toContain('Mon 3 – Wed 5 Nov');
+    expect(card.querySelector('.ch-hn-focal__name span')?.textContent).toContain('Mon, Nov 3 – Wed 5');
     const stop = (k: string) => [...card.querySelectorAll('.ch-hn-rail > div')].find((d) => d.querySelector('dt')?.textContent === k)!;
     expect(stop('Leaves').querySelector('b')?.textContent).toBe('Mon · 12:00 PM');
     expect(stop('Home').querySelector('b')?.textContent).toBe('Wed · 5:00 PM');

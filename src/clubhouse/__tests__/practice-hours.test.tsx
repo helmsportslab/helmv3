@@ -111,7 +111,7 @@ describe('Practice hours · the coach’s week', () => {
     expect(warningLine().textContent).toBe('2 players with a warning');
     expect(warningLine().getAttribute('data-ch-code')).toBe('CH-6881');
     const theo = rowOf('Theo Marchetti').parentElement!;
-    expect(within(theo).getByText('Mon 9 Nov: 6 hours, over the 4-hour day')).toBeTruthy();
+    expect(within(theo).getByText('Mon, Nov 9: 6 hours, over the 4-hour day')).toBeTruthy();
     expect(within(theo).getByText('22.5 hours this week, over 20')).toBeTruthy();
     expect(within(theo).getAllByText('Bylaw 17.1.7.1')).toHaveLength(2);
     const [mon] = within(rowOf('Theo Marchetti')).getAllByRole('cell');
@@ -125,11 +125,11 @@ describe('Practice hours · the coach’s week', () => {
 
   it('60182 lists every event of the week by day with whether it counted, how much and why', () => {
     page();
-    expect(lineOf('Practice round', /Thu 12 Nov/).textContent).toContain('Practice round at the tournament site the day before: counts 3');
-    expect(lineOf('Travel to Pinehurst', /Thu 12 Nov/).textContent).toContain('Travel isn’t countable');
-    expect(lineOf('Travel to Pinehurst', /Thu 12 Nov/).className).toContain('is-out');
-    expect(lineOf('Pinehurst Invitational', /Fri 13 Nov/).textContent).toContain('Competition day: counts 3');
-    expect(lineOf('Team practice', /Tue 10 Nov/).textContent).toMatch(/2:00 – 5:30 PM · 5 players.*Counts what it ran.*3\.5/);
+    expect(lineOf('Practice round', /Thu, Nov 12/).textContent).toContain('Practice round at the tournament site the day before: counts 3');
+    expect(lineOf('Travel to Pinehurst', /Thu, Nov 12/).textContent).toContain('Travel isn’t countable');
+    expect(lineOf('Travel to Pinehurst', /Thu, Nov 12/).className).toContain('is-out');
+    expect(lineOf('Pinehurst Invitational', /Fri, Nov 13/).textContent).toContain('Competition day: counts 3');
+    expect(lineOf('Team practice', /Tue, Nov 10/).textContent).toMatch(/2:00 – 5:30 PM · 5 players.*Counts what it ran.*3\.5/);
     // The rules it is read against, with their bylaws, and what the page is for.
     const rules = screen.getByRole('region', { name: 'The rules this week is read against' });
     expect(within(rules).getByText('NCAA Division I Manual 2026-27')).toBeTruthy();
@@ -222,7 +222,7 @@ describe('Practice hours · the coach’s changes', () => {
     saveAdjustment.mockResolvedValue({ success: false, error: 'Only a coach of the team can change how an event counts.', code: 'CH-6081' });
     const user = userEvent.setup();
     page();
-    await user.click(within(lineOf('Travel briefing', /Wed 11 Nov/)).getByRole('button', { name: 'Change how Travel briefing counts' }));
+    await user.click(within(lineOf('Travel briefing', /Wed, Nov 11/)).getByRole('button', { name: 'Change how Travel briefing counts' }));
     const sheet = await screen.findByRole('dialog', { name: 'How Travel briefing counts' });
     await user.click(within(sheet).getByRole('radio', { name: 'Doesn’t count' }));
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
@@ -235,7 +235,7 @@ describe('Practice hours · the coach’s changes', () => {
   it('CH-6181 60981 changes how one event counts: not countable with a note, or a figure of its own', async () => {
     const user = userEvent.setup();
     page();
-    await user.click(within(lineOf('Travel briefing', /Wed 11 Nov/)).getByRole('button', { name: 'Change how Travel briefing counts' }));
+    await user.click(within(lineOf('Travel briefing', /Wed, Nov 11/)).getByRole('button', { name: 'Change how Travel briefing counts' }));
     let sheet = await screen.findByRole('dialog', { name: 'How Travel briefing counts' });
     await user.click(within(sheet).getByRole('radio', { name: 'Doesn’t count' }));
     await user.type(within(sheet).getByLabelText('Note'), 'Academic meeting');
@@ -249,7 +249,7 @@ describe('Practice hours · the coach’s changes', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Travel briefing doesn’t count' }));
     cleanup();
     page();
-    await user.click(within(lineOf('Team practice', /Mon 9 Nov/)).getByRole('button', { name: 'Change how Team practice counts' }));
+    await user.click(within(lineOf('Team practice', /Mon, Nov 9/)).getByRole('button', { name: 'Change how Team practice counts' }));
     sheet = await screen.findByRole('dialog', { name: 'How Team practice counts' });
     await user.click(within(sheet).getByRole('radio', { name: 'Set hours' }));
     const hours = within(sheet).getByLabelText('Hours for each player on it');
@@ -270,12 +270,12 @@ describe('Practice hours · the coach’s changes', () => {
       ...PREVIEW_HOURS,
       adjustments: { 'h-theo': { counted: false, hours: null, note: 'Academic meeting' }, 'h-tue': { counted: true, hours: 3, note: null } },
     });
-    expect(lineOf('Short game with Theo', /Mon 9 Nov/).textContent).toContain('Doesn’t count: Academic meeting');
-    expect(lineOf('Team practice', /Tue 10 Nov/).textContent).toContain('Counts 3 (your change)');
+    expect(lineOf('Short game with Theo', /Mon, Nov 9/).textContent).toContain('Doesn’t count: Academic meeting');
+    expect(lineOf('Team practice', /Tue, Nov 10/).textContent).toContain('Counts 3 (your change)');
     expect(cells('Theo Marchetti').slice(0, 2)).toEqual(['4', '3']);
     cleanup();
     page({ ...PREVIEW_HOURS_PLAYER, adjustments: { 'h-tue': { counted: true, hours: 3, note: null } } });
-    expect(lineOf('Team practice', /Tue 10 Nov/).textContent).toContain('Counts 3 (your coach’s change)');
+    expect(lineOf('Team practice', /Tue, Nov 10/).textContent).toContain('Counts 3 (your coach’s change)');
   });
 
   it('CH-6283 with the hours tables not there yet, the week still drafts on the defaults and the page says saving waits', () => {

@@ -265,11 +265,11 @@ describe('the pieces', () => {
   it('an all-day event and a trip keep their days: the bounds are the team-local days, and a trip counts down to its departure', () => {
     // A Friday trip, stored at UTC midnights, leaving 6:15 AM New York time and back Sunday.
     const trip = menuNextEventOf(
-      { ...EVENT, id: 'trip-t1', type: 'travel', date: '2026-10-16', lastDate: '2026-10-18', startIso: '2026-10-16T00:00:00Z', endIso: '2026-10-18T00:00:00Z', allDay: true, rangeLabel: 'Fri 16 – Sun 18 Oct', trip: { id: 't1', leaves: '2026-10-16T10:15:00Z', back: '2026-10-18' } },
+      { ...EVENT, id: 'trip-t1', type: 'travel', date: '2026-10-16', lastDate: '2026-10-18', startIso: '2026-10-16T00:00:00Z', endIso: '2026-10-18T00:00:00Z', allDay: true, rangeLabel: 'Fri, Oct 16 – Sun 18', trip: { id: 't1', leaves: '2026-10-16T10:15:00Z', back: '2026-10-18' } },
       TZ,
     );
     // Midnight Friday to midnight after Sunday in New York, never Thursday 8 PM.
-    expect(trip).toMatchObject({ startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri 16 – Sun 18 Oct', leaves: '2026-10-16T10:15:00Z' } });
+    expect(trip).toMatchObject({ startsAt: '2026-10-16T04:00:00.000Z', endsAt: '2026-10-19T04:00:00.000Z', days: { first: '2026-10-16', last: '2026-10-18', label: 'Fri, Oct 16 – Sun 18', leaves: '2026-10-16T10:15:00Z' } });
     const allDay = menuNextEventOf({ ...EVENT, date: '2026-10-15', lastDate: '2026-10-15', startIso: '2026-10-15T00:00:00Z', endIso: '2026-10-15T00:00:00Z', allDay: true, rangeLabel: 'All day' }, TZ);
     expect(allDay).toMatchObject({ startsAt: '2026-10-15T04:00:00.000Z', endsAt: '2026-10-16T04:00:00.000Z', days: { first: '2026-10-15', last: '2026-10-15', label: 'All day', leaves: null } });
     expect(menuNextEventOf(EVENT, TZ)).not.toHaveProperty('days');

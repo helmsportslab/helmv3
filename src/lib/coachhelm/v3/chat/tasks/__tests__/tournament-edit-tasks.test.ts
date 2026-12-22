@@ -84,9 +84,9 @@ describe('update_tournament: the card', () => {
     const p = await updateTournamentTool.plan(ctx(sb), update({ name: 'Lakeside Classic', host: 'Lakeside', rounds: [{ round: 3, date: '2027-01-25', first_tee: '09:30' }] }));
     expect(writes).toEqual([]);
     expect(p.summary).toBe('Change Lakeside Cup: name, host, round 3.');
-    expect(fact(p, 'Event')).toBe('Lakeside Cup · Fri 22 to Sun 24 Jan 2027');
-    expect(fact(p, 'Now')).toBe('Lakeside Cup · No host · Round 3: Sun 24 Jan, 8:00 AM');
-    expect(fact(p, 'After')).toBe('Lakeside Classic · Host Lakeside · Round 3: Mon 25 Jan, 9:30 AM');
+    expect(fact(p, 'Event')).toBe('Lakeside Cup · Fri, Jan 22 to Sun 24, 2027');
+    expect(fact(p, 'Now')).toBe('Lakeside Cup · No host · Round 3: Sun, Jan 24, 8:00 AM');
+    expect(fact(p, 'After')).toBe('Lakeside Classic · Host Lakeside · Round 3: Mon, Jan 25, 9:30 AM');
     expect(fact(p, 'Told')).toBe('Nobody is notified: these rounds do not ask for replies. Players see the change on their calendar.');
     expect(p.notifications).toEqual([]);
     expect(p.delivery).toBeNull();
@@ -112,7 +112,7 @@ describe('update_tournament: the card', () => {
   it('says a day in the past and another tournament on the new days', async () => {
     const { sb } = db({ more: [{ id: 'x', team_id: TEAM, name: 'Sandhills Invitational', start_date: '2027-01-25', end_date: '2027-01-26' }] });
     const p = await updateTournamentTool.plan(ctx(sb), update({ rounds: [{ round: 3, date: '2027-01-25', first_tee: null }] }));
-    expect(fact(p, 'Check first')).toBe('Sandhills Invitational, Mon 25 to Tue 26 Jan 2027, is on some of the same days.');
+    expect(fact(p, 'Check first')).toBe('Sandhills Invitational, Mon, Jan 25 to Tue 26, 2027, is on some of the same days.');
     const back = await updateTournamentTool.plan(ctx(sb), update({ rounds: [{ round: 1, date: '2026-12-18', first_tee: null }] }));
     expect(fact(back, 'Check first')).toBe('Round 1 moves to a day that has passed.');
     // The card draws the check at its top, so the note under it does not say it again.
@@ -278,7 +278,7 @@ describe('cancel_tournament', () => {
     live(tables);
     const p = await cancelTournamentTool.plan(ctx(sb), cancel({ reason: 'Course flooded' }));
     expect(writes).toEqual([]);
-    expect(p.summary).toBe('Cancel Lakeside Cup, Fri 22 to Sun 24 Jan 2027.');
+    expect(p.summary).toBe('Cancel Lakeside Cup, Fri, Jan 22 to Sun 24, 2027.');
     expect(fact(p, 'What happens')).toBe('All 3 rounds stay on the calendar marked cancelled. Nothing is deleted: the lineup, the replies and any linked qualifier or trip are kept.');
     expect(fact(p, 'Reason')).toBe('Course flooded');
     expect(fact(p, 'Told')).toBe('Nobody is notified: this tournament does not ask for replies. Players see it marked cancelled on their calendar.');
@@ -313,7 +313,7 @@ describe('cancel_tournament', () => {
     const { sb, tables } = db({ asks: true });
     live(tables);
     const p = await cancelTournamentTool.plan(ctx(sb), cancel({ round: 2 }));
-    expect(p.summary).toBe('Cancel round 2 of Lakeside Cup, Sat 23 Jan.');
+    expect(p.summary).toBe('Cancel round 2 of Lakeside Cup, Sat, Jan 23.');
     expect(fact(p, 'In the app they see')).toBe('Cancelled: Lakeside Cup · R2\nSat, Jan 23 at 8:00 AM at Birch Hollow');
     expect(fact(p, 'What happens')).toBe('Round 2 stays on the calendar marked cancelled. The other rounds stay on. Nothing is deleted.');
     await cancelTournamentTool.commit(ctx(sb), stored(p));

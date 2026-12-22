@@ -69,7 +69,7 @@ describe('F-0001 · a trip with no calendar event', () => {
     const wk = await load();
     expect(wk.week.error).toBe(false);
     expect(wk.next).toMatchObject({ type: 'travel', title: 'Fall Invitational', location: 'Pinehurst', date: '2026-11-13', allDay: true, trip: { id: 'trip1', leaves: null, back: '2026-11-15' } });
-    expect(wk.next!.rangeLabel).toBe('Fri 13 – Sun 15 Nov');
+    expect(wk.next!.rangeLabel).toBe('Fri, Nov 13 – Sun 15');
     expect(wk.todayEvents.map((e) => e.title)).toEqual(['Fall Invitational']);
     expect(wk.week.days.map((d) => d.trip ?? null)).toEqual([null, null, null, null, 'Fall Invitational', 'Fall Invitational', 'Fall Invitational']);
     // A trip is not an event: the strip marks the day, it adds no event dot.

@@ -88,16 +88,16 @@ describe('Recent rounds says whose rounds they are and that more exist (HOME-8)'
 
 describe('a round says whose it is (HOME-9)', () => {
   it('the words VoiceOver reads: name, score, to par in words, course, the day in full, then the position', () => {
-    expect(roundSaid(ROUNDS[0]!, 0, 3, true)).toBe('Sofia Alvarez, 70, 2 under par, Oakmont CC, Tuesday 1 December. Round 1 of 3.');
+    expect(roundSaid(ROUNDS[0]!, 0, 3, true)).toBe('Sofia Alvarez, 70, 2 under par, Oakmont CC, Tuesday, December 1. Round 1 of 3.');
     // A player's own card leaves their name out.
-    expect(roundSaid(ROUNDS[2]!, 2, 3, false)).toBe('72, even par, Oakmont CC, Tuesday 24 November. Round 3 of 3.');
+    expect(roundSaid(ROUNDS[2]!, 2, 3, false)).toBe('72, even par, Oakmont CC, Tuesday, November 24. Round 3 of 3.');
     expect(toParWords(3)).toBe('3 over par');
-    expect(fullDay('2026-10-12')).toBe('Monday 12 October');
+    expect(fullDay('2026-10-12')).toBe('Monday, October 12');
   });
 
   it('the newest round’s link names the player, the score, the to-par and the day in full', () => {
     mount(null);
-    expect(screen.getByRole('link', { name: 'Sofia Alvarez, 70, 2 under, Tuesday 1 December. Open recap' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sofia Alvarez, 70, 2 under, Tuesday, December 1. Open recap' })).toBeTruthy();
   });
 });
 

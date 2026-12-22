@@ -45,13 +45,13 @@ export function toParWords(toPar: number | null): string | null {
 
 /**
  * HOME-9 (owner pick A, 3 Dec 2026): what the round pager's one live region says after a page, so VoiceOver hears which
- * round is showing, not only "2 of 3": "Sofia Alvarez, 70, 2 under par, Oakmont CC, Monday 12 October. Round 2 of 3."
+ * round is showing, not only "2 of 3": "Sofia Alvarez, 70, 2 under par, Oakmont CC, Monday, October 12. Round 2 of 3."
  * The player's name only on a coach's card; the day in full (no abbreviations); no tees, to keep it one sentence.
  */
-/** "Monday 12 October": a round's day in full, for a screen reader (no abbreviations). */
+/** "Monday, October 12": a round's day in full, for a screen reader (no abbreviations). */
 export function fullDay(date: string): string {
   const p = Object.fromEntries(partsWith(new Date(`${date.slice(0, 10)}T12:00:00Z`), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).map((x) => [x.type, x.value]));
-  return `${p.weekday} ${p.day} ${p.month}`;
+  return `${p.weekday}, ${p.month} ${p.day}`;
 }
 
 export function roundSaid(r: Pick<ChLatestRound, 'playerName' | 'score' | 'toPar' | 'course' | 'date'>, at: number, count: number, name: boolean): string {

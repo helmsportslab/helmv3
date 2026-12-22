@@ -230,7 +230,7 @@ describe('Home · reads that fail', () => {
     tables.current = { golf_team_settings: { error: { message: 'boom' } } };
     const data = await load();
     logged('timezone');
-    const et = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    const et = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
     expect(data.todayLabel).toBe(et);
   });
 
@@ -705,7 +705,7 @@ describe('Home · the loader', () => {
     tables.current = { golf_team_settings: { data: { timezone: 'Mars/Olympus' } } };
     const data = await load();
     logged('timezone');
-    const et = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    const et = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
     expect(data.todayLabel).toBe(et);
     expect(data.week.days.some((d) => d.isToday)).toBe(true);
   });
@@ -884,7 +884,7 @@ const TRIP: ChHomeEvent = {
   endIso: '2026-10-15T00:00:00Z',
   allDay: true,
   startLabel: 'All day',
-  rangeLabel: 'Tue 13 – Thu 15 Oct',
+  rangeLabel: 'Tue, Oct 13 – Thu 15',
   location: 'Pinehurst',
   trip: { id: 't1', leaves: null, back: '2026-10-15' },
 };

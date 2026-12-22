@@ -25,8 +25,8 @@ html[data-fw-theme='dark'] .ch-qcs {
 .ch-qcs .qc__sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ch-qcs .qc__inner { gap: 12px; }
 .ch-qcs .qc__comp { padding: 6px 12px 12px; border-top: 0; background: none; }
-.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-card-bg); box-shadow: var(--ch-qc-shadow-11); }
-:where(html[data-fw-theme='dark']) .ch-qcs .cmp:not(:focus-within) { box-shadow: var(--ch-qc-shadow-12); }
+.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-11); }
+:where(html[data-fw-theme='dark']) .ch-qcs .cmp:not(:focus-within) { box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-12); }
 .ch-qcs .cmp__plus, .ch-qcs .cmp__mic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; color: var(--ch-text-secondary); background: var(--ch-well-bg-flat); cursor: pointer; }
 .ch-qcs .cmp__mic { background: none; color: var(--ch-text-tertiary); }
 .ch-qcs .cmp__plus svg, .ch-qcs .cmp__mic svg { width: 18px; height: 18px; stroke-width: 2; }
@@ -135,7 +135,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
   box-shadow: none;
 }
 .ch-qcs .cmp:focus-within {
-  box-shadow: 0 0 0 2px var(--ch-border-focus), var(--ch-qc-shadow-11);
+  box-shadow: var(--ch-input-ring-focus), var(--ch-qc-shadow-11);
 }
 
 /* Quick chat sweep. */
@@ -300,10 +300,10 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 /* The body is the page: paper, no card inside the sheet. */
 .ch-qcs .qc .qc__body { margin: 0; border-radius: 0; background: none; box-shadow: none; padding: var(--ch-space-2) var(--ch-space-1) calc(var(--ch-space-4) + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc .qc-rule { background: var(--ch-qc-bg); }
-/* The composer: option A's white field on a hairline, the green send. */
+/* The composer: the green box every field takes (owner, 2026-12-22), the green send. */
 .ch-qcs .qc .qc__comp { padding: var(--ch-space-1_5) calc(var(--ch-space-2) + var(--ch-space-0_5)) calc(var(--ch-space-2) + var(--ch-space-0_5)); }
-.ch-qcs .qc .cmp { background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-composer); }
-.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-shadow-qc-focus), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp { background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-input-ring-focus), var(--ch-shadow-qc-composer); }
 .ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
 .ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }

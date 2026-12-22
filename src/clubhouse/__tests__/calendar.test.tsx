@@ -1190,13 +1190,13 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     // F-0011: each day's name opens with its face, the weekday's letter and the date.
     expect(within(strip).getByRole('button', { name: /^W 14, Wed 14/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     expect(screen.getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ })).toBeTruthy();
     // Coaches see a class in its slot, with its owner.
     expect(screen.getByRole('button', { name: /^Priya · STAT 201/ })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
     expect(screen.getByRole('button', { name: /^Travel briefing/ })).toBeTruthy();
     // Opening the event from the day's agenda is plain navigation: no tick (D-70, F-0071).
     hapticSpy.mockClear();
@@ -1234,7 +1234,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       const strip = screen.getByRole('list', { name: 'This week' });
       await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
       await user.click(screen.getByRole('button', { name: 'Today' }));
-      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
       expect(screen.queryByRole('button', { name: 'Today' })).toBeNull();
     } finally {
       vi.useRealTimers();
@@ -1310,9 +1310,9 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(screen.getByRole('radio', { name: 'Month' }));
-    const day = await screen.findByRole('button', { name: /^Fri 16 October: .*competition/ });
+    const day = await screen.findByRole('button', { name: /^Fri, October 16: .*competition/ });
     await user.click(day);
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri 16 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/);
   });
 
   it('Month lists the chosen day under the grid, as Day does: its heading, its count and rows that open the event', async () => {
@@ -1321,7 +1321,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     await user.click(screen.getByRole('radio', { name: 'Month' }));
     await screen.findByRole('grid');
     const under = live('.ch-calm-monthday') as HTMLElement;
-    expect(under.querySelector('.ch-calm-dayk')!.textContent).toMatch(/Wed 14 October/);
+    expect(under.querySelector('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     // The list comes after the grid and its legend, not before them.
     expect(screen.getByRole('grid').compareDocumentPosition(under) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(within(under).getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ }));
@@ -1355,27 +1355,27 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     it('61901 the chosen day is the selected cell in the green ring, today the green disc, each day says its events; choosing one opens it with a tick', async () => {
       const user = userEvent.setup();
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-20' }));
-      const chosen = day(/^Tue 20 October/);
+      const chosen = day(/^Tue, October 20/);
       expect(chosen.className).toContain('is-on');
       expect(chosen.closest('[role="gridcell"]')!.getAttribute('aria-selected')).toBe('true');
-      expect(day(/^Wed 14 October/).className).toContain('is-today');
-      expect(day(/^Wed 14 October/).className).not.toContain('is-on');
-      expect(day(/^Fri 16 October: .*competition/).querySelector('i.is-major')).not.toBeNull();
+      expect(day(/^Wed, October 14/).className).toContain('is-today');
+      expect(day(/^Wed, October 14/).className).not.toContain('is-on');
+      expect(day(/^Fri, October 16: .*competition/).querySelector('i.is-major')).not.toBeNull();
       // Only the chosen day is in the tab order; the arrows walk the rest.
       expect(within(grid()).getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([chosen]);
       hapticSpy.mockClear();
-      await user.click(day(/^Fri 16 October/));
+      await user.click(day(/^Fri, October 16/));
       expect(hapticSpy).toHaveBeenCalledWith('select');
-      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri 16 October/);
+      expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/);
     });
 
     it('61901 inside the grid the arrows walk the days without turning the month; Page Down turns it with one tick, as the Calendar’s arrows do from outside', async () => {
       const user = userEvent.setup();
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
-      day(/^Wed 14 October/).focus();
+      day(/^Wed, October 14/).focus();
       hapticSpy.mockClear();
       await user.keyboard('{ArrowRight}');
-      expect(document.activeElement).toBe(day(/^Thu 15 October/));
+      expect(document.activeElement).toBe(day(/^Thu, October 15/));
       expect(title()).toBe('October');
       expect(hapticSpy).not.toHaveBeenCalled();
       await user.keyboard('{PageDown}');
@@ -1397,17 +1397,17 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
         });
       };
       hapticSpy.mockClear();
-      const start = day(/^Wed 14 October/);
+      const start = day(/^Wed, October 14/);
       swipe(start, 300, 200);
       fireEvent.click(start);
       await waitFor(() => expect(title()).toBe('November'));
       expect(screen.queryByRole('grid')).not.toBeNull();
       expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(1);
       // Back the other way; a short or mostly vertical drag is not a swipe.
-      swipe(day(/^Wed 11 November/), 120, 260);
+      swipe(day(/^Wed, November 11/), 120, 260);
       await waitFor(() => expect(title()).toBe('October'));
-      swipe(day(/^Wed 14 October/), 200, 230);
-      swipe(day(/^Wed 14 October/), 200, 260, 120);
+      swipe(day(/^Wed, October 14/), 200, 230);
+      swipe(day(/^Wed, October 14/), 200, 260, 120);
       expect(title()).toBe('October');
       expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(2);
     });
@@ -1421,15 +1421,15 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
           target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 300, clientY: 300 }));
           target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 200, clientY: 300 }));
         });
-      swipeLeft(day(/^Wed 14 October/));
+      swipeLeft(day(/^Wed, October 14/));
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2026-11-01'), { scroll: false });
       // The page still shows October while November is on its way: the next turn asks for December, not November again.
       expect(title()).toBe('October');
-      swipeLeft(day(/^Wed 14 October/));
+      swipeLeft(day(/^Wed, October 14/));
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2026-12-01'), { scroll: false });
-      day(/^Wed 14 October/).focus();
+      day(/^Wed, October 14/).focus();
       await user.keyboard('{PageDown}');
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(3));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2027-01-01'), { scroll: false });
@@ -1441,12 +1441,12 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal());
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(strip.style.getPropertyValue('--ch-wks-at')).toBe('3');
-    expect(screen.getByRole('heading', { level: 3, name: 'Wed 14 October' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: 'Wed, October 14' })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(strip.style.getPropertyValue('--ch-wks-at')).toBe('4');
-    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/);
+    expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
     // The day that left is hidden from assistive tech while it fades.
-    for (const h of screen.queryAllByRole('heading', { level: 3 })) expect(h.textContent).not.toMatch(/Wed 14 October/);
+    for (const h of screen.queryAllByRole('heading', { level: 3 })) expect(h.textContent).not.toMatch(/Wed, October 14/);
   });
 
   it('P006-B2 a swipe that settles on the next day turns to it with one tick; the week steps reach the weeks around', async () => {
@@ -1460,12 +1460,12 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       pager.dispatchEvent(new Event('scroll'));
       pager.dispatchEvent(new Event('scrollend'));
     });
-    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 15 October/));
+    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/));
     expect(hapticSpy.mock.calls).toEqual([['select']]);
     // The neighbouring days are there for the swipe, but hidden from assistive tech.
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu 15 October']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu, October 15']);
     await user.click(screen.getByRole('button', { name: 'Next week' }));
-    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu 22 October/));
+    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 22/));
   });
 
   it('CH-6308 a day with nothing on it says so', async () => {
@@ -2428,7 +2428,7 @@ describe('Calendar · moving around', () => {
     const view = wrap(cal());
     expect(title()).toBe('Oct 11 – 17');
     view.rerender(tree(cal({ view: 'day', anchor: '2026-10-21' })));
-    expect(title()).toBe('Wed, 21 October');
+    expect(title()).toBe('Wed, October 21');
     view.rerender(tree(cal({ view: 'month', anchor: '2026-11-04' })));
     expect(title()).toBe('November');
   });
@@ -2963,7 +2963,7 @@ describe('P-5 tournaments from the calendar', () => {
 
   it('CH-6041: a round moved from round mode says where it went, or that it has no tee time', async () => {
     const { roundSavedToast } = await import('../screens/calendar/editor-round');
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri 6 Nov, 8:30 AM' });
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri, Nov 6, 8:30 AM' });
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: null, moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 has no tee time now' });
   });
 
@@ -3011,7 +3011,7 @@ describe('P-5 tournaments from the calendar', () => {
     const last = screen.getByRole('combobox', { name: 'Last day' });
     fireEvent.change(last, { target: { value: '2026-11-07' } });
     fireEvent.blur(last);
-    await waitFor(() => expect(announce).toHaveBeenCalledWith('3 rounds, Thursday 5 November to Saturday 7 November.'));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('3 rounds, Thursday, November 5 to Saturday, November 7.'));
     expect(onChange.mock.calls.at(-1)?.[0].rounds).toHaveLength(3);
   });
 });

@@ -86,7 +86,7 @@ describe('draftHours', () => {
     expect(ava.total).toBe(22.5);
     expect(ava.off).toBe(1);
     expect(ava.flags.map((f) => [f.kind, f.text, f.bylaw])).toEqual([
-      ['day', 'Tue 10 Nov: 5 hours, over the 4-hour day', '17.1.7.1'],
+      ['day', 'Tue, Nov 10: 5 hours, over the 4-hour day', '17.1.7.1'],
       ['week', '22.5 hours this week, over 20', '17.1.7.1'],
     ]);
     expect(w.flagged).toBe(2);
@@ -98,7 +98,7 @@ describe('draftHours', () => {
     const w = draftHours({ days: WEEK, events: [round, lift], people: PEOPLE, limits: D1 });
     expect(rowOf(w, 'theo').flags).toEqual([]);
     expect(rowOf(w, 'ava').flags).toEqual([
-      { kind: 'roundDay', date: WEEK[2], text: 'Wed 11 Nov: 6 hours with a practice round and other activity, over 5', bylaw: '17.1.7.1.1' },
+      { kind: 'roundDay', date: WEEK[2], text: 'Wed, Nov 11: 6 hours with a practice round and other activity, over 5', bylaw: '17.1.7.1.1' },
     ]);
   });
 
@@ -120,7 +120,7 @@ describe('draftHours', () => {
       ['late', 'length'],
     ]);
     expect(ava.flags.map((f) => [f.kind, f.text, f.bylaw])).toEqual([
-      ['afterCompetition', 'Sat 14 Nov: Short game came after the tournament’s last round', '17.1.7.3.2.1'],
+      ['afterCompetition', 'Sat, Nov 14: Short game came after the tournament’s last round', '17.1.7.3.2.1'],
     ]);
     expect(w.lines.find((l) => l.eventId === 'eve')!.why).toBe('Practice round at the tournament site the day before: counts 3');
   });
@@ -178,7 +178,7 @@ describe('draftHours', () => {
     const events = week.map((d, i) => ev({ id: `p${i}`, date: d, start: 14, end: 15 }));
     const w = draftHours({ days: week, events, people: PEOPLE.slice(0, 1), limits: limitsFor(settings(), week[0]!) });
     expect(rowOf(w, 'ava').flags.map((f) => [f.kind, f.text, f.bylaw])).toEqual([
-      ['civic', 'Tue 3 Nov: activity on the civic engagement day, which is a required day off', '17.1.7.6'],
+      ['civic', 'Tue, Nov 3: activity on the civic engagement day, which is a required day off', '17.1.7.6'],
       ['dayOff', 'No day off this week', '17.1.7.4'],
     ]);
   });
@@ -262,7 +262,7 @@ describe('week and export', () => {
     expect(f.name).toBe('demo-university-practice-hours-2026-11-09.csv');
     expect(f.head).toEqual(['Week of', 'Player', 'Class', 'Date', 'Day', 'Hours', 'What counted', 'Day off', 'Warnings']);
     expect(f.rows).toHaveLength(8);
-    expect(f.rows[1]).toEqual(['2026-11-09', 'Ava Lindqvist', 'Jr', '2026-11-10', 'Tue', 5, 'Practice (5)', false, 'Tue 10 Nov: 5 hours, over the 4-hour day']);
+    expect(f.rows[1]).toEqual(['2026-11-09', 'Ava Lindqvist', 'Jr', '2026-11-10', 'Tue', 5, 'Practice (5)', false, 'Tue, Nov 10: 5 hours, over the 4-hour day']);
     expect(f.rows[7]).toEqual(['2026-11-09', 'Ava Lindqvist', 'Jr', null, 'Week', 5, null, 6, null]);
   });
 });

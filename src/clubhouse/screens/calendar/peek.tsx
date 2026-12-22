@@ -39,7 +39,7 @@ export function nudgeTargets(e: Pick<ChCalEvent, 'rsvpRequired' | 'people' | 'rs
 export function nudgeLink(e: ChCalEvent, waiting: string[], people: Map<string, ChCalPerson>): { href: string; label: string } | null {
   if (!waiting.length) return null;
   // The nudge is a message to the players, so its time is written in the app's own voice (12 hours), not this device's clock.
-  const when = e.allDay ? `${dowOf(e.date)} ${dayNum(e.date)} ${monthName(e.date)}` : `${dowOf(e.date)} ${dayNum(e.date)} ${monthName(e.date)} at ${fmtHour(e.start!)}`;
+  const when = e.allDay ? `${dowOf(e.date)}, ${monthName(e.date)} ${dayNum(e.date)}` : `${dowOf(e.date)}, ${monthName(e.date)} ${dayNum(e.date)} at ${fmtHour(e.start!)}`;
   const href = messagesPrefillHref({ players: waiting, draft: `Can you accept ${e.title} (${when})? It’s on the event in Calendar.`, title: e.title });
   const nudge = href ? rebuiltHref(href) : null;
   if (!nudge) return null;
@@ -75,7 +75,7 @@ export function EventPeekCard({ e, coach, people }: { e: ChCalEvent; coach: bool
       </span>
       <b className="ch-evpeek__t">{e.title}</b>
       <span className="ch-evpeek__m ch-num">
-        {dowOf(e.date)} {dayNum(e.date)} {monthName(e.date)} · {rangeLabel(e, clock)}
+        {dowOf(e.date)}, {monthName(e.date)} {dayNum(e.date)} · {rangeLabel(e, clock)}
       </span>
       {e.location && <span className="ch-evpeek__m">{e.location}</span>}
       {coach && <EventLiveRow e={e} />}

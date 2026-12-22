@@ -95,7 +95,7 @@ export interface ChLatestRound {
   meta: string;
   /** The day it was played, YYYY-MM-DD. */
   date?: string;
-  /** The course's name and the day's short label ("Wed 21 Oct"), so a run of one event's rounds can be told as one row (W4). */
+  /** The course's name and the day's short label ("Wed, Oct 21"), so a run of one event's rounds can be told as one row (W4). */
   course?: string | null;
   day?: string;
   /** Tournament and qualifier rounds of one event fold into one row on the desk; practice rounds never do (W4). */
@@ -626,7 +626,7 @@ export async function latestWithHoles(
       holesByRound.set(h.round_id, list);
     }
   }
-  const dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+  const dateFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   const toRow = (r: ChRound): ChLatestRound => {
     const holes = holesByRound.get(r.id);
     const day = dateFmt.format(new Date(`${r.round_date.slice(0, 10)}T12:00:00Z`));
