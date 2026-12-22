@@ -39,6 +39,12 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 // visitor of the public demo gates signs into the same account, so one visitor
 // deleting it would end the demo for everyone.
 //
+// BEFORE THE DELETE, the files this person sent in GolfHelm chats. Only the
+// attachment rows say whose they are, and those rows go with the account, so
+// the files go first. If one can't be removed the delete stops there and says
+// so: the account is whole and the person can try again. Team documents and
+// recruiting files belong to the team and stay.
+//
 // AFTER THE DELETE, clean-ups that cannot strand an account (it is already
 // gone), reported as `warnings` if they fail:
 //   - baseball_player_engagement_events this person recorded as a coach. The
@@ -55,6 +61,8 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
 const DEMO_ACCOUNT_MESSAGE = "The demo account can't be deleted.";
 const DELETE_FAILED_MESSAGE = "We couldn't delete your account. Nothing was removed. Please try again.";
+/** Said once chat files may have gone, when "Nothing was removed" would no longer be true. */
+const DELETE_FAILED_FILES_GONE_MESSAGE = "We couldn't delete your account. Some files you sent in chats may already be gone. Please try again.";
 
 /** The only strings `warnings` may hold: labels, never a raw error message. */
 const WARNING_LABELS = {
@@ -65,6 +73,19 @@ const WARNING_LABELS = {
   avatarFiles: 'avatar_files',
 } as const;
 type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
+
+/** The path of every file this person sent in a GolfHelm chat. */
+async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, userId: string) {
+  const { data, error } = await fetchAllRowsResult<{ id: string; storage_path: string }>((from, to) =>
+    admin
+      .from('golf_message_attachments')
+      .select('id, storage_path, golf_messages!inner(sender_id)')
+      .eq('golf_messages.sender_id', userId)
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  return { paths: (data ?? []).map((row) => row.storage_path), error };
+}
 
 export async function DELETE() {
   try {
@@ -127,6 +148,33 @@ export async function DELETE() {
       for (const row of engagementRows ?? []) engagementEventIds.push(row.id);
     }
 
+    const chatFiles = await chatFilesSentBy(admin, user.id);
+    if (chatFiles.error) {
+      await logServerError(
+        `Account deletion stopped: chat files could not be listed: ${describeError(chatFiles.error)}`,
+        { action: 'route.DELETE', userId: user.id },
+      );
+      return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
+    }
+    for (const batch of chunkIds(chatFiles.paths)) {
+      const { error: chatFileError } = await admin.storage.from('golf-attachments').remove(batch);
+      observeStorageResult({
+        error: chatFileError,
+        operation: 'delete',
+        feature: 'account_deletion',
+        action: 'delete_chat_files',
+        bucketClass: 'golf-attachments/message_file',
+        accessDeniedOnOwnPath: true,
+      });
+      if (chatFileError) {
+        await logServerError(
+          `Account deletion stopped: ${batch.length} chat file(s) could not be removed: ${describeError(chatFileError)}`,
+          { action: 'route.DELETE', userId: user.id },
+        );
+        return NextResponse.json({ error: DELETE_FAILED_FILES_GONE_MESSAGE }, { status: 500 });
+      }
+    }
+
     // The one destructive statement. Atomic: either the whole account goes
     // (auth.users -> public.users -> profiles and everything below them), or
     // nothing does.
@@ -148,7 +196,10 @@ export async function DELETE() {
         `Account deletion failed: auth delete refused (status=${authDeleteError.status ?? 'none'} code=${authDeleteError.code ?? 'none'})`,
         { action: 'route.DELETE', userId: user.id },
       );
-      return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
+      return NextResponse.json(
+        { error: chatFiles.paths.length > 0 ? DELETE_FAILED_FILES_GONE_MESSAGE : DELETE_FAILED_MESSAGE },
+        { status: 500 },
+      );
     }
 
     // The account is gone. Everything from here is clean-up that can no longer
