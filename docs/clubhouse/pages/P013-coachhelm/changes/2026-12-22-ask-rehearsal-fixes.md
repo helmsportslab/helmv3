@@ -147,6 +147,7 @@ saves refused on purpose, showed what those could not.
 - 98 coach questions on the staging demo team, with Sonnet 5.6 answering as an
   agent in place of the API: speed, cost and the API's own checks are not proven.
   The 14 that showed a fault were asked again after the fixes, with no wrong
-  figure. The one rule, the shot list and the disagreement check came after that,
-  and are held by tests and a separate SQL count (42 shots kept, 16 lay-ups out).
+  figure. With the one rule, the shot list and the disagreement check in, 14 shot
+  and hole questions were asked again, three of them new ones on approaches: no
+  wrong figure. The disagreement note never fired, so only tests hold it.
 - Not run: a live model call, VoiceOver, the Simulator, a real iPhone.

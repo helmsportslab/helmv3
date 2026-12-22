@@ -22568,16 +22568,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/coachhelm/v3/chat/shot-reads.ts",
-          "anchor": "src/lib/supabase/chunk-ids"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/lib/coachhelm/v3/chat/shot-reads.ts",
-          "anchor": "src/lib/supabase/fetch-all-rows"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/stats-splits.ts",
           "anchor": "src/lib/supabase/chunk-ids"
         },
@@ -23780,11 +23770,6 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/coachhelm/v3/chat/shot-reads.ts",
-          "anchor": "src/lib/golf/putt-distance-buckets"
-        },
-        {
-          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/event-edit-tasks.ts",
           "anchor": "src/lib/golf/timezone"
         },
@@ -23841,7 +23826,7 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/work-out/rows.ts",
-          "anchor": "src/lib/golf/approach-plausibility"
+          "anchor": "src/lib/golf/leak-map-buckets"
         },
         {
           "kind": "import_graph",
