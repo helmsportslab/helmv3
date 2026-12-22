@@ -63,7 +63,7 @@ qualifiers" is a `next.config.mjs` redirect to Qualifiers.
 - `golf_rounds.qualifier_id`
 - `golf_shots` and `golf_holes` through linked round submission.
 
-Use `memory/context/golfhelm-database.md` for exact columns.
+Use `docs/generated/database/COLUMNS.md` for exact columns.
 
 ## Data Flow
 

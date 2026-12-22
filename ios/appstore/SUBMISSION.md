@@ -3,7 +3,7 @@
 > **Build 11 (2026-12-13), updated 2026-12-16:** §7 (privacy), §8 (review
 > accounts and notes) and §9 (age rating) below are current and match
 > `RELEASE_CANDIDATE_2.0-11.md` §5 word for word. Read the RC file for the
-> build state and §10 screenshots, and `APPSTORE-READINESS-2026-12-16.md`
+> build state and §10 screenshots, and `ios/appstore/READINESS-2026-12-16.md`
 > (repo root) for what still blocks submission.
 
 > Build 9 (2026-08-26) supersedes build 8: iOS premium update — safe-area
@@ -133,7 +133,7 @@ networks, no data brokers, no cross-company linking, and no App Tracking
 Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
 One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
-(settled 2026-12-16, `APPSTORE-READINESS-2026-12-16.md` S3). **Every type is
+(settled 2026-12-16, `ios/appstore/READINESS-2026-12-16.md` S3). **Every type is
 linked to the user, none is used for tracking.** Linked is the safe answer for
 the two analytics types too: Sentry sets the user id, and Datadog's page
 addresses carry user and player ids, so neither is anonymous enough to call
@@ -227,7 +227,7 @@ The backend is production and stays up during review.
 
 The Report and Block paragraph is true only once the Guideline 1.2 PR is
 merged and deployed; do not paste it before then (and do not submit before
-then: see `APPSTORE-READINESS-2026-12-16.md` B1).
+then: see `ios/appstore/READINESS-2026-12-16.md` B1).
 
 **No sign-up in the app, ever (owner, 14 Dec 2026; App Review refused it
 before).** Accounts are made on the web only. In the app:

@@ -242,7 +242,7 @@ inventories; do not manually copy giant file/schema lists.
 Use: memory/ledgers/changes/<feature-id>.md,
 memory/ledgers/tests/<feature-id>.md,
 memory/ledgers/operations/<feature-id>.md,
-memory/incidents/<feature-id>/INC-….md, memory/decisions/ADR-….md,
+memory/incidents/<feature-id>/INC-….md, docs/decisions/ADR-….md,
 memory/ledgers/deployments.md.
 
 Do not write a daily repo commit simply to say "everything was healthy."

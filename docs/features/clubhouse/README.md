@@ -34,6 +34,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Tokens `src/clubhouse/styles/tokens.css`; preview fixtures `src/app/clubhouse-preview/`.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`player-hub`](../../../memory/features/player-hub.md), [`settings-preferences`](../../../memory/features/settings-preferences.md), [`team-operations`](../../../memory/features/team-operations.md), [`recruiting`](../../../memory/features/recruiting.md).
 - Design language `design/refresh/DESIGN_LANGUAGE.md`; per page `docs/clubhouse/pages/P001-shell` … `P017-practice`.
 - State and open decisions `docs/clubhouse/STATUS.md`; phone `docs/clubhouse/MOBILE.md`.
 

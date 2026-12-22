@@ -402,10 +402,10 @@ const ADR_SUPERSEDES_RE = /\*\*Supersedes:\*\*\s*([^·\n]+)/;
 const ADR_ANCHOR_RE = /\*\*Anchor SHA:\*\*\s*`?([0-9a-f]{7,40})`?/;
 
 /**
- * Claims from memory/decisions/ADR-*.md — included only when the ADR's body
+ * Claims from docs/decisions/ADR-*.md — included only when the ADR's body
  * actually names this feature (its canonical id or its feature-doc path),
  * per this tool's authority ordering (ADRs are architectural, not routine
- * per-feature history — memory/decisions/README.md). A repo-wide ADR that
+ * per-feature history — docs/decisions/README.md). A repo-wide ADR that
  * never mentions this feature is correctly excluded, not silently missed.
  */
 export function claimsFromAdrs(sources, canonicalId, featureDocPath) {
@@ -487,7 +487,7 @@ export function claimsFromMigrations(sources) {
       //   - a schema-qualified name outside public/graphql_public (e.g.
       //     `helm_private.guard_golf_round_lifecycle`, `helm_debug.*`) — those
       //     schemas are deliberately NOT PostgREST-exposed (that is the whole
-      //     point of a "private" schema per memory/decisions/ADR-2026-08-30-
+      //     point of a "private" schema per docs/decisions/ADR-2026-08-30-
       //     helm-knowledge-authority.md's helm_debug precedent), so their
       //     absence from database.ts proves nothing.
       // Confirmed empirically against this worktree: `public.` functions like

@@ -22,6 +22,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   `golf_shots` reads, which `stats-shot-rpcs-parity.test.ts` holds them to.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`stats-analytics`](../../../memory/features/stats-analytics.md).
 - `docs/clubhouse/pages/P004-stats-team/`, `P005-stats-player/`.
 
 ## Verification

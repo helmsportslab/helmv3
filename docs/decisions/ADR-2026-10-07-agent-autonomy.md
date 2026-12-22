@@ -1,6 +1,7 @@
 # ADR 2026-10-07 — Full agent autonomy
 
-Status: accepted (owner decision, 2026-10-07).
+Status: accepted (owner decision, 2026-10-07). Who may deploy was changed on 2026-12-16 and 2026-12-22: only Claude
+Code on Nick's Mac (`2026-12-22-who-merges-and-deploys.md`).
 
 **Decision.** Agents decide and act without asking permission: implement, merge
 PRs (`npm run pr:land` once required checks are green), apply migrations

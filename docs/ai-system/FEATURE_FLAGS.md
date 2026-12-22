@@ -20,7 +20,7 @@ gate. Built against Phase F.4.2 of
 (§4 "Feature flags as a config file + a thin reader") and §14-15 of
 `GOLFHELM_ADVANCED_RELIABILITY_EXTENSION.md`, under owner decision
 `FEATURE_FLAG_INFRASTRUCTURE_NET_NEW` in
-`memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`
+`docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`
 ("Flags yes"). `CANARY_ROLLOUT_MECHANISM` in the same ADR ("Canary later")
 is the reason this system has no percentage rollout: `environment` below is
 booleans only, deliberately.

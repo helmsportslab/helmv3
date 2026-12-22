@@ -148,9 +148,9 @@ jobs:
             🤖 Opened by `.github/workflows/types-regen.yml`
           add-paths: |
             src/lib/types/database.ts
-            memory/glossary.md
+            docs/generated/database/TABLES.md
             memory/projects/golfhelm.md
-            memory/context/golfhelm-database.md
+            docs/generated/database/COLUMNS.md
 
       - name: Summary
         if: always()

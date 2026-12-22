@@ -1075,8 +1075,8 @@ The mutation gate's exit code is masked (§0.10).
    new truth store.** `npm run contract:resolve -- --feature <id>`:
    read `memory/features/<id>.md` + `memory/ledgers/changes/<id>.md`
    (already real and populated, e.g. `memory/ledgers/changes/admin_platform.md`)
-   + `memory/decisions/ADR-*.md` (real ADRs already exist —
-   `find memory/decisions -iname "ADR-*.md"` for the current count) and emit
+   + `docs/decisions/ADR-*.md` (real ADRs already exist —
+   `find docs/decisions -iname "ADR-*.md"` for the current count) and emit
    "current semantics" vs. "superseded claims, with what superseded them
    and when" by diffing ledger entries chronologically. This is
    read-only synthesis over data that already exists in the exact shape

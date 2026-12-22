@@ -5,7 +5,7 @@
 > Verified 2026-08-19 against production. `golf_insight_feedback`, `golf_insight_weights`, `golf_player_insight_preferences`, `golf_review_insights`, `golf_validations`
 >
 > They are described here as if live. Do not query, type, or build on them —
-> check `src/lib/types/database.ts` (or `memory/glossary.md`'s AUTOGEN blocks)
+> check `src/lib/types/database.ts` (or `docs/generated/database/TABLES.md`)
 > before trusting any table name in this file. Declared absent
 > below so `npm run docs:schema-drift` exempts them structurally
 > instead of carrying them in the numeric baseline. Removing this

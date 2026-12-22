@@ -18,6 +18,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Rules: `src/lib/golf/shot-entry-rules.ts`, `round-entry-validation.ts`, `round-countable.ts`, `shot-tracking-classification.ts`.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`golf-round-lifecycle`](../../../memory/features/golf-round-lifecycle.md), [`shot-tracking`](../../../memory/features/shot-tracking.md).
 - `docs/features/SHOT_TRACKING_DATA_FLOW.md`, `docs/features/SHOT_TRACKING_VERIFICATION.md`, `docs/clubhouse/pages/P011-rounds/`.
 
 ## Verification

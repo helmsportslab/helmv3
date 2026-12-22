@@ -65,7 +65,7 @@ lower one is the thing to fix.
 | 7 | Repair execution state | `memory/operations/release-queue.yml` |
 | 8 | Semantic history | `memory/ledgers/changes/**`, `tests/**`, `deployments.md` |
 | 9 | Consciously accepted control limitations | `config/control-plane-gaps.json` |
-| 10 | Architectural decisions | `memory/decisions/ADR-*.md` |
+| 10 | Architectural decisions | `docs/decisions/ADR-*.md` |
 | 11 | "Is production healthy right now" | Mission Control — **synthesis only** |
 | 12 | What was true on a past date | dated snapshots, audits, plans, `docs/archive/**` |
 
@@ -179,7 +179,7 @@ Merging them couples documentation edits to a shipped bundle and forces a
 one-to-one identity the 87-to-20 measurement shows is false.
 
 **A `KNOWN_ISSUES.md` or `issues.json`.** Rejected: `memory/incidents/**`,
-`config/control-plane-gaps.json`, `memory/decisions/**` and the release queue
+`config/control-plane-gaps.json`, `docs/decisions/**` and the release queue
 already express confirmed defect, accepted limitation, undecided product
 question, and in-flight repair — four different lifecycles that a single flat
 list would flatten into one.

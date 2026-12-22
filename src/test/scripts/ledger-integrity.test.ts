@@ -70,8 +70,8 @@ describe('ledger integrity', () => {
         closed: [{ id: 'G0', how: 'measured' }],
       }),
     );
-    mkdirSync(join(root, 'memory/decisions'), { recursive: true });
-    write('memory/decisions/README.md', '# decisions\n');
+    mkdirSync(join(root, 'docs/decisions'), { recursive: true });
+    write('docs/decisions/README.md', '# decisions\n');
   });
 
   afterEach(() => {
@@ -216,12 +216,17 @@ describe('ledger integrity', () => {
   });
 
   it('refuses an ADR that supersedes something which does not exist', () => {
-    write('memory/decisions/ADR-2026-08-30-x.md', '**Supersedes:** ADR-2020-01-01-gone\n');
+    write('docs/decisions/ADR-2026-08-30-x.md', '**Supersedes:** ADR-2020-01-01-gone\n');
     expect(run().stderr).toMatch(/ADR_DEAD_SUPERSEDES/);
   });
 
   it('refuses an ADR filename outside ADR-YYYY-MM-DD-<slug>.md', () => {
-    write('memory/decisions/notes.md', '# x\n');
+    write('docs/decisions/notes.md', '# x\n');
     expect(run().stderr).toMatch(/ADR_FILENAME/);
+  });
+
+  it('accepts one of the owner\'s dated decisions beside the ADRs', () => {
+    write('docs/decisions/2026-12-11-no-division-comparison.md', '# x\n');
+    expect(run().stderr).not.toMatch(/ADR_FILENAME/);
   });
 });

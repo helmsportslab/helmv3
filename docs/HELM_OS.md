@@ -8,7 +8,7 @@ does not silently become wrong. If you find a fact stated here rather than
 linked, that is a defect in this page.
 
 The reasoning behind the map, and the alternatives rejected, is
-`memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md`.
+`docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md`.
 
 ---
 
@@ -27,7 +27,7 @@ The reasoning behind the map, and the alternatives rejected, is
 | What changed, and why? | `memory/ledgers/changes/**` |
 | What test guarantee changed? | `memory/ledgers/tests/**` |
 | What deployed? | `memory/ledgers/deployments.md` |
-| What architectural decision was made? | `memory/decisions/**` |
+| What architectural decision was made? | `docs/decisions/**` |
 | What limitations are consciously accepted? | `config/control-plane-gaps.json` |
 | Which open PRs intentionally remain? | `config/open-pr-dispositions.json` |
 | What is mechanically enforced? | `docs/CONTROL_PLANE_ENFORCEMENT.md` |
@@ -71,7 +71,7 @@ HISTORY
   memory/ledgers/deployments.md         one row per production promote
 
 DECISIONS
-  memory/decisions/ADR-*.md             architecture, and what was rejected
+  docs/decisions/ADR-*.md             architecture, and what was rejected
 
 CONTROL PLANE
   config/control-plane-gaps.json        knowingly accepted limitations

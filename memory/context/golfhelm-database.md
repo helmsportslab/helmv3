@@ -528,8 +528,8 @@
 | rsvp_deadline | timestamp with time zone | YES | - |
 | max_attendees | integer | YES | - |
 
-**Intent notes (verify against the AUTOGEN block for the current column
-list):**
+**Intent notes (verify against `docs/generated/database/COLUMNS.md` for the current
+column list):**
 - For an all-day event, `end_time` is the INCLUSIVE last day at UTC
   midnight, not an exclusive bound — confirmed by provenance (a zero-length
   "span-0" event cannot exist under an exclusive convention, and production
@@ -1403,8 +1403,8 @@ list):**
 | reminder_type | USER-DEFINED | YES | - |
 | reminder_sent | boolean | YES | false |
 
-**Intent note (verify `due_date`'s type against the AUTOGEN block, not this
-line):** `golf_tasks.due_date` is a `date`, while `baseball_tasks.due_date` is
+**Intent note (verify `due_date`'s type against `docs/generated/database/COLUMNS.md`, not
+this line):** `golf_tasks.due_date` is a `date`, while `baseball_tasks.due_date` is
 `timestamp with time zone` — this is deliberate, not drift, and the two
 sports' overdue comparisons correctly differ as a result: golf compares
 calendar days (`String(due_date).slice(0, 10) < todayIsoInZone(...)`),

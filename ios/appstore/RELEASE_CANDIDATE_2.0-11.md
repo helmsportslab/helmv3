@@ -3,8 +3,8 @@
 > Prepared 2026-12-13, updated 2026-12-16. Metadata base: `SUBMISSION.md`.
 > Privacy (§5), review accounts and notes (§5) and age rating (§5) are now the
 > same text in both files; this file replaces only `SUBMISSION.md` §10
-> (screenshots). What still blocks submission: `APPSTORE-READINESS-2026-12-16.md`
-> at the repo root. Agents never archive, upload or submit: those
+> (screenshots). What still blocks submission: `ios/appstore/READINESS-2026-12-16.md`
+> Agents never archive, upload or submit: those
 > steps are Nick's (`ios/CLAUDE.md`).
 
 ## 1. Where things stand
@@ -75,7 +75,7 @@ networks, no data brokers, no cross-company linking, and no App Tracking
 Transparency prompt (`NSPrivacyTracking` false, no tracking domains).
 
 One answer for App Store Connect, the same as `ios/App/App/PrivacyInfo.xcprivacy`
-(settled 2026-12-16, `APPSTORE-READINESS-2026-12-16.md` S3). **Every type is
+(settled 2026-12-16, `ios/appstore/READINESS-2026-12-16.md` S3). **Every type is
 linked to the user, none is used for tracking.** Linked is the safe answer for
 the two analytics types too: Sentry sets the user id, and Datadog's page
 addresses carry user and player ids, so neither is anonymous enough to call
@@ -160,7 +160,7 @@ The backend is production and stays up during review.
 
 The Report and Block paragraph is true only once the Guideline 1.2 PR is
 merged and deployed; do not paste it before then (and do not submit before
-then: see `APPSTORE-READINESS-2026-12-16.md` B1).
+then: see `ios/appstore/READINESS-2026-12-16.md` B1).
 
 ### Age rating (same as SUBMISSION.md §9)
 

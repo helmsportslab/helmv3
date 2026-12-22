@@ -7,7 +7,7 @@
  * (src/lib/admin/feature-registry.ts, src/lib/types/database.ts) > code
  * (memory/registry.yml's routes/components/actions/services, existence-
  * checked against git) > migrations/schema > tests > the feature doc
- * (memory/features/<id>.md) > ADRs/decisions (memory/decisions/ADR-*.md) >
+ * (memory/features/<id>.md) > ADRs/decisions (docs/decisions/ADR-*.md) >
  * ledgers/history (memory/ledgers/changes/<id>.md,
  * memory/ledgers/tests/<id>.md) — per
  * docs/ai-system/CONTROL_PLANE_IMPLEMENTATION_PLAN_2026-09-03.md §7 K.4.3.

@@ -110,7 +110,7 @@ Widgets are tracked end to end.
   );
 
   write(
-    'memory/decisions/ADR-2026-01-01-widget-storage.md',
+    'docs/decisions/ADR-2026-01-01-widget-storage.md',
     `# ADR-2026-01-01 — Widget storage
 
 **Status:** accepted · **Date:** 2026-01-01 · **Supersedes:** nothing · **Anchor SHA:** \`1111111111\`
@@ -126,7 +126,7 @@ Use golf_widgets.
   );
 
   write(
-    'memory/decisions/ADR-2026-01-15-widget-storage-v2.md',
+    'docs/decisions/ADR-2026-01-15-widget-storage-v2.md',
     `# ADR-2026-01-15 — Widget storage v2
 
 **Status:** accepted · **Date:** 2026-01-15 · **Supersedes:** \`ADR-2026-01-01-widget-storage.md\` · **Anchor SHA:** \`2222222222\`
@@ -190,8 +190,8 @@ function trackedFiles() {
     'memory/registry.yml',
     'memory/features/widget-lifecycle.md',
     'memory/ledgers/changes/widget_lifecycle.md',
-    'memory/decisions/ADR-2026-01-01-widget-storage.md',
-    'memory/decisions/ADR-2026-01-15-widget-storage-v2.md',
+    'docs/decisions/ADR-2026-01-01-widget-storage.md',
+    'docs/decisions/ADR-2026-01-15-widget-storage-v2.md',
     'src/lib/admin/feature-registry.ts',
     'src/lib/types/database.ts',
     'supabase/migrations/20260101000000_widget_init.sql',

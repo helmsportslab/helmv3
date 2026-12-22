@@ -34,7 +34,7 @@ CLAUDE.md
 .claude/rules/clubhouse.md
 docs/clubhouse/PROGRESS.md
 docs/clubhouse/CHECKLIST_TEMPLATE.md
-memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md
+docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md
 memory/registry.yml
 scripts/clubhouse/check.mjs
 scripts/ui-intelligence/generate-atlas.ts

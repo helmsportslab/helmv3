@@ -18,6 +18,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 - Rules: `src/lib/golf/qualifier-*.ts` (standings, lifecycle, exemptions, adjustments).
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`qualifiers`](../../../memory/features/qualifiers.md).
 - `docs/clubhouse/pages/P009-qualifiers/`.
 
 ## Verification

@@ -137,9 +137,9 @@ jobs:
 
             🤖 Opened by `.github/workflows/docs-regen.yml`
           add-paths: |
-            memory/glossary.md
+            docs/generated/database/TABLES.md
             memory/projects/golfhelm.md
-            memory/context/golfhelm-database.md
+            docs/generated/database/COLUMNS.md
             docs/CONTROL_PLANE_ENFORCEMENT.md
             docs/TOOL_AUTHORITY_MATRIX.md
             docs/generated/HELM_FEATURE_MAP.md

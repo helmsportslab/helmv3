@@ -19,7 +19,7 @@
 3. **Current code**
 4. **Canonical feature memory** — the doc `memory/registry.yml` names
 5. **Semantic history** — `memory/ledgers/*`, `memory/incidents/*`,
-   `memory/decisions/*`
+   `docs/decisions/*`
 6. **Everything else in `memory/` and `docs/`** — hints; verify before acting.
 
 A doc naming a table or path is not evidence it exists. When memory
@@ -42,7 +42,7 @@ production to match prose.
 
 Update the mapped feature doc when its contract changes (AGENTS.md
 "Context"). Record an incident (`memory/incidents/<feature_id>/INC-*.md`) or a
-decision (`memory/decisions/ADR-*.md`) when the change is incident- or
+decision (`docs/decisions/ADR-*.md`) when the change is incident- or
 architecture-driven. Per-feature ledgers under `memory/ledgers/` are optional
 history; git carries the what/why/sha of ordinary changes.
 

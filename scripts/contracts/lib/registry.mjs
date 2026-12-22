@@ -53,7 +53,7 @@ export class UnknownFeatureError extends Error {
  *      `src/lib/admin/feature-registry.ts`'s own `key: 'round_tracking'`, and
  *      `memory/registry.yml`'s `golf_round_lifecycle.observability.
  *      feature_keys` lists it explicitly — but `round_tracking` itself is
- *      NOT a `features:` key. Per `memory/decisions/ADR-2026-08-30-helm-
+ *      NOT a `features:` key. Per `docs/decisions/ADR-2026-08-30-helm-
  *      knowledge-authority.md` §3/§4, this is deliberate: FeatureKeys are a
  *      many-to-one RUNTIME OBSERVABILITY vocabulary, not a second spelling
  *      of the feature id, and "no feature is reachable under two spellings

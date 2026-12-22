@@ -7,7 +7,7 @@
  * TypeScript program. Same split as scripts/lib/worktree-lifecycle.mjs.
  *
  * The reasoning behind the crosswalk it validates is
- * memory/decisions/ADR-2026-08-30-helm-knowledge-authority.md.
+ * docs/decisions/ADR-2026-08-30-helm-knowledge-authority.md.
  */
 
 /** Classifications a runtime key may carry when no semantic feature owns it. */

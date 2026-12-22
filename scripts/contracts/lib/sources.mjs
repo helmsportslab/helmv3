@@ -77,7 +77,7 @@ export function gatherSources(repoRoot, featureId, featureEntry, overrides = {})
   const ledgerTestsText = readFile(ledgerTestsPath);
 
   const adrPaths = [...trackedFiles]
-    .filter((p) => p.startsWith('memory/decisions/ADR-') && p.endsWith('.md'))
+    .filter((p) => p.startsWith('docs/decisions/ADR-') && p.endsWith('.md'))
     .sort();
   const adrFiles = adrPaths
     .map((path) => ({ path, text: readFile(path) }))

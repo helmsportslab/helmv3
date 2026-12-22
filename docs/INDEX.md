@@ -15,6 +15,8 @@ live state and generated files, then code and tests, then the documents below, t
 | Messages | chat, threads, polls | `docs/features/messages/README.md` |
 | Roles and permissions | RLS, coach/player/staff/admin | `docs/features/roles-and-permissions/README.md` |
 | Helm Bridge | admin spaces, ops | `docs/features/helm-bridge/README.md` |
+| CRM | coach outreach, demo visits, email | `docs/features/crm/README.md` |
+| iPhone app | TestFlight, App Store, the native shell | `docs/features/ios-app/README.md` |
 | BaseballHelm | baseball app | `docs/features/baseballhelm/README.md` |
 | Lift Lab | lifting | `docs/features/lift-lab/README.md` |
 
@@ -47,20 +49,32 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 ## Cross-cutting
 | Topic | Start here |
 | --- | --- |
-| Database schema | `src/lib/types/database.ts` (generated); map `docs/architecture/system-maps/helm-database-map.md` |
-| Migrations and production apply | `docs/operations/APPLY_PATH.md`, `supabase/migrations/HELD.md`, `docs/operations/LOCAL_DATABASE.md` |
+| Is it live? | `npm run release:status`: what the site serves and what is merged but not deployed |
+| The database: which project, what is applied, how to change it | `docs/database/README.md` |
 | Clubhouse design | `design/refresh/DESIGN_LANGUAGE.md`, `src/clubhouse/styles/tokens.css` |
-| Fairway design (admin, baseball, CRM) | `src/styles/design-tokens.css`, `DESIGN.md` |
+| Fairway design (baseball, Lift Lab and the older admin screens) | `src/styles/design-tokens.css`, `DESIGN.md` |
 | Checks and CI | `docs/operations/GATES.md`, `docs/operations/CI_RUNBOOK.md` |
 | Pull requests (title, body, handoff) | `docs/operations/PR_FORMAT.md`, `docs/operations/PR_PIPELINE.md` |
-| Deploy and rollback (Nick asks first) | `docs/setup/DEPLOY.md` |
+| Deploy and rollback (who may: `AGENTS.md`, Invariants) | `docs/setup/DEPLOY.md` |
+| Decisions: what Nick decided, when, and what it replaced | `docs/decisions/README.md` |
+| Handoffs: work that is not finished | `node scripts/handoffs.mjs --open` |
+| Pictures of screens, and evidence from past work | "Pictures and past evidence" below |
 | Environment and services | `docs/setup/ENVIRONMENT_VARIABLES.md`, the `helm-tools` skill |
 | Errors and monitoring | `docs/operations/SENTRY_MONITORS.md`, the `helm-sentry` skill |
 | Worktrees and disk | `docs/operations/WORKSPACES.md` |
 | How the agent layer works | `docs/agents/README.md` |
 
+## Pictures and past evidence
+- **A screen as it looks now:** take it yourself with the `ux-check` skill. The pictures that CI compares against, and
+  how to renew them, are under "Pixel regression" in `docs/clubhouse/QUALITY_TOOLING.md`.
+- **Evidence from past work** (audits, before-and-after pictures, logs) is on Nick's Mac, one folder per task:
+  `~/helm-audit-runs/<date>-<task>/`. `~/helm-audit-runs/INDEX.md` lists every folder; `node scripts/handoffs.mjs`
+  writes it.
+- **Design pictures from the autumn redesigns** are on the same Mac in `~/helm-archive/design-screenshots/`, under the
+  path they had in this repo.
+
 ## History (read only when asking why)
-Past decisions, incidents and plans: `memory/decisions/`, `memory/incidents/`, `docs/archive/`,
+Incidents and old plans: `memory/incidents/`, `docs/archive/`,
 dated files in `docs/operations/` and `docs/clubhouse/`, and merged PRs. They explain the past; they
 do not override code, tests or a hub. The previous agent instructions are in
 `docs/archive/agent-layer-2026-12/`.

@@ -20,7 +20,7 @@ task is about what production holds.
 - For feature code, start at `docs/INDEX.md` and the feature's hub in `docs/features/`, then the code
   and tests it points to. `memory/` is history, not instructions.
 - When sources disagree, generated or live truth wins over prose:
-  `src/lib/types/database.ts`, `AUTOGEN:*` blocks, `information_schema`, a
+  `src/lib/types/database.ts`, `docs/generated/**`, `AUTOGEN:*` blocks, `information_schema`, a
   live connector read. Name the disagreement.
 - Stop when the question is answered with evidence. Don't turn a question into
   a repo-wide audit.

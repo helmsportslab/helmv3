@@ -124,7 +124,7 @@ function tracked() {
 function categorise(path, body) {
   if (path.startsWith('docs/archive/') || path.startsWith('archive/')) return 'ARCHIVE';
   if (path.startsWith('memory/incidents/') && path.includes('/INC-')) return 'INCIDENT';
-  if (path.startsWith('memory/decisions/ADR-')) return 'ADR';
+  if (/^docs\/decisions\/(?:ADR-)?\d{4}-/.test(path)) return 'ADR';
   if (path.startsWith('memory/ledgers/')) return 'HISTORY_LEDGER';
   if (path.startsWith('memory/features/')) return 'CURRENT_FEATURE';
   if (path.startsWith('docs/generated/')) return 'GENERATED_TRUTH';

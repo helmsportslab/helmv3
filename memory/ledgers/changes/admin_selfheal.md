@@ -5,7 +5,7 @@
 
 - SHA: recorded on merge of `agent/bridge-worldmodel`.
 - New registry entry `admin_selfheal`, split out of the single `admin_platform`
-  entry (ADR-2026-09-03-control-plane-owner-decisions, memory/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch,
+  entry (ADR-2026-09-03-control-plane-owner-decisions, docs/decisions/ — on the parallel Bridge control-plane session's branch, not yet on this branch,
   closing `ADMIN_PLATFORM_REGISTRY_GRANULARITY`). Owns the Diagnose/Repair/
   Close stages of the self-healing loop: `selfheal-*.ts`, `rca*.ts`,
   `triage-*.ts`, `auto-resolve.ts`, the `selfheal-triage` and `log-retention`

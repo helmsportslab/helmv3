@@ -53,6 +53,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   Report/Block/Remove is offered and the filter still runs.
 
 ## Shared references
+- How it was built, in detail (engineering notes; the code wins where they disagree): [`team-communications`](../../../memory/features/team-communications.md).
 - `docs/clubhouse/pages/P007-messages/`; `docs/clubhouse/messages-v2/`.
 
 ## Verification

@@ -3,7 +3,7 @@
 > College golf team management + CoachHelm AI intelligence
 > Last updated: 2026-07-03 (spot-checked against the tree; counts below
 > that used to be hardcoded now point at the auto-regenerated source —
-> see `memory/glossary.md` / `memory/projects/golfhelm.md`)
+> see `docs/generated/database/TABLES.md` / `memory/projects/golfhelm.md`)
 
 ---
 
@@ -102,7 +102,7 @@ src/lib/coachhelm/               # CoachHelm AI engine (V1 + V2)
 ## Database Schema
 
 `golf_` tables in production (current count and full alphabetical list
-auto-regenerate into `memory/glossary.md` — don't hand-copy a number
+auto-regenerate into `docs/generated/database/TABLES.md` — don't hand-copy a number
 here, it drifts). Key table groups:
 
 | Group | Tables | Purpose |
@@ -120,7 +120,7 @@ here, it drifts). Key table groups:
 | Stats Cache | golf_player_stats_cache, golf_round_stats_cache, golf_percentile_cache, golf_player_attendance_stats | Performance metrics |
 | CoachHelm | golf_coach_philosophy, golf_coach_insights, golf_patterns_v2, golf_predictions, golf_round_reviews, golf_insight_* (effectiveness, exposure, outcome, action, feedback, ...) + more | AI intelligence |
 
-Full schema: `memory/context/golfhelm-database.md`
+Full schema: `docs/generated/database/COLUMNS.md`
 
 ---
 
@@ -168,8 +168,8 @@ sport-specific.
 | File | Purpose |
 |------|---------|
 | `memory/projects/golfhelm.md` | Full project context |
-| `memory/glossary.md` | All tables, terms, enums (auto-regenerated — current count lives there) |
-| `memory/context/golfhelm-database.md` | Complete DB schema with all columns |
+| `docs/generated/database/TABLES.md` | All tables, views, functions and enums (generated; the current count lives there) |
+| `docs/generated/database/COLUMNS.md` | Every column of every table (generated) |
 | `memory/context/coachhelm-ai.md` | CoachHelm AI engine reference |
 | `docs/features/coachhelm/` | CoachHelm specs and blueprints |
 | `docs/features/SHOT_TRACKING_DATA_FLOW.md` | Shot tracking data flow |

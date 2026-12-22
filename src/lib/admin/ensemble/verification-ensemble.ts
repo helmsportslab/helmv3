@@ -3,7 +3,7 @@
  * PRODUCT} → JUDGE, as prompt roles over the existing Anthropic path.
  *
  * `docs/ai-system/CONTROL_PLANE_IMPLEMENTATION_PLAN_2026-09-03.md` §6 J.4.2;
- * `memory/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`
+ * `docs/decisions/ADR-2026-09-03-control-plane-owner-decisions.md`
  * (`VERIFICATION_ENSEMBLE_MODEL_COST` = "No cost"): "Build the REPRODUCER →
  * HEALER → {ADVERSARY, SECURITY, PRODUCT} → JUDGE skeleton with roles as
  * prompts over the existing Anthropic path, default OFF; it runs only when

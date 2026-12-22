@@ -7,7 +7,7 @@ someone asks how to spend less.
 
 ## Models and effort
 
-- Main sessions: **Opus, effort high**. Helpers (subagents): **Sonnet, effort high**, unless their file pins something else. (Nick, Dec 22; this replaces the Dec 16 rule of Sonnet for everything.)
+- Main sessions: **Opus, effort high**. Helpers (subagents): **Sonnet, effort high**, unless their file pins something else. (`docs/decisions/2026-12-22-models.md`; it replaces the Dec 16 rule of Sonnet for everything.)
 - Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
 - Reviews, triage, watches, status checks: Sonnet at **medium**. The two risk reviewers, `db-migration-reviewer` and `security-reviewer`, stay on Opus at high.
 - Design research, design review and UI test agents: **Opus, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
