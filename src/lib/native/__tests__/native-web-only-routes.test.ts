@@ -57,11 +57,11 @@ describe('the demo lead form is web only', () => {
 
 describe('universal links (apple-app-site-association)', () => {
   const aasa = JSON.parse(readFileSync(join(process.cwd(), 'public/.well-known/apple-app-site-association'), 'utf8')) as {
-    applinks: { details: Array<{ appIDs: string[]; components: Array<Record<string, string>> }> };
+    applinks: { details: Array<{ appIDs: string[]; components: Array<{ '/': string; exclude?: true }> }> };
   };
 
   it('claim /golf/* only: the app is GolfHelm, and it sent /baseball/* links to golf sign-in', () => {
-    const paths = aasa.applinks.details.flatMap((d) => d.components.map((c) => c['/']));
+    const paths = aasa.applinks.details.flatMap((d) => d.components.filter((c) => !c.exclude).map((c) => c['/']));
     expect(paths).toEqual(['/golf/*']);
   });
 });
