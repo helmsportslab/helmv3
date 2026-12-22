@@ -486,6 +486,11 @@
         "category": "routes"
       },
       {
+        "id": "routes:src/app/api/cron/refresh-coach-pages/**",
+        "pattern": "src/app/api/cron/refresh-coach-pages/**",
+        "category": "routes"
+      },
+      {
         "id": "routes:src/app/api/cron/refresh-engagement/**",
         "pattern": "src/app/api/cron/refresh-engagement/**",
         "category": "routes"
@@ -3368,6 +3373,48 @@
         ]
       },
       {
+        "id": "crm_coach_page_checks",
+        "definedIn": [
+          "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        ]
+      },
+      {
+        "id": "crm_coach_proposals",
+        "definedIn": [
+          "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        ]
+      },
+      {
+        "id": "crm_competitors",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_answers",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_evidence",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_names",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_pages",
+        "definedIn": [
+          "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        ]
+      },
+      {
         "id": "crm_settings",
         "definedIn": [
           "supabase/migrations/20261222230000_crm_people_not_scanners.sql"
@@ -4265,6 +4312,18 @@
       {
         "id": "crm_contact_log_touch_coach",
         "definedIn": "supabase/migrations/20261221230000_crm_contact_log_touches_coach.sql"
+      },
+      {
+        "id": "crm_decide_coach_proposals",
+        "definedIn": "supabase/migrations/20261223030000_crm_coach_pages.sql"
+      },
+      {
+        "id": "crm_save_school_read",
+        "definedIn": "supabase/migrations/20261223030000_crm_coach_pages.sql"
+      },
+      {
+        "id": "crm_school_key",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
       },
       {
         "id": "find_baseball_player_by_email_for_roster",
@@ -5199,6 +5258,10 @@
         "definedIn": "supabase/migrations/20261202130000_golf_tournament_results_integrity.sql"
       },
       {
+        "id": "import_crm_competitor_research",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
+      },
+      {
         "id": "ingest_external_round_atomic",
         "definedIn": "supabase/migrations/20260621130000_ingest_external_round_atomic.sql"
       },
@@ -5581,6 +5644,12 @@
         "kind": "vercel_cron",
         "path": "/api/cron/practice-scheduled-publish",
         "schedule": "*/1 * * * *"
+      },
+      {
+        "id": "vercel_cron:/api/cron/refresh-coach-pages",
+        "kind": "vercel_cron",
+        "path": "/api/cron/refresh-coach-pages",
+        "schedule": "*/15 * * * *"
       },
       {
         "id": "vercel_cron:/api/cron/refresh-engagement",
@@ -7511,7 +7580,32 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/supabase/untyped"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-coach-signs.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         },
         {
@@ -8034,6 +8128,21 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/crm/coach-pages/find-changes"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/crm/coach-pages/read-school"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-coach-signs.ts",
           "anchor": "src/lib/crm/require-crm-admin"
         },
@@ -8041,6 +8150,31 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-coach-signs.ts",
           "anchor": "src/lib/crm/coach-signs"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitor-file"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitors"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/product-profile"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/school-key"
         },
         {
           "kind": "import_graph",
@@ -8056,6 +8190,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-email-results.ts",
           "anchor": "src/lib/crm/email-results"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/competitor-tag"
         },
         {
           "kind": "import_graph",
@@ -8575,6 +8714,18 @@
     },
     {
       "source": "admin_platform",
+      "target": "import_crm_competitor_research",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "import_crm_competitor_research"
+        }
+      ]
+    },
+    {
+      "source": "admin_platform",
       "target": "invariant:src/lib/admin/qualifier-invariants.ts:cross_team_link",
       "kind": "feature_invariant",
       "evidence": [
@@ -8779,6 +8930,11 @@
       "target": "player_coachhelm_development",
       "kind": "feature_relation",
       "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-coach-pages.ts",
+          "anchor": "src/lib/coachhelm/v3/standing/refresh-queue"
+        },
         {
           "kind": "import_graph",
           "path": "src/lib/admin/data/ask-credit-requests.ts",
@@ -17825,6 +17981,11 @@
       "evidence": [
         {
           "kind": "import_graph",
+          "path": "src/lib/crm/coach-pages/refresh.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/crm/compose-email.ts",
           "anchor": "src/app/golf/actions/crm-templates"
         },
@@ -17877,7 +18038,12 @@
         },
         {
           "kind": "import_graph",
-          "path": "src/lib/crm/calendar-bookings.ts",
+          "path": "src/lib/crm/coach-pages/refresh.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/coach-pages/refresh.ts",
           "anchor": "src/lib/supabase/untyped"
         },
         {
@@ -17899,11 +18065,6 @@
           "kind": "import_graph",
           "path": "src/lib/crm/load-activity.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/lib/crm/load-activity.ts",
-          "anchor": "src/lib/supabase/untyped"
         },
         {
           "kind": "import_graph",
@@ -17942,6 +18103,39 @@
     },
     {
       "source": "crm_outreach",
+      "target": "crm_coach_page_checks",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_coach_proposals",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_competitors",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
       "target": "crm_recruiting_pipeline",
       "kind": "feature_signal",
       "evidence": [
@@ -17949,6 +18143,50 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_answers",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_evidence",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_names",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_pages",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223030000_crm_coach_pages.sql"
         }
       ]
     },
@@ -17982,6 +18220,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260724000000_crm_inbound_signal_capture.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "player_coachhelm_development",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/crm/coach-pages/refresh.ts",
+          "anchor": "src/lib/coachhelm/v3/standing/refresh-queue"
         }
       ]
     },
@@ -18042,6 +18292,18 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/app/api/cron/process-sequences/**"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "routes:src/app/api/cron/refresh-coach-pages/**",
+      "kind": "feature_route",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "memory/registry.yml",
+          "pattern": "src/app/api/cron/refresh-coach-pages/**"
         }
       ]
     },
@@ -30176,6 +30438,17 @@
         {
           "kind": "registry_glob",
           "path": "src/app/api/cron/practice-scheduled-publish/route.ts"
+        }
+      ]
+    },
+    {
+      "source": "vercel_cron:/api/cron/refresh-coach-pages",
+      "target": "crm_outreach",
+      "kind": "job_feature",
+      "evidence": [
+        {
+          "kind": "registry_glob",
+          "path": "src/app/api/cron/refresh-coach-pages/route.ts"
         }
       ]
     },

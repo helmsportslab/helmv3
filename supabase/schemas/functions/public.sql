@@ -3692,6 +3692,264 @@ $$;
 
 ALTER FUNCTION "public"."crm_contact_log_touch_coach"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) RETURNS TABLE("proposal_id" "uuid", "outcome" "text")
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  p public.crm_coach_proposals%ROWTYPE;
+  -- What the job trims, so both sides see the same value.
+  v_space CONSTANT text := E' \t\n\r\u000B\f\u00A0\uFEFF';
+  v_done boolean;
+BEGIN
+  FOR p IN
+    SELECT * FROM public.crm_coach_proposals
+    WHERE id = ANY (p_ids) AND status = 'open'
+    ORDER BY id
+    FOR UPDATE
+  LOOP
+    v_done := TRUE;
+    IF p_approve AND p.coach_id IS NOT NULL THEN
+      -- Still in the CRM, still at the school whose page this was.
+      PERFORM 1 FROM public.crm_coaches
+      WHERE
+        id = p.coach_id
+        AND is_archived IS NOT TRUE
+        AND lower(btrim(school, v_space)) = p.school_key
+        AND (p.kind <> 'not_listed' OR btrim(name, v_space) = p.old_value)
+      FOR UPDATE;
+      v_done := FOUND;
+    END IF;
+    -- Somebody else's, at another school.
+    IF p_approve AND p.person ? 'heldBy' THEN
+      v_done := FALSE;
+    END IF;
+    IF p_approve AND v_done THEN
+      IF p.kind = 'phone' THEN
+        UPDATE public.crm_coaches SET phone = p.new_value
+        WHERE id = p.coach_id AND nullif(btrim(phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'cell' THEN
+        UPDATE public.crm_coaches SET cell_phone = p.new_value
+        WHERE id = p.coach_id AND nullif(btrim(cell_phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'title' THEN
+        UPDATE public.crm_coaches
+        SET title = p.new_value, role_level = coalesce(p.person ->> 'role', role_level)
+        WHERE id = p.coach_id AND nullif(btrim(title, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'program' THEN
+        UPDATE public.crm_coaches SET program = p.new_value::public.program_type
+        WHERE id = p.coach_id AND program::text IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'email' THEN
+        -- A bounce was the old address's. Asking not to be emailed is theirs, and stays.
+        UPDATE public.crm_coaches
+        SET
+          email = p.new_value,
+          email_status = CASE WHEN email_status = 'bounced' THEN 'valid'::public.email_status ELSE email_status END
+        WHERE
+          id = p.coach_id
+          AND nullif(btrim(email, v_space), '') IS NOT DISTINCT FROM p.old_value
+          AND NOT EXISTS (
+            SELECT 1 FROM public.crm_coaches AS other
+            WHERE lower(btrim(other.email, v_space)) = lower(p.new_value) AND other.id <> p.coach_id
+          );
+      ELSIF p.kind = 'not_listed' THEN
+        UPDATE public.crm_coaches
+        SET is_archived = TRUE, archived_at = now(), archived_by = (SELECT auth.uid())
+        WHERE id = p.coach_id AND is_archived IS NOT TRUE;
+      ELSE
+        -- At a school the CRM has: spelled and filed as its other coaches are. At
+        -- one it doesn't have: as the NCAA lists it.
+        INSERT INTO public.crm_coaches
+          (name, title, email, phone, cell_phone, school, conference, division, program, role_level, source, athletics_url, created_by)
+        SELECT
+          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email',
+          p.person ->> 'phone', p.person ->> 'cell',
+          coalesce(near.school, p.school), coalesce(near.conference, p.person ->> 'conference'),
+          coalesce(near.division, (p.person ->> 'division')::public.ncaa_division),
+          coalesce(p.person ->> 'program', 'both')::public.program_type, p.person ->> 'role',
+          'staff_page', p.page_url, (SELECT auth.uid())
+        FROM (SELECT p.school_key AS school_key) AS wanted
+        LEFT JOIN LATERAL (
+          SELECT c.school, c.conference, c.division
+          FROM public.crm_coaches AS c
+          WHERE
+            lower(btrim(c.school, v_space)) = wanted.school_key
+            -- Typed into a form on the website, by anybody.
+            AND coalesce(c.source, '') NOT IN ('website', 'demo_gate')
+          ORDER BY c.is_archived, (c.conference IS NULL), c.created_at
+          LIMIT 1
+        ) AS near ON TRUE
+        WHERE
+          (near.school IS NOT NULL OR p.person ->> 'newSchool' = 'true')
+          AND NOT EXISTS (
+            SELECT 1 FROM public.crm_coaches AS other
+            WHERE
+              lower(btrim(other.email, v_space)) = lower(p.person ->> 'email')
+              OR (
+                lower(btrim(other.school, v_space)) = p.school_key
+                AND lower(btrim(other.name, v_space)) = lower(p.person ->> 'name')
+                -- Two people can share a name. Two addresses say they do.
+                AND (nullif(btrim(other.email, v_space), '') IS NULL OR p.person ->> 'email' IS NULL)
+              )
+          );
+      END IF;
+      v_done := FOUND;
+
+      -- Somebody who asked not to be emailed asked it of us, not of one address.
+      IF v_done AND p.kind = 'email' THEN
+        INSERT INTO public.crm_email_suppressions (email, reason, source, metadata)
+        SELECT lower(p.new_value), s.reason, 'system', jsonb_build_object('via', 'address_change', 'from', s.id)
+        FROM public.crm_email_suppressions AS s
+        WHERE
+          lower(btrim(s.email::text, v_space)) = lower(p.old_value)
+          AND s.reason IN ('unsubscribed', 'complained', 'manual')
+        ON CONFLICT (email, reason) DO NOTHING;
+      END IF;
+    END IF;
+
+    IF v_done THEN
+      UPDATE public.crm_coach_proposals
+      SET
+        status = CASE WHEN p_approve THEN 'approved' ELSE 'skipped' END,
+        decided_at = now(),
+        decided_by = (SELECT auth.uid())
+      WHERE id = p.id;
+    ELSE
+      -- The CRM has moved on. The next read compares again.
+      DELETE FROM public.crm_coach_proposals WHERE id = p.id;
+    END IF;
+    proposal_id := p.id;
+    outcome := CASE WHEN NOT v_done THEN 'changed' WHEN p_approve THEN 'approved' ELSE 'skipped' END;
+    RETURN NEXT;
+  END LOOP;
+END;
+$$;
+
+ALTER FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) IS 'Approves or skips suggestions. "changed": the CRM no longer holds the value it was made against, so nothing was written.';
+
+CREATE OR REPLACE FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") RETURNS integer
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_key text := p_read ->> 'key';
+  -- False when some of the school's pages couldn't be read.
+  v_complete boolean := coalesce((p_read ->> 'complete')::boolean, TRUE);
+  v_started timestamptz := coalesce((p_read ->> 'started_at')::timestamptz, now());
+  v_open integer;
+BEGIN
+  INSERT INTO public.crm_school_pages AS saved
+    (school_key, site, site_from, page_url, result, tried_at, read_at, due_at)
+  VALUES (
+    v_key, p_read ->> 'site', p_read ->> 'site_from', p_read ->> 'page',
+    p_read ->> 'result', now(),
+    CASE WHEN p_read ->> 'result' = 'read' THEN now() END,
+    (p_read ->> 'due_at')::timestamptz
+  )
+  ON CONFLICT (school_key) DO UPDATE SET
+    -- One typed in stays until it is typed over. One that was found stays while
+    -- it works, and through a bad day.
+    site = CASE
+      WHEN saved.site_from = 'person' THEN saved.site
+      WHEN excluded.result IN ('robots', 'refused', 'unreachable', 'no_time')
+        THEN coalesce(excluded.site, saved.site)
+      ELSE excluded.site END,
+    site_from = CASE
+      WHEN saved.site_from = 'person' THEN saved.site_from
+      WHEN excluded.result IN ('robots', 'refused', 'unreachable', 'no_time')
+        THEN coalesce(excluded.site_from, saved.site_from)
+      ELSE excluded.site_from END,
+    page_url = coalesce(excluded.page_url, saved.page_url),
+    result = excluded.result,
+    tried_at = excluded.tried_at,
+    read_at = coalesce(excluded.read_at, saved.read_at),
+    -- A site typed in while the job was reading the old one is still due.
+    due_at = CASE
+      WHEN saved.site_from = 'person' AND saved.due_at > v_started AND saved.due_at <= now() THEN saved.due_at
+      ELSE excluded.due_at END;
+
+  -- A page that could not be read says nothing about anybody.
+  IF p_read ->> 'result' IS DISTINCT FROM 'read' THEN
+    RETURN 0;
+  END IF;
+
+  INSERT INTO public.crm_coach_page_checks AS saved
+    (coach_id, listed, page_url, checked_at, last_listed_at)
+  SELECT
+    c.coach_id, c.listed, c.page, now(), CASE WHEN c.listed THEN now() END
+  FROM jsonb_to_recordset(p_read -> 'checks')
+    AS c (coach_id uuid, listed boolean, page text)
+  INNER JOIN public.crm_coaches ON crm_coaches.id = c.coach_id
+  ON CONFLICT (coach_id) DO UPDATE SET
+    listed = excluded.listed,
+    page_url = excluded.page_url,
+    checked_at = excluded.checked_at,
+    last_listed_at = coalesce(excluded.last_listed_at, saved.last_listed_at);
+
+  -- What the page no longer says, or the CRM has since put right. The coaches'
+  -- own too: their school may have been renamed since.
+  DELETE FROM public.crm_coach_proposals
+  WHERE
+    v_complete
+    AND (
+      school_key = v_key
+      OR coach_id IN (SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid))
+    )
+    AND status = 'open'
+    AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
+
+  -- Listed again: an old answer about their leaving says nothing about the next time.
+  DELETE FROM public.crm_coach_proposals
+  WHERE
+    kind = 'not_listed'
+    AND status <> 'open'
+    AND coach_id IN (
+      SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid, listed boolean)
+      WHERE c.listed
+    )
+    AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
+
+  INSERT INTO public.crm_coach_proposals AS saved
+    (dedupe_key, school_key, school, kind, coach_id, old_value, new_value, person, page_url)
+  SELECT DISTINCT ON (c.key)
+    c.key, v_key, p_read ->> 'school', c.kind, c.coach_id, c.old_value, c.new_value, c.person, c.page
+  FROM jsonb_to_recordset(p_read -> 'changes')
+    AS c (key text, kind text, coach_id uuid, old_value text, new_value text, person jsonb, page text)
+  WHERE
+    c.coach_id IS NULL
+    OR EXISTS (SELECT 1 FROM public.crm_coaches WHERE crm_coaches.id = c.coach_id)
+  ORDER BY c.key
+  ON CONFLICT (dedupe_key) DO UPDATE SET
+    -- Another suggestion now: a yes from a screen that still shows the old one
+    -- must not count for it.
+    id = CASE
+      WHEN
+        (saved.old_value, saved.new_value, saved.person)
+        IS DISTINCT FROM (excluded.old_value, excluded.new_value, excluded.person)
+        THEN gen_random_uuid()
+      ELSE saved.id END,
+    school_key = excluded.school_key,
+    school = excluded.school,
+    old_value = excluded.old_value,
+    new_value = excluded.new_value,
+    person = excluded.person,
+    page_url = excluded.page_url,
+    seen_at = now()
+  WHERE saved.status = 'open';
+
+  SELECT count(*) INTO v_open
+  FROM public.crm_coach_proposals
+  WHERE school_key = v_key AND status = 'open';
+  RETURN v_open;
+END;
+$$;
+
+ALTER FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") IS 'Writes one school''s read: its page, who it lists, and what differs. Returns how many suggestions the school has open.';
+
+
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_weekly_kpis"("p_weeks" integer DEFAULT 8) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER

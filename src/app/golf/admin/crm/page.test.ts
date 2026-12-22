@@ -160,8 +160,8 @@ describe('nav consolidation (2026-07-20)', () => {
     expect(ids).not.toContain('conferences');
   });
 
-  it('COACH_VIEWS covers table, board, and conferences', () => {
-    expect(COACH_VIEWS.map((v) => v.id)).toEqual(['table', 'board', 'conferences']);
+  it('COACH_VIEWS covers table, board, conferences and updates', () => {
+    expect(COACH_VIEWS.map((v) => v.id)).toEqual(['table', 'board', 'conferences', 'updates']);
   });
 
   it('demo requests moved out of Outreach into Inbox', () => {

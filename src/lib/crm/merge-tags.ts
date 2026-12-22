@@ -16,7 +16,7 @@ export interface Recipient {
   program?: string | null;
   team_size?: number | null;
   current_software?: string | null;
-  /** The one golf app their school is confirmed to use (competitorToName). Empty when that isn't certain. */
+  /** The one golf app their team is confirmed to use (competitorToName). Empty when that isn't certain. */
   competitor?: string | null;
 }
 

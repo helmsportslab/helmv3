@@ -74,6 +74,14 @@ GRANT ALL ON TABLE "public"."crm_automations" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_automations" TO "service_role";
 
+GRANT SELECT ON TABLE "public"."crm_coach_page_checks" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_coach_page_checks" TO "service_role";
+
+GRANT SELECT,DELETE,UPDATE ON TABLE "public"."crm_coach_proposals" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_coach_proposals" TO "service_role";
+
 GRANT ALL ON TABLE "public"."crm_coaches" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_coaches" TO "service_role";
@@ -153,6 +161,10 @@ GRANT SELECT ON TABLE "public"."crm_school_evidence" TO "authenticated";
 GRANT ALL ON TABLE "public"."crm_school_names" TO "service_role";
 
 GRANT SELECT ON TABLE "public"."crm_school_names" TO "authenticated";
+
+GRANT SELECT,UPDATE ON TABLE "public"."crm_school_pages" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_school_pages" TO "service_role";
 
 GRANT ALL ON TABLE "public"."crm_segments" TO "anon";
 

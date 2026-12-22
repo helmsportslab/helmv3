@@ -46,6 +46,15 @@ ALTER TABLE ONLY "public"."billing_invoices"
 ALTER TABLE ONLY "public"."crm_automations"
     ADD CONSTRAINT "crm_automations_pkey" PRIMARY KEY ("id");
 
+ALTER TABLE ONLY "public"."crm_coach_page_checks"
+    ADD CONSTRAINT "crm_coach_page_checks_pkey" PRIMARY KEY ("coach_id");
+
+ALTER TABLE ONLY "public"."crm_coach_proposals"
+    ADD CONSTRAINT "crm_coach_proposals_dedupe_key_key" UNIQUE ("dedupe_key");
+
+ALTER TABLE ONLY "public"."crm_coach_proposals"
+    ADD CONSTRAINT "crm_coach_proposals_pkey" PRIMARY KEY ("id");
+
 ALTER TABLE ONLY "public"."crm_coaches"
     ADD CONSTRAINT "crm_coaches_pkey" PRIMARY KEY ("id");
 
@@ -105,6 +114,9 @@ ALTER TABLE ONLY "public"."crm_school_evidence"
 
 ALTER TABLE ONLY "public"."crm_school_names"
     ADD CONSTRAINT "crm_school_names_pkey" PRIMARY KEY ("found_key");
+
+ALTER TABLE ONLY "public"."crm_school_pages"
+    ADD CONSTRAINT "crm_school_pages_pkey" PRIMARY KEY ("school_key");
 
 ALTER TABLE ONLY "public"."crm_segments"
     ADD CONSTRAINT "crm_segments_created_by_name_key" UNIQUE ("created_by", "name");
@@ -213,6 +225,15 @@ ALTER TABLE ONLY "public"."billing_invoices"
 
 ALTER TABLE ONLY "public"."crm_automations"
     ADD CONSTRAINT "crm_automations_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."crm_coach_page_checks"
+    ADD CONSTRAINT "crm_coach_page_checks_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."crm_coach_proposals"
+    ADD CONSTRAINT "crm_coach_proposals_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."crm_coach_proposals"
+    ADD CONSTRAINT "crm_coach_proposals_decided_by_fkey" FOREIGN KEY ("decided_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."crm_coaches"
     ADD CONSTRAINT "crm_coaches_archived_by_fkey" FOREIGN KEY ("archived_by") REFERENCES "public"."users"("id") ON DELETE SET NULL;

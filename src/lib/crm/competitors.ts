@@ -132,17 +132,31 @@ export function indexCompetitors({ products, uses, names }: Competitors): Compet
 /** The `uses` filter for any golf app, beside the product ids. */
 export const ANY_APP = 'app';
 
-/** Whether one use is what the Coaches filter asks for. Past never counts; unsure only when asked. */
+/** Whether one use is what the Coaches filter asks for. Past never counts, nor a golf app only another sport or a club has; unsure only when asked. */
 export const usePicked = (use: Use, wanted: string, unsure: boolean): boolean =>
   (wanted === ANY_APP ? use.product.kind === 'app' : use.productId === wanted)
+  && (use.product.kind !== 'app' || isGolf(use.programs) || use.answer !== null)
   && (use.word === 'confirmed' || use.word === 'likely' || (unsure && use.word === 'unsure'));
 
+/** What decides whether a use is a coach's own team's. */
+export type TeamUse = Pick<SchoolUse, 'word' | 'foundWord' | 'programs' | 'answer' | 'answerProgram'>;
+
+/** Whether a confirmed use is this coach's own team's. Proof that names no team counts only while no proof names one. */
+function confirmedFor(use: TeamUse, team: string | null | undefined): boolean {
+  if (use.word !== 'confirmed') return false;
+  const covers = (whose: string) => whose === team || whose === 'both' || (team !== 'mens' && team !== 'womens');
+  if (use.answer === 'uses' && (use.answerProgram === null || covers(use.answerProgram))) return true;
+  if (use.foundWord !== 'confirmed') return false;
+  const teams = use.programs.filter((p) => p === 'mens' || p === 'womens');
+  return teams.length > 0 ? teams.some(covers) : use.programs.includes('unknown');
+}
+
 /**
- * The rival an email may name to a coach at this school: a confirmed golf app, and the only one. The word is confirmed
- * too when a coach said so.
+ * The rival an email may name to a coach: a golf app their own team is confirmed to use, and the only one confirmed at the
+ * school. The word is confirmed too when a coach said so.
  */
-export function competitorToName(uses: readonly { kind: ProductKind; word: UseWord; shortName: string }[]): string | null {
-  const sure = uses.filter((u) => u.kind === 'app' && u.word === 'confirmed');
+export function competitorToName(uses: readonly (TeamUse & { kind: ProductKind; shortName: string })[], team: string | null | undefined): string | null {
+  const sure = uses.filter((u) => u.kind === 'app' && confirmedFor(u, team));
   return sure.length === 1 ? sure[0]!.shortName : null;
 }
 

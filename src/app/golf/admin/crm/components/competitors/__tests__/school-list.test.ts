@@ -8,7 +8,7 @@ const products: Product[] = [
   { id: 'arms', name: 'ARMS', shortName: 'ARMS', company: null, kind: 'office', closeness: 0, price: null, inLatest: true },
   { id: 'board', name: 'LeaderboardKing', shortName: 'LeaderboardKing', company: null, kind: 'gear', closeness: 0, price: null, inLatest: true },
 ];
-const useOf = (school: string, productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
+const schoolUse = (school: string, productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
   schoolKey: school.toLowerCase(), school, productId, word: 'confirmed', foundWord: 'confirmed', answer: null, answeredAt: null, answerProgram: null,
   programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true, ...over,
 });
@@ -21,7 +21,7 @@ const check = (schools: string[], data: Partial<Competitors>) => {
 
 describe('schoolRows', () => {
   it('counts a school once, whatever the case and spaces, and both spellings of a joined one', () => {
-    const index = indexCompetitors({ products, uses: [useOf('University of Findlay', 'clippd')], names: [{ foundKey: 'findlay university', foundName: 'Findlay University', school: 'University of Findlay' }] });
+    const index = indexCompetitors({ products, uses: [schoolUse('University of Findlay', 'clippd')], names: [{ foundKey: 'findlay university', foundName: 'Findlay University', school: 'University of Findlay' }] });
     const rows = schoolRows([coach('Findlay University'), coach('University of Findlay'), coach('university  of findlay '), coach('Other')], index);
     expect(rows.map((r) => [r.school, r.coaches, r.uses.length])).toEqual([['Other', 1, 0], ['University of Findlay', 3, 1]]);
     expect(schoolsByProduct(rows).get('clippd')).toBe(1);
@@ -29,7 +29,7 @@ describe('schoolRows', () => {
 });
 
 describe('findSchools', () => {
-  const index = indexCompetitors({ products, uses: [useOf('A', 'clippd', { word: 'likely', newestOn: '2025-01-01' }), useOf('B', 'clippd', { newestOn: '2026-01-01' }), useOf('C', 'arms')], names: [] });
+  const index = indexCompetitors({ products, uses: [schoolUse('A', 'clippd', { word: 'likely', newestOn: '2025-01-01' }), schoolUse('B', 'clippd', { newestOn: '2026-01-01' }), schoolUse('C', 'arms')], names: [] });
   const rows = schoolRows([coach('A', 'D2'), coach('B'), coach('C'), coach('D')], index);
   const names = (uses: string, word: 'all' | 'likely' = 'all', division = 'all') => findSchools(rows, { uses, word, division }).map((r) => r.school);
 
@@ -43,25 +43,25 @@ describe('findSchools', () => {
 
 describe('findToCheck', () => {
   it('asks about unsure golf apps, and leaves unsure office tools on their schools', () => {
-    const { unsure } = check(['A', 'B'], { uses: [useOf('A', 'clippd', { word: 'unsure' }), useOf('B', 'arms', { word: 'unsure' })] });
+    const { unsure } = check(['A', 'B'], { uses: [schoolUse('A', 'clippd', { word: 'unsure' }), schoolUse('B', 'arms', { word: 'unsure' })] });
     expect(unsure.map((u) => u.row.school)).toEqual(['A']);
   });
 
   it('counts a question for each app, not for each school', () => {
-    const uses = [useOf('A', 'clippd', { word: 'unsure' }), useOf('A', 'second', { word: 'unsure' })];
+    const uses = [schoolUse('A', 'clippd', { word: 'unsure' }), schoolUse('A', 'second', { word: 'unsure' })];
     const two = [...products, { ...products[0]!, id: 'second', shortName: 'Second' }];
     expect(openCount(check(['A'], { products: two, uses }))).toBe(2);
   });
 
   it('asks about golf proof at a school he doesn’t have, and suggests who it could be', () => {
-    const uses = [useOf('USC', 'clippd'), useOf('Far Away', 'clippd', { programs: ['department'] })];
+    const uses = [schoolUse('USC', 'clippd'), schoolUse('Far Away', 'clippd', { programs: ['department'] })];
     const { unknown } = check(['University of Southern California', 'University of South Carolina, Columbia', 'Miles College'], { uses });
     expect(unknown).toEqual([expect.objectContaining({ school: 'USC', suggestions: ['University of South Carolina, Columbia', 'University of Southern California'] })]);
   });
 
   it('asks about two spellings once, but not about two schools that research told apart', () => {
-    const findlay = [useOf('Findlay University', 'clippd'), useOf('University of Findlay', 'clippd')];
-    const cross = [useOf('College of the Holy Cross', 'arms'), useOf('Holy Cross College', 'board')];
+    const findlay = [schoolUse('Findlay University', 'clippd'), schoolUse('University of Findlay', 'clippd')];
+    const cross = [schoolUse('College of the Holy Cross', 'arms'), schoolUse('Holy Cross College', 'board')];
     const his = ['Findlay University', 'University of Findlay', 'College of the Holy Cross', 'Holy Cross College'];
     expect(check(his, { uses: [...findlay, ...cross] }).twins.map((t) => t.a.school)).toEqual(['Findlay University']);
     expect(check(his, { uses: findlay.slice(1) }).twins).toHaveLength(1);
@@ -71,7 +71,7 @@ describe('findToCheck', () => {
   });
 
   it('asks again only when research found something new that points the other way', () => {
-    const said = (over: Partial<SchoolUse>) => check(['A'], { uses: [useOf('A', 'clippd', { answer: 'never', word: 'no', answeredAt: '2026-12-01T00:00:00Z', newestFoundAt: '2026-12-20T00:00:00Z', ...over })] });
+    const said = (over: Partial<SchoolUse>) => check(['A'], { uses: [schoolUse('A', 'clippd', { answer: 'never', word: 'no', answeredAt: '2026-12-01T00:00:00Z', newestFoundAt: '2026-12-20T00:00:00Z', ...over })] });
     expect(said({}).disagree).toHaveLength(1);
     expect(said({ newestFoundAt: '2026-11-01T00:00:00Z' }).disagree).toEqual([]);
     expect(said({ foundWord: 'unsure' }).disagree).toEqual([]);

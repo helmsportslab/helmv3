@@ -78,9 +78,12 @@ export function WinLossDialog({ coach, newStatus, index, onClose, onSubmit }: {
   const reasons = REASONS[newStatus];
   // The one golf app this school has now, so nobody has to pick it again.
   const apps = index?.bySchool.get(index.keyOf(coach.school))?.filter((u) => u.product.kind === 'app' && u.word !== 'past') ?? [];
-  const known = apps.length === 1 ? apps[0]!.productId : '';
+  const only = apps.length === 1 ? apps[0]! : null;
+  const known = only?.productId ?? '';
   const [reason, setReason] = useState<WinLossReason>(reasons[0]!.value);
-  const [competitorId, setCompetitorId] = useState(known);
+  // Null until he picks one, so what the school uses still fills in when it loads after the dialog opened.
+  const [picked, setPicked] = useState<string | null>(null);
+  const competitorId = picked ?? known;
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,7 +112,7 @@ export function WinLossDialog({ coach, newStatus, index, onClose, onSubmit }: {
       note={`${coach.name}, ${coach.school}`}
       onClose={onClose}
       onSubmit={() => { void submit(); }}
-      unsaved={Boolean(notes.trim())}
+      unsaved={Boolean(notes.trim()) || reason !== reasons[0]!.value || (picked !== null && picked !== known)}
       locked={busy}
       footer={<CrmDialogKeys onCancel={onClose} save={WORDS[newStatus].save} busy={busy} />}
     >
@@ -121,11 +124,15 @@ export function WinLossDialog({ coach, newStatus, index, onClose, onSubmit }: {
         </CrmField>
         {reason === 'competitor' && index && (
           <CrmField label="Which one?" htmlFor={`${uid}-competitor`} optional>
-            <NativeSelect id={`${uid}-competitor`} value={competitorId} onChange={(e) => setCompetitorId(e.target.value)} disabled={busy} className="crm-select w-full">
+            <NativeSelect id={`${uid}-competitor`} value={competitorId} onChange={(e) => setPicked(e.target.value)} disabled={busy} className="crm-select w-full">
               <option value="">Not known</option>
               <ProductOptions products={[...index.products.values()]} />
             </NativeSelect>
-            {known && competitorId === known && <p className="mt-1.5 text-sm leading-5 text-text-secondary">Already on this school’s profile, so it’s filled in for you.</p>}
+            {only && competitorId === known && (
+              <p className="mt-1.5 text-sm leading-5 text-text-secondary">
+                {only.word === 'confirmed' ? 'Already on this school’s profile, so it’s filled in for you.' : `Filled in from this school’s profile, where it’s only ${only.word}. Saving ${newStatus === 'won' ? 'says they stopped' : 'makes it confirmed'}.`}
+              </p>
+            )}
           </CrmField>
         )}
         <CrmField label="Notes" htmlFor={`${uid}-notes`} optional>

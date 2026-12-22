@@ -196,13 +196,18 @@ export async function saveSchoolAnswer(input: AnswerInput): Promise<Outcome> {
   const answer = read.data;
   return save('answer', async (admin) => {
     const name = await realSchool(admin, answer.school);
+    // Marking a coach won or lost asks less than Add does, so it adds to the same answer and doesn't blank it.
+    const { data: before, error: unread } = answer.cameFrom !== 'deal' ? { data: null, error: null } : await admin.from('crm_school_answers')
+      .select('program, said').eq('school_key', schoolKey(name)).eq('competitor_id', answer.productId).eq('answer', answer.answer).maybeSingle();
+    if (unread) throw new Error(`The answer couldn’t be read: ${unread.message}`);
+    const program = answer.program ?? null;
     const { error } = await admin.from('crm_school_answers').upsert({
       school_key: schoolKey(name),
       school_name: name,
       competitor_id: answer.productId,
       answer: answer.answer,
-      program: answer.program ?? null,
-      said: answer.said || null,
+      program: before?.program && before.program !== program ? 'both' : program,
+      said: answer.said || before?.said || null,
       came_from: answer.cameFrom,
       coach_id: answer.coachId ?? null,
       answered_by: userId,

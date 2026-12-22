@@ -69,6 +69,12 @@ describe('what schools use', () => {
     expect(upserted('crm_school_answers')).toEqual([expect.objectContaining({ school_key: 'university of findlay', competitor_id: 'clippd', answer: 'uses', said: null, came_from: 'coach', answered_by: 'user-1' })]);
   });
 
+  it('keeps what a coach said, and the other team, when someone there is marked lost to the same product', async () => {
+    mocks.results = { crm_school_answers: [{ data: { program: 'mens', said: 'Signed for a year' }, error: null }, { error: null }] };
+    expect(await saveSchoolAnswer({ ...answer, cameFrom: 'deal', program: 'womens', said: null })).toEqual({ error: null });
+    expect(upserted('crm_school_answers')).toEqual([expect.objectContaining({ program: 'both', said: 'Signed for a year', came_from: 'deal' })]);
+  });
+
   it('says so when an answer doesn’t save', async () => {
     mocks.results = { crm_school_answers: [{ error: { message: 'no' } }] };
     expect((await saveSchoolAnswer(answer)).error).toContain('didn’t save');

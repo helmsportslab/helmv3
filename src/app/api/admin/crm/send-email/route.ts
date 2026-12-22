@@ -5,7 +5,7 @@ import { checkSuperAdminAccess } from '@/lib/admin/require-super-admin';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { logServerError } from '@/lib/server-error-logger';
 import { composeEmail } from '@/lib/crm/compose-email';
-import { withCompetitor } from '@/lib/crm/competitor-tag';
+import { lacksCompetitor, NO_COMPETITOR, withCompetitor } from '@/lib/crm/competitor-tag';
 import type { Recipient } from '@/lib/crm/merge-tags';
 import { readCrmSettings } from '@/lib/crm/settings';
 import { buildUnsubUrl, canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
@@ -283,11 +283,12 @@ export async function POST(request: Request) {
       // Skip bounced/complained coaches AND anyone on the suppression list.
       const emailStatus = statusMap.get(recipient.id) ?? 'valid';
       const isSuppressed = suppressedEmails.has(recipient.email.toLowerCase());
-      if (emailStatus !== 'valid' || isSuppressed) {
+      const unnamed = lacksCompetitor({ subject, body }, recipient);
+      if (emailStatus !== 'valid' || isSuppressed || unnamed) {
         skipped++;
         const reason = emailStatus !== 'valid'
           ? `email_status: ${emailStatus}`
-          : 'suppressed (do-not-contact list)';
+          : isSuppressed ? 'suppressed (do-not-contact list)' : NO_COMPETITOR;
         skippedRecipients.push({
           recipientId: recipient.id,
           recipientEmail: recipient.email,

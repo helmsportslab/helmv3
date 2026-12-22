@@ -216,6 +216,10 @@ ALTER TABLE "public"."billing_invoices" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_automations" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_coach_page_checks" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_coach_proposals" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_coaches" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_contact_log" ENABLE ROW LEVEL SECURITY;
@@ -241,6 +245,8 @@ ALTER TABLE "public"."crm_school_answers" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."crm_school_evidence" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_school_names" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_pages" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_segments" ENABLE ROW LEVEL SECURITY;
 

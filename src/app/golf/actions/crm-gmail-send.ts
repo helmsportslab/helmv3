@@ -10,7 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { createClient } from '@/lib/supabase/server';
 import { isEnrollmentWorking, type EnrollmentState } from '@/app/golf/admin/crm/components/enrollment-state';
-import { withCompetitor } from '@/lib/crm/competitor-tag';
+import { lacksCompetitor, NO_COMPETITOR, withCompetitor } from '@/lib/crm/competitor-tag';
 import { composeEmail, isHtmlBody, type Words } from '@/lib/crm/compose-email';
 import { followUpStates, type FollowUpState } from '@/lib/crm/follow-ups';
 import { isGmailReadConfigured, readSentEmail } from '@/lib/crm/gmail-read';
@@ -418,6 +418,7 @@ export async function sendCoachViaGmail(input: {
       last ? underLastEmail(last.gmailId) : undefined,
       withCompetitor(client, input.words, [coach]),
     ]);
+    if (lacksCompetitor(input.words, filled!)) return { status: 'skipped', reason: NO_COMPETITOR };
     const email = composeEmail(input.words, { ...coach, ...filled, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
     if ((input.cold || input.followUp) && !saysWhere(email.text, postalAddress)) return { status: 'failed', reason: NO_ADDRESS };
     const subject = before?.subject ?? email.subject;

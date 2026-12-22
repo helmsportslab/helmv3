@@ -69,6 +69,7 @@ export const COACH_VIEWS = [
   { id: 'table', label: 'List' },
   { id: 'board', label: 'Stages' },
   { id: 'conferences', label: 'Conferences' },
+  { id: 'updates', label: 'Updates' },
 ] as const;
 
 export type CoachViewId = (typeof COACH_VIEWS)[number]['id'];

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@/test/utils';
+import { fireEvent, render, screen, waitFor } from '@/test/utils';
 import { indexCompetitors, type Product, type SchoolUse } from '@/lib/crm/competitors';
 import { WinLossDialog } from '../WinLossDialog';
 
 const product = (id: string, shortName: string): Product => ({ id, name: shortName, shortName, company: null, kind: 'app', closeness: 4, price: null, inLatest: true });
-const use = (productId: string): SchoolUse => ({
-  schoolKey: 'state', school: 'State', productId, word: 'likely', foundWord: 'likely', answer: null, answeredAt: null, answerProgram: null,
+const use = (productId: string, word: 'confirmed' | 'unsure' = 'confirmed'): SchoolUse => ({
+  schoolKey: 'state', school: 'State', productId, word, foundWord: word, answer: null, answeredAt: null, answerProgram: null,
   programs: ['mens'], proofs: 1, newestOn: null, newestExact: 'day', newestFoundAt: null, inLatest: true,
 });
-const indexOf = (...uses: string[]) => indexCompetitors({ products: [product('clippd', 'Clippd'), product('decade', 'DECADE')], uses: uses.map(use), names: [] });
+const indexOf = (...uses: string[]) => indexCompetitors({ products: [product('clippd', 'Clippd'), product('decade', 'DECADE')], uses: uses.map((id) => use(id)), names: [] });
 const coach = { name: 'Pat Coach', school: 'State' };
 
 function open(index = indexOf('clippd'), onSubmit = vi.fn(async () => {})) {
@@ -28,6 +28,20 @@ describe('WinLossDialog', () => {
     await user.type(screen.getByLabelText(/Notes/), 'Signed for a year');
     await user.click(screen.getByRole('button', { name: 'Mark lost' }));
     expect(onSubmit).toHaveBeenCalledWith({ status: 'lost', reason: 'competitor', reasonWords: 'Chose a competitor', competitorId: 'clippd', notes: 'Signed for a year' });
+  });
+
+  it('fills it in when what schools use loads after it opened', () => {
+    const dialog = (index: ReturnType<typeof indexOf> | null) => <WinLossDialog coach={coach} newStatus="lost" index={index} onClose={vi.fn()} onSubmit={vi.fn()} />;
+    const { rerender } = render(dialog(null));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'competitor' } });
+    rerender(dialog(indexOf('clippd')));
+    expect(screen.getByLabelText(/Which one/)).toHaveDisplayValue('Clippd');
+  });
+
+  it('says when what it filled in is only a guess, and that saving settles it', async () => {
+    const { user } = open(indexCompetitors({ products: [product('clippd', 'Clippd')], uses: [use('clippd', 'unsure')], names: [] }));
+    await user.selectOptions(screen.getByLabelText('Reason'), 'competitor');
+    expect(screen.getByText(/only unsure. Saving makes it confirmed/)).toBeInTheDocument();
   });
 
   it('asks when the school has two, and sends no product for any other reason', async () => {

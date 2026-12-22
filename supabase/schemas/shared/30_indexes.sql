@@ -6,6 +6,12 @@ CREATE INDEX "billing_invoices_stripe_customer_id_idx" ON "public"."billing_invo
 
 CREATE INDEX "crm_automations_created_by_idx" ON "public"."crm_automations" USING "btree" ("created_by");
 
+CREATE INDEX "crm_coach_proposals_coach_idx" ON "public"."crm_coach_proposals" USING "btree" ("coach_id");
+
+CREATE INDEX "crm_coach_proposals_decided_by_idx" ON "public"."crm_coach_proposals" USING "btree" ("decided_by") WHERE ("decided_by" IS NOT NULL);
+
+CREATE INDEX "crm_coach_proposals_open_idx" ON "public"."crm_coach_proposals" USING "btree" ("school_key") WHERE ("status" = 'open'::"text");
+
 CREATE INDEX "crm_coaches_archived_by_idx" ON "public"."crm_coaches" USING "btree" ("archived_by");
 
 CREATE INDEX "crm_email_suppressions_suppressed_by_idx" ON "public"."crm_email_suppressions" USING "btree" ("suppressed_by");

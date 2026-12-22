@@ -142,7 +142,7 @@ export function ToCheckPane({ check, rows, onChanged, onOpenSchool }: {
               );
             })}
             {open.id === 'out' && check.names.map((n) => (
-              <Done key={n.foundKey} name={n.foundName} line={n.school === null ? 'Left out' : `Matched to ${n.school}`} busy={busy} onUndo={() => answering(() => forgetSchoolName(n.foundName), 'It’s back on the list')} />
+              <Done key={n.foundKey} name={n.foundName} line={n.school === null ? 'Left out' : `Matched to ${n.school}`} busy={busy} onUndo={() => answering(() => forgetSchoolName(n.foundName), n.school === null || n.school === n.foundName ? 'It’s back on the list' : `It’s back on the list. Anything you said about it stays with ${n.school}`)} />
             ))}
             {open.id === 'out' && check.never.map(({ use, product }) => (
               <Done key={`${use.schoolKey} ${use.productId}`} name={use.school} line={`They don’t use ${product.shortName}`} busy={busy} onUndo={() => answering(() => removeSchoolAnswer(use.school, use.productId), 'What research says counts again')} />

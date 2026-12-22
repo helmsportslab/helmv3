@@ -1,8 +1,8 @@
 /**
- * Fills in `{competitor}` on the server, just before an email goes: the one golf app a school is confirmed to use. It is
+ * Fills in `{competitor}` on the server, just before an email goes: the one golf app a coach's team is confirmed to use. It is
  * read only when the words ask for it, so every other email goes out whatever state this data is in.
  */
-import { competitorToName, type ProductKind, type UseWord } from './competitors';
+import { competitorToName, type ProductKind, type TeamUse } from './competitors';
 import { tagsIn, type Recipient } from './merge-tags';
 import { schoolKey } from './school-key';
 
@@ -13,8 +13,13 @@ type Client = any;
 export const namesCompetitor = (words: { subject: string; body: string }): boolean =>
   tagsIn(`${words.subject}\n${words.body}`).some((t) => t.token === 'competitor');
 
+/** Why an email can't go: it names the app they use, has no words for when that isn't known, and it isn't. */
+export const NO_COMPETITOR = 'The email names the app they use, and none is confirmed for their team';
+export const lacksCompetitor = (words: { subject: string; body: string }, coach: Pick<Recipient, 'competitor'>): boolean =>
+  !coach.competitor && tagsIn(`${words.subject}\n${words.body}`).some((t) => t.token === 'competitor' && !t.otherwise?.trim());
+
 /** The same coaches with their `competitor`. Throws when it can't be read: that is not the same as having none. */
-export async function withCompetitor<T extends Pick<Recipient, 'school'>>(client: Client, words: { subject: string; body: string }, coaches: readonly T[]): Promise<T[]> {
+export async function withCompetitor<T extends Pick<Recipient, 'school' | 'program'>>(client: Client, words: { subject: string; body: string }, coaches: readonly T[]): Promise<Array<T & Pick<Recipient, 'competitor'>>> {
   if (!namesCompetitor(words) || coaches.length === 0) return [...coaches];
   const read = async <R>(query: PromiseLike<{ data: R[] | null; error: { message: string } | null }>): Promise<R[]> => {
     const { data, error } = await query;
@@ -27,8 +32,8 @@ export async function withCompetitor<T extends Pick<Recipient, 'school'>>(client
   const joined = new Map(names.flatMap((n) => (n.school_name ? [[n.found_key, schoolKey(n.school_name)] as const] : [])));
   const keyOf = (school: string | null | undefined) => joined.get(schoolKey(school)) ?? schoolKey(school);
 
-  const uses = await read<{ school_key: string; competitor_id: string; word: UseWord }>(
-    client.from('v_crm_school_uses').select('school_key, competitor_id, word').in('school_key', [...new Set(keys.map(keyOf))]).eq('word', 'confirmed'));
+  const uses = await read<{ school_key: string; competitor_id: string; word: TeamUse['word']; found_word: TeamUse['foundWord']; programs: string[]; answer: TeamUse['answer']; answer_program: TeamUse['answerProgram'] }>(
+    client.from('v_crm_school_uses').select('school_key, competitor_id, word, found_word, programs, answer, answer_program').in('school_key', [...new Set(keys.map(keyOf))]).eq('word', 'confirmed'));
   const ids = [...new Set(uses.map((u) => u.competitor_id))];
   const products = ids.length === 0 ? [] : await read<{ id: string; kind: ProductKind; short_name: string }>(
     client.from('crm_competitors').select('id, kind, short_name').in('id', ids));
@@ -38,7 +43,7 @@ export async function withCompetitor<T extends Pick<Recipient, 'school'>>(client
     ...coach,
     competitor: competitorToName(uses.filter((u) => u.school_key === keyOf(coach.school)).flatMap((u) => {
       const product = byId.get(u.competitor_id);
-      return product ? [{ kind: product.kind, word: u.word, shortName: product.short_name }] : [];
-    })),
+      return product ? [{ kind: product.kind, shortName: product.short_name, word: u.word, foundWord: u.found_word, programs: u.programs, answer: u.answer, answerProgram: u.answer_program }] : [];
+    }), coach.program),
   }));
 }

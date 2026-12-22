@@ -10,6 +10,14 @@ COMMENT ON TABLE "public"."billing_invoices" IS 'Local mirror of Stripe invoices
 
 COMMENT ON COLUMN "public"."clubhouse_signal_hourly"."route" IS 'The screen it fired on: a route key the graph lists on page_id (src/lib/admin/clubhouse/route-key.ts), never an id. Empty when the client did not say.';
 
+COMMENT ON COLUMN "public"."crm_coaches"."cell_phone" IS 'A number their page calls cell or mobile, one of their own that an admin took for it, or one typed in. phone is the office, or the same number.';
+
+COMMENT ON TABLE "public"."crm_coach_page_checks" IS 'Whether the school page listed the coach when it was last read. A page that could not be read writes nothing here.';
+
+COMMENT ON TABLE "public"."crm_coach_proposals" IS 'What a school page says that the CRM does not, waiting for a yes or a no.';
+
+COMMENT ON TABLE "public"."crm_school_pages" IS 'Per school (crm_coaches.school, trimmed and lower case): its athletics site and how the last try at its staff page went. site_from person: typed in.';
+
 COMMENT ON COLUMN "public"."crm_coaches"."last_email_event_type" IS 'Latest Resend event type for this coach (sent|delivered|delivery_delayed|opened|clicked|bounced|complained), stripped of the email. prefix. Maintained by trigger on email_events.';
 
 COMMENT ON COLUMN "public"."crm_coaches"."last_email_event_at" IS 'Timestamp of the latest Resend webhook event linked to this coach. Maintained by trigger on email_events.';

@@ -16,7 +16,7 @@ const WORDS = Object.keys(WORD_LABEL) as FoundWord[];
 const FIRST = 200;
 
 /** The Coaches filter that shows the same schools. */
-export interface CoachesAsked { uses: string; usesUnsure: boolean; division: string }
+export interface CoachesAsked { uses: string; division: string }
 
 /** Which of his schools use what. It opens on the ones with a golf app. */
 export function SchoolsPane({ rows, index, uses, onUses, onOpenSchool, onShowCoaches }: {
@@ -58,9 +58,9 @@ export function SchoolsPane({ rows, index, uses, onUses, onOpenSchool, onShowCoa
           <option value="all">How sure</option>
           {WORDS.map((w) => <option key={w} value={w}>{WORD_LABEL[w]}</option>)}
         </NativeSelect>
-        {/* The Coaches filter never counts what is over, and asks for a product or a golf app. */}
-        {uses !== ANYTHING && word !== 'past' && found.length > 0 && (
-          <Button variant="ghost" onClick={() => onShowCoaches({ uses, usesUnsure: word === 'unsure', division })} className={`${CRM_SECONDARY_ACTION_CLASS} sm:ml-auto`}>Show their coaches</Button>
+        {/* The Coaches filter asks for a product or a golf app, and can't ask for one word only. */}
+        {uses !== ANYTHING && word === 'all' && found.length > 0 && (
+          <Button variant="ghost" onClick={() => onShowCoaches({ uses, division })} className={`${CRM_SECONDARY_ACTION_CLASS} sm:ml-auto`}>Show their coaches</Button>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">

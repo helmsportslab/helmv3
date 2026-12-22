@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANY_APP, competitorToName, indexCompetitors, liveOn, proofDate, shortDate, teamWords, usePicked, type Product, type SchoolUse } from '../competitors';
+import { ANY_APP, competitorToName, indexCompetitors, liveOn, proofDate, shortDate, teamWords, usePicked, type Product, type SchoolUse, type TeamUse } from '../competitors';
 
 const product = (id: string, over: Partial<Product> = {}): Product => ({ id, name: id, shortName: id, company: null, kind: 'app', closeness: 3, price: null, inLatest: true, ...over });
 const use = (school: string, productId: string, over: Partial<SchoolUse> = {}): SchoolUse => ({
@@ -27,7 +27,7 @@ describe('indexCompetitors', () => {
 describe('usePicked', () => {
   const { bySchool } = indexCompetitors({
     products: [product('app'), product('gear', { kind: 'gear' })],
-    uses: [use('Sure', 'app'), use('Likely', 'app', { word: 'likely' }), use('Unsure', 'app', { word: 'unsure' }), use('Past', 'app', { word: 'past' }), use('Gear', 'gear')],
+    uses: [use('Sure', 'app'), use('Likely', 'app', { word: 'likely' }), use('Unsure', 'app', { word: 'unsure' }), use('Past', 'app', { word: 'past' }), use('Gear', 'gear'), use('Club', 'app', { programs: ['club golf'] }), use('Office', 'gear', { programs: ['department'] })],
     names: [],
   });
   const picked = (wanted: string, unsure: boolean) => [...bySchool].filter(([, uses]) => uses.some((u) => usePicked(u, wanted, unsure))).map(([key]) => key);
@@ -36,18 +36,36 @@ describe('usePicked', () => {
     expect(picked('app', false)).toEqual(['sure', 'likely']);
     expect(picked('app', true)).toEqual(['sure', 'likely', 'unsure']);
     expect(picked(ANY_APP, false)).toEqual(['sure', 'likely']);
-    expect(picked('gear', false)).toEqual(['gear']);
+    // Gear and office count for the whole department. A golf app doesn't.
+    expect(picked('gear', false)).toEqual(['gear', 'office']);
   });
 });
 
 describe('competitorToName', () => {
-  const app = (shortName: string, word: 'confirmed' | 'likely') => ({ kind: 'app' as const, word, shortName });
+  const app = (shortName: string, over: Partial<TeamUse> = {}) => ({ kind: 'app' as const, shortName, word: 'confirmed' as const, foundWord: 'confirmed' as const, programs: ['mens'], answer: null, answerProgram: null, ...over });
+
   it('names a rival only when one golf app is confirmed', () => {
-    expect(competitorToName([app('Clippd', 'confirmed')])).toBe('Clippd');
-    expect(competitorToName([app('Clippd', 'confirmed'), app('DECADE', 'likely'), { kind: 'gear', word: 'confirmed', shortName: 'Trackman' }])).toBe('Clippd');
-    expect(competitorToName([app('Clippd', 'confirmed'), app('DECADE', 'confirmed')])).toBeNull();
-    expect(competitorToName([app('Clippd', 'likely')])).toBeNull();
-    expect(competitorToName([])).toBeNull();
+    expect(competitorToName([app('Clippd')], 'mens')).toBe('Clippd');
+    expect(competitorToName([app('Clippd'), app('DECADE', { word: 'likely' }), { ...app('Trackman'), kind: 'gear' }], 'mens')).toBe('Clippd');
+    expect(competitorToName([app('Clippd'), app('DECADE')], 'mens')).toBeNull();
+    expect(competitorToName([app('Clippd', { word: 'likely' })], 'mens')).toBeNull();
+    expect(competitorToName([], 'mens')).toBeNull();
+  });
+
+  it('never tells a coach what only the other team, a club or the department uses', () => {
+    expect(competitorToName([app('Clippd')], 'womens')).toBeNull();
+    expect(competitorToName([app('Clippd')], 'both')).toBe('Clippd');
+    expect(competitorToName([app('Clippd', { programs: ['mens', 'unknown'] })], 'womens')).toBeNull();
+    expect(competitorToName([app('Clippd', { programs: ['unknown'] })], 'womens')).toBe('Clippd');
+    expect(competitorToName([app('Clippd', { programs: ['club golf', 'department'] })], 'mens')).toBeNull();
+  });
+
+  it('takes his answer for the team he gave it for', () => {
+    const said = (answerProgram: 'womens' | 'both' | null) => app('Clippd', { answer: 'uses', answerProgram, foundWord: 'likely', programs: ['mens'] });
+    expect(competitorToName([said('womens')], 'mens')).toBeNull();
+    expect(competitorToName([said('womens')], 'womens')).toBe('Clippd');
+    expect(competitorToName([said('both')], 'mens')).toBe('Clippd');
+    expect(competitorToName([said(null)], 'mens')).toBe('Clippd');
   });
 });
 

@@ -55,6 +55,8 @@ const COACH_CHILD_TABLES = [
   // Demos and calls on the calendar.
   'crm_events',
 ] as const;
+// Left out on purpose: crm_coach_proposals and crm_coach_page_checks. They are what a school's page said about that one
+// record. “Not on the page” for a misspelt duplicate must not become the kept coach's, whose own come with the next read.
 
 // What else points at a coach, under other column names. Row security lets no signed-in admin change most of these
 // (an update there moves nothing and reports no error), so they go through the service role, after the admin check.
