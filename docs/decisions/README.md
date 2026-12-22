@@ -2,7 +2,7 @@
 
 What was decided, when, and what it replaced. A decision lands here the same day it is made.
 
-- `<date>-<slug>.md`: **Nick's decisions.** One short file each: his words, the date, what it replaces, and the file
+- `<date>-<slug>.md`: **Nick's decisions.** One short file each: what he decided, the date, what it replaces, and the file
   that carries the rule today.
 - `ADR-<date>-<slug>.md`: engineering decisions about how this repo and its tools are built, with the options that
   were turned down. Write one when a change is a new structure, settles two competing sources of truth, or reverses an

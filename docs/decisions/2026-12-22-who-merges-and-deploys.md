@@ -1,7 +1,7 @@
 # Any agent may merge and apply; only Claude Code on Nick's Mac deploys
 
-**Date:** 2026-12-22 · **Decided by:** Nick, who was shown this advice and answered "Fix all folder stuff … and then
-merge it all"
+**Date:** 2026-12-22 · **Decided by:** Nick, who was shown this advice in the folder review
+and said to carry the whole review out. He was not asked about this line on its own
 
 - Any agent, Codex and cloud agents included, may merge an `agent/*` pull request with green checks, and may apply a
   migration that is merged and reviewed.
