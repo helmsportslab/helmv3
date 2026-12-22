@@ -400,6 +400,27 @@ describe('Round recovery: Restore (Fairway’s recovery, ported)', () => {
     expect(localStorage.getItem(lsKey('p1', ROUND))).toBeNull();
   });
 
+  it('sends the library course and tee the copy is linked to, from a phone save or the failed-submit queue (rounds-10)', async () => {
+    const linked = { ...setup, courseId: 'course-1', teeId: 'tee-1' };
+    mocks.savePartialRound.mockResolvedValue(landing(ROUND));
+    saveLocally('p1', ROUND, { setupData: linked });
+    await LIVE_RECOVER_PORTS.resume(await roundOnDevice(), 'p1');
+    localStorage.clear();
+    const row = queueRow('p1');
+    mocks.getPendingRounds.mockResolvedValue([{ ...row, draftData: { ...row.draftData, setupData: linked } }]);
+    await LIVE_RECOVER_PORTS.resume(await roundOnDevice(), 'p1');
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(2);
+    for (const [data] of mocks.savePartialRound.mock.calls) expect(data).toMatchObject({ courseId: 'course-1', teeId: 'tee-1' });
+  });
+
+  it('opens the saved round when it has more scored holes than the copy, and keeps the copy (rounds-02)', async () => {
+    saveLocally('p1', ROUND);
+    mocks.savePartialRound.mockResolvedValue({ success: false, error: 'would_drop_scored_holes', holes: [4, 5], roundId: OTHER_ROUND });
+    const result = await LIVE_RECOVER_PORTS.resume(await roundOnDevice(), 'p1');
+    expect(result).toMatchObject({ success: true, data: { href: expect.stringMatching(new RegExp(`/continue/${OTHER_ROUND}$`)), done: expect.stringContaining('still on this phone') } });
+    expect((await LIVE_RECOVER_PORTS.scan('p1')).rounds).toHaveLength(1);
+  });
+
   it('a write the server refuses keeps every copy and says why in words, never a bare key', async () => {
     saveLocally('p1', ROUND);
     mocks.savePartialRound.mockResolvedValue({ success: false, error: 'busy' });

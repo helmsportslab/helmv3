@@ -7,7 +7,7 @@ import { deleteOfflineRound, deleteOfflineRoundThrough } from '@/lib/offline/ind
 import { clearRoundRecoverySnapshotThrough, deleteRoundRecoverySnapshot } from '@/lib/offline/shot-storage';
 import { getSyncEngine } from '@/lib/offline/sync-engine';
 import { clearEmergencySave, clearEmergencySaveThrough, markRoundDiscarded } from '@/lib/utils/emergency-save';
-import { describeRoundWriteResult, isQualifierClosedError, writeRoundRecreatingIfMissing } from '@/lib/golf/round-missing-recovery';
+import { describeRoundWriteResult, isQualifierClosedError, ROUND_BEHIND_OPENED_MESSAGE, roundBehind, writeRoundRecreatingIfMissing } from '@/lib/golf/round-missing-recovery';
 import type { HoleStats, ShotRecord } from '@/lib/types/golf';
 import { chReport } from '../../../lib/track';
 import { normalise, type ServerResult } from '../../../lib/use-action';
@@ -62,6 +62,8 @@ function partialRoundOf(copy: ChDeviceCopy, scored: HoleStats[]): PartialRoundDa
   const holesToPlay = draft.holes.length === 9 ? 9 : 18;
   return {
     courseName: draft.setupData.courseName,
+    ...(draft.setupData.courseId ? { courseId: draft.setupData.courseId } : {}),
+    ...(draft.setupData.teeId ? { teeId: draft.setupData.teeId } : {}),
     courseCity: draft.setupData.courseCity || undefined,
     courseState: draft.setupData.courseState || undefined,
     courseRating: draft.setupData.courseRating ? parseFloat(draft.setupData.courseRating) : undefined,
@@ -134,6 +136,9 @@ async function resume(round: ChRecoverRound, playerId: string): Promise<ServerRe
       // would refuse the round being recovered. It goes on the first call alone; the re-create of a vanished id is a
       // create, never a reuse.
       const { result } = await writeRoundRecreatingIfMissing(savePartialRound, partial, roundId, { firstCallOptions: { allowReuse: true } });
+      // The saved round has holes this copy does not (rounds-02): open that round and keep the copy, so neither is lost.
+      const behind = roundBehind(result);
+      if (behind) return { success: true, data: { href: `${ROUNDS_LIBRARY}/continue/${behind.roundId}`, done: ROUND_BEHIND_OPENED_MESSAGE } };
       if (!result.success) return { success: false, error: describeRoundWriteResult(result) };
       await clearAcknowledged(round, playerId);
       return { success: true, data: { href: `${ROUNDS_LIBRARY}/continue/${result.data.roundId}`, done: 'Round progress restored' } };

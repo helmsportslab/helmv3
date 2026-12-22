@@ -1,0 +1,254 @@
+/**
+ * An older phone never takes away holes scored on another one, and the lock save keeps the round's links (rounds-02,
+ * rounds-10), through the real continue engine with every server action and browser store stubbed (harness as
+ * `use-continue-round-session.preservation.test.tsx`).
+ */
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HoleStats, ShotRecord } from '@/lib/types/golf';
+
+const mocks = vi.hoisted(() => ({
+  router: { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() },
+  savePartialRound: vi.fn(),
+  submitGolfRoundComprehensive: vi.fn(),
+  deleteInProgressRound: vi.fn(),
+  deleteOfflineRound: vi.fn(async () => {}),
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => mocks.router }));
+vi.mock('@/app/golf/actions/round-partial', () => ({
+  savePartialRound: (...args: unknown[]) => mocks.savePartialRound(...args),
+  deleteInProgressRound: (...args: unknown[]) => mocks.deleteInProgressRound(...args),
+}));
+vi.mock('@/app/golf/actions/round-submit', () => ({
+  submitGolfRoundComprehensive: (...args: unknown[]) => mocks.submitGolfRoundComprehensive(...args),
+}));
+const staleness = vi.hoisted(() => ({ check: vi.fn() }));
+vi.mock('@/app/golf/actions/round-drafts', () => ({ checkRoundStaleness: (...args: unknown[]) => staleness.check(...args) }));
+vi.mock('@/app/golf/actions/round-type', () => ({ updateRoundType: vi.fn() }));
+vi.mock('@/hooks/golf/use-round-status-sync', () => ({ useRoundStatusSync: vi.fn() }));
+vi.mock('@/stores/offline-sync-store', () => {
+  const status = { isOnline: true, isSyncing: false, pendingCount: { total: 0 }, syncError: null };
+  const state = { updatePendingCount: vi.fn(async () => {}) };
+  return { useOfflineSyncStatus: () => status, useOfflineSyncStore: { getState: () => state } };
+});
+vi.mock('@/lib/offline/indexed-db', () => ({
+  saveOfflineRound: vi.fn(async () => {}),
+  deleteOfflineRound: (...args: unknown[]) => mocks.deleteOfflineRound(...(args as [])),
+}));
+const beacon = vi.hoisted(() => ({ send: vi.fn((..._args: unknown[]) => true) }));
+vi.mock('@/lib/offline/partial-save-beacon', () => ({ beaconPartialSave: (...args: unknown[]) => beacon.send(...args) }));
+vi.mock('@/lib/offline/shot-storage', () => ({
+  getRoundRecoverySnapshot: vi.fn(async () => null),
+  getRoundRecoverySnapshots: vi.fn(async () => []),
+  saveRoundRecoverySnapshot: vi.fn(async () => {}),
+  deleteRoundRecoverySnapshot: vi.fn(async () => {}),
+  clearRoundRecoverySnapshotThrough: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/observability/client-breadcrumbs', () => ({ recordHelmBreadcrumb: vi.fn() }));
+vi.mock('@/lib/recovery/use-active-work', () => ({ useActiveWork: vi.fn() }));
+
+import { emergencySave, loadEmergencySave } from '@/lib/utils/emergency-save';
+import { isAutoSaveHeld, type AutoSaveHeldError } from '@/hooks/golf/use-shot-state-machine';
+import { ROUND_BEHIND_MESSAGE } from '@/lib/golf/round-missing-recovery';
+import {
+  useContinueRoundSession,
+  type ContinueRoundSessionOptions,
+  type ContinueRoundSessionProps,
+} from '@/lib/golf/round-session/use-continue-round-session';
+
+const ports = { showToast: vi.fn() };
+
+const setupData: ContinueRoundSessionProps['setupData'] = {
+  courseName: 'Pinehurst No. 2',
+  courseCity: '',
+  courseState: '',
+  courseRating: '',
+  courseSlope: '',
+  teesPlayed: 'Blue',
+  roundType: 'practice',
+  roundDate: '2020-01-01',
+};
+const holes = [
+  { number: 1, par: 4, yardage: 400, score: null },
+  { number: 2, par: 3, yardage: 170, score: null },
+];
+
+const shot = (n: number, result: ShotRecord['result'] = 'fairway'): ShotRecord => ({
+  shotNumber: n,
+  shotType: n === 1 ? 'tee' : 'approach',
+  clubType: n === 1 ? 'driver' : 'non_driver',
+  lieBefore: n === 1 ? 'tee' : 'fairway',
+  distanceToHoleBefore: 400 - (n - 1) * 150,
+  distanceUnitBefore: 'yards',
+  result,
+  distanceToHoleAfter: 400 - n * 150,
+  distanceUnitAfter: 'yards',
+  shotDistance: 150,
+  isPenalty: false,
+});
+const statsFor = (holeNumber: number, score: number) =>
+  ({ holeNumber, par: 4, yardage: 400, score, putts: 2, shots: [] }) as unknown as HoleStats;
+
+function render(options: Partial<ContinueRoundSessionProps & ContinueRoundSessionOptions> = {}) {
+  return renderHook(() =>
+    useContinueRoundSession({
+      roundId: 'round-1',
+      playerId: 'player-1',
+      setupData,
+      holes,
+      completedHoleStats: [],
+      startHoleIndex: 0,
+      ports,
+      ...options,
+    }),
+  );
+}
+
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  });
+
+/** The rejection `handleAutoSave` ended with, or null when it resolved. */
+async function autoSave(hook: ReturnType<typeof render>, shots: ShotRecord[], holeIndex = 0): Promise<unknown> {
+  let thrown: unknown = null;
+  await act(async () => {
+    try {
+      await hook.result.current.handleAutoSave(shots, holeIndex);
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  return thrown;
+}
+
+function copy(timestamp: number, over: Partial<Parameters<typeof emergencySave>[0]> = {}) {
+  emergencySave({
+    playerId: 'player-1',
+    roundId: 'round-1',
+    timestamp,
+    setupData,
+    holes,
+    completedHoleStats: [],
+    inProgressShotsByHole: { 0: [shot(1), shot(2)] },
+    currentHoleIndex: 0,
+    ...over,
+  });
+}
+
+const saved = { success: true, data: { roundId: 'round-1', updatedAt: '2026-09-30T12:00:00.000Z' } };
+
+const refused = { success: false, error: 'would_drop_scored_holes', code: 'would_drop_scored_holes', holes: [2], roundId: 'round-1' };
+const lastPayload = () => mocks.savePartialRound.mock.calls.at(-1)![0] as { reopenedHoles?: number[] };
+
+beforeEach(() => {
+  window.localStorage.clear();
+  mocks.savePartialRound.mockResolvedValue(saved);
+  staleness.check.mockResolvedValue({ success: true, data: { isStale: false } });
+});
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('holes opened again on this phone are named', () => {
+  it('names a scored hole once it is opened, until a save that named it lands', async () => {
+    const hook = render({ completedHoleStats: [statsFor(1, 4), statsFor(2, 3)] });
+    await flush();
+    act(() => hook.result.current.handleHoleStatsUpdate(1, null));
+    expect(await autoSave(hook, [shot(1)], 1)).toBeNull();
+    expect(lastPayload().reopenedHoles).toEqual([2]);
+
+    expect(await autoSave(hook, [shot(1), shot(2)], 1)).toBeNull();
+    expect(lastPayload().reopenedHoles).toBeUndefined();
+  });
+
+  it('keeps the name when the save fails, and drops it when the hole is scored again', async () => {
+    const hook = render({ completedHoleStats: [statsFor(1, 4), statsFor(2, 3)] });
+    await flush();
+    act(() => hook.result.current.handleHoleStatsUpdate(1, null));
+    mocks.savePartialRound.mockResolvedValueOnce({ success: false, error: 'busy' });
+    await autoSave(hook, [shot(1)], 1);
+    await autoSave(hook, [shot(1), shot(2)], 1);
+    expect(lastPayload().reopenedHoles).toEqual([2]);
+
+    act(() => hook.result.current.handleHoleStatsUpdate(1, null));
+    act(() => hook.result.current.handleHoleStatsUpdate(1, statsFor(2, 5)));
+    await act(async () => { await hook.result.current.handleSaveForLater(); });
+    expect(lastPayload().reopenedHoles).toBeUndefined();
+  });
+
+  it('never names a hole that had no score', async () => {
+    const hook = render();
+    await flush();
+    act(() => hook.result.current.handleHoleStatsUpdate(1, null));
+    await autoSave(hook, [shot(1)], 1);
+    expect(lastPayload().reopenedHoles).toBeUndefined();
+  });
+
+  it('the lock save names it too, and carries the qualifier', async () => {
+    const hook = render({
+      completedHoleStats: [statsFor(1, 4), statsFor(2, 3)],
+      setupData: { ...setupData, roundType: 'qualifier', qualifierId: 'q-1', qualifierRoundNumber: 2, teeId: 'tee-1' },
+    });
+    await flush();
+    act(() => hook.result.current.handleHoleStatsUpdate(1, null));
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(beacon.send).toHaveBeenCalledTimes(1);
+    expect(beacon.send.mock.calls[0]![0]).toMatchObject({
+      reopenedHoles: [2], qualifierId: 'q-1', qualifierRoundNumber: 2, teeId: 'tee-1',
+    });
+  });
+});
+
+describe('a save refused because the saved round has more holes', () => {
+  it('stops this phone writing, says why, and keeps its shots', async () => {
+    const hook = render();
+    await flush();
+    mocks.savePartialRound.mockResolvedValue(refused);
+    const thrown = await autoSave(hook, [shot(1)]);
+    expect(isAutoSaveHeld(thrown)).toBe(true);
+    expect((thrown as AutoSaveHeldError).reason).toBe('blocked');
+    expect(hook.result.current.error).toBe(ROUND_BEHIND_MESSAGE);
+    expect(loadEmergencySave('round-1', 'player-1')?.inProgressShotsByHole[0]).toHaveLength(1);
+
+    await autoSave(hook, [shot(1), shot(2)]);
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    expect(beacon.send).not.toHaveBeenCalled();
+  });
+
+  it('a finished hole asks once and does not leave the hole as saved', async () => {
+    const hook = render();
+    await flush();
+    mocks.savePartialRound.mockResolvedValue(refused);
+    let done: boolean | undefined;
+    await act(async () => { done = await hook.result.current.handleHoleComplete(0, statsFor(1, 4)); });
+    expect(done).toBe(false);
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.error).toBe(ROUND_BEHIND_MESSAGE);
+  });
+
+  it('Save for later stays on the round', async () => {
+    const hook = render();
+    await flush();
+    mocks.savePartialRound.mockResolvedValue(refused);
+    await act(async () => { await hook.result.current.handleSaveForLater(); });
+    expect(mocks.router.push).not.toHaveBeenCalled();
+    expect(ports.showToast).toHaveBeenCalledTimes(1);
+    expect(ports.showToast).toHaveBeenCalledWith(ROUND_BEHIND_MESSAGE, 'error');
+  });
+});
+
+describe('restoring this phone\'s copy', () => {
+  it('keeps the holes the saved round has and the copy does not', async () => {
+    copy(Date.now(), { completedHoleStats: [statsFor(1, 5)], inProgressShotsByHole: { 1: [shot(1)] } });
+    const scoredHoles = [{ ...holes[0]!, score: 4 }, { ...holes[1]!, score: 3 }];
+    const hook = render({ holes: scoredHoles, completedHoleStats: [statsFor(1, 4), statsFor(2, 3)] });
+    await flush();
+    act(() => hook.result.current.handleRestoreRecovery());
+    expect(hook.result.current.completedHoleStats.map((s) => s?.score)).toEqual([5, 3]);
+    expect(hook.result.current.holes[1]!.score).toBe(3);
+    expect(hook.result.current.inProgressShotsByHole[1]).toBeUndefined();
+  });
+});
