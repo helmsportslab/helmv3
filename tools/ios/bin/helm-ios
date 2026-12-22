@@ -34,7 +34,8 @@ Inner loop (agents run these)
 
 Shipping (human-gated)
   release [--dry-run]   archive, export and upload to TestFlight.
-                        Refuses unless HELM_CONFIRM_RELEASE=yes is set by a person.
+                        Refuses unless HELM_CONFIRM_RELEASE=yes is set, by a person
+                        or by an agent a person asked for this build.
 
 Other
   report           print the last report.md

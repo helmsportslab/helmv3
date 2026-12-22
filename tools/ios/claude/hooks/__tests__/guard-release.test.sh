@@ -31,6 +31,9 @@ t allow 'git stash push -m wip'
 t allow 'gh pr merge 1 --squash --auto'
 t allow 'npm run pr:land -- 12'
 t allow 'tools/ios/bin/helm-ios release --dry-run'
+t allow 'tools/ios/bin/helm-ios release'
+t allow 'HELM_CONFIRM_RELEASE=yes tools/ios/bin/helm-ios release'
+t allow 'vercel deploy' # the user-level vercel-deploy-ask hook asks Nick
 t allow 'git status && git log --oneline'
 
 t deny 'git push'
@@ -60,7 +63,8 @@ t deny 'echo "$(git push origin main)"'
 t deny 'echo `git push origin main`'
 t deny 'echo --force | xargs git push origin agent/x'
 t deny 'tools/ios/bin/helm-ios release --dry-run && git push origin main'
-t deny 'tools/ios/bin/helm-ios release'
+t deny 'HELM_CONFIRM_RELEASE=yes tools/ios/bin/helm-ios release && git push origin main'
+t deny 'fastlane deliver --submit_for_review'
 t deny 'gh pr merge 2 --squash'
 t deny 'gh pr merge 3 --squash'
 t deny 'gh pr merge 9 --squash'
@@ -70,7 +74,6 @@ t deny 'gh pr merge 1 --repo other/repo'
 t deny 'gh --repo other/repo pr merge 1'
 t deny 'npm run pr:land -- 12 --any-branch'
 t deny 'gh release create v1'
-t deny 'vercel deploy'
 
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
