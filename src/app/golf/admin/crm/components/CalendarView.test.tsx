@@ -4,7 +4,7 @@
  * ----------------------------------------------------------------------------
  * This component shipped unrendered — the CRM had no calendar at all until it was
  * wired to a Calendar destination on 2026-07-29. Events were creatable
- * (QuickActionsPanel) and readable one coach at a time (getCoachTimeline); what did
+ * (from a coach's row) and readable one coach at a time (getCoachTimeline); what did
  * not exist was the schedule view, or any way to open an event once created.
  *
  * Never having rendered, it had never had its DOM checked, and the month cell was
@@ -44,6 +44,9 @@ const EVENT = {
   google_event_id: null,
 };
 
+/** The month cell drops "Demo": its colour already says so. */
+const IN_A_CELL = 'Stanford';
+
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     // The component's primary read path. Returning data here avoids the
@@ -57,7 +60,7 @@ describe('CalendarView — month grid structure', () => {
     const { container, findByText } = render(<CalendarView />);
     // Wait for the fetch to resolve so pills exist — otherwise this passes
     // against a skeleton and proves nothing.
-    await findByText(EVENT.title);
+    await findByText(IN_A_CELL);
 
     const interactive = Array.from(
       container.querySelectorAll('button, a[href], input, select, textarea'),
@@ -78,7 +81,7 @@ describe('CalendarView — month grid structure', () => {
       <CalendarView onEventClick={onEventClick} onSlotClick={onSlotClick} />,
     );
 
-    fireEvent.click(await findByText(EVENT.title));
+    fireEvent.click(await findByText(IN_A_CELL));
 
     expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ id: EVENT.id }));
     // The pill used to sit inside the cell button, so a pill click could reach
@@ -92,7 +95,7 @@ describe('CalendarView — month grid structure', () => {
     const { findByText, getByRole } = render(
       <CalendarView onEventClick={onEventClick} onSlotClick={onSlotClick} />,
     );
-    await findByText(EVENT.title);
+    await findByText(IN_A_CELL);
 
     // The full-bleed overlay carries the cell's accessible name.
     fireEvent.click(getByRole('button', { name: `Schedule on ${format(TODAY, 'EEEE, MMMM d')}` }));
@@ -108,7 +111,7 @@ describe('CalendarView — month grid structure', () => {
    */
   it('gives each day cell its own accessible name', async () => {
     const { findByText, getAllByRole } = render(<CalendarView />);
-    await findByText(EVENT.title);
+    await findByText(IN_A_CELL);
 
     const slots = getAllByRole('button', { name: /^Schedule on / });
     // A month view spans 5 or 6 weeks of 7 days.
@@ -127,9 +130,9 @@ describe('CalendarView — month grid structure', () => {
 describe('CalendarView — narrow viewports', () => {
   it('lets the week grid scroll instead of clipping the last days', async () => {
     const { container, findByText, getByRole, findAllByText } = render(<CalendarView />);
-    await findByText(EVENT.title);
+    await findByText(IN_A_CELL);
 
-    fireEvent.click(getByRole('button', { name: 'week' }));
+    fireEvent.click(getByRole('tab', { name: 'Week' }));
 
     // Switching view changes dateRange, which re-runs the fetch and swaps the
     // grid for the loading skeleton — so this has to await the second render,

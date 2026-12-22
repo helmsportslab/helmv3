@@ -1,7 +1,7 @@
 'use client';
 
 /** Search, from the top bar or ⌘K: a coach, a school, a tab, or something to do. */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Command } from 'cmdk';
 import { IconSearch, IconX } from '@/components/icons';
 import { IconButton } from '@/components/ui/button';
@@ -57,6 +57,8 @@ export function CrmCommandPalette(props: CrmCommandPaletteProps) {
 
 function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose, onImport, coaches, onSelectCoach, onOpenSchool }: CrmCommandPaletteProps) {
   const [typed, setTyped] = useState('');
+  // A phone's dialogs keep the keyboard down when they open. This one is only for typing in.
+  const field = useRef<HTMLInputElement>(null);
   const people = useMemo(() => findCoaches(coaches, typed), [coaches, typed]);
   const schools = useMemo(() => findSchools(coaches, typed), [coaches, typed]);
   const has = (label: string) => label.toLowerCase().includes(typed.trim().toLowerCase());
@@ -70,12 +72,12 @@ function Palette({ onOpenChange, destinations, onNavigate, onNewCoach, onCompose
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="crm-findbox">
+      <DialogContent aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); field.current?.focus(); }} className="crm-findbox">
         <DialogTitle className="sr-only">Search the CRM</DialogTitle>
         <Command label="Search the CRM" loop shouldFilter={false} className="crm-find">
           <div className="crm-find__field">
             <IconSearch size={18} className="shrink-0 text-text-tertiary" aria-hidden />
-            <Command.Input value={typed} onValueChange={setTyped} placeholder="Coach, school or tab" />
+            <Command.Input ref={field} value={typed} onValueChange={setTyped} placeholder="Coach, school or tab" />
             <IconButton variant="default" onClick={() => onOpenChange(false)} aria-label="Close" className={CRM_ICON_ACTION_CLASS}><IconX size={18} aria-hidden /></IconButton>
           </div>
           <Command.List>

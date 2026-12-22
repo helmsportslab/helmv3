@@ -75,8 +75,8 @@ export function PaneHead({ name, line, avatar = true, onBack, children }: {
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
         {avatar && <CrmAvatar name={name} />}
         <div className="min-w-0">
-          <h2 className={cn('text-[17px] font-semibold leading-6 text-text-primary', avatar ? 'truncate' : 'line-clamp-2 wrap-anywhere')}>{name}</h2>
-          {line && <p className="truncate text-[13px] leading-[18px] text-text-secondary">{line}</p>}
+          <h2 className={cn('crm-card__title', avatar ? 'truncate' : 'line-clamp-2 wrap-anywhere')}>{name}</h2>
+          {line && <p className="truncate crm-card__note">{line}</p>}
         </div>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

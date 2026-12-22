@@ -44,15 +44,15 @@ describe('IntentRankingPanel', () => {
   it('renders a distinct error state (not the empty state) when the fetch rejects', async () => {
     getIntentRanking.mockRejectedValue(new Error('permission denied for view v_crm_coach_signal_summary'));
     render(<IntentRankingPanel onCoachClick={() => {}} />);
-    expect(await screen.findByText("Couldn't load intent ranking")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load who is showing interest")).toBeInTheDocument();
     expect(screen.getByText(/permission denied/)).toBeInTheDocument();
-    expect(screen.queryByText(/no real intent signal/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Nobody yet')).not.toBeInTheDocument();
   });
 
   it('renders an honest empty state when the query succeeds with zero rows', async () => {
     getIntentRanking.mockResolvedValue({ coaches: [], totalQualifying: 0 });
     render(<IntentRankingPanel onCoachClick={() => {}} />);
-    expect(await screen.findByText(/no real intent signal yet/i)).toBeInTheDocument();
+    expect(await screen.findByText('Nobody yet')).toBeInTheDocument();
     expect(screen.queryByText(/couldn't load/i)).not.toBeInTheDocument();
   });
 

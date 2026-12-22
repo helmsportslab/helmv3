@@ -190,7 +190,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
 
         {waiting && (
           <section aria-label="Waiting for an answer" className="crm-waiting">
-            <p className="text-[15px] font-semibold leading-5 text-text-primary">{WAITING_WORDS[waiting.kind]} {daysAgo(waiting.at).toLowerCase()}</p>
+            <p className="crm-strong">{WAITING_WORDS[waiting.kind]} {daysAgo(waiting.at).toLowerCase()}</p>
             {waiting.text && <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere">{oneParagraph(waiting.text)}</p>}
             <div className="flex flex-wrap gap-2">
               <a href={answerHref(waiting)} target="_blank" rel="noopener noreferrer" className={cn('inline-flex items-center justify-center', CRM_PRIMARY_ACTION_CLASS)}>

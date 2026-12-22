@@ -7497,6 +7497,16 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-foundations.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-foundations.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-foundations.ts",
           "anchor": "src/lib/supabase/server"
         },
         {
@@ -7974,6 +7984,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-dedup.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-engagement.ts",
           "anchor": "src/app/golf/admin/crm/types/foundations"
         },
@@ -8082,24 +8097,17 @@
     },
     {
       "source": "admin_platform",
-      "target": "get_crm_email_stats",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/app/golf/admin/crm/components/EmailTrackingView.tsx",
-          "anchor": "get_crm_email_stats"
-        }
-      ]
-    },
-    {
-      "source": "admin_platform",
       "target": "get_crm_events_in_range",
       "kind": "feature_rpc",
       "evidence": [
         {
           "kind": "rpc_call",
           "path": "src/app/golf/admin/crm/components/CalendarView.tsx",
+          "anchor": "get_crm_events_in_range"
+        },
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/admin/crm/components/today/ComingUpCard.tsx",
           "anchor": "get_crm_events_in_range"
         }
       ]

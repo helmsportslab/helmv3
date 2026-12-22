@@ -29,9 +29,11 @@ export function applySegmentDefinition(definition: SegmentDefinition): Filters {
 }
 
 /** The saved lists in the side menu. Each one sets the filters and shows the coaches it picks. */
-export function SavedSegmentsRail({ saved, filters, onApply, onSave }: {
+export function SavedSegmentsRail({ saved, filters, showing, onApply, onSave }: {
   saved: SavedLists;
   filters: Filters;
+  /** The coach list is on screen, so the list it shows can be marked. */
+  showing: boolean;
   onApply: (filters: Filters) => void;
   /** Keeps the filters that are on now as a new list. */
   onSave: () => void;
@@ -52,7 +54,7 @@ export function SavedSegmentsRail({ saved, filters, onApply, onSave }: {
         <ul className="max-h-[260px] space-y-0.5 overflow-y-auto scrollbar-hide">
           {saved.lists.map((list) => (
             <li key={list.id} className="crm-nav__row">
-              <Button variant="ghost" onClick={() => onApply(applySegmentDefinition(list.definition))} title={list.description ?? undefined} aria-pressed={isApplied(list, filters)} className="crm-nav">
+              <Button variant="ghost" onClick={() => onApply(applySegmentDefinition(list.definition))} title={list.description ?? undefined} aria-pressed={showing && isApplied(list, filters)} className="crm-nav">
                 <IconBookmark size={16} aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-left leading-5">{list.name}</span>
               </Button>
@@ -65,10 +67,12 @@ export function SavedSegmentsRail({ saved, filters, onApply, onSave }: {
   );
 }
 
-/** Whether the filters are exactly the ones this list keeps. */
+/** Whether the filters are exactly the ones this list keeps. A list that filters nothing never counts. */
 export function isApplied(list: CrmSegment, filters: Filters): boolean {
+  const keys = Object.keys(DEFAULT_FILTERS) as Array<keyof Filters>;
   const kept = applySegmentDefinition(list.definition);
-  return (Object.keys(DEFAULT_FILTERS) as Array<keyof Filters>).every((key) => (kept[key] ?? DEFAULT_FILTERS[key]) === (filters[key] ?? DEFAULT_FILTERS[key]));
+  const on = (of: Filters, key: keyof Filters) => of[key] ?? DEFAULT_FILTERS[key];
+  return keys.some((key) => on(kept, key) !== DEFAULT_FILTERS[key]) && keys.every((key) => on(kept, key) === on(filters, key));
 }
 
 /** Pin or delete one list. */

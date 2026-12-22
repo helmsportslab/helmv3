@@ -76,7 +76,7 @@ export function SuppressionsAdminPanel() {
               ) : (
                 <Fold key={`${wanted}|${reason}`} rows={shown} first={8}>
                   {(rows) => (
-                    <ul className="divide-y divide-border-subtle border-t border-border-subtle">
+                    <ul className="crm-rows crm-rows--under">
                       {rows.map((row) => (
                         <li key={row.id} className="crm-setting flex-nowrap!">
                           <div className="min-w-0 flex-1">

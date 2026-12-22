@@ -18,13 +18,13 @@ export function EmailPreview({ subject, body, format, to = SAMPLE_COACH, fill = 
   const lastName = (to.name ?? '').trim().split(/\s+/).slice(-1)[0];
   return (
     <div className="crm-letter">
-      <p className="text-[17px] font-semibold leading-6 text-text-primary wrap-anywhere">{filled.subject || <span className="text-text-tertiary">No subject yet</span>}</p>
-      <p className="mb-3 text-[13px] leading-[18px] text-text-tertiary wrap-anywhere">To {to.name}, {to.email}</p>
+      <p className="crm-card__title wrap-anywhere">{filled.subject || <span className="text-text-tertiary">No subject yet</span>}</p>
+      <p className="mb-3 crm-card__note wrap-anywhere">To {to.name}, {to.email}</p>
       {format === 'html' && filled.body.trim() ? (
         // No scripts and no access to this page: the template's HTML only draws.
-        <iframe title="The email" sandbox="" srcDoc={filled.body} className="h-[min(60vh,640px)] w-full rounded-lg bg-surface" />
+        <iframe title="The email" sandbox="" srcDoc={filled.body} className="h-[min(60vh,640px)] w-full rounded-fw-md bg-surface" />
       ) : (
-        <div className="whitespace-pre-wrap text-[15px] leading-[22px] text-text-primary wrap-anywhere">
+        <div className="whitespace-pre-wrap crm-text wrap-anywhere">
           {format === 'plain' && <p className="mb-3">Coach {lastName},</p>}
           {filled.body.trim() ? filled.body : <span className="text-text-tertiary">Nothing written yet</span>}
           {format === 'plain' && (

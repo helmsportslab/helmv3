@@ -1,5 +1,5 @@
 /**
- * SequenceBuilder — enrollment pause/stop controls.
+ * SequencePane: pause and stop one coach.
  *
  * Regression coverage for the wiring defect where pauseEnrollment()/
  * stopEnrollment() existed as fully-working server actions with zero UI
@@ -11,11 +11,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { CrmSequenceEnrollment } from '@/app/golf/actions/crm-sequences';
+import type { CrmSequenceEnrollment, SequenceSummary } from '@/app/golf/actions/crm-sequences';
 
 const getSequence = vi.fn();
 const listEnrollments = vi.fn();
-const getSequenceEnrollmentCounts = vi.fn();
 const getSequencePerformance = vi.fn();
 const pauseEnrollment = vi.fn();
 const resumeEnrollment = vi.fn();
@@ -24,8 +23,6 @@ const stopEnrollment = vi.fn();
 vi.mock('@/app/golf/actions/crm-sequences', () => ({
   getSequence: (...args: unknown[]) => getSequence(...args),
   listEnrollments: (...args: unknown[]) => listEnrollments(...args),
-  getSequenceEnrollmentCounts: (...args: unknown[]) =>
-    getSequenceEnrollmentCounts(...args),
   getSequencePerformance: (...args: unknown[]) => getSequencePerformance(...args),
   pauseEnrollment: (...args: unknown[]) => pauseEnrollment(...args),
   resumeEnrollment: (...args: unknown[]) => resumeEnrollment(...args),
@@ -33,7 +30,10 @@ vi.mock('@/app/golf/actions/crm-sequences', () => ({
   upsertSequenceStep: vi.fn(),
   deleteSequenceStep: vi.fn(),
   enrollSegmentInSequence: vi.fn(),
+  updateSequence: vi.fn(),
+  deleteSequence: vi.fn(),
 }));
+vi.mock('@/app/golf/actions/crm-templates', () => ({ listTemplates: vi.fn(async () => []) }));
 
 vi.mock('@/app/golf/actions/crm-foundations', () => ({
   listSegments: vi.fn(async () => []),
@@ -58,7 +58,29 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }));
 
-import { SequenceBuilder } from './SequenceBuilder';
+import { SequencePane } from '../SequencePane';
+
+const SEQUENCE = {
+  id: 'seq-1',
+  name: 'Test drip',
+  description: null,
+  trigger_kind: 'manual',
+  is_active: true,
+  created_at: '',
+  updated_at: '',
+  steps: 0,
+  counts: { total: 1, active: 1, paused: 0, completed: 0, stopped: 0, stalled: 0 },
+} as unknown as SequenceSummary;
+
+const rowOf = async (name: string) => within((await screen.findByText(name)).closest('li')!);
+const pick = async (user: ReturnType<typeof userEvent.setup>, name: string, item: string) => {
+  await user.click((await rowOf(name)).getByRole('button', { name: `More for ${name}` }));
+  await user.click(await screen.findByRole('menuitem', { name: item }));
+};
+
+/** A change the server keeps: the list reloads after one, and has to come back with it. */
+const saves = (action: ReturnType<typeof vi.fn>, row: CrmSequenceEnrollment) =>
+  action.mockImplementation(async () => { listEnrollments.mockResolvedValue([row]); return row; });
 
 function enrollment(
   overrides: Partial<CrmSequenceEnrollment>,
@@ -80,7 +102,7 @@ function enrollment(
   };
 }
 
-describe('SequenceBuilder — enrollment management', () => {
+describe('SequencePane — enrollment management', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getSequence.mockResolvedValue({
@@ -95,11 +117,6 @@ describe('SequenceBuilder — enrollment management', () => {
       },
       steps: [],
     });
-    getSequenceEnrollmentCounts.mockResolvedValue({
-      active: 1,
-      completed: 0,
-      stopped: 0,
-    });
     getSequencePerformance.mockResolvedValue(null);
   });
 
@@ -108,29 +125,16 @@ describe('SequenceBuilder — enrollment management', () => {
     listEnrollments.mockResolvedValue([
       enrollment({ id: 'enr-active', coach_id: 'coach-1', status: 'active' }),
     ]);
-    pauseEnrollment.mockResolvedValue(
-      enrollment({ id: 'enr-active', coach_id: 'coach-1', status: 'paused' }),
-    );
+    saves(pauseEnrollment, enrollment({ id: 'enr-active', coach_id: 'coach-1', status: 'paused' }));
 
-    render(<SequenceBuilder sequenceId="seq-1" />);
+    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     // Coach identity resolves via the batched client-side lookup.
     await waitFor(() => screen.getByText('Pat Smith'));
     expect(screen.getByText('pat@example.edu')).toBeInTheDocument();
-
-    const row = screen.getByText('Pat Smith').closest('div.flex.items-center.gap-3');
-    expect(row).not.toBeNull();
-    const pauseBtn = within(row as HTMLElement).getByRole('button', { name: 'Pause enrollment' });
-    const stopBtn = within(row as HTMLElement).getByRole('button', { name: 'Stop enrollment' });
-    expect(pauseBtn).toBeInTheDocument();
-    expect(stopBtn).toBeInTheDocument();
-
-    await user.click(pauseBtn);
-
+    await pick(user, 'Pat Smith', 'Pause for this coach');
     expect(pauseEnrollment).toHaveBeenCalledWith('enr-active');
-    await waitFor(() =>
-      expect(screen.getByText('paused')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getAllByText('Paused before email 2').length).toBeGreaterThan(0));
   });
 
   it('resumes a paused enrollment via the Resume action', async () => {
@@ -138,59 +142,35 @@ describe('SequenceBuilder — enrollment management', () => {
     listEnrollments.mockResolvedValue([
       enrollment({ id: 'enr-paused', coach_id: 'coach-1', status: 'paused', current_step: 2 }),
     ]);
-    resumeEnrollment.mockResolvedValue(
-      enrollment({ id: 'enr-paused', coach_id: 'coach-1', status: 'active', current_step: 2 }),
-    );
+    saves(resumeEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-1', status: 'active', current_step: 2 }));
 
-    render(<SequenceBuilder sequenceId="seq-1" />);
+    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
-    await waitFor(() => screen.getByText('Pat Smith'));
-    const row = screen.getByText('Pat Smith').closest('div.flex.items-center.gap-3');
-    const resumeBtn = within(row as HTMLElement).getByRole('button', { name: 'Resume enrollment' });
-    // A paused enrollment can also be stopped outright, but not re-paused.
-    expect(within(row as HTMLElement).queryByRole('button', { name: 'Pause enrollment' })).not.toBeInTheDocument();
-    expect(within(row as HTMLElement).getByRole('button', { name: 'Stop enrollment' })).toBeInTheDocument();
-
-    await user.click(resumeBtn);
+    // A paused coach can be stopped outright, but not paused again.
+    await user.click((await rowOf('Pat Smith')).getByRole('button', { name: 'More for Pat Smith' }));
+    expect(screen.queryByRole('menuitem', { name: 'Pause for this coach' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Stop for this coach' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Carry on for this coach' }));
 
     expect(resumeEnrollment).toHaveBeenCalledWith('enr-paused');
-    await waitFor(() =>
-      expect(screen.getByText('active')).toBeInTheDocument(),
-    );
-    // current_step is preserved across the pause/resume round trip.
-    expect(screen.getByText('Step 2')).toBeInTheDocument();
+    // Where they were is kept across the pause: two emails sent, the third is next.
+    await waitFor(() => expect(screen.getAllByText('Email 3 is next').length).toBeGreaterThan(0));
   });
 
   it('stops an enrollment via the confirm-gated Stop action', async () => {
     const user = userEvent.setup();
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     listEnrollments.mockResolvedValue([
       enrollment({ id: 'enr-paused', coach_id: 'coach-2', status: 'paused' }),
     ]);
-    stopEnrollment.mockResolvedValue(
-      enrollment({
-        id: 'enr-paused',
-        coach_id: 'coach-2',
-        status: 'stopped',
-        stop_reason: 'manual',
-      }),
-    );
+    saves(stopEnrollment, enrollment({ id: 'enr-paused', coach_id: 'coach-2', status: 'stopped', stop_reason: 'manual' }));
 
-    render(<SequenceBuilder sequenceId="seq-1" />);
+    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
-    await waitFor(() => screen.getByText('Jordan Lee'));
-    const row = screen.getByText('Jordan Lee').closest('div.flex.items-center.gap-3');
-    const stopBtn = within(row as HTMLElement).getByRole('button', { name: 'Stop enrollment' });
-
-    await user.click(stopBtn);
-
-    expect(confirmSpy).toHaveBeenCalled();
+    await pick(user, 'Jordan Lee', 'Stop for this coach');
+    expect(stopEnrollment).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Stop' }));
     expect(stopEnrollment).toHaveBeenCalledWith('enr-paused', 'manual');
-    await waitFor(() =>
-      expect(screen.getByText('stopped')).toBeInTheDocument(),
-    );
-
-    confirmSpy.mockRestore();
+    await waitFor(() => expect(screen.getAllByText('You stopped it').length).toBeGreaterThan(0));
   });
 
   it('offers no Pause/Resume/Stop controls for a completed enrollment', async () => {
@@ -198,21 +178,18 @@ describe('SequenceBuilder — enrollment management', () => {
       enrollment({ id: 'enr-done', coach_id: 'coach-1', status: 'completed' }),
     ]);
 
-    render(<SequenceBuilder sequenceId="seq-1" />);
+    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
-    await waitFor(() => screen.getByText('Pat Smith'));
-    expect(screen.queryByRole('button', { name: 'Pause enrollment' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Resume enrollment' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Stop enrollment' })).not.toBeInTheDocument();
+    expect((await rowOf('Pat Smith')).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('shows an honest empty state when nobody is enrolled', async () => {
     listEnrollments.mockResolvedValue([]);
 
-    render(<SequenceBuilder sequenceId="seq-1" />);
+    render(<SequencePane sequence={SEQUENCE} onBack={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
 
     await waitFor(() =>
-      expect(screen.getByText(/No coaches enrolled yet/)).toBeInTheDocument(),
+      expect(screen.getByText(/^Nobody yet/)).toBeInTheDocument(),
     );
   });
 });

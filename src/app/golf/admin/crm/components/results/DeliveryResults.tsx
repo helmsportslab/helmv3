@@ -239,7 +239,7 @@ function EmailsCard({ since, onOpen }: { since: string | undefined; onOpen: (mes
             {rows.map((row) => <EmailLine key={row.resend_message_id} row={row} onOpen={onOpen} />)}
           </ul>
           {total > PAGE && (
-            <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-2 text-[13px] text-text-tertiary">
+            <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-2 crm-card__note">
               <span className="tabular-nums">{(page * PAGE + 1).toLocaleString()} to {Math.min((page + 1) * PAGE, total).toLocaleString()} of {total.toLocaleString()}</span>
               <span className="flex gap-2">
                 <Button variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className={CRM_SECONDARY_ACTION_CLASS}>Newer</Button>
@@ -386,7 +386,7 @@ function DayBars({ days, weekly }: { days: readonly Day[]; weekly: boolean }) {
           );
         })}
       </ol>
-      <div aria-hidden className="mt-2 flex justify-between text-[13px] leading-[18px] text-text-tertiary">
+      <div aria-hidden className="mt-2 flex justify-between crm-card__note">
         <span>{day(days[0]!.day)}</span>
         {days.length > 1 && <span>{day(days[days.length - 1]!.day)}</span>}
       </div>

@@ -141,6 +141,14 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   color: var(--fw-color-text-secondary);
   font: 450 15px/22px var(--fw-font-sans);
 }
+.crm-text {
+  color: var(--fw-color-text-primary);
+  font: 450 15px/22px var(--fw-font-sans);
+}
+.crm-strong {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
 
 /* ── The one toggle: a linen well and a raised green pill. State comes from the control's own ARIA. ── */
 .crm-seg {
@@ -459,6 +467,13 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
   gap: 8px 16px;
   padding: 14px 16px 10px;
 }
+/* A short key stays beside the title on a phone. A menu or a toggle may take a line of its own. */
+.crm-card__head:not(:has(select, .crm-seg)) {
+  flex-wrap: nowrap;
+}
+.crm-card__head > button {
+  flex: none;
+}
 .crm-card__title {
   color: var(--fw-color-text-primary);
   font: 600 17px/24px var(--fw-font-sans);
@@ -555,6 +570,17 @@ html:has([data-crm]) .fairway-ds.fairway-ds {
 }
 .crm-more:last-child {
   border-radius: 0 0 16px 16px;
+}
+/* Rows under a card's title or its search: a line above the first one too. */
+.crm-rows--under > :first-child {
+  position: relative;
+}
+.crm-rows--under > :first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  background: var(--fw-color-border-subtle);
 }
 .crm-rows--fold {
   max-height: 420px;
@@ -1472,6 +1498,13 @@ html:has([data-crm]) select.crm-select.crm-select {
 .crm-figures :is(th, td):last-child {
   padding-right: 16px;
 }
+.crm-figures.crm-figures--words :is(th, td) {
+  text-align: left;
+}
+.crm-figures.crm-figures--words :is(th, td):first-child {
+  width: auto;
+  padding-left: 0;
+}
 .crm-figures td.crm-late {
   color: var(--fw-color-warning-ink);
   font-weight: 600;
@@ -1925,6 +1958,10 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
   outline: none;
   font: 450 17px/24px var(--fw-font-sans);
 }
+.crm-find.crm-find [cmdk-input]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .crm-find [cmdk-input]::placeholder {
   color: var(--fw-color-text-tertiary);
 }
@@ -1967,11 +2004,79 @@ html:has([data-crm]) :is([data-crm], .crm-panel, .crm-dialog) .bg-skeleton.flex 
   background: transparent;
   box-shadow: none;
   translate: -50% 0;
-  transform: none;
 }
 .crm-findbox.crm-findbox:focus-visible {
   outline: none;
 }
 .crm-findbox > button.absolute {
   display: none;
+}
+
+/* ── What just happened. The toasts are the app's own; on this page they wear its paper and type. ── */
+html:has([data-crm]) [data-sonner-toast][data-styled='true'] {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 48px 14px 16px !important;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fw-color-elevated);
+  box-shadow: var(--fw-shadow-raise);
+  color: var(--fw-color-text-primary);
+  font-family: var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-title] {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/20px var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-description] {
+  color: var(--fw-color-text-secondary);
+  font: 450 14px/20px var(--fw-font-sans);
+}
+html:has([data-crm]) [data-sonner-toast] [data-close-button] {
+  top: 4px;
+  right: 4px;
+  left: auto;
+  width: 40px;
+  height: 40px;
+  transform: none;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text-secondary);
+}
+
+/* ── One line of an automation: its parts wrap, its remove key stays at the end. ── */
+.crm-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.crm-rule__parts {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.crm-rule__parts > div {
+  flex: 1 1 128px;
+  min-width: 0;
+}
+.crm-rule__parts > div:has(.crm-chip) {
+  flex-basis: 100%;
+}
+
+.crm-bar__title {
+  color: var(--fw-color-nav-text);
+  font: 600 17px/24px var(--fw-font-sans);
+}
+.crm-stage--small * {
+  font-size: 13px;
+}
+.crm-feature__name {
+  font: 600 22px/28px var(--fw-font-sans);
+}
+.crm-star {
+  color: #b98a2f;
+  fill: currentColor;
 }

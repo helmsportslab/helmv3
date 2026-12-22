@@ -231,33 +231,6 @@ export async function removeSuppression(id: string): Promise<{ ok: true }> {
 // ============================================================================
 // NOTES
 // ============================================================================
-export async function listCoachNotes(coachId: string): Promise<CrmNote[]> {
-  const { supabase } = await getAuthedClient();
-  try {
-    const client = supabase as AnySupabase;
-
-    const { data, error } = await client
-      .from('crm_notes')
-      .select('*')
-      .eq('coach_id', coachId)
-      .order('is_pinned', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      throw new Error(`Failed to load notes: ${error.message}`);
-    }
-    return (data ?? []) as CrmNote[];
-  } catch (error) {
-    void logServerException(error, {
-      action: 'crm_foundations.listCoachNotes',
-      source: 'server_action',
-      sport: 'golf',
-      featureArea: 'crm',
-    });
-    throw error;
-  }
-}
-
 export async function createCoachNote(input: {
   coach_id: string;
   body: string;

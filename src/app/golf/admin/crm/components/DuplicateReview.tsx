@@ -75,14 +75,14 @@ export function DuplicateReview({ onClose, onMerged }: { onClose: () => void; on
       footer={<Button variant="ghost" disabled={merging !== null} onClick={close} className={CRM_SECONDARY_ACTION_CLASS}>Done</Button>}
     >
       <div className="space-y-5">
-        {merged > 0 && <p role="status" className="text-[15px] leading-[22px] text-text-primary">{count(merged, 'duplicate')} merged.</p>}
+        {merged > 0 && <p role="status" className="crm-text">{count(merged, 'duplicate')} merged.</p>}
         {error && <CrmNotice tone="danger" title="That merge didn’t finish">{error}</CrmNotice>}
         {failed ? (
           <CrmNotice tone="danger" title="Couldn’t look for duplicates" action={<Button variant="ghost" onClick={() => void load()} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{failed}</CrmNotice>
         ) : groups === null ? (
           <SkeletonList rows={4} label="Looking for duplicates" />
         ) : groups.length === 0 ? (
-          <p className="text-[15px] leading-[22px] text-text-secondary">{merged > 0 ? 'No duplicates left.' : 'No duplicates. Every coach has their own email address, and no school has the same name twice.'}</p>
+          <p className="crm-sub">{merged > 0 ? 'No duplicates left.' : 'No duplicates. Every coach has their own email address, and no school has the same name twice.'}</p>
         ) : (
           groups.map((group) => (
             <fieldset key={group.matchKey} disabled={merging !== null} className="min-w-0">
@@ -91,10 +91,11 @@ export function DuplicateReview({ onClose, onMerged }: { onClose: () => void; on
                 {group.coaches.map((coach) => (
                   <label key={coach.id}>
                     <input type="radio" name={`keep-${group.matchKey}`} checked={keep[group.matchKey] === coach.id} onChange={() => setKeep((all) => ({ ...all, [group.matchKey]: coach.id }))} />
-                    <span className="min-w-0 flex-1">
-                      <span className="crm-row-name block">{coach.name}, {coach.school}</span>
-                      <span className="crm-row-line block">{coach.email || 'No email'}</span>
-                      <span className="crm-row-line block">{STATUS_CONFIG[coach.status as CoachStatus]?.label ?? coach.status}, {coach.last_contacted_at ? `last contacted ${format(new Date(coach.last_contacted_at), 'MMM d, yyyy')}` : 'never contacted'}</span>
+                    <span className="min-w-0 flex-1 crm-row-line">
+                      <b className="crm-row-name block">{coach.name}, {coach.school}</b>
+                      {coach.email || 'No email'}
+                      <br />
+                      {STATUS_CONFIG[coach.status as CoachStatus]?.label ?? coach.status}, {coach.last_contacted_at ? `last contacted ${format(new Date(coach.last_contacted_at), 'MMM d, yyyy')}` : 'never contacted'}
                     </span>
                   </label>
                 ))}

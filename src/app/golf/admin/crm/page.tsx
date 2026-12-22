@@ -1440,8 +1440,8 @@ export default function CRMPage() {
       inPipeline: 0,
     };
 
-    // "Due" means due TODAY (end-of-day cutoff) — must match CRMDashboard's
-    // followUpsDueToday so the header pill and the dashboard agree on one number.
+    // "Due" means due TODAY (end-of-day cutoff) — must match today-plan.ts
+    // and Results, so every place that counts follow-ups agrees on one number.
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
     const dueCutoff = endOfToday.getTime();
@@ -1557,7 +1557,7 @@ export default function CRMPage() {
         onAdd={() => setShowAddModal(true)}
       />
       <CrmSidebar active={activeTab} onSelect={setActiveTab} badge={navBadge} collapsed={sidebarCollapsed}>
-        <SavedSegmentsRail saved={savedLists} filters={filters} onApply={(next) => { setFilters(next); setActiveTab('list'); }} onSave={() => setSavingList(true)} />
+        <SavedSegmentsRail saved={savedLists} filters={filters} showing={activeTab === 'list'} onApply={(next) => { setFilters(next); setActiveTab('list'); }} onSave={() => setSavingList(true)} />
       </CrmSidebar>
 
       {/* min-w-0 lets a wide table scroll inside its card instead of pushing the page past a phone's edge. */}
@@ -1742,7 +1742,7 @@ export default function CRMPage() {
           {/* ── Calendar Tab ── the schedule surface for crm_events.
 
               The CRM had no calendar before this. Events could be created
-              (QuickActionsPanel inserts them from a coach row) and read one coach
+              (from a coach row) and read one coach
               at a time (getCoachTimeline unions them as source='crm_event'), but
               nothing rendered the schedule itself, and the two event modals below
               — though mounted — had no external opener: on main the only code

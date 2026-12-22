@@ -64,7 +64,7 @@ export function CrmSidebar({ active, onSelect, badge, collapsed, children }: Crm
       <div className={cn('crm-brand', collapsed && 'crm-nav--icon')}>
         <HelmWheel />
         <span className={cn('min-w-0', collapsed && 'sr-only')}>
-          <span className="block text-[15px] font-semibold leading-5">CRM</span>
+          <span className="block crm-strong">CRM</span>
           <span className="block text-xs leading-4 text-nav-text-dim">GolfHelm coaches</span>
         </span>
       </div>

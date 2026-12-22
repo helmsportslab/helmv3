@@ -80,7 +80,7 @@ export function CrmPhoneNav({ active, onSelect, badge, onImport, onExport, onShe
             className="absolute inset-x-0 bottom-0 rounded-t-fw-lg bg-canvas pb-safe shadow-raise animate-in slide-in-from-bottom-4 duration-200"
           >
             <div className="flex items-center justify-between py-2 pl-4 pr-2">
-              <h2 className="text-[17px] font-semibold text-text-primary">More</h2>
+              <h2 className="crm-card__title">More</h2>
               <IconButton variant="default" aria-label="Close" onClick={() => setOpen(false)} className="h-11 w-11 bg-transparent text-text-secondary">
                 <IconX size={20} aria-hidden />
               </IconButton>

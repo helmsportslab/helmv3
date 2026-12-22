@@ -399,14 +399,14 @@ const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, eng
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
               <Button variant="ghost" onClick={(e) => { e.stopPropagation(); onOpen(coach); }} className="crm-table__name crm-row-name">{coach.name}</Button>
-              {coach.is_starred && <IconStar size={14} role="img" aria-label="Starred" className="shrink-0 fill-[#b98a2f] text-[#b98a2f]" />}
+              {coach.is_starred && <IconStar size={14} role="img" aria-label="Starred" className="crm-star shrink-0" />}
             </span>
             <span className="crm-row-line">
               {[coach.school, divisionWords(coach.division)].filter(Boolean).join(' · ')}
               {roleWords(coach) && <span className="max-lg:hidden"> · {roleWords(coach)}</span>}
             </span>
             <span className="mt-0.5 flex items-center gap-2 lg:hidden">
-              <StageWord stage={coach.status} className="shrink-0 text-[13px] leading-[18px]" />
+              <StageWord stage={coach.status} className="shrink-0 crm-card__note" />
               <span className="crm-row-line"><span className="sr-only">last contacted </span>{contacted === 'Never' ? 'Never contacted' : contacted}</span>
             </span>
           </span>

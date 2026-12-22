@@ -184,7 +184,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
       footer={
         running ? (
           <div className="flex w-full items-center gap-4">
-            <p role="status" className="shrink-0 text-[15px] leading-5 text-text-primary tabular-nums">{running.what} {running.done} of {to.length}</p>
+            <p role="status" className="shrink-0 crm-text tabular-nums">{running.what} {running.done} of {to.length}</p>
             <progress className="crm-progress" value={running.done} max={to.length} aria-label={running.what} />
           </div>
         ) : (
@@ -201,9 +201,9 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
         <fieldset disabled={running !== null} className="min-w-0 space-y-4">
           <section aria-label="Who gets it">
             <p className="crm-label">To</p>
-            <p className="text-[15px] leading-[22px] text-text-primary">{to.length > 0 ? (everyone ? to.map((c) => c.name).join(', ') : names(to)) : 'Nobody yet'}</p>
+            <p className="crm-text">{to.length > 0 ? (everyone ? to.map((c) => c.name).join(', ') : names(to)) : 'Nobody yet'}</p>
             {to.length > 3 && <Button variant="ghost" onClick={() => setEveryone((v) => !v)} className="crm-plain text-sm">{everyone ? 'Show fewer' : `Show all ${to.length}`}</Button>}
-            <ul className="mt-1 space-y-0.5 text-[13px] leading-[18px] text-text-secondary">
+            <ul className="mt-1 space-y-0.5 crm-card__note">
               {blocked.length > 0 && <li>{names(blocked)} {blocked.length === 1 ? 'is' : 'are'} left out: unsubscribed, bounced or marked us as spam.</li>}
               {noEmail.length > 0 && <li>{names(noEmail)} {noEmail.length === 1 ? 'has' : 'have'} no email address.</li>}
               {notMain.length > 0 && <li>{names(notMain)} {notMain.length === 1 ? 'isn’t' : 'aren’t'} the main contact at their school.</li>}
@@ -222,7 +222,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
             options={[{ id: 'helm', label: 'From Helm' }, { id: 'gmail', label: 'From your Gmail' }]}
             onChange={(next) => { setVia(next); setOwn(new Map()); setError(null); }}
           />
-          <p className="-mt-2 text-[13px] leading-[18px] text-text-tertiary">
+          <p className="-mt-2 crm-card__note">
             {via === 'helm' ? 'Each coach gets their own email, and you see who opens it.' : 'Opens one email with everyone in BCC, for you to send. Use the admin@helmsportslabs.com account.'}
           </p>
 
@@ -277,7 +277,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
               {to.length > 1 && (
                 <div className="flex shrink-0 items-center">
                   <IconButton variant="default" aria-label="Previous coach" disabled={at <= 0} onClick={() => setAt(Math.max(0, Math.min(at, to.length - 1) - 1))} className={CRM_ICON_ACTION_CLASS}><IconChevronLeft size={18} aria-hidden /></IconButton>
-                  <span className="text-[13px] leading-[18px] text-text-tertiary tabular-nums">{Math.min(at, to.length - 1) + 1} of {to.length}</span>
+                  <span className="crm-card__note tabular-nums">{Math.min(at, to.length - 1) + 1} of {to.length}</span>
                   <IconButton variant="default" aria-label="Next coach" disabled={at >= to.length - 1} onClick={() => setAt(at + 1)} className={CRM_ICON_ACTION_CLASS}><IconChevronRight size={18} aria-hidden /></IconButton>
                 </div>
               )}

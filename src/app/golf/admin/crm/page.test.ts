@@ -7,6 +7,8 @@ import {
   OUTREACH_SUBTABS,
   COACH_VIEWS,
   INBOX_SECTIONS,
+  LEGACY_OUTREACH,
+  LEGACY_SHORTCUTS,
   LEGACY_TAB_ALIASES,
   MOBILE_BAR_TABS,
   MOBILE_MORE_TABS,
@@ -55,10 +57,30 @@ describe('mobile navigation coverage', () => {
     expect(MOBILE_MORE_TABS).toContain('templates');
   });
 
-  it('2026-07-20: mobile bar surfaces the daily loop (today/list/outreach/inbox) — Sequences moved to More', () => {
-    expect(MOBILE_BAR_TABS).toEqual(['today', 'list', 'outreach', 'inbox']);
-    expect(MOBILE_BAR_TABS).not.toContain('sequences');
-    expect(MOBILE_MORE_TABS).toContain('sequences');
+  it('puts the daily work on the phone bar, in the side menu’s order', () => {
+    // 2026-12-21: Calendar took the place of Outreach, which is now Results: read now and then, so it sits in More.
+    expect(MOBILE_BAR_TABS).toEqual(['today', 'inbox', 'list', 'calendar']);
+    expect(MOBILE_MORE_TABS).toEqual(expect.arrayContaining(['sequences', 'outreach']));
+    expect(TABS.filter((t) => t.section === 'work').map((t) => t.id)).toEqual([...MOBILE_BAR_TABS]);
+  });
+});
+
+describe('addresses and keys that moved', () => {
+  it('opens every old ?tab= and ?outreach= address on a screen that exists', () => {
+    const tabs = new Set<string>(TABS.map((t) => t.id));
+    const results = new Set<string>(OUTREACH_SUBTABS.map((t) => t.id));
+    for (const old of ['dashboard', 'pipeline', 'conferences', 'email', 'resend', 'insights']) {
+      const to = LEGACY_TAB_ALIASES[old];
+      expect(to && tabs.has(to.tab), old).toBe(true);
+      if (to?.outreach) expect(results.has(to.outreach), old).toBe(true);
+    }
+    for (const [old, now] of Object.entries(LEGACY_OUTREACH)) expect(results.has(now), old).toBe(true);
+  });
+
+  it('keeps the Dashboard’s 2 key, and never gives one key to two screens', () => {
+    expect(LEGACY_SHORTCUTS['2']).toEqual({ tab: 'outreach', outreach: 'overview' });
+    const keys = [...TABS.map((t) => t.shortcut.toLowerCase()), ...Object.keys(LEGACY_SHORTCUTS)];
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
 

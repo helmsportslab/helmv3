@@ -61,12 +61,12 @@ export function AnswerNext({ list, coachById, onOpenCoach, onOpenInbox }: Answer
           className="crm-feature__who"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[22px] font-semibold leading-7">{who.name}</span>
+            <span className="crm-feature__name block truncate">{who.name}</span>
             <span className="block truncate text-sm leading-5 opacity-85">{[who.school, WAITING_WORDS[first.kind]].filter(Boolean).join(' · ')}</span>
           </span>
           <IconChevronRight size={18} aria-hidden className="shrink-0 opacity-70" />
         </Button>
-        {first.text && <p className="mt-3 line-clamp-4 text-[15px] leading-[22px] wrap-anywhere">{first.text.trim().replace(/\s*\n\s*/g, ' ')}</p>}
+        {first.text && <p className="mt-3 line-clamp-4 crm-text wrap-anywhere">{first.text.trim().replace(/\s*\n\s*/g, ' ')}</p>}
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <Button asChild variant="ghost" className="crm-feature__key">
             <a href={answerHref(first)} target="_blank" rel="noreferrer">{first.messageId ? 'Reply in Gmail' : 'Email in Gmail'}</a>

@@ -28,7 +28,7 @@ export function CrmConfirm({ title, note, confirm, keep = 'Cancel', busy, onConf
         </>
       }
     >
-      <p className="text-[15px] leading-[22px] text-text-secondary">{note}</p>
+      <p className="crm-sub">{note}</p>
     </CrmDialog>
   );
 }

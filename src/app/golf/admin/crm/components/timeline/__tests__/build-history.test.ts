@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TimelineItem } from '../../../types/foundations';
-import { buildHistory, outcomeLabel, summarizeHistory } from '../build-history';
+import { buildHistory, oneParagraph, outcomeLabel, pickHistory, stageItems, summarizeHistory, totals } from '../build-history';
 
 const item = (over: Partial<TimelineItem>): TimelineItem => ({
   id: Math.random().toString(), source: 'contact_log', type: 'email', occurred_at: '2026-06-11T10:00:00Z',
@@ -48,5 +48,36 @@ describe('summarizeHistory', () => {
 
   it('has no dates for a coach nobody contacted', () => {
     expect(summarizeHistory([])).toMatchObject({ emails: 0, lastContactAt: null, lastReplyAt: null });
+  });
+});
+
+describe('what a history shows', () => {
+  const task = (status: string) => item({ id: status, source: 'task', type: 'call', metadata: { status } });
+  const note = (id: string, is_pinned = false) => item({ id, source: 'note', type: 'note', metadata: { is_pinned } });
+  const ids = (filter: Parameters<typeof pickHistory>[1], items: TimelineItem[]) => pickHistory(buildHistory(items), filter).map((e) => e.item.id);
+
+  it('puts pinned notes first, and leaves open tasks to their own list', () => {
+    expect(ids('all', [email('1'), task('pending'), task('completed'), note('n'), note('pinned', true)])).toEqual(['pinned', 'log-1', 'completed', 'n']);
+  });
+
+  it('counts a note written in the contact log as a note, not as contact', () => {
+    const items = [email('1'), item({ id: 'logged note', type: 'note' }), note('n'), task('completed')];
+    expect(ids('contact', items)).toEqual(['log-1']);
+    expect(ids('notes', items)).toEqual(['logged note', 'n']);
+    expect(ids('tasks', items)).toEqual(['completed']);
+  });
+
+  it('shows a move between stages, and not the row that only marks when tracking began', () => {
+    const row = (from_status: string | null) => ({ from_status, to_status: 'engaged', changed_at: '2026-08-01T00:00:00Z', source: 'manual' }) as Parameters<typeof stageItems>[0][number];
+    expect(stageItems([row(null), row('contacted')], (s) => s.toUpperCase()).map((i) => i.title)).toEqual(['Moved from CONTACTED to ENGAGED']);
+  });
+
+  it('adds it up in words, and says nothing for nobody', () => {
+    expect(totals(summarizeHistory([email('1'), email('2'), item({ type: 'call' }), item({ source: 'reply' })]))).toBe('2 emails, 1 call or meeting, 1 reply');
+    expect(totals(summarizeHistory([]))).toBeUndefined();
+  });
+
+  it('closes up blank lines in a preview', () => {
+    expect(oneParagraph('Hi Pat,\n\n\n  Thanks.\nNick\n')).toBe('Hi Pat,\nThanks.\nNick');
   });
 });

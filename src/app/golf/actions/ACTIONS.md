@@ -180,24 +180,27 @@ that effect.
 
 ## CRM and outbound email
 
+- `crm-activity.ts`: getWaiting, getActivity, markHandled, restoreCoach, addLeadToCrm
 - `crm-assignee.ts`: setCoachAssignee
 - `crm-automations.ts`: listAutomations, getAutomation, createAutomation, updateAutomation, deleteAutomation
 - `crm-dedup.ts`: findDuplicateCoaches, mergeCoaches
 - `crm-demo-sessions.ts`: getCrmDemoSessions
 - `crm-engagement.ts`: getCoachEngagement, getEngagementLeaderboard
-- `crm-foundations.ts`: getSuppressions, addSuppression, removeSuppression, listCoachNotes, createCoachNote, updateCoachNote, deleteCoachNote, listCoachTasks, listMyDueTasks, createCrmTask, updateCrmTask, completeCrmTask, listSegments, createSegment, updateSegment, deleteSegment
+- `crm-foundations.ts`: getSuppressions, addSuppression, removeSuppression, createCoachNote, updateCoachNote, deleteCoachNote, listCoachTasks, listMyDueTasks, createCrmTask, updateCrmTask, completeCrmTask, listSegments, createSegment, updateSegment, deleteSegment
 - `crm-gmail-send.ts`: getGmailSendStatus, getDomainAuthStatus, sendCoachViaGmail, sendNextBatchViaGmail
-- `crm-insights.ts`: getTemplatePerformance, getTimeToOpenDistribution, getClickDestinations, getDeliverabilitySummary, getCrmFunnel
+- `crm-insights.ts`: getTemplatePerformance, getTimeToOpenDistribution, getClickDestinations, getCrmFunnel
 - `crm-intent.ts`: getIntentRanking
 - `crm-kpis.ts`: getWeeklyKpis
 - `crm-manual-send.ts`: logManualGmailTouch
 - `crm-replies.ts`: listReplies, getCoachReplies, markReplyRead, getInboxFeed, getReplyContext
-- `crm-sequences.ts`: listSequences, getSequence, getSequenceEnrollmentCounts, createSequence, updateSequence, deleteSequence, upsertSequenceStep, deleteSequenceStep, enrollCoachesInSequence, enrollSegmentInSequence, listEnrollments, getCoachSequenceEnrollmentStatuses, pauseEnrollment, resumeEnrollment, stopEnrollment, getSequencePerformance
-- `crm-signals.ts`: getEngagementSignals, setNextFollowUp
+- `crm-sequences.ts`: listSequences, listSequencesWithCounts, getSequence, getSequenceEnrollmentCounts, createSequence, updateSequence, deleteSequence, upsertSequenceStep, deleteSequenceStep, enrollCoachesInSequence, enrollSegmentInSequence, listEnrollments, getCoachSequenceEnrollmentStatuses, pauseEnrollment, resumeEnrollment, stopEnrollment, getSequencePerformance
+- `crm-signals.ts`: setNextFollowUp
 - `crm-stage-ages.ts`: getStageAges
 - `crm-stage-history.ts`: getCoachStageHistory
 - `crm-templates.ts`: listTemplates, createTemplate, updateTemplate, deleteTemplate, duplicateTemplate, setDefaultTemplate, sendTestTemplate
-- `crm-timeline.ts`: getCoachTimeline
+- `crm-sync-health.ts`: getCrmSyncHealth, getGmailHealth, getCalendarConnection
+- `crm-timeline.ts`: getCoachTimeline, getCoachHistory
+- `crm-unmatched.ts`: listUnmatchedMail, getInboxCounts, markUnmatchedReviewed, linkUnmatchedToCoach
 - `resend-activity.ts`: getResendActivityStats, getEmailsList, getEmailDetail, getDomainBreakdown, getRecentActivityFeed, getEmailClicks, getCoachLastEmailActivity, getFailedEmails
 
 ## Other

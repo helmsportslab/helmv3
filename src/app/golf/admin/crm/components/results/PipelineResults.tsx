@@ -118,10 +118,10 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
               const d = deltaFor(rows, key);
               return (
                 <li key={key} className="flex min-h-13 items-center gap-4 px-4">
-                  <span className="min-w-0 flex-1 text-[15px] leading-5 text-text-primary">{label}</span>
+                  <span className="min-w-0 flex-1 crm-text">{label}</span>
                   <Spark points={sparkPoints(rows, key, 96, 22)} />
                   <span className="w-28 text-right">
-                    <span className="block text-[17px] font-semibold leading-6 tabular-nums text-text-primary">{d.current.toLocaleString()}</span>
+                    <span className="block crm-card__title tabular-nums">{d.current.toLocaleString()}</span>
                     <span className="crm-row-line">{d.previous.toLocaleString()} last week</span>
                   </span>
                 </li>

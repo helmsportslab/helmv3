@@ -38,7 +38,7 @@ export function CrmDialog({ title, note, onClose, children, footer, start, width
       <div className={bare ? 'min-h-0 flex-auto overflow-hidden' : 'crm-dialog__body'}>{children}</div>
       {asking ? (
         <div className="crm-dialog__foot" role="alert">
-          <p className="mr-auto text-[15px] leading-5 text-text-primary">Close without saving?</p>
+          <p className="mr-auto crm-text">Close without saving?</p>
           <Button type="button" variant="ghost" onClick={onClose} className={CRM_DANGER_ACTION_CLASS}>Discard</Button>
           <Button type="button" variant="ghost" onClick={() => setLeaving(false)} className={CRM_SECONDARY_ACTION_CLASS}>Keep editing</Button>
         </div>

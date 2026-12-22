@@ -120,7 +120,7 @@ export function PipelineView({
               <div className="flex items-baseline gap-2 px-1.5 pt-0.5">
                 <h2 className="crm-row-name">{stage.label}</h2>
                 <span className="text-sm tabular-nums text-text-tertiary">{list.length.toLocaleString()}</span>
-                {typical !== null && <span className="ml-auto text-[13px] text-text-tertiary">Usually {typical === 1 ? '1 day' : `${typical} days`}</span>}
+                {typical !== null && <span className="ml-auto crm-card__note">Usually {typical === 1 ? '1 day' : `${typical} days`}</span>}
               </div>
               {list.length === 0 && <p className="px-1.5 pb-2 text-sm text-text-tertiary">Nobody at this stage.</p>}
               {list.slice(0, limit).map((coach) => (
@@ -199,7 +199,7 @@ function StageCard({
 }) {
   const keys = [nextStatus && 'Press Space to move them on.', onToggleSelect && 'Press x to select.'].filter(Boolean).join(' ');
   return (
-    <div
+    <article
       draggable
       onDragStart={(e) => { e.dataTransfer.setData('coachId', coach.id); e.dataTransfer.effectAllowed = 'move'; onDrag(coach.id); }}
       onDragEnd={onDragEnd}
@@ -246,12 +246,12 @@ function StageCard({
         {coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'}
       </p>
       <div className="mt-1 flex items-center">
-        <StageMenu stage={coach.status} who={coach.name} onChange={(s) => onStatusChange(coach.id, s)} className="relative z-1 -ml-2 [&_*]:text-[13px]" />
-        {coach.priority > 0 && <span className="crm-late ml-1 text-[13px]">{PRIORITY_CONFIG[Math.min(coach.priority, 2)]!.label}</span>}
+        <StageMenu stage={coach.status} who={coach.name} onChange={(s) => onStatusChange(coach.id, s)} className="crm-stage--small relative z-1 -ml-2" />
+        {coach.priority > 0 && <span className="crm-row-when crm-late ml-1">{PRIORITY_CONFIG[Math.min(coach.priority, 2)]!.label}</span>}
         <span className="ml-auto flex">
           <IconButton variant="default" tabIndex={-1} onClick={() => onToggleStar(coach.id, coach.is_starred)} aria-label={coach.is_starred ? `Unstar ${coach.name}` : `Star ${coach.name}`} aria-pressed={coach.is_starred}
             className={cn('crm-stagecard__key', !coach.is_starred && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
-            <IconStar size={16} aria-hidden className={coach.is_starred ? 'fill-[#b98a2f] text-[#b98a2f]' : undefined} />
+            <IconStar size={16} aria-hidden className={coach.is_starred ? 'crm-star' : undefined} />
           </IconButton>
           {nextStatus && (
             <IconButton variant="default" tabIndex={-1} title={`Move to ${STATUS_CONFIG[nextStatus].label}`} onClick={() => onStatusChange(coach.id, nextStatus)} aria-label={`Advance ${coach.name} to next stage`}
@@ -261,6 +261,6 @@ function StageCard({
           )}
         </span>
       </div>
-    </div>
+    </article>
   );
 }

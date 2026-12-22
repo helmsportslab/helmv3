@@ -143,7 +143,7 @@ function Events({ events }: { events: EmailEventRow[] }) {
           {events.map((e) => (
             <li key={e.id} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
               <span className="min-w-0">
-                <span className={cn('block text-[15px] leading-5 text-text-primary', /bounced|complained/.test(e.event_type) && 'crm-late')}>{EVENT_WORDS[e.event_type] ?? e.event_type}</span>
+                <span className={cn('block crm-text', /bounced|complained/.test(e.event_type) && 'crm-late')}>{EVENT_WORDS[e.event_type] ?? e.event_type}</span>
                 {e.recipient_email && <span className="crm-row-line">{e.recipient_email}</span>}
               </span>
               <span className="crm-row-when">{formatFullTimestamp(e.occurred_at)}</span>
@@ -162,7 +162,7 @@ function Clicks({ clicks }: { clicks: EmailClick[] }) {
         <ul className="crm-rows">
           {clicks.map((c) => (
             <li key={c.id} className="px-4 py-2.5">
-              {c.clicked_url ? <a href={c.clicked_url} target="_blank" rel="noopener noreferrer" className="crm-plain text-[15px] leading-5 wrap-anywhere">{c.clicked_url}</a> : <span className="text-[15px] leading-5">Link not recorded</span>}
+              {c.clicked_url ? <a href={c.clicked_url} target="_blank" rel="noopener noreferrer" className="crm-plain crm-text wrap-anywhere">{c.clicked_url}</a> : <span className="crm-text">Link not recorded</span>}
               <span className="crm-row-line">{[c.recipient_email, deviceWords(c.user_agent), formatRelative(c.occurred_at)].filter(Boolean).join(', ')}</span>
             </li>
           ))}

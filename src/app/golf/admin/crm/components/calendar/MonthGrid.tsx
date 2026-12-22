@@ -46,7 +46,7 @@ export function MonthGrid({ days, month, plans, onSlot, onDay, onEvent, onCoach 
               {more > 0 && <Button variant="ghost" onClick={() => onDay(day)} className="crm-cal__line">{`${more} more`}</Button>}
               {followUps.length > 0 && (
                 <Line color={KINDS.follow_up.color} onClick={() => (followUps.length === 1 ? onCoach(followUps[0]!.id) : onDay(day))}>
-                  {followUps.length === 1 ? `Follow up: ${followUps[0]!.name}` : `${followUps.length} follow-ups`}
+                  {followUps.length === 1 ? followUps[0]!.name : `${followUps.length} follow-ups`}
                 </Line>
               )}
             </div>

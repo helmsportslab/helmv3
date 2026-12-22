@@ -153,12 +153,6 @@ export const CRM_DANGER_ACTION_CLASS =
 export const CRM_ICON_ACTION_CLASS =
   'size-11 p-0 lg:size-9 min-h-0 min-w-0 rounded-fw-md bg-transparent text-text-secondary hover:bg-surface-tint hover:text-text-primary';
 
-export const CRM_CHOICE_GROUP_CLASS = 'crm-seg';
-
-export function crmChoiceClass(isActive: boolean): string {
-  return segmentedTabClass(isActive);
-}
-
 export const CRM_RADIX_CHOICE_CLASS = 'crm-seg__b min-h-11';
 
 // Email statuses that must never receive a manual Gmail send. Mirrors the

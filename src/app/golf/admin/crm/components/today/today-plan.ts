@@ -5,6 +5,7 @@
  */
 import type { WaitingItem, WaitingKind } from '@/lib/crm/activity-model';
 import type { Coach } from '../../crm-config';
+import { isSuppressedEmailStatus } from '../../page-contracts';
 import type { CrmTask } from '../../types/foundations';
 
 /** A demo request is the strongest ask, then a written reply, then a visit nobody spoke about. */
@@ -25,7 +26,7 @@ export function orderWaiting(items: readonly WaitingItem[]): WaitingItem[] {
 
 export interface TodayPlan {
   followUps: Coach[];
-  /** In play with no follow-up date. */
+  /** In play with no follow-up date. Someone who can't be emailed is left out; a follow-up somebody planned never is. */
   noNextStep: Coach[];
   /** Everyone above, so later lists can leave them out. */
   placed: Set<string>;
@@ -50,7 +51,7 @@ export function planToday(input: {
   for (const c of followUps) placed.add(c.id);
 
   const noNextStep = open
-    .filter((c) => IN_PLAY.has(c.status) && !c.next_follow_up_at)
+    .filter((c) => IN_PLAY.has(c.status) && !c.next_follow_up_at && !isSuppressedEmailStatus(c.email_status))
     .sort((a, b) => b.priority - a.priority || (a.last_contacted_at ?? '').localeCompare(b.last_contacted_at ?? ''));
 
   return { followUps, noNextStep, placed };

@@ -106,7 +106,7 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
               <IconFilter size={16} aria-hidden /> <span className="max-sm:sr-only">Filters</span>{active.length > 0 && <span className="tabular-nums text-accent-700">{active.length}</span>}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="start" aria-label="Filter coaches" className="crm-filters">
+          <PopoverContent align="start" collisionPadding={16} aria-label="Filter coaches" className="crm-filters">
             {saved?.lists && saved.lists.length > 0 && (
               <div className="lg:hidden" role="group" aria-label="Saved lists">
                 <p className="crm-label">Saved lists</p>

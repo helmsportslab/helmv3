@@ -16,6 +16,7 @@ import {
   IconExternalLink,
 } from '@/components/icons';
 import type { TimelineItem as TimelineItemType } from '@/app/golf/admin/crm/types/foundations';
+import { CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
 import { oneParagraph, outcomeLabel, type EmailOutcome } from './build-history';
 import { TIMELINE_CONFIG, type TimelineIconKey } from './timeline-config';
 
@@ -115,7 +116,7 @@ export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) 
             {date}
           </time>
         </div>
-        {who && <p className="text-[13px] font-medium leading-[18px] text-text-secondary">{who}</p>}
+        {who && <p className="crm-card__note">{who}</p>}
 
         {item.body && (
           <p className={cn('mt-0.5 whitespace-pre-wrap text-sm leading-5 text-text-secondary wrap-anywhere', !open && 'line-clamp-3')}>
@@ -123,13 +124,13 @@ export function TimelineItem({ item, outcome, who, action }: TimelineItemProps) 
           </p>
         )}
         {item.body && item.body.length > LONG_BODY && (
-          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="-ml-2 min-h-11 px-2 text-[13px] font-semibold text-accent-700">
+          <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`${CRM_TERTIARY_ACTION_CLASS} -ml-3`}>
             {open ? 'Show less' : 'Show more'}
           </Button>
         )}
 
         {(metaBits.length > 0 || meetingUrl) && (
-          <p className="mt-0.5 text-[13px] leading-[18px] text-text-tertiary first-letter:uppercase">
+          <p className="mt-0.5 crm-card__note first-letter:uppercase">
             {metaBits.join(', ')}
             {meetingUrl && (
               <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent-700 lg:min-h-0">

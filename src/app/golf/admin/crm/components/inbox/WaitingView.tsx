@@ -153,11 +153,11 @@ function WaitingPane({ item, coach, list, refreshKey, onBack, onOpenCoach, onLog
       </PaneHead>
       <div className="crm-mail__body">
         <article className="crm-letter">
-          <p className="text-[13px] leading-[18px] text-text-secondary">
+          <p className="crm-card__note">
             {WAITING_WORDS[item.kind]} on <time dateTime={item.at}>{format(new Date(item.at), 'MMM d, yyyy')}</time>, {age(item.at)} ago
           </p>
-          {item.subject && <p className="mt-2 text-[15px] font-semibold leading-[22px] text-text-primary">{item.subject}</p>}
-          <p className="mt-2 whitespace-pre-line text-[15px] leading-[23px] text-text-primary wrap-anywhere">
+          {item.subject && <p className="mt-2 crm-strong">{item.subject}</p>}
+          <p className="mt-2 whitespace-pre-line crm-text wrap-anywhere">
             {item.text?.trim().replace(/\n\s*\n+/g, '\n\n') || 'They left no message.'}
           </p>
         </article>

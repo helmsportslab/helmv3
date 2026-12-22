@@ -128,7 +128,7 @@ export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
           ) : !steps.data ? (
             <SkeletonList rows={3} label="Loading the emails" />
           ) : steps.data.length === 0 ? (
-            <p className="text-[15px] leading-[22px] text-text-secondary">No emails in it yet. Add the first one.</p>
+            <p className="crm-sub">No emails in it yet. Add the first one.</p>
           ) : (
             <ol className="crm-steps">
               {steps.data.map((step, i) => {
@@ -157,12 +157,12 @@ export function SequencePane({ sequence, onBack, onChanged, onDeleted }: {
           ) : !people.data ? (
             <SkeletonList rows={4} label="Loading the coaches" />
           ) : people.data.length === 0 ? (
-            <p className="text-[15px] leading-[22px] text-text-secondary">Nobody yet. Add a saved list, or pick coaches on the Coaches page.</p>
+            <p className="crm-sub">Nobody yet. Add a saved list, or pick coaches on the Coaches page.</p>
           ) : (
             <>
               {counts.total > people.data.length && <p className="crm-sub">The newest {people.data.length} of {counts.total.toLocaleString()}.</p>}
               <Fold rows={people.data} first={8}>
-                {(shown) => <ul className="divide-y divide-border-subtle">{shown.map((p) => <PersonRow key={p.id} person={p} onChanged={() => { people.reload(); onChanged(); }} />)}</ul>}
+                {(shown) => <ul className="crm-rows">{shown.map((p) => <PersonRow key={p.id} person={p} onChanged={() => { people.reload(); onChanged(); }} />)}</ul>}
               </Fold>
             </>
           )}
@@ -226,9 +226,10 @@ function PersonRow({ person, onChanged }: { person: Person; onChanged: () => voi
     <li className="flex min-h-14 items-center gap-3 py-2">
       <span className="min-w-0 flex-1">
         <span className="crm-row-name block">{person.name}</span>
-        <span className="crm-row-line">{person.email ?? 'No email address'}</span>
+        <span className="crm-row-line max-md:hidden">{person.email ?? 'No email address'}</span>
+        <span className={cn('crm-row-line md:hidden', late && 'crm-late')}>{text}</span>
       </span>
-      <span className={cn('crm-row-when', late && 'crm-late')}>{text}</span>
+      <span className={cn('crm-row-when max-md:hidden', late && 'crm-late')}>{text}</span>
       {now.status === 'active' || now.status === 'paused' ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

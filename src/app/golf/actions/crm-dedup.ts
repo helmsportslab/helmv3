@@ -300,6 +300,8 @@ export async function mergeCoaches(input: {
   merge_id: string;
 }): Promise<{ ok: true }> {
   const { supabase, user } = await getAuthedClient();
+  // Before any write: part of a merge goes through the service role, which row security doesn't check.
+  await requireAdmin();
   try {
     const { keep_id, merge_id } = input;
     if (!keep_id || !merge_id) {
@@ -389,7 +391,6 @@ export async function mergeCoaches(input: {
       if (error) failures.push(`crm_coaches.last_contacted_at (${error.message})`);
     }
 
-    await requireAdmin();
     const admin = createAdminClient() as AnySupabase;
     for (const { table, column } of COACH_LINKS) {
       const { error } = await admin.from(table).update({ [column]: keep_id }).eq(column, merge_id);

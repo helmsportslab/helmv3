@@ -144,7 +144,7 @@ export function OtherMailView({ coaches, onChanged }: OtherMailViewProps) {
             </>
           )}
           {total > mail.length && (
-            <p className="px-4 py-3 text-[13px] text-text-tertiary">The newest {mail.length} of {total}. Clear some to see the rest.</p>
+            <p className="px-4 py-3 crm-card__note">The newest {mail.length} of {total}. Clear some to see the rest.</p>
           )}
         </>
       }
@@ -190,7 +190,7 @@ function MailPane({ mail, coaches, busy, onBack, onReview, onLink }: {
       </PaneHead>
       <div className="crm-mail__body">
         <article className="crm-letter">
-          <p className="whitespace-pre-wrap text-[15px] leading-[23px] text-text-primary wrap-anywhere">{mail.body || 'This message has no text.'}</p>
+          <p className="whitespace-pre-wrap crm-text wrap-anywhere">{mail.body || 'This message has no text.'}</p>
         </article>
         <section aria-label="File under a coach" className="space-y-3">
           <label htmlFor={`link-${mail.id}`} className="crm-section block">File under a coach</label>

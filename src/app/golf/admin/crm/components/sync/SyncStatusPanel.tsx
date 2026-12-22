@@ -96,7 +96,7 @@ export function SyncStatusPanel({ onOpenCoach }: { onOpenCoach: (coachId: string
         {!health ? (
           <SkeletonList rows={4} label="Loading the sync status" />
         ) : (
-          <ul className="divide-y divide-border-subtle border-t border-border-subtle">
+          <ul className="crm-rows crm-rows--under">
             <Source
               name="Gmail"
               state={gmailStopped(health.gmail) ? 'Late' : 'Working'}
@@ -166,11 +166,11 @@ function Source({ name, state, detail, action }: { name: string; state: 'Working
   return (
     <li className="crm-setting">
       <div className="min-w-0 flex-1 basis-60">
-        <p className="crm-row-name flex items-baseline gap-2">
-          {name}
+        <p className="flex items-baseline gap-2">
+          <span className="crm-row-name">{name}</span>
           <span className={cn('crm-row-when', state === 'Late' && 'crm-late')}>{state}</span>
         </p>
-        <p className="text-[14px] leading-5 text-text-secondary">{detail.filter(Boolean).join(' ')}</p>
+        <p className="crm-sub">{detail.filter(Boolean).join(' ')}</p>
       </div>
       {action}
     </li>

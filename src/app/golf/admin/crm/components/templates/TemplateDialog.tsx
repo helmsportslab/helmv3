@@ -84,7 +84,7 @@ export function TemplateDialog({ id, initial, onClose, onSaved }: {
               </NativeSelect>
             </CrmField>
           </div>
-          <p id="tpl-format-help" className="-mt-2 text-[13px] leading-[18px] text-text-tertiary">{FORMATS.find((f) => f.id === draft.format)?.help}</p>
+          <p id="tpl-format-help" className="-mt-2 crm-card__note">{FORMATS.find((f) => f.id === draft.format)?.help}</p>
           <CrmField label="Subject" htmlFor="tpl-subject"><Input id="tpl-subject" value={draft.subject} onChange={(e) => set({ subject: e.target.value })} placeholder="A free semester for {school}" /></CrmField>
           <CrmField label="Message" htmlFor="tpl-body">
             <Textarea id="tpl-body" ref={bodyRef} rows={12} value={draft.body} onChange={(e) => set({ body: e.target.value })} placeholder={draft.format === 'html' ? '<!doctype html>' : 'Hi {first_name},'} className="resize-y" />

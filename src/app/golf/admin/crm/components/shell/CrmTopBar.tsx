@@ -46,7 +46,7 @@ export function CrmPhoneTopBar({ title, onSearch, onAdd }: { title: string; onSe
         <a href="/admin" aria-label="Back to Helm Bridge" className="flex h-11 w-11 items-center justify-center rounded-fw-md text-nav-text">
           <IconArrowLeft size={20} aria-hidden />
         </a>
-        <p className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold text-nav-text">{title}</p>
+        <p className="min-w-0 flex-1 truncate crm-bar__title text-center">{title}</p>
         <IconButton variant="default" aria-label="Search" onClick={onSearch} className={key}>
           <IconSearch size={20} aria-hidden />
         </IconButton>

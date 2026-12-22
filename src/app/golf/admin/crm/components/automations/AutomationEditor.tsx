@@ -82,46 +82,39 @@ export function AutomationEditor({ automation, sequences, onClose, onSaved }: {
 
         <div role="group" aria-labelledby="rule-if">
           <p id="rule-if" className="crm-label">If</p>
-          {conditions.length === 0 && <p className="text-[15px] leading-[22px] text-text-secondary">Always. Add a line to run it for some coaches only.</p>}
+          {conditions.length === 0 && <p className="crm-sub">Always. Add a line to run it for some coaches only.</p>}
           <ul className="space-y-2">
             {conditions.map((c, i) => {
               const field = fieldOf(c.field);
               const ops = opsFor(field);
               return (
-                <li key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                  <div className="min-w-0 flex-1 basis-32">
+                <li key={i} className="crm-rule">
+                  <div className="crm-rule__parts">
+                  <div>
                     <NativeSelect aria-label="What to look at" value={c.field} onChange={(e) => setCondition(i, { field: e.target.value, op: opsFor(fieldOf(e.target.value))[0]!, text: '' })}>
                       {(RULE_FIELDS.some((f) => f.id === c.field) ? RULE_FIELDS : [...RULE_FIELDS, field]).map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
                     </NativeSelect>
                   </div>
-                  <div className="min-w-0 flex-1 basis-32">
+                  <div>
                     <NativeSelect aria-label="How to compare it" value={c.op} onChange={(e) => setCondition(i, { op: e.target.value as CrmAutomationConditionOp })}>
                       {(ops.includes(c.op) ? ops : [...ops, c.op]).map((op) => <option key={op} value={op}>{OPS[op]}</option>)}
                     </NativeSelect>
                   </div>
                   {takesValue(c.op) && (
-                    <div className="min-w-0 flex-1 basis-32">
+                    <div>
                       {field.choices && !takesMany(c.op) ? (
                         <NativeSelect aria-label="Compare with" value={c.text} onChange={(e) => setCondition(i, { text: e.target.value })}>
                           <option value="">Pick one</option>
                           {field.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </NativeSelect>
                       ) : field.choices ? (
-                        <select
-                          multiple
-                          aria-label="Compare with any of these"
-                          size={Math.min(5, field.choices.length)}
-                          value={c.text.split(',').map((t) => t.trim()).filter(Boolean)}
-                          onChange={(e) => setCondition(i, { text: [...e.target.selectedOptions].map((o) => o.value).join(', ') })}
-                          className="w-full p-2 text-base lg:text-sm"
-                        >
-                          {field.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                        </select>
+                        <Several choices={field.choices} value={c.text} onChange={(text) => setCondition(i, { text })} />
                       ) : (
                         <Input aria-label="Compare with" value={c.text} onChange={(e) => setCondition(i, { text: e.target.value })} placeholder={takesMany(c.op) ? 'One, another' : undefined} />
                       )}
                     </div>
                   )}
+                  </div>
                   <IconButton variant="default" type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setConditions((all) => all.filter((_, k) => k !== i))} className={CRM_ICON_ACTION_CLASS}><IconX size={16} aria-hidden /></IconButton>
                 </li>
               );
@@ -140,8 +133,9 @@ export function AutomationEditor({ automation, sequences, onClose, onSaved }: {
               const change = (next: string) => setAction(i, { ...a, params: { ...a.params, [key]: next } });
               const options = a.kind === 'set_coach_status' ? STAGES : a.kind === 'enroll_in_sequence' ? sequences.map((s) => ({ value: s.id, label: s.name })) : null;
               return (
-                <li key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                  <div className="min-w-0 flex-1 basis-40">
+                <li key={i} className="crm-rule">
+                  <div className="crm-rule__parts">
+                  <div>
                     <NativeSelect
                       aria-label="What to do"
                       value={a.kind}
@@ -153,7 +147,7 @@ export function AutomationEditor({ automation, sequences, onClose, onSaved }: {
                       {ACTION_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
                     </NativeSelect>
                   </div>
-                  <div className="min-w-0 flex-1 basis-40">
+                  <div>
                     {options ? (
                       <NativeSelect aria-label={kind?.paramLabel} value={value} onChange={(e) => change(e.target.value)}>
                         <option value="">Pick one</option>
@@ -163,6 +157,7 @@ export function AutomationEditor({ automation, sequences, onClose, onSaved }: {
                     ) : (
                       <Input aria-label={kind?.paramLabel} value={value} onChange={(e) => change(e.target.value)} placeholder={a.kind === 'create_task' ? 'Call them' : 'high interest'} />
                     )}
+                  </div>
                   </div>
                   <IconButton variant="default" type="button" disabled={actions.length === 1} aria-label={`Remove step ${i + 1}`} onClick={() => setActions((all) => all.filter((_, k) => k !== i))} className={CRM_ICON_ACTION_CLASS}><IconX size={16} aria-hidden /></IconButton>
                 </li>
@@ -181,14 +176,26 @@ export function AutomationEditor({ automation, sequences, onClose, onSaved }: {
               <CrmField label="Note" htmlFor="rule-note" optional><Input id="rule-note" value={note} onChange={(e) => setNote(e.target.value)} /></CrmField>
               <CrmField label="Order" htmlFor="rule-order"><Input id="rule-order" type="number" min={0} max={1000} value={priority} onChange={(e) => setPriority(e.target.value)} aria-describedby="rule-order-help" /></CrmField>
             </div>
-            <p id="rule-order-help" className="text-[13px] leading-[18px] text-text-tertiary">When two rules match, the lower number runs first.</p>
-            <pre aria-label="The rule as data" className="overflow-x-auto rounded-xl bg-surface-tint p-3 text-xs text-text-secondary">{JSON.stringify(rule, null, 2)}</pre>
+            <p id="rule-order-help" className="crm-card__note">When two rules match, the lower number runs first.</p>
+            <pre aria-label="The rule as data" className="overflow-x-auto rounded-fw-md bg-surface-tint p-3 text-xs text-text-secondary">{JSON.stringify(rule, null, 2)}</pre>
           </div>
         </details>
 
-        <p className="crm-letter text-[15px] leading-[22px] text-text-primary">{ruleWords(rule, new Map(sequences.map((s) => [s.id, s.name])))}</p>
+        <p className="crm-letter crm-text">{ruleWords(rule, new Map(sequences.map((s) => [s.id, s.name])))}</p>
         {error && <CrmNotice tone="danger" title="Not saved">{error}</CrmNotice>}
       </div>
     </CrmDialog>
+  );
+}
+
+/** Any of a few: each one is on or off. */
+function Several({ choices, value, onChange }: { choices: ReadonlyArray<{ value: string; label: string }>; value: string; onChange: (text: string) => void }) {
+  const on = value.split(',').map((t) => t.trim()).filter(Boolean);
+  return (
+    <div role="group" aria-label="Compare with any of these" className="flex flex-wrap gap-2">
+      {choices.map((o) => (
+        <Button key={o.value} type="button" variant="ghost" aria-pressed={on.includes(o.value)} onClick={() => onChange((on.includes(o.value) ? on.filter((v) => v !== o.value) : [...on, o.value]).join(', '))} className="crm-chip">{o.label}</Button>
+      ))}
+    </div>
   );
 }

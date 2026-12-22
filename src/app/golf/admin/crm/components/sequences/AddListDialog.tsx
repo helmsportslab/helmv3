@@ -40,7 +40,7 @@ export function AddListDialog({ sequenceId, sequenceName, onClose, onAdded }: { 
     >
       <div className="space-y-4">
         {none ? (
-          <p className="text-[15px] leading-[22px] text-text-secondary">You have no saved lists yet. Filter Coaches, press + beside Saved lists, then come back.</p>
+          <p className="crm-sub">You have no saved lists yet. Filter Coaches, press + beside Saved lists, then come back.</p>
         ) : (
           <CrmField label="Saved list" htmlFor="seq-list">
             <NativeSelect id="seq-list" value={listId} disabled={!lists.data} onChange={(e) => setListId(e.target.value)}>

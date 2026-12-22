@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -30,10 +30,13 @@ beforeEach(() => {
   });
 });
 
+const list = () => within(screen.getByRole('region', { name: 'Other mail' }));
+
 describe('OtherMailView', () => {
   it('shows mail from schools and keeps newsletters folded', async () => {
     render(<OtherMailView coaches={coaches} />);
-    expect(await screen.findByText('Vendor form')).toBeTruthy();
+    // The first message is also open beside the list.
+    expect(await screen.findAllByText('Vendor form')).toHaveLength(2);
     expect(screen.queryByText('Weekly digest')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Newsletters and alerts \(1\)/ }));
     expect(screen.getByText('Weekly digest')).toBeTruthy();
@@ -43,7 +46,7 @@ describe('OtherMailView', () => {
     const onChanged = vi.fn();
     render(<OtherMailView coaches={coaches} onChanged={onChanged} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Head Coach · Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'File under Head Coach, Example' }));
     await waitFor(() => expect(mocks.link).toHaveBeenCalledWith('a', 'c1'));
     await waitFor(() => expect(screen.queryByText('Vendor form')).toBeNull());
     expect(onChanged).toHaveBeenCalled();
@@ -52,17 +55,17 @@ describe('OtherMailView', () => {
   it('finds any coach by school', async () => {
     render(<OtherMailView coaches={coaches} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
-    fireEvent.change(screen.getByLabelText('File under a coach'), { target: { value: 'lakes' } });
-    expect(screen.getByRole('button', { name: 'Robin Vale · Lakeside' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'File under a coach' }), { target: { value: 'lakes' } });
+    expect(screen.getByRole('button', { name: 'File under Robin Vale, Lakeside' })).toBeTruthy();
   });
 
   it('keeps the message when filing fails', async () => {
     mocks.link.mockRejectedValueOnce(new Error('offline'));
     render(<OtherMailView coaches={coaches} />);
     fireEvent.click(await screen.findByRole('button', { name: /Vendor form/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Head Coach · Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'File under Head Coach, Example' }));
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
-    expect(screen.getByText('Vendor form')).toBeTruthy();
+    expect(list().getByText('Vendor form')).toBeTruthy();
   });
 
   it('says it could not load rather than that nothing is waiting', async () => {

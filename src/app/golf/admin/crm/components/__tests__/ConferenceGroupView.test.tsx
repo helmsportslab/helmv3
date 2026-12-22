@@ -16,8 +16,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import type { CoachTableProps } from '../CoachTable';
 import { ConferenceGroupView } from '../ConferenceGroupView';
-import { STATUS_CONFIG, PRIORITY_CONFIG } from '../../crm-config';
 import type { Coach } from '../../crm-config';
 
 function makeCoach(overrides: Partial<Coach>): Coach {
@@ -63,6 +63,7 @@ function makeCoach(overrides: Partial<Coach>): Coach {
 }
 
 const noop = () => {};
+const ACTIONS = {} as CoachTableProps['actions'];
 
 describe('ConferenceGroupView', () => {
   it('groups blank/null conference coaches under a labeled "No Conference" bucket, not a blank header', () => {
@@ -79,11 +80,7 @@ describe('ConferenceGroupView', () => {
         selectedIds={new Set()}
         onSelectionChange={noop}
         onCoachClick={noop}
-        onStatusChange={noop}
-        onToggleStar={noop}
-        onLogContact={noop}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
+        actions={ACTIONS}
       />
     );
 
@@ -117,11 +114,7 @@ describe('ConferenceGroupView', () => {
         selectedIds={new Set()}
         onSelectionChange={noop}
         onCoachClick={noop}
-        onStatusChange={noop}
-        onToggleStar={noop}
-        onLogContact={noop}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
+        actions={ACTIONS}
       />
     );
 
@@ -139,17 +132,13 @@ describe('ConferenceGroupView', () => {
         selectedIds={new Set()}
         onSelectionChange={noop}
         onCoachClick={noop}
-        onStatusChange={noop}
-        onToggleStar={noop}
-        onLogContact={noop}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
+        actions={ACTIONS}
         error
       />
     );
 
-    expect(screen.getByText('Failed to load coaches')).toBeInTheDocument();
-    expect(screen.queryByText('No coaches found')).not.toBeInTheDocument();
+    expect(screen.getByText('Couldn’t load the coaches')).toBeInTheDocument();
+    expect(screen.queryByText('Nobody matches')).not.toBeInTheDocument();
   });
 
   it('shows the generic "no results" copy when coaches is empty without an error', () => {
@@ -160,15 +149,11 @@ describe('ConferenceGroupView', () => {
         selectedIds={new Set()}
         onSelectionChange={noop}
         onCoachClick={noop}
-        onStatusChange={noop}
-        onToggleStar={noop}
-        onLogContact={noop}
-        statusConfig={STATUS_CONFIG}
-        priorityConfig={PRIORITY_CONFIG}
+        actions={ACTIONS}
       />
     );
 
-    expect(screen.getByText('No coaches found')).toBeInTheDocument();
-    expect(screen.queryByText('Failed to load coaches')).not.toBeInTheDocument();
+    expect(screen.getByText('Nobody matches')).toBeInTheDocument();
+    expect(screen.queryByText('Couldn’t load the coaches')).not.toBeInTheDocument();
   });
 });

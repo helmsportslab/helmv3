@@ -89,7 +89,7 @@ export function ImportModal({ onClose, onSuccess }: { onClose: () => void; onSuc
   if (step === 'done') {
     return (
       <CrmDialog title={done > 0 ? `${count(done, 'coach', 'coaches')} added` : 'Nobody was added'} note={have > 0 ? `${have.toLocaleString()} were already here and stay as they are.` : undefined} onClose={onSuccess} footer={<Button variant="primary" onClick={onSuccess} className={CRM_PRIMARY_ACTION_CLASS}>Done</Button>}>
-        {problems.length > 0 ? <Problems title={`${count(problems.length, 'coach', 'coaches')} didn’t go in`} tone="danger" lines={problems} /> : <p className="text-[15px] leading-[22px] text-text-secondary">They are in Coaches as new leads.</p>}
+        {problems.length > 0 ? <Problems title={`${count(problems.length, 'coach', 'coaches')} didn’t go in`} tone="danger" lines={problems} /> : <p className="crm-sub">They are in Coaches as new leads.</p>}
       </CrmDialog>
     );
   }
@@ -98,7 +98,7 @@ export function ImportModal({ onClose, onSuccess }: { onClose: () => void; onSuc
     return (
       <CrmDialog title="Adding coaches" locked onClose={onClose}>
         <div role="status">
-          <p className="text-[15px] leading-[22px] text-text-secondary">{done > 0 ? `${done} of ${fresh.length}` : `Adding ${count(fresh.length, 'coach', 'coaches')}`}</p>
+          <p className="crm-sub">{done > 0 ? `${done} of ${fresh.length}` : `Adding ${count(fresh.length, 'coach', 'coaches')}`}</p>
           <progress className="crm-progress" max={fresh.length} {...(done > 0 ? { value: done } : {})} aria-label="Coaches added" />
         </div>
       </CrmDialog>
@@ -124,7 +124,7 @@ export function ImportModal({ onClose, onSuccess }: { onClose: () => void; onSuc
           {problems.length > 0 && <Problems title={`${count(problems.length, 'row')} left out`} tone="warning" lines={problems} />}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a table wider than its box has to scroll from the keyboard */}
           <div className="max-h-[46dvh] overflow-auto" tabIndex={0} role="region" aria-label="Coaches in the file">
-            <table className="crm-figures min-w-[560px]">
+            <table className="crm-figures crm-figures--words min-w-[560px]">
               <thead><tr><th scope="col">Name</th><th scope="col">School</th><th scope="col">Conference</th><th scope="col">Division</th><th scope="col">Program</th><th scope="col"><span className="sr-only">Already here</span></th></tr></thead>
               <tbody>
                 {rows.slice(0, 50).map((r, i) => (

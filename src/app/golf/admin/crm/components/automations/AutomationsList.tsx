@@ -31,11 +31,11 @@ export function AutomationsList() {
   const names = useMemo(() => new Map((sequences.data ?? []).map((s) => [s.id, s.name])), [sequences.data]);
   const missing = useMemo(() => (rules.data ? AUTOMATIONS_SEED.filter((seed) => !rules.data!.some((r) => r.name === seed.name)) : []), [rules.data]);
 
-  const run = async (work: () => Promise<unknown>, done: string) => {
+  const run = async (work: () => Promise<unknown>, done?: string) => {
     setBusy(true);
     try {
       await work();
-      toast.success(done);
+      if (done) toast.success(done);
       rules.reload();
       setDeleting(null);
     } catch (err) {
@@ -57,15 +57,15 @@ export function AutomationsList() {
         isEmpty={(all) => all.length === 0}
       >
         {(all) => (
-          <ul className="divide-y divide-border-subtle border-t border-border-subtle">
+          <ul className="crm-rows crm-rows--under">
             {[...all].sort((a, b) => order(a) - order(b)).map((rule) => (
               <li key={rule.id} className="crm-setting flex-nowrap!">
                 <div className="min-w-0 flex-1">
                   <p className="crm-row-name">{rule.name}</p>
-                  <p className="text-[14px] leading-5 text-text-secondary">{ruleWords(rule, names)}</p>
-                  {!RUNS.has(rule.trigger_event) && <p className="crm-late text-[13px] leading-[18px]">Nothing starts this one yet, so it never runs.</p>}
+                  <p className="crm-sub">{ruleWords(rule, names)}</p>
+                  {!RUNS.has(rule.trigger_event) && <p className="crm-late crm-card__note">Nothing starts this one yet, so it never runs.</p>}
                 </div>
-                <Switch aria-label={`Run “${rule.name}”`} checked={rule.is_active} disabled={busy} onCheckedChange={(on) => void run(() => updateAutomation(rule.id, { is_active: on }), on ? 'Turned on' : 'Turned off')} />
+                <Switch aria-label={`Run “${rule.name}”`} checked={rule.is_active} disabled={busy} onCheckedChange={(on) => void run(() => updateAutomation(rule.id, { is_active: on }))} />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <IconButton variant="default" disabled={busy} aria-label={`More for ${rule.name}`} className={CRM_ICON_ACTION_CLASS}><IconMoreHorizontal size={18} aria-hidden /></IconButton>

@@ -43,7 +43,7 @@ function makeTable(rows: Row[]): Table {
 let nextGenId = 1;
 
 function makeQueryBuilder(table: Table) {
-  type Filter = { col: string; op: 'eq' | 'neq' | 'in'; val: unknown };
+  type Filter = { col: string; op: 'eq' | 'neq' | 'in' | 'lt'; val: unknown };
   const filters: Filter[] = [];
   let mode: 'select' | 'update' | 'insert' | 'upsert' = 'select';
   let updatePayload: Row | null = null;
@@ -58,12 +58,13 @@ function makeQueryBuilder(table: Table) {
       filters.every((f) => {
         if (f.op === 'eq') return r[f.col] === f.val;
         if (f.op === 'neq') return r[f.col] !== f.val;
+        if (f.op === 'lt') return r[f.col] !== null && (r[f.col] as string) < (f.val as string);
         return (f.val as unknown[]).includes(r[f.col]);
       }),
     );
   }
 
-  function execute(): { data: unknown; error: unknown } {
+  function execute(): { data: unknown; error: unknown; count?: number } {
     if (mode === 'update') {
       const matched = applyFilters(table.rows);
       for (const row of matched) Object.assign(row, updatePayload);
@@ -91,7 +92,7 @@ function makeQueryBuilder(table: Table) {
         .slice()
         .sort((a, b) => ((a[col] as number) > (b[col] as number) ? 1 : -1) * (orderAsc ? 1 : -1));
     }
-    return { data: result, error: null };
+    return { data: result, count: result.length, error: null };
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -103,6 +104,10 @@ function makeQueryBuilder(table: Table) {
     }),
     neq: vi.fn((col: string, val: unknown) => {
       filters.push({ col, op: 'neq', val });
+      return chain;
+    }),
+    lt: vi.fn((col: string, val: unknown) => {
+      filters.push({ col, op: 'lt', val });
       return chain;
     }),
     in: vi.fn((col: string, val: unknown[]) => {
@@ -156,6 +161,7 @@ function makeQueryBuilder(table: Table) {
 
 let sequenceStepsTable: Table;
 let enrollmentsTable: Table;
+let sequencesTable: Table;
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
@@ -163,6 +169,7 @@ vi.mock('@/lib/supabase/server', () => ({
     from: vi.fn((table: string) => {
       if (table === 'crm_sequence_steps') return makeQueryBuilder(sequenceStepsTable);
       if (table === 'crm_sequence_enrollments') return makeQueryBuilder(enrollmentsTable);
+      if (table === 'crm_sequences') return makeQueryBuilder(sequencesTable);
       throw new Error(`Unexpected table in test: ${table}`);
     }),
   })),
@@ -176,7 +183,7 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
 
-import { upsertSequenceStep, resumeEnrollment, enrollCoachesInSequence } from '../crm-sequences';
+import { listSequencesWithCounts, upsertSequenceStep, resumeEnrollment, enrollCoachesInSequence } from '../crm-sequences';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -414,5 +421,22 @@ describe('enrollCoachesInSequence — re-enrollment after a manual stop', () => 
     expect(enrollmentsTable.rows[0]!.coach_id).toBe('coach-new');
     expect(enrollmentsTable.rows[0]!.status).toBe('active');
     expect(enrollmentsTable.rows[0]!.current_step).toBe(0);
+  });
+});
+
+describe('listSequencesWithCounts', () => {
+  it('gives each sequence its own steps and people, stalled ones included', async () => {
+    const enrolled = (id: string, sequence_id: string, status: string, next_send_at: string | null = null) => ({ id, sequence_id, coach_id: id, status, next_send_at });
+    sequencesTable = makeTable([{ id: 'seq-1', name: 'Intro' }, { id: 'seq-2', name: 'Empty' }]);
+    sequenceStepsTable = makeTable([{ id: 's1', sequence_id: 'seq-1', step_order: 0 }, { id: 's2', sequence_id: 'seq-1', step_order: 1 }]);
+    enrollmentsTable = makeTable([
+      enrolled('a', 'seq-1', 'active', '2026-06-17T00:00:00.000Z'), enrolled('b', 'seq-1', 'active', '2999-01-01T00:00:00.000Z'),
+      enrolled('c', 'seq-1', 'completed'), enrolled('d', 'another', 'active'),
+    ]);
+    const rows = await listSequencesWithCounts();
+    expect(Object.fromEntries(rows.map((r) => [r.name, [r.steps, r.counts]]))).toEqual({
+      Intro: [2, { active: 2, completed: 1, stopped: 0, paused: 0, total: 3, stalled: 1 }],
+      Empty: [0, { active: 0, completed: 0, stopped: 0, paused: 0, total: 0, stalled: 0 }],
+    });
   });
 });

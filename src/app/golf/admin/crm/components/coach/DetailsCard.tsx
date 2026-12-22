@@ -45,7 +45,7 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit:
 
   return (
     <CrmCard title="Details" action={<Button variant="ghost" onClick={onEdit} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>Edit</Button>}>
-      {coach.notes && <p className="whitespace-pre-wrap px-4 pb-3 text-[15px] leading-[22px] text-text-primary wrap-anywhere">{coach.notes}</p>}
+      {coach.notes && <p className="whitespace-pre-wrap px-4 pb-3 crm-text wrap-anywhere">{coach.notes}</p>}
       <dl className="crm-details">
         {rows.filter(([, value]) => value).map(([label, value]) => (
           <div key={label}>

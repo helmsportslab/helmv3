@@ -47,7 +47,7 @@ export function HourGrid({ days, plans, onSlot, onDay, onEvent, onCoach }: {
                   {events.filter((e) => e.all_day).map((e) => line(e.id, KINDS[e.event_type].color, e.title, () => onEvent(e)))}
                   {!single && followUps.length > 2
                     ? line('all', KINDS.follow_up.color, `${followUps.length} follow-ups`, () => onDay?.(day))
-                    : followUps.map((c) => line(c.id, KINDS.follow_up.color, single ? `Follow up: ${c.name}, ${c.school}` : `Follow up: ${c.name}`, () => onCoach(c.id)))}
+                    : followUps.map((c) => line(c.id, KINDS.follow_up.color, single ? `Follow up: ${c.name}, ${c.school}` : c.name, () => onCoach(c.id)))}
                 </div>
               );
             })}
