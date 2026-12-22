@@ -1247,16 +1247,18 @@
   .ch-setm-field__i {
     flex: 1;
     min-width: 0;
-    height: 32px;
-    padding: 0;
+    height: 44px;
+    padding: 0 12px;
     border: 0;
     outline: 0;
-    background: transparent;
+    background: var(--ch-input-bg);
     caret-color: var(--ch-green-600);
     /* 16px, so iOS doesn't zoom the page when a field takes focus */
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-primary);
+    border-radius: var(--ch-radius-md);
+    box-shadow: var(--ch-input-ring);
   }
   .ch-setm-field__i::placeholder {
     color: var(--ch-text-placeholder);

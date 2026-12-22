@@ -1459,11 +1459,12 @@
     flex: 1;
     width: auto;
     min-width: 0;
-    height: 52px;
-    padding: 0;
-    background: none;
-    box-shadow: none;
+    height: 44px;
+    padding: 0 12px;
+    background: var(--ch-input-bg);
+    box-shadow: var(--ch-input-ring);
     font-size: max(16px, calc(16 * var(--ch-type-k)));
+    margin-block: 6px;
   }
   .ch-rec-form.is-phone .ch-rec-f .ch-field__help {
     flex-basis: 100%;
@@ -1487,8 +1488,8 @@
     min-height: 110px;
     padding: 16px 16px;
     border-radius: var(--ch-radius-lg);
-    background: var(--ch-ivory-25);
-    box-shadow: 0 0 0 1px rgb(28 25 18 / 0.07);
+    background: var(--ch-input-bg);
+    box-shadow: var(--ch-input-ring);
     font-size: max(16px, calc(16 * var(--ch-type-k)));
     line-height: 1.5;
   }
@@ -2147,9 +2148,6 @@
   background: rgb(21 36 27 / 0.94);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :where(html[data-fw-theme='dark']) .ch-rec-form.is-phone .ch-textarea {
-    box-shadow: 0 0 0 1px var(--ch-border-control);
-  }
 }
 
 /* Premium polish (2026-10-10): the pipeline's coins and the stage chips are filled with a gradient and a soft shadow, and the open

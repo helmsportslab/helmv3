@@ -635,17 +635,17 @@
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-sm);
-  background: transparent;
+  background: var(--ch-input-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-body);
   letter-spacing: var(--ch-track-15);
   text-align: center;
-  box-shadow: var(--ch-ring-field);
+  box-shadow: var(--ch-input-ring);
   /* motion audit F6: no paint-property transition */
 }
 .ch-tour-imp-g__in:focus {
   outline: none;
-  box-shadow: var(--ch-ring-field-focus);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-tour-imp-g__in[aria-invalid='true'] {
   --ch-tour-imp-ring-invalid: inset 0 0 0 2px var(--ch-danger-600);

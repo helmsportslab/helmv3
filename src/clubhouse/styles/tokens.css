@@ -355,6 +355,15 @@
   --ch-score-double-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(28 25 18 / 0.3);
   /* Green, not ink: the owner rejected the black keyboard outline (F-46). */
   --ch-border-focus: var(--ch-green-500);
+  /* A box a person types or picks in (owner, 2026-12-22: "it can't be the same color as the gradient, and it needs more green
+     all around"). Its own green tint, never the sheet's cream, and a green edge at 3:1 or more on every sheet, card and
+     page. Focus is the deeper green, thicker, with the halo. Checkboxes, switches and chart tracks keep --ch-border-control. */
+  --ch-input-bg: var(--ch-green-50);
+  --ch-input-edge: var(--ch-green-400);
+  --ch-input-edge-hover: var(--ch-green-500);
+  --ch-input-ring: inset 0 0 0 1.5px var(--ch-input-edge);
+  --ch-input-ring-hover: inset 0 0 0 1.5px var(--ch-input-edge-hover);
+  --ch-input-ring-focus: inset 0 0 0 2px var(--ch-green-600), 0 0 0 4px var(--ch-focus-halo);
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
@@ -860,8 +869,6 @@
   --ch-chart-track: #e3ddcf;
   /* A track and a par bar are light fills (1.30:1); their 1px control ring is what holds 3:1 on the card (audit S2.6). */
   --ch-chart-track-ring: inset 0 0 0 1px var(--ch-border-control);
-  /* A field's 3:1 edge: the outlined capsule of a composer (DM-07), as iMessage draws its field. */
-  --ch-field-ring: 0 0 0 1px var(--ch-border-control);
   /* S2.2: a gridline, 1px dashed 2 4, at most three, 3.48:1 on the card. */
   --ch-separator-chart: #8a867c;
   /* The data gilt: a qualifier's outline and the average line on a chart, 3.97:1 on the card (audit H393-135). */

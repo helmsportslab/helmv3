@@ -35,12 +35,12 @@
 }
 /* The shared field, drawn as plain text on the row: no box of its own, the value right-aligned. The field keeps its own behaviour. */
 .ch-prb-time-row .ch-df .ch-input {
-  background: transparent;
-  box-shadow: none;
-  padding-inline: 0;
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
+  padding-inline: 12px;
   text-align: end;
   font: var(--ch-type-body);
-  color: var(--ch-text-secondary);
+  color: var(--ch-text-primary);
 }
 .ch-prb-time-row .ch-df .ch-df__in {
   padding-inline-end: calc(var(--ch-space-10) + var(--ch-space-1));

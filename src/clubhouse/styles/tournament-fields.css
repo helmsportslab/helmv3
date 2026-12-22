@@ -146,8 +146,8 @@
   width: 100%;
   min-height: 36px;
   padding: 0 var(--ch-space-3);
-  background: var(--ch-bg-surface);
-  border: var(--ch-hairline-w) solid var(--ch-border-control);
+  background: var(--ch-input-bg);
+  border: 0;
   border-radius: var(--ch-radius-md);
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -155,6 +155,7 @@
   color: var(--ch-text-primary);
   text-align: left;
   cursor: pointer;
+  box-shadow: var(--ch-input-ring);
 }
 .ch-tfx__course > span {
   flex: 1;
@@ -175,7 +176,8 @@
   outline-offset: 2px;
 }
 .ch-tfx__course[data-invalid='true'] {
-  border-color: var(--ch-danger-600);
+  --ch-tfx-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
+  box-shadow: var(--ch-tfx-invalid);
 }
 
 /* The rounds: a nested grouped list, rows split by a hairline inset past the plate. */
