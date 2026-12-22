@@ -1197,6 +1197,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-21-few-sample.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
@@ -1460,6 +1461,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-quick-chat-option-a-look.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
@@ -1677,6 +1679,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-one-desk-layout.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-16-press-depth.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P003-roster/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P003-roster/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P004-stats-team/CONTRACT.md` | current | - | - | yes | - |
@@ -2055,6 +2058,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-no-print-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-16-title-flight.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P006-calendar/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/CHANGELOG.md` | current | - | - | yes | 1 |
@@ -2167,6 +2171,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-report-block-remove.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-send-key-elevation.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-16-swipe-to-reply.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P007-messages/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P007-messages/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/CHANGELOG.md` | current | - | - | - | - |
@@ -2234,6 +2239,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-legal-links-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-native-share.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
@@ -2544,6 +2550,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-17-rd-004-team-rounds.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-18-tee-fetch-retry.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-19-start-asks-for-library-tee.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CONTRACT.md` | current | - | - | yes | - |
@@ -2782,6 +2789,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-home-wait-answer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-21-ask-player-look-and-access.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-ask-rehearsal-fixes.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
@@ -2825,6 +2833,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-13-iphone-pass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P014-recruiting/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P015-auth/DESIGN.md` | current | - | - | - | 1 |
@@ -2886,6 +2895,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-no-team-code-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
@@ -2970,6 +2980,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-12-one-toggle.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-12-section-glyphs.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-13-haptics-pass.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P016-tournaments/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/CONTRACT.md` | current | - | - | - | - |
@@ -3017,6 +3028,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-17-call-sheet.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-17-tab-switch-steady.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |

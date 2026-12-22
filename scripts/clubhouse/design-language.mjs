@@ -127,7 +127,8 @@ const INK = [
 const EDGES = [
   ['--ch-card-ring', 'The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line', ['--ch-card-bg', '--ch-workspace']],
   ['--ch-separator', 'Row hairlines, inset 16 from the leading edge', ['--ch-card-bg']],
-  ['--ch-border-control', 'Inputs, search, chips, switch off-ring, chart track rings (S1.8, 3:1)', ['--ch-card-bg', '--ch-workspace']],
+  ['--ch-input-edge', 'Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1)', ['--ch-card-bg', '--ch-workspace', '--ch-input-bg']],
+  ['--ch-border-control', 'Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1)', ['--ch-card-bg', '--ch-workspace']],
   ['--ch-border-focus', 'Keyboard focus ring, 2px', ['--ch-card-bg', '--ch-workspace']],
 ];
 const DATA = [

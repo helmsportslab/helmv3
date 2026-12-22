@@ -287,7 +287,7 @@
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
 .ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }
-.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
+.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
 .ch-hf .note::placeholder { color: var(--ch-text-placeholder); }
 .ch-hf .card__h h4 { flex: none; max-width: 70%; }
 .ch-hf .card__h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

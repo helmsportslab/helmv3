@@ -73,8 +73,8 @@
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box {
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring), var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-elevation-floating-focus);
