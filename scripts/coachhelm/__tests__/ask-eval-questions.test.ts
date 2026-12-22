@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
-import { coachSees, dataQuestions, dayWords, lastVariants, placeOf, scoringRounds, sinceMonth } from '../ask-eval-questions.mjs';
+import { approachesFrom, coachSees, dataQuestions, dayWords, lastVariants, placeOf, scoringRounds, sinceMonth } from '../ask-eval-questions.mjs';
 // @ts-expect-error -- plain .mjs helper, scripts/ is outside tsconfig.
 import { score } from '../ask-eval-score.mjs';
 
@@ -143,5 +143,13 @@ describe('places in a ranking', () => {
   it('players level to two decimals share a place, as the app ranks them', () => {
     const order = [['a', -1.92], ['b', -4.7702], ['c', -4.7698], ['d', -5]].map(([id, v]) => ({ e: { p: { id } }, v }));
     expect(['a', 'b', 'c', 'd'].map((id) => placeOf(order, id))).toEqual([1, 2, 2, 4]);
+  });
+});
+
+describe('approach shots, counted apart from the app', () => {
+  it('leave out a lay-up, an impossible finish, a chip and another round, and keep a miss', () => {
+    const shot = (over: Record<string, unknown>) => ({ round_id: 'r', hole_id: 'h5', shot_type: 'approach', distance_to_hole_before: 230, distance_unit_before: 'yards', distance_to_hole_after: 30, distance_unit_after: 'yards', result: 'rough', lie_after: 'rough', ...over });
+    const list = [shot({}), shot({ distance_to_hole_after: 90 }), shot({ hole_id: 'h4', distance_to_hole_after: 90 }), shot({ result: 'green', lie_after: 'green', distance_to_hole_after: 390, distance_unit_after: 'feet' }), shot({ shot_type: 'around_green' }), shot({ round_id: 'other' }), shot({ distance_to_hole_before: 174 })];
+    expect(approachesFrom(list, [{ id: 'h4', par: 4 }, { id: 'h5', par: 5 }], ['r'], 175, Infinity).map((s: { feet: number }) => s.feet)).toEqual([90, 270]);
   });
 });

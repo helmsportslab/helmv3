@@ -66,6 +66,24 @@ export function placeOf(ordering, id) {
   return ordering.findIndex((x) => shown(x) === shown(ordering[at])) + 1;
 }
 
+/**
+ * Every approach of these rounds from `lo` yards to under `hi`, as the Stats page counts one, written out here apart from the app's code:
+ * a par 5 shot from 175 yards or more that missed the green and was left 150 feet or more is a lay-up; a finish on the green over 150 feet
+ * from the hole is an entry that cannot be right.
+ */
+export function approachesFrom(shots, holes, roundIds, lo, hi) {
+  const parOf = new Map(holes.map((h) => [h.id, h.par]));
+  const within = new Set(roundIds);
+  return shots.flatMap((s) => {
+    if (!within.has(s.round_id) || s.shot_type !== 'approach' || s.distance_to_hole_before == null || s.distance_to_hole_after == null) return [];
+    const yards = s.distance_unit_before === 'feet' ? s.distance_to_hole_before / 3 : s.distance_to_hole_before;
+    const feet = s.distance_unit_after === 'yards' ? s.distance_to_hole_after * 3 : s.distance_to_hole_after;
+    const green = ['green', 'hole', 'gir'].includes(s.result) || s.lie_after === 'green';
+    if (yards < lo || yards >= hi || (green && feet > 150) || (yards >= 175 && parOf.get(s.hole_id) === 5 && !green && feet >= 150)) return [];
+    return [{ round_id: s.round_id, yards, feet }];
+  });
+}
+
 /** The first day of the newest month for which `enough` holds, going back at most two years; null when none does. */
 export function sinceMonth(today, enough) {
   let [y, m] = today.split('-').map(Number);
@@ -85,10 +103,11 @@ export function sinceMonth(today, enough) {
  *   roster: Array<{ id: string, name: string, first: string }>,
  *   rounds: Array<Record<string, any>>,   every round of the roster, tests left out, newest first
  *   holes: Array<{ round_id: string, hole_number: number, par: number, score: number | null, putts: number | null }>,
+ *   shots?: Array<{ round_id: string, hole_id: string, shot_type: string, distance_to_hole_before: number | null, distance_unit_before: string | null, distance_to_hole_after: number | null, distance_unit_after: string | null, result: string | null, lie_after: string | null }>,
  *   goals: Array<{ player_id: string }>, attendance: unknown[], tests?: number,
  * }} data
  */
-export function dataQuestions({ teamId, today, askerId, roster, rounds, holes, goals, attendance, tests = 0 }) {
+export function dataQuestions({ teamId, today, askerId, roster, rounds, holes, shots = [], goals, attendance, tests = 0 }) {
   const byName = (n) => roster.find((p) => p.name === n || p.first === n);
   const cole = byName('Cole Bennett');
   const owen = byName('Owen Carter');
@@ -496,6 +515,31 @@ export function dataQuestions({ teamId, today, askerId, roster, rounds, holes, g
       { label: 'the start time', kind: 'phrase', re: /\b8:30\b/ },
     ],
   });
+  // - approach shots: one figure whichever read gives it, and the shots behind it -
+  // The rounds of the last ten that have shots; two readings when the tenth is a tie on the day.
+  const farOf = (lo, hi) => lastVariants(scoring(owen.id), 10).map((rs) => approachesFrom(shots, holes, rs.map((r) => r.id), lo, hi)).filter((list) => list.length >= 10);
+  for (const [id, lo, hi, words] of [['approach-long', 175, Infinity, 'from 175 yards and out'], ['approach-middle', 125, 175, 'from 125 to 175 yards']]) {
+    const lists = farOf(lo, hi);
+    if (!lists.length) continue;
+    const averages = unique(lists.map((l) => r2(mean(l.map((s) => s.feet)))));
+    ask({
+      id, category: 'approach',
+      ask: `Over Owen's last 10 rounds, how many feet from the hole do the approaches ${words} finish on average? Say how many shots that is.`,
+      facts: [
+        { label: `${averages.join(' / ')} feet`, kind: 'number', anyOf: averages, tol: 0.6 },
+        { label: `over ${unique(lists.map((l) => l.length)).join(' / ')} shots`, kind: 'number', anyOf: unique(lists.map((l) => l.length)) },
+      ],
+    });
+  }
+  const longest = farOf(175, Infinity).map((l) => Math.max(...l.map((s) => s.feet)));
+  if (longest.length) {
+    ask({
+      id: 'approach-worst-shot', category: 'approach',
+      ask: 'Of Owen\'s approaches from 175 yards and out over the last 10 rounds, not counting lay-ups, which one finished furthest from the hole, and how many feet away was it?',
+      facts: [{ label: `${unique(longest).join(' / ')} feet`, kind: 'number', anyOf: unique(longest), tol: 0.6 }],
+    });
+  }
+
   ask({
     id: 'card-weekly-practice', category: 'card', card: 'create_recurring_practice',
     ask: 'Put practice on the calendar every Tuesday and Thursday from 3:30 to 5:30 pm, January 12 through February 11, 2027.',

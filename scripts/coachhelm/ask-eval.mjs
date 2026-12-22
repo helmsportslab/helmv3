@@ -153,6 +153,7 @@ async function rowsOfRounds(table, columns, ids) {
   return rows;
 }
 const holes = await rowsOfRounds('golf_holes', 'id, round_id, hole_number, par, score, putts', readable.map((r) => r.id));
+const shots = await rowsOfRounds('golf_shots', 'id, round_id, hole_id, shot_type, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, result, lie_after', readable.filter((r) => r.player_id === roster.find((p) => p.name === 'Owen Carter')?.id).map((r) => r.id));
 /** Stats' scoring rounds the coach can see. */
 const scoring = (pid) => scoringRounds(seen, pid);
 
@@ -200,7 +201,7 @@ if (!['data', 'golf-sense', 'all'].includes(which)) {
 }
 // The team's own day: the questions with "in the last 30 days" are asked, and answered, by it.
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: team.timezone || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const questions = [...(which === 'golf-sense' ? [] : dataQuestions({ teamId: DEMO_TEAM_ID, today, askerId: asker.id, roster, rounds: real, holes, goals, attendance, tests: rounds.length - real.length })), ...(which === 'data' ? [] : senseQuestions)];
+const questions = [...(which === 'golf-sense' ? [] : dataQuestions({ teamId: DEMO_TEAM_ID, today, askerId: asker.id, roster, rounds: real, holes, shots, goals, attendance, tests: rounds.length - real.length })), ...(which === 'data' ? [] : senseQuestions)];
 const only = flag('--only')?.split(',');
 const wanted = only ? questions.filter((x) => only.includes(x.id)) : questions;
 // A question whose placeholder has nobody to stand in it is not asked: it would test nothing.
