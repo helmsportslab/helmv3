@@ -73,9 +73,11 @@ describe('20261118030000 countable-round helpers', () => {
     for (const name of required) expect(statementsFor(HELPERS, name)[0]).toMatch(/^CREATE OR REPLACE FUNCTION/);
   });
 
-  it('is named in HELD.md, before the season file', () => {
+  it('is named in the archive of HELD.md, and in HELD.md before the season file', () => {
+    // An applied row moves, word for word, to the archive; the order of the steps stays in the live file.
+    const applied = readFileSync(join(process.cwd(), 'docs/archive/database/HELD-2026.md'), 'utf8');
     const held = readFileSync(join(MIGRATIONS, 'HELD.md'), 'utf8');
-    expect(held).toMatch(/^\| `20261118030000_golf_countable_round_helpers\.sql` \| \*\*/m);
+    expect(applied).toMatch(/^\| `20261118030000_golf_countable_round_helpers\.sql` \| \*\*/m);
     expect(held).toMatch(/Step 7b\.[^`]*`20261118030000_golf_countable_round_helpers\.sql`, then `20261024151000_golf_player_standing_season\.sql`/);
     expect(SEASON).toContain('Apply 20261118030000_golf_countable_round_helpers.sql');
   });
