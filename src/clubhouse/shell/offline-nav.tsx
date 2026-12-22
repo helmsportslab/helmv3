@@ -4,6 +4,7 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import { useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { haptic } from '../lib/haptics';
 import { pageHeld } from '../lib/held-page';
+import { noteRefusedMove } from '../lib/refused-move';
 import { isOffline } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
 
@@ -35,6 +36,7 @@ export function OfflineNav({ children }: { children: ReactNode }) {
   const router = useContext(AppRouterContext);
 
   const refuse = useCallback(() => {
+    noteRefusedMove();
     haptic('warning');
     toast({ tone: 'error', title: 'You’re offline', body: 'That page needs a connection. This one stays open.', code: 'CH-1914', reported: true, replace: 'offline-nav' });
   }, [toast]);

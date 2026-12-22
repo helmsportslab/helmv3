@@ -9,6 +9,7 @@ vi.unmock('next/navigation');
 const { pageHeld } = vi.hoisted(() => ({ pageHeld: vi.fn((_href: string) => false) }));
 vi.mock('../../lib/held-page', () => ({ pageHeld }));
 
+import { refusedMoves } from '../../lib/refused-move';
 import { OfflineNav } from '../offline-nav';
 import { ToastProvider } from '../../ui/Toast';
 
@@ -136,6 +137,16 @@ describe('a page move in code with no network (every-page-01, CH-1914)', () => {
     fireEvent.click(screen.getByText(name));
     act(() => void vi.advanceTimersByTime(20));
   };
+
+  it('counts a refused move, so the back swipe knows nothing is coming', () => {
+    mount(<Buttons />);
+    tap('push');
+    const before = refusedMoves();
+    online = false;
+    tap('push');
+    expect(refusedMoves()).toBe(before + 1);
+    expect(router.push).toHaveBeenCalledTimes(1);
+  });
 
   it('refuses a push and a replace, and says why', () => {
     mount(<Buttons />);
