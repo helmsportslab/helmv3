@@ -64,6 +64,28 @@ export function leftOutCount(out: readonly AiLeftOutPlayer[]): string | null {
   );
 }
 
+/** First and last names that are also ordinary words: only the capitalised form is taken as the name. */
+const ORDINARY_WORDS: ReadonlySet<string> = new Set(
+  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes'.split(' '),
+);
+
+/**
+ * Whether a sentence names a left-out player: their full name, first name or last name as a word of its own, however it is written.
+ * It would rather leave out a sentence about a teammate with the same name than send one about them.
+ */
+export function namesLeftOut(who: CoachChatContext, text: string): boolean {
+  const said = (name: string) => {
+    const word = name.trim();
+    if (word.length < 2) return false;
+    const flags = ORDINARY_WORDS.has(word.toLowerCase()) ? 'u' : 'iu';
+    return new RegExp(`(^|[^\\p{L}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, flags).test(text);
+  };
+  return (who.ai_left_out ?? []).some((p) => {
+    const player = who.roster.find((r) => r.id === p.id);
+    return [player?.name, player?.first_name, player?.last_name, p.name, ...p.name.split(/\s+/)].some((n) => typeof n === 'string' && said(n));
+  });
+}
+
 /** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
 function withNote(result: ToolResult, note: string): ToolResult {
   const cut = result.coverage === 'complete';

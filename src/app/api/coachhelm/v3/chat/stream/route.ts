@@ -51,7 +51,7 @@ import { turnContext } from '@/lib/coachhelm/v3/chat/context/screen-context';
 import { CHAT_MAX_STEPS, MissingModelKeyError, anthropicModelClient, callPromptTokens, chatFeatures, onLongCard, profileFor, promptTokens, turnCostUsd, type UsageTotals } from '@/lib/coachhelm/v3/chat/engine/model';
 import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, retryBegan, stillAnswering, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { stopTurn } from '@/lib/coachhelm/v3/chat/engine/running';
-import { loadConversation, loadTurn, markRetried, markStopped, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
+import { leftOutNow, loadConversation, loadTurn, markRetried, markStopped, replayable, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
 import { chatTurnResponse, type TurnInput, type TurnSummary } from '@/lib/coachhelm/v3/chat/engine/turn';
 import type { ChatSurface, PlayerChatContext, ScreenLoaders } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { groundingCheck } from '@/lib/coachhelm/v3/chat/grounding';
@@ -553,12 +553,12 @@ export async function POST(req: NextRequest) {
       openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
-      // still carries the notes.
-      const firstTurn = !loaded.rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
+      // still carries the notes. So does a turn whose earlier ones may not be sent again: they took the notes with them.
+      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
       const line = [where.line, toneSentence(knows)].filter(Boolean).join(' ');
       // Only where the surface offers the read the sentence names.
       verified = tools.some((t) => t.name === 'get_verified_answer') ? matchVerified(input.text, ctx.roster) : null;
-      turnNote = [firstTurn ? firstTurnNotes(knows) : null, line, verified ? verifiedHint(verified) : null].filter(Boolean).join('\n\n');
+      turnNote = [firstTurn ? firstTurnNotes(knows, ctx) : null, line, verified ? verifiedHint(verified) : null].filter(Boolean).join('\n\n');
     }
     // The model this surface runs on. A coach's three surfaces share one, so a conversation never changes model between them.
     const profile = profileFor(surface);

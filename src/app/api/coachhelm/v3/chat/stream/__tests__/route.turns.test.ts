@@ -3878,6 +3878,131 @@ describe('a player’s turn', () => {
   });
 });
 
+// The consent sheet says a player who says no has their rounds, stats and messages kept out of the coach's CoachHelm. A chat that was
+// open before they said no holds what was read then, and every turn sends the chat's earlier turns again.
+describe('an older chat, after a player says no to AI', () => {
+  const FIGURE = 'get_player_stats is 71.4';
+  const sayNo = (id = 'player-b') => h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set([id]), unread: new Set() });
+  const marker = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-left-out')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  /** A chat whose first turn read figures and wrote them down, everyone's among them. */
+  const readBefore = async () => {
+    script({ content: [toolUse('tu_1', 'get_player_stats', { player_id: 'player-b' })] }, { content: [text('Blake is at 71.4 and wrote that his wrist is sore.')] });
+    return conversationOf((await ask('How is Blake scoring?')).events);
+  };
+
+  it.each([['the full record', true], ['the older record, replayed as text', false]])('%s: the next request holds neither the figures nor the words', async (_what, modelColumns) => {
+    setup({ modelColumns });
+    const conversationId = await readBefore();
+    // The control: with nobody left out the turn is sent again as it always was.
+    const before = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(before)).toContain('71.4');
+    expect(sent(before)).toContain('wrist');
+
+    sayNo();
+    const model = script({ content: [text('I can look at the others.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+    expect(sent(model)).not.toContain('71.4');
+    expect(sent(model)).not.toContain('wrist');
+    // The model is told that something is missing, and not who or why.
+    const [note] = lastRequestMessages(model)[0]!.content as Array<{ text: string }>;
+    expect(note!.text).toContain('Earlier messages in this chat are left out');
+    expect(note!.text).not.toMatch(/Blake|said no/);
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('wrist');
+  });
+
+  it('turns run after the no are sent again, and go too once another player says no', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    script({ content: [text('Avery is steady.')] });
+    await ask('And Avery?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+
+    sayNo();
+    const model = script({ content: [text('Yes.')] });
+    await ask('Keep going?', conversationId);
+    expect(sent(model)).toContain('Avery is steady.');
+    expect(sent(model)).not.toContain('71.4');
+
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-a', 'player-b']), unread: new Set() });
+    const both = script({ content: [text('Nobody to read.')] });
+    await ask('And both?', conversationId);
+    expect(lastRequestMessages(both)).toHaveLength(1);
+  });
+
+  it('a choice that could not be read this time leaves the turn out this time only', async () => {
+    const conversationId = await readBefore();
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-b']) });
+    const unread = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(unread)).not.toContain('71.4');
+    const later = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(later)).toContain('71.4');
+  });
+
+  it('a read from before is not there to be tapped or cited, and a new read never takes its number', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    const { events } = await ask('Why so low?', conversationId, { about: { evidence_ref: 'e1' } });
+    expect(events[0]).toMatchObject({ type: 'message_start', about: null });
+    expect(sent(model)).not.toContain(FIGURE);
+    const refs = events.flatMap((e) => (e.type === 'evidence' ? [(e.part.data as { ref: string }).ref] : []));
+    expect(refs).toEqual(['e2']);
+  });
+
+  it('a card from before can still be confirmed: it is written, and no model is called with that turn', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Never said.')] });
+    const { events } = await decide(conversationOf(first.events), keyOf(first.events), true);
+    expect(receiptStates(events).at(-1)).toBe('completed');
+    expect(done(events)?.status).toBe('complete');
+    expect(log.commits).toHaveLength(1);
+    expect(model.requests).toHaveLength(0);
+    expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+    expect(marker(assistantRows()[0])).toBeUndefined();
+  });
+
+  it('a card from before that is left for a new question sends no result without its call', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('Actually, how is Avery?', conversationOf(first.events));
+    expect(done(events)?.status).toBe('complete');
+    expect(events.some((e) => e.type === 'decision' && e.approved === false)).toBe(true);
+    expect(sent(model)).not.toContain('tool_result');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+  });
+
+  it('the standing notes go again when every earlier turn has gone', async () => {
+    h.notes = { tone: 'straight', facts: [{ id: 'n1', text: 'Lead with the number.' }] };
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(model)).toContain('NOTES: Lead with the number.');
+  });
+
+  it('the list of who was left out never reaches the browser, and an ordinary turn stores none', async () => {
+    const conversationId = await readBefore();
+    expect(marker(assistantRows()[0])).toBeUndefined();
+    sayNo();
+    script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+    expect(JSON.stringify(events)).not.toContain('turn-left-out');
+    expect(JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never))).not.toContain('turn-left-out');
+  });
+});
+
 describe('measuring a turn (the usage report; nothing of the question, the answer or a figure)', () => {
   const LEDGER = 'golf_coachhelm_llm_calls';
   type Measure = { v: number; surface: string; attempt: number; chip?: number; stop: string; api_stop: string | null; cost_usd: number; tools: Array<{ tool: string; outcome: string }>; first_text_ms: number | null; total_ms: number; steps: number; cache_read_tokens: number; cache_write_tokens: number };
