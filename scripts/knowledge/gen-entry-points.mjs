@@ -128,8 +128,7 @@ function renderDoc(entries, table) {
     '',
     'Repo-local commands, agents, and skills — one line each, from each entry\'s ' +
       'own frontmatter `description:`. Not the account-wide plugin skills a session ' +
-      'may also have loaded (see `AGENTS.md`\'s Entry points section for why those ' +
-      'are out of scope here).',
+      'may also have loaded: those are not part of this repo.',
     '',
     table,
     '',
