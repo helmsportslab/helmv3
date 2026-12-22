@@ -125,19 +125,62 @@
   bottom: var(--ch-ask-dock-h, 84px);
   background: none;
 }
+/* The body and the rim are layers of their own under the words, so the @ list that opens inside the box keeps its own backdrop. */
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box {
-  background: var(--ch-glass-input);
-  -webkit-backdrop-filter: var(--ch-glass-filter);
-  backdrop-filter: var(--ch-glass-filter);
-  box-shadow: var(--ch-glass-specular), var(--ch-input-ring), var(--ch-elevation-card);
+  isolation: isolate;
+  padding: var(--ch-space-1_5);
+  background: none;
+  box-shadow: var(--ch-lg-shadow);
 }
-/* Its keys are clear rounds on the glass, as iOS draws them. */
-.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__round {
-  border-radius: var(--ch-radius-full);
-  background: color-mix(in oklab, var(--ch-ask-a-sf) 60%, transparent);
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box::before,
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ch-lg-fill);
+  -webkit-backdrop-filter: var(--ch-lg-filter);
+  backdrop-filter: var(--ch-lg-filter);
+  box-shadow: var(--ch-lg-inner);
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box::after,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  padding: var(--ch-hairline-w);
+  border-radius: inherit;
+  background: var(--ch-lg-rim);
+  -webkit-mask: linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink)) content-box exclude, linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink));
+  mask: linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink)) content-box exclude, linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink));
+  pointer-events: none;
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box:focus-within {
-  box-shadow: var(--ch-glass-specular), var(--ch-elevation-floating-focus);
+  box-shadow: 0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow);
+}
+/* Its keys are quiet rounds in the glass, one size, sharing the bar's curve. Send turns green when there is something to send. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__round,
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send:disabled {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-lg-key);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send {
+  width: 44px;
+  height: 44px;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send:disabled {
+  color: var(--ch-ask-a-ink3);
+}
+/* The Latest key is the same glass. */
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump {
+  isolation: isolate;
+  background: none;
+  box-shadow: var(--ch-lg-shadow);
+  outline: 0;
 }
 .ch-ask.ch-ask-a .ch-ask-cmp textarea {
   font: var(--ch-type-ask-message);
