@@ -656,13 +656,18 @@ export async function updateRoundSyncStatus(
  * surfaces to the user instead of being retried forever. The row and its
  * draftData are always retained (no data loss).
  *
+ * `refused` false means the server never judged the round (no signal, signed
+ * out): the try isn't counted, so the round is never given up on for it, and a
+ * round an older version gave up on starts over (rounds-06).
+ *
  * Returns the new attempt count + resulting status, or null if the round is
  * already gone (idempotent).
  */
 export async function recordOfflineRoundSyncFailure(
   roundId: string,
   error: string,
-  maxAttempts: number
+  maxAttempts: number,
+  refused = true
 ): Promise<{ attempts: number; status: OfflineRound['syncStatus'] } | null> {
   const db = await openDatabase();
 
@@ -677,7 +682,8 @@ export async function recordOfflineRoundSyncFailure(
       // Idempotent: nothing to do if the round was already drained/removed.
       if (!round) return;
 
-      const attempts = (round.syncAttempts ?? 0) + 1;
+      const before = round.syncAttempts ?? 0;
+      const attempts = refused ? before + 1 : before >= maxAttempts ? 0 : before;
       // Give up once the budget is spent so we stop hammering the server and
       // the failure becomes visible; otherwise keep it pending for backoff.
       const status: OfflineRound['syncStatus'] = attempts >= maxAttempts ? 'failed' : 'pending';
