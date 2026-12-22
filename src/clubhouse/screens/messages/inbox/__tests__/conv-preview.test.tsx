@@ -187,12 +187,20 @@ describe('messages-02: what the viewer hid since', () => {
   it('leaves hidden messages out of the preview and keeps a covered one’s neutral line', () => {
     const rows = [msg('a', 'sam', 'fine', '2026-10-13T10:00:00Z'), msg('b', 'sam', 'reported words', '2026-10-13T11:00:00Z'), msg('c', 'sam', 'covered words', '2026-10-13T18:05:00Z')];
     writeCachedResource(messagesCacheKey('c1', 'me'), rows);
-    const safety = { visibility: ({ id }: { id: string }) => (id === 'b' ? 'hidden' : id === 'c' ? 'covered' : 'shown') };
+    const safety = { status: 'ready', visibility: ({ id }: { id: string }) => (id === 'b' ? 'hidden' : id === 'c' ? 'covered' : 'shown') };
     const preview = convPreview({ ...api, safety } as unknown as ChMessagesApi, sam, () => {});
     render(<>{preview?.content}</>);
     expect(document.body.textContent).toContain('fine');
     expect(document.body.textContent).toContain('Message from someone you blocked');
     expect(document.body.textContent).not.toMatch(/reported words|covered words/);
+  });
+
+  it('shows nobody else’s words while the list of blocked people can’t be read', () => {
+    writeCachedResource(messagesCacheKey('c1', 'me'), [msg('b', 'sam', 'their words', '2026-10-13T18:05:00Z')]);
+    const at = (status: string) => convPreview({ ...api, safety: { status, visibility: () => 'shown' } } as unknown as ChMessagesApi, sam, () => {});
+    expect(at('ready')).not.toBeNull();
+    expect(at('loading')).toBeNull();
+    expect(at('failed')).toBeNull();
   });
 });
 

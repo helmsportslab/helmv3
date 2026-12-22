@@ -138,16 +138,17 @@ export function Messages({ data }: { data: ChMessagesData }) {
           lastSenderId: c.last_message?.sender_id ?? null,
           // A last message with no words is an attachment sent alone.
           // A last message from someone the viewer blocked is not quoted in the inbox either.
+          // While nobody can say who that is yet, someone else's words wait too.
           lastText:
-            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && safety.state.blocked.has(c.last_message.sender_id)
-              ? COVERED_TEXT.blocked
+            c.last_message?.sender_id && c.last_message.sender_id !== data.viewerUserId && (safety.state.status !== 'ready' || safety.state.blocked.has(c.last_message.sender_id))
+              ? COVERED_TEXT[safety.state.status === 'ready' ? 'blocked' : 'checking']
               : railText(decodeMessageContent(c.last_message?.content ?? '')) || (c.last_message ? 'Sent an attachment' : ''),
           lastIsPoll: isPollFallbackText(decodeMessageContent(c.last_message?.content ?? '')),
           ...(c.last_message_failed && !c.last_message ? { lastFailed: true } : {}),
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked],
+    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
@@ -603,8 +604,13 @@ export function Messages({ data }: { data: ChMessagesData }) {
   const convIdsRef = useRef<ReadonlySet<string>>(new Set());
   const safetyRef = useRef(safety.state);
   safetyRef.current = safety.state;
+  const safetyStatus = safety.state.status;
   const searchMessages = useCallback(
     async (q: string) => {
+      // Who is blocked isn't known yet, so nobody's words are found. The search runs again when it is: this callback changes
+      // with the status. While the first read is out the search keeps loading; once it failed, it says so (MessageHits).
+      if (safetyStatus === 'loading') return new Promise<never>(() => {});
+      if (safetyStatus === 'failed') return null;
       const res = await searchGolfMessages(q, data.teamId);
       if ('error' in res) {
         chReport(new Error(res.error), { surface: 'messages.search', severity: 'low' });
@@ -628,7 +634,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           at: r.createdAt,
         }));
     },
-    [data.teamId, data.viewerUserId],
+    [data.teamId, data.viewerUserId, safetyStatus],
   );
 
   // Mute state for the open conversation.

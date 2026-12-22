@@ -50,6 +50,8 @@ export function cachedThread(conversationId: string, viewerUserId: string): Mess
  * when there is nothing to show.
  */
 export function convPreview(api: ChMessagesApi, c: ChConv, open: () => void): GlassPreview | null {
+  // Nothing is previewed until the viewer's own list of blocked people is known.
+  if (api.safety && api.safety.status !== 'ready') return null;
   const me = api.viewer.userId;
   // The device's copy may hold messages the viewer hid since: those are left out, a covered one keeps its neutral line.
   const seen = (m: MessageWithReadStatus) => api.safety?.visibility({ id: m.id, senderId: m.sender_id, mine: m.sender_id === me }, c) ?? 'shown';

@@ -22,6 +22,7 @@ export function useSafetyApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'safety'>
   return {
     safety: {
       available: safety.state.available,
+      status: safety.state.status,
       canRemove: data.role === 'coach',
       isBlocked: (userId) => safety.state.blocked.has(userId),
       visibility: (m, conv) => visibilityFor(m, safety.state, { channel: !!conv.channel, senderIsCoach: isCoach(m.senderId) }),

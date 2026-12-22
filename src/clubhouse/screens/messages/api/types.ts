@@ -197,6 +197,8 @@ export interface ChMessagesApi {
 
 export interface ChSafetyApi {
   available: boolean;
+  /** Whether the viewer's own list is known: until it is `ready`, nobody else's words show outside the thread either. */
+  status: 'loading' | 'ready' | 'failed';
   /** The viewer is a coach: they may remove a message in their team's conversations (the database checks again). */
   canRemove: boolean;
   isBlocked: (userId: string) => boolean;
