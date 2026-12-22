@@ -215,3 +215,49 @@ describe('restoreUIMessages — status: failed (repair plan §14.10, chat public
     ]);
   });
 });
+
+describe('restoreUIMessages: an answer the person stopped, and one that is still being written (22 Dec 2026)', () => {
+  const now = () => new Date().toISOString();
+  const question = (over: Partial<ChatMessage> = {}): ChatMessage => assistantRow({ id: 'q1', role: 'user', content: 'How is Avery?', status: null, created_at: now(), ...over });
+  const meta = { type: 'data-turn-meta', id: 'turn-meta', data: { started_at: '2026-12-22T12:00:00.000Z', duration_ms: 900, reads: 1 } };
+  const stopped = { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'Stopped before it finished.' } };
+  const failed = { type: 'data-turn-incomplete', id: 'turn-verdict', data: { note: 'It broke.', kind: 'model' } };
+  const retried = { type: 'data-turn-retry', id: 'turn-retry', data: { started_at: now() } };
+  const types = (parts: ReadonlyArray<{ type: string }>) => parts.map((p) => p.type);
+
+  it('a stopped answer comes back as it stood, evidence and all, with its note', () => {
+    const [restored] = restoreUIMessages([assistantRow({ ui_parts: [meta, { type: 'text', text: 'Avery is at 71.4.' }, { type: 'data-evidence', data: { ref: 'e1' } }, stopped] })]);
+    expect(types(restored!.parts)).toEqual(['data-turn-meta', 'text', 'data-evidence', 'data-turn-incomplete']);
+  });
+
+  it('a failed one still gives up its words', () => {
+    const [restored] = restoreUIMessages([assistantRow({ ui_parts: [meta, { type: 'text', text: 'Avery is at 71.4.' }, failed] })]);
+    expect(types(restored!.parts)).toEqual(['data-turn-incomplete']);
+  });
+
+  it('a question with no answer yet says it is being answered, until nothing could still be writing it', () => {
+    expect(restoreUIMessages([question()])[0]!.metadata).toEqual({ client_turn_id: 't1', answering: true });
+    expect(restoreUIMessages([question({ created_at: new Date(Date.now() - 10 * 60_000).toISOString() })])[0]!.metadata).toEqual({ client_turn_id: 't1' });
+  });
+
+  it('a failed answer being tried again gives way to the one on its way', () => {
+    const restored = restoreUIMessages([question(), assistantRow({ ui_parts: [meta, failed, retried] })]);
+    expect(restored.map((m) => m.role)).toEqual(['user']);
+    expect(restored[0]!.metadata).toEqual({ client_turn_id: 't1', answering: true });
+    // Left alone, it is a failure like any other.
+    expect(restoreUIMessages([question(), assistantRow({ ui_parts: [meta, failed] })]).map((m) => m.role)).toEqual(['user', 'assistant']);
+  });
+
+  it('an answered question, and an earlier one that never was, are not waited for', () => {
+    const answered = restoreUIMessages([question(), assistantRow({ status: 'complete', ui_parts: [meta, { type: 'text', text: '71.4.' }] })]);
+    expect(answered[0]!.metadata).toEqual({ client_turn_id: 't1' });
+    const moved = restoreUIMessages([question(), question({ id: 'q2', client_turn_id: 't2' }), assistantRow({ id: 'm2', client_turn_id: 't2', status: 'complete', ui_parts: [{ type: 'text', text: 'Yes.' }] })]);
+    expect(moved.map((m) => m.metadata)).toEqual([{ client_turn_id: 't1' }, { client_turn_id: 't2' }, undefined]);
+  });
+
+  it('an answer that was stored late is drawn under its own question', () => {
+    const complete = (turn: string) => assistantRow({ id: `a-${turn}`, client_turn_id: turn, status: 'complete', ui_parts: [{ type: 'text', text: turn }] });
+    const restored = restoreUIMessages([question({ client_turn_id: 't1' }), question({ id: 'q2', client_turn_id: 't2' }), complete('t2'), complete('t1')]);
+    expect(restored.map((m) => m.id)).toEqual(['q1', 'a-t1', 'q2', 'a-t2']);
+  });
+});

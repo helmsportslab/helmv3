@@ -511,9 +511,10 @@ export function Receipt({ receipt, idempotencyKey, undoneLine = UNDONE_DEFAULT, 
           return null;
         });
         // A body that is not JSON (a proxy's error page) reads as no receipt yet; the next try asks again.
-        const row = (await res?.json().catch(() => null)) as { receipt?: ActionReceipt | null } | null;
-        if (row?.receipt) {
-          if (alive) setPhase({ kind: 'done', receipt: row.receipt });
+        const row = (await res?.json().catch(() => null)) as { status?: string; receipt?: ActionReceipt | null } | null;
+        // Taken back some other way (Stop, or Undo in another tab): the ledger keeps no receipt for it, only the word.
+        if (row?.receipt || row?.status === 'cancelled') {
+          if (alive) setPhase(row.receipt ? { kind: 'done', receipt: row.receipt } : { kind: 'undone' });
           return;
         }
         await new Promise((r) => setTimeout(r, 900));

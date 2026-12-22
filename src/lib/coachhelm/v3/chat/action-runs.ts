@@ -31,6 +31,15 @@ const TABLE = 'golf_coachhelm_action_runs';
  */
 export type RunOwner = { coach_id: string; player_id?: undefined } | { player_id: string; coach_id?: undefined };
 
+/** The signed-in person's own side of the ledger: a coach's by their coach row, a player's by theirs. Null: neither, or it could not be read. */
+export async function runOwnerFor(sb: Sb, userId: string): Promise<RunOwner | null> {
+  const { data: coach, error } = await sb.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle();
+  if (error) return null;
+  if (coach) return { coach_id: coach.id };
+  const { data: player, error: playerError } = await sb.from('golf_players').select('id').eq('user_id', userId).maybeSingle();
+  return playerError || !player ? null : { player_id: player.id };
+}
+
 /** The owner column and value to filter on. */
 export const ownerColumn = (owner: RunOwner): ['coach_id' | 'player_id', string] => (owner.player_id !== undefined ? ['player_id', owner.player_id] : ['coach_id', owner.coach_id]);
 

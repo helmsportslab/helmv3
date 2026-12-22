@@ -573,6 +573,9 @@ export function installScriptedChat(script: AskScript, opts: { until?: number | 
       return json({ receipt: null });
     }
     if (!url.includes(SCRIPTED_CHAT_ENDPOINT)) return real(input, init);
+    // Stop is said to the server; a scripted line that dropped has no stored answer to come back to.
+    if (init?.method === 'DELETE') return json({ stopped: true });
+    if (init?.method !== 'POST') return json({ error: 'No answer is coming.' }, 404);
     const sent = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { message?: string; decision?: { approved: boolean } };
     if (sent.decision) {
       const flow = sent.decision.approved ? script.confirm : script.cancel;

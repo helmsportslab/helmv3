@@ -203,6 +203,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   const own = useChatImpl({
     conversationId: data.notFound ? null : (data.thread?.id ?? null),
     initialMessages: data.thread?.messages,
+    kept: data.role !== 'player',
     // The hook calls this while it updates its own state: adopt the id after that render, not inside it.
     onConversationId: (id) => queueMicrotask(() => adopt(id)),
   });

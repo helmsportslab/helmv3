@@ -13,6 +13,7 @@ import type { ActionProposal, ActionReceipt } from '../action-types';
 import { claimForExecution, interruptedReceipt, isStoredProposal, PLAYER_LEDGER_MISSING, readRun, recordDenial, recordOutcome, recordProposal, releaseClaim, replaceProposal, type RunOwner, type StoredProposal } from '../action-runs';
 import { CoachContextError } from '../context';
 import { holdForExecution, releaseHeld, runTaken, takeHeldMany, windowOver } from '../undo-hold';
+import { undoneReceipt } from './protocol';
 import type { TaskTool, ToolContext } from './tool';
 
 /**
@@ -124,8 +125,6 @@ const clock = (iso: string, timezone: string): string => {
   }
 };
 
-/** The receipt of a write the coach undid inside the window: the stored card then says undone, not held. Nothing was written. */
-const undoneReceipt = (action: string): ActionReceipt => ({ status: 'cancelled', action, summary: 'Undone. Nothing was written.', created: [], notifications: [], partial_failures: [], retryable: false, at: new Date().toISOString() });
 const UNDONE_RESULT = 'The coach pressed Undo before it was written. Nothing was written.';
 
 export type ProposeResult = { ok: true; proposal: CardProposal } | { ok: false; message: string };

@@ -61,9 +61,10 @@ export function studioKindOf(schemaKind: string): StudioKindName | null {
  * Parts that carry no component of their own: the work line, the turn's bookkeeping, a failed turn's sentence, a player's
  * allowance running out, a draft while the model is still writing it (it is gone once the card it becomes exists), and
  * the questions offered under an answer. They are the shell's. `data-turn-measure` (how the turn went) and `data-ask-source` (the
- * question came from a chip) are stored for the usage report and never sent or drawn.
+ * question came from a chip) are stored for the usage report and never sent or drawn; nor are `data-turn-retry` and
+ * `data-turn-stop`, by which one request tells another that a question is being asked again, or that its answer is to stop.
  */
-export const SHELL_PARTS = ['data-progress', 'data-turn-meta', 'data-turn-incomplete', 'data-allowance', 'data-draft', 'data-suggestions', 'data-turn-measure', 'data-ask-source'] as const;
+export const SHELL_PARTS = ['data-progress', 'data-turn-meta', 'data-turn-incomplete', 'data-allowance', 'data-draft', 'data-suggestions', 'data-turn-measure', 'data-ask-source', 'data-turn-retry', 'data-turn-stop'] as const;
 /** Parts that only hold other kinds: a composition is drawn block by block (`block:*`), a visual artifact as its scene (`scene:*`). */
 export const CONTAINER_PARTS = ['data-visual-composition', 'data-visual-artifact'] as const;
 

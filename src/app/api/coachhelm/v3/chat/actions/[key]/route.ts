@@ -4,7 +4,7 @@ import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { heldCommitFor, playerHeldCommitFor } from '@/lib/coachhelm/v3/chat/held-runner';
 import { resolvePlayerChatContext } from '@/lib/coachhelm/v3/chat/player-context';
 import { toolsFor } from '@/lib/coachhelm/v3/chat/registry';
-import type { RunOwner } from '@/lib/coachhelm/v3/chat/action-runs';
+import { runOwnerFor, type RunOwner } from '@/lib/coachhelm/v3/chat/action-runs';
 import type { ChatTool } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { cancelHeld, commitHeldNow, receiptFor, type HeldResolver } from '@/lib/coachhelm/v3/chat/undo-hold';
 
@@ -39,28 +39,26 @@ async function caller(): Promise<Who | null> {
   const sb = await createClient();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return null;
-  const { data: coach, error } = await sb.from('golf_coaches').select('id').eq('user_id', auth.user.id).maybeSingle();
-  if (error) return null;
-  if (coach) {
+  const owner = await runOwnerFor(sb, auth.user.id);
+  if (!owner) return null;
+  if (owner.coach_id !== undefined) {
     return {
       sb,
-      owner: { coach_id: coach.id },
+      owner,
       resolver: async () => {
         const ctx = await resolveCoachChatContext(sb).catch(() => null);
-        if (!ctx || ctx.coach_id !== coach.id) return null;
+        if (!ctx || ctx.coach_id !== owner.coach_id) return null;
         const tools = coachTaskTools(ctx);
         return (row) => heldCommitFor(sb, ctx, row, tools);
       },
     };
   }
-  const { data: player, error: playerError } = await sb.from('golf_players').select('id').eq('user_id', auth.user.id).maybeSingle();
-  if (playerError || !player) return null;
   return {
     sb,
-    owner: { player_id: player.id },
+    owner,
     resolver: async () => {
       const ctx = await resolvePlayerChatContext(sb).catch(() => null);
-      if (!ctx || ctx.player_id !== player.id) return null;
+      if (!ctx || ctx.player_id !== owner.player_id) return null;
       const tools = toolsFor('player', ctx).filter((t) => t.kind === 'task');
       return (row) => playerHeldCommitFor(sb, ctx, row, tools);
     },
@@ -107,8 +105,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { key } = await params;
   const found = await receiptFor(who.sb, { ...who.owner, idempotency_key: key });
   if (!found) return none();
-  const res = await cancelHeld(who.sb, { ...who.owner, idempotency_key: key });
-  if (res === 'cancelled') return NextResponse.json({ status: 'cancelled' });
+  const card = { ...who.owner, idempotency_key: key };
+  const res = await cancelHeld(who.sb, card);
+  // Taken back a moment ago some other way (Stop, another tab): undone is undone, and "too late, it's saved" would be untrue.
+  if (res === 'cancelled' || (res === 'late' && (await receiptFor(who.sb, card))?.status === 'cancelled')) return NextResponse.json({ status: 'cancelled' });
   if (res === 'late') return NextResponse.json({ status: 'late' }, { status: 409 });
   return NextResponse.json({ error: 'Could not undo' }, { status: 500 });
 }

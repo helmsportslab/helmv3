@@ -135,6 +135,33 @@ export async function cancelHeld(sb: Sb, args: RunOwner & { idempotency_key: str
   return data ? 'cancelled' : 'late';
 }
 
+/** How often a stopped Confirm is looked at until it reaches its hold, and for how long. */
+const STOP_LOOK_MS = 400;
+const STOP_PATIENCE_MS = 10_000;
+
+/**
+ * Stop while a card is going through is its Undo: the coach has said not to go on. The Confirm may still be on its way to the hold, so a
+ * card that has not reached it is waited for; one that is being written by then, or that was never confirmed, stays as it is. Returns the
+ * cards that were taken back.
+ */
+export async function undoStopped(sb: Sb, owner: RunOwner, keys: readonly string[], patienceMs = STOP_PATIENCE_MS): Promise<string[]> {
+  const end = Date.now() + patienceMs;
+  const undone: string[] = [];
+  let left = [...keys];
+  for (;;) {
+    const waiting: string[] = [];
+    for (const idempotency_key of left) {
+      const card = { ...owner, idempotency_key };
+      const status = (await cancelHeld(sb, card)) === 'cancelled' ? 'cancelled' : (await receiptFor(sb, card))?.status;
+      if (status === 'cancelled') undone.push(idempotency_key);
+      else if (status === 'proposed' || status === 'approved') waiting.push(idempotency_key);
+    }
+    left = waiting;
+    if (left.length === 0 || Date.now() >= end) return undone;
+    await new Promise((r) => setTimeout(r, STOP_LOOK_MS));
+  }
+}
+
 /** Open (`due_only` off): commits now. The ring ending (`due_only`): commits only once `run_at` has passed, if `after()` died. The losing `after()` then finds nothing to take. */
 export async function commitHeldNow(sb: Sb, args: RunOwner & { idempotency_key: string; resolve: HeldResolver; due_only?: boolean; now?: number }): Promise<ActionReceipt | null> {
   const { data, error } = await askTables(sb).from(TABLE).select(HELD_COLUMNS).eq(...ownerColumn(args)).eq('idempotency_key', args.idempotency_key).eq('status', 'held').maybeSingle();

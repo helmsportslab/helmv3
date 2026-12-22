@@ -10,6 +10,8 @@
  *   auth + ownership   the coach comes from the session; the conversation must be theirs; RLS backs both.
  *   gates              CoachHelm on for the coach, the rate limit, and the daily budget before anything is created.
  *   idempotency        a retried `client_turn_id` that already has an answer is sent that answer, not a second run.
+ *   leaving            a coach's answer is finished and stored whether or not their browser is still listening; `GET` picks it up again.
+ *                      Only Stop (`DELETE`) ends it early.
  *   cost               reported tokens go to `golf_coachhelm_llm_calls` and the day's spend, after the response.
  *   errors             the coach reads a sentence they can act on; provider text never reaches the browser.
  *
@@ -40,13 +42,15 @@ import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
-import { linkProposalsToMessage } from '@/lib/coachhelm/v3/chat/action-runs';
+import { linkProposalsToMessage, runOwnerFor } from '@/lib/coachhelm/v3/chat/action-runs';
+import { chatCoachOf } from '@/lib/coachhelm/v3/chat/chat-coach';
 import { CoachContextError, resolveCoachChatContext, type CoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { firstTurnNotes, readStandingNotes, toneSentence } from '@/lib/coachhelm/v3/chat/context/notes';
 import { turnContext } from '@/lib/coachhelm/v3/chat/context/screen-context';
 import { CHAT_MAX_STEPS, MissingModelKeyError, anthropicModelClient, callPromptTokens, chatFeatures, onLongCard, profileFor, promptTokens, turnCostUsd, type UsageTotals } from '@/lib/coachhelm/v3/chat/engine/model';
-import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { loadConversation, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
+import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, retryBegan, stillAnswering, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { stopTurn } from '@/lib/coachhelm/v3/chat/engine/running';
+import { loadConversation, loadTurn, markRetried, markStopped, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
 import { chatTurnResponse, type TurnInput, type TurnSummary } from '@/lib/coachhelm/v3/chat/engine/turn';
 import type { ChatSurface, PlayerChatContext, ScreenLoaders } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { groundingCheck } from '@/lib/coachhelm/v3/chat/grounding';
@@ -60,7 +64,7 @@ import type { StatsScope, StatsWindow, TeamDistancePart } from '@/lib/coachhelm/
 import { toolsFor } from '@/lib/coachhelm/v3/chat/registry';
 import { describeTurnError } from '@/lib/coachhelm/v3/chat/turn-error';
 import { matchVerified, verifiedHint, type VerifiedMatch } from '@/lib/coachhelm/v3/chat/verified-answers';
-import { sweepHeld } from '@/lib/coachhelm/v3/chat/undo-hold';
+import { sweepHeld, undoStopped } from '@/lib/coachhelm/v3/chat/undo-hold';
 import { reserveBudget, settleSpend, recordSpend, type BudgetReservation } from '@/lib/coachhelm/v3/llm/budget';
 import { buildChatLlmCallRow, ledgerMeasure } from '@/lib/coachhelm/v3/llm/chat-call-row';
 import { CHAT_SUGGESTIONS_TASK, estimateCostUsd } from '@/lib/coachhelm/v3/llm/types';
@@ -188,9 +192,6 @@ function playerScreenLoaders(sb: Sb, who: { team_id: string; player_id: string; 
 
 /** Worst-case one-turn spend at the rates of the model the surface runs on, for the pre-flight gate only. What is billed is what the API reports. */
 const turnCostEstimateUsd = (ledgerId: string): number => estimateCostUsd(ledgerId, 12000, 2500);
-
-/** A stored question with no answer yet is still being answered for this long: the turn's own deadline is 108 s and the route's cap 120 s. */
-const IN_FLIGHT_WINDOW_MS = 100_000;
 
 const Body = z
   .object({
@@ -329,24 +330,25 @@ function storedTurnResponse(row: TurnRow, conversationId: string): Response {
 
 /**
  * What a request for a turn that already has rows should do. An answer that is stored is sent again (no model call). A question stored a
- * moment ago with no answer yet is the first request's, still working: this one is refused. A question stored long ago and never answered,
- * or one whose answer failed, is a request that is over: its retry runs.
+ * moment ago with no answer yet is the first request's, still working (so is one whose failed answer is being tried again): this one is
+ * refused. A question stored long ago and never answered, or one whose answer failed, is a request that is over: its retry runs.
  */
 function turnVerdict(rows: readonly TurnRow[], clientTurnId: string): { kind: 'replay'; row: TurnRow } | { kind: 'in_flight' } | { kind: 'run' } {
-  const answered = rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId && r.status !== 'failed');
-  if (answered) return { kind: 'replay', row: answered };
-  const asking = rows.find((r) => r.role === 'user' && r.client_turn_id === clientTurnId);
-  const answering = rows.some((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
-  if (asking && !answering && Date.now() - Date.parse(asking.created_at) < IN_FLIGHT_WINDOW_MS) return { kind: 'in_flight' };
-  return { kind: 'run' };
+  const answer = rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
+  if (answer && answer.status !== 'failed') return { kind: 'replay', row: answer };
+  const began = answer ? retryBegan(answer.ui_parts) : rows.find((r) => r.role === 'user' && r.client_turn_id === clientTurnId)?.created_at;
+  return { kind: stillAnswering(began) ? 'in_flight' : 'run' };
 }
 
-const IN_FLIGHT_REFUSAL = 'That question is already being answered.';
+/** The same question is being answered by an earlier request. The browser is told which chat that is, so it can pick the answer up. */
+const inFlightRefusal = (conversationId: string): Response =>
+  NextResponse.json({ error: 'That question is already being answered.', kind: 'rate' satisfies ChatErrorKind, reason: 'turn_in_flight' }, { status: 409, headers: { 'x-conversation-id': conversationId } });
 
 /** No grant to send this person's data to Anthropic: nothing is read, created or sent. The screen offers the consent sheet. */
 const consentRefusal = () => refuse(403, AI_CONSENT_REFUSAL, 'consent');
 
 export async function POST(req: NextRequest) {
+  const arrivedAt = Date.now();
   const supabase = await createClient();
   // One `getUser` (the auth server, not the cookie's copy) serves both the context and the person's own permission to send
   // their data to Anthropic (App Store 5.1.2(i)). A failed read is no user: the context then answers 401, and the consent is
@@ -369,7 +371,7 @@ export async function POST(req: NextRequest) {
       const loaders = (who: PlayerChatContext) => playerScreenLoaders(supabase, who);
       // The player's answer to one of their own cards (owner, 11 Dec 2026): no model, their own ledger row, their own Confirm.
       if (body.data.input.kind !== 'message') return runPlayerDecision(supabase, body.data.input, loaders);
-      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen }, req.signal, loaders);
+      return runPlayerTurn(supabase, { text: body.data.input.text, clientTurnId: body.data.client_turn_id, screen: body.data.screen, arrivedAt }, req.signal, loaders);
     }
     if (err instanceof CoachContextError) return refuse(err.status, err.message, kindForStatus(err.status));
     await logServerError('chat/stream: context resolution failed', { action: 'v3.chat.stream.ctx' });
@@ -415,7 +417,7 @@ export async function POST(req: NextRequest) {
       // time; this early look only saves the claim below, which is what settles a race.
       const verdict = turnVerdict(loaded.rows, clientTurnId);
       if (verdict.kind === 'replay') return storedTurnResponse(verdict.row, conversationId);
-      if (verdict.kind === 'in_flight') return refuse(409, IN_FLIGHT_REFUSAL, 'rate', { reason: 'turn_in_flight' });
+      if (verdict.kind === 'in_flight') return inFlightRefusal(conversationId);
     }
   } else if (input.kind !== 'message') {
     return refuse(404, 'Conversation not found', 'gone');
@@ -493,7 +495,11 @@ export async function POST(req: NextRequest) {
           firstAnswer = !loaded.rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
           const verdict = turnVerdict(loaded.rows, clientTurnId);
           if (verdict.kind === 'replay') turnRefusal = storedTurnResponse(verdict.row, conversationId);
-          else if (verdict.kind === 'in_flight') turnRefusal = refuse(409, IN_FLIGHT_REFUSAL, 'rate', { reason: 'turn_in_flight' });
+          else if (verdict.kind === 'in_flight') turnRefusal = inFlightRefusal(conversationId);
+          else {
+            const failedTry = loaded.rows.find((r) => r.role === 'assistant' && r.client_turn_id === clientTurnId);
+            if (failedTry) await markRetried(supabase, failedTry).catch(() => undefined);
+          }
         }
       }
     }
@@ -580,7 +586,10 @@ export async function POST(req: NextRequest) {
         features: chatFeatures(surface),
         turnNote,
         screen: screenEcho,
-        requestSignal: req.signal,
+        // Not the request's signal: a phone that locks part-way comes back to the whole answer (`GET`). Stop is a request of its own.
+        requestSignal: undefined,
+        // A card's request has no question of its own to leave word on. Its card is taken back in the ledger, whichever process holds it.
+        stoppable: { userId: ctx.user_id, arrivedAt, ...(input.kind === 'message' ? { askedToStop: () => stopWasAsked(supabase, { conversationId: convId, clientTurnId, since: arrivedAt }) } : {}) },
         store: { loaded, coachId: ctx.coach_id },
         clientTurnId,
         describeError: describeTurnError,
@@ -597,6 +606,84 @@ export async function POST(req: NextRequest) {
     await settleOnce(0);
     if (createdHere) await discardEmptyConversation(supabase, convId).catch(() => undefined);
     await logServerError(`chat/stream: the turn could not start: ${describeError(err)}`, { action: 'v3.chat.stream.start' });
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}
+
+const TurnKey = z.string().min(1).max(128);
+
+const StopBody = z.object({
+  client_turn_id: TurnKey,
+  conversation_id: z.string().uuid().nullish(),
+  /** The cards the request was confirming, when it was a Confirm. */
+  cards: z.array(z.string().min(1).max(200)).max(20).optional(),
+});
+
+/**
+ * Stop: the person pressed it while their answer was being written. The turn ends where it is and what had arrived is stored. When this
+ * process is not the one writing it, word is left on the question, and the one that is finds it there within a couple of seconds.
+ * `stopped: false`: nothing was being written under that key (it had just finished, or it is a player's in another process, which is
+ * not stored and so has nowhere to leave word).
+ *
+ * Stop while a card is going through takes the card back, as its Undo does (`undone` lists the ones it reached in time). It is done here,
+ * in the ledger, and not by the browser one card at a time: the hold may not have begun yet, and a phone can lock the moment after.
+ */
+export async function DELETE(req: NextRequest) {
+  const body = StopBody.safeParse(withoutPlayerThread(await req.json().catch(() => null)));
+  if (!body.success) return refuse(400, 'Bad request', null);
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return refuse(401, 'Unauthorized', 'signed_out');
+  const { client_turn_id: turn, conversation_id: named, cards = [] } = body.data;
+  const here = stopTurn(data.user.id, turn) !== null;
+  if (here && cards.length === 0) return NextResponse.json({ stopped: true, undone: [] });
+  try {
+    const owner = await runOwnerFor(supabase, data.user.id);
+    if (!owner) return NextResponse.json({ stopped: here, undone: [] });
+    if (cards.length > 0) return NextResponse.json({ stopped: here, undone: await undoStopped(supabase, owner, cards) });
+    return NextResponse.json({ stopped: owner.coach_id !== undefined && (await leaveWordToStop(supabase, owner.coach_id, turn, named ?? null)), undone: [] });
+  } catch (err) {
+    await logServerError(`chat/stream: Stop could not be carried out: ${describeError(err)}`, { action: 'v3.chat.stream.stop' });
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+  }
+}
+
+/** The rows are read and written as the coach, so a key that is not in a chat of theirs finds nothing. */
+async function leaveWordToStop(sb: Sb, coachId: string, turn: string, named: string | null): Promise<boolean> {
+  // A first question stopped before its chat had a name in this browser: the name is made from the coach and the key.
+  const conversationId = named ?? conversationIdForTurn(coachId, turn);
+  const rows = await loadTurn(sb, conversationId, turn);
+  const question = rows.find((r) => r.role === 'user');
+  return question && turnVerdict(rows, turn).kind === 'in_flight' ? markStopped(sb, question) : false;
+}
+
+/**
+ * What became of a question whose answer this browser stopped hearing: its line dropped, the phone was locked, the page was opened again.
+ *
+ *   200  the answer, as the stream that rebuilds it.
+ *   202  still being written: ask again in a moment.
+ *   404  nothing is coming. It was never stored, or its answer failed, and Try again asks it again.
+ *
+ * `turn` is the question's own key, `conversation` its chat; left out, the chat that a first question under that key makes. It reads the
+ * turn's own rows and nothing else: no model is called, nothing is written, and it is not a question for the rate limit.
+ */
+export async function GET(req: NextRequest) {
+  const asked = new URL(req.url).searchParams;
+  const query = z.object({ turn: TurnKey, conversation: z.string().uuid().nullable() }).safeParse({ turn: asked.get('turn'), conversation: asked.get('conversation') });
+  if (!query.success) return refuse(400, 'Bad request', null);
+  const supabase = await createClient();
+  const who = await chatCoachOf(supabase);
+  if (who instanceof NextResponse) return who;
+  const conversationId = query.data.conversation ?? conversationIdForTurn(who.coach_id, query.data.turn);
+  try {
+    const [chat, rows] = await Promise.all([getConversation(supabase, conversationId), loadTurn(supabase, conversationId, query.data.turn)]);
+    if (!chat || chat.coach_id !== who.coach_id || chat.archived_at) return refuse(404, 'Conversation not found', 'gone');
+    const verdict = turnVerdict(rows, query.data.turn);
+    if (verdict.kind === 'replay') return storedTurnResponse(verdict.row, conversationId);
+    if (verdict.kind === 'in_flight') return NextResponse.json({ answering: true }, { status: 202, headers: { 'cache-control': 'no-store', 'x-conversation-id': conversationId } });
+    return refuse(404, 'No answer is coming.', 'lost');
+  } catch (err) {
+    await logServerError(`chat/stream: the turn could not be read: ${describeError(err)}`, { action: 'v3.chat.stream.pick_up' });
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

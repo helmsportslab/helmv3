@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '../action-types';
-import { cancelHeld, commitHeldNow, releaseHeld, sweepHeld, windowOver, type HeldRow } from '../undo-hold';
+import { cancelHeld, commitHeldNow, releaseHeld, sweepHeld, undoStopped, windowOver, type HeldRow } from '../undo-hold';
 
 type Row = HeldRow & { coach_id: string; idempotency_key: string; status: string; decided_at: string | null; result: ActionReceipt | null };
 
@@ -186,5 +186,59 @@ describe('cancelHeld', () => {
     const after = [row()];
     expect(await cancelHeld(ledger(after), { coach_id: 'c1', idempotency_key: 'k1' })).toBe('late');
     expect(after[0]!.status).toBe('held');
+  });
+});
+
+describe('undoStopped: Stop while a card is going through', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const soon = () => new Date(Date.now() + 8000).toISOString();
+  const card = (id: string, over: Partial<Row> = {}) => row({ id, idempotency_key: `k-${id}`, run_at: soon(), ...over });
+  /** Presses Stop on every card, lets `ms` pass, and says which were taken back (null while it is still waiting). */
+  const pressed = async (rows: Row[], ms: number, owner: Parameters<typeof undoStopped>[1] = { coach_id: 'c1' }) => {
+    let undone: string[] | null = null;
+    void undoStopped(ledger(rows), owner, rows.map((r) => r.idempotency_key)).then((keys) => (undone = keys));
+    await vi.advanceTimersByTimeAsync(ms);
+    return () => undone;
+  };
+
+  it('takes back what is held, at once', async () => {
+    const rows = [card('1'), card('2')];
+    expect((await pressed(rows, 0))()).toEqual(['k-1', 'k-2']);
+    expect(rows.map((r) => r.status)).toEqual(['cancelled', 'cancelled']);
+  });
+
+  it('waits for a card that is on its way to its hold, and takes it back there', async () => {
+    const rows = [card('1', { status: 'approved' }), card('2', { status: 'proposed' })];
+    const undone = await pressed(rows, 900);
+    expect(undone()).toBeNull();
+    for (const r of rows) Object.assign(r, { status: 'held', run_at: soon() });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(undone()).toEqual(['k-1', 'k-2']);
+  });
+
+  it('leaves what is written, and counts one that was already taken back', async () => {
+    const rows = [card('1', { status: 'completed' }), card('2', { status: 'cancelled' }), card('3', { status: 'denied' })];
+    expect((await pressed(rows, 0))()).toEqual(['k-2']);
+    expect(rows.map((r) => r.status)).toEqual(['completed', 'cancelled', 'denied']);
+  });
+
+  it('gives up on a card that never reaches a hold, and says so by leaving it out', async () => {
+    const rows = [card('1', { status: 'proposed' }), card('2')];
+    const undone = await pressed(rows, 9_000);
+    expect(undone()).toBeNull();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(undone()).toEqual(['k-2']);
+    expect(rows[0]!.status).toBe('proposed');
+  });
+
+  it('never reaches a card that is somebody else’s', async () => {
+    const rows = [card('1', { coach_id: 'c2' })];
+    expect((await pressed(rows, 0))()).toEqual([]);
+    expect(rows[0]!.status).toBe('held');
   });
 });

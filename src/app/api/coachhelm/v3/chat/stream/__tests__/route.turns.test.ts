@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { asTools, cited, codeToolUse, fakeDb, fakeModel, fallbackHop, linesTool, progressNote, thinkingTitles, newToolLog, readEvents, readTool, rejected, serverCode, taskTool, text, textOf, thinking, toolUse, type FakeDb, type FakeModel, type ToolLog } from './helpers';
+import { asTools, cited, codeToolUse, CONSENTED_METADATA, fakeDb, fakeModel, fallbackHop, linesTool, progressNote, thinkingTitles, newToolLog, readEvents, readTool, rejected, serverCode, taskTool, text, textOf, thinking, toolUse, type FakeDb, type FakeModel, type ToolLog } from './helpers';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatTool, ReadTool, TaskTool } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { applyChatEvent, type ChatEvent, type ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
@@ -75,6 +75,8 @@ vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlaye
 vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
 vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: vi.fn(async () => null) }));
+// The team a coach is acting in comes from a cookie; there is none here.
+vi.mock('@/lib/golf/resolve-team-server', async (original) => ({ ...(await original<typeof import('@/lib/golf/resolve-team-server')>()), resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
 vi.mock('@/lib/coachhelm/v3/chat/instructions', () => ({ instructionBlocks: vi.fn((surface: string) => (surface === 'player' ? { policy: 'PLAYER POLICY', team: 'PLAYER BLOCK' } : { policy: 'POLICY', team: 'TEAM BLOCK' })) }));
 // CONTEXT's notes: what is read is a stand-in, the sentences are short stand-ins too. Where they are placed is what this suite checks.
@@ -118,14 +120,16 @@ vi.mock('@/lib/coachhelm/v3/chat/engine/model', async (original) => {
 });
 // The real hold, with a 250 ms window instead of 8 s so a test can watch it release.
 const HOLD_MS = 250;
-const afterHold = () => new Promise((resolve) => setTimeout(resolve, HOLD_MS + 150));
+/** One test needs a window longer than the 400 ms between two looks of a Stop. */
+let holdMs = HOLD_MS;
+const afterHold = () => new Promise((resolve) => setTimeout(resolve, holdMs + 150));
 vi.mock('@/lib/coachhelm/v3/chat/undo-hold', async (original) => {
   const real = await original<typeof import('@/lib/coachhelm/v3/chat/undo-hold')>();
   // A shorter window, measured from the moment the caller names (a batch names one moment for all its cards).
-  return { ...real, holdForExecution: (sb: never, args: { run_id: string; now?: number }) => real.holdForExecution(sb, { ...args, now: (args.now ?? Date.now()) - real.UNDO_HOLD_MS + HOLD_MS }) };
+  return { ...real, holdForExecution: (sb: never, args: { run_id: string; now?: number }) => real.holdForExecution(sb, { ...args, now: (args.now ?? Date.now()) - real.UNDO_HOLD_MS + holdMs }) };
 });
 
-import { POST } from '../route';
+import { DELETE, GET, POST } from '../route';
 import { filterFor } from '@/clubhouse/data/stats-filter';
 import { TEAM_FIGURES_KEY } from '@/lib/coachhelm/v3/chat/read-tools';
 import type { ScreenLoaders } from '@/lib/coachhelm/v3/chat/screen-loaders';
@@ -161,7 +165,10 @@ function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColu
   resetSurfaceColumnCheck();
   resetLedgerTasks();
   resetLedgerMeasureColumns();
+  holdMs = HOLD_MS;
   db = fakeDb(opts);
+  // The signed-in person's own coach row, by which a Stop finds their chat and their cards.
+  db.tables.golf_coaches = [{ id: 'coach-1', user_id: 'user-1', organization_id: 'org-1' }];
   h.db = db;
   h.admin = fakeDb();
   log = newToolLog();
@@ -201,6 +208,21 @@ async function post(body: Record<string, unknown>, signal?: AbortSignal): Promis
 
 const ask = (message: string, conversation_id?: string | null, extra: Record<string, unknown> = {}) => post({ message, conversation_id: conversation_id ?? null, ...extra });
 const decide = (conversation_id: string, key: string, approved: boolean) => post({ conversation_id, decision: { key, approved } });
+/** Stop, as the browser says it: the key the request was sent under, its chat, and the cards when it was a Confirm. */
+const stop = async (client_turn_id: string, extra: { conversation_id?: string | null; cards?: string[] } = {}) => {
+  const response = (await DELETE({ json: async () => ({ client_turn_id, conversation_id: null, ...extra }) } as unknown as NextRequest)) as Response;
+  return { status: response.status, body: (await response.json()) as { stopped?: boolean; undone?: string[]; kind?: string } };
+};
+/** A browser that stopped hearing an answer asks for the server's copy of it. */
+const pickUp = async (client_turn_id: string, conversation_id: string | null) => {
+  const response = (await GET({ url: `http://localhost/api/coachhelm/v3/chat/stream?turn=${client_turn_id}${conversation_id ? `&conversation=${conversation_id}` : ''}` } as unknown as NextRequest)) as Response;
+  return { status: response.status, chat: response.headers.get('x-conversation-id'), events: response.status === 200 ? await readEvents(response) : [], body: response.status === 200 ? null : ((await response.json()) as { kind?: string; answering?: boolean }) };
+};
+/** Resolves once `ready` is true: a moment inside a turn that a test acts at. */
+const until = async (ready: () => boolean): Promise<void> => {
+  for (let i = 0; i < 200 && !ready(); i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(ready()).toBe(true);
+};
 const conversationOf = (events: ChatEvent[]): string => (events.find((e) => e.type === 'message_start') as { conversation_id: string }).conversation_id;
 const done = (events: ChatEvent[]) => events.find((e) => e.type === 'done') as { status: string } | undefined;
 const assistantRows = () => (db.tables[MESSAGES] ?? []).filter((r) => r.role === 'assistant');
@@ -1475,9 +1497,11 @@ describe('a task', () => {
     expect(log.commits).toHaveLength(0);
   });
 
+  // Changed on purpose (22 Dec 2026): the turn is seen through without its browser, so the closing words are written too. In production they
+  // always were (the platform never told this route its caller had gone); the coach who comes back now finds them.
   it('the connection dropping inside the window does not lose the write: it lands exactly once and a reload shows the receipt', async () => {
     const { conversationId, key } = await propose();
-    const model = script({ content: [text('never asked for')] });
+    const model = script({ content: [text('Done: it is on the board.')] });
     const abort = new AbortController();
     const pending = post({ conversation_id: conversationId, decision: { key, approved: true } }, abort.signal);
     await untilHeld();
@@ -1487,13 +1511,13 @@ describe('a task', () => {
 
     expect(log.commits).toHaveLength(1);
     expect(runs()[0]).toMatchObject({ status: 'completed', result: { status: 'completed' } });
-    // Nobody is there to read closing words, so none are paid for.
-    expect(model.requests).toHaveLength(0);
+    expect(model.requests).toHaveLength(1);
     // The turn is stored complete with what happened, for the reload and for the model's next turn.
     const [row] = assistantRows();
     expect(row).toMatchObject({ status: 'complete', pending_decision: null });
+    expect(row!.content).toContain('Done: it is on the board.');
     const stored = row!.model_messages as Array<{ role: string; content: unknown }>;
-    expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
     expect(stored[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
     const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never);
     const card = restored.at(-1)!.parts.find((p) => p.type === 'data-action-receipt') as unknown as { data: { status: string; summary: string } };
@@ -1503,7 +1527,7 @@ describe('a task', () => {
     // The next question is told what happened, not asked to guess.
     const next = script({ content: [text('Yes, it was created.')] });
     await ask('Did that go through?', conversationId);
-    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
+    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user']);
     expect(log.commits).toHaveLength(1);
   });
 
@@ -2696,23 +2720,311 @@ describe('a turn that does not finish', () => {
     expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('ANTHROPIC_API_KEY'))).toBe(true);
   });
 
-  it('the browser going away stops the model: no further call is made and the turn is stored as stopped', async () => {
-    const abort = new AbortController();
+  it('Stop ends the model: no further call is made and the turn is stored as stopped', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
     const model = script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('never read')], gate });
-    const pending = post({ message: 'Team?', conversation_id: null }, abort.signal);
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    abort.abort();
+    const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-stop' });
+    await until(() => model.requests.length === 2);
+    expect((await stop('turn-stop')).body).toEqual({ stopped: true, undone: [] });
     release();
     const { events } = await pending;
     expect(model.requests).toHaveLength(2);
     expect(textOf(events)).toBe('');
-    expect(done(events)?.status ?? 'stopped').toBe('stopped');
+    expect(done(events)?.status).toBe('stopped');
     const [row] = assistantRows();
     expect(row).toMatchObject({ status: 'failed' });
-    // A failed turn leaves only the question: its system message would otherwise sit before another user message, which the API rejects.
+    // Nothing had been said, so only the question is left: its system message would otherwise sit before another user message, which the
+    // API rejects.
     expect(row!.model_messages).toEqual([{ role: 'user', content: 'Team?' }]);
+  });
+});
+
+describe('an answer and the browser that asked for it (Stop, a line that drops, a page opened again)', () => {
+  const CHAT = '7b0c8c5e-5d0e-4d58-9d0b-0d2d1f1f4a31';
+  type Part = { type: string; data?: { status?: string; note?: string } };
+  const gated = () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    return { gate, release: () => release() };
+  };
+  const questions = () => (db.tables[MESSAGES] ?? []).filter((r) => r.role === 'user');
+  const partsOf = (row: { ui_parts?: unknown } | undefined) => (row?.ui_parts ?? []) as Part[];
+  const stopMarks = () => partsOf(questions().at(-1)).filter((p) => p.type === 'data-turn-stop');
+  /** A question that is already stored, `ago` ms old, with no turn of it running in this process. */
+  const stored = (turn: string, ago = 0) => {
+    db.tables.golf_coachhelm_chat_conversations = [{ id: CHAT, coach_id: 'coach-1', title: 'Old', archived_at: null }];
+    db.tables[MESSAGES] = [{ id: 'u1', conversation_id: CHAT, role: 'user', content: 'Team?', created_at: new Date(Date.now() - ago).toISOString(), client_turn_id: turn, status: null, ui_parts: null }];
+  };
+  const asPlayer = () => {
+    h.role = 'player';
+    db.tables.golf_coaches = [];
+    db.tables.golf_players = [{ id: 'player-me', user_id: 'user-9' }];
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => ({ data: { user: { id: 'user-9', user_metadata: CONSENTED_METADATA } }, error: null });
+  };
+  const signedOut = () => {
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => ({ data: { user: null }, error: null });
+  };
+
+  describe('the browser goes away', () => {
+    it('the answer is finished and stored without it, and the browser that comes back is sent the whole of it', async () => {
+      const { gate, release } = gated();
+      const model = script({ content: [text('Let me look.'), toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('The team is at 74.2.')], gate });
+      // The line is cut, as a locked phone or another page cuts it: the request ends and nobody reads on.
+      const left = new AbortController();
+      const response = (await POST({ json: async () => ({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-away' }), signal: left.signal } as unknown as NextRequest)) as Response;
+      const reader = response.body!.getReader();
+      await reader.read();
+      await until(() => model.requests.length === 2);
+      left.abort();
+      await reader.cancel();
+
+      // Still being written: the browser is told so, and which chat it is (it may never have been told).
+      const early = await pickUp('turn-away', null);
+      expect(early).toMatchObject({ status: 202, body: { answering: true } });
+      expect(early.chat).toBe(response.headers.get('x-conversation-id'));
+      expect(assistantRows()).toHaveLength(0);
+
+      release();
+      await until(() => assistantRows().length === 1);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete', client_turn_id: 'turn-away' });
+      const back = await pickUp('turn-away', early.chat);
+      expect(back.status).toBe(200);
+      expect(back.events.map((e) => e.type)[0]).toBe('message_start');
+      expect(textOf(back.events)).toContain('The team is at 74.2.');
+      expect(done(back.events)?.status).toBe('complete');
+      // Coming back asks the model nothing.
+      expect(model.requests).toHaveLength(2);
+    });
+
+    it('an answer that waits on a card comes back with the card still waiting', async () => {
+      script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Lag putting' })] });
+      await post({ message: 'Make one', conversation_id: null, client_turn_id: 'turn-card' });
+      const { events } = await pickUp('turn-card', null);
+      expect(done(events)?.status).toBe('awaiting_decision');
+      expect(keyOf(events)).toBe(runs()[0]!.idempotency_key);
+    });
+
+    it('a question that was never stored, one that died unanswered, and one whose answer failed have nothing coming', async () => {
+      expect(await pickUp('turn-nowhere', null)).toMatchObject({ status: 404, body: { kind: 'gone' } });
+      stored('turn-died', 10 * 60_000);
+      expect(await pickUp('turn-died', CHAT)).toMatchObject({ status: 404, body: { kind: 'lost' } });
+      script({ content: [text('Half')], fail: new Error('the line to the model broke') });
+      const failed = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-failed' });
+      expect(done(failed.events)?.status).toBe('failed');
+      expect(await pickUp('turn-failed', conversationOf(failed.events))).toMatchObject({ status: 404, body: { kind: 'lost' } });
+    });
+
+    it('a failed answer that is being tried again is being written, not lost, and another try of it is refused', async () => {
+      script({ content: [text('Half')], fail: new Error('the line to the model broke') });
+      const failed = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-again' });
+      const chat = conversationOf(failed.events);
+      const { gate, release } = gated();
+      const model = script({ content: [text('74.2.')], gate });
+      const retry = post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-again' });
+      await until(() => model.requests.length === 1);
+      expect(await pickUp('turn-again', chat)).toMatchObject({ status: 202, chat });
+      const third = await post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-again' });
+      expect(third.response.status).toBe(409);
+      expect(third.response.headers.get('x-conversation-id')).toBe(chat);
+      release();
+      expect(done((await retry).events)?.status).toBe('complete');
+      // The new answer took the failed one's place, the mark of the retry with it.
+      expect(assistantRows()).toHaveLength(1);
+      expect(partsOf(assistantRows()[0]).some((p) => p.type === 'data-turn-retry')).toBe(false);
+      expect(textOf((await pickUp('turn-again', chat)).events)).toBe('74.2.');
+    });
+
+    it('asking is for a signed-in coach, with a real chat id; a player’s answers are not kept', async () => {
+      stored('turn-1');
+      expect((await pickUp('turn-1', 'not-an-id')).status).toBe(400);
+      expect((await pickUp('', CHAT)).status).toBe(400);
+      db.tables.golf_coachhelm_chat_conversations![0]!.coach_id = 'coach-2';
+      expect(await pickUp('turn-1', CHAT)).toMatchObject({ status: 404, body: { kind: 'gone' } });
+      asPlayer();
+      expect((await pickUp('turn-1', CHAT)).status).toBe(403);
+      signedOut();
+      expect((await pickUp('turn-1', CHAT)).status).toBe(401);
+    });
+  });
+
+  describe('Stop', () => {
+    it('part-way through keeps the words that had arrived: they are stored, drawn again on a reload, and the next question can refer to them', async () => {
+      const { gate, release } = gated();
+      const model = script({ content: [text('Avery is at 71.4. '), toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('never read')], gate });
+      const pending = post({ message: 'How is Avery?', conversation_id: null, client_turn_id: 'turn-part' });
+      await until(() => model.requests.length === 2);
+      await stop('turn-part');
+      release();
+      const { events } = await pending;
+      const chat = conversationOf(events);
+      expect(done(events)?.status).toBe('stopped');
+
+      const [row] = assistantRows();
+      const stored = row!.model_messages as Array<{ role: string; content: Array<{ type: string; text: string }> }>;
+      expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+      // The words as they stood. The call and its result are left out: a turn cut short has no place for them in a later request.
+      expect(stored[1]!.content).toEqual([{ type: 'text', text: 'Avery is at 71.4.' }]);
+      expect(stored[2]!.content[0]!.text).toMatch(/^<app_note>\n.*pressed Stop.*\n<\/app_note>$/);
+
+      const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never).at(-1)!;
+      expect(restored.parts.filter((p) => p.type === 'text').map((p) => (p as unknown as { text: string }).text.trim()).join(' ')).toBe('Avery is at 71.4.');
+      expect((restored.parts as unknown as Part[]).find((p) => p.type === 'data-turn-incomplete')?.data).toEqual({ note: 'Stopped before it finished.' });
+
+      const next = script({ content: [text('His lag putting is fine.')] });
+      await ask('And his lag putting?', chat);
+      expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
+      expect(JSON.stringify(lastRequestMessages(next))).toContain('Avery is at 71.4.');
+    });
+
+    it('pressed before the turn has begun is not lost: the model is never called', async () => {
+      const model = script({ content: [text('never')] });
+      const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-early' });
+      await stop('turn-early');
+      expect(done((await pending).events)?.status).toBe('stopped');
+      expect(model.requests).toHaveLength(0);
+    });
+
+    it('answered by another process leaves word on the question, where the one that is writing it looks', async () => {
+      stored('turn-elsewhere');
+      expect(await stop('turn-elsewhere', { conversation_id: CHAT })).toMatchObject({ status: 200, body: { stopped: true, undone: [] } });
+      expect(stopMarks()).toHaveLength(1);
+      // The other side of it: a turn running here, and the word left by a process that is not this one.
+      const { gate, release } = gated();
+      const model = script({ content: [text('never read')], gate });
+      const pending = post({ message: 'And Blake?', conversation_id: CHAT, client_turn_id: 'turn-here' });
+      await until(() => model.requests.length === 1);
+      const question = questions().find((r) => r.client_turn_id === 'turn-here')!;
+      question.ui_parts = [{ type: 'data-turn-stop', id: 'turn-stop', data: { at: Date.now() } }];
+      await new Promise((resolve) => setTimeout(resolve, 2_200));
+      release();
+      const { events } = await pending;
+      expect(done(events)?.status).toBe('stopped');
+      expect(textOf(events)).toBe('');
+    });
+
+    it('of an answer that has just finished, or of one that was never asked, stops nothing and changes nothing', async () => {
+      script({ content: [text('74.2.')] });
+      const { events } = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-over' });
+      expect((await stop('turn-over', { conversation_id: conversationOf(events) })).body).toEqual({ stopped: false, undone: [] });
+      expect(stopMarks()).toHaveLength(0);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete' });
+      expect((await stop('turn-unheard-of')).body).toEqual({ stopped: false, undone: [] });
+    });
+
+    it('of an earlier try does not stop the next one', async () => {
+      const first = gated();
+      const model = script({ content: [text('never read')], gate: first.gate });
+      const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-twice' });
+      await until(() => model.requests.length === 1);
+      await stop('turn-twice');
+      first.release();
+      const chat = conversationOf((await pending).events);
+      // A second press, after the turn had ended: remembered, but it is older than the try that follows.
+      await stop('turn-twice', { conversation_id: chat });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      script({ content: [text('74.2.')] });
+      const again = await post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-twice' });
+      expect(done(again.events)?.status).toBe('complete');
+      expect(assistantRows()).toHaveLength(1);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete' });
+    });
+
+    it('is for someone signed in, and names what it stops', async () => {
+      expect((await stop('')).status).toBe(400);
+      expect((await stop('turn-1', { conversation_id: 'not-an-id' })).status).toBe(400);
+      signedOut();
+      expect(await stop('turn-1')).toMatchObject({ status: 401, body: { kind: 'signed_out' } });
+    });
+
+    it('ends a player’s answer too, sent with the thread id their Ask gave them', async () => {
+      asPlayer();
+      const { gate, release } = gated();
+      const model = script({ content: [text('never read')], gate });
+      const pending = post({ message: 'How am I scoring?', conversation_id: null, client_turn_id: 'turn-player' });
+      await until(() => model.requests.length === 1);
+      expect((await stop('turn-player', { conversation_id: 'player-player-me' })).body).toEqual({ stopped: true, undone: [] });
+      release();
+      expect(done((await pending).events)?.status).toBe('stopped');
+    });
+  });
+
+  describe('Stop while a card is going through is its Undo', () => {
+    const propose = async (...titles: string[]) => {
+      script({ content: [text('Here.'), ...titles.map((title, i) => toolUse(`tu_${i}`, 'create_focus_area', { title }))] });
+      const { events } = await ask('Make them');
+      return { chat: conversationOf(events), keys: (events.filter((e) => e.type === 'decision_needed') as unknown as Array<{ key: string }>).map((e) => e.key) };
+    };
+    const receiptsStored = () => partsOf(assistantRows()[0]).filter((p) => p.type === 'data-action-receipt').map((p) => p.data?.status);
+
+    it('inside the window: nothing is written, nothing more is asked of the model, and the card is stored as undone', async () => {
+      const { chat, keys } = await propose('Lag putting');
+      const model = script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-1', decision: { key: keys[0], approved: true } });
+      await untilHeld();
+      expect((await stop('confirm-1', { conversation_id: chat, cards: keys })).body).toEqual({ stopped: true, undone: keys });
+      const { events } = await pending;
+      expect(receiptStates(events)).toEqual(['held', 'cancelled']);
+      expect(model.requests).toHaveLength(0);
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]).toMatchObject({ status: 'cancelled' });
+      expect(receiptsStored()).toEqual(['cancelled']);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+    });
+
+    it('before the hold has begun: the card is waited for, then taken back', async () => {
+      holdMs = 1_500;
+      const { chat, keys } = await propose('Lag putting');
+      script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-2', decision: { key: keys[0], approved: true } });
+      const stopped = stop('confirm-2', { conversation_id: chat, cards: keys });
+      expect(runs()[0]).toMatchObject({ status: 'proposed' });
+      expect((await stopped).body.undone).toEqual(keys);
+      await pending;
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]).toMatchObject({ status: 'cancelled' });
+    });
+
+    it('several approved together are all taken back', async () => {
+      const { chat, keys } = await propose('One', 'Two');
+      const model = script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-all', approve_all: { cards: keys.map((key) => ({ key })) } });
+      await until(() => runs().length === 2 && runs().every((r) => r.status === 'held'));
+      expect((await stop('confirm-all', { conversation_id: chat, cards: keys })).body.undone).toEqual(keys);
+      await pending;
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(model.requests).toHaveLength(0);
+      expect(runs().map((r) => r.status)).toEqual(['cancelled', 'cancelled']);
+      expect(receiptsStored()).toEqual(['cancelled', 'cancelled']);
+    });
+
+    it('too late, once it is being written: the write stands and nothing is said to be undone', async () => {
+      const { chat, keys } = await propose('Lag putting');
+      script({ content: [text('Done.')] });
+      await post({ conversation_id: chat, client_turn_id: 'confirm-late', decision: { key: keys[0], approved: true } });
+      expect((await stop('confirm-late', { conversation_id: chat, cards: keys })).body.undone).toEqual([]);
+      expect(log.commits).toHaveLength(1);
+      expect(runs()[0]).toMatchObject({ status: 'completed' });
+    });
+
+    it('a player’s card is theirs to take back, and nobody else’s', async () => {
+      asPlayer();
+      script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] });
+      const key = keyOf((await ask('Make me a focus area')).events);
+      const pending = post({ conversation_id: 'player-player-me', client_turn_id: 'confirm-mine', decision: { key, approved: true } });
+      await untilHeld();
+      db.tables.golf_players = [{ id: 'player-other', user_id: 'user-9' }];
+      expect((await stop('confirm-mine', { conversation_id: 'player-player-me', cards: [key] })).body.undone).toEqual([]);
+      expect(runs()[0]).toMatchObject({ status: 'held' });
+      db.tables.golf_players = [{ id: 'player-me', user_id: 'user-9' }];
+      expect((await stop('confirm-mine', { conversation_id: 'player-player-me', cards: [key] })).body.undone).toEqual([key]);
+      expect(receiptStates((await pending).events)).toEqual(['held', 'cancelled']);
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+    });
   });
 });
 
@@ -2881,22 +3193,20 @@ describe('what to ask next', () => {
     expect(storedParts().find((p) => p.type === 'data-suggestions')!.data!.items).toHaveLength(2);
   });
 
-  it('a browser that has left before they arrive gets none, and none are stored', async () => {
+  // Changed on purpose (22 Dec 2026): a coach's turn no longer ends with its browser, so what to ask next is there when they come back.
+  it('a browser that has left before they arrive finds them with the answer when it comes back', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     script({ content: [text('Avery loses 0.4 strokes a round on the greens.')] }, { ...suggested(...GOOD), gate });
     const controller = new AbortController();
-    const pending = post({ message: 'How is Avery putting?', conversation_id: null }, controller.signal);
-    // Wait for the answer to be stored (the turn is done), then leave while the suggestions are still being written.
-    for (let i = 0; i < 100 && assistantRows().length === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    const pending = post({ message: 'How is Avery putting?', conversation_id: null, client_turn_id: 'turn-left' }, controller.signal);
+    await until(() => assistantRows().length === 1);
     controller.abort();
     release();
     const { events } = await pending;
     expect(done(events)?.status).toBe('complete');
-    expect(shown(events)).toEqual([]);
-    expect(storedParts().some((p) => p.type === 'data-suggestions')).toBe(false);
-    expect(assistantRows().at(-1)!.status).toBe('complete');
+    expect(storedParts().some((p) => p.type === 'data-suggestions')).toBe(true);
+    expect(shown((await pickUp('turn-left', conversationOf(events))).events)).toHaveLength(1);
   });
 
   it('on a database that does not take the task key yet, no row is written, the spend is still counted under its own key, and the key is not tried again', async () => {
@@ -2954,33 +3264,48 @@ describe('what a turn hangs on the request', () => {
     return { controller, signal, added: () => added, live: () => live.size };
   };
 
-  it('one listener on the request’s signal for a turn of many model calls, and none left when the turn ends', async () => {
+  // A coach's turn listens for nothing (22 Dec 2026): it is stored, and finished whoever is listening. A player's is not stored, so it
+  // still ends with its request, and the one listener that takes is what these hold.
+  it('a coach’s turn listens for nothing on the request, however many model calls it makes', async () => {
     const steps = Array.from({ length: 8 }, (_, i) => ({ content: [toolUse(`tu_${i}`, 'get_team_stats', {})] }));
     const model = script(...steps, { content: [text('74.2.')] });
     const request = counted();
     const { events } = await post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
     expect(done(events)?.status).toBe('complete');
     expect(model.requests).toHaveLength(9);
+    expect(request.added()).toBe(0);
+  });
+
+  it('a player’s: one listener for a turn of several model calls, and none left when the turn ends', async () => {
+    h.role = 'player';
+    const steps = Array.from({ length: 4 }, (_, i) => ({ content: [toolUse(`tu_${i}`, 'get_my_stats', {})] }));
+    const model = script(...steps, { content: [text('73.1.')] });
+    const request = counted();
+    const { events } = await post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
+    expect(done(events)?.status).toBe('complete');
+    expect(model.requests).toHaveLength(5);
     expect(request.added()).toBe(1);
     expect(request.live()).toBe(0);
   });
 
   it('the same when the API rejects requests on the way: a retried call adds nothing', async () => {
-    const model = script({ content: [], reject: rejected('messages.1: unclear') }, { content: [], reject: rejected('messages.1: unclear') }, { content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    h.role = 'player';
+    const model = script({ content: [], reject: rejected('messages.1: unclear') }, { content: [], reject: rejected('messages.1: unclear') }, { content: [toolUse('tu_1', 'get_my_stats', {})] }, { content: [text('73.1.')] });
     const request = counted();
-    const { events } = await post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
+    const { events } = await post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
     expect(done(events)?.status).toBe('complete');
     expect(model.requests).toHaveLength(4);
     expect(request.added()).toBe(1);
     expect(request.live()).toBe(0);
   });
 
-  it('a request the browser left is let go of too', async () => {
+  it('a request the player’s browser left ends the turn, and is let go of too', async () => {
+    h.role = 'player';
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    script({ content: [text('74.2.')], gate });
+    script({ content: [text('73.1.')], gate });
     const request = counted();
-    const pending = post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
+    const pending = post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
     await new Promise((resolve) => setTimeout(resolve, 20));
     request.controller.abort();
     release();
