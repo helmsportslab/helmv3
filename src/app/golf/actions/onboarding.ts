@@ -126,24 +126,23 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       };
     }
 
-    // Ensure users table record exists with correct role
-    // Note: 'sport' column doesn't exist on users table, role is sufficient
-    const { error: usersError } = await supabase
+    // The server made this account a coach at sign-up, after its code or invite was checked. This reads that and never
+    // writes it: the browser asking to finish coach setup is not a reason to become a coach.
+    const { data: account, error: accountError } = await supabase
       .from('users')
-      .upsert({
-        id: user.id,
-        email: user.email || '',
-        role: 'coach',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      });
-
-    if (usersError) {
-      await logServerError(`[Onboarding] Users upsert warning: ${describeError(usersError)}`, { action: 'onboarding.completeCoachOnboarding' });
-      // Continue - record might exist
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (accountError) {
+      await logServerError(`[Onboarding] role check failed: ${describeError(accountError)}`, { action: 'onboarding.completeCoachOnboarding' });
+      return { success: false, error: 'Could not verify your account. Please try again.' };
+    }
+    if (account?.role !== 'coach') {
+      await logServerError('[Onboarding] refused new-program setup: the account is not a coach', { action: 'onboarding.completeCoachOnboarding' }, 'warning');
+      return {
+        success: false,
+        error: 'This account isn’t set up for a coach. If you signed up as a coach, email admin@helmsportslabs.com and we’ll fix it.',
+      };
     }
 
     // Step 1: Create organization
@@ -218,6 +217,9 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     //
     // Both writes are kept because `golf_coaches` has UNIQUE (user_id) (#1250): with an INSERT alone, a coach whose row
     // exists but who never finished setup fails on every attempt and can never leave this screen.
+    //
+    // The first row is added by the server, for the coach checked above and the school this call just made, so the
+    // database can stop taking coach rows from signed-in accounts.
     // The `error` is READ, and this one REFUSES. This value decides whether the
     // rollback paths below may DELETE the coach row (`createdCoachId`). A
     // discarded error made a failed read look like "no pre-existing coach", so
@@ -253,7 +255,7 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
     let hadCoachRow = !!preExistingCoach;
     let { data: coach, error: coachError } = hadCoachRow
       ? await updateOwnCoach()
-      : await supabase.from('golf_coaches').insert(coachData).select('id').single();
+      : await createAdminClient().from('golf_coaches').insert(coachData).select('id').single();
 
     // A second tab or a retry can save the row between the check above and the insert. That row is this account's own,
     // so finish it the same way as any row that was already there.

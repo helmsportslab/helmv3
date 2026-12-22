@@ -161,7 +161,7 @@ describe('completeCoachOnboarding', () => {
     adminMock.reset();
 
     // Happy-path seeds
-    serverMock.seed('users', { id: 'user-coach-1' });
+    serverMock.seed('users', { id: 'user-coach-1', role: 'coach' });
     serverMock.seed('organizations', { id: 'org-1' });
     serverMock.seed('golf_coaches', { id: 'coach-1' });
     serverMock.seed('golf_teams', {
