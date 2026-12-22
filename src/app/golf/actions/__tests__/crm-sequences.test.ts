@@ -71,6 +71,9 @@ function makeQueryBuilder(table: Table) {
       return { data: matched.map((r) => ({ ...r })), error: null };
     }
     if (mode === 'insert') {
+      // The unique (sequence_id, step_order) of the real table.
+      const taken = (r: Row) => 'step_order' in r && table.rows.some((t) => t.sequence_id === r.sequence_id && t.step_order === r.step_order);
+      if ((insertPayload ?? []).some(taken)) return { data: null, error: { code: '23505', message: 'duplicate key value' } };
       const inserted = (insertPayload ?? []).map((r) => ({ id: `gen-${nextGenId++}`, ...r }));
       table.rows.push(...inserted);
       return { data: inserted, error: null };
@@ -263,7 +266,7 @@ describe('upsertSequenceStep — reorder integrity (CRITICAL)', () => {
     expect(byId).toEqual({ s1: 1, s2: 2, s3: 3 });
   });
 
-  it('creating a brand-new step (no id) still works via the create-time upsert path', async () => {
+  it('creates a brand-new step (no id)', async () => {
     const saved = await upsertSequenceStep({
       sequence_id: 'seq-1',
       step_order: 4,
@@ -274,6 +277,12 @@ describe('upsertSequenceStep — reorder integrity (CRITICAL)', () => {
 
     expect(saved.step_order).toBe(4);
     expect(sequenceStepsTable.rows).toHaveLength(4);
+  });
+
+  it('refuses a new step in a place that is taken, and leaves the email there alone', async () => {
+    const before = JSON.stringify(sequenceStepsTable.rows);
+    await expect(upsertSequenceStep({ sequence_id: 'seq-1', step_order: 1, delay_hours: 0, subject_override: 'New', body_override: 'New' })).rejects.toThrow('There is already a step 1.');
+    expect(JSON.stringify(sequenceStepsTable.rows)).toBe(before);
   });
 });
 

@@ -120,6 +120,19 @@ describe('SequencePane — enrollment management', () => {
     getSequencePerformance.mockResolvedValue(null);
   });
 
+  it('offers a new step only once it knows which places are taken', async () => {
+    const user = userEvent.setup();
+    listEnrollments.mockResolvedValue([]);
+    let arrive: (value: unknown) => void = () => {};
+    getSequence.mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    render(<SequencePane sequence={SEQUENCE} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Add a step' })).toBeDisabled();
+    arrive({ sequence: SEQUENCE, steps: [1, 2].map((n) => ({ id: `s${n}`, sequence_id: 'seq-1', step_order: n, delay_hours: 0, template_id: null, subject_override: `Email ${n}`, body_override: 'Hi', condition: {} })) });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add a step' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Add a step' }));
+    expect(await screen.findByDisplayValue('3')).toBeInTheDocument();
+  });
+
   it('renders enrolled coaches with working Pause/Stop actions', async () => {
     const user = userEvent.setup();
     listEnrollments.mockResolvedValue([

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getCoachHistory, type CoachHistory } from '@/app/golf/actions/crm-timeline';
+import { daysAgo } from '../coaches/coach-words';
 import { errorText } from '../error-text';
 
 export interface HistoryState {
@@ -9,6 +10,13 @@ export interface HistoryState {
   history: CoachHistory | null;
   error: string | null;
   retry: () => void;
+}
+
+/** "Never" is only said when everything was read. A part that didn't load may hold the date. */
+export function lastWords(state: HistoryState, iso: string | null): string {
+  if (iso) return daysAgo(iso);
+  if (state.error || (state.history?.failedSources.length ?? 0) > 0) return 'Unknown';
+  return state.history ? daysAgo(null) : 'Loading';
 }
 
 /** Every contact with these coaches, newest first. Bump `refreshKey` after logging something. */

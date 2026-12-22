@@ -19,7 +19,7 @@ interface PipelineViewProps {
   onCoachClick: (coach: Coach) => void;
   onStatusChange: (coachId: string, status: CoachStatus) => void;
   onToggleStar: (coachId: string, currentStarred: boolean) => void;
-  onBulkUpdate: (ids: string[], updates: Partial<Coach>) => Promise<void>;
+  onBulkUpdate: (ids: string[], updates: Partial<Coach>) => Promise<boolean>;
   onRefresh: () => void;
   loading?: boolean;
   /** With onSelectionChange, each card gets a checkbox and the x key. */

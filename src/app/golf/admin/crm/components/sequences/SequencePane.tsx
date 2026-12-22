@@ -85,7 +85,6 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
   };
 
   const totals = performance.data?.totals;
-  const nextOrder = Math.max(0, ...(steps.data ?? []).map((s) => s.step_order)) + 1;
   return (
     <article>
       <PaneHead name={sequence.name} avatar={false} line={[sequence.description ?? JOINS[sequence.trigger_kind], !sequence.is_active && 'off'].filter(Boolean).join(', ')}>
@@ -121,7 +120,8 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
         <section aria-label="Emails">
           <div className="flex items-center justify-between gap-3">
             <h3 className="crm-card__title">Emails</h3>
-            <Button variant="ghost" onClick={() => setDialog({})} className={cn(CRM_TERTIARY_ACTION_CLASS, '-mr-3')}>Add a step</Button>
+            {/* Its place is counted from the steps, so it waits for them. */}
+            <Button variant="ghost" disabled={!steps.data || steps.loading || !!steps.error} onClick={() => setDialog({})} className={cn(CRM_TERTIARY_ACTION_CLASS, '-mr-3')}>Add a step</Button>
           </div>
           {steps.error ? (
             <CrmNotice tone="danger" title="Couldn’t load the emails" action={<Button variant="ghost" onClick={steps.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{steps.error}</CrmNotice>
@@ -185,7 +185,7 @@ export function SequencePane({ sequence, onChanged, onDeleted }: {
         <SequenceStepEditor
           sequenceId={id}
           step={dialog.step}
-          nextOrder={nextOrder}
+          taken={(steps.data ?? []).map((s) => s.step_order)}
           templates={templates.data}
           onClose={() => setDialog(null)}
           onSaved={() => { setDialog(null); steps.reload(); onChanged(); }}

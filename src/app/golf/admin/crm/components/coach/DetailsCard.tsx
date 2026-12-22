@@ -11,16 +11,16 @@ import { divisionWords, programWords } from '../coaches/coach-words';
 import { EmailStatusBadge } from '../EmailStatusBadge';
 import { CrmCard } from '../shell/parts';
 
-/** What is on file, as one grouped list. A row with nothing in it is left out, except email and phone, which offer to add one. */
-export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit: () => void; onUpdate: (updates: Partial<Coach>) => void }) {
+/** What is on file, as one grouped list. A row with nothing in it is left out, except email and phone, which offer to add one. An archived coach is read only: leave out the two ways to change them. */
+export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit?: () => void; onUpdate?: (updates: Partial<Coach>) => void }) {
   const [tag, setTag] = useState('');
   const tags = coach.tags ?? [];
   const addTag = () => {
     const next = tag.trim();
-    if (next && !tags.includes(next)) onUpdate({ tags: [...tags, next] });
+    if (next && !tags.includes(next)) onUpdate?.({ tags: [...tags, next] });
     setTag('');
   };
-  const add = (what: string) => <Button variant="ghost" onClick={onEdit} className="crm-plain">{what}</Button>;
+  const add = (what: string) => onEdit && <Button variant="ghost" onClick={onEdit} className="crm-plain">{what}</Button>;
 
   const rows: Array<[string, ReactNode]> = [
     ['Email', coach.email ? (
@@ -44,7 +44,7 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit:
   ];
 
   return (
-    <CrmCard title="Details" action={<Button variant="ghost" onClick={onEdit} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>Edit</Button>}>
+    <CrmCard title="Details" action={onEdit && <Button variant="ghost" onClick={onEdit} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>Edit</Button>}>
       {coach.notes && <p className="whitespace-pre-wrap px-4 pb-3 crm-text wrap-anywhere">{coach.notes}</p>}
       <dl className="crm-details">
         {rows.filter(([, value]) => value).map(([label, value]) => (
@@ -53,7 +53,7 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit:
             <dd>{value}</dd>
           </div>
         ))}
-        <div>
+        {onUpdate ? <div>
           <dt><label htmlFor="coach-tag">Tags</label></dt>
           <dd className="flex-wrap">
             {tags.map((t) => (
@@ -66,7 +66,7 @@ export function DetailsCard({ coach, onEdit, onUpdate }: { coach: Coach; onEdit:
               {tag.trim() && <Button variant="ghost" type="submit" className={CRM_SECONDARY_ACTION_CLASS}>Add</Button>}
             </form>
           </dd>
-        </div>
+        </div> : tags.length > 0 && <div><dt>Tags</dt><dd>{tags.join(', ')}</dd></div>}
       </dl>
     </CrmCard>
   );

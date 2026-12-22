@@ -94,7 +94,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
     const coach = coachById.get(task.coach_id);
     return (
       <li key={task.id} className="crm-person-row">
-        <Button variant="ghost" onClick={() => onOpenCoach(task.coach_id)} disabled={!coach} className="crm-person disabled:opacity-100">
+        <Button variant="ghost" onClick={() => onOpenCoach(task.coach_id)} className="crm-person">
           <CrmAvatar name={coach?.name ?? task.title} size={32} />
           <span className="min-w-0 flex-1">
             <span className="crm-row-name">{task.title}</span>
@@ -129,7 +129,7 @@ export function FollowUpCard(props: FollowUpCardProps) {
         </div>
       )}
       {rows.length === 0 ? (
-        <p className="crm-card__empty">{loading || (!tasks && !tasksError) ? 'Loading your follow-ups' : 'Nothing is due today.'}</p>
+        !tasksError && <p className="crm-card__empty">{loading || !tasks ? 'Loading your follow-ups' : 'Nothing is due today.'}</p>
       ) : (
         <ul className="crm-rows">{all ? rows : rows.slice(0, SHOWN)}</ul>
       )}

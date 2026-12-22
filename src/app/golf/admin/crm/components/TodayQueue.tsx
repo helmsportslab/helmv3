@@ -188,6 +188,8 @@ interface TodayQueueProps {
    * mutually exclusive). See enrollment-state.ts.
    */
   enrollmentMap?: Record<string, EnrollmentState>;
+  /** Who a sequence is emailing couldn't be read, so nobody was left out for it. */
+  enrollmentsFailed?: boolean;
   /**
    * True while the parent's coach list is still loading. When set, the
    * "All caught up" empty state is suppressed so an empty `coaches` prop
@@ -212,6 +214,7 @@ export function TodayQueue({
   onSetAssignee,
   gmailDirectSend = false,
   enrollmentMap,
+  enrollmentsFailed = false,
   loading = false,
   exclude = NOBODY,
   picker,
@@ -309,6 +312,9 @@ export function TodayQueue({
 
   return (
     <CrmCard title="Reach out" note={note} action={queue.length > 0 ? picker : undefined}>
+      {enrollmentsFailed && queue.length > 0 && (
+        <p role="alert" className="px-4 pb-3 text-sm text-text-secondary">Couldn’t check who a sequence is already emailing. Look at a coach’s history before you write.</p>
+      )}
       {queue.length === 0 ? (
         loading ? (
           <div className="px-4 pb-4"><SkeletonList rows={4} label="Loading who to reach out to" /></div>

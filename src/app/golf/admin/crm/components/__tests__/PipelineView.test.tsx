@@ -10,7 +10,7 @@ const coach = (id: string, over: Partial<Coach> = {}) => ({
 }) as Coach;
 const onStatusChange = vi.fn();
 const show = (coaches: Coach[]) => render(
-  <PipelineView coaches={coaches} pipelineStages={PIPELINE_STAGES} onCoachClick={vi.fn()} onStatusChange={onStatusChange} onToggleStar={vi.fn()} onBulkUpdate={vi.fn(async () => {})} onRefresh={vi.fn()} />,
+  <PipelineView coaches={coaches} pipelineStages={PIPELINE_STAGES} onCoachClick={vi.fn()} onStatusChange={onStatusChange} onToggleStar={vi.fn()} onBulkUpdate={vi.fn(async () => true)} onRefresh={vi.fn()} />,
 );
 const column = (name: RegExp) => screen.getByRole('region', { name });
 const drop = (id: string, on: HTMLElement) => fireEvent.drop(on, { dataTransfer: { getData: () => id } });

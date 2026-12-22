@@ -96,7 +96,8 @@ export function parseCoaches(text: string, fallback: Division): ParsedFile {
       name,
       school,
       email,
-      title: cell(columns.title) || 'Head Coach',
+      // A file with no titles is a list of head coaches. A blank title in one that has them is not known.
+      title: columns.title < 0 ? 'Head Coach' : cell(columns.title),
       conference: cell(columns.conference) || 'Unknown',
       division: divisionOf(cell(columns.division)) ?? fallback,
       program: programOf(cell(columns.program)),

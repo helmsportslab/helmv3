@@ -3,20 +3,21 @@
 /** Results, Pipeline: where everyone stands, how this week went, and who has gone quiet. */
 import { useCallback, useMemo } from 'react';
 import { getWeeklyKpis, type WeeklyKpiRow } from '@/app/golf/actions/crm-kpis';
+import { SkeletonList } from '@/components/fairway';
 import { Button } from '@/components/ui/button';
 import { CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
-import { STATUS_CONFIG, type Coach, type CoachStatus } from '../../crm-config';
+import { OUTSIDE_PIPELINE, STATUS_CONFIG, type Coach } from '../../crm-config';
 import { daysAgo, divisionWords } from '../coaches/coach-words';
 import { ALL_STAGES, StageWord } from '../coaches/StageMenu';
 import { deltaFor, sparkPoints, type WeeklyKpiMetricKey } from '../dashboard/weekly-pulse-math';
 import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
+import { planToday } from '../today/today-plan';
 import { count, share } from './numbers';
 import { Bars, Fold, LoadCard } from './parts';
 import { useLoad } from './use-load';
 
 const WEEK = 7 * 86_400_000;
-const OUTSIDE_PIPELINE: readonly CoachStatus[] = ['new_lead', 'won', 'lost', 'nurture'];
 const METRICS: ReadonlyArray<{ key: WeeklyKpiMetricKey; label: string }> = [
   { key: 'sent', label: 'Emails sent' },
   { key: 'opened', label: 'Opened' },
@@ -53,7 +54,6 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
   const weeks = useLoad(useCallback(() => readWeeks(), []));
   const s = useMemo(() => {
     const now = Date.now();
-    const endOfToday = new Date().setHours(23, 59, 59, 999);
     const pipeline = coaches.filter((c) => !OUTSIDE_PIPELINE.includes(c.status));
     const contacted = coaches.filter((c) => c.last_contacted_at);
     return {
@@ -63,7 +63,7 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
       won: coaches.filter((c) => c.status === 'won').length,
       fresh: coaches.filter((c) => c.status === 'new_lead').length,
       top: coaches.filter((c) => c.priority >= 2).length,
-      due: coaches.filter((c) => c.next_follow_up_at && Date.parse(c.next_follow_up_at) <= endOfToday).length,
+      due: planToday({ waiting: [], coaches, tasks: [], now: new Date(now) }).followUps.length > 0,
       quiet: pipeline
         .filter((c) => !c.last_contacted_at || now - Date.parse(c.last_contacted_at) > WEEK)
         .sort((a, b) => (a.last_contacted_at ?? '').localeCompare(b.last_contacted_at ?? '')),
@@ -94,8 +94,10 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
     </ul>
   );
 
+  // Before the coaches arrive every number here would read 0.
+  if (loading && total === 0) return <div className="crm-card p-4"><SkeletonList rows={8} label="Loading your coaches" /></div>;
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy={loading}>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="lg:col-span-2">
         <Facts
           facts={[
@@ -132,12 +134,12 @@ export function PipelineResults({ coaches, loading, onOpenStages, onOpenNewLeads
         )}
       </LoadCard>
 
-      <CrmCard title="Gone quiet" note="In your pipeline, no contact in a week" action={s.due > 0 && <Button variant="ghost" onClick={onOpenToday} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>{count(s.due, 'follow-up')} due</Button>}>
-        {s.quiet.length === 0 ? <p className="crm-card__empty">{loading ? 'Loading your coaches' : 'Everyone in your pipeline heard from you this week.'}</p> : <Fold rows={s.quiet} first={6}>{people}</Fold>}
+      <CrmCard title="Gone quiet" note="In your pipeline, no contact in a week" action={s.due && <Button variant="ghost" onClick={onOpenToday} className={`${CRM_TERTIARY_ACTION_CLASS} -my-2 -mr-2`}>See who’s due</Button>}>
+        {s.quiet.length === 0 ? <p className="crm-card__empty">Everyone in your pipeline heard from you this week.</p> : <Fold rows={s.quiet} first={6}>{people}</Fold>}
       </CrmCard>
 
       <CrmCard title="Changed most recently">
-        {s.recent.length === 0 ? <p className="crm-card__empty">{loading ? 'Loading your coaches' : 'Nobody has left New yet.'}</p> : people(s.recent)}
+        {s.recent.length === 0 ? <p className="crm-card__empty">Nobody has left New yet.</p> : people(s.recent)}
       </CrmCard>
 
       <CrmCard title="Divisions"><Fold rows={s.divisions} first={8}>{(rows) => <Bars max={s.divisions[0]?.value} bars={rows.map((b) => ({ ...b, note: share(b.value, total) }))} />}</Fold></CrmCard>

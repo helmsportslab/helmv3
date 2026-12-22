@@ -30,18 +30,18 @@ export function resolveStepPreview(
   };
 }
 
-export function SequenceStepEditor({ sequenceId, step, nextOrder, templates, onClose, onSaved }: {
+export function SequenceStepEditor({ sequenceId, step, taken, templates, onClose, onSaved }: {
   sequenceId: string;
   /** Left out for a new one. */
   step?: CrmSequenceStep;
-  /** Where a new one goes. */
-  nextOrder: number;
+  /** The places already in use. A new one goes after the last, and never into one of these. */
+  taken: readonly number[];
   templates: readonly CrmEmailTemplate[] | undefined;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const wait = waitParts(step?.delay_hours ?? 0);
-  const [order, setOrder] = useState(String(step?.step_order ?? nextOrder));
+  const [order, setOrder] = useState(String(step?.step_order ?? Math.max(0, ...taken) + 1));
   const [amount, setAmount] = useState(String(wait.amount));
   const [unit, setUnit] = useState(wait.unit);
   const [templateId, setTemplateId] = useState(step?.template_id ?? '');
@@ -68,6 +68,7 @@ export function SequenceStepEditor({ sequenceId, step, nextOrder, templates, onC
     const position = Number(order);
     const delay = waitHours(Number(amount), unit);
     if (!Number.isInteger(position) || position < 1) return setError('Its place in the sequence is a number from 1.');
+    if (!step && taken.includes(position)) return setError(`There is already a step ${position}. Pick another number.`);
     if (!Number.isInteger(delay) || delay < 0) return setError('The wait is a number of days or hours, from 0.');
     if (!templateId && (!subject.trim() || !body.trim())) return setError('Pick a template, or write a subject and a message.');
     return void run(() => upsertSequenceStep({

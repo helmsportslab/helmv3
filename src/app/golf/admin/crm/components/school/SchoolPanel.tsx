@@ -4,8 +4,9 @@
  * SchoolPanel: one school, its coaches, and every contact with any of them in
  * one history. Opened by a school's name anywhere in the CRM.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
+import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/fairway';
 import type { Coach } from '../../crm-config';
@@ -16,7 +17,7 @@ import { Facts } from '../shell/Facts';
 import { CrmAvatar, CrmCard } from '../shell/parts';
 import { buildHistory, pickHistory, summarizeHistory, totals } from '../timeline/build-history';
 import { HistoryList } from '../timeline/HistoryList';
-import { useHistory } from '../timeline/use-history';
+import { lastWords, useHistory } from '../timeline/use-history';
 
 interface SchoolPanelProps {
   school: string;
@@ -41,9 +42,24 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
       .sort((a, b) => roleRank(a) - roleRank(b) || a.name.localeCompare(b.name)),
     [coaches, school],
   );
-  const first = staff[0];
-  const names = useMemo(() => new Map(staff.map((c) => [c.id, c.name] as const)), [staff]);
-  const state = useHistory(staff.map((c) => c.id), refreshKey);
+  // Archived coaches are in no list, but what was said to them is part of the school's history.
+  const [archived, setArchived] = useState<Coach[]>([]);
+  const [archivedError, setArchivedError] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    setArchived([]);
+    setArchivedError(false);
+    createClient().from('crm_coaches').select('*').eq('is_archived', true).ilike('school', `%${school.trim().replace(/[\\%_]/g, '\\$&')}%`).order('name').limit(200).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) setArchivedError(true);
+      else setArchived((data as Coach[]).filter((c) => sameGroupKey(c.school, school)));
+    });
+    return () => { cancelled = true; };
+  }, [school]);
+  const everyone = useMemo(() => [...staff, ...archived.filter((c) => !staff.some((s) => s.id === c.id))], [staff, archived]);
+  const first = everyone[0];
+  const names = useMemo(() => new Map(everyone.map((c) => [c.id, c.name] as const)), [everyone]);
+  const state = useHistory(everyone.map((c) => c.id), refreshKey);
   const entries = useMemo(() => pickHistory(buildHistory(state.history?.items ?? []), 'all'), [state.history]);
   const summary = useMemo(() => summarizeHistory(state.history?.items ?? []), [state.history]);
   const day = (iso: string | null) => (iso ? format(new Date(iso), 'MMM d, yyyy') : undefined);
@@ -63,27 +79,28 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
       <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
         <Facts
           facts={[
-            { label: 'Last contacted', value: state.history ? daysAgo(summary.lastContactAt) : 'Loading', note: lastBy(summary.lastContactAt) },
-            { label: 'Last reply', value: state.history ? daysAgo(summary.lastReplyAt) : 'Loading', note: lastBy(summary.lastReplyAt) },
+            { label: 'Last contacted', value: lastWords(state, summary.lastContactAt), note: lastBy(summary.lastContactAt) },
+            { label: 'Last reply', value: lastWords(state, summary.lastReplyAt), note: lastBy(summary.lastReplyAt) },
           ]}
         />
-        <CrmCard title={staff.length === 1 ? '1 coach' : `${staff.length} coaches`}>
+        <CrmCard title={`${staff.length} coach${staff.length === 1 ? '' : 'es'}${everyone.length > staff.length ? `, ${everyone.length - staff.length} archived` : ''}`}>
           <ul className="crm-rows">
-            {staff.map((coach) => (
+            {everyone.map((coach) => (
               <li key={coach.id}>
                 <Button variant="ghost" onClick={() => onCoachClick(coach)} className="crm-person">
                   <CrmAvatar name={coach.name} />
                   <span className="min-w-0 flex-1">
                     <span className="crm-row-name">{coach.name}</span>
-                    <span className="crm-row-line whitespace-normal!">
+                    <span className="crm-row-line whitespace-normal! first-letter:uppercase">
                       {[roleWords(coach), coach.last_contacted_at ? `contacted ${daysAgo(coach.last_contacted_at).toLowerCase()}` : 'never contacted'].filter(Boolean).join(', ')}
                     </span>
                   </span>
-                  <StageWord stage={coach.status} className="shrink-0" />
+                  {coach.is_archived ? <span className="crm-row-when">Archived</span> : <StageWord stage={coach.status} className="shrink-0" />}
                 </Button>
               </li>
             ))}
           </ul>
+          {archivedError && <p className="crm-card__empty">Couldn’t check for archived coaches here, so some history may be missing.</p>}
         </CrmCard>
         <CrmCard title="History" note={totals(summary)}>
           <HistoryList state={state} entries={entries} names={names} initialRows={12} empty="Nobody here has been contacted." />

@@ -181,6 +181,15 @@ lists coaches who have a Helm account but are not marked Won.
 hand, so one whose `next_send_at` passed more than 14 days ago is *stalled*
 (`components/enrollment-state.ts`): it no longer hides the school from Today.
 
+**An archived coach is in no list, but still opens.** Their address
+(`?coach=<id>`), an Inbox row or their school's panel shows their history, read
+only, with one button: Bring back. A school's history includes theirs.
+
+**A coach on the do-not-email list reads as `blocked`.** An address added by hand
+leaves no mark on `crm_coaches`, so the page lays the list over the coaches it
+loads. `blocked` is never written to the database, and it turns off every email
+button the way a bounce does.
+
 **The do-not-email list decides, and it is asked first.** Bulk email, Gmail
 included, waits for `getSuppressions` and sends to nobody when that read fails.
 Taking an address off the list also clears the coach's `email_status`, which

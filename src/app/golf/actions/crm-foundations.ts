@@ -169,6 +169,17 @@ export async function addSuppression(input: {
       .select('*')
       .single();
 
+    if (error?.code === '23505') {
+      // Already on the list for this reason, which is what was asked for.
+      const { data: there, error: readError } = await client
+        .from('crm_email_suppressions')
+        .select('*')
+        .eq('email', input.email)
+        .eq('reason', input.reason)
+        .single();
+      if (readError) throw new Error(`Failed to read the suppression: ${readError.message}`);
+      return there as EmailSuppression;
+    }
     if (error) {
       throw new Error(`Failed to add suppression: ${error.message}`);
     }

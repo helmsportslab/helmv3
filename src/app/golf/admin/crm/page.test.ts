@@ -36,6 +36,7 @@ describe('isSuppressedEmailStatus', () => {
     expect(isSuppressedEmailStatus('bounced')).toBe(true);
     expect(isSuppressedEmailStatus('complained')).toBe(true);
     expect(isSuppressedEmailStatus('unsubscribed')).toBe(true);
+    expect(isSuppressedEmailStatus('blocked')).toBe(true);
   });
 
   it('does not suppress valid, unknown, null, or undefined statuses', () => {

@@ -216,7 +216,7 @@ function EmailsCard({ since, onOpen }: { since: string | undefined; onOpen: (mes
   return (
     <LoadCard
       title="Every email"
-      note={emails.data && count(total, 'email')}
+      note={emails.data && (emails.data.cut ? 'Many addresses match. These are the newest: type more of the address to reach older mail.' : count(total, 'email'))}
       className="lg:col-span-2"
       from={emails}
       rows={6}

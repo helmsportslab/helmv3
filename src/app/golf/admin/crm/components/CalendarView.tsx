@@ -1,7 +1,7 @@
 'use client';
 
 /** The calendar: demos, calls and meetings by month, week or day, with the follow-ups due on each day. */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, addMonths, addWeeks, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 import { IconChevronLeft, IconChevronRight, IconPlus } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
@@ -58,9 +58,13 @@ export function CalendarView({ coaches = NO_COACHES, onOpenCoach, onEventClick, 
   const from = range.start.toISOString();
   const to = range.end.toISOString();
 
+  const turn = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     setState('loading');
     const { data, error } = await db.rpc('get_crm_events_in_range', { p_start: from, p_end: to });
+    // A slow answer for a month already left must not replace this one's.
+    if (mine !== turn.current) return;
     if (error) {
       setState(describeError(error));
       return;

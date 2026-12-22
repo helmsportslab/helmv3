@@ -377,7 +377,7 @@ export async function upsertSequenceStep(input: {
       template_id: input.template_id ?? null,
       subject_override: input.subject_override ?? null,
       body_override: input.body_override ?? null,
-      condition: input.condition ?? {},
+      ...(input.condition ? { condition: input.condition } : {}),
     };
 
     if (input.id) {
@@ -391,21 +391,21 @@ export async function upsertSequenceStep(input: {
       return saved;
     }
 
-    // New step (no id yet) — upsert on (sequence_id, step_order) is safe
-    // here: there is no existing row for this step that could be orphaned.
+    // New step (no id yet). A plain insert: if the place is taken, the unique
+    // (sequence_id, step_order) refuses it. An upsert replaced the email there.
     const { data, error } = await client
       .from('crm_sequence_steps')
-      .upsert(
-        {
-          sequence_id: input.sequence_id,
-          step_order: input.step_order,
-          ...fields,
-        },
-        { onConflict: 'sequence_id,step_order' },
-      )
+      .insert({
+        sequence_id: input.sequence_id,
+        step_order: input.step_order,
+        ...fields,
+      })
       .select('*')
       .single();
 
+    if (error?.code === '23505') {
+      throw new Error(`There is already a step ${input.step_order}. Pick another number.`);
+    }
     if (error) {
       throw new Error(`Failed to save sequence step: ${error.message}`);
     }
@@ -438,7 +438,8 @@ async function updateSequenceStepInPlace(
     template_id: string | null;
     subject_override: string | null;
     body_override: string | null;
-    condition: Record<string, unknown>;
+    /** Left as it is when not given. */
+    condition?: Record<string, unknown>;
   },
 ): Promise<CrmSequenceStep> {
   const fieldPatch = {
@@ -446,7 +447,7 @@ async function updateSequenceStepInPlace(
     template_id: input.template_id,
     subject_override: input.subject_override,
     body_override: input.body_override,
-    condition: input.condition,
+    ...(input.condition ? { condition: input.condition } : {}),
   };
 
   const { data: current, error: currentErr } = await client

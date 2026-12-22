@@ -27,8 +27,9 @@ const REASONS: ReadonlyArray<{ id: SuppressionReason; label: string }> = [
 ];
 const reasonWords = (id: string) => REASONS.find((r) => r.id === id)?.label ?? id;
 
-export function SuppressionsAdminPanel() {
+export function SuppressionsAdminPanel({ onChanged }: { onChanged?: () => void }) {
   const list = useLoad(useCallback(() => getSuppressions(), []));
+  const changed = () => { list.reload(); onChanged?.(); };
   const [search, setSearch] = useState('');
   const [reason, setReason] = useState<SuppressionReason | ''>('');
   const [adding, setAdding] = useState(false);
@@ -44,7 +45,7 @@ export function SuppressionsAdminPanel() {
       if (still) toast.info('Still blocked', `${row.email}: ${reasonWords(still).toLowerCase()}. That entry is off the list.`);
       else toast.success('They can get email again', row.email);
       setRemoving(null);
-      list.reload();
+      changed();
     } catch (err) {
       toast.error('That didn’t save', errorText(err));
     } finally {
@@ -97,7 +98,7 @@ export function SuppressionsAdminPanel() {
           );
         }}
       </LoadCard>
-      {adding && <AddAddress onClose={() => setAdding(false)} onAdded={() => { setAdding(false); list.reload(); }} />}
+      {adding && <AddAddress onClose={() => setAdding(false)} onAdded={() => { setAdding(false); changed(); }} />}
       {removing && (
         <CrmConfirm
           title="Allow email again?"

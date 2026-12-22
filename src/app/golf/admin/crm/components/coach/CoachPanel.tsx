@@ -38,7 +38,7 @@ import { CrmAvatar, CrmCard } from '../shell/parts';
 import { ToDoCard } from '../tasks/ToDoCard';
 import { buildHistory, HISTORY_FILTERS, oneParagraph, pickHistory, stageItems, summarizeHistory, totals, type HistoryFilter } from '../timeline/build-history';
 import { HistoryList } from '../timeline/HistoryList';
-import { useHistory } from '../timeline/use-history';
+import { lastWords, useHistory } from '../timeline/use-history';
 import { lateness } from '../today/today-plan';
 import { DetailsCard } from './DetailsCard';
 import { EditCoachDialog } from './EditCoachDialog';
@@ -57,6 +57,9 @@ const EMPTY: Record<HistoryFilter, string> = {
   tasks: 'No finished tasks yet.',
 };
 
+/** The coach has a contact date, but nothing was logged with it. */
+const NO_RECORD = 'Nothing is on record about that contact.';
+
 const stageLabel = (stage: string) => STATUS_CONFIG[stage as CoachStatus]?.label ?? stage;
 const latest = (a: string | null, b: string | null) => (!a || (b && Date.parse(b) > Date.parse(a)) ? b : a);
 
@@ -64,7 +67,10 @@ interface CoachPanelProps {
   coach: Coach;
   engagement?: CoachEngagement;
   onClose: () => void;
-  onUpdate: (updates: Partial<Coach>) => void;
+  /** Resolves false when it didn't save. */
+  onUpdate: (updates: Partial<Coach>) => Promise<boolean>;
+  /** Set for an archived coach. The panel then only shows them, and offers this. */
+  onBringBack?: () => Promise<void>;
   onSetAssignee: (coachId: string, assignee: CrmAssignee | null) => void;
   onOpenSchool: (school: string) => void;
   onSchedule: (coach: Coach) => void;
@@ -77,7 +83,7 @@ interface CoachPanelProps {
   onAnswered: () => void;
 }
 
-export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSchool, refreshKey, ...props }: CoachPanelProps) {
+export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onBringBack, onOpenSchool, refreshKey, ...props }: CoachPanelProps) {
   const [extra, setExtra] = useState<Partial<Coach> | null>(null);
   const [noExtra, setNoExtra] = useState(false);
   const coach = useMemo<Coach>(() => ({ ...row, ...extra }), [row, extra]);
@@ -123,11 +129,10 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
   const summary = useMemo(() => summarizeHistory(items ?? []), [items]);
 
   const update = (updates: Partial<Coach>) => {
-    setExtra((prev) => {
-      const mine = Object.entries(updates).filter(([key]) => prev && key in prev);
-      return mine.length > 0 ? { ...prev, ...Object.fromEntries(mine) } : prev;
-    });
-    onUpdate(updates);
+    const keys = Object.keys(updates).filter((key) => extra && key in extra) as Array<keyof Coach>;
+    const put = (from: Partial<Coach> | null) => setExtra((prev) => (keys.length > 0 ? { ...prev, ...Object.fromEntries(keys.map((key) => [key, from?.[key]])) } : prev));
+    put(updates);
+    void onUpdate(updates).then((saved) => { if (!saved) put(extra); });
   };
   const reloadHistory = () => setLogged((n) => n + 1);
   const onNote = async (work: () => Promise<unknown>, failed: string) => {
@@ -172,7 +177,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           </p>
           <p className="text-sm leading-5 text-text-tertiary">{[divisionWords(coach.division), programWords(coach.program), coach.conference].filter(Boolean).join(', ')}</p>
         </div>
-        <IconButton
+        {!onBringBack && <IconButton
           variant="default"
           aria-label={coach.is_starred ? 'Remove star' : 'Star'}
           aria-pressed={coach.is_starred}
@@ -180,17 +185,24 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           className={cn(CRM_ICON_ACTION_CLASS, 'crm-panel__star')}
         >
           <IconStar size={18} aria-hidden className={coach.is_starred ? 'fill-fw-warning text-fw-warning' : undefined} />
-        </IconButton>
+        </IconButton>}
       </div>
 
       <Sheet.Body className="crm-panel__body" data-vaul-no-drag="">
-        <div className="-ml-2 flex flex-wrap items-center gap-x-1">
+        {onBringBack ? (
+          <CrmNotice title="Archived" action={<Button variant="ghost" disabled={busy} onClick={() => { setBusy(true); void onBringBack().finally(() => setBusy(false)); }} className={CRM_SECONDARY_ACTION_CLASS}>Bring back</Button>}>
+            They are in no list and get no email. Everything said to them is still here.
+          </CrmNotice>
+        ) : <div className="-ml-2 flex flex-wrap items-center gap-x-1">
           <StageMenu stage={coach.status} who={coach.name} onChange={(status) => update({ status })} />
           <Choice label={`Owner of ${coach.name}`} value={coach.assigned_to ?? 'No owner'} options={[...CRM_ASSIGNEES, null].map((who) => [who, who ?? 'Nobody'])} current={coach.assigned_to ?? null} onChange={(who) => props.onSetAssignee(coach.id, who as CrmAssignee | null)} />
           <Choice label={`Priority of ${coach.name}`} value={coach.priority > 0 ? `${PRIORITY_CONFIG[coach.priority]?.label ?? 'High'} priority` : 'Normal priority'} options={[0, 1, 2].map((p) => [p, PRIORITY_CONFIG[p]!.label])} current={coach.priority} onChange={(priority) => update({ priority })} />
           {engagement && engagement.temperature !== 'cold' && <span className="flex items-center px-2"><EngagementBadge engagement={engagement} /></span>}
-        </div>
+        </div>}
 
+        {list.error && (
+          <CrmNotice tone="warning" title="Couldn’t check if they are waiting for an answer" action={<Button variant="ghost" onClick={list.reload} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{list.error}</CrmNotice>
+        )}
         {waiting && (
           <section aria-label="Waiting for an answer" className="crm-waiting">
             <p className="crm-strong">{WAITING_WORDS[waiting.kind]} {daysAgo(waiting.at).toLowerCase()}</p>
@@ -206,23 +218,23 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
 
         <Facts
           facts={[
-            { label: 'Last contacted', value: daysAgo(lastContact), note: day(lastContact) },
-            { label: 'Last reply', value: state.history ? daysAgo(summary.lastReplyAt) : 'Loading', note: day(summary.lastReplyAt) },
+            { label: 'Last contacted', value: lastWords(state, lastContact), note: day(lastContact) },
+            { label: 'Last reply', value: lastWords(state, summary.lastReplyAt), note: day(summary.lastReplyAt) },
             {
               label: 'Next step',
-              value: <NextStepFact name={coach.name} at={coach.next_follow_up_at} onChange={(at) => update({ next_follow_up_at: at })} />,
+              value: onBringBack ? 'None' : <NextStepFact name={coach.name} at={coach.next_follow_up_at} onChange={(at) => update({ next_follow_up_at: at })} />,
               note: late && late !== 'Today' ? <span className="crm-late">{late}</span> : nextAction,
             },
           ]}
         />
 
         {blocked && coach.email && (
-          <CrmNotice tone="warning" title={coach.email_status === 'unsubscribed' ? 'They unsubscribed' : coach.email_status === 'bounced' ? 'Their email bounces' : 'They marked an email as spam'}>
+          <CrmNotice tone="warning" title={coach.email_status === 'blocked' ? 'On the do-not-email list' : coach.email_status === 'unsubscribed' ? 'They unsubscribed' : coach.email_status === 'bounced' ? 'Their email bounces' : 'They marked an email as spam'}>
             {coach.email_status === 'bounced' ? 'Find a working address, or call them.' : 'Don’t email them again unless they write first.'}
           </CrmNotice>
         )}
 
-        <div className="flex gap-2">
+        {!onBringBack && <div className="flex gap-2">
           {emailKey}
           {!coach.email && <Button variant="ghost" onClick={() => setDialog('edit')} className={cn(mainKey, 'flex-1')}>Add an email</Button>}
           <Button variant="ghost" onClick={() => setDialog('call')} className={cn(blocked ? mainKey : CRM_SECONDARY_ACTION_CLASS, 'flex-1')}>Log</Button>
@@ -241,9 +253,9 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
               <DropdownMenuItem onSelect={() => setDialog('edit')}>Edit details</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </div>}
 
-        <ToDoCard coachId={coach.id} onFinished={reloadHistory} />
+        {!onBringBack && <ToDoCard coachId={coach.id} onFinished={reloadHistory} />}
 
         <CrmCard title="History" note={totals(summary)}>
           <div className="px-4 pb-3">
@@ -253,7 +265,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
             key={filter}
             state={state}
             entries={entries}
-            empty={EMPTY[filter]}
+            empty={lastContact && (filter === 'all' || filter === 'contact') ? NO_RECORD : EMPTY[filter]}
             actionFor={(item) => item.source === 'note' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -271,7 +283,7 @@ export function CoachPanel({ coach: row, engagement, onClose, onUpdate, onOpenSc
           />
         </CrmCard>
 
-        <DetailsCard coach={coach} onEdit={() => setDialog('edit')} onUpdate={update} />
+        <DetailsCard coach={coach} onEdit={onBringBack ? undefined : () => setDialog('edit')} onUpdate={onBringBack ? undefined : update} />
 
         {dialog === 'edit' && <EditCoachDialog coach={coach} details={extra ? 'ready' : noExtra ? 'failed' : 'loading'} onClose={() => setDialog(null)} onSave={update} />}
         {dialog && dialog !== 'edit' && (

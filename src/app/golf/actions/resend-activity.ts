@@ -163,10 +163,15 @@ export async function getResendActivityStats(
 // getEmailsList — searchable, filterable table of all emails
 // ---------------------------------------------------------------------------
 
+/** Their ids travel in the address of the next request, which breaks at about 585 of them. */
+const MOST_MATCHES = 500;
+
 export async function getEmailsList(
   filters: EmailsListFilters = {}
-): Promise<{ rows: EmailRow[]; count: number }> {
+): Promise<{ rows: EmailRow[]; count: number; cut: boolean }> {
   const supabase = await requireAdmin();
+  /** More addresses matched than one request can carry, so older mail is missing. */
+  let cut = false;
 
   const limit = Math.min(filters.limit ?? 50, 200);
   const offset = filters.offset ?? 0;
@@ -203,11 +208,12 @@ export async function getEmailsList(
         .eq('event_type', 'email.sent')
         .ilike('recipient_email', `%${q}%`)
         .order('occurred_at', { ascending: false })
-        .limit(150);
+        .limit(MOST_MATCHES);
       if (sentToError) {
         await logServerError(`[resend-activity] recipient search failed: ${describeError(sentToError)}`, { action: 'resend_activity.getEmailsList' });
         throw new Error('The search didn’t work.');
       }
+      cut = (sentTo ?? []).length === MOST_MATCHES;
       const ids = [...new Set((sentTo ?? []).map((e) => e.resend_message_id))];
       query = query.or(
         [`subject.ilike.%${q}%`, `from_address.ilike.%${q}%`, `to_addresses.cs.{${q}}`, ids.length > 0 && `resend_message_id.in.(${ids.join(',')})`].filter(Boolean).join(','),
@@ -251,6 +257,7 @@ export async function getEmailsList(
   return {
     rows: (data ?? []) as EmailRow[],
     count: count ?? 0,
+    cut,
   };
 }
 

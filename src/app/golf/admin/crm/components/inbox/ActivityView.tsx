@@ -201,11 +201,16 @@ function ActivityPane({ row, name, coachById, refreshKey, onOpenCoach, onLogCont
       </>
     );
   }
+  // Archived since. They are in no list, but what was said to them still opens.
+  const archivedId = many ? undefined : row.coachIds[0];
   return (
     <>
-      <PaneHead name={many ? row.subject ?? name : name} line={many ? name : undefined} avatar={!many} />
+      <PaneHead name={many ? row.subject ?? name : name} line={many ? name : undefined} avatar={!many}>
+        {archivedId && <Button variant="ghost" onClick={() => onOpenCoach(archivedId)} className={CRM_PRIMARY_ACTION_CLASS}>Open coach</Button>}
+      </PaneHead>
       <div className="crm-mail__body">
         {summary}
+        {archivedId && <CoachHistory coachId={archivedId} refreshKey={refreshKey} />}
         {many && (
           <ul className="crm-rows -mx-4">
             {row.coachIds.map((id) => {

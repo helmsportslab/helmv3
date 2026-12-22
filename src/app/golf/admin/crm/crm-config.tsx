@@ -35,6 +35,9 @@ export type ProgramType = 'mens' | 'womens' | 'both';
 export const CRM_ASSIGNEES = ['Nick', 'Ben', 'Leah'] as const;
 export type CrmAssignee = (typeof CRM_ASSIGNEES)[number];
 
+/** Stages that are not "in your pipeline". */
+export const OUTSIDE_PIPELINE: readonly CoachStatus[] = ['new_lead', 'won', 'lost', 'nurture'];
+
 export interface Coach {
   id: string;
   name: string;
@@ -62,7 +65,8 @@ export interface Coach {
   timezone: string | null;
   last_contacted_at: string | null;
   next_follow_up_at: string | null;
-  email_status: 'valid' | 'bounced' | 'complained' | 'unknown' | 'unsubscribed';
+  /** `blocked` is never stored: the page gives it to a coach whose address is on the do-not-email list. */
+  email_status: 'valid' | 'bounced' | 'complained' | 'unknown' | 'unsubscribed' | 'blocked';
   /** Latest Resend event for this address. Absent where the row was not fetched with it. */
   last_email_event_type?: string | null;
   last_email_event_at?: string | null;

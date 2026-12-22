@@ -19,6 +19,10 @@ describe('reading a file of coaches', () => {
     expect(coaches).toEqual([expect.objectContaining({ name: 'Pat', school: 'Lakeside', email: 'p@x.edu', division: 'D3', program: 'both' })]);
     expect(problems).toEqual(['Row 3 has no school.', 'Row 4, Pat, is in the file twice.']);
   });
+  it('calls someone a head coach only when the file has no titles at all', () => {
+    expect(parseCoaches('School,Name\nLakeside,Pat', 'D3').coaches[0]!.title).toBe('Head Coach');
+    expect(parseCoaches('School,Name,Title\nLakeside,Pat,\nLakeside,Sam,Assistant', 'D3').coaches.map((c) => c.title)).toEqual(['', 'Assistant']);
+  });
   it('asks for the columns it needs', () => {
     expect(parseCoaches('Email\nx@y.edu', 'D3')).toEqual({ coaches: [], problems: [expect.stringContaining('“School” column')] });
   });

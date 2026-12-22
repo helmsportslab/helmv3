@@ -41,6 +41,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
   prefilledRecipients?: PrefilledRecipient[];
 }) {
   const [via, setVia] = useState<'helm' | 'gmail'>('helm');
+  const [opening, setOpening] = useState(false);
   const [message, setMessage] = useState<Draft>(NOTHING);
   const [own, setOwn] = useState<ReadonlyMap<string, Draft>>(new Map());
   const [templateId, setTemplateId] = useState('');
@@ -70,6 +71,8 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
   // ── What they get ──
   const templates = useLoad(useCallback(() => listTemplates(), []));
   const draft = (reader && own.get(reader.id)) ?? message;
+  /** Who the box changes the email for, once some coaches have their own. */
+  const whose = own.size === 0 || !reader ? '' : own.has(reader.id) ? ` for ${reader.name}` : ' for everyone else';
   const write = (change: Partial<Draft>) => {
     setError(null);
     if (reader && own.has(reader.id)) setOwn(new Map(own).set(reader.id, { ...draft, ...change }));
@@ -137,12 +140,15 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
     else setError(result.problem ?? 'Nothing was sent.');
   };
   const openGmail = async () => {
+    setOpening(true);
     window.open(gmailBccUrl(to, message), '_blank');
     try {
       await logGmailSend(to, message.subject);
       onSuccess();
     } catch (err) {
       toast.error('Gmail opened, but the CRM couldn’t note the email', errorText(err));
+    } finally {
+      setOpening(false);
     }
   };
   const copy = async (text: string, done: string) => {
@@ -190,7 +196,7 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
         ) : (
           <>
             <Button variant="ghost" onClick={onClose} className={CRM_SECONDARY_ACTION_CLASS}>Cancel</Button>
-            <Button variant="primary" disabled={checking || unchecked || to.length === 0} onClick={() => void (via === 'gmail' ? openGmail() : send())} className={CRM_PRIMARY_ACTION_CLASS}>
+            <Button variant="primary" disabled={checking || unchecked || opening || to.length === 0} onClick={() => void (via === 'gmail' ? openGmail() : send())} className={CRM_PRIMARY_ACTION_CLASS}>
               {checking ? 'Checking who unsubscribed' : via === 'gmail' ? `Open Gmail for ${count(to.length, 'coach', 'coaches')}` : `Send to ${count(to.length, 'coach', 'coaches')}`}
             </Button>
           </>
@@ -242,8 +248,8 @@ export function BulkEmailModal({ coaches, onClose, onSuccess, prefilledRecipient
             )}
           </div>
 
-          <CrmField label={own.size > 0 && reader ? `Subject for ${reader.name}` : 'Subject'} htmlFor="mail-subject"><Input id="mail-subject" value={draft.subject} onChange={(e) => write({ subject: e.target.value })} /></CrmField>
-          <CrmField label={own.size > 0 && reader ? `Message for ${reader.name}` : 'Message'} htmlFor="mail-body">
+          <CrmField label={`Subject${whose}`} htmlFor="mail-subject"><Input id="mail-subject" value={draft.subject} onChange={(e) => write({ subject: e.target.value })} /></CrmField>
+          <CrmField label={`Message${whose}`} htmlFor="mail-body">
             <Textarea id="mail-body" ref={bodyRef} rows={10} value={draft.body} onChange={(e) => write({ body: e.target.value })} className="resize-y" />
           </CrmField>
           {via === 'helm' ? (

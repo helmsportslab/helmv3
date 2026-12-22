@@ -82,14 +82,20 @@ describe('PipelineResults', () => {
 
   it('points at Today for the follow-ups that are due', () => {
     const { onOpenToday } = open([makeCoach({ id: '1', next_follow_up_at: new Date(Date.now() - 3_600_000).toISOString() })]);
-    fireEvent.click(screen.getByRole('button', { name: '1 follow-up due' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See who’s due' }));
     expect(onOpenToday).toHaveBeenCalled();
+  });
+
+  it('does not point at Today for a follow-up Today leaves out', () => {
+    open([makeCoach({ id: '1', status: 'won', next_follow_up_at: new Date(Date.now() - 3_600_000).toISOString() })]);
+    expect(screen.queryByRole('button', { name: 'See who’s due' })).not.toBeInTheDocument();
   });
 
   it('never says everyone was heard from, or nobody moved, while the coaches load', () => {
     open([], true);
     expect(screen.queryByText(/heard from you this week/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Nobody has left New/)).not.toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
 
   it('reads no weekly rows as a failed read, not a quiet week', async () => {

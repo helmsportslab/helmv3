@@ -62,6 +62,8 @@ export function EventDetailModal({
 
   // Update event status
   const handleStatusChange = async (newStatus: string) => {
+    // Pressing the chosen one again would log the same meeting twice.
+    if (newStatus === status) return;
     if (newStatus === 'completed') {
       setShowOutcomeForm(true);
       setStatus(newStatus);

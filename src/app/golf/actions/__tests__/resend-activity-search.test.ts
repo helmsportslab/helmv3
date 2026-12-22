@@ -45,6 +45,13 @@ describe('getEmailsList', () => {
     expect(ors()).toEqual(['sent_at.gte.2026-12-14T00:00:00Z,first_seen_at.gte.2026-12-14T00:00:00Z']);
   });
 
+  it('says when more addresses matched than it can look up', async () => {
+    mocks.sentTo.data = Array.from({ length: 500 }, (_, i) => ({ resend_message_id: `m${i}` }));
+    expect((await getEmailsList({ search: '.edu' })).cut).toBe(true);
+    mocks.sentTo.data = [{ resend_message_id: 'm1' }];
+    expect((await getEmailsList({ search: 'lakeside' })).cut).toBe(false);
+  });
+
   it('says a search failed instead of showing no emails', async () => {
     mocks.sentTo = { data: null, error: { message: 'down' } };
     await expect(getEmailsList({ search: 'lakeside' })).rejects.toThrow('The search didn’t work.');

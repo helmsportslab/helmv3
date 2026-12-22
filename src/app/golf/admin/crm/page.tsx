@@ -23,6 +23,7 @@ import {
   PRIORITY_CONFIG,
   AUTO_FOLLOWUP_DAYS,
   type CrmAssignee,
+  OUTSIDE_PIPELINE,
 } from './crm-config';
 import {
   TABS,
@@ -58,6 +59,7 @@ import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
 import { CoachFilters, type Filters, type OwnerScope } from './components/CoachFilters';
+import { DEFAULT_FILTERS } from './components/filters';
 import { AddCoachModal } from './components/AddCoachModal';
 import { CoachPanel } from './components/coach/CoachPanel';
 import { LogContactDialog } from './components/coach/LogContactDialog';
@@ -87,6 +89,8 @@ import { CalendarView, type CRMEvent } from './components/CalendarView';
 import { getCoachEngagement } from '@/app/golf/actions/crm-engagement';
 import { getCalendarConnection } from '@/app/golf/actions/crm-sync-health';
 import { getInboxCounts, type InboxCounts } from '@/app/golf/actions/crm-unmatched';
+import { restoreCoach } from '@/app/golf/actions/crm-activity';
+import { errorText } from './components/error-text';
 import {
   connectGoogleCalendar,
   googleConnectErrorMessage,
@@ -134,6 +138,9 @@ const PipelineResults = dynamic(() => import('./components/results/PipelineResul
 const EmailResults = dynamic(() => import('./components/results/EmailResults').then((m) => m.EmailResults), { loading: loadingResults, ssr: false });
 const DeliveryResults = dynamic(() => import('./components/results/DeliveryResults').then((m) => m.DeliveryResults), { loading: loadingResults, ssr: false });
 
+/** What `crm_coaches` can hold: `blocked` and the owner are not written this way. */
+type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status'>;
+
 // ── "Open in Gmail" manual-send ──
 // localStorage key for the currently-armed Gmail template (survives reloads).
 const MANUAL_GMAIL_TEMPLATE_KEY = 'crm_manual_gmail_template';
@@ -173,22 +180,7 @@ export default function CRMPage() {
   /** Mirrored to ?inbox=, like ?outreach=. */
   const [inboxSection, setInboxSectionState] = useState<InboxSectionId>('needs');
 
-  const [filters, setFilters] = useState<Filters>({
-    status: 'all',
-    division: 'all',
-    conference: 'all',
-    program: 'all',
-    priority: 'all',
-    search: '',
-    followUpDue: false,
-    starred: false,
-    hasNotes: false,
-    noContact30Days: false,
-    primaryOnly: false,
-    queueStatus: 'all',
-    overdueFollowUp: false,
-    noNextStep: false,
-  });
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [conferences, setConferences] = useState<string[]>([]);
@@ -219,11 +211,13 @@ export default function CRMPage() {
   // keyed off the id independently (see its `hydratedCoach` state), so
   // swapping the base coach reference here doesn't disturb that.
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(() => searchParams.get('coach'));
+  // An archived coach is in no list, but their history still opens: their row is read when asked for.
+  const [archivedCoach, setArchivedCoach] = useState<Coach | null>(null);
   // Derived — see the comment on selectedCoachId above. Recomputes only when
   // allCoaches or the selected id actually changes.
   const selectedCoach = useMemo(
-    () => allCoaches.find((c) => c.id === selectedCoachId) ?? null,
-    [allCoaches, selectedCoachId],
+    () => allCoaches.find((c) => c.id === selectedCoachId) ?? (archivedCoach?.id === selectedCoachId ? archivedCoach : null),
+    [allCoaches, archivedCoach, selectedCoachId],
   );
   const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
   const [logCoach, setLogCoach] = useState<Coach | null>(null);
@@ -242,6 +236,7 @@ export default function CRMPage() {
   // post-load effect. Surfaced as Hot/Warm/Cold pills in CoachTable. Stream B.
   const [engagementMap, setEngagementMap] = useState<Record<string, CoachEngagement>>({});
   const [sequenceEnrollmentMap, setSequenceEnrollmentMap] = useState<Record<string, CoachEnrollmentSummary>>({});
+  const [enrollmentsFailed, setEnrollmentsFailed] = useState(false);
 
   // ── "Open in Gmail" manual-send ──
   // The operator arms ONE email template; it's then merged per-coach and opened
@@ -519,7 +514,7 @@ export default function CRMPage() {
       // coaches (and the lowest-priority cold leads at that), making every
       // count/funnel/list wrong. fetchAllRowsResult pages through all rows.
       // A final .order('id') tiebreaker keeps pagination deterministic.
-      const { data, error: coachesError } = await fetchAllRowsResult((from, to) =>
+      const [{ data, error: coachesError }, { data: doNotEmail, error: doNotEmailError }] = await Promise.all([fetchAllRowsResult((from, to) =>
         supabase
           .from('crm_coaches')
           .select(CRM_COACHES_LIST_COLUMNS)
@@ -533,7 +528,9 @@ export default function CRMPage() {
           .order('priority', { ascending: false })
           .order('updated_at', { ascending: false })
           .order('id', { ascending: true })
-          .range(from, to));
+          .range(from, to)),
+      fetchAllRowsResult<{ email: string }>((from, to) => supabase.from('crm_email_suppressions').select('email').order('id').range(from, to)),
+      ]);
       if (coachesError) {
         if (coachesError.code === '42501' || /permission denied|jwt/i.test(coachesError.message)) {
           redirectToLogin();
@@ -546,6 +543,9 @@ export default function CRMPage() {
       // The dropped columns (internal_comments, highlight_color, etc.) are
       // filled with nulls / defaults so callers still match the Coach shape.
       const rows = (data || []) as Partial<Coach>[];
+      // An address put on the do-not-email list by hand leaves no mark on the coach, so the list is laid over them here.
+      if (doNotEmailError) toast.error('The do-not-email list didn’t load', 'Check it in Settings before you email anyone.');
+      const listed = new Set((doNotEmail ?? []).map((row) => row.email.trim().toLowerCase()));
       const coachData: Array<Coach & { _searchBlob: string }> = rows.map(c => ({
         // fields we fetched
         id: c.id!,
@@ -568,7 +568,7 @@ export default function CRMPage() {
         pain_points: c.pain_points ?? null,
         last_contacted_at: c.last_contacted_at ?? null,
         next_follow_up_at: c.next_follow_up_at ?? null,
-        email_status: (c.email_status ?? 'unknown') as Coach['email_status'],
+        email_status: !isSuppressedEmailStatus(c.email_status) && c.email && listed.has(c.email.trim().toLowerCase()) ? 'blocked' : (c.email_status ?? 'unknown'),
         last_email_event_type: c.last_email_event_type ?? null,
         last_email_event_at: c.last_email_event_at ?? null,
         created_at: c.created_at ?? '',
@@ -617,12 +617,13 @@ export default function CRMPage() {
   // and fixes the search bar flicker/reset bug caused by the fetch→re-render→state-reset loop.
   // Single-pass loop over allCoaches to avoid 10 intermediate array allocations per recompute.
   const filteredCoaches = useMemo(() => {
-    const now = new Date().toISOString();
     // Shared with the overdueFollowUp filter below so it agrees with
     // nextStepLabel()'s calendar-day-granular "overdue" tone (the same
     // source of truth the CoachTable "Next step" badge uses) — computed once
     // per recompute, not once per coach.
     const nowDate = new Date();
+    // Due by the end of today, as on Today.
+    const endOfToday = new Date().setHours(23, 59, 59, 999);
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const cutoff = thirtyDaysAgo.toISOString();
@@ -663,7 +664,7 @@ export default function CRMPage() {
           continue;
         }
       }
-      if (filters.followUpDue && !(c.next_follow_up_at && c.next_follow_up_at <= now)) continue;
+      if (filters.followUpDue && !(c.next_follow_up_at && Date.parse(c.next_follow_up_at) <= endOfToday)) continue;
       if (filters.starred && !c.is_starred) continue;
       if (filters.hasNotes && !c.notes) continue;
       if (filters.noContact30Days && c.last_contacted_at && c.last_contacted_at >= cutoff) continue;
@@ -739,9 +740,12 @@ export default function CRMPage() {
     const ids = allCoaches.map((c) => c.id);
     getCoachSequenceEnrollmentStatuses(ids)
       .then((map) => {
-        if (!cancelled) setSequenceEnrollmentMap(map);
+        if (cancelled) return;
+        setSequenceEnrollmentMap(map);
+        setEnrollmentsFailed(false);
       })
       .catch((err) => {
+        if (!cancelled) setEnrollmentsFailed(true);
         console.warn('[crm] enrollment fetch failed:', describeError(err));
         logError(
           err instanceof Error ? err : new Error(String(err)),
@@ -897,10 +901,13 @@ export default function CRMPage() {
   }, [sessionReady, inboxOpen, refreshInboxCounts]);
   // A call or email logged in the coach panel answers someone on these lists.
   const refreshInboxBehindPanel = () => {
-    if (activeTab !== 'inbox' && activeTab !== 'today') return;
     refreshInboxCounts();
-    setInboxVersion((n) => n + 1);
+    if (activeTab === 'inbox' || activeTab === 'today') setInboxVersion((n) => n + 1);
   };
+  // Today sends the operator to one person once. Later visits open on the list.
+  useEffect(() => {
+    if (activeTab !== 'inbox') setInboxPerson(null);
+  }, [activeTab]);
 
   useEffect(() => {
     if (!sessionReady || activeTab !== 'calendar') return;
@@ -942,7 +949,8 @@ export default function CRMPage() {
   // ============================================================================
   // ACTIONS
   // ============================================================================
-  const updateCoach = async (coachId: string, updates: Partial<Coach>) => {
+  /** False when it didn't save, after saying so. */
+  const updateCoach = async (coachId: string, updates: Partial<Coach>): Promise<boolean> => {
     let finalUpdates = updates.status
       ? { ...updates, updated_at: new Date().toISOString() }
       : updates;
@@ -963,7 +971,7 @@ export default function CRMPage() {
       // DB types; these paths never set it, so strip it for the typed update.
       const { error: updateError } = await supabase
         .from('crm_coaches')
-        .update(finalUpdates as Omit<Partial<Coach>, 'assigned_to'>)
+        .update(finalUpdates as CoachColumns)
         .eq('id', coachId);
       if (updateError) throw updateError;
       setAllCoaches(prev => prev.map(c => {
@@ -984,6 +992,9 @@ export default function CRMPage() {
       // selectedCoach is DERIVED from allCoaches (see selectedCoachId above),
       // so the setAllCoaches call above already keeps an open detail panel
       // in sync — no separate setSelectedCoach(...) needed here.
+      // The new address may be on the do-not-email list, or the old one was.
+      if ('email' in updates) void fetchAllCoaches();
+      return true;
     } catch (err) {
       console.error('Failed to update coach:', describeError(err));
       toast.error('That didn’t save', err instanceof Error ? err.message : 'Please try again.');
@@ -993,10 +1004,12 @@ export default function CRMPage() {
         'high'
       );
       fetchAllCoaches();
+      return false;
     }
   };
 
-  const bulkUpdateCoaches = async (ids: string[], updates: Partial<Coach>) => {
+  /** False when it didn't save for everyone, after saying so. */
+  const bulkUpdateCoaches = async (ids: string[], updates: Partial<Coach>): Promise<boolean> => {
     let finalUpdates = updates.status
       ? { ...updates, updated_at: new Date().toISOString() }
       : updates;
@@ -1018,7 +1031,7 @@ export default function CRMPage() {
       for (const batch of chunkIds(ids)) {
         const { error: updateError } = await supabase
           .from('crm_coaches')
-          .update(finalUpdates as Omit<Partial<Coach>, 'assigned_to'>)
+          .update(finalUpdates as CoachColumns)
           .in('id', batch);
         if (updateError) throw updateError;
       }
@@ -1037,6 +1050,7 @@ export default function CRMPage() {
         }
         return merged;
       }));
+      return true;
     } catch (err) {
       console.error('Failed to bulk update:', describeError(err));
       toast.error('That didn’t save for everyone', err instanceof Error ? err.message : 'Please try again.');
@@ -1046,6 +1060,7 @@ export default function CRMPage() {
         'high'
       );
       fetchAllCoaches();
+      return false;
     }
   };
 
@@ -1083,9 +1098,25 @@ export default function CRMPage() {
   }, []);
   useEffect(() => {
     if (loading || error || !selectedCoachId || selectedCoach) return;
-    toast.error('That coach isn’t in the list', 'They may be archived.');
-    setSelectedCoachId(null);
-  }, [loading, error, selectedCoachId, selectedCoach]);
+    let cancelled = false;
+    supabase.from('crm_coaches').select('*').eq('id', selectedCoachId).maybeSingle().then(({ data, error: failed }) => {
+      if (cancelled) return;
+      if (data) return setArchivedCoach(data as Coach);
+      if (failed) toast.error('Couldn’t open that coach', 'Please try again.');
+      else toast.error('That coach is no longer in the CRM');
+      setSelectedCoachId(null);
+    });
+    return () => { cancelled = true; };
+  }, [loading, error, selectedCoachId, selectedCoach, supabase]);
+  const bringBack = async (coachId: string) => {
+    try {
+      await restoreCoach(coachId);
+      await fetchAllCoaches();
+      toast.success('Back in your coaches');
+    } catch (err) {
+      toast.error('That didn’t save', errorText(err));
+    }
+  };
   const handleSchoolClick = useCallback((school: string) => {
     setSelectedCoachId(null);
     setSelectedSchool(school);
@@ -1296,10 +1327,12 @@ export default function CRMPage() {
     }
 
     try {
-      if (action === 'status') await bulkUpdateCoaches(ids, { status: value as CoachStatus });
-      else if (action === 'priority') await bulkUpdateCoaches(ids, { priority: value as number });
-      else if (action === 'star') await bulkUpdateCoaches(ids, { is_starred: true });
-      else if (action === 'unstar') await bulkUpdateCoaches(ids, { is_starred: false });
+      // After a failure the same coaches stay picked, to try again.
+      let saved = true;
+      if (action === 'status') saved = await bulkUpdateCoaches(ids, { status: value as CoachStatus });
+      else if (action === 'priority') saved = await bulkUpdateCoaches(ids, { priority: value as number });
+      else if (action === 'star') saved = await bulkUpdateCoaches(ids, { is_starred: true });
+      else if (action === 'unstar') saved = await bulkUpdateCoaches(ids, { is_starred: false });
       else if (action === 'delete') {
         // Archived, never deleted: they can be brought back. The selection bar has already asked.
         for (const batch of chunkIds(ids)) {
@@ -1315,7 +1348,7 @@ export default function CRMPage() {
         }
         fetchAllCoaches();
       }
-      setSelectedIds(new Set());
+      if (saved) setSelectedIds(new Set());
     } catch (err) {
       console.error('Bulk action failed:', describeError(err));
       toast.error('That didn’t save for everyone', err instanceof Error ? err.message : 'Please try again.');
@@ -1413,49 +1446,7 @@ export default function CRMPage() {
   // ============================================================================
   // COMPUTED
   // ============================================================================
-  const stats = useMemo(() => {
-    const byStatus = Object.fromEntries(
-      Object.keys(STATUS_CONFIG).map(k => [k, 0]),
-    ) as Record<CoachStatus, number>;
-    const byStage = Object.fromEntries(
-      PIPELINE_STAGES.map(s => [s.id, 0]),
-    ) as Record<string, number>;
-
-    const s = {
-      total: allCoaches.length,
-      byStatus,
-      byStage,
-      starred: 0,
-      hot: 0,
-      followUpsDue: 0,
-      contacted: 0,
-      inPipeline: 0,
-    };
-
-    // "Due" means due TODAY (end-of-day cutoff) — must match today-plan.ts
-    // and Results, so every place that counts follow-ups agrees on one number.
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
-    const dueCutoff = endOfToday.getTime();
-    const notInPipeline = new Set<CoachStatus>(['new_lead', 'won', 'lost', 'nurture']);
-
-    for (const c of allCoaches) {
-      s.byStatus[c.status] = (s.byStatus[c.status] ?? 0) + 1;
-      for (const stage of PIPELINE_STAGES) {
-        if (stage.statuses.includes(c.status)) {
-          s.byStage[stage.id] = (s.byStage[stage.id] ?? 0) + 1;
-          break;
-        }
-      }
-      if (c.is_starred) s.starred++;
-      if (c.priority >= 2) s.hot++;
-      if (c.next_follow_up_at && Date.parse(c.next_follow_up_at) <= dueCutoff) s.followUpsDue++;
-      if (c.status !== 'new_lead') s.contacted++;
-      if (!notInPipeline.has(c.status)) s.inPipeline++;
-    }
-
-    return s;
-  }, [allCoaches]);
+  const inPipeline = useMemo(() => allCoaches.filter((c) => !OUTSIDE_PIPELINE.includes(c.status)).length, [allCoaches]);
 
   // One badge, on the Inbox: people waiting for an answer and mail nobody has filed. Today is the landing page.
   const navBadge = (id: TabId): number => {
@@ -1464,8 +1455,8 @@ export default function CRMPage() {
   };
 
   const openCoachById = (coachId: string) => {
-    const coach = allCoaches.find((c) => c.id === coachId);
-    if (coach) handleCoachClick(coach);
+    setSelectedSchool(null);
+    setSelectedCoachId(coachId);
   };
   const rowActions = useMemo<CoachRowActions>(() => ({
     onLogContact: handleLogContact,
@@ -1515,7 +1506,7 @@ export default function CRMPage() {
       const due = todayCounts.due > 0 ? `${plural(todayCounts.due, 'follow-up is', 'follow-ups are')} due` : 'No follow-ups are due';
       return `${plural(todayCounts.waiting, 'person is', 'people are')} waiting for an answer. ${due}.`;
     }
-    if (activeTab === 'list') return error ? null : `${plural(stats.total, 'coach', 'coaches')}, ${stats.inPipeline.toLocaleString()} in your pipeline.`;
+    if (activeTab === 'list') return error ? null : `${plural(allCoaches.length, 'coach', 'coaches')}, ${inPipeline.toLocaleString()} in your pipeline.`;
     return `${activeDestination.description}.`;
   })();
 
@@ -1627,6 +1618,7 @@ export default function CRMPage() {
                 onSetAssignee={handleSetAssignee}
                 gmailDirectSend={gmailDirectEnabled}
                 enrollmentMap={sequenceEnrollmentMap}
+                enrollmentsFailed={enrollmentsFailed}
                 picker={templatePicker}
                 onCounts={setTodayCounts}
               />
@@ -1699,7 +1691,7 @@ export default function CRMPage() {
                     loading={loading}
                     coaches={allCoaches}
                     onOpenStages={() => { setCoachView('board'); setActiveTab('list'); }}
-                    onOpenNewLeads={() => { setFilters((f) => ({ ...f, status: 'new_lead' })); setCoachView('table'); setActiveTab('list'); }}
+                    onOpenNewLeads={() => { setFilters({ ...DEFAULT_FILTERS, status: 'new_lead' }); setAssigneeScope('all'); setCoachView('table'); setActiveTab('list'); }}
                     onOpenToday={() => setActiveTab('today')}
                     onOpenCoach={handleCoachClick}
                   />
@@ -1780,7 +1772,7 @@ export default function CRMPage() {
               />
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                 <div><AutomationsList /></div>
-                <div><SuppressionsAdminPanel /></div>
+                <div><SuppressionsAdminPanel onChanged={() => { void fetchAllCoaches(); }} /></div>
               </div>
             </div>
           )}
@@ -1846,6 +1838,7 @@ export default function CRMPage() {
           engagement={engagementMap[selectedCoach.id]}
           onClose={closePanel}
           onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
+          onBringBack={selectedCoach.is_archived ? () => bringBack(selectedCoach.id) : undefined}
           onSetAssignee={handleSetAssignee}
           onOpenSchool={handleSchoolClick}
           onSchedule={(coach) => { setScheduleModalCoach(coach); setShowScheduleModal(true); }}
@@ -1932,7 +1925,7 @@ export default function CRMPage() {
 /** How many a paced Gmail batch sends. */
 const GMAIL_BATCH = 10;
 /** Why a coach can't be emailed, in words. */
-const EMAIL_BLOCK: Record<string, string> = { bounced: 'their address bounced', complained: 'they marked us as spam', unsubscribed: 'they unsubscribed', unknown: 'their address isn’t checked' };
+const EMAIL_BLOCK: Record<string, string> = { bounced: 'their address bounced', complained: 'they marked us as spam', unsubscribed: 'they unsubscribed', blocked: 'they’re on the do-not-email list', unknown: 'their address isn’t checked' };
 
 /** The coaches didn't load. It stands in for the tab's content only, so the menus and the other tabs keep working. */
 function CoachLoadErrorCard({ error, onRetry }: { error: string; onRetry: () => void }) {

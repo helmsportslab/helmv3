@@ -161,5 +161,5 @@ export const CRM_RADIX_CHOICE_CLASS = 'crm-seg__b min-h-11';
 // skip non-'valid' status), extended to the compose-tab path — the only
 // channel reachable while direct-send is unconfigured (the current default).
 export function isSuppressedEmailStatus(status: Coach['email_status'] | null | undefined): boolean {
-  return status === 'bounced' || status === 'complained' || status === 'unsubscribed';
+  return status === 'bounced' || status === 'complained' || status === 'unsubscribed' || status === 'blocked';
 }

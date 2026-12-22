@@ -75,6 +75,16 @@ describe('TodayQueue eligibility filter', () => {
     expect(screen.getByText('All caught up')).toBeTruthy();
   });
 
+  it('excludes a coach on the do-not-email list', () => {
+    render(<TodayQueue coaches={[makeCoach({ email_status: 'blocked' })]} onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    expect(screen.queryByText('Jamie Coach')).toBeNull();
+  });
+
+  it('says when it could not check who a sequence is emailing', () => {
+    render(<TodayQueue coaches={[makeCoach()]} enrollmentsFailed onCoachClick={noop} onOpenInGmail={noop} onLogTouch={noop} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t check who a sequence is already emailing');
+  });
+
   it('excludes a coach whose email_status is complained', () => {
     const coach = makeCoach({ school: 'Complained State', email_status: 'complained' });
     render(

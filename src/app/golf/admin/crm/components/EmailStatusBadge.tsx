@@ -12,6 +12,7 @@ const BLOCKED: Record<string, { label: string; dot: string }> = {
   bounced: { label: 'Bounced', dot: 'bg-fw-danger' },
   complained: { label: 'Marked as spam', dot: 'bg-fw-danger' },
   unsubscribed: { label: 'Unsubscribed', dot: 'bg-text-tertiary' },
+  blocked: { label: 'Do not email', dot: 'bg-text-tertiary' },
 };
 const LAST: Record<string, { label: string; dot: string }> = {
   ...BLOCKED,

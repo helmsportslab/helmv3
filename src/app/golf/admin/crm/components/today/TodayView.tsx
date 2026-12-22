@@ -38,6 +38,7 @@ interface TodayViewProps {
   onSetAssignee: (coachId: string, assignee: CrmAssignee | null) => void;
   gmailDirectSend: boolean;
   enrollmentMap: Record<string, EnrollmentState>;
+  enrollmentsFailed: boolean;
   picker: ReactNode;
   /** What the page's line says, counted from what the page shows. Null until both lists are in. */
   onCounts: (counts: { waiting: number; due: number } | null) => void;
@@ -100,6 +101,7 @@ export function TodayView(props: TodayViewProps) {
             onSetAssignee={props.onSetAssignee}
             gmailDirectSend={props.gmailDirectSend}
             enrollmentMap={props.enrollmentMap}
+            enrollmentsFailed={props.enrollmentsFailed}
           />
         </div>
         <div className="space-y-4 lg:space-y-6">
