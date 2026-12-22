@@ -1424,20 +1424,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 
-- CTL-P010-079 87 `button` "Previous trip" (button, onClick)
-- CTL-P010-080 94 `button` "Next trip" (button, onClick)
-- CTL-P010-081 134 `button` "Itinerary" (button, onClick)
-- CTL-P010-082 139 `button` "Edit trip" (button, onClick)
-- CTL-P010-101 145 `button` "Delete {name}" (button, onClick)
-- CTL-P010-083 177 `Button` "Open event" (button, href)
-- CTL-P010-084 256 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
-- CTL-P010-085 291 `button` "{Show fewer|Show all {length}}" (button, onClick)
-- CTL-P010-086 304 `button` "{title}{, done|}" (button, onClick)
-- CTL-P010-087 440 `Button` "Calendar" (button, href)
-- CTL-P010-089 511 `Link` "{body}" (link, onClick, href)
-- CTL-P010-088 552 `button` "All posts" (button, onClick)
-- CTL-P010-090 564 `button` "Files {title} {date}" (button, onClick)
-- CTL-P010-091 592 `Button` "Plan a trip" (button, onClick)
+- CTL-P010-079 89 `button` "Previous trip" (button, onClick)
+- CTL-P010-080 96 `button` "Next trip" (button, onClick)
+- CTL-P010-081 138 `button` "Itinerary" (button, onClick)
+- CTL-P010-082 143 `button` "Edit trip" (button, onClick)
+- CTL-P010-101 149 `button` "Delete {name}" (button, onClick)
+- CTL-P010-083 181 `Button` "Open event" (button, href)
+- CTL-P010-084 260 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
+- CTL-P010-085 295 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-086 308 `button` "{title}{, done|}" (button, onClick)
+- CTL-P010-087 444 `Button` "Calendar" (button, href)
+- CTL-P010-089 515 `Link` "{body}" (link, onClick, href)
+- CTL-P010-088 556 `button` "All posts" (button, onClick)
+- CTL-P010-090 568 `button` "Files {title} {date}" (button, onClick)
+- CTL-P010-091 596 `Button` "Plan a trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
