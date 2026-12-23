@@ -2324,8 +2324,8 @@ Always on (the `coachhelm_team_pattern_v1` flag was removed on 2026-12-10).
   `_125_175ft`, `_175_plus_ft`, `gir_pct` and `sg_approach`, each with a
   source; `TOUR_STANDARDS.lpga.approachProximityFt` mirrors them. The
   approach read is held back for women's teams until the LPGA distances are
-  approved for it (Q-88): a women's team gets no approach read and its standing omits the Tour marker
-  (`pga_omitted`). No PGA number is ever used for a women's read, and no
+  approved for it (Q-88): a women's team gets no approach read and its
+  standing omits the Tour marker (`pga_omitted`). No PGA number is ever used for a women's read, and no
   rows were seeded.
 
 ## How to add a new comparison source
