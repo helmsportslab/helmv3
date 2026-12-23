@@ -43,6 +43,7 @@ import type { LiveLane, LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
 import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
+import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
 import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
@@ -968,6 +969,7 @@ export function TeamRounds({
           {phone && !noHits && figures}
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
+            {view === 'events' && !needle && !picked && data.suggestion && <EventSuggestion key={data.suggestion.key} suggestion={data.suggestion} onMade={refresh} />}
             <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
             {tools}
             {unscored > 0 && (

@@ -105,3 +105,23 @@ describe('RND-C19: rounds not sent in', () => {
     expect(logs).toContain('unsent');
   });
 });
+
+describe('RND-C36: tournament rounds that belong to no event', () => {
+  const candidate = (player: string, n: number) => ({ round_id: `r-${player}`, player_id: player, round_date: day(n), course_name: 'Pines', holes_played: 18 });
+  const member = (id: string) => ({ player: { id, first_name: id, last_name: 'Test', graduation_year: 2028 } });
+  beforeEach(() => {
+    tables.current.golf_team_members = { data: ['ann', 'ben', 'cole'].map(member) };
+    tables.current['rpc:golf_tournament_link_candidates'] = { data: [candidate('ann', 3), candidate('ben', 3), candidate('cole', 2)] };
+  });
+  it('are one question naming who played', async () => {
+    expect((await load({ suggestEvent: true })).suggestion).toMatchObject({ course: 'Pines', players: ['ann Test', 'ben Test', 'cole Test'] });
+    expect((await load()).suggestion).toBeUndefined();
+  });
+  it('leave out who left, and a read that failed asks nothing', async () => {
+    tables.current.golf_team_members = { data: ['ann', 'ben'].map(member) };
+    expect((await load({ suggestEvent: true })).suggestion).toBeNull();
+    tables.current['rpc:golf_tournament_link_candidates'] = { error: { message: 'down' } };
+    expect((await load({ suggestEvent: true })).suggestion).toBeNull();
+    expect(logs).toContain('suggestion');
+  });
+});

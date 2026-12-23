@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Team rounds: the rounds players never sent in (RND-C19), and players who left (RND-C37). */
@@ -7,6 +7,9 @@ vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../lib/use-phone', () => ({ useChPhone: () => false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
+
+const make = vi.hoisted(() => vi.fn());
+vi.mock('@/app/golf/actions/tournaments-suggest', () => ({ createTournamentFromRounds: make }));
 
 import './dialog-polyfill';
 import type { ChTeamRounds } from '../data/team-rounds-shape';
@@ -39,7 +42,11 @@ const unsent = (id: string, over: Partial<ChUnsentRound> = {}): ChUnsentRound =>
   id, playerId: who.id, player: who.name, date: '2026-12-14', course: 'Pines', kind: 'qualifier', event: 'Fall qualifier', qualifierId: 'q1', qualifierRound: 2, scored: 18, holes: 18, ...over,
 });
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  make.mockReset();
+});
 afterEach(cleanup);
 
 describe('Not sent in', () => {
@@ -78,5 +85,38 @@ describe('a player who left', () => {
     show({ ...loaded, players: [], events: [], rounds: { list, error: false } }, { view: 'all' });
     expect(screen.queryByText('No players on the team yet')).toBeNull();
     expect(screen.getAllByText(FORMER_MEMBER).length).toBeGreaterThan(0);
+  });
+});
+
+describe('RND-C36: tournament rounds that belong to no event', () => {
+  const suggestion = { key: 'k', course: 'Pines', start: '2026-10-05', end: '2026-10-06', playerIds: ['a', 'b', 'c', 'd', 'e'], players: ['Ann A', 'Ben B', 'Cole C', 'Dee D', 'Eli E'], roundIds: ['1', '2', '3', '4', '5'] };
+  const ask = 'Was this a tournament?';
+
+  it('asks once, naming who played, and one press makes the event with those rounds', async () => {
+    make.mockResolvedValue({ success: true, data: { id: 't9', name: 'Tournament at Pines' } });
+    show({ ...loaded, suggestion });
+    expect(screen.getByText(/Ann, Ben, Cole and 2 more posted 5 tournament rounds at Pines, Oct 5–6/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Make the event' }));
+    await waitFor(() => expect(screen.queryByText(ask)).toBeNull());
+    expect(make).toHaveBeenCalledExactlyOnceWith(suggestion.roundIds);
+    expect(screen.getByText('Tournament at Pines is set up')).toBeTruthy();
+  });
+
+  it('stays, and says so, when the event wasn’t made', async () => {
+    make.mockResolvedValue({ success: false, error: 'down' });
+    show({ ...loaded, suggestion });
+    fireEvent.click(screen.getByRole('button', { name: 'Make the event' }));
+    await waitFor(() => expect(screen.getByText('Couldn’t make the event')).toBeTruthy());
+    expect(screen.getByText(ask)).toBeTruthy();
+  });
+
+  it('Not one event is remembered and writes nothing', () => {
+    const { unmount } = show({ ...loaded, suggestion });
+    fireEvent.click(screen.getByRole('button', { name: 'Not one event' }));
+    expect(screen.queryByText(ask)).toBeNull();
+    unmount();
+    show({ ...loaded, suggestion });
+    expect(screen.queryByText(ask)).toBeNull();
+    expect(make).not.toHaveBeenCalled();
   });
 });

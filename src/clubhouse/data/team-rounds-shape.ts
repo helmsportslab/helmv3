@@ -1,6 +1,7 @@
 import { countsTowardAverage, toLibraryRound, type ChLibraryRound, type ChRoundListRow } from './rounds-shape';
 import { FORMER_MEMBER } from '../lib/person-fallback';
 import { mean } from '../lib/stats-signal';
+import type { TourEventSuggestion } from '@/lib/golf/tournaments/suggest-event';
 import type { ChUnsentRound } from './unsent-rounds';
 
 /**
@@ -122,7 +123,11 @@ export interface ChTeamRounds {
   eventsError: boolean;
   /** Qualifier and tournament rounds started and never posted (RND-C19); null when that read failed. Absent in older fixtures: none. */
   unsent?: ChUnsentRound[] | null;
+  /** Unlinked tournament rounds that look like one event (RND-C36), with who played them; absent when there are none. */
+  suggestion?: ChEventSuggestion | null;
 }
+
+export type ChEventSuggestion = TourEventSuggestion & { players: string[] };
 
 /** Newest first, as the loader reads them. `names` is the active roster: a round of a player not on it is a former member's. */
 export function toTeamRounds(rows: readonly ChTeamRoundRow[], names: ReadonlyMap<string, string>): { list: ChTeamRound[]; unscored: number } {

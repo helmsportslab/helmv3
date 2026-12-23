@@ -14661,6 +14661,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/admin/observed-action"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/admin/observed-action"
         }
@@ -14729,6 +14734,21 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments-player.ts",
+          "anchor": "src/lib/auth/get-golf-dashboard-role"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/auth/session"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
           "anchor": "src/lib/auth/get-golf-dashboard-role"
         },
         {
@@ -14993,6 +15013,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "src/lib/golf/dashboard-request-cache"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/tournaments.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
         },
@@ -15143,6 +15168,16 @@
       "target": "golf_tournament_link_candidates",
       "kind": "feature_rpc",
       "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/tournaments-suggest.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/data/team-rounds.ts",
+          "anchor": "golf_tournament_link_candidates"
+        },
         {
           "kind": "rpc_call",
           "path": "src/clubhouse/data/tournaments.ts",

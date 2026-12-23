@@ -15908,6 +15908,61 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110730,
+    "page": "P011",
+    "category": 7,
+    "item": 30,
+    "name": "TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER",
+    "chCode": "CH-11935",
+    "meaning": "Team rounds: a player started a qualifier or tournament round and has not posted it",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110731,
+    "page": "P011",
+    "category": 7,
+    "item": 31,
+    "name": "THE_READ_OF_ROUNDS_NOT_SENT_IN",
+    "chCode": "CH-11936",
+    "meaning": "The read of rounds not sent in failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110732,
+    "page": "P011",
+    "category": 7,
+    "item": 32,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE",
+    "chCode": "CH-11937",
+    "meaning": "Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110733,
+    "page": "P011",
+    "category": 7,
+    "item": 33,
+    "name": "MAKE_THE_EVENT_FAILED",
+    "chCode": "CH-11938",
+    "meaning": "Make the event failed",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110734,
+    "page": "P011",
+    "category": 7,
+    "item": 34,
+    "name": "MAKE_THE_EVENT_WORKED",
+    "chCode": "CH-11939",
+    "meaning": "Make the event worked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110760,
     "page": "P011",
     "category": 7,

@@ -4,10 +4,12 @@ import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { isTourSchemaMissing } from '@/lib/golf/tournament-refusals';
 import { tourTable } from '@/lib/golf/tournaments/db';
+import { suggestTourEvent } from '@/lib/golf/tournaments/suggest-event';
+import type { TourLinkCandidateRow } from '@/lib/golf/tournaments-tables';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
-import { teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
+import { type ChEventSuggestion, teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 import { readUnsentRows, toUnsentRounds } from './unsent-rounds';
 
 export type * from './team-rounds-shape';
@@ -47,6 +49,8 @@ export async function loadTeamRounds(input: {
    * player who left can no longer be asked about CoachHelm's AI.
    */
   formerPlayers?: boolean;
+  /** Look for unlinked tournament rounds that were one event (RND-C36). Only the page can act on the answer. */
+  suggestEvent?: boolean;
 }): Promise<ChTeamRounds> {
   const supabase = await createClient();
   const now = new Date();
@@ -70,6 +74,7 @@ export async function loadTeamRounds(input: {
 
   const onRoster = new Set(roster.map((p) => p.id));
   const unsentRead = readUnsentRows(supabase, { teamId: input.teamId, now, since: seasonStart });
+  const suggestionRead = input.suggestEvent ? readSuggestion(supabase, input.teamId, seasonStart, names) : null;
 
   const rows: ChTeamRoundRow[] = [];
   let failed = false;
@@ -156,6 +161,7 @@ export async function loadTeamRounds(input: {
     events,
     eventsError,
     unsent: unsentRes.error ? null : toUnsentRounds(unsentRes.data, { now, names, events: eventNames, posted: rows }),
+    ...(suggestionRead ? { suggestion: await suggestionRead } : {}),
   };
 }
 
@@ -184,6 +190,22 @@ async function readStatusLinks(supabase: Supabase, playerIds: readonly string[])
     data.push(...((res.data ?? []) as unknown as ChTourLinkRow[]));
   }
   return { data, error: null };
+}
+
+/** The event the coach is asked about: rounds of players on the roster now (one who left can't be entered). A failed read asks nothing. */
+async function readSuggestion(supabase: Supabase, teamId: string, seasonStart: string, names: ReadonlyMap<string, string>): Promise<ChEventSuggestion | null> {
+  const [rounds, tournaments] = await Promise.all([
+    supabase.rpc('golf_tournament_link_candidates' as never, { p_team_id: teamId } as never),
+    tourTable(supabase, 'golf_tournaments').select('start_date, end_date').eq('team_id', teamId).gte('end_date', seasonStart),
+  ]);
+  const error = rounds.error ?? tournaments.error;
+  if (error) {
+    if (!isTourSchemaMissing(error)) log('suggestion', error);
+    return null;
+  }
+  const candidates = ((rounds.data ?? []) as TourLinkCandidateRow[]).filter((r) => names.has(r.player_id));
+  const found = suggestTourEvent(candidates, { since: seasonStart, tournaments: (tournaments.data ?? []) as Array<{ start_date: string; end_date: string }> });
+  return found && { ...found, players: found.playerIds.map((id) => names.get(id)!) };
 }
 
 /** The two reads can return the same link (a WD on a completed round): keep one of each. */

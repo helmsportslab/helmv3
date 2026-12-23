@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1977 controls in 448 files; 20 forward their caller's id.
+1980 controls in 450 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1495,7 +1495,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P011 Rounds
 
-193 controls.
+196 controls.
 
 ### `src/clubhouse/live/FreshnessChip.tsx`
 
@@ -1512,7 +1512,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/routes/round-review.tsx`
 
-- CTL-P011-005 60 `Button` "{Go to Stats|Go to your ro…" (button, href) CH-11307
+- CTL-P011-005 61 `Button` "{Go to Stats|Go to your ro…" (button, href) CH-11307
 
 ### `src/clubhouse/screens/live/LiveView.tsx`
 
@@ -1561,6 +1561,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-191 254 `button` "{Show top {limit}|All …" (button, onClick) CH-11927
 - CTL-P011-181 265 `Link` "{name}" (link, href)
 
+### `src/clubhouse/screens/rounds/EventSuggestion.tsx`
+
+- CTL-P011-199 66 `Button` "Make the event" (button, onClick)
+- CTL-P011-200 69 `Button` "Not one event" (button, onClick)
+
 ### `src/clubhouse/screens/rounds/ExportRounds.tsx`
 
 - CTL-P011-024 47 `ExportButton` "Export (ledger)" (button) CH-11080
@@ -1584,22 +1589,26 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-194 134 `Link` "{{firstName}|{name}} {thruText} {toPar…" (link, href)
 - CTL-P011-190 143 `Link` "{seeAll}" (link, href) CH-16606
 
+### `src/clubhouse/screens/rounds/NotSentIn.tsx`
+
+- CTL-P011-198 50 `Button` "Show all {length}" (button, onClick)
+
 ### `src/clubhouse/screens/rounds/PlayerForm.tsx`
 
 - CTL-P011-187 80 `button` "Show all players" (button, onClick) CH-11930
 
 ### `src/clubhouse/screens/rounds/RoundReview.tsx`
 
-- CTL-P011-033 174 `button` "Hole {n}" (button, onClick)
-- CTL-P011-034 197 `button` "Hole {n}, {score}" (button, onClick)
-- CTL-P011-035 277 `button` "Previous hole" (button, onClick)
-- CTL-P011-036 283 `button` "Next hole" (button, onClick)
-- CTL-P011-037 295 `Link` "Hole {n} at {course}" (link, href)
-- CTL-P011-038 376 `Button` "Change round type" (button, onClick) CH-11522
-- CTL-P011-039 451 `Link` "Why?" (link, href)
-- CTL-P011-040 628 `Link` "{label}" (link, onClick, href)
-- CTL-P011-041 657 `CourseLink` "(no label)" (link)
-- CTL-P011-042 811 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
+- CTL-P011-033 175 `button` "Hole {n}" (button, onClick)
+- CTL-P011-034 198 `button` "Hole {n}, {score}" (button, onClick)
+- CTL-P011-035 278 `button` "Previous hole" (button, onClick)
+- CTL-P011-036 284 `button` "Next hole" (button, onClick)
+- CTL-P011-037 296 `Link` "Hole {n} at {course}" (link, href)
+- CTL-P011-038 377 `Button` "Change round type" (button, onClick) CH-11522
+- CTL-P011-039 452 `Link` "Why?" (link, href)
+- CTL-P011-040 651 `Link` "{label}" (link, onClick, href)
+- CTL-P011-041 680 `CourseLink` "(no label)" (link)
+- CTL-P011-042 834 `button` "{n} Hole {n} · Par {par} {{scor…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/RoundSays.tsx`
 
@@ -1631,19 +1640,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/TeamRounds.tsx`
 
-- CTL-P011-058 158 `LedgerRow` "{player|…}" (onClick, href)
-- CTL-P011-059 229 `Link` "{label}" (link, onClick, href)
-- CTL-P011-196 355 `LedgerRow` "{player}" (onClick, href)
-- CTL-P011-182 392 `LedgerRow` "{title}" (onClick, href)
-- CTL-P011-195 395 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
-- CTL-P011-197 418 `LedgerRow` "{course}" (onClick, href)
-- CTL-P011-060 683 `Button` "Clear all filters" (button, onClick) CH-11324
-- CTL-P011-061 786 `Button` "Show all players" (button, onClick) CH-11323
-- CTL-P011-186 804 `Button` "Show all {length}" (button, onClick)
-- CTL-P011-192 900 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
-- CTL-P011-183 929 `Button` "Invite players" (button, href) CH-11317
-- CTL-P011-184 946 `Button` "Open roster" (button, href) CH-11320
-- CTL-P011-193 951 `Button` "Invite players" (button, href) CH-11320
+- CTL-P011-058 160 `LedgerRow` "{player|…}" (onClick, href)
+- CTL-P011-059 231 `Link` "{label}" (link, onClick, href)
+- CTL-P011-196 357 `LedgerRow` "{player}" (onClick, href)
+- CTL-P011-182 394 `LedgerRow` "{title}" (onClick, href)
+- CTL-P011-195 397 `button` "{shortDay} {title} {meta} {trai…" (button, onClick)
+- CTL-P011-197 420 `LedgerRow` "{course}" (onClick, href)
+- CTL-P011-060 688 `Button` "Clear all filters" (button, onClick) CH-11324
+- CTL-P011-061 791 `Button` "Show all players" (button, onClick) CH-11323
+- CTL-P011-186 809 `Button` "Show all {length}" (button, onClick)
+- CTL-P011-192 905 `Button` "{Refreshing…|Refresh}" (button, onClick) CH-11219
+- CTL-P011-183 934 `Button` "Invite players" (button, href) CH-11317
+- CTL-P011-184 953 `Button` "Open roster" (button, href) CH-11320
+- CTL-P011-193 958 `Button` "Invite players" (button, href) CH-11320
 
 ### `src/clubhouse/screens/rounds/card/RoundCard.tsx`
 
