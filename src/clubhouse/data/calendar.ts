@@ -17,6 +17,7 @@ import { parseAvailability } from './availability';
 import { loadAttendanceCounts } from './attendance-counts';
 import { loadRoundRefs } from './calendar-rounds';
 import { calendarTripRows, tripFits, tripsInWindowFilter, type ChTripEvent } from './calendar-trips';
+import { PROSPECT_STEP_COLUMNS, prospectStepRows } from './calendar-prospects';
 import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import {
   addDays,
@@ -306,7 +307,20 @@ export async function loadCalendar(input: {
     .or(tripsInWindowFilter(range.from))
     .order('departure_date', { ascending: true })
     .limit(100);
-  const [eventsRes, classesRes, busyRes, everRes, tripsRes] = await Promise.all([
+  // Prospects' dated next steps (REC-C3): the coach's calendar only. A player's page never sends this read.
+  const stepsRead =
+    input.role === 'coach'
+      ? supabase
+          .from('golf_recruits')
+          .select(PROSPECT_STEP_COLUMNS)
+          .eq('team_id', input.teamId)
+          .gte('next_step_date', range.from)
+          .lte('next_step_date', range.to)
+          .order('next_step_date', { ascending: true })
+          .order('id', { ascending: true })
+          .limit(500)
+      : null;
+  const [eventsRes, classesRes, busyRes, everRes, tripsRes, stepsRes] = await Promise.all([
     fetchAllRowsResult((from, to) =>
       supabase
         .from('golf_events')
@@ -342,9 +356,12 @@ export async function loadCalendar(input: {
     // from players' schedules are not the coach scheduling anything, so they do not end the first-run state (audit L7).
     input.role === 'coach' ? supabase.from('golf_events').select('id', { count: 'exact', head: true }).eq('team_id', input.teamId).neq('event_type', 'class') : null,
     tripsRead,
+    stepsRead,
   ]);
   // A failed trip read is reported and draws no trip; the events still show, and the page says trips are missing (CH-6214).
   if (tripsRes.error) chLogServer('calendar', 'trips', tripsRes.error, 'calendar');
+  // A failed read leaves the layer out; Recruiting still holds the dates.
+  if (stepsRes?.error) chLogServer('calendar', 'prospectSteps', stepsRes.error, 'calendar');
   if (everRes?.error) chLogServer('calendar', 'eventCount', everRes.error, 'calendar');
   const firstRun = !!everRes && !everRes.error && everRes.count === 0;
   if (eventsRes.error) chLogServer('calendar', 'events', eventsRes.error, 'calendar');
@@ -575,6 +592,8 @@ export async function loadCalendar(input: {
     const trips = (tripsRes.data ?? []) as ChHomeTripRow[];
     events.push(...calendarTripRows(trips, tripEvents, range, onTrip, input.role === 'coach' ? tripFits(trips, events) : undefined));
   }
+
+  if (stepsRes && !stepsRes.error && !eventsRes.error) events.push(...prospectStepRows(stepsRes.data ?? [], range));
 
   // The coach's own blocked time. Only the coach sees it; it's labelled as theirs.
   let busyError = false;

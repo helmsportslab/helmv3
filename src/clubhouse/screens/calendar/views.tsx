@@ -71,6 +71,7 @@ export interface ChNow {
  * STAT 201"), except the viewer's own (`viewerId`): a player's own class is just "ECON 101".
  */
 export function eventTitle(e: ChCalEvent, people: Map<string, ChCalPerson>, viewerId?: string | null): string {
+  if (e.prospect) return e.title;
   if (e.type === 'busy') return `Busy · ${e.title}`;
   if (e.type !== 'class') return e.title;
   const first = e.owner && e.owner !== viewerId ? people.get(e.owner)?.name.split(' ')[0] : null;
@@ -269,7 +270,7 @@ export function EventBlock({
   // aria-label named it in other words ("Team round, 8:00 – 12:30 PM" over "Team round" and "8:00 AM – 12:30 PM"), which
   // axe (label-content-name-mismatch, every block on the week) and Voice Control could not match to what is drawn. The
   // time line, the R pill and the old values are for the eye (aria-hidden); the hidden words say them.
-  const said = `${stub ? ', busy' : ''}${rl.spokenRound}, ${rangeLabel(e, clock)}${past && !state ? ', ended' : ''}${flagged ? ', schedule overlap' : ''}${e.cancelled ? ', cancelled' : ''}${mark?.aria ?? ''}${drag ? '. Alt and the arrow keys move it; add Shift to change its length' : ''}`;
+  const said = `${stub ? (e.prospect ? ', prospect' : ', busy') : ''}${rl.spokenRound}, ${rangeLabel(e, clock)}${past && !state ? ', ended' : ''}${flagged ? ', schedule overlap' : ''}${e.cancelled ? ', cancelled' : ''}${mark?.aria ?? ''}${drag ? '. Alt and the arrow keys move it; add Shift to change its length' : ''}`;
   const words = (
     <>
       <span className="ch-ev__t">
@@ -889,7 +890,7 @@ export function AgendaView({
                     agendaSub(e.busyOnly ? null : e.location, mk.change, TYPE_LABEL[e.type], clock)
                   ) : (
                     <>
-                      {e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}
+                      {e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}
                       {e.location && !e.busyOnly ? ` · ${e.location}` : ''}
                     </>
                   )}

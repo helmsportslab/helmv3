@@ -138,7 +138,7 @@ export function MonthGrid({
   const marks = useMemo(() => {
     const by = new Map<string, ChDayMarks>();
     for (const e of events) {
-      if (e.type === 'class' || e.type === 'busy') continue;
+      if (e.type === 'class' || (e.type === 'busy' && !e.prospect)) continue;
       const m = by.get(e.date) ?? { n: 0, major: false };
       by.set(e.date, { n: m.n + 1, major: m.major || isMajor(e.type) });
     }

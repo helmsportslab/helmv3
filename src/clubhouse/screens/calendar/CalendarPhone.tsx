@@ -313,7 +313,7 @@ function DayView({
   const stripDays = (dates: string[]): WeekStripDay[] =>
     dates.map((d) => {
       // Team events that are on, as the desk's count (Calendar.tsx): a cancelled one is no dot (Calendar tab scout, 2026-12-03).
-      const n = events.filter((e) => e.date === d && e.type !== 'class' && e.type !== 'busy' && !e.cancelled).length;
+      const n = events.filter((e) => e.date === d && e.type !== 'class' && (e.type !== 'busy' || !!e.prospect) && !e.cancelled).length;
       // A player's reply still owed that day: one amber dot beside the day's own (wave 7).
       const reply = !failed && events.some((e) => e.date === d && playerReplyNeeded(e, viewerId, now));
       return {
@@ -529,7 +529,8 @@ function DayPage({
   // The day's count, as the desk's: a cancelled event is still listed (struck) but not counted (Calendar tab scout, 2026-12-03).
   const team = list.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
   const notMine = list.filter((e) => e.notInvited && !e.cancelled).length;
-  const blocks = list.filter((e) => (e.type === 'class' || e.type === 'busy') && !e.cancelled).length;
+  const blocks = list.filter((e) => (e.type === 'class' || (e.type === 'busy' && !e.prospect)) && !e.cancelled).length;
+  const prospects = list.filter((e) => e.prospect).length;
   const called = list.filter((e) => e.cancelled).length;
   const isToday = anchor === now.date;
   // The now line sits before the first timed event still to start; when the rest of the day is behind us it closes the list.
@@ -551,6 +552,7 @@ function DayPage({
           <span className="ch-num">
             {team.length} {pluralWord(team.length, 'event')}
             {blocks > 0 ? ` · ${blocks} ${coach ? pluralWord(blocks, 'class or busy block', 'classes or busy blocks') : pluralWord(blocks, 'class', 'classes')}` : ''}
+            {prospects > 0 ? ` · ${prospects} ${pluralWord(prospects, 'prospect')}` : ''}
             {notMine > 0 ? ` · ${notMine} not yours` : ''}
             {called > 0 ? ` · ${called} cancelled` : ''}
           </span>
@@ -686,7 +688,7 @@ function DayPage({
                       <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}`}</span>
                       {/* A class's code is already in its title ("Priya · STAT 201"), so its line names only the room. */}
                       <span className={mark?.sub ? 'ch-calm-ev__sub' : undefined} aria-hidden="true">
-                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location, e.notInvited && 'Not on your list'].filter(Boolean).join(' · '))}
+                        {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.prospect ? 'Prospect' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location, e.notInvited && 'Not on your list'].filter(Boolean).join(' · '))}
                       </span>
                       {/* CAL-11: the device is in another zone: its reading of the start, under the place. */}
                       {yours && (

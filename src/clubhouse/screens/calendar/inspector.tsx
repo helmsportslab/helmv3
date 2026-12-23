@@ -77,7 +77,7 @@ import {
 import { freeCheck } from './free-check';
 import type { ChNow } from './views';
 import { messageCoachHref } from '../home/player-links';
-import { BusyDetail, EventFiles, LinkedTrip, TripLink } from './extras';
+import { BusyDetail, ProspectDetail, EventFiles, LinkedTrip, TripLink } from './extras';
 import { courseParts } from './class-group';
 import { BackLink } from '../../ui/Section';
 import { plural, pluralWord } from '../../lib/plural';
@@ -632,6 +632,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
     );
   }
   if (e.type === 'class') return <ClassDetail ctx={ctx} e={e} />;
+  if (e.prospect) return <ProspectDetail e={e} prospect={e.prospect} now={ctx.now} onBack={() => ctx.go(null)} />;
   if (e.type === 'busy') return <BusyDetail e={e} now={ctx.now} zoneLabel={ctx.zoneLabel} onBack={() => ctx.go(null)} onDeleted={() => (ctx.go(null), ctx.refresh())} />;
   if (e.trip) return <TripDetail ctx={ctx} e={e} trip={e.trip} />;
   const overlap = ctx.overlaps.find((o) => o.eventId === e.id);

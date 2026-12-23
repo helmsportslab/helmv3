@@ -110,6 +110,8 @@ export interface ChCalEvent {
    * days, for a coach whose trip has no event: the page asks whether they belong together (CAL-C15).
    */
   trip?: { id: string; leaves: number | null; returns: number | null; dates?: { from: string; to: string }; fits?: { id: string; title: string } };
+  /** A coach's data only: a prospect's dated next step (REC-C3), read from Recruiting. Read-only here, and it blocks nobody's time. */
+  prospect?: { id: string; name: string; step: string };
 }
 
 /** P-5 8.10: what the calendar knows of a round's tournament. `roundNo` and `lockedAt` are P-4's field names. */
@@ -721,7 +723,7 @@ export const COACH_WHO = 'coach';
  */
 export function coachBlocksOn(events: ChCalEvent[], date: string, ignoreId?: string): ChCalEvent[] {
   return events
-    .filter((e) => e.type === 'busy' && e.date === date && !e.cancelled && e.id !== ignoreId && (e.allDay || (e.start != null && e.end != null)))
+    .filter((e) => e.type === 'busy' && !e.prospect && e.date === date && !e.cancelled && e.id !== ignoreId && (e.allDay || (e.start != null && e.end != null)))
     .map((e) => (e.allDay ? { ...e, start: 0, end: 24 } : e));
 }
 

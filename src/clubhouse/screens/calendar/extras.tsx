@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Bed, Bus, Clock, FileText, Lock, Paperclip, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bed, Bus, Clock, FileText, GraduationCap, Lock, Paperclip, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
@@ -170,6 +170,46 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
       )}
       <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />
     </>
+  );
+}
+
+/** A prospect's dated next step (REC-C3), on a coach's calendar alone. It is written and changed in Recruiting. */
+export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void }) {
+  return (
+    <div className="ch-in">
+      <BackLink data-ctl="CTL-P006-188" className="ch-in__up" onClick={onBack}>
+        Today
+      </BackLink>
+      <div className="ch-in__plate" data-tone="champagne">
+        <div className="ch-in__kick">
+          <Badge tone="neutral">
+            <Icon icon={Lock} size={11} />
+            Prospect
+          </Badge>
+        </div>
+        <h2 className="ch-in__title" tabIndex={-1}>{prospect.name}</h2>
+      </div>
+      <div className="ch-in__facts">
+        <div className="ch-in__fact">
+          <Icon icon={Clock} size={15} />
+          <div>
+            {dayLabel(e.date, now.date)}
+            <br />
+            {prospect.step}
+          </div>
+        </div>
+        <div className="ch-in__fact">
+          <Icon icon={GraduationCap} size={15} />
+          <div>
+            <Link data-ctl="CTL-P006-189" className="ch-in__trip" href={`/golf/dashboard/recruiting?prospect=${encodeURIComponent(prospect.id)}`}>
+              <b>Open in Recruiting</b>
+              <Icon icon={ArrowRight} size={13} />
+            </Link>
+          </div>
+        </div>
+      </div>
+      <p className="ch-in__quiet">Only coaches see this. Change the date or the step in Recruiting.</p>
+    </div>
   );
 }
 
