@@ -19,7 +19,7 @@ vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
 
-import { briefFor, legRows, loadPlayerHome, type ChPlayerHome } from '../data/player-home';
+import { legRows, loadPlayerHome, type ChPlayerHome } from '../data/player-home';
 import type { ChRound } from '../data/season';
 import type { ChRoundCache } from '../data/stats-common';
 import { PlayerHome, PlayerHomeNoTeam, isPlayerFirstRun } from '../screens/home/PlayerHome';
@@ -323,12 +323,11 @@ describe('Player Home · the loader', () => {
     expect(JSON.stringify(data)).not.toMatch(/Priya|undefined/);
   });
 
-  it('CH-2215 rounds that fail: no brief, no legs, the scoring notice', async () => {
+  it('CH-2215 rounds that fail: no legs, the scoring notice', async () => {
     tables.current = { golf_rounds: { error: { message: 'boom' } }, golf_events: { data: [] } };
     const data = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Theo' });
     expect(data.scoring.error).toBe(true);
     expect(data.latest.error).toBe(true);
-    expect(data.brief).toBeNull();
     expect(data.legs).toBeNull();
   });
 
@@ -374,14 +373,6 @@ describe('Player Home · the loader', () => {
     expect(approach.value).toBe(90);
     expect(approach.trend).toEqual([0, 100]);
     expect(approach.note).toBe('18 of 20 greens in the last 2 rounds');
-  });
-
-  it('briefFor names the best leg gaining, or the leg costing most', () => {
-    const legs = legRows([], new Map(), null, { tee: 0.8, approach: -0.4, around: 0.1, putting: 0 });
-    expect(briefFor([round(0), round(1), round(2)], legs)).toBe('Your last three rounds average 71.0. Off the tee is gaining you 0.8 strokes a round.');
-    const losing = legRows([], new Map(), null, { tee: -0.2, approach: -0.9, around: null, putting: null });
-    expect(briefFor([round(0)], losing)).toBe('Your last round was 72. Approach is costing the most, 0.9 strokes a round.');
-    expect(briefFor([], legs)).toBeNull();
   });
 });
 
@@ -648,7 +639,6 @@ describe('Player Home · what the loader reads, on the redesign', () => {
         roundsQueries.push(f);
         return { data: [round(0), round(1), round(2), round(3)] };
       },
-      golf_players: { data: { handicap_index: 2.1, handicap: null } },
       // created_by is a golf_coaches.id (not a user id), as on every live team.
       golf_teams: { data: { gender: 'men', created_by: 'c-head', organization_id: 'o1' } },
       golf_coaches: { data: [{ id: 'c-asst', user_id: 'u-asst' }, { id: 'c-head', user_id: 'u-head' }] },
@@ -658,7 +648,6 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     const data = await loadPlayerHome(player);
     expect(roundsQueries[0]).toContainEqual(['in', ['player_id', ['p1']]]);
     expect(data.coachUserId).toBe('u-head');
-    expect(data.handicap).toBe(2.1);
     expect(data.greeting).toMatch(/, Theo$/);
   });
 
@@ -670,7 +659,6 @@ describe('Player Home · what the loader reads, on the redesign', () => {
       golf_team_settings: { data: { timezone: 'America/New_York' } },
       golf_events: { data: [] },
       golf_rounds: { data: [round(0), round(1)] },
-      golf_players: { data: { handicap_index: 2.1, handicap: null } },
       golf_teams: { data: { gender: 'men', created_by: 'c1', organization_id: 'o1' } },
       golf_coaches: { data: [{ id: 'c1', user_id: 'u1' }] },
       // One post asking for an acknowledgement, so the player's own acknowledgements are read too.
@@ -689,7 +677,7 @@ describe('Player Home · what the loader reads, on the redesign', () => {
   }
   // golf_announcements and golf_announcement_acknowledgements: the Asks count's posts (owed-acks.ts), on Home's own client;
   // RLS shows a player only the posts addressed to them and only their own acknowledgements.
-  const READ_BUT_SHOTS = ['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'];
+  const READ_BUT_SHOTS = ['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'];
 
   it('20803 the tables read are exactly the player’s own and the team’s calendar: no roster, and every round id is theirs', async () => {
     const { seen, read } = await tablesRead('function');
@@ -707,7 +695,6 @@ describe('Player Home · what the loader reads, on the redesign', () => {
       for (const r of seen.filter((s) => s.table === table)) expect(r.filters).toContainEqual(['eq', ['player_id', 'p1']]);
     }
     expect(filtersOf('golf_rounds')).toContainEqual(['in', ['player_id', ['p1']]]);
-    expect(filtersOf('golf_players')).toContainEqual(['eq', ['id', 'p1']]);
     expect(filtersOf('golf_announcements')).toContainEqual(['eq', ['team_id', player.teamId]]);
     expect(filtersOf('golf_announcements')).toContainEqual(['eq', ['is_test', false]]);
     // The team's trips (F-0001), as Team Hub shows every member: this team's, never a test trip.
@@ -734,10 +721,8 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     expect(gone.latest.error).toBe(true);
     expect(gone.scoring.error).toBe(true);
     expect(gone.legs).toBeNull();
-    expect(gone.brief).toBeNull();
     expect(gone.coachUserId).toBeNull();
-    expect(gone.handicap).toBeNull();
-    for (const r of ['timezone', 'events', 'rounds', 'player', 'team']) expect(logServer).toHaveBeenCalledWith('home', r, expect.anything());
+    for (const r of ['timezone', 'events', 'rounds', 'team']) expect(logServer).toHaveBeenCalledWith('home', r, expect.anything());
 
     // The rounds load; the hole-by-hole scores, the Tour benchmarks and the coaches do not.
     logServer.mockClear();

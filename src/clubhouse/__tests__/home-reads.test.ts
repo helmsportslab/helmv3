@@ -87,7 +87,7 @@ describe('Home reads: how deep', () => {
     expect(result.latestRounds.rounds).toEqual([]);
   });
 
-  it('player: the week (with the trips and the events past it), rounds, player and team go together; the cards, the legs, the Tour’s averages and the coach each start when their own read answered (two round trips, not four)', async () => {
+  it('player: the week (with the trips and the events past it), rounds and team go together; the cards, the legs, the Tour’s averages and the coach each start when their own read answered (two round trips, not four)', async () => {
     const waves = readWaves();
     tables.gate = waves.gate;
     tables.current = base();
@@ -97,11 +97,32 @@ describe('Home reads: how deep', () => {
     // start with them too: they were the hub's function (an RPC, not counted here) until 13 Dec 2026. The second rounds read is
     // the open round's (home-02), beside the posted ones, and its holes go with the cards': no third round trip.
     expect(depth).toEqual([
-      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_players', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
+      ['golf_announcements', 'golf_event_attendance', 'golf_events', 'golf_events', 'golf_events', 'golf_rounds', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries'],
       ['golf_coaches', 'golf_event_attendance', 'golf_holes', 'golf_holes', 'golf_pga_standards', 'golf_round_stats_cache', 'golf_shots'],
     ]);
     expect(result.coachUserId).toBe('u1');
     expect(result.legs).not.toBeNull();
+  });
+});
+
+describe('Home sends only what it draws, or a picked idea needs (HOME-C30)', () => {
+  // A field nothing reads is still worked out, sent and parsed on every visit. Adding one here means a card draws it.
+  const EITHER = ['changes', 'clock', 'greeting', 'marks', 'todayLabel', 'week'];
+  it('coach', async () => {
+    tables.current = base();
+    const data = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' });
+    expect(Object.keys(data).sort()).toEqual([...EITHER, 'brief', 'latestRounds', 'leaderboard', 'legs', 'phone', 'queue', 'subline', 'teamChatId', 'teamId', 'yearById'].sort());
+    expect(Object.keys(data.latestRounds).sort()).toEqual(['error', 'holesError', 'newestDay', 'rounds']);
+  });
+  it('player: no handicap read, and no sentence the page does not show', async () => {
+    const waves = readWaves();
+    tables.gate = waves.gate;
+    tables.current = base();
+    const { result, waves: depth } = await waves.run(loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada' }));
+    expect(depth.flat()).not.toContain('golf_players');
+    expect(Object.keys(result).sort()).toEqual(
+      [...EITHER, 'after', 'asks', 'asksError', 'coachUserId', 'hasRounds', 'latest', 'legs', 'next', 'openRound', 'scoring', 'scoringLast10', 'sgPerRound', 'today', 'tour', 'weekNote'].sort(),
+    );
   });
 });
 

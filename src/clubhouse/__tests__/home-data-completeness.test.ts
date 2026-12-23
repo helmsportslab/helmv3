@@ -10,7 +10,7 @@ vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).f
 import { createClient } from '@/lib/supabase/server';
 import { loadHomeWeek, teamLegs } from '../data/home';
 import { loadCoachQueue } from '../data/home-queue';
-import { briefFor, legRows } from '../data/player-home';
+import { legRows } from '../data/player-home';
 import type { ChRound } from '../data/season';
 import type { ChRoundCache } from '../data/stats-common';
 
@@ -141,18 +141,7 @@ describe('Home calendar completeness', () => {
   });
 });
 
-describe('Player Home truthful brief', () => {
-  const rounds = [{ total_score: 72 }] as ChRound[];
-  it.each([0, 0.03, -0.03])('does not call an effectively neutral leg a strokes-gained loss (%s)', (sg) => {
-    const legs = legRows([], new Map(), null, { tee: sg, approach: sg, around: sg, putting: sg });
-    expect(briefFor(rounds, legs)).toBe('Your last round was 72.');
-  });
-
-  it('still names a measured loss when another leg is neutral', () => {
-    const legs = legRows([], new Map(), null, { tee: 0, approach: -0.9, around: null, putting: null });
-    expect(briefFor(rounds, legs)).toBe('Your last round was 72. Approach is costing the most, 0.9 strokes a round.');
-  });
-
+describe('Player Home truthful parts', () => {
   it.each([null, 0])('distinguishes unknown sand saves from a measured zero (%s)', (saves) => {
     const window = [{ id: 'r1' }] as ChRound[];
     const cache = new Map([['r1', {
