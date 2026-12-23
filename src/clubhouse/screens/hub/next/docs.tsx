@@ -101,7 +101,14 @@ function fileMenu(p: HubNextProps, d: ChHubFile, folder: string, pickReplacement
   if (d.planId || !p.onRenameFile) return [remove];
   return [
     { label: 'Rename', icon: Pencil, onSelect: () => p.onRenameFile?.(d) },
-    { label: 'Replace file', icon: Replace, disabled: p.uploading, onSelect: () => pickReplacement(d) },
+    {
+      label: 'Replace file',
+      icon: Replace,
+      // The old file stays on record, where a player who has it shared with them could still reach it: Delete is what removes it.
+      caption: d.isPublic ? 'Players could still get to the old file. To take it back, delete it instead.' : 'The old file is kept. To remove it, delete it instead.',
+      disabled: p.uploading,
+      onSelect: () => pickReplacement(d),
+    },
     { label: 'Move', icon: FolderInput, onSelect: () => p.onMoveFile?.(d, folder) },
     d.isPublic
       ? { label: 'Only coaches', icon: Lock, caption: 'Players stop seeing it', onSelect: () => p.onFileReaders?.(d, false) }

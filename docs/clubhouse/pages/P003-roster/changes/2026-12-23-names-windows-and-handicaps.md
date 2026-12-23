@@ -27,3 +27,7 @@ Held items:     the player page half of the strokes gained window (handed to Sta
 - Marking a player inactive while they have a round open now says so and names the
   round. The database still refuses it on purpose: a player who is not active can
   no longer save a round that belongs to the team.
+- A player's profile said "Joined" over the day they came on to GolfHelm, which
+  isn't the day they joined the team. It says "On GolfHelm since".
+- A removed or inactive player is told once, and only if they really came off:
+  two coaches doing it at the same moment send one notice.

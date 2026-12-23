@@ -55,6 +55,7 @@ export interface ChRosterPlayer {
   jersey: string | null;
   handicap: number | null;
   status: 'active' | 'inactive';
+  /** The month they came on to the team's GolfHelm roster ("Oct 2026"), which isn't when they joined the team itself. */
   joined: string | null;
   /** The eighteen-hole rounds this season's average reads (`roundsForFigures`, 18 holes): the early floor and the place count these. */
   rounds: number;
@@ -355,7 +356,7 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
       handicap: displayHandicap(p),
       status,
       joined: m.joined_at
-        ? `Joined ${new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(m.joined_at))}`
+        ? new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(m.joined_at))
         : null,
       rounds: s.rounds,
       roundsAll: mine.length,

@@ -37,6 +37,7 @@ vi.mock('@/lib/golf/resolve-team', () => ({
 }));
 
 import {
+  compareVersions,
   createDocument,
   deleteDocument,
   deleteGolfDocument,
@@ -310,6 +311,50 @@ describe('a player reads only documents shared with players', () => {
     role = 'player';
     isPublic = true;
     expect((await getDocumentVersions(DOC_ID)).error).toBeNull();
+  });
+
+  describe('after a file is replaced (HUB-C30)', () => {
+    const version = (n: number) => ({ id: `v${n}`, document_id: DOC_ID, version_number: n, storage_path: `golf-documents/${TEAM_ID}/v${n}.pdf`, mime_type: 'application/pdf', uploaded_by: null });
+    let asked: number[];
+
+    beforeEach(() => {
+      isPublic = true;
+      asked = [];
+      const base = fromMock.getMockImplementation()!;
+      fromMock.mockImplementation((table: string) => {
+        if (table !== 'golf_document_versions') return base(table);
+        let rows = [version(2), version(1)];
+        const c = chain(() => ({ data: rows, error: null }), () => ({ data: rows[0], error: null }));
+        c.eq = vi.fn((column: string, value: number) => {
+          if (column === 'version_number') {
+            asked.push(value);
+            rows = rows.filter((v) => v.version_number === value);
+          }
+          return c;
+        });
+        return c;
+      });
+      const bucket = storageFromMock.getMockImplementation()!;
+      storageFromMock.mockImplementation(() => ({
+        ...bucket(),
+        createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://storage.example/${path}` }, error: null }),
+      }));
+    });
+
+    it('a player reads the current file only: not in the list, not by asking for the old one, not by comparing', async () => {
+      role = 'player';
+      const list = (await getDocumentVersions(DOC_ID)) as { data: Array<{ version_number: number }> };
+      expect(list.data.map((v) => v.version_number)).toEqual([2]);
+      expect((await getPreviewUrl(DOC_ID, 1)).data).toMatchObject({ url: expect.stringContaining('/v2.pdf') });
+      expect(asked).toEqual([]);
+      expect((await compareVersions(DOC_ID, 1, 2)).error).toMatch(/only a coach/i);
+    });
+
+    it('a coach still reads every version', async () => {
+      const list = (await getDocumentVersions(DOC_ID)) as { data: Array<{ version_number: number }> };
+      expect(list.data.map((v) => v.version_number)).toEqual([2, 1]);
+      expect((await getPreviewUrl(DOC_ID, 1)).data).toMatchObject({ url: expect.stringContaining('/v1.pdf') });
+    });
   });
 });
 

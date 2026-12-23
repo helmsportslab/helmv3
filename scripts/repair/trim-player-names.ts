@@ -47,6 +47,8 @@ async function main() {
     if (data.length < PAGE) break;
   }
 
+  let saved = 0;
+  let changedSince = 0;
   let failed = 0;
   for (const row of found) {
     if (DRY) {
@@ -57,15 +59,18 @@ async function main() {
     let write = admin.from('golf_players').update({ first_name: row.first_name, last_name: row.last_name }).eq('id', row.id);
     write = row.was.first_name === null ? write.is('first_name', null) : write.eq('first_name', row.was.first_name);
     write = row.was.last_name === null ? write.is('last_name', null) : write.eq('last_name', row.was.last_name);
-    const { error } = await write;
+    // The written row is read back: a write that matches no row returns no error.
+    const { data: written, error } = await write.select('id');
     if (error) {
       failed += 1;
       console.error(`${row.id}: ${error.message}`);
-    }
+    } else if (written.length) saved += 1;
+    else changedSince += 1;
   }
 
   console.log(`${new URL(url).host} ${DRY ? '(dry run, nothing saved)' : ''}`);
-  console.log(`Names ${DRY ? 'to tidy' : 'tidied'}: ${found.length - failed}`);
+  console.log(`Names ${DRY ? 'to tidy' : 'tidied'}: ${DRY ? found.length : saved}`);
+  if (!DRY) console.log(`Changed since they were read, left alone: ${changedSince}`);
   console.log(`Players that failed: ${failed}`);
   if (failed > 0) process.exitCode = 1;
 }

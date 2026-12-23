@@ -204,6 +204,16 @@ function hasNoFile(row: { file_url?: string | null } | null | undefined): boolea
   return row?.file_url == null;
 }
 
+/**
+ * The versions a member may read, from a newest-first list: a coach every one, a player the current file only (HUB-C30).
+ * Replacing a file keeps the one before it as an earlier version, often because it was the wrong one to share.
+ * The database's own rule still lets a player read an earlier version's row and file, so the page says the old file is
+ * kept and points to Delete; closing that takes a migration.
+ */
+function readableVersions(role: 'coach' | 'player' | 'none', newestFirst: DocumentVersionRow[]): DocumentVersionRow[] {
+  return role === 'coach' ? newestFirst : newestFirst.slice(0, 1);
+}
+
 /** What a file-only read says about a practice-plan row. Not exported: a 'use server' module exports async functions only. */
 const NOT_A_FILE = 'This is a practice plan, not a file. Open it from Practice plans.';
 
@@ -302,9 +312,8 @@ async function getDocumentImpl(documentId: string): Promise<{ data: GolfDocument
 
     if (error) throw error;
 
-    const versions = (data?.versions ?? []) as DocumentVersionRow[];
-    // Sort versions by version number descending
-    versions.sort((a, b) => b.version_number - a.version_number);
+    // Newest first
+    const versions = readableVersions(role, ((data?.versions ?? []) as DocumentVersionRow[]).sort((a, b) => b.version_number - a.version_number));
     const uploaders = await resolveUploaders(supabase, [data?.uploaded_by, ...versions.map((v) => v.uploaded_by)]);
     const who = (id: string | null | undefined) => (id ? uploaders.get(id) : undefined);
     return {
@@ -1018,12 +1027,12 @@ async function getDocumentVersionsImpl(documentId: string): Promise<{ data: Docu
     if (error) throw error;
 
     // Cast to proper type
-    const versionsData = rawData as unknown as DocumentVersionRow[] | null;
+    const versionsData = readableVersions(role, (rawData as unknown as DocumentVersionRow[] | null) ?? []);
 
-    const uploaderMap = await resolveUploaders(supabase, (versionsData || []).map((v) => v.uploaded_by));
+    const uploaderMap = await resolveUploaders(supabase, versionsData.map((v) => v.uploaded_by));
 
     // Add file_url + resolved uploader to each version
-    const versionsWithUrls = (versionsData || []).map(version => {
+    const versionsWithUrls = versionsData.map(version => {
       const { data: urlData } = supabase.storage
         .from('documents')
         .getPublicUrl(version.storage_path);
@@ -1196,6 +1205,7 @@ async function compareVersionsImpl(
     if (role === 'none' || (role !== 'coach' && docCheck.is_public !== true)) {
       return { data: null, error: 'Not authorized to access this document' };
     }
+    if (role !== 'coach') return { data: null, error: 'Only a coach on this team can compare versions' };
 
     const { data: versionsData, error } = await supabase
       .from('golf_document_versions' as any)
@@ -1285,13 +1295,15 @@ async function getPreviewUrlImpl(
     // error logged. Without this a version number made `.single()` throw on the missing version row.
     if (hasNoFile(docCheck)) return { data: null, error: null, noContent: true };
 
-    if (versionNumber) {
+    // Anyone but a coach gets the current file, whatever version is asked for (HUB-C30).
+    const asked = role === 'coach' ? versionNumber : undefined;
+    if (asked) {
       // Get specific version
       const { data: versionData, error } = await supabase
         .from('golf_document_versions' as any)
         .select('storage_path, mime_type')
         .eq('document_id', documentId)
-        .eq('version_number', versionNumber)
+        .eq('version_number', asked)
         .single();
 
       if (error) throw error;
@@ -1928,12 +1940,14 @@ async function getTextFileContentImpl(
 
     let storagePath: string;
 
-    if (versionNumber) {
+    // Anyone but a coach gets the current file, whatever version is asked for (HUB-C30).
+    const asked = role === 'coach' ? versionNumber : undefined;
+    if (asked) {
       const { data: versionData, error } = await supabase
         .from('golf_document_versions' as any)
         .select('storage_path')
         .eq('document_id', documentId)
-        .eq('version_number', versionNumber)
+        .eq('version_number', asked)
         .single();
 
       if (error) throw error;

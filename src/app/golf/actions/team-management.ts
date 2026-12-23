@@ -342,7 +342,8 @@ async function updatePlayerStatusImpl(
 
     // Update status on golf_team_members. The status CHECK allows
     // active/inactive/removed; the UI only sends active/inactive.
-    const { error } = await supabase
+    // Leaving is written only over the status read above, so of two coaches at once, one change (and one notice) counts.
+    const change = supabase
       .from('golf_team_members')
       .update({
         // Cast to bypass strict enum typing — the DB CHECK governs the value.
@@ -351,6 +352,9 @@ async function updatePlayerStatusImpl(
       })
       .eq('player_id', playerId)
       .eq('team_id', teamId);
+    const { data: changed, error } = await (
+      !leaving ? change : membership.status === null ? change.is('status', null) : change.eq('status', membership.status)
+    ).select('id');
 
     if (error) {
       if (isOpenRoundHold(error)) {
@@ -358,7 +362,11 @@ async function updatePlayerStatusImpl(
       }
       return { success: false, error: 'Failed to update player status' };
     }
-    if (leaving) await tellPlayerOffTeam({ ...leaving, teamId });
+    if (leaving && changed?.length) await tellPlayerOffTeam({ ...leaving, teamId });
+    if (!changed?.length) {
+      const { data: now } = await supabase.from('golf_team_members').select('status').eq('player_id', playerId).eq('team_id', teamId).maybeSingle();
+      if (now?.status !== status) return { success: false, error: 'Failed to update player status' };
+    }
 
     revalidatePath('/golf/dashboard/roster');
     updateTag(CACHE_TAGS.DASHBOARD);

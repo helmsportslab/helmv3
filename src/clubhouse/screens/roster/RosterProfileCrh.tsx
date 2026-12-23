@@ -55,7 +55,7 @@ export function RosterProfileCrh({
   const facts: Array<[string, ReactNode]> = [
     ['Hometown', p.hometown ?? <NoData />],
     ['High school', p.highSchool ?? <NoData />],
-    ['Joined', p.joined ? p.joined.replace(/^Joined /, '') : <NoData />],
+    ['On GolfHelm since', p.joined ?? <NoData />],
     ['Rounds this season', String(p.roundsAll ?? p.rounds)],
     ...(p.jersey ? ([['Jersey', p.jersey]] as Array<[string, ReactNode]>) : []),
   ];

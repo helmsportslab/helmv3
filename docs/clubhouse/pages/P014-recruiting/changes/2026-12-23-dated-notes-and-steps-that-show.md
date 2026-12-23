@@ -15,6 +15,8 @@ Held items:     a visit day on Calendar and Home (handed to those lanes)
 - Add note writes on the prospect's page. Each note goes on top with its day and
   the coach's name, and what was there stays as it was. If another coach saved a
   note in between, both are kept.
+- Only the new words are checked for bad language, so one old note no longer
+  stops every new one.
 - After Call or Email is used, the page offers to log it.
 - The box says every coach on staff can read it and players can't.
 - On the phone a next step shows under every sort: quiet when it has no day or is

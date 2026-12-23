@@ -1436,8 +1436,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/hub/next/docs.tsx`
 
 - CTL-P010-076 54 `button` "{Uploading…|{Tap to add files|Dr…" (button, onClick)
-- CTL-P010-077 171 `button` "Open {title}, {text}" (button, onClick)
-- CTL-P010-078 194 `button` "More for {title}" (button)
+- CTL-P010-077 178 `button` "Open {title}, {text}" (button, onClick)
+- CTL-P010-078 201 `button` "More for {title}" (button)
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 

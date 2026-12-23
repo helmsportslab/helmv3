@@ -47,6 +47,10 @@ Held items:     none
   open it: everyone on the team or only coaches. Then it uploads.
 - A file's menu has Rename, Replace file, Move, Only coaches or Share with
   players, and Delete. Replacing keeps the name, folder and who can open it.
+- Replacing keeps the old file as an earlier version. The menu says so and points
+  to Delete, which removes both. GolfHelm now gives a player the current file
+  only; the database still lets them reach an older one, which takes a migration
+  to close.
 
 ### Verification
 

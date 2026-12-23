@@ -77,7 +77,7 @@ export const PREVIEW_ROSTER: ChRoster = {
     jersey,
     handicap: hcp,
     status,
-    joined: 'Joined Aug 2023',
+    joined: 'Aug 2023',
     rounds,
     avg,
     sgPerRound: sg,

@@ -10,6 +10,7 @@ vi.mock('@/lib/golf/resolve-team-server', () => ({ resolveCoachTeamIdWithCookie:
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}), logServerEvent: vi.fn(async () => {}) }));
 
+import { logServerEvent } from '@/lib/server-error-logger';
 import { removePlayerFromTeam } from '../roster';
 import { updatePlayerStatus } from '../team-management';
 import { categorizeNotificationRow } from '../unified-notifications-model';
@@ -61,6 +62,54 @@ describe('a player marked inactive', () => {
   it('marked active again gets none', async () => {
     start('inactive');
     await updatePlayerStatus('player-1', 'active');
+    expect(await notices()).toHaveLength(0);
+  });
+});
+
+/** Another coach's write lands between this save's read and its own. */
+const beforeWrite = (op: 'delete' | 'update', other: () => Promise<unknown>) => {
+  const from = fake.from.bind(fake);
+  let done = false;
+  (fake as unknown as { from: unknown }).from = (table: string) => {
+    const builder = from(table) as unknown as Record<string, (...a: unknown[]) => unknown>;
+    if (table !== 'golf_team_members' || done) return builder;
+    const write = builder[op]!.bind(builder);
+    return Object.assign(builder, {
+      [op]: (...args: unknown[]) => {
+        done = true;
+        void other();
+        return write(...args);
+      },
+    });
+  };
+};
+
+describe('two coaches at once', () => {
+  it('a player another coach has just taken off gets no second notice, and both coaches see them gone', async () => {
+    const from = fake.from.bind(fake);
+    beforeWrite('delete', () => Promise.resolve(from('golf_team_members').delete().eq('id', 'm-1')));
+    await expect(removePlayerFromTeam('player-1')).resolves.toEqual({ success: true });
+    expect(await notices()).toHaveLength(0);
+    expect(logServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('a player another coach has just marked inactive gets no second notice', async () => {
+    const from = fake.from.bind(fake);
+    beforeWrite('update', () => Promise.resolve(from('golf_team_members').update({ status: 'inactive' }).eq('id', 'm-1')));
+    await expect(updatePlayerStatus('player-1', 'inactive')).resolves.toEqual({ success: true });
+    expect(await notices()).toHaveLength(0);
+  });
+
+  it('a removal that takes nothing off says so, and tells the player nothing', async () => {
+    const from = fake.from.bind(fake);
+    (fake as unknown as { from: unknown }).from = (table: string) => {
+      const builder = from(table);
+      if (table !== 'golf_team_members') return builder;
+      const none = { eq: () => none, is: () => none, select: async () => ({ data: [], error: null }) };
+      return Object.assign(builder, { delete: () => none, update: () => none });
+    };
+    expect(await removePlayerFromTeam('player-1')).toEqual({ success: false, error: 'Failed to remove player. Please try again.' });
+    expect(await updatePlayerStatus('player-1', 'inactive')).toEqual({ success: false, error: 'Failed to update player status' });
     expect(await notices()).toHaveLength(0);
   });
 });

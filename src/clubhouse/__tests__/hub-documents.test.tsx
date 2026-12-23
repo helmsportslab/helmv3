@@ -159,6 +159,15 @@ describe('Documents: the menu on a file', () => {
     expect(await screen.findByText('Team handbook now opens Handbook v2.pdf')).toBeTruthy();
   });
 
+  it('Replace file says the old file is kept, and to delete instead to take it back', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Team handbook' }));
+    expect((await screen.findByRole('menuitem', { name: /^Replace file/ })).textContent).toContain('Players could still get to the old file. To take it back, delete it instead.');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'More for Practice plan · week 9' }));
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: /^Replace file/ }).textContent).toContain('The old file is kept. To remove it, delete it instead.'));
+  });
+
   it('a practice plan’s row offers only Delete plan, and a player has no menu', async () => {
     const [first, ...rest] = PREVIEW_HUB_COACH.documents.folders;
     const plan = { ...first!.files[0]!, id: 'pp', title: 'Tuesday plan', planId: 'plan-1' };

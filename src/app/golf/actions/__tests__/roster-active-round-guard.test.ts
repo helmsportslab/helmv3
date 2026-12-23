@@ -56,12 +56,14 @@ describe('removePlayerFromTeam — active-round safety guard', () => {
         ...builder,
         delete: () => ({
           eq: () => ({
-            eq: () => Promise.resolve({
-              data: null,
-              error: {
-                code: '55000',
-                message: 'This player has a saved round. Have them finish or explicitly discard it before removing them from the team.',
-              },
+            eq: () => ({
+              select: () => Promise.resolve({
+                data: null,
+                error: {
+                  code: '55000',
+                  message: 'This player has a saved round. Have them finish or explicitly discard it before removing them from the team.',
+                },
+              }),
             }),
           }),
         }),
@@ -87,7 +89,8 @@ describe('updatePlayerStatus: a player with a round in progress (REC-C22)', () =
     (fake as unknown as { from: (table: string) => ReturnType<FakeSupabase['from']> }).from = (table) => {
       const builder = originalFrom(table);
       if (table !== 'golf_team_members') return builder;
-      return Object.assign(Object.create(builder), { update: () => ({ eq: () => ({ eq: () => Promise.resolve({ data: null, error }) }) }) });
+      const refused = { eq: () => refused, is: () => refused, select: () => Promise.resolve({ data: null, error }) };
+      return Object.assign(Object.create(builder), { update: () => refused });
     };
   };
   const hold = { code: '55000', message: 'This player has a saved in-progress round. Have them finish or explicitly discard it before removing them from the team.' };

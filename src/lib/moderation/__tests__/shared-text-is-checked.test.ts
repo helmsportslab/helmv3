@@ -14,7 +14,7 @@ const SAVES_SHARED_TEXT: Record<string, string[]> = {
   'documents.ts': ['createDocumentImpl', 'saveTextDocumentImpl', 'updateDocumentImpl', 'createGolfDocumentImpl'],
   'tasks.ts': ['createTaskImpl', 'createRecurringTaskImpl', 'createTaskTemplateImpl', 'updateTaskTemplateImpl', 'createTaskFromTemplateImpl'],
   'calendar-events.ts': ['createGolfEventImpl', 'updateGolfEventImpl'],
-  'recruiting.ts': ['validateRecruitInput'],
+  'recruiting.ts': ['validateRecruitInput', 'createRecruitImpl', 'updateRecruitImpl'],
   'team-management.ts': ['createAnnouncementImpl'],
 };
 

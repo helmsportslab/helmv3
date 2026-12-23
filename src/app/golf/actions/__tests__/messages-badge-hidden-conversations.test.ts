@@ -96,6 +96,7 @@ const msg = (conversation_id: string, minutes: number, o: Partial<Row> = {}): Ro
   created_at: at(minutes),
   is_deleted: false,
   read: false,
+  is_test: false, // the counts leave out a check run's rows, so a made-up row says what it is
   hidden_from_me: false, // the database's own answer (nobody blocked or reported here)
   ...o,
 });

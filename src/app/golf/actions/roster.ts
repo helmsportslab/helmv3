@@ -105,12 +105,14 @@ async function removePlayerFromTeamImpl(playerId: string): Promise<RosterActionR
     .eq('id', teamId)
     .maybeSingle();
 
-  // 4. Remove player from team (delete team membership)
-  const { error: deleteError } = await supabase
+  // 4. Remove player from team (delete team membership). The removed row is read back: a delete that takes nothing off
+  // (another coach just did it, or the database refused quietly) returns no error, and must not be logged or announced.
+  const { data: removed, error: deleteError } = await supabase
     .from('golf_team_members')
     .delete()
     .eq('player_id', playerId)
-    .eq('team_id', teamId);
+    .eq('team_id', teamId)
+    .select('id');
 
   if (deleteError) {
     // A database lifecycle guard deliberately blocks this delete while the
@@ -135,6 +137,25 @@ async function removePlayerFromTeamImpl(playerId: string): Promise<RosterActionR
 
     await logServerError(`Failed to remove player from team: ${describeError(deleteError)}`, { action: 'roster.removePlayerFromTeam' });
     return { success: false, error: 'Failed to remove player. Please try again.' };
+  }
+
+  if (!removed?.length) {
+    const { data: still, error: stillError } = await supabase
+      .from('golf_team_members')
+      .select('id')
+      .eq('player_id', playerId)
+      .eq('team_id', teamId)
+      .maybeSingle();
+    if (still || stillError) {
+      await logServerError('Removing a player from a team took nothing off', { action: 'roster.removePlayerFromTeam' });
+      return { success: false, error: 'Failed to remove player. Please try again.' };
+    }
+    // Another coach took them off a moment ago: their removal was logged and the player told then.
+    revalidatePath('/golf/dashboard');
+    revalidatePath('/golf/dashboard/roster');
+    updateTag(CACHE_TAGS.DASHBOARD);
+    updateTag(CACHE_TAGS.ROSTER);
+    return { success: true };
   }
 
   // 5. Record WHO removed WHOM, and from where.
