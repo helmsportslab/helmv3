@@ -13,8 +13,10 @@ Held items:     none
 
 ### Changed
 
-- `styles/tokens.css` has `--ch-hn-track`, a bar track that reads 3:1 against a card.
-- `styles/team-hub.css`: bars use that track, and a post's attachments sit on a line of their own.
+- `styles/tokens.css` has `--ch-hn-track`, a bar track that reads 3:1 against a
+  card.
+- `styles/team-hub.css`: bars use that track, and a post's attachments sit on a
+  line of their own.
 
 ### Verification
 

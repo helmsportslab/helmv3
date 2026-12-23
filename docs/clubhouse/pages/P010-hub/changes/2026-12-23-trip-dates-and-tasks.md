@@ -1,6 +1,6 @@
 # P010 — Changelog
 
-## 2026-12-23 — Trip dates can't run backwards, and a task is finished only by a player on it
+## 2026-12-23 — Trip dates in order, tasks done only by their players
 
 ```text
 Design package: none (root causes HUB-C35, C41, EAR-C5, C81; part of HUB-C32)

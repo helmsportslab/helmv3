@@ -456,12 +456,13 @@ async function markTravelSeenImpl(): Promise<ActionResult> {
 
     if (!player) return { success: false, error: 'Player not found' };
 
-    const { data: state } = await supabase
+    const { data: state, error: stateError } = await supabase
       .from('golf_player_notification_state')
       .select('player_id')
       .eq('player_id', player.id)
       .maybeSingle();
-    // A first save must not mark posts they never opened as seen too. A failed read is safe here: a row that exists stays.
+    if (stateError) return { success: false, error: 'Failed to update notification state' };
+    // A first save must not mark posts they never opened as seen too.
     if (!state && (await startNotificationState(supabase, player.id))) return { success: false, error: 'Failed to update notification state' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

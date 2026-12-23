@@ -16,7 +16,6 @@ Held items:     supabase/migrations/20261223150000 runs before this is released
 - "From your coach" and the week keep an all-day event open for a reply until
   midnight in the team's time zone after its last day.
 
-
 ### Verification
 
 - `player-asks.test.ts`.

@@ -16,7 +16,6 @@ Held items:     supabase/migrations/20261223150000 runs before this is released
 - A player can answer an all-day event until midnight in the team's time zone
   after its last day. It closed 24 hours after midnight UTC.
 
-
 ### Verification
 
 - `calendar-parity.test.tsx`, `src/lib/calendar/__tests__/reply-lock.test.ts`.

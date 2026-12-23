@@ -312,11 +312,12 @@ async function setQuietModeImpl(enabled: boolean): Promise<PrefsActionResult> {
       .maybeSingle();
     if (!player) return { ok: false, error: 'Not a player' };
 
-    const { data: row } = await sb
+    const { data: row, error: rowError } = await sb
       .from('golf_player_notification_state')
       .select('player_id')
       .eq('player_id', player.id)
       .maybeSingle();
+    if (rowError) throw rowError;
     if (!row) {
       const startError = await startNotificationState(sb, player.id);
       if (startError) throw startError;
