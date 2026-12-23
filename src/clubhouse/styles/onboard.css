@@ -1426,6 +1426,29 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+/* The store link is a row like the others, so its words keep the rows' ink and take no underline. */
+.ch-ox .ch-ox-list a.ch-ox-nextstep {
+  color: var(--ch-text-tertiary);
+  text-decoration: none;
+}
+/* The app's code beside its words. It is ink on white paper in light and dark, with the quiet edge a camera needs. */
+.ch-ox-getapp {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px;
+}
+.ch-ox-getapp__code {
+  box-sizing: border-box;
+  width: 112px;
+  height: 112px;
+  padding: 12px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-print-paper);
+  fill: var(--ch-print-ink);
+  forced-color-adjust: none;
+}
 .ch-ox-sum {
   margin-top: 24px;
   max-width: 440px;

@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
   Bell,
   Camera,
@@ -23,6 +24,7 @@ import {
   Plus,
   Send,
   WifiOff,
+  Smartphone,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -70,6 +72,7 @@ import {
 } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
+import { APP_STORE_CODE, APP_STORE_URL, useAppPlace } from '../../lib/app-store';
 import { useNativeShell } from '../auth/use-native-shell';
 import { APP_JOIN_LINE, joinReason } from './join-reason';
 import { Input, Textarea } from '../../ui/Input';
@@ -997,11 +1000,46 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
 
 // ── Finished ─────────────────────────────────────────────────────────────────
 
-const NEXT_STEPS: Array<[typeof Flag, string, string, string]> = [
+type NextStep = [typeof Flag, string, string, string];
+
+const NEXT_STEPS: NextStep[] = [
   [Flag, 'New round', 'Scores feed your stats and CoachHelm', '/golf/dashboard/rounds/new'],
   [BookOpen, 'Add your class schedule', 'Flags travel conflicts early', '/golf/dashboard/classes'],
-  [Bell, 'Turn on notifications', 'Pairings, tee times and team messages', '/golf/dashboard/settings?section=notifications'],
 ];
+const NOTIFY_STEP: NextStep = [Bell, 'Turn on notifications', 'Pairings, tee times and team messages', '/golf/dashboard/settings?section=notifications'];
+
+/** The first next step in a browser: the app, which is where notifications come. A code for a computer, the store for an iPhone. */
+function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
+  const words = (sub: string) => (
+    <>
+      <span className="ch-ox-list__ic">
+        <Icon icon={Smartphone} size={15} />
+      </span>
+      <span className="ch-ox-nextstep__t">
+        <b>Get GolfHelm on your iPhone</b>
+        <em>{sub}</em>
+      </span>
+    </>
+  );
+  if (place === 'iphone') {
+    return (
+      <li>
+        <a data-ctl="CTL-P015-095" className="ch-ox-nextstep" href={APP_STORE_URL}>
+          {words('In the App Store as Helm Sports Labs')}
+          <Icon icon={ArrowUpRight} size={15} />
+        </a>
+      </li>
+    );
+  }
+  return (
+    <li className="ch-ox-getapp">
+      {words('Scan with your phone’s camera. In the App Store as Helm Sports Labs.')}
+      <svg className="ch-ox-getapp__code" viewBox={`0 0 ${APP_STORE_CODE.size} ${APP_STORE_CODE.size}`} role="img" aria-label="Code that opens the app in the App Store" shapeRendering="crispEdges">
+        <path d={APP_STORE_CODE.path} />
+      </svg>
+    </li>
+  );
+}
 
 /**
  * Words that differ in the iOS app, where joining by team code is web only (owner, 2026-12-14; App Store readiness,
@@ -1108,6 +1146,10 @@ export function Done({ d, finish, dir }: StepProps) {
   // The web's join page is not in the app (the proxy sends /golf/join to sign in), so there the code box is on this step.
   const native = useNativeShell();
   const ask = useAskToJoin();
+  // Notifications are offered where they can come: the app, or a phone with no App Store whose browser has them.
+  const place = useAppPlace();
+  const canNotify = place === 'app' || (place === 'other' && 'PushManager' in window);
+  const steps = canNotify ? [...NEXT_STEPS, NOTIFY_STEP] : NEXT_STEPS;
   if (d.joinedTeam === false) {
     return (
       <Q
@@ -1202,7 +1244,8 @@ export function Done({ d, finish, dir }: StepProps) {
         </Button>
       </div>
       <ul className="ch-ox-list" aria-label="Next steps">
-        {NEXT_STEPS.map(([ic, t, m, href]) => (
+        {(place === 'iphone' || place === 'computer') && <GetTheApp place={place} />}
+        {steps.map(([ic, t, m, href]) => (
           <li key={t}>
             <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
               <span className="ch-ox-list__ic">
