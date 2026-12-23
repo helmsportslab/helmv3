@@ -36,6 +36,8 @@ set local lock_timeout = '5s';
 alter table public.account_deletion_requests
 drop constraint account_deletion_requests_company_check;
 alter table public.account_deletion_requests
+-- A few rows per deleted account, so the scan this lock waits on is instant.
+-- squawk-ignore constraint-missing-not-valid
 add constraint account_deletion_requests_company_check
 check (company in ('sentry', 'datadog', 'posthog', 'resend', 'own_logs'));
 
