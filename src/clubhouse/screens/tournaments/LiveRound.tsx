@@ -100,6 +100,8 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   const lineup = data.lanes.filter((l) => l.role === 'lineup');
   const individuals = data.lanes.filter((l) => l.role === 'individual');
   const course = data.course.name;
+  // An individual event has no team score, so no team line and no lineup: its players are the individuals.
+  const solo = e.format.kind === 'individual';
   // Nobody in the round yet: the empty state says so once and offers the lineup; going live has no one to score.
   const nobody = data.lanes.length === 0;
 
@@ -238,7 +240,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         </div>
       )}
       {data.errors.holes && <InlineNotice code="CH-16271" title="Some live scores didn’t load" body="Entered totals are unaffected. Holes from GolfHelm rounds are left out for now." onRetry={refresh} retrying={refreshing} />}
-      {!nobody && (
+      {!nobody && !solo && (
         // GAP-S-10: each part of the live round is its own section, so one that crashes leaves the lanes and scoring working.
         <SectionBoundary surface="tournaments.live.team" label="The team line" code="CH-16294">
           <TeamLine data={data} />
@@ -248,13 +250,15 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         <EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} />
       ) : (
         <div className="ch-tour-live-body">
-          <Section id="ch-tour-live-lineup" title="Lineup" meta={`${e.format.counting} of ${e.format.players} count`}>
-            <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
-              <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
-            </SectionBoundary>
-          </Section>
+          {!solo && (
+            <Section id="ch-tour-live-lineup" title="Lineup" meta={`${e.format.counting} of ${e.format.players} count`}>
+              <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
+                <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
+              </SectionBoundary>
+            </Section>
+          )}
           {individuals.length > 0 && (
-            <Section id="ch-tour-live-ind" title="Individuals" meta="Play for themselves; never count toward the team">
+            <Section id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} meta={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
               <SectionBoundary surface="tournaments.live.individuals" label="The individuals" code="CH-16294">
                 <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} />
               </SectionBoundary>

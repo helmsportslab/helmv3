@@ -621,8 +621,12 @@ export interface ChTourHistoryPoint {
   matched: number | null;
   /** Our average per round minus the field's, where the field is entered. */
   vsField: number | null;
+  /** Every team round played, and who played them. */
   rounds: number;
   players: number;
+  /** Of those, the ones on a rated tee: what `actual` and `matched` average. */
+  rated: { rounds: number; players: number };
+  ratedMatched: { rounds: number; players: number };
   scorecardsOnly: boolean;
 }
 

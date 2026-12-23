@@ -23,12 +23,14 @@ Held items:     none
 - **Live.** Scores that could not be refreshed say how old they are. A player's page refreshes too.
 - **Times.** The lineup deadline is in the team's time. A first tee carries its start type and zone.
 - **Players.** They see the role they had, and tournaments that are only on the calendar.
-- **Individual events.** They no longer ask for a team lineup.
+- **Individual events.** They no longer ask for a team lineup. The live page has one list of players, with no lineup card and no team line, and a player saved in an old lineup spot counts as entered on the event page too. The lock pop-up no longer promises a substitution.
+- **History.** The rounds and players beside an average are the ones it averages: a round with no rated tee is not counted.
 - **Edit event** is linked from the event page.
 - **Trip.** The event page has one Travel row, for coach and player, that opens the trip in Team Hub. New event and Edit event can link one.
 
 ### Not in this change
 
+- Swapping a player on an individual event once it is locked: the database moves team spots only, so it needs a database change.
 - A player left off the lineup still hears nothing: handed to the lane that holds notifications.
 - Rounds set up before this with no tee show no "vs rating" until a coach picks the tee in Edit event.
 - Team Hub's own trip form can still set the link only when the trip is made.

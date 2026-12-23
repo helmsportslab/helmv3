@@ -643,6 +643,10 @@ export function historyTrend(events: readonly ChTourEvent[], matched: readonly s
           return rated == null ? [] : [p.total! - ratingFor(rated, e.format.holes)];
         });
       const m = team.filter((p) => matched.includes(p.playerId));
+      // The rounds those averages rest on: a round with no rated tee is in neither.
+      const rated = team.filter((p) => roundOf(e, p)?.rating != null);
+      const ratedM = rated.filter((p) => matched.includes(p.playerId));
+      const playersOf = (ps: typeof team) => new Set(ps.map((p) => p.playerId)).size;
       const others = e.field?.teams.filter((t) => !t.us && t.total != null) ?? [];
       // A cancelled round is in nobody's total, so it is not a round to share the total over.
       const counted = e.rounds.filter((r) => !r.cancelled).length;
@@ -654,7 +658,9 @@ export function historyTrend(events: readonly ChTourEvent[], matched: readonly s
         matched: round1(mean(vs(m))),
         vsField: perFieldRound != null && ours != null ? round1(ours - perFieldRound) : null,
         rounds: team.length,
-        players: new Set(team.map((p) => p.playerId)).size,
+        players: playersOf(team),
+        rated: { rounds: rated.length, players: playersOf(rated) },
+        ratedMatched: { rounds: ratedM.length, players: playersOf(ratedM) },
         scorecardsOnly: e.coverage.withShots === 0,
       };
     });

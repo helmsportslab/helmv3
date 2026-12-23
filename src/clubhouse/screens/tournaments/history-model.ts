@@ -12,8 +12,11 @@ export interface TrendPoint {
   /** The plotted figure: strokes a round against the course rating, or against the field. Null where there is none. */
   value: number | null;
   scorecardsOnly: boolean;
+  /** Every team round played at the event. */
   rounds: number;
   players: number;
+  /** The rounds and players behind `value`, shown beside it. */
+  figure: { rounds: number; players: number };
 }
 
 /** The points to plot, in event order, for one lineup mode and one baseline. */
@@ -24,7 +27,8 @@ export function trendPoints(data: Pick<ChTourHistoryData, 'trend' | 'events'>, s
     if (!event) continue;
     // The field has no returning-players figure, so against the field the lineup is the one fielded.
     const value = search.adjust === 'field' ? t.vsField : search.mode === 'matched' ? t.matched : t.actual;
-    out.push({ event, value, scorecardsOnly: t.scorecardsOnly, rounds: t.rounds, players: t.players });
+    const figure = search.adjust === 'field' ? { rounds: t.rounds, players: t.players } : search.mode === 'matched' ? t.ratedMatched : t.rated;
+    out.push({ event, value, scorecardsOnly: t.scorecardsOnly, rounds: t.rounds, players: t.players, figure });
   }
   return out;
 }

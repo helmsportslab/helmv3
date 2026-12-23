@@ -38,6 +38,13 @@ describe('LineupBuilder', () => {
     expect(c.textContent).not.toMatch(/of \d+ (spots )?set/);
     expect(screen.queryByLabelText('Spot 1')).toBeNull();
     expect(screen.getByRole('button', { name: 'Publish lineup' })).toBeEnabled();
+    expect(c.textContent).not.toMatch(/count each round|Set each spot/);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Lock/ })[0]!);
+    expect(screen.getByRole('dialog').textContent).toContain('1 player is entered. Once it is locked, players can’t be added or swapped.');
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/substitution/);
+    cleanup();
+    const locked = draw({ ...solo, lineup: { ...solo.lineup, status: 'locked' } });
+    expect(locked.textContent).toContain('The lineup is locked. Players can’t be added or swapped now.');
     cleanup();
     const bare = draw({ ...solo, individuals: [] });
     expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');

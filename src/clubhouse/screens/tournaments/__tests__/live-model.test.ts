@@ -25,6 +25,13 @@ describe('progressOf (holes a linked round has scored so far)', () => {
 });
 
 describe('buildLive (the lanes and the team line)', () => {
+  it('on an individual event everyone is an individual, a player saved in an old lineup spot too, and there is no team score', () => {
+    const e = event([pr('a', 'lineup', 1, 70), pr('b', 'individual', null, 72)]);
+    const { lanes, team } = buildLive({ ...e, format: { ...e.format, kind: 'individual' } }, round);
+    expect(lanes.map((l) => [l.playerId, l.role, l.count])).toEqual([['a', 'individual', 'individual'], ['b', 'individual', 'individual']]);
+    expect(team.toPar).toBeNull();
+  });
+
   it('counts the best four of five to par from finished totals, and says who counts', () => {
     const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 75), pr('e', 'lineup', 5, 78)]);
     const { lanes, team } = buildLive(e, round);

@@ -986,6 +986,8 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       vsField: fieldPer != null && ours != null ? round1(ours - fieldPer) : null,
       rounds: team.length,
       players: new Set(team.map((p) => p.playerId)).size,
+      rated: { rounds: team.length, players: new Set(team.map((p) => p.playerId)).size },
+      ratedMatched: { rounds: matched.length, players: new Set(matched.map((p) => p.playerId)).size },
       scorecardsOnly: e.coverage.withShots === 0,
     };
   });

@@ -305,7 +305,8 @@ export function lineupStateOf(t: TourRow, rounds: readonly TourRawRound[], entri
   // An individual event has no lineup size: each player entered is set (the form sends no team size, so the
   // stored default of 5 read "0 of 5 set" beside three entered players).
   const individual = format.kind === 'individual';
-  const set = entries.filter((e) => e.role === (individual ? 'individual' : 'lineup')).length;
+  // A spot an older save filled on one is a player entered too, as the lineup page counts it.
+  const set = entries.filter((e) => e.role === 'lineup' || (individual && e.role === 'individual')).length;
   const status: ChTourLineupState['status'] = t.lineup_locked_at
     ? 'locked'
     : published && shown

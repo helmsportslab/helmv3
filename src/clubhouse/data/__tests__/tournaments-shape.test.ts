@@ -167,6 +167,15 @@ describe('the small mappings', () => {
     expect(classYear(null, 2027)).toBe('');
   });
 
+  it('an individual event counts everyone entered, an old lineup spot too, as the lineup page does', () => {
+    const fixture = ready.desks.e33!.event;
+    const raw = rowsOf(fixture, { official: false });
+    const one = raw.entries.find((e) => e.role === 'lineup')!;
+    const entries = [one, { ...one, player_id: 'p-solo', role: 'individual' as const }, { ...one, player_id: 'p-alt', role: 'alternate' as const }];
+    expect(lineupStateOf(raw.t, raw.rounds, entries, { ...fixture.format, kind: 'individual' }, NOW)).toMatchObject({ set: 2, of: 2 });
+    expect(lineupStateOf(raw.t, raw.rounds, entries, fixture.format, NOW)).toMatchObject({ set: 1, of: fixture.format.players });
+  });
+
   it('a lineup published for later is scheduled', () => {
     const fixture = ready.desks.e34!.event;
     const raw = rowsOf(fixture, { official: false });

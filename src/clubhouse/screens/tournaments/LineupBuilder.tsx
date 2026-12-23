@@ -108,6 +108,10 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const spots = setCount(draft);
   const set = individual ? spots.set + draft.individuals.length : spots.set;
   const of = individual ? set : spots.of;
+  // A substitution moves a team spot, and an individual event has none to move.
+  const headLine = editable
+    ? individual ? 'Everyone plays for themselves. Add each player, then publish.' : `${e.format.players} play, ${e.format.counting} count each round. Set each spot, then publish.`
+    : individual ? 'The lineup is locked. Players can’t be added or swapped now.' : 'The lineup is locked. From here a change is a substitution, made round by round on the event.';
   const setWords = individual ? (
     <>
       <span className="ch-num">{set}</span> {set === 1 ? 'player' : 'players'}
@@ -292,7 +296,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-059" href={paths.desk(e.id)}>{e.name}</TourCrumb>}
         eyebrow={`${tourRange(e.startDate, e.endDate)} · ${e.name}`}
         title="Lineup"
-        line={editable ? `${e.format.players} play, ${e.format.counting} count each round. Set each spot, then publish.` : 'The lineup is locked. From here a change is a substitution, made round by round on the event.'}
+        line={headLine}
         meta={meta}
         actions={phone ? undefined : actions}
       />
@@ -488,7 +492,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         width={440}
         icon={Lock}
         title="Lock the lineup?"
-        description={`${placedIds(draft).length ? individual ? `${set} ${set === 1 ? 'player is' : 'players are'} entered. ` : `${set} of ${of} spots are set. ` : ''}Once it is locked, a change is a substitution made round by round. This can’t be undone from here.`}
+        description={`${placedIds(draft).length ? individual ? `${set} ${set === 1 ? 'player is' : 'players are'} entered. ` : `${set} of ${of} spots are set. ` : ''}Once it is locked, ${individual ? 'players can’t be added or swapped' : 'a change is a substitution made round by round'}. This can’t be undone from here.`}
         footer={
           <>
             <Button data-ctl="CTL-P016-064" variant="ghost" onClick={() => setAsking(false)}>

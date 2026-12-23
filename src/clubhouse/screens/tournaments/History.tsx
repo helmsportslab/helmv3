@@ -13,7 +13,7 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { NoData } from '../../ui/NoData';
-import { formatSigned, tourDay } from './format';
+import { formatSigned, plural, tourDay } from './format';
 import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
 import { TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
@@ -216,7 +216,7 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
         </svg>
         {points.map((p, i) =>
           p.value == null ? null : (
-            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${p.rounds} rounds · ${p.players} players`}>
+            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${plural(p.figure.rounds, 'round')} · ${plural(p.figure.players, 'player')}`}>
               <i />
             </Link>
           ),

@@ -69,9 +69,12 @@ function countOf(role: ChTourLivePlayer['role'], playerId: string, team: ChTourT
 export function buildLive(event: ChTourEvent, round: ChTourRound, holes: ReadonlyMap<string, readonly LiveHoleRow[]> = new Map()): LiveBuild {
   const format = formatOf(event.format.kind, event.format.players, event.format.counting, event.format.holes);
   const rows = event.playerRounds.filter((p) => p.roundNumber === round.number && p.role !== 'alternate');
+  // An individual event has no team: a spot an older save filled is one more player, for themselves.
+  const solo = event.format.kind === 'individual';
+  const roleOf = (role: string) => (solo ? 'individual' : (role as 'lineup' | 'individual'));
   const field = rows.length
-    ? rows.map((p) => ({ playerId: p.playerId, role: p.role as 'lineup' | 'individual', slot: p.slot, row: p }))
-    : event.entries.filter((e) => e.role !== 'alternate').map((e) => ({ playerId: e.playerId, role: e.role as 'lineup' | 'individual', slot: e.slot, row: null }));
+    ? rows.map((p) => ({ playerId: p.playerId, role: roleOf(p.role), slot: p.slot, row: p }))
+    : event.entries.filter((e) => e.role !== 'alternate').map((e) => ({ playerId: e.playerId, role: roleOf(e.role), slot: e.slot, row: null }));
 
   const progress = field.map((f) => {
     const p = f.row;
