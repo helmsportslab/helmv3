@@ -26,6 +26,11 @@ Held items:     20261223235000_golf_staff_changes.sql
   time left, and each can be cancelled.
 - The other coaches get a line in their bell about each change.
 
+### Fixed
+
+- Two quick taps on Request to join say the first request is waiting, instead
+  of "Failed to submit request".
+
 ### Why
 
 - Settings only listed the staff. A coach who left the school kept seeing the
@@ -40,4 +45,5 @@ Held items:     20261223235000_golf_staff_changes.sql
 
 - `src/clubhouse/__tests__/settings-staff.test.tsx` (desktop and phone);
   `src/app/golf/actions/__tests__/golf-staff-changes.test.ts`;
-  `supabase/tests/rls/golf_staff_changes.sql`.
+  `supabase/tests/rls/golf_staff_changes.sql`;
+  `src/app/golf/actions/__tests__/join-tells-that-teams-coaches.test.ts`.

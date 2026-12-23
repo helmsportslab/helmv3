@@ -1100,11 +1100,10 @@ async function createTeamJoinRequestImpl(
 
   // Check for existing pending request to this team.
   //
-  // This is the only thing standing between a player and a second pending row
-  // for the same team — there is no unique constraint behind it. A failed read
-  // read as "no request yet", so a player tapping Request again on a slow
-  // connection stacked duplicates in the coach's queue, and the coach has to
-  // approve or reject each one.
+  // The database keeps one row per team, player and status, so it refuses a
+  // second pending row itself (23505, answered below). This read is what lets a
+  // player hear that they already asked, and a failed read says so rather than
+  // reading as "no request yet".
   const { data: existingRequest, error: existingRequestError } = await fromUntyped(
     supabase,
     'golf_team_join_requests'
@@ -1141,6 +1140,11 @@ async function createTeamJoinRequestImpl(
     })
     .select('id, team_id, player_id, status, message, created_at')
     .single();
+
+  // Two taps at once: both read "no request yet", and the database keeps only the first.
+  if (requestError?.code === '23505') {
+    return { success: false, error: 'You already have a pending request to join this team' };
+  }
 
   if (requestError) {
     maybeCaptureRlsDenial(requestError, {
