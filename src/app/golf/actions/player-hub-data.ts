@@ -28,6 +28,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
 import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { seasonStartDate } from '@/lib/coachhelm/v3/chat/season-rule';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
 /**
@@ -152,7 +153,10 @@ async function getPlayerHubSummaryDataImpl(
   }
 
   const eventSince = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const tripsSince = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // This season's trips, and never less than four months of them, so a new season doesn't empty the list.
+  const lastFourMonths = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const seasonStart = seasonStartDate(new Date(), 'UTC');
+  const tripsSince = seasonStart < lastFourMonths ? seasonStart : lastFourMonths;
 
   // No CoachHelm insight is read here (prod launch-readiness 2026-11-15, DF-P-02): `getTopInsightForPlayer` records what it returns as
   // shown (`hub_signal`), and no screen draws it, so every Team Hub open counted a read nobody saw.

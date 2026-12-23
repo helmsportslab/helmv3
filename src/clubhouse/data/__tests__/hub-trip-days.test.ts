@@ -112,3 +112,51 @@ describe('a trip by its own dates (HUB-C14)', () => {
     expect(tripPhase({ departure_date: null, departure_time: null, return_date: null, return_time: null } as never, f, '2026-11-03')).toBeNull();
   });
 });
+
+describe('this season’s finished trips and what a trip says (HUB-C33, HUB-C34, HUB-C37)', () => {
+  const trips = (rows: unknown[], over: Record<string, unknown> = {}) => {
+    fake = createFakeSupabase({ user: { id: 'u1' }, tables: { ...tables, golf_travel_itineraries: rows as never, ...over } });
+  };
+
+  it('a September trip is still on the page in December', async () => {
+    at('2026-12-22T15:00:00Z');
+    trips([{ ...row, departure_date: '2026-09-12', return_date: '2026-09-14' }]);
+    expect(await coach()).toMatchObject({ id: 'tr1', upcoming: false });
+  });
+
+  it('a return time with no return day is shown, not dropped', async () => {
+    at('2026-11-01T15:00:00Z');
+    trips([{ ...row, return_date: null }]);
+    expect((await coach()).back).toMatch(/5:00 PM/);
+  });
+
+  it('travelers are in last-name order', async () => {
+    at('2026-11-01T15:00:00Z');
+    const people = [['p1', 'Ann', 'Young'], ['p2', 'Zed', 'Adams'], ['p3', 'Bo', 'Moss']] as const;
+    trips([row], {
+      golf_team_members: people.map(([id, first_name, last_name]) => ({ team_id: 't1', player_id: id, status: 'active', player: { id, first_name, last_name } })),
+      golf_event_attendance: people.map(([player_id]) => ({ event_id: 'r1', player_id, rsvp_status: 'accepted' })),
+    });
+    expect((await coach()).travelers).toEqual(['Zed Adams', 'Bo Moss', 'Ann Young']);
+  });
+
+  it('knows whether a trip has expenses or a budget to lose', async () => {
+    at('2026-11-01T15:00:00Z');
+    trips([row], { golf_travel_expenses: [], golf_travel_budgets: [] });
+    expect((await coach()).costs).toBe(false);
+    trips([row], { golf_travel_expenses: [{ id: 'x1', itinerary_id: 'tr1' }], golf_travel_budgets: [] });
+    expect((await coach()).costs).toBe(true);
+  });
+
+  it('a player’s finished task carries the day it was done', async () => {
+    at('2026-11-04T15:00:00Z');
+    const task = { title: 'Sign the waiver', category: null, description: null, due_date: '2026-11-10' };
+    summary.mockResolvedValue({
+      trips: [], events: [], announcements: [], announcementsLoadError: false,
+      tasks: [{ ...task, id: 'a', status: 'completed', completed_at: '2026-11-02T15:00:00Z' }, { ...task, id: 'b', status: 'pending', completed_at: null }],
+    });
+    const rows = (await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u2', playerId: 'p1' })).tasks.rows;
+    expect(rows.find((t) => t.id === 'a')!.finished).toEqual({ on: 'Nov 2', at: '2026-11-02T15:00:00Z' });
+    expect(rows.find((t) => t.id === 'b')!.finished).toBeNull();
+  });
+});

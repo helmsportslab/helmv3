@@ -78,6 +78,11 @@ async function optimistic<T>(apply: () => void, undo: () => void, write: () => P
 /** What the delete question knows about the posts a file is attached to; `posts` null with `checking` off is a read that failed. */
 type FilePosts = { file: string; checking: boolean; posts: string[] | null };
 
+/** What a deleted trip takes with it: its money only when it has some, or when that couldn't be read. */
+function tripTakes(t: ChHubTrip): string {
+  return t.costs === false ? 'The calendar event stays.' : 'Its expenses and budgets are deleted with it, and the calendar event stays.';
+}
+
 function deleteFileBody(used: FilePosts | null): string {
   const plain = 'Players can no longer open it. This can’t be undone.';
   if (!used) return plain;
@@ -792,7 +797,7 @@ export function TeamHub({
                 : confirm?.kind === 'task'
                   ? `${confirm.t.done ? `It leaves ${plural(confirm.t.done[1], 'player’s list', 'players’ lists')}` : 'It leaves every player’s list'}, done or not. This can’t be undone.`
                   : confirm?.kind === 'trip'
-                    ? `Players stop seeing the itinerary${confirm.t.upcoming ? ', and its travelers get a notice that it was removed' : ''}. Its expenses and budgets are deleted with it, and the calendar event stays. This can’t be undone.`
+                    ? `Players stop seeing the itinerary${confirm.t.upcoming ? ', and its travelers get a notice that it was removed' : ''}. ${tripTakes(confirm.t)} This can’t be undone.`
                     : deleteFileBody(usedBy)
             }
             code={confirm?.kind === 'ann' ? 'CH-10501' : confirm?.kind === 'task' ? 'CH-10502' : confirm?.kind === 'trip' ? 'CH-10504' : 'CH-10503'}

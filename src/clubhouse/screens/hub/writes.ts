@@ -124,6 +124,8 @@ export interface ChTripInput {
   notes: string;
   /** The details the coach filled in. */
   details?: Partial<ChTripDetails>;
+  /** The same for every try at one trip, so a try after a lost answer finds the trip the first one made. */
+  requestId?: string;
 }
 
 /** What else a traveler needs: each optional, as typed. */
@@ -187,6 +189,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       hotel_name: blank(i.hotel),
       notes: blank(i.notes),
       ...detailColumns(i.details),
+      ...(i.requestId && { requestId: i.requestId }),
       tell_travelers: !!tell,
       ...(tell?.playerIds && { traveler_player_ids: tell.playerIds }),
     }) as Promise<ServerResult<{ id: string }>>,

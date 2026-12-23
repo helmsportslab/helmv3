@@ -22,6 +22,7 @@ import { loadHubRounds } from './hub-rounds';
 import { HUB_ROUNDS_FAILED, type ChHubRounds } from './hub-rounds-shape';
 import { roundsForFigures } from './figure-window';
 import { isoDay } from '../lib/dates';
+import { byLastName } from '../lib/name-order';
 import { tripBack, tripLeaves } from './home-trips';
 
 /**
@@ -136,6 +137,8 @@ export interface ChHubTrip {
   dayOf?: [number, number] | null;
   /** The team's events on the trip's own dates, the past days too, in order. Null when they didn't load. */
   plan?: ChHubTripPlanEvent[] | null;
+  /** Coach: money is recorded against the trip, so deleting it deletes that too. Null when that couldn't be read. */
+  costs?: boolean | null;
 }
 
 export type ChTripPhase = 'before' | 'away' | 'past';
@@ -180,6 +183,8 @@ export interface ChHubTask {
   /** "Fri, Oct 17", "Tomorrow", "Today" */
   due: string | null;
   status: 'pending' | 'overdue' | 'completed';
+  /** Player: the day they finished it, "Dec 18" (`at` orders the finished ones); null when it isn't known. */
+  finished?: { on: string; at: string } | null;
   /** Coach: completed out of assigned, over today's roster. `[0, 0]` when no one it was given to is on the team any more; null when that didn't load. */
   done: [number, number] | null;
 }
@@ -303,6 +308,8 @@ export interface ChTeamHub {
 /** The coach's task list and the trip builder's events are capped reads; each section says how many there are in all. */
 export const HUB_TASK_CAP = 100;
 export const HUB_TRIP_EVENT_CAP = 40;
+/** A season's trips. */
+const HUB_TRIP_CAP = 60;
 /** Event types a team doesn't plan a trip for. */
 const NOT_TRAVELED_FOR = ['practice', 'meeting'];
 
@@ -406,7 +413,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   const clockRead = homeClock(supabase, input.teamId, now);
   // A coach's second wave (events, tasks, trips, announcements) needs only the clock's today: it starts as soon as that is
   // known, not after the documents and the bell's notifications (F-0033).
-  const coachWave = input.role === 'coach' ? clockRead.then((c) => coachSecondWave(supabase, input, now, isoDay(now, c.tz))) : null;
+  const coachWave = input.role === 'coach' ? clockRead.then((c) => coachSecondWave(supabase, input, now, isoDay(now, c.tz), c.tz)) : null;
   // The roster is read once (a promise, so awaiting it twice doesn't send it twice); a coach's 30-day pulse needs only it
   // and the clock, so it starts as soon as both are in, not after the second wave (F-0033).
   const rosterRead = Promise.resolve(supabase.from('golf_team_members').select('player:golf_players(id, first_name, last_name)').eq('team_id', input.teamId).eq('status', 'active'));
@@ -586,6 +593,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           due: t.due_date ? f.due(t.due_date, today) : null,
           status: t.status as ChHubTask['status'],
           done: null,
+          finished: t.completed_at ? { on: f.short(t.completed_at), at: t.completed_at } : null,
         }))),
         error: legs.tasks,
       },
@@ -601,7 +609,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   if (tasksRes.error) log('tasks', tasksRes.error);
   if (eventsRes.error) log('events', eventsRes.error);
 
-  const trips = without((tripsRes.data ?? []) as unknown as TripRow[], hidden.trips);
+  // Read newest first, so the cap drops the oldest; everything below takes them in date order.
+  const trips = without((tripsRes.data ?? []) as unknown as TripRow[], hidden.trips).sort((a, b) => (a.departure_date ?? '').localeCompare(b.departure_date ?? ''));
   // Soonest due first, the undated last; the rows are put in their shown order (`taskOrder`) once their status is known.
   const tasks = without(tasksRes.data ?? [], hidden.tasks).slice().sort((a, b) => (a.due_date ?? '\uffff').localeCompare(b.due_date ?? '\uffff'));
   // A timed event leaves once it starts; an all-day one stays through its day, as long as players can still reply.
@@ -610,7 +619,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   // One attendance read for this week's events, the trips' events and the builder's events; one for task completion.
   const anns = annRes.success ? without(annRes.data ?? [], hidden.announcements) : [];
   const owedPosts = new Map<string, string[]>();
-  const [lists, attendance, assignments, authors, marks, waiting, pulse, planned] = await Promise.all([
+  const [lists, attendance, assignments, authors, marks, waiting, pulse, planned, costs] = await Promise.all([
     tripLists(supabase, trips.map((t) => t.id)),
     attendanceFor(
       supabase,
@@ -624,6 +633,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     rosterRes.error ? null : notAckedFor(supabase, anns.filter((a) => a.requires_acknowledgement).map((a) => a.id), names, owedPosts),
     pulseRead!,
     tripPlanRead(supabase, input.teamId, trips),
+    tripCosts(supabase, trips.map((t) => t.id)),
   ]);
 
   // Waiting on: built from reads already made above (attendance, acknowledgements, assignments, rounds); no new query.
@@ -668,18 +678,21 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 
+  const lastNames = new Map(roster.map((p) => [p.id, { name: fullName(p), lastName: p.last_name }]));
+  const byName = (a: string, b: string) => byLastName(lastNames.get(a)!, lastNames.get(b)!);
   const tripRows = trips.map((t) => {
     // Travelers are named from the roster: without it they are unknown (null), never "0 travelers" (CH-10208).
     const by = travelBy(lists, t.id, t.event_id);
     // Replies decide only when the event's invites do: a list the coach chose stays the list.
     const on = by === 'event' && !attendance.error && !rosterRes.error ? goingTo((attendance.byEvent.get(t.event_id!) ?? []).filter((r) => names.has(r.player))) : null;
     const listed = by === 'team' ? [...names.keys()] : by === 'event' ? (on?.going ?? null) : by;
-    const ids = listed && !rosterRes.error ? listed.filter((id) => names.has(id)) : null;
+    const ids = listed && !rosterRes.error ? listed.filter((id) => names.has(id)).sort(byName) : null;
     const who = ids ? ids.map((id) => names.get(id)!) : null;
     return {
       ...trip(t, f, today, { travelers: who, ids, count: who ? who.length : null, mine: null, wholeTeam: by === 'team' }),
       plan: tripPlan(t, planned, f),
-      cantGo: on ? on.cantGo.map((id) => names.get(id)!) : by === 'event' ? null : [],
+      cantGo: on ? [...on.cantGo].sort(byName).map((id) => names.get(id)!) : by === 'event' ? null : [],
+      costs: costs ? costs.has(t.id) : null,
     };
   });
 
@@ -1187,7 +1200,7 @@ type PlanRow = { id: string; title: string; event_type: string | null; start_tim
 
 /** The days before the first departure that are read too, so an event already running when the team leaves is found. */
 const PLAN_LEAD_DAYS = 14;
-const PLAN_CAP = 500;
+const PLAN_CAP = 1000;
 
 /**
  * The team's events over every trip's own dates, in one read: the trip form's list holds only what is still to come, so a
@@ -1205,13 +1218,34 @@ async function tripPlanRead(supabase: Awaited<ReturnType<typeof createClient>>, 
     .gte('start_time', `${addDays(days[0]!, -PLAN_LEAD_DAYS)}T00:00:00Z`)
     // Wide by a day for the zones behind UTC; `tripPlan` keeps the team's own days.
     .lt('start_time', `${addDays(days[days.length - 1]!, 2)}T00:00:00Z`)
-    .order('start_time', { ascending: true })
+    // Newest first, so a season past the cap loses its oldest days, never the trip that is coming.
+    .order('start_time', { ascending: false })
     .limit(PLAN_CAP);
   if (error) {
     log('tripPlan', error);
     return null;
   }
-  return data ?? [];
+  return [...(data ?? [])].sort((a, b) => a.start_time.localeCompare(b.start_time));
+}
+
+/** PostgREST answers at most this many rows: a list this long may have been cut short. */
+const COSTS_CAP = 1000;
+
+/** The trips with an expense or a budget recorded against them; null when that couldn't be told. */
+async function tripCosts(supabase: Awaited<ReturnType<typeof createClient>>, tripIds: string[]): Promise<Set<string> | null> {
+  if (!tripIds.length) return new Set();
+  const reads = await Promise.all([
+    supabase.from('golf_travel_expenses').select('itinerary_id').in('itinerary_id', tripIds).limit(COSTS_CAP),
+    supabase.from('golf_travel_budgets').select('itinerary_id').in('itinerary_id', tripIds).limit(COSTS_CAP),
+  ]);
+  const failed = reads.find((x) => x.error);
+  if (failed) {
+    log('tripCosts', failed.error);
+    return null;
+  }
+  const rows = reads.flatMap((x) => (x.data ?? []) as Array<{ itinerary_id: string | null }>);
+  if (reads.some((x) => (x.data ?? []).length >= COSTS_CAP)) return null;
+  return new Set(rows.map((x) => x.itinerary_id).filter((id): id is string => !!id));
 }
 
 /** One trip's days: the events that fall on its dates. Practices and meetings are left out, as in the trip form, unless the trip is for one. */
@@ -1251,7 +1285,8 @@ export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string
     // `time` columns come back as HH:MM:SS; the time field takes HH:MM.
     departTime: t.departure_time ? t.departure_time.slice(0, 5) : null,
     from: t.departure_location,
-    back: t.return_date ? [f.wd(t.return_date), t.return_time ? f.clock(t.return_time) : null].filter(Boolean).join(' · ') : null,
+    // A time saved with no day still says when they are back.
+    back: [t.return_date ? f.wd(t.return_date) : null, t.return_time ? f.clock(t.return_time) : null].filter(Boolean).join(' · ') || null,
     returnDate: t.return_date,
     returnTime: t.return_time ? t.return_time.slice(0, 5) : null,
     hotel: t.hotel_name,
@@ -1419,12 +1454,19 @@ export function formatters(tz: string, now: Date) {
   };
 }
 
+/** This season's trips, and in its first weeks the last ones before it too, so August 1 empties nobody's list. */
+function tripsSince(now: Date, today: string, tz: string): string {
+  const season = seasonStartDate(now, tz);
+  const recent = addDays(today, -60);
+  return season < recent ? season : recent;
+}
+
 /** A coach's second wave: everything that needs only the team's today (F-0033: started as soon as the clock is read). */
-function coachSecondWave(supabase: Awaited<ReturnType<typeof createClient>>, input: { teamId: string; userId: string }, now: Date, today: string) {
+function coachSecondWave(supabase: Awaited<ReturnType<typeof createClient>>, input: { teamId: string; userId: string }, now: Date, today: string, tz: string) {
   const weekEnd = addDays(today, 7);
   return Promise.all([
     getAnnouncementsWithMeta(input.teamId, input.userId, true).catch(() => ({ success: false as const, error: 'failed' })),
-    supabase.from('golf_travel_itineraries').select(TRIP_COLUMNS).eq('team_id', input.teamId).gte('departure_date', addDays(today, -60)).order('departure_date', { ascending: true }).limit(50),
+    supabase.from('golf_travel_itineraries').select(TRIP_COLUMNS).eq('team_id', input.teamId).gte('departure_date', tripsSince(now, today, tz)).order('departure_date', { ascending: false }).limit(HUB_TRIP_CAP),
     // Capped (C-20): the latest due and the undated are kept, so the cap drops the oldest, not this week's; the section
     // says how many there are in all.
     supabase

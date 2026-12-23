@@ -236,7 +236,7 @@ Status: N/A — Team Hub has no non-blocking warnings: a mistake in a form block
 
 Status: DEFINED
 
-Deleting a post, a task, a file or a trip asks first, with the warning haptic before the question, and says what goes with it: a post takes its acknowledgements, a task leaves every player's list, a file can no longer be opened and can't be brought back, a trip's expenses and budgets go with it while its calendar event stays (CH-10501 to CH-10504, CH-10702). Nothing is optimistic: the item leaves the page only once the server has deleted it (101301). There is no Undo.
+Deleting a post, a task, a file or a trip asks first, with the warning haptic before the question, and says what goes with it: a post takes its acknowledgements, a task leaves every player's list, a file can no longer be opened and can't be brought back, a trip's expenses and budgets, when it has any, go with it while its calendar event stays (CH-10501 to CH-10504, CH-10702). Nothing is optimistic: the item leaves the page only once the server has deleted it (101301). There is no Undo.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

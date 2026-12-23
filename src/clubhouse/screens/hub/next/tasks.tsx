@@ -22,8 +22,12 @@ import { HubFigure } from './HubFigure';
 import { TaskSaving, TaskTick } from './home';
 import type { HubNextProps } from './types';
 
+/** How many finished tasks a player's Done card opens with; the rest are one press away. */
+const DONE_SHOWN = 5;
+
 function dueWords(t: ChHubTask, done: boolean, lastSeason = false): { text: string; warn: boolean } {
-  if (done) return { text: 'Done', warn: false };
+  // A tick made on this visit has no saved day yet: it says Done until the page reads again.
+  if (done) return { text: t.finished ? `Done ${t.finished.on}` : 'Done', warn: false };
   if (noOneLeft(t)) return { text: 'No one left to do this', warn: false };
   if (lastSeason) return { text: `Was due ${t.due ?? ''}`.trim(), warn: false };
   if (t.status === 'overdue') return { text: `Overdue · ${t.due ?? ''}`.trim(), warn: true };
@@ -186,6 +190,7 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
 export function HubTasks({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const [open, setOpen] = useState<string | null>(p.taskToFocus);
+  const [allDone, setAllDone] = useState(false);
   const notice = p.taskGone ? (
     <InlineNotice code="CH-10390" title="That task was removed" body={coach ? 'It’s no longer on the team’s list.' : 'It’s no longer on your list.'} />
   ) : null;
@@ -255,7 +260,10 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   }
   const rank = (t: ChHubTask) => (t.status === 'overdue' ? 0 : 1);
   const todo = rows.filter((t) => !p.taskDone(t)).sort((a, b) => rank(a) - rank(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
-  const done = rows.filter((t) => p.taskDone(t));
+  // Newest first; one ticked on this visit has no saved day yet, and is the newest there is.
+  const done = rows.filter((t) => p.taskDone(t)).sort((a, b) => (b.finished?.at ?? '9999').localeCompare(a.finished?.at ?? '9999'));
+  // A finished task a notification opened the page on is always among the ones shown.
+  const doneShown = allDone ? done : done.filter((t, i) => i < DONE_SHOWN || t.id === open);
   return (
     <div className="ch-hn-stack">
       {notice}
@@ -276,10 +284,15 @@ export function HubTasks({ p }: { p: HubNextProps }) {
         <HubStep order={1}>
           <HubCard title="Done" id="ch-hn-done">
             <ListPresence>
-              {done.map((t) => (
+              {doneShown.map((t) => (
                 <PlayerRow key={t.id} t={t} p={p} />
               ))}
             </ListPresence>
+            {done.length > DONE_SHOWN && (
+              <button data-ctl="CTL-P010-113" type="button" className="ch-hn-link" aria-expanded={allDone} onClick={() => setAllDone(!allDone)}>
+                {allDone ? 'Show fewer' : `Show all ${done.length}`}
+              </button>
+            )}
           </HubCard>
         </HubStep>
       )}

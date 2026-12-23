@@ -11,10 +11,11 @@ import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
+import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
-import { HubCard, HubFailed, HubSquare, HubStep } from './cards';
+import { HubCard, HubFailed, HubQuiet, HubSquare, HubStep } from './cards';
 import { HubFigure } from './HubFigure';
 import { TripFocal } from './home';
 import type { HubNextProps } from './types';
@@ -65,7 +66,7 @@ function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
     { icon: Bed, main: hotel, sub: hotel && !t.hotelAddress ? t.destination : null, links: true },
     { icon: Clock, main: t.back ? `Back ${t.back}` : null, sub: null },
   ];
-  const missing = !hotel && !t.depart;
+  const missing = !hotel && !t.depart && !t.back;
   return (
     <HubStep order={order}>
       <HubCard title="Itinerary" id={`ch-hn-itin-${t.id}`} aside={<span className="ch-hn-aside ch-num">{t.dates}</span>}>
@@ -186,26 +187,28 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
 
 function LaterTrips({ trips, past, current, onPick, p }: { trips: ChHubTrip[]; past: boolean; current: string; onPick: (t: ChHubTrip) => void; p: HubNextProps }) {
   return (
-    <HubCard title={past ? 'Past trips' : 'Later trips'} id="ch-hn-later">
+    <HubCard title={past ? 'Past trips' : 'Later trips'} id={past ? 'ch-hn-past' : 'ch-hn-later'}>
       <ul className="ch-hn-rows">
-        {trips.map((t) => (
-          <li key={t.id} className="ch-hn-later">
-            <button data-ctl="CTL-P010-099" type="button" className="ch-hn-row" aria-current={t.id === current || undefined} onClick={() => onPick(t)}>
-              <HubSquare icon={rideOf(t)[0]} soft />
-              <span className="ch-hn-row__b">
-                <b>{t.name}</b>
-                <span>{[t.destination, t.dates].filter(Boolean).join(' · ')}</span>
-              </span>
-              {t.toGo != null ? <span className="ch-hn-aside ch-num">{t.toGo === 0 ? 'Today' : t.toGo === 1 ? 'Tomorrow' : plural(t.toGo, 'day')}</span> : null}
-              <Icon icon={ChevronRight} size={16} className="ch-hn-cv" />
-            </button>
-            {p.onDeleteTrip ? (
-              <button data-ctl="CTL-P010-100" type="button" className="ch-hn-ibtn" aria-label={`Delete ${t.name}`} onClick={() => p.onDeleteTrip!(t)}>
-                <Icon icon={Trash2} size={16} />
+        <ListPresence>
+          {trips.map((t) => (
+            <PresenceRow key={t.id} className="ch-hn-later">
+              <button data-ctl="CTL-P010-099" type="button" className="ch-hn-row" aria-current={t.id === current || undefined} onClick={() => onPick(t)}>
+                <HubSquare icon={rideOf(t)[0]} soft />
+                <span className="ch-hn-row__b">
+                  <b>{t.name}</b>
+                  <span>{[t.destination, t.dates].filter(Boolean).join(' · ')}</span>
+                </span>
+                {t.toGo != null ? <span className="ch-hn-aside ch-num">{t.toGo === 0 ? 'Today' : t.toGo === 1 ? 'Tomorrow' : plural(t.toGo, 'day')}</span> : null}
+                <Icon icon={ChevronRight} size={16} className="ch-hn-cv" />
               </button>
-            ) : null}
-          </li>
-        ))}
+              {p.onDeleteTrip ? (
+                <button data-ctl="CTL-P010-100" type="button" className="ch-hn-ibtn" aria-label={`Delete ${t.name}`} onClick={() => p.onDeleteTrip!(t)}>
+                  <Icon icon={Trash2} size={16} />
+                </button>
+              ) : null}
+            </PresenceRow>
+          ))}
+        </ListPresence>
       </ul>
     </HubCard>
   );
@@ -217,13 +220,13 @@ let rememberedTrip: string | null = null;
 export function HubTravel({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const reduced = useChReducedMotion();
-  // Upcoming trips choose the default and list as later trips; any loaded trip (departures of the last 60 days too) can
-  // be shown, so a link or Home's Itinerary naming a recent past trip opens that trip, not the first upcoming one.
-  // With none coming, the trip just taken leads and the ones before it follow.
-  const past = p.upcoming.length === 0;
-  const pool = past ? [...p.tripRows].sort((a, b) => (b.departDate ?? '').localeCompare(a.departDate ?? '')) : p.upcoming;
+  // Upcoming trips choose the default and list as later trips; this season's finished ones list under Past trips, newest
+  // first. Any of them can be shown, so a link naming a past trip opens that trip, not the first upcoming one. With none
+  // coming, the trip just taken leads.
+  const none = p.upcoming.length === 0;
+  const taken = p.tripRows.filter((t) => !t.upcoming).sort((a, b) => (b.departDate ?? '').localeCompare(a.departDate ?? ''));
   const [chosen, setChosen] = useState<string | null>(() => p.tripToFocus ?? rememberedTrip);
-  const trip = p.tripRows.find((t) => t.id === chosen) ?? pool[0] ?? null;
+  const trip = p.tripRows.find((t) => t.id === chosen) ?? p.upcoming[0] ?? taken[0] ?? null;
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // A trip that isn't here keeps its link, so "That trip isn't here" (CH-10391) shows until Travel is left (GAP-S-26).
@@ -262,9 +265,15 @@ export function HubTravel({ p }: { p: HubNextProps }) {
       </div>
     );
   }
-  const others = pool.filter((t) => t.id !== trip.id);
+  const later = p.upcoming.filter((t) => t.id !== trip.id);
+  const before = taken.filter((t) => t.id !== trip.id);
   const main = (
     <>
+      {none ? (
+        <HubStep order={0}>
+          <HubQuiet icon={Plane}>No trips coming up.</HubQuiet>
+        </HubStep>
+      ) : null}
       <HubStep order={0}>
         <div ref={top}>
           <TripFocal key={trip.id} trips={[trip]} coach={coach} onEdit={p.onEditTrip} onDelete={p.onDeleteTrip} />
@@ -276,12 +285,17 @@ export function HubTravel({ p }: { p: HubNextProps }) {
   );
   const side = (
     <>
-      {others.length > 0 && (
+      {later.length > 0 && (
         <HubStep order={2}>
-          <LaterTrips trips={others} past={past} current={trip.id} onPick={pick} p={p} />
+          <LaterTrips trips={later} past={false} current={trip.id} onPick={pick} p={p} />
         </HubStep>
       )}
       {coach && <Travelers t={trip} p={p} order={3} />}
+      {before.length > 0 && (
+        <HubStep order={4}>
+          <LaterTrips trips={before} past current={trip.id} onPick={pick} p={p} />
+        </HubStep>
+      )}
     </>
   );
   return (

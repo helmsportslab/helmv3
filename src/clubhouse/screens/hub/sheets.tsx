@@ -4,6 +4,7 @@ import { ArrowRight, Check, FileText, Megaphone, Paperclip, Pencil, Plane, Squar
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { ChHubAnnouncement, ChHubFile, ChTeamHub } from '../../data/hub';
 import { tripWindow } from '../../data/hub-shape';
+import { newRequestId } from '../../data/recruiting-shape';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
@@ -561,6 +562,11 @@ type TripField = Exclude<keyof ChTripInput, 'details'>;
 
 const TRIP_STEPS = ['Event', 'Travelers', 'Logistics', 'Itinerary'] as const;
 
+/** The trip leaves after its event starts, or is back before it ends: said beside the dates, never a reason to stop. */
+function missesEvent(v: Pick<ChTripInput, 'departDate' | 'returnDate'>, e: { date: string; endDate: string }): boolean {
+  return (!!v.departDate && v.departDate > e.date) || (!!v.returnDate && v.returnDate < e.endDate);
+}
+
 /**
  * Plan a trip, in the board's four steps: the calendar event it's for (optional; it starts on the next tournament that has
  * no trip), who travels (that event's invitees to start from, or the whole team or chosen players without one), logistics,
@@ -617,6 +623,14 @@ export function TripSheet({
   const [savedId, setSavedId] = useState<string | null>(null);
   // The same, read by the action: a toast's Retry runs the action as it was first made, so state would still say none.
   const savedRef = useRef<string | null>(null);
+  // One id for one trip as entered: Publish pressed again after a lost answer finds the trip the first press made; a
+  // trip changed in between is sent as its own.
+  const attempt = useRef<{ sig: string; id: string } | null>(null);
+  const requestIdFor = (trip: ChTripInput) => {
+    const sig = JSON.stringify(trip);
+    if (attempt.current?.sig !== sig) attempt.current = { sig, id: newRequestId() };
+    return attempt.current.id;
+  };
   const onMore = (k: keyof ChTripDetails, value: string) => setMore((cur) => ({ ...cur, [k]: value }));
   const set = (k: TripField) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
   const event = events.rows.find((e) => e.id === v.eventId) ?? null;
@@ -645,6 +659,7 @@ export function TripSheet({
     setTriedWho(false);
     setSavedId(null);
     savedRef.current = null;
+    attempt.current = null;
   };
   const fillFrom = (eventId: string | null) => {
     const e = events.rows.find((x) => x.id === eventId) ?? null;
@@ -658,6 +673,7 @@ export function TripSheet({
         name: fill(cur.name, before?.title, e?.title),
         destination: fill(cur.destination, before?.location, e?.location),
         departDate: fill(cur.departDate, before?.date, e?.date),
+        returnDate: fill(cur.returnDate, before?.endDate, e?.endDate),
       };
     });
     setTravelers(e?.invited ?? []);
@@ -755,7 +771,8 @@ export function TripSheet({
       setTriedWho(true);
       return;
     }
-    void plan.run({ trip: { ...v, teamId, details: changedDetails(more, NO_DETAILS) }, travelers, whole, tell });
+    const trip = { ...v, teamId, details: changedDetails(more, NO_DETAILS) };
+    void plan.run({ trip: { ...trip, requestId: requestIdFor(trip) }, travelers, whole, tell });
   };
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return submits the step
   // (Next on the early steps, Publish on the last), so the key reads Go rather than moving field to field.
@@ -895,6 +912,11 @@ export function TripSheet({
               {input('returnDate', 'Returns', 'date', errs.returnDate, 'CH-10106', { min: v.departDate })}
               {input('returnTime', 'Return time', 'time')}
             </div>
+            {event && !errs.returnDate && missesEvent(v, event) ? (
+              <span className="ch-field__help is-warn" role="status">
+                {event.title} is {event.label}. These dates don’t cover all of it.
+              </span>
+            ) : null}
             {input('hotel', 'Hotel', 'text', null, undefined, { optional: true })}
             <HotelDetails id={id} v={more} onChange={onMore} />
           </>

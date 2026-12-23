@@ -516,3 +516,47 @@ describe('Team Hub · a file that posts use', () => {
     expect(screen.getByText(/· Edited Today 3:10 PM/)).toBeTruthy();
   });
 });
+
+describe('Travel, finished tasks and the latest card', () => {
+  const [cfi, sea] = PREVIEW_HUB_COACH.trips.rows as [ChTeamHub['trips']['rows'][number], ChTeamHub['trips']['rows'][number]];
+  const past = (id: string, name: string, departDate: string) => ({ ...sea, id, name, departDate, returnDate: departDate, upcoming: false, inDays: -9, phase: 'past' as const });
+  const oldTrips = [past('sep', 'Rolling Hills Classic', '2026-09-12'), past('oct', 'Tar River Open', '2026-10-04')];
+  const names = (region: HTMLElement) => oldTrips.map((t) => t.name).filter((n) => region.textContent!.includes(n)).sort((a, b) => region.textContent!.indexOf(a) - region.textContent!.indexOf(b));
+
+  it('finished trips are listed newest first, beside the ones coming up', () => {
+    show({ ...PREVIEW_HUB_COACH, trips: { error: false, rows: [cfi, sea, ...oldTrips] } }, 'travel');
+    expect(names(screen.getByRole('region', { name: 'Past trips' }))).toEqual(['Tar River Open', 'Rolling Hills Classic']);
+    expect(screen.getByRole('region', { name: 'Later trips' })).toHaveTextContent(sea.name);
+    expect(screen.queryByText('No trips coming up.')).toBeNull();
+  });
+
+  it('with only finished trips it says nothing is coming up, and still shows them', () => {
+    show({ ...PREVIEW_HUB_COACH, trips: { error: false, rows: oldTrips } }, 'travel');
+    expect(screen.getByText('No trips coming up.')).toBeInTheDocument();
+    expect(screen.getAllByText('Tar River Open').length).toBeGreaterThan(0);
+  });
+
+  it('the return shows on a trip with no hotel', () => {
+    show({ ...PREVIEW_HUB_COACH, trips: { error: false, rows: [{ ...cfi, hotel: null, back: 'Wed · 5:15 PM' }] } }, 'travel');
+    expect(document.querySelector('.ch-hn-focal')).toHaveTextContent('Wed · 5:15 PM');
+  });
+
+  it('a player’s Done card says the day, newest first, five and then the rest', async () => {
+    const t = PREVIEW_HUB_PLAYER.tasks.rows.find((x) => x.status === 'completed')!;
+    const rows = Array.from({ length: 7 }, (_, i) => ({ ...t, id: `d${i}`, title: `Form ${i}`, finished: { on: `Oct ${i + 1}`, at: `2026-10-0${i + 1}T12:00:00Z` } }));
+    const { user } = show({ ...PREVIEW_HUB_PLAYER, tasks: { error: false, rows } }, 'tasks');
+    const card = within(screen.getByRole('region', { name: 'Done' }));
+    const shown = () => card.getAllByText(/^Form \d$/).map((e) => e.textContent);
+    expect(shown()).toEqual(['Form 6', 'Form 5', 'Form 4', 'Form 3', 'Form 2']);
+    expect(card.getByText(/Done Oct 7/)).toBeInTheDocument();
+    await user.click(card.getByRole('button', { name: 'Show all 7' }));
+    expect(shown()).toHaveLength(7);
+    expect(card.getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('with nothing posted, the card is named for the updates it shows', () => {
+    show({ ...PREVIEW_HUB_PLAYER, announcements: { error: false, rows: [] } });
+    expect(screen.getByRole('region', { name: 'Latest updates' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Latest post' })).toBeNull();
+  });
+});

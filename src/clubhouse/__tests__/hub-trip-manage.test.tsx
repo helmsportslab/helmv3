@@ -158,6 +158,14 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     expect(screen.getAllByText(SEA).length).toBeGreaterThan(0);
   });
 
+  it('says nothing of expenses on a trip that has none (HUB-C37)', async () => {
+    const { user } = show({ ...PREVIEW_HUB_COACH, trips: { error: false, rows: PREVIEW_HUB_COACH.trips.rows.map((t) => ({ ...t, costs: false })) } });
+    await openDelete(user, SEA);
+    const ask = await screen.findByRole('alertdialog', { name: `Delete “${SEA}”?` });
+    expect(ask.textContent).not.toMatch(/expenses|budgets/);
+    expect(ask.textContent).toMatch(/The calendar event stays\./);
+  });
+
   it('Delete calls deleteTrip with the trip, the trip leaves the page at once, and the page reads again', async () => {
     const { user, w } = show();
     await openDelete(user, SEA);

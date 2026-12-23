@@ -896,6 +896,50 @@ describe('Team Hub · coach', () => {
     expect(w.planTrip).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e-ecu', name: 'ECU Intercollegiate' }), { playerIds: ['theo', 'eli'] });
   });
 
+  it('the event fills both dates, and dates that miss part of it say so without stopping the trip (HUB-C32)', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_HUB_COACH, writes(), 'travel');
+    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
+    await user.click(d.getByRole('radio', { name: /Carolina Fall Invitational/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
+    expect((d.getByLabelText('Departs') as HTMLInputElement).value).toBe('2026-11-03');
+    expect((d.getByLabelText('Returns') as HTMLInputElement).value).toBe('2026-11-05');
+    expect(d.queryByText(/don’t cover all of it/)).toBeNull();
+    fireEvent.change(d.getByLabelText('Returns'), { target: { value: '2026-11-13' } });
+    fireEvent.change(d.getByLabelText('Departs'), { target: { value: '2026-11-12' } });
+    expect(d.getByText('Carolina Fall Invitational is Mon Nov 3. These dates don’t cover all of it.')).toBeTruthy();
+    await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
+    expect(d.getByRole('button', { name: 'Publish' })).toBeTruthy();
+  });
+
+  it('a trip published again after a lost answer is the same trip; a changed one is its own (HUB-C32)', async () => {
+    const user = userEvent.setup();
+    const planTrip = vi.fn(async (_trip: { requestId?: string }) => ({ success: false }));
+    show(PREVIEW_HUB_COACH, writes({ planTrip: planTrip as never }), 'travel');
+    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
+    await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    await user.click(d.getByRole('button', { name: /Theo Marchetti/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
+    await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
+    const publish = async (n: number) => {
+      await user.click(d.getByRole('button', { name: 'Publish' }));
+      await waitFor(() => expect(planTrip).toHaveBeenCalledTimes(n));
+      await waitFor(() => expect(d.getByRole('button', { name: 'Publish' })).toBeEnabled());
+      return planTrip.mock.calls[n - 1]![0].requestId;
+    };
+    const first = await publish(1);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await publish(2)).toBe(first);
+    await user.click(d.getByRole('button', { name: 'Back' }));
+    await user.type(d.getByRole('textbox', { name: 'Trip' }), ' II');
+    await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
+    expect(await publish(3)).not.toBe(first);
+  });
+
   it("CH-10006 a travelers write that fails after the trip saved says so, and Retry writes only the travelers, never a second trip", async () => {
     const user = userEvent.setup();
     const setTravelers = vi.fn().mockResolvedValueOnce({ success: false, error: 'nope' }).mockResolvedValue({ success: true });
@@ -1052,6 +1096,11 @@ describe('Team Hub · coach', () => {
     expect(code('CH-10305')!.textContent).toMatch(/Nothing posted yet/);
     await user.click(within(code('CH-10305') as HTMLElement).getByRole('button', { name: 'Plan a trip' }));
     expect(await screen.findByRole('dialog', { name: 'Plan a trip' })).toBeTruthy();
+    cleanup();
+    // The sentence asks for an announcement, and its button opens one (EAR-C16).
+    show(PREVIEW_HUB_COACH_EMPTY);
+    await user.click(within(code('CH-10305') as HTMLElement).getByRole('button', { name: 'Post an announcement' }));
+    expect(await screen.findByRole('dialog', { name: 'New announcement' })).toBeTruthy();
   });
 
   it('CH-10201 the coach’s failed reads', () => {

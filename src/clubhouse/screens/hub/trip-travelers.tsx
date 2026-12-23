@@ -6,6 +6,7 @@ import type { ChHubTrip, ChTeamHub } from '../../data/hub';
 import { tripWindow } from '../../data/hub-shape';
 import { normalise, useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { TravelerChoice } from './sheets';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
@@ -83,16 +84,23 @@ export function TripTravelersSheet({
     void save.run({ tripId: t.id, name: t.name, wholeTeam: whole, playerIds: whole ? [] : chosen });
   };
 
+  // Who was chosen when the sheet opened: the same people in another order is no change.
+  const was = t?.wholeTeam ? [] : (t?.travelerIds ?? []);
+  const dirty = whole !== (t?.wholeTeam ?? false) || (!whole && (picked.length !== was.length || picked.some((x) => !was.includes(x))));
+  const guard = useDiscardGuard({ open: trip != null, dirty, busy: save.pending, onClose });
+
   return (
+    <>
     <Modal
-      open={trip != null}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={save.pending}
       icon={Users}
       title="Edit travelers"
       description={t ? `${t.name}${t.dates ? ` · ${t.dates}` : ''}` : undefined}
       footer={
         <>
-          <Button data-ctl="CTL-P010-102" variant="ghost" onClick={onClose} disabled={save.pending}>
+          <Button data-ctl="CTL-P010-102" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P010-103" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
@@ -107,5 +115,7 @@ export function TripTravelersSheet({
         {!whole && <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />}
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }

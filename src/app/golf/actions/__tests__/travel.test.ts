@@ -197,6 +197,15 @@ describe('travel server actions', () => {
       expect(result.error).toContain('YYYY-MM-DD');
     });
 
+    it('refuses a return before the departure, and saves nothing', async () => {
+      const table = createChainableMock({ data: { id: 'new-1' }, error: null });
+      mockTableOverrides.golf_travel_itineraries = table;
+      mockTableOverrides.golf_team_coach_staff = createChainableMock({ data: { id: 'staff-1' }, error: null });
+      const result = await createGolfTravelItinerary({ ...validInput, return_date: '2026-03-14' });
+      expect(result).toMatchObject({ success: false, error: 'The return can’t be before the departure.' });
+      expect(table.insert).not.toHaveBeenCalled();
+    });
+
     it('returns error for invalid transportation type', async () => {
       const result = await createGolfTravelItinerary({
         ...validInput,
@@ -314,6 +323,15 @@ describe('travel server actions', () => {
         event_name: 'Updated Championship',
       });
       expect(result.success).toBe(true);
+    });
+
+    it('refuses a new return before the saved departure, and saves nothing', async () => {
+      const table = createChainableMock({ data: { id: 'trip-1', team_id: 'team-1', departure_date: '2026-03-15', return_date: '2026-03-17' }, error: null });
+      mockTableOverrides.golf_travel_itineraries = table;
+      mockTableOverrides.golf_team_coach_staff = createChainableMock({ data: { id: 'staff-1' }, error: null });
+      const result = await updateGolfTravelItinerary({ id: '550e8400-e29b-41d4-a716-446655440000', return_date: '2026-03-14' });
+      expect(result).toMatchObject({ success: false, error: 'The return can’t be before the departure.' });
+      expect(table.update).not.toHaveBeenCalled();
     });
 
     it('returns error for invalid id', async () => {

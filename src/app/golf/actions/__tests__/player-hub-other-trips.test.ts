@@ -60,7 +60,7 @@ describe('getPlayerHubSummaryData: the team’s other trips', () => {
   });
 
   it('never lists a trip twice, nor one older than the trips read goes back', async () => {
-    db.brief = { data: [{ ...OTHER, id: 'own' }, { ...OTHER, id: 'old', departure_date: day(-200) }], error: null };
+    db.brief = { data: [{ ...OTHER, id: 'own' }, { ...OTHER, id: 'old', departure_date: day(-400) }], error: null };
     expect((await load()).trips.map((t) => [t.id, t.elsewhere === true])).toEqual([['own', false]]);
   });
 
