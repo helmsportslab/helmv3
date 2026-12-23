@@ -22,7 +22,6 @@ Held items:     none
   typed until one is picked (CH-14918).
 - Saving with nothing changed sends nothing.
 
-
 ### Verification
 
 - `src/app/golf/actions/__tests__/recruiting-update-clash.test.ts`.
