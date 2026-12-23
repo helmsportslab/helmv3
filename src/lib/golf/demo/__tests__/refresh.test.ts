@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEMO_TEAM_ID } from '@/lib/demo/config';
 import type { Database } from '@/lib/types/database';
 import { DEMO_TABLE_KEYS, DEMO_TABLES, rowKey, type DemoRow, type DemoTable } from '../generate';
-import { loadDemoContext, localDate, refreshDemoTeam } from '../refresh';
+import { demoTeamHasBeenWritten, loadDemoContext, localDate, refreshDemoTeam } from '../refresh';
 import { readDemoSnapshot } from '../snapshot';
 import { DemoTeamRefusedError, FINISHED_ROUNDS } from '../writer';
 
@@ -34,8 +34,18 @@ function fakeSupabase(seed: Rows) {
     private sort: { col: string; asc: boolean } | null = null;
     private window: [number, number] | null = null;
     private one = false;
+    private deleting = false;
     constructor(private table: string) {}
     select() {
+      return this;
+    }
+    delete() {
+      this.deleting = true;
+      return this;
+    }
+    not(col: string, _operator: 'in', list: string) {
+      const set = new Set(list.slice(1, -1).split(','));
+      this.filters.push((r) => !set.has(String(r[col])));
       return this;
     }
     eq(col: string, v: unknown) {
@@ -64,6 +74,11 @@ function fakeSupabase(seed: Rows) {
       return this;
     }
     private run() {
+      if (this.deleting) {
+        const gone = rows(this.table).filter((r) => this.filters.every((f) => f(r)));
+        tables[this.table] = rows(this.table).filter((r) => !gone.includes(r));
+        return { data: gone, error: null };
+      }
       let out = rows(this.table).filter((r) => this.filters.every((f) => f(r)));
       if (this.sort) {
         const { col, asc } = this.sort;
@@ -75,6 +90,20 @@ function fakeSupabase(seed: Rows) {
     then<A, B>(ok?: ((v: { data: unknown; error: null }) => A | PromiseLike<A>) | null, bad?: ((e: unknown) => B | PromiseLike<B>) | null) {
       return Promise.resolve(this.run()).then(ok, bad);
     }
+  }
+
+  /**
+   * The score freeze of migration 20261202130000: no player round of an
+   * official tournament or a final round, and no hole or shot of a golf round
+   * linked to one.
+   */
+  function frozenBy(table: DemoTable): (row: DemoRow) => boolean {
+    if (table !== 'golf_tournament_player_rounds' && table !== 'golf_holes' && table !== 'golf_shots') return () => false;
+    const official = new Set(rows('golf_tournaments').filter((t) => t.official_at).map((t) => t.id));
+    const closed = new Set(rows('golf_tournament_rounds').filter((r) => r.status === 'final' || official.has(r.tournament_id)).map((r) => r.round_event_id));
+    if (table === 'golf_tournament_player_rounds') return (row) => closed.has(row.round_event_id);
+    const linked = new Set(rows('golf_tournament_player_rounds').filter((p) => closed.has(p.round_event_id)).map((p) => p.round_id));
+    return (row) => linked.has(row.round_id);
   }
 
   async function rpc(fn: string, args: Record<string, unknown>) {
@@ -98,17 +127,32 @@ function fakeSupabase(seed: Rows) {
       const table = args.p_table as DemoTable;
       const skipped: string[] = [];
       let written = 0;
+      const inserted: DemoRow[] = [];
+      const position = new Map(rows(table).map((r, i) => [rowKey(table, r), i]));
+      const frozen = frozenBy(table);
       for (const { hash, row } of args.p_items as Array<{ hash: string; row: DemoRow }>) {
+        if (frozen(row)) return { data: null, error: { message: 'official', code: 'P0001' } };
         const k = rowKey(table, row);
-        const at = rows(table).findIndex((r) => rowKey(table, r) === k);
-        if (at >= 0 && !ledger[table]?.[k]) {
+        const at = position.get(k);
+        if (at !== undefined && !ledger[table]?.[k]) {
           skipped.push(k);
           continue;
         }
-        if (at >= 0) rows(table)[at] = row;
-        else rows(table).push(row);
+        // One "our team" field row per tournament (golf_tournament_field_us_uq).
+        if (table === 'golf_tournament_field_teams' && row.is_us === true && rows(table).some((r) => r.is_us === true && r.tournament_id === row.tournament_id && r.id !== row.id)) {
+          return { data: null, error: { message: 'duplicate key value violates unique constraint "golf_tournament_field_us_uq"', code: '23505' } };
+        }
+        if (at !== undefined) rows(table)[at] = row;
+        else {
+          position.set(k, rows(table).push(row) - 1);
+          inserted.push(row);
+        }
         (ledger[table] ??= {})[k] = hash;
         written += 1;
+      }
+      // The database adds that row itself to a new tournament (golf_tournaments_us_row).
+      if (table === 'golf_tournaments') {
+        for (const t of inserted) rows('golf_tournament_field_teams').push({ id: `auto-${String(t.id)}`, team_id: DEMO_TEAM_ID, tournament_id: t.id, is_us: true });
       }
       return { data: { written, skipped }, error: null };
     }
@@ -186,6 +230,24 @@ describe('loadDemoContext', () => {
   });
 });
 
+describe('demoTeamHasBeenWritten', () => {
+  it('is false while the ledger is empty, and asks without writing or pruning', async () => {
+    const db = fakeSupabase(demoTeamSeed());
+    db.ledger.golf_rounds = {};
+    expect(await demoTeamHasBeenWritten(db.client)).toBe(false);
+    expect(db.calls).toEqual(['golf_demo_begin']);
+    expect(db.tables.golf_rounds ?? []).toEqual([]);
+  });
+
+  it('is true once a run has written a row, and does not prune it', async () => {
+    const db = fakeSupabase(demoTeamSeed());
+    // A ledger row whose table row is gone: a pruning read would drop it.
+    db.ledger.golf_rounds = { gone: 'hash' };
+    expect(await demoTeamHasBeenWritten(db.client)).toBe(true);
+    expect(db.ledger.golf_rounds).toEqual({ gone: 'hash' });
+  });
+});
+
 describe('refreshDemoTeam', () => {
   it('a dry run reads the ledger without pruning and writes nothing', async () => {
     const db = fakeSupabase(demoTeamSeed());
@@ -205,9 +267,14 @@ describe('refreshDemoTeam', () => {
     expect(first.result!.roundsFinished).toBe(first.dataset.tables.golf_rounds.length);
     expect(first.written!.ok).toBe(true);
     expect(first.written!.errors).toBe(0);
-    for (const t of ['golf_rounds', 'golf_holes', 'golf_shots', 'golf_events'] as const) {
+    // the database's stand-in "our team" rows gave way to the generated ones
+    expect(db.tables.golf_tournament_field_teams!.filter((f) => String(f.id).startsWith('auto-'))).toEqual([]);
+    for (const t of ['golf_rounds', 'golf_holes', 'golf_shots', 'golf_events', 'golf_tournament_field_teams'] as const) {
       expect(db.tables[t]!.length, t).toBe(first.dataset.tables[t].length);
     }
+
+    // the tournaments ended up official and final again after their scores went in
+    expect(db.tables.golf_tournaments!.filter((t) => t.official_at).length).toBe(first.dataset.tables.golf_tournaments.filter((t) => t.official_at).length);
 
     const again = await refreshDemoTeam(db.client, { now: NOW, apply: true, demoCoachEmail: 'demo@example.test' });
     expect(again.plan.tables.every((t) => !t.upserts.length && !t.removes.length)).toBe(true);

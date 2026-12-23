@@ -130,8 +130,101 @@ describe('a player’s trips: the event comes from the itinerary, not the aggreg
     expect(data.trips.rows.map((t) => [t.id, t.eventId, t.mine])).toEqual([
       ['tr1', 'e1', true],
       ['tr2', 'e2', false],
-      ['tr3', null, null],
+      // No event and nobody ever chosen: the whole team's, so it is this player's too (team-hub-01).
+      ['tr3', null, true],
     ]);
+  });
+
+  // team-hub-01, team-hub-10: a trip's travelers were only ever its event's invitees.
+  const listed = (whole: Record<string, boolean | null>, travelers: Array<{ trip_id: string; player_id: string }>) => ({
+    golf_teams: team,
+    golf_team_members: { data: [{ player_id: 'p1', status: 'active', player: { id: 'p1', first_name: 'Eli', last_name: 'Brandt' } }, { player_id: 'p2', status: 'active', player: { id: 'p2', first_name: 'Ava', last_name: 'Lindqvist' } }] },
+    golf_travel_itineraries: (filters: Array<[string, unknown[]]>) =>
+      filters.some(([k, a]) => k === 'select' && String(a[0]).includes('whole_team'))
+        ? { data: Object.entries(whole).map(([id, whole_team]) => ({ id, whole_team })) }
+        : { data: Object.keys(whole).map((id) => ({ id, event_id: id === 'tr1' ? 'e1' : null, event_name: 'Seahawk', destination: 'Wilmington', departure_date: '2099-10-14', return_date: '2099-10-15', transportation_type: 'bus' })) },
+    golf_trip_travelers: { data: travelers },
+    // Nobody is invited to the event any more: the trip's own list is what counts.
+    golf_event_attendance: { data: [] },
+    golf_events: { data: [] },
+  });
+
+  it('a trip with its own list goes by that list, whatever its event says', async () => {
+    actions.summary.mockResolvedValue(summary([{ id: 'tr1' }, { id: 'tr2' }, { id: 'tr3' }]));
+    tables.current = listed({ tr1: false, tr2: false, tr3: true }, [{ trip_id: 'tr1', player_id: 'p1' }]);
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(data.trips.rows.map((t) => [t.id, t.mine, t.wholeTeam])).toEqual([
+      ['tr1', true, false],
+      ['tr2', false, false],
+      ['tr3', true, true],
+    ]);
+  });
+
+  it('a coach reads each trip’s own travelers: its list, or the whole team where nobody was ever chosen', async () => {
+    actions.coachAnns.mockResolvedValue([]);
+    tables.current = listed({ tr1: false, tr2: null }, [{ trip_id: 'tr1', player_id: 'p2' }]);
+    const data = await loadTeamHub({ role: 'coach', teamId: 't1', userId: 'u1', playerId: null });
+    const rows = new Map(data.trips.rows.map((t) => [t.id, t]));
+    expect(rows.get('tr1')).toMatchObject({ wholeTeam: false, travelerIds: ['p2'], travelers: ['Ava Lindqvist'], travelerCount: 1 });
+    expect(rows.get('tr2')).toMatchObject({ wholeTeam: true, travelerCount: 2 });
+    expect([...rows.get('tr2')!.travelerIds!].sort()).toEqual(['p1', 'p2']);
+  });
+
+  it('before the list is in the database a trip goes by its event, and a list that didn’t load is unknown', async () => {
+    actions.summary.mockResolvedValue(summary([{ id: 'tr1' }]));
+    const links = (error: unknown) => (filters: Array<[string, unknown[]]>) =>
+      filters.some(([k, a]) => k === 'select' && String(a[0]).includes('whole_team')) ? { error } : { data: [{ id: 'tr1', event_id: 'e1' }] };
+    const base = { golf_teams: team, golf_team_members: { data: [] }, golf_event_attendance: { data: [{ event_id: 'e1' }] }, golf_events: { data: [] } };
+    tables.current = { ...base, golf_travel_itineraries: links({ code: '42703', message: 'no such column' }) };
+    expect((await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' })).trips.rows[0]!.mine).toBe(true);
+    tables.current = { ...base, golf_travel_itineraries: links({ code: '57014', message: 'timeout' }) };
+    expect((await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' })).trips.rows[0]!.mine).toBeNull();
+  });
+
+  // team-hub-12: a player left off a trip read its rooms, flight, bus time and notes on Travel.
+  it('a trip the player is not on carries its name, dates and place only', async () => {
+    const full = {
+      ...summary([{ id: 'tr1' }]).trips[0]!, departure_time: '07:00:00', return_time: '18:30:00', departure_location: 'North lot', hotel_name: 'Harbor Inn',
+      gear_list: ['Rain gear'], room_assignments: { text: 'Room 1: two players' }, flight_info: { text: 'Gate 4' }, notes: 'Van keys with the captain', uniform_requirements: 'Navy polo',
+    };
+    actions.summary.mockResolvedValue({ ...summary([]), trips: [full, { ...full, id: 'tr2' }] });
+    tables.current = {
+      golf_teams: team,
+      golf_team_members: { data: [] },
+      golf_travel_itineraries: { data: [{ id: 'tr1', event_id: 'e1' }, { id: 'tr2', event_id: 'e2' }] },
+      golf_event_attendance: { data: [{ event_id: 'e1' }] },
+      golf_events: { data: [] },
+    };
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    const [on, off] = data.trips.rows;
+    expect(on).toMatchObject({ mine: true, hotel: 'Harbor Inn', rooms: 'Room 1: two players', departTime: '07:00' });
+    expect(off).toMatchObject({
+      mine: false, name: 'Seahawk', destination: 'Wilmington', departDate: soon(), returnDate: soon(),
+      hotel: null, rooms: null, flight: null, notes: null, uniform: null, gear: null, from: null, transport: null, departTime: null, returnTime: null,
+    });
+    expect(JSON.stringify(off)).not.toMatch(/7:00|6:30/);
+  });
+
+  // team-hub-29: once the database answers a player's own trips only, the others arrive by name and dates.
+  it('a trip told only by name and dates is “Not traveling”, and its itinerary is not asked for', async () => {
+    const [own, other] = summary([{ id: 'tr1' }, { id: 'tr2' }]).trips;
+    actions.summary.mockResolvedValue({ ...summary([]), trips: [own, { ...other, event_id: 'e2', elsewhere: true }] });
+    const asked: unknown[] = [];
+    tables.current = {
+      golf_teams: team,
+      golf_team_members: { data: [] },
+      golf_travel_itineraries: (filters) => {
+        asked.push(...filters.filter(([m]) => m === 'in').flatMap(([, args]) => args[1] as unknown[]));
+        return { data: [{ id: 'tr1', event_id: null, whole_team: true }] };
+      },
+      golf_events: { data: [] },
+    };
+    const data = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
+    expect(data.trips.rows.map((t) => [t.id, t.eventId, t.mine, t.wholeTeam, t.transport])).toEqual([
+      ['tr1', null, true, true, 'bus'],
+      ['tr2', 'e2', false, false, null],
+    ]);
+    expect(asked).not.toContain('tr2');
   });
 
   it('a failed read leaves every trip unknown, never “Not traveling”, and is logged', async () => {

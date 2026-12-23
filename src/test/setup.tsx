@@ -82,6 +82,14 @@ function forgetEnvironmentSpyCalls() {
   mm?.mockClear?.();
 }
 
+// Next's own page cache loads a module that only exists inside a Next build, so a test sees an empty cache: no page is
+// held (src/clubhouse/lib/held-page.ts, whose numbers held-page.test.ts checks against Next).
+vi.mock('next/dist/client/components/segment-cache/cache', () => ({
+  readRouteCacheEntry: () => null,
+  readSegmentCacheEntryForNavigation: () => null,
+  segmentCacheMap: {},
+}));
+
 // Mock Next.js router
 vi.mock('next/navigation', () => ({
   useRouter: () => ({

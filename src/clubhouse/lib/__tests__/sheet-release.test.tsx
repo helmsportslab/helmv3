@@ -73,3 +73,42 @@ describe('a sheet let go short of closing', () => {
     expect(dialog.style.getPropertyValue('--ch-scrim-ease')).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
   });
 });
+
+describe('a sheet dragged past the close line whose owner says no (every-page-02: a form asking about unsaved changes)', () => {
+  /** Runs the two frames the sheet waits before it looks at whether its owner closed it. */
+  async function frames() {
+    for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+  }
+
+  async function dragPastClosing(onClose: () => void, during?: () => void) {
+    render(<Sheet onClose={onClose} />);
+    const sheet = document.querySelector<HTMLElement>('.sheet')!;
+    Object.defineProperty(sheet, 'offsetHeight', { value: 600 });
+    const grab = document.querySelector('.grab')!;
+    pointer(grab, 'pointerdown', 100, 0);
+    for (let i = 1; i <= 6; i++) pointer(window, 'pointermove', 100 + i * 60, i * 16);
+    pointer(window, 'pointerup', 460, 6 * 16 + 120);
+    during?.();
+    await frames();
+    return { sheet, dialog: document.querySelector('dialog')! };
+  }
+
+  it('comes back to its full height with the full dim behind it', async () => {
+    const refuses = vi.fn();
+    const { sheet, dialog } = await dragPastClosing(refuses);
+    expect(refuses).toHaveBeenCalledTimes(1);
+    expect(sheet.style.translate).toBe('');
+    expect(sheet.style.transition).toMatch(/^translate \d+ms /);
+    expect(dialog.style.getPropertyValue('--ch-scrim-a')).toBe('1');
+  });
+
+  it('is left alone when its owner is closing it', async () => {
+    const { sheet } = await dragPastClosing(() => document.querySelector('dialog')!.setAttribute('data-closing', ''));
+    expect(sheet.style.translate).toBe(cssValue('translate', '0 360px'));
+  });
+
+  it('is left alone when its owner has closed the dialog', async () => {
+    const { sheet } = await dragPastClosing(() => document.querySelector('dialog')!.removeAttribute('open'));
+    expect(sheet.style.translate).toBe(cssValue('translate', '0 360px'));
+  });
+});

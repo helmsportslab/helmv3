@@ -158,7 +158,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 
 | Page | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P001 | 3 | 2 | 1 | 7 | — | 22 | 10 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 125 |
+| P001 | 3 | 2 | 1 | 7 | — | 22 | 12 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 127 |
 | P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
@@ -167,13 +167,13 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
-| P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
+| P010 | 3 | 11 | — | 18 | 11 | 26 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 98 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
-| P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
-| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 143 |
+| P015 | — | 7 | 2 | 3 | 12 | 24 | 28 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 122 |
+| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
 ## P001 Shell
@@ -223,6 +223,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 10706 | CH-1910 | 07 Network / offline | `TWO_NOTICES_ABOUT_THE_SAME_THING_IN` | reserved | Two notices about the same thing in a row (Conversation muted, then Notifications back on) |
 | 10707 | CH-1912 | 07 Network / offline | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | implemented | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | 07 Network / offline | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | implemented | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
+| 10709 | CH-1915 | 07 Network / offline | `A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE` | implemented | A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit |
+| 10710 | CH-1914 | 07 Network / offline | `THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE` | implemented | The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself |
 | 10790 | CH-1990 | 07 Network / offline | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | implemented | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | 07 Network / offline | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | implemented | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 | 10801 | — | 08 Permission / authorization | `CLUBHOUSE_GATE` | implemented | Clubhouse renders for a coach or a player (isClubhouseFor); it is the only coach and player UI since Fairway's retirement (owner, 2026-11-14). Anyone with no dashboard role gets no Clubhouse screen, and held server actions refuse them through the same check. |
@@ -1387,7 +1389,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100411 | CH-10310 | 04 Empty | `A_TEAM_WITH_NOBODY_ON_THE_ROSTER` | implemented | A team with nobody on the roster |
 | 100412 | CH-10311 | 04 Empty | `A_TEAM_WITH_NO_DOCUMENTS` | implemented | A team with no documents |
 | 100413 | CH-10312 | 04 Empty | `PLAN_A_TRIP_NO_UPCOMING_EVENTS_IN` | implemented | Plan a trip: no upcoming events in the next four months |
-| 100414 | CH-10313 | 04 Empty | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | implemented | Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step) |
+| 100414 | CH-10313 | 04 Empty | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | implemented | Plan a trip: the Travelers step when its event has left the list while the sheet was open |
 | 100415 | CH-10314 | 04 Empty | `NEW_ANNOUNCEMENT_FILES_THAT_PLAYERS_CANT_OPEN` | implemented | New announcement: files that players can't open are left out of the attach list |
 | 100416 | CH-10315 | 04 Empty | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | implemented | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | 04 Empty | `A_LINK_TO_A_TASK_THAT_ISNT` | implemented | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
@@ -1402,6 +1404,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100508 | CH-10108 | 05 Validation | `A_TASK_FOR_NOBODY` | implemented | A task for nobody |
 | 100509 | CH-10109 | 05 Validation | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | implemented | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | 05 Validation | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | implemented | Plan a trip: a chosen traveler has a class during the trip |
+| 100511 | CH-10111 | 05 Validation | `A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY` | implemented | A trip for some players with nobody chosen (Plan a trip, Edit travelers) |
 | 100601 | CH-10001 | 06 Server / system error | `A_PLAYERS_RSVP_REPLY_FAILS` | implemented | A player's accept fails |
 | 100602 | CH-10002 | 06 Server / system error | `ACKNOWLEDGING_A_POST_FAILS` | implemented | Acknowledging a post fails |
 | 100603 | CH-10003 | 06 Server / system error | `CHECKING_OFF_A_TASK_FAILS` | implemented | Checking off a task fails |
@@ -1427,6 +1430,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100623 | CH-10012 | 06 Server / system error | `A_POST_GOES_OUT_BUT_ITS_FILES` | implemented | A post goes out but its files don't attach |
 | 100624 | CH-10212 | 06 Server / system error | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | implemented | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | 06 Server / system error | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | implemented | Saving an edit to a trip fails |
+| 100626 | CH-10014 | 06 Server / system error | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | implemented | Saving who is on a trip fails (Edit on Travelers) |
 | 100701 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (an accept, Got it, checking off a task, opening a file, posting an announcement, saving a trip, assigning a task, uploading a file, deleting a post, task or file) is refused while the browser is offline: nothing is sent, the shell's toast names what did not happen (CH-1903), the error haptic fires and nothing moves on; opening a file opens no blank tab. |
 | 100801 | — | 08 Permission / authorization | `CONTROLS_FOLLOW_THE_ROLE` | implemented | The role from the session decides the controls: a player is never drawn New announcement, Plan a trip, Assign, the drop zone or a delete menu, and a coach is never drawn Accept, Got it or a task box. |
 | 100802 | — | 08 Permission / authorization | `PLAYER_GETS_ONLY_WHAT_IS_THEIRS` | implemented | A player's data carries none of their teammates' read receipts (an announcement's acknowledged and recipient counts), replies, task completions, traveler lists or names, and no roster; those are in a coach's data only, where the same post reads 5 of 6. |
@@ -1591,7 +1595,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110703 | CH-11902 | 07 Network / offline | `THE_ROUND_CHANGED_ON_ANOTHER_DEVICE_AND` | implemented | The round changed on another device and this one stopped saving |
 | 110704 | CH-11903 | 07 Network / offline | `THE_ENGINE_REPORTS_THAT_AUTO_SAVE_IS` | implemented | The engine reports that auto-save is having trouble ("Auto-save is having trouble. …", both engines) |
 | 110705 | CH-11904 | 07 Network / offline | `THE_DEVICE_COULDNT_KEEP_ITS_QUICK_LOCAL` | implemented | The device couldn't keep its quick local backup |
-| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | implemented | A submit couldn't reach the server, and the round is saved on the device |
+| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | reserved | A submit couldn't reach the server, and the round is saved on the device |
 | 110707 | CH-11906 | 07 Network / offline | `A_CLOSED_QUALIFIER_ROUND_IS_CHANGED_TO` | implemented | A closed-qualifier round is changed to practice |
 | 110708 | CH-11907 | 07 Network / offline | `STARTING_A_QUALIFIER_ROUND_FINDS_THE_PLAYERS` | implemented | Starting a qualifier round finds the player's own round in progress for that qualifier |
 | 110709 | CH-11908 | 07 Network / offline | `ANY_OTHER_NOTE_AN_ENGINE_RAISES` | implemented | Any other note an engine raises (an error outside an action, or a wording this screen doesn't know) |
@@ -2203,6 +2207,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150728 | CH-15970 | 07 Network / offline | `GOLF_DEMO` | implemented | `/golf/demo` |
 | 150729 | CH-15971 | 07 Network / offline | `THE_DEMO_IS_OPENED_BY_SOMEONE_ALREADY` | implemented | The demo is opened by someone already signed in |
 | 150730 | CH-15972 | 07 Network / offline | `MESSAGE_DEMO_SESSION_EXPIRED` | implemented | `?message=demo_session_expired` |
+| 150731 | CH-15973 | 07 Network / offline | `GOLF_DEMO_C_NAMES_A_COACH_IN` | implemented | `/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`) |
 | 150801 | CH-15902 | 08 Permission / authorization | `WHERE_A_SIGN_IN_GOES` | implemented | Where a sign-in goes |
 | 150802 | CH-15903 | 08 Permission / authorization | `THE_WELCOME_IS_OPENED_WITH_A_SESSION` | implemented | The welcome is opened with a session the auth server has ruled invalid |
 | 150901 | CH-15904 | 09 Success | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | implemented | `/golf/login?message=` names a notice |
@@ -2390,6 +2395,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161602 | CH-16650 | 16 Micro animation | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE` | implemented | Home: a tournament arrives while the page is open (another tab or coach set it up; P-5 M9) |
 | 161603 | CH-16690 | 16 Micro animation | `LINEUP_A_PLAYER_IS_ADDED_MOVED_OR` | implemented | Lineup: a player is added, moved or taken out (MO-10) |
 | 161604 | CH-16691 | 16 Micro animation | `LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS` | implemented | Live round: a score changes who counts (MO-14) |
+| 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
+| 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
+| 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

@@ -13,7 +13,7 @@ import { chReport } from '../lib/track';
 import { openReportProblem } from './report-open';
 import { openSendSuggestion } from './suggestion-open';
 import { haptic } from '../lib/haptics';
-import { chSetScrim } from '../lib/sheet-drag';
+import { hideSheetForPage } from '../lib/leave-sheet';
 import type { ChRole } from './nav';
 import { sectionTitle, useSectionSwitch } from './section-switch';
 import { MoreTeamSwitch } from './TeamSwitch';
@@ -62,14 +62,8 @@ export function AccountSheet({
   const moreOpen = sw?.accountOpen ?? false;
   const setMoreOpen = useCallback((open: boolean) => sw?.setAccountOpen(open), [sw]);
   const closeMore = useCallback(() => setMoreOpen(false), [setMoreOpen]);
-  // A row that navigates (native-feel audit 2026-10-08, P0-3): the sheet and its dim leave at once, in the tap, before
-  // the router starts. Left to slide out, they sat in the page transition's snapshot over the old page and the new one.
   const leaveForPage = useCallback(() => {
-    const dialog = document.getElementById(SHEET_ID);
-    if (dialog) {
-      dialog.style.visibility = 'hidden';
-      chSetScrim(dialog, 0, 0);
-    }
+    hideSheetForPage(SHEET_ID);
     setMoreOpen(false);
   }, [setMoreOpen]);
   // Report a problem (CH-1912): this sheet shuts and the shell's report sheet (ReportProblem.tsx) opens in its place.

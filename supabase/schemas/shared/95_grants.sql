@@ -1,3 +1,5 @@
+GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
+
 GRANT USAGE ON SCHEMA "extensions" TO "anon";
 
 GRANT USAGE ON SCHEMA "extensions" TO "authenticated";
@@ -127,6 +129,10 @@ GRANT ALL ON TABLE "public"."crm_email_templates" TO "service_role";
 GRANT ALL ON TABLE "public"."crm_booking_opens" TO "service_role";
 
 GRANT SELECT ON TABLE "public"."crm_booking_opens" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_demo_opens" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_demo_opens" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_events" TO "anon";
 

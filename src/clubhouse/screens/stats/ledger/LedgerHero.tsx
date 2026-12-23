@@ -6,26 +6,30 @@ import { CH_EASE_IOS, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
 import { useLedgerPlaying } from './ledger-motion';
 import { formatSigned } from '../../../lib/format';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
-import { changeChip, coverageLine, figureOf, gapCaption, gapWords, sgTone, tourChip, tourLine } from './ledger-model';
-import { LedgerChip, LedgerRing } from './LedgerParts';
+import { changeChip, changeSentence, coverageLine, figureOf, sgTone, tourChip, tourLine, trendKey } from './ledger-model';
+import { LedgerChip } from './LedgerParts';
 import { LedgerTrend } from './LedgerTrend';
+import { WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
 
 /**
  * The hero (SPEC 3, Hero): where the team is against the Tour. The team's strokes gained a round (the page's own figure, as the
- * board shows it), the baseline and change chips, the coverage line, the gap ring when a gap is closing, and the weekly trend
- * with its tournaments. Every figure is `ChTeamStats`; with no strokes gained yet the card says what fills it.
+ * board shows it), the baseline and change chips, the coverage line, one sentence on whether the change is past a normal
+ * swing, and the weekly trend with the team's usual week and its tournaments. Every figure is `ChTeamStats`; with no strokes gained yet the card says what fills it.
  */
 export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?: boolean }) {
   const sg = figureOf(data, 'sg');
   const value = data.team.sgMean;
   const chip = changeChip(sg);
   const cover = coverageLine(data);
-  const gap = data.gapClosed;
+  const said = changeSentence(data);
+  const rounds = data.sgWeekRounds;
+  const thin = data.team.sg.map((v, i) => v != null && rounds != null && (rounds[i] ?? 0) < WEEK_MIN_ROUNDS);
   const known = data.team.sg.filter((v): v is number => v != null);
   const est = value != null && sgIsEstimate(data.sgMix);
+  const key = trendKey({ usual: !!data.sgUsual, thin: thin.some(Boolean), pins: phone && (data.events?.length ?? 0) > 0 && !data.eventsError });
   const summary =
     known.length >= 2
-      ? `Team strokes gained a round by week, ${tourChip(data.tour)}: from ${formatSigned(known[0])} to ${formatSigned(known[known.length - 1])}.`
+      ? `Team strokes gained a round by week, ${tourChip(data.tour)}: between ${formatSigned(Math.min(...known))} and ${formatSigned(Math.max(...known))}, ${formatSigned(known[known.length - 1])} in the latest.`
       : 'Team strokes gained a round by week.';
   return (
     <section className={'ch-stl-card ch-stl-hero' + (phone ? ' is-phone' : '')} data-ch-ledger-card="" aria-labelledby="ch-stl-hero-t">
@@ -46,21 +50,11 @@ export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?:
                 <span className="ch-stl-chip is-neutral">{tourChip(data.tour)}</span>
                 {chip && <LedgerChip chip={chip} />}
               </div>
+              {said && <p className="ch-stl-hero__said">{said}</p>}
               {cover && <p className="ch-stl-sub">{cover}</p>}
             </>
           )}
         </div>
-        {gap && gap.pct > 0 && (
-          <div className="ch-stl-hero__ring">
-            <LedgerRing pct={gap.pct} size={phone ? 56 : 64} />
-            {!phone && (
-              <span className="ch-stl-hero__ringt">
-                <b>Gap closed</b>
-                <span>{gapWords(gap)}</span>
-              </span>
-            )}
-          </div>
-        )}
       </div>
       {known.length >= 2 ? (
         <LedgerTrend
@@ -72,13 +66,13 @@ export function LedgerHero({ data, phone = false }: { data: ChTeamStats; phone?:
           label={summary}
           height={phone ? 150 : 190}
           hover={!phone}
+          usual={data.sgUsual}
+          thin={thin}
         />
       ) : (
         value != null && <p className="ch-stl-sub">The trend draws once the team has strokes gained in a second week.</p>
       )}
-      {phone && gap && gap.pct > 0 && known.length >= 2 && (
-        <p className="ch-stl-sub">{gapCaption(gap, (data.events?.length ?? 0) > 0 && !data.eventsError)}</p>
-      )}
+      {known.length >= 2 && key && <p className="ch-stl-sub">{key}</p>}
     </section>
   );
 }

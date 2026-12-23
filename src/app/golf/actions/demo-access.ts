@@ -13,6 +13,7 @@ import {
   countsAsHumanEngagement,
   type EngagementClassification,
 } from '@/lib/crm/engagement-quality';
+import { coachOfDemoLink, isOneOfUs } from '@/lib/crm/demo-guest';
 import { LEAD_EMAIL } from '@/lib/crm/lead-email';
 import { placeOfSchool } from '@/lib/crm/school-place';
 import { oneLine, withoutLinks } from '@/lib/crm/typed-text';
@@ -31,13 +32,17 @@ import { observeAuthResult } from '@/lib/observability/supabase/observe-auth';
 // Input / result types
 // ---------------------------------------------------------------------------
 
-export interface EnterDemoInput {
+interface Typed {
   name: string;
   email: string;
   school: string;
+}
+
+/** What they typed, or the coach their own link names (`guest`, an id): then there is nothing to type. */
+export type EnterDemoInput = (Typed | { guest: string }) & {
   /** Closed destination enum — never accept a caller-provided redirect URL. */
   destination?: 'coachhelm';
-}
+};
 
 export type EnterDemoResult =
   | { success: true; redirectTo: string }
@@ -47,7 +52,7 @@ export type EnterDemoResult =
 // Validation helpers (no external dep — avoids adding zod bundle to this path)
 // ---------------------------------------------------------------------------
 
-function validateInput(input: EnterDemoInput): string | null {
+function validateInput(input: Typed): string | null {
   const name = oneLine(input.name);
   const email = input.email.trim();
   const school = oneLine(input.school);
@@ -96,6 +101,8 @@ interface DemoGateVisit {
   name: string;
   email: string;
   school: string;
+  /** The coach whose own link they came in with. Two records can share an address, so the link decides. */
+  coachId?: string;
   /** Already defaulted to 'unknown' by the caller — the same value the rate limiter keyed on. */
   ip: string;
   /**
@@ -189,13 +196,12 @@ function buildQualityReason(classification: EngagementClassification): string {
 async function findCoachByEmail(
   admin: ReturnType<typeof createAdminClient>,
   email: string,
+  coachId?: string,
 ): Promise<ExistingCoach | null> {
   try {
     // nosemgrep: helmv3-server-action-missing-auth-check -- public demo gate; see JSDoc on enterDemoImpl.
-    const { data, error } = await admin
-      .from('crm_coaches')
-      .select('id, email, status, last_contacted_at')
-      .ilike('email', escapeLikePattern(email))
+    const coaches = admin.from('crm_coaches').select('id, email, status, last_contacted_at');
+    const { data, error } = await (coachId ? coaches.eq('id', coachId) : coaches.ilike('email', escapeLikePattern(email)))
       // `email` carries only a plain (non-unique) index, so duplicate rows are
       // possible; oldest-first makes "which row wins" deterministic rather than
       // dependent on heap order.
@@ -417,14 +423,18 @@ async function captureDemoGateVisit(visit: DemoGateVisit): Promise<void> {
   //    With no known coach there is no reference, and the classifier is
   //    required to answer 'unknown' rather than guess: a wrong reference
   //    produces a confident wrong answer.
-  const existing = await findCoachByEmail(admin, visit.email);
+  const existing = await findCoachByEmail(admin, visit.email, visit.coachId);
 
-  const classification = classifyEngagement({
-    occurredAt: new Date(),
-    referenceAt: existing?.last_contacted_at ?? null,
-    userAgent: visit.userAgent,
-    ip: visit.ip,
-  });
+  const signal = { occurredAt: new Date(), referenceAt: existing?.last_contacted_at ?? null, userAgent: visit.userAgent, ip: visit.ip };
+  const measured = classifyEngagement(signal);
+  //    Being quick is no proof any more. When the page sent its own form, a
+  //    filter that opened the link made a whole visit within two minutes. Now
+  //    somebody has to press, and whoever does that right after our email is
+  //    the keenest coach there is, so they are 'unknown', which is kept, and
+  //    not 'automated', which is dropped. What calls itself a robot still is one.
+  const classification = measured.verdict === 'automated' && measured.reason === 'prefetch_latency'
+    ? classifyEngagement({ ...signal, referenceAt: null })
+    : measured;
 
   // --- b. Create or link the CRM lead --------------------------------------
   //    The gate is the one surface where 'unknown' must still produce a lead.
@@ -506,7 +516,7 @@ async function captureDemoGateVisit(visit: DemoGateVisit): Promise<void> {
 /**
  * Public demo gate server action.
  *
- * 1. Validates name / email / school.
+ * 1. Validates name / email / school, typed or read from the coach their own link names.
  * 2. Captures the visitor: classifies the entry as human vs. security-scanner
  *    prefetch, creates or links the `crm_coaches` lead for anything not
  *    classified 'automated', and writes the `golf_demo_sessions` row (via the
@@ -527,14 +537,11 @@ async function captureDemoGateVisit(visit: DemoGateVisit): Promise<void> {
  */
 async function enterDemoImpl(input: EnterDemoInput): Promise<EnterDemoResult> {
   // --- 1. Validate input ---------------------------------------------------
-  const validationError = validateInput(input);
-  if (validationError) {
-    return { success: false, error: validationError };
+  //    What was typed, that is: a coach's own link is looked up once the caller is within the limit below.
+  const typedError = 'guest' in input ? null : validateInput(input);
+  if (typedError) {
+    return { success: false, error: typedError };
   }
-
-  const name = oneLine(input.name);
-  const email = input.email.trim().toLowerCase();
-  const school = oneLine(input.school);
   const landingPath = input.destination === 'coachhelm' ? DEMO_COACHHELM_LANDING_PATH : DEMO_LANDING_PATH;
 
   // --- 2. Read request metadata -------------------------------------------
@@ -561,6 +568,15 @@ async function enterDemoImpl(input: EnterDemoInput): Promise<EnterDemoResult> {
     };
   }
 
+  // --- 2c. Who is it? ------------------------------------------------------
+  //    One of us trying a coach's link goes in like anybody, and leaves no trace on the coach.
+  const [guest, ours] = 'guest' in input ? await Promise.all([coachOfDemoLink(input.guest), isOneOfUs()]) : [null, false];
+  const who = 'guest' in input ? guest : input;
+  if (!who || validateInput(who)) return { success: false, error: 'That link has run out. Tell us who you are, and you’re in.' };
+  const name = oneLine(who.name);
+  const email = who.email.trim().toLowerCase();
+  const school = oneLine(who.school);
+
   // --- 3. Check demo credentials are configured ----------------------------
   const creds = getDemoCoachCredentials();
   if (!creds) {
@@ -576,10 +592,11 @@ async function enterDemoImpl(input: EnterDemoInput): Promise<EnterDemoResult> {
   //    gate. Capture is still awaited before redirect so serverless teardown
   //    cannot drop the write, and the outer catch preserves the fail-soft
   //    contract if even client construction unexpectedly throws.
-  const capturePromise = captureDemoGateVisit({
+  const capturePromise = ours ? Promise.resolve() : captureDemoGateVisit({
     name,
     email,
     school,
+    coachId: guest?.id,
     ip,
     userAgent,
     referrer,
@@ -660,7 +677,7 @@ async function enterDemoImpl(input: EnterDemoInput): Promise<EnterDemoResult> {
   //    userId is the shared demo account's real uuid; userEmail is the
   //    visitor's email so admins can identify them. The golf_demo_sessions
   //    row above remains the source of truth. Best-effort.
-  await logLogin(data.user.id, email, {
+  if (!ours) await logLogin(data.user.id, email, {
     source: 'demo_gate',
     name,
     school,

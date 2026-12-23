@@ -16,8 +16,14 @@ vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({ getCoachProgramPulse: 
 const visibleSpy = vi.hoisted(() => ({ fn: null as null | ReturnType<typeof vi.fn> }));
 vi.mock('../coachhelm', async (importOriginal) => {
   const real = await importOriginal<typeof import('../coachhelm')>();
-  visibleSpy.fn = vi.fn(real.loadVisible);
-  return { ...real, loadVisible: visibleSpy.fn };
+  // One spy for both loaders, called with the ids read: the coach's and the player's own.
+  const spy = vi.fn();
+  visibleSpy.fn = spy;
+  return {
+    ...real,
+    loadVisible: (...a: Parameters<typeof real.loadVisible>) => (spy(...a), real.loadVisible(...a)),
+    loadPlayerVisible: (s: Parameters<typeof real.loadPlayerVisible>[0], id: string) => (spy(s, [id]), real.loadPlayerVisible(s, id)),
+  };
 });
 
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';

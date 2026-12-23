@@ -1,3 +1,6 @@
+ALTER TABLE ONLY "public"."account_deletion_requests"
+    ADD CONSTRAINT "account_deletion_requests_pkey" PRIMARY KEY ("id");
+
 ALTER TABLE ONLY "public"."admin_allowlist"
     ADD CONSTRAINT "admin_allowlist_pkey" PRIMARY KEY ("user_id");
 
@@ -78,6 +81,9 @@ ALTER TABLE ONLY "public"."crm_email_templates"
 
 ALTER TABLE ONLY "public"."crm_booking_opens"
     ADD CONSTRAINT "crm_booking_opens_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."crm_demo_opens"
+    ADD CONSTRAINT "crm_demo_opens_pkey" PRIMARY KEY ("id");
 
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_google_event_id_key" UNIQUE ("google_event_id");
@@ -261,6 +267,9 @@ ALTER TABLE ONLY "public"."crm_email_templates"
 
 ALTER TABLE ONLY "public"."crm_booking_opens"
     ADD CONSTRAINT "crm_booking_opens_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."crm_demo_opens"
+    ADD CONSTRAINT "crm_demo_opens_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."crm_events"
     ADD CONSTRAINT "crm_events_coach_id_fkey" FOREIGN KEY ("coach_id") REFERENCES "public"."crm_coaches"("id") ON DELETE SET NULL;

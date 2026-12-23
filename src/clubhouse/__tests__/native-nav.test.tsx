@@ -171,4 +171,18 @@ describe('a sideways switch inside a page (Practice tabs)', () => {
     expect(go).toHaveBeenCalledTimes(1);
     expect(chNavCrossfades()).toBe(true);
   });
+
+  it('lapses quietly when the page it was waiting on is gone (a tap that never navigated)', async () => {
+    const { chNavKind, chSwitchTo } = await import('../lib/nav-motion');
+    vi.useFakeTimers();
+    try {
+      chSwitchTo(vi.fn());
+      vi.stubGlobal('document', undefined);
+      expect(() => vi.runOnlyPendingTimers()).not.toThrow();
+      expect(chNavKind()).toBe('fade');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
 });
