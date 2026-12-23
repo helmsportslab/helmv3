@@ -27399,6 +27399,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/round-session/confirmed-save.ts",
+          "anchor": "src/app/golf/actions/round-partial"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/round-session/point-write.ts",
           "anchor": "src/app/golf/actions/golf-action-shared"
         },
