@@ -13,6 +13,9 @@
    shape: the dev server, which loads base.css again after this one, drew every toggle as a box (Nick, 22 Dec 2026). The pill wins on weight. */
 .ch-seg.ch-well {
   border-radius: var(--ch-radius-full);
+  /* RD-011: a flat tint of the action green, no recess. */
+  background: var(--ch-action-well);
+  box-shadow: none;
 }
 .ch-seg__b {
   position: relative;
@@ -21,9 +24,8 @@
   border: 0;
   border-radius: var(--ch-radius-full);
   background: transparent;
-  /* The unselected label sits on the well's gradient: #6f6a5f measured 4.1:1 there, on every segmented control in
-     Clubhouse (aesthetic audit X-1); secondary ink holds 5.4:1 and still reads lighter than the selected green. */
-  color: var(--ch-text-secondary);
+  /* The unselected label is the action green on its tint: 6.9:1 by day, 6.5:1 at night. */
+  color: var(--ch-action-line);
   font: var(--ch-type-13-strong);
   line-height: var(--ch-lead-tight);
   white-space: nowrap;
@@ -117,7 +119,7 @@
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 0 0 1px var(--ch-border-subtle);
+  box-shadow: inset 0 0 0 1.5px var(--ch-chip-edge);
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--ch-dur-quick) var(--ch-ease-out),
@@ -126,7 +128,7 @@
 @media (hover: hover) {
   .ch-pill:hover {
     color: var(--ch-text-primary);
-    box-shadow: inset 0 0 0 1px var(--ch-border-strong);
+    box-shadow: inset 0 0 0 1.5px var(--ch-border-control);
   }
 }
 /* CH-1617: a pill that isn't on answers a press the way a segment does. */
@@ -139,23 +141,23 @@
   }
 }
 .ch-pill[aria-pressed='true'] {
-  background: var(--ch-selected-pill-bg);
-  color: var(--ch-selected-ink);
+  background: var(--ch-action-well);
+  color: var(--ch-action-line);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--ch-selected-pill-ring);
+  box-shadow: inset 0 0 0 1.5px var(--ch-action);
 }
 /* The solid pill: a picked chip that must read at a glance in a short row of choices (RD-001 block editor and Day and time,
-   "selected chip fill"). Opt-in; every other pill keeps the pale plate above. Ink stays ivory at night (CONS-22). */
+   "selected chip fill"). Opt-in; every other pill keeps the tinted plate above. */
 .ch-pill.ch-pill--solid[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
+  background: var(--ch-action);
   box-shadow: none;
-  color: var(--ch-on-fill-50);
+  color: var(--ch-action-ink);
 }
 @media (hover: hover) {
   .ch-pill.ch-pill--solid[aria-pressed='true']:hover {
-    background: var(--ch-selected-strong);
+    background: var(--ch-action);
     box-shadow: none;
-    color: var(--ch-on-fill-50);
+    color: var(--ch-action-ink);
   }
 }
 
@@ -244,7 +246,8 @@
   color: var(--ch-text-tertiary);
 }
 .ch-field__help.is-error {
-  color: var(--ch-danger-600);
+  /* The deeper red: a field's message stands on the bare page, down to its darkest end. */
+  color: var(--ch-danger-text);
 }
 .ch-input,
 .ch-textarea {
@@ -377,7 +380,7 @@
   color: var(--ch-text-secondary);
 }
 .ch-menu__item:is([aria-checked='true'], [aria-selected='true']) svg {
-  color: var(--ch-green-600);
+  color: var(--ch-action);
 }
 /* A row reached by the keys shows the wash and a ring, so a row focused from the list reads as the active one (MENU-04). */
 .ch-menu__item:focus-visible {
@@ -804,8 +807,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-pp__name {
   display: flex;
@@ -833,12 +836,13 @@
   width: 18px;
   height: 18px;
   border-radius: var(--ch-radius-sm);
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-field-bg);
+  box-shadow: inset 0 0 0 1.5px var(--ch-field-edge);
+  color: var(--ch-action-ink);
   transition: background-color var(--ch-dur-quick) var(--ch-ease);
 }
 .ch-pp__box.is-on {
-  background: var(--ch-green-fill-600);
+  background: var(--ch-action);
   box-shadow: none;
 }
 .ch-pp__empty {
@@ -1023,7 +1027,7 @@
 .ch-select > svg {
   position: absolute;
   right: 12px;
-  color: var(--ch-green-600);
+  color: var(--ch-action-line);
   pointer-events: none;
 }
 .ch-select.is-disabled {
@@ -1049,7 +1053,7 @@
   font: var(--ch-type-14-strong);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-green-700);
+  color: var(--ch-action-line);
 }
 .ch-slider__d {
   font: var(--ch-type-13);
@@ -1068,13 +1072,13 @@
 .ch-slider input::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-green-600) var(--ch-fill), #ddd8cc var(--ch-fill));
+  background: linear-gradient(90deg, var(--ch-action) var(--ch-fill), var(--ch-slider-rest) var(--ch-fill));
   box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.25);
 }
 .ch-slider input::-moz-range-track {
   height: 6px;
   border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-green-600) var(--ch-fill), #ddd8cc var(--ch-fill));
+  background: linear-gradient(90deg, var(--ch-action) var(--ch-fill), var(--ch-slider-rest) var(--ch-fill));
   box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.25);
 }
 .ch-slider input::-webkit-slider-thumb {
@@ -1138,9 +1142,9 @@
   width: 18px;
   height: 18px;
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-ivory-25);
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-field-bg);
+  box-shadow: inset 0 0 0 1.5px var(--ch-field-edge);
+  color: var(--ch-action-ink);
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 /* GES-17: the drawn check (ui/Checkbox.tsx). The window slides in from the left while the mark counter-slides, so the
@@ -1163,7 +1167,7 @@
   }
 }
 .ch-check__box.is-on {
-  background: var(--ch-green-fill-600);
+  background: var(--ch-action);
   box-shadow: none;
 }
 .ch-check.is-disabled .ch-check__box {
@@ -1229,7 +1233,7 @@
   border: 0;
   border-radius: var(--ch-radius-md);
   background: none;
-  color: var(--ch-green-600);
+  color: var(--ch-action-line);
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color var(--ch-dur-quick) var(--ch-ease);
@@ -1283,7 +1287,7 @@
 }
 .ch-df__btn svg {
   flex: none;
-  color: var(--ch-green-600);
+  color: var(--ch-action-line);
 }
 .ch-df__v {
   min-width: 0;
@@ -1416,7 +1420,7 @@
   height: 4px;
   margin-left: -2px;
   border-radius: 50%;
-  background: var(--ch-green-600);
+  background: var(--ch-action);
 }
 .ch-df-day.is-on {
   background: var(--ch-seg-on-bg);
@@ -1582,11 +1586,9 @@ html[data-fw-theme='dark'] .ch-pp__row[aria-selected='true'] .ch-pp__name b {
   color: var(--ch-ledger-ink);
 }
 html[data-fw-theme='dark'] .ch-slider input::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, var(--ch-green-600) var(--ch-fill), var(--ch-ivory-300) var(--ch-fill));
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
 }
 html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
-  background: linear-gradient(90deg, var(--ch-green-600) var(--ch-fill), var(--ch-ivory-300) var(--ch-fill));
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
@@ -1731,7 +1733,7 @@ body.keyboard-open .ch-fsheet-act {
   padding: 8px 16px max(40px, calc(16px + env(safe-area-inset-bottom)));
   overflow: hidden;
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
-  background: var(--ch-bg-page);
+  background: var(--ch-fsheet-bg);
   box-shadow: var(--ch-elevation-sheet);
   animation: ch-rise var(--ch-dur-reveal) var(--ch-ease-ios);
 }
@@ -1990,7 +1992,7 @@ html[data-fw-theme='dark'] .ch-fsheet-act__card {
   position: relative;
 }
 .ch-swipe[data-side] .ch-swipe__c {
-  background: var(--ch-bg-page);
+  background: var(--ch-page-mid);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -2051,12 +2053,12 @@ html[data-fw-theme='dark'] .ch-fsheet-act__card {
 .ch-swipe__act.is-warn,
 .ch-swipe__acts.is-plate-warn {
   background: var(--ch-warn-ink);
-  color: var(--ch-bg-page);
+  color: var(--ch-chart-knockout);
 }
 .ch-swipe__act.is-plain,
 .ch-swipe__acts.is-plate-plain {
   background: var(--ch-crh-ink2);
-  color: var(--ch-bg-page);
+  color: var(--ch-chart-knockout);
 }
 .ch-swipe__acts.is-plate-accent {
   background: var(--ch-green-fill-600);
@@ -2086,7 +2088,6 @@ main[data-ch-crh='on'] .ch-modal .ch-field__label {
 }
 main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   min-height: 46px;
-  border-radius: var(--ch-radius-md);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-modal[data-ch-detent] .ch-modal__panel {
@@ -2173,7 +2174,7 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   color: var(--ch-text-secondary);
 }
 .ch-field__error {
-  color: var(--ch-danger-600);
+  color: var(--ch-danger-text);
 }
 .ch-field__count {
   margin-left: auto;
@@ -2181,7 +2182,7 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   color: var(--ch-text-tertiary);
 }
 .ch-field__count.is-error {
-  color: var(--ch-danger-600);
+  color: var(--ch-danger-text);
 }
 
 /* Stepper (ui/Stepper.tsx): − value +, the value on tabular figures so it never shifts the keys. */
@@ -2232,7 +2233,7 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
 }
 .ch-choice.is-on {
   border-color: transparent;
-  box-shadow: var(--ch-ring-drop);
+  box-shadow: 0 0 0 2px var(--ch-action);
 }
 .ch-choice.is-disabled {
   cursor: not-allowed;
@@ -2252,7 +2253,7 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   border-radius: var(--ch-radius-full);
 }
 .ch-choice.is-on .ch-choice__mark {
-  border: 6px solid var(--ch-green-600);
+  border: 6px solid var(--ch-action);
 }
 .ch-choice__input:focus-visible ~ .ch-choice__mark {
   outline: 2px solid var(--ch-border-focus);

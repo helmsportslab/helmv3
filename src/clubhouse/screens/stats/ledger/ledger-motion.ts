@@ -10,7 +10,7 @@
  * It plays once per session: a window switch, a return to the page or a re-render shows the final frame.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CH_EASE_IOS_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
+import { CH_EASE_HELD_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -30,7 +30,7 @@ type Animatable = Element & { animate?: Element['animate'] };
 
 function run(el: Animatable, keyframes: Keyframe[], delay: number, duration: number): void {
   if (typeof el.animate !== 'function') return;
-  el.animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+  el.animate(keyframes, { delay, duration, easing: CH_EASE_HELD_CSS, fill: 'backwards' });
 }
 
 /** Runs the first view's motion on the root's marked parts. Exported for tests. */

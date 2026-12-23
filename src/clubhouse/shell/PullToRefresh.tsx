@@ -215,6 +215,8 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
         return;
       }
       s.mode = 'idle';
+      // I-5: the pull's read has landed.
+      haptic('success');
       home(rest);
     };
     const speed = () => {

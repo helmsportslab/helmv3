@@ -1,5 +1,6 @@
 'use client';
 
+import { chSwitchTo } from '../../lib/nav-motion';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -105,7 +106,7 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
 export function TourViewSwitch({ current, phone, held = false }: { current: 'home' | 'compare' | 'history'; phone: boolean; held?: boolean }) {
   const router = useRouter();
   const paths = useTourPaths();
-  const go = (v: 'home' | 'compare' | 'history') => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history());
+  const go = (v: 'home' | 'compare' | 'history') => chSwitchTo(() => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history()));
   return (
     <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented

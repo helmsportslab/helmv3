@@ -220,7 +220,7 @@
   gap: 8px;
   height: 38px;
   padding: 0 16px;
-  border-radius: var(--ch-radius-md);
+  border-radius: var(--ch-radius-full);
   font: var(--ch-type-14-strong);
   line-height: var(--ch-lead-tight);
   /* The raised secondary key on tokens (premium plan G3b): no literal ivory gradient, and it has a night face. */
@@ -228,7 +228,7 @@
   text-decoration: none;
   white-space: nowrap;
   background: var(--ch-raised-bg);
-  box-shadow: var(--ch-btn-secondary-shadow);
+  box-shadow: var(--ch-round-key-shadow);
   transition: transform var(--ch-dur-press) var(--ch-ease-out);
 }
 .ch-rd-unf__cta[data-ch-pressed] {
@@ -2300,7 +2300,7 @@ a.ch-trd-open:focus-visible {
     font-weight: 600;
   }
   .ch-rd.is-phone .ch-rd-range i.is-best {
-    box-shadow: 0 0 0 2px var(--ch-workspace);
+    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
   }
   .ch-rd.is-phone .ch-rd-season.is-empty {
     gap: 6px;
@@ -2500,7 +2500,7 @@ a.ch-trd-open:focus-visible {
     margin-inline: 0;
   }
   .ch-rv.is-phone .ch-rv-shots__n {
-    box-shadow: 0 0 0 3px var(--ch-workspace);
+    box-shadow: 0 0 0 3px var(--ch-chart-knockout);
   }
   /* A hole on the scorecard answers the press with the row press tint (it selects, so it does not scale; the steps beside
      the hole are keys and compress, data-ch-press). */
@@ -3248,14 +3248,14 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rd[data-canopy] .ch-rd-unf__cta {
     background: var(--ch-raised-bg);
     color: var(--ch-green-700);
-    box-shadow: var(--ch-btn-secondary-shadow);
+    box-shadow: var(--ch-round-key-shadow);
     transition:
       transform var(--ch-dur-press) var(--ch-ease-out),
       box-shadow var(--ch-dur-quick) var(--ch-ease-out);
   }
   @media (hover: hover) {
     .ch-rd[data-canopy] .ch-rd-unf__cta:hover {
-      box-shadow: var(--ch-btn-secondary-hover-shadow);
+      box-shadow: var(--ch-round-key-hover-shadow);
     }
   }
   .ch-rd[data-canopy] .ch-rd-unf__discard {
@@ -3317,7 +3317,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
   }
   .ch-rd[data-canopy] .ch-rd-range i.is-best {
-    box-shadow: 0 0 0 2px var(--ch-workspace);
+    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
   }
   .ch-rd[data-canopy] .ch-rd-season__ch {
     margin-top: 24px;
@@ -4269,7 +4269,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   height: 12px;
   background: radial-gradient(circle at 35% 30%, var(--ch-green-400), var(--ch-green-800));
   box-shadow:
-    0 0 0 2px var(--ch-workspace),
+    0 0 0 2px var(--ch-chart-knockout),
     0 0 0 3.5px var(--ch-champagne-500),
     var(--ch-elevation-raised);
 }
@@ -6205,8 +6205,9 @@ button.ch-hip__row:focus-visible,
   color: var(--ch-on-fill-100);
 }
 .ch-cmp-row.is-on .ch-cmp-row__c {
-  border-color: var(--ch-selected-strong);
-  background: var(--ch-selected-strong);
+  border-color: var(--ch-action);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-cmp-row.is-off {
   opacity: 0.5;

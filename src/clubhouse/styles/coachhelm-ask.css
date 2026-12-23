@@ -117,7 +117,7 @@
   min-height: 0;
   overflow-y: auto;
   border-left: var(--ch-hairline-w) solid var(--ch-border-hairline);
-  background: var(--ch-bg-page);
+  background: var(--ch-fsheet-bg);
 }
 .ch-ask-plain {
   flex: 1;
@@ -163,7 +163,7 @@
   padding: 16px 12px 16px;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--ch-bg-page);
+  background: var(--ch-fsheet-bg);
   box-shadow: inset calc(-1 * var(--ch-hairline-w)) 0 0 var(--ch-border-hairline);
 }
 .ch-ask-hist > * {

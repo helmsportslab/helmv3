@@ -216,7 +216,7 @@ describe('CH-1619 a page fades in over its route skeleton', () => {
     );
     await flush();
     expect(animate).toHaveBeenCalledTimes(1);
-    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     expect(pause).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
     // An update inside the page afterwards never fades it again.
@@ -252,10 +252,10 @@ describe('CH-1619 a page fades in over its route skeleton', () => {
       </RouteFrame>,
     );
     await flush();
-    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const easing = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
     expect(animate.mock.calls).toEqual([
-      [[{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing }],
-      [[{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing, fill: 'forwards' }],
+      [[{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing }],
+      [[{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing, fill: 'forwards' }],
     ]);
     // The copy going out is nothing but pixels: off the skeleton's mark, not read, not hit, and gone when it has faded.
     const ghost = view.container.querySelector('main[aria-hidden="true"]') as HTMLElement;

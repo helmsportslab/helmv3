@@ -298,8 +298,8 @@
   padding: 0 16px;
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-13-strong);
-  background: var(--ch-green-fill-700);
-  color: var(--ch-on-fill-100);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 
 /* Forms */
@@ -407,7 +407,7 @@
   box-shadow: var(--ch-ring-accent);
 }
 .ch-rsu-opt[aria-checked='true'] .ch-rsu-radio {
-  box-shadow: inset 0 0 0 5px var(--ch-green-700);
+  box-shadow: inset 0 0 0 5px var(--ch-action);
 }
 .ch-rsu-qsel {
   display: flex;
@@ -1200,7 +1200,7 @@ html[data-fw-theme='dark'] .ch-acs-sum > div:last-child {
 .ch-rsu-sw button[aria-checked='true'] {
   box-shadow:
     0 0 0 2px #fbfaf6,
-    0 0 0 4px var(--ch-green-600);
+    0 0 0 4px var(--ch-action);
 }
 .ch-rsu-sw .ch-rd-tee {
   width: 22px;
@@ -1332,7 +1332,6 @@ html[data-fw-theme='dark'] .ch-rsu-band__back,
 html[data-fw-theme='dark'] .ch-rsu-band h1,
 html[data-fw-theme='dark'] .ch-rsu-spine .is-on em,
 html[data-fw-theme='dark'] .ch-rsu-spine .is-done em,
-html[data-fw-theme='dark'] .ch-rsu-qual__cta,
 html[data-fw-theme='dark'] .ch-rsu-hole.is-edited .ch-rsu-hole__n {
   color: var(--ch-on-green-ink);
 }
@@ -1371,7 +1370,7 @@ html[data-fw-theme='dark'] .ch-rsu-radio {
   box-shadow: inset 0 0 0 1.5px rgb(237 231 216 / 0.35);
 }
 html[data-fw-theme='dark'] .ch-rsu-opt[aria-checked='true'] .ch-rsu-radio {
-  box-shadow: inset 0 0 0 5px var(--ch-green-700);
+  box-shadow: inset 0 0 0 5px var(--ch-action);
 }
 html[data-fw-theme='dark'] .ch-rsu-hc__sum > div + div {
   border-left-color: var(--ch-border-subtle);
@@ -1397,7 +1396,7 @@ html[data-fw-theme='dark'] .ch-rsu-sw button {
 html[data-fw-theme='dark'] .ch-rsu-sw button[aria-checked='true'] {
   box-shadow:
     0 0 0 2px rgb(32 32 30),
-    0 0 0 4px var(--ch-green-600);
+    0 0 0 4px var(--ch-action);
 }
 
 html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
@@ -1677,7 +1676,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     margin: 0 calc(-1 * var(--ch-page-x-phone)) calc(-1 * env(safe-area-inset-bottom));
     padding: 10px var(--ch-page-x-phone) calc(10px + env(safe-area-inset-bottom));
     border-radius: 0;
-    background: var(--ch-bg-surface);
+    background: var(--ch-page-mid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
@@ -1905,7 +1904,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   background: linear-gradient(180deg, var(--ch-ivory-0), var(--ch-ivory-100));
   box-shadow: var(--ch-elevation-flat);
 }
-/* The open qualifier: a gilt ring on its medal, a raised green Play. */
+/* The open qualifier: a gilt ring on its medal, Play in the action green. */
 .ch-rsu-qual {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong);
   transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out);
@@ -1916,8 +1915,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     var(--ch-elevation-flat);
 }
 .ch-rsu-qual__cta {
-  background: var(--ch-green-raised-bg);
-  box-shadow: var(--ch-green-raised-shadow);
   transition: transform var(--ch-dur-press) var(--ch-ease-out);
 }
 @media (hover: hover) {
@@ -1928,6 +1925,7 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   }
 }
 .ch-rsu-qual[data-ch-pressed] .ch-rsu-qual__cta {
+  background: var(--ch-action-press);
   transform: translateY(1px);
 }
 @media (hover: hover) {

@@ -44,23 +44,7 @@
     padding: var(--ch-space-4) var(--ch-page-x-phone) calc(var(--ch-dock-h, 0px) + env(safe-area-inset-bottom) + var(--ch-space-6));
   }
 
-  /* The cascade (a named exception, CH_SECTION_MENU in lib/motion.ts): each card, its order in --i, slides in from a
-     little further left once the panel is under way. On close every card fades together, no reverse cascade. */
-  .ch-smenu-step {
-    opacity: 0;
-    transform: translateX(calc(var(--ch-menu-content-lead) * -1));
-    transition:
-      opacity var(--ch-dur-press) var(--ch-ease-out),
-      transform 0s linear var(--ch-menu-out-dur);
-  }
-  .ch-smenu[data-open='true'] .ch-smenu-step {
-    opacity: 1;
-    transform: none;
-    transition:
-      transform var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--ch-smenu-i, 0) * var(--ch-menu-cascade-step)),
-      opacity var(--ch-menu-in-dur) var(--ch-menu-in-ease) calc(var(--ch-menu-cascade-start) + var(--ch-smenu-i, 0) * var(--ch-menu-cascade-step));
-  }
-
+  /* Panel and contents arrive as one piece, on one clock: no card stagger (RD-011, I-3). */
   /* The page draws back and dims (the PhoneUnderlay idea, mirrored); the top bar stays. */
   .ch-frame-route[data-smenu] {
     transform-origin: 0 50%;
@@ -585,12 +569,6 @@
   .ch-smenu[data-open='true'] .ch-smenu__panel {
     opacity: 1;
   }
-  .ch-smenu .ch-smenu-step,
-  .ch-smenu[data-open='true'] .ch-smenu-step {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
   .ch-frame-route[data-smenu='open'],
   .ch-frame-route[data-smenu='closing'] {
     transform: none;
@@ -611,11 +589,6 @@
   .ch-smenu[data-motion='fade'][data-open='true'] .ch-smenu__panel {
     opacity: 1;
   }
-  .ch-smenu[data-motion='fade'] .ch-smenu-step {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
   .ch-smenu[data-motion='fade'] .ch-smenu-next__pill > [data-tick='true'] {
     animation: none;
   }
@@ -629,7 +602,6 @@
   }
   /* Animations off: every change is instant. */
   .ch-smenu[data-motion='off'] .ch-smenu__panel,
-  .ch-smenu[data-motion='off'] .ch-smenu-step,
   .ch-smenu[data-motion='off'] [data-arrived='true'],
   .ch-smenu[data-motion='off'] [data-tick='true'] {
     transition: none;

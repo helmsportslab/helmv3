@@ -96,10 +96,10 @@ describe('ink on the elevated surfaces (B4)', () => {
 });
 
 describe('the primary key at night (B21, X-6)', () => {
-  it('ivory words read at 4.5:1 or more on the solid face at rest, on hover and pressed, and the face stands off the page at 3:1', () => {
+  it('the key\u2019s own ink reads at 4.5:1 or more on the solid face at rest, on hover and pressed, and the face stands off the page at 3:1', () => {
     // The key is one solid face per state from tokens (audit Batch 5 item 6), so the dark theme changes values, never rules.
     expect(css('ui.css')).toMatch(/\.ch-btn--primary \{[^}]*background: var\(--ch-primary-bg\);/);
-    const ivory = hex(token('ch-text-on-accent', 'dark'));
+    const ivory = hex(token('ch-action-ink', 'dark'));
     for (const face of ['ch-primary-bg', 'ch-primary-bg-hover', 'ch-primary-bg-press']) {
       expect(contrast(ivory, hex(token(face, 'dark'))), face).toBeGreaterThanOrEqual(4.5);
     }
@@ -236,8 +236,6 @@ const ink = (name: string, theme: 'light' | 'dark'): RGB => {
   if (!/^#[0-9a-fA-F]{6}$/.test(v)) throw new Error(`--${name} (${theme}) resolves to ${v}, not a hex`);
   return hex(v);
 };
-/** The hex stops of a gradient written with tokens or literals. */
-const stops = (gradient: string, theme: 'light' | 'dark'): RGB[] => [...deref(gradient, theme).matchAll(/#[0-9a-fA-F]{6}/g)].map((m) => hex(m[0]));
 const rule = (file: string, selector: string): string => {
   const src = css(file);
   const at = src.indexOf(`${selector} {`);
@@ -275,9 +273,14 @@ describe('F-0041: body ink reaches Lc 75 (neutral) on every surface', () => {
     expect([...lc].sort((a, b) => b - a)).toEqual(lc);
   });
 
-  it('light: secondary ink Lc 75 and the loss ink Lc 70 on the page', () => {
-    expect(apcaLc(ink('ch-ink-700', 'light'), ink('ch-bg-page', 'light'))).toBeGreaterThanOrEqual(75);
-    expect(apcaLc(ink('ch-chart-loss', 'light'), ink('ch-bg-page', 'light'))).toBeGreaterThanOrEqual(70);
+  it('light: secondary ink Lc 75 and the loss ink Lc 70 on the card; 4.5:1 on the bare page', () => {
+    // RD-011: the page is #c9c2b1, where pure black itself reads only Lc 71, so APCA's body figures are held on the card
+    // and the bare page is held to 4.5:1 with its own inks.
+    expect(apcaLc(ink('ch-ink-700', 'light'), ink('ch-card-bg', 'light'))).toBeGreaterThanOrEqual(75);
+    expect(apcaLc(ink('ch-chart-loss', 'light'), ink('ch-card-bg', 'light'))).toBeGreaterThanOrEqual(70);
+    for (const name of ['ch-text-secondary', 'ch-page-loss-ink', 'ch-danger-text']) {
+      expect(contrast(ink(name, 'light'), ink('ch-bg-page', 'light')), name).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('the top bar crumbs and search text are body size, so secondary', () => {
@@ -328,12 +331,14 @@ describe('F-0035: the Ledger eyebrow', () => {
 });
 
 describe('F-0036: the N keycap on a primary key at night', () => {
-  it('sinks into the face: ivory reads 4.5:1 on every stop, and Home has no override', () => {
-    const r = rule('ui.css', ":where(html[data-fw-theme='dark']) :is(.ch-btn--primary, .ch-btn--ink) .ch-btn__kbd");
-    expect(r).toMatch(/background: rgb\(0 0 0 \/ 0\.18\)/);
-    expect(r).toMatch(/color: var\(--ch-on-green-ink\)/);
+  it('sinks into the face: the key\u2019s ink reads 4.5:1 on every stop, and Home has no override', () => {
+    // The ink key keeps the ivory keycap ink on its own dark face.
+    expect(rule('ui.css', ":where(html[data-fw-theme='dark']) :is(.ch-btn--primary, .ch-btn--ink) .ch-btn__kbd")).toMatch(/color: var\(--ch-on-green-ink\)/);
+    const r = rule('ui.css', ":where(html[data-fw-theme='dark']) .ch-btn--primary .ch-btn__kbd");
+    expect(r).toMatch(/background: rgb\(0 0 0 \/ 0\.1\)/);
+    expect(r).toMatch(/color: var\(--ch-action-ink\)/);
     for (const face of ['ch-primary-bg', 'ch-primary-bg-hover']) {
-      expect(contrast(ink('ch-on-green-ink', 'dark'), over([0, 0, 0], 0.18, hex(token(face, 'dark')))), face).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink('ch-action-ink', 'dark'), over([0, 0, 0], 0.1, hex(token(face, 'dark')))), face).toBeGreaterThanOrEqual(4.5);
     }
     expect(css('home.css')).not.toMatch(/\.ch-btn--primary \.ch-btn__kbd \{/);
   });
@@ -381,12 +386,10 @@ describe('F-0039: the Calendar inspector’s Next row', () => {
 });
 
 describe('F-0040: the chosen switcher segment at night', () => {
-  it('ivory reaches 4.5:1 and Lc 75 on every stop of the dark --ch-seg-on-bg', () => {
-    const on = ink('ch-seg-on-ink', 'dark');
-    for (const s of stops(raw('ch-seg-on-bg', 'dark'), 'dark')) {
-      expect(contrast(on, s)).toBeGreaterThanOrEqual(4.5);
-      expect(apcaLc(on, s)).toBeGreaterThanOrEqual(75);
-    }
+  it('its ink reaches 4.5:1 on the dark --ch-seg-on-bg', () => {
+    // RD-011: the chosen pill is the light action green with a dark ink (6.2:1); APCA reads that pair Lc 52, under the
+    // Lc 75 the old ivory-on-deep-green pill held, and no ink on this green reaches it.
+    expect(contrast(ink('ch-seg-on-ink', 'dark'), ink('ch-seg-on-bg', 'dark'))).toBeGreaterThanOrEqual(4.5);
   });
   it('the chosen qualifier filter’s count is not faded', () => {
     const q = css('qualifiers.css');

@@ -772,32 +772,7 @@
   transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out),
     color var(--ch-dur-quick) var(--ch-ease-out), text-shadow var(--ch-dur-quick) var(--ch-ease-out);
 }
-/* CH-15607: off, the key is unlit: the same shape pressed into the paper, its word engraved in it. No fade or desaturated
-   green (the shared disabled look read as a washed-out key). Filling both fields lights it: the face lifts away over the
-   quick beat and the word takes the green's ink. */
-.ch-au-submit .ch-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-au-submit .ch-btn:disabled {
-  opacity: 1;
-  filter: none;
-}
-.ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  color: var(--ch-ink-400);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.06);
-}
-.ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate])::before {
-  opacity: 1;
-}
+/* CH-15607: off, the key takes the shared blocked look (ui.css, RD-011). */
 /* In flight it stays the lit green: the key is working, not unavailable. */
 .ch-au-submit .ch-btn[aria-busy='true'] {
   cursor: progress;
@@ -1160,7 +1135,6 @@
 .ch-au-wl-cta .ch-btn {
   height: 46px;
   padding: 0 16px 0 20px;
-  border-radius: var(--ch-radius-md);
   font-size: calc(15 * var(--ch-type-k));
 }
 .ch-au-wl-hint {
@@ -1559,7 +1533,6 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   }
   .ch-au-submit .ch-btn {
     height: 52px;
-    border-radius: var(--ch-radius-md);
     font-size: calc(16 * var(--ch-type-k));
   }
   /* The footer stays compact: the sheet has to fit Safari's visible area (681pt on an iPhone 17 Pro with the toolbars).
@@ -1649,7 +1622,6 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   .ch-au-wl-cta .ch-btn {
     flex: 1;
     height: 52px;
-    border-radius: var(--ch-radius-md);
     font-size: calc(16 * var(--ch-type-k));
   }
   .ch-au-wl-hint {

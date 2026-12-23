@@ -9,7 +9,7 @@ import type { LucideIcon } from 'lucide-react';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
-import { CH_EASE_IOS, CH_HUB_NEXT, CH_DUR } from '../../../lib/motion';
+import { CH_EASE_HELD, CH_HUB_NEXT, CH_DUR } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 import { initials } from '../../../lib/hub-tab-logic';
 
@@ -41,7 +41,7 @@ export function HubStep({ order, children, className, as = 'div' }: { order: num
           ? {
               duration: CH_HUB_NEXT.riseMs / 1000,
               delay: (CH_HUB_NEXT.riseStartMs + step * CH_HUB_NEXT.riseStepMs) / 1000,
-              ease: CH_EASE_IOS,
+              ease: CH_EASE_HELD,
             }
           : { duration: CH_DUR.quick, ease: 'easeOut' }
       }

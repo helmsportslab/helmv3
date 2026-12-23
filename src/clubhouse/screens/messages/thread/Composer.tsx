@@ -235,6 +235,8 @@ export function Composer({
     }
     setSending(true);
     onSendingChange?.(true);
+    // I-5: the tap answers at once; the outcome's own haptic follows.
+    haptic("press");
     // MOT-SEND-6: the arrow leaves the key upward; the field simply clears (3.5: the sent message is an insert, not a flight).
     const arrow = footer.current?.querySelector<HTMLElement>(".ch-msv-sendkey .ch-ms-send svg");
     if (arrow) playArrowLeave(arrow, composerReduced);

@@ -6,10 +6,11 @@ import { ratchet, ROOT, walk, type Hit } from './_scan';
 /**
  * CONS-22: the selected state is a few tokens. A rule for something chosen (pressed, selected, current, `.is-on`,
  * `.is-selected`) paints its background with --ch-selected-bg, --ch-selected-pill-bg, --ch-selected-strong (a solid plate),
- * --ch-bg-selected or the chosen segment's --ch-seg-on-bg. The files below still paint their own; their counts may only fall.
+ * --ch-bg-selected, the chosen segment's --ch-seg-on-bg, or the action fill and its wash (--ch-action,
+ * --ch-action-well, RD-011). The files below still paint their own; their counts may only fall.
  */
 const SELECTED = /\[aria-pressed='true'\]|\[aria-selected='true'\]|\.is-selected\b|\.is-on\b|\[aria-current/;
-const TOKEN = /^var\(--ch-(selected-bg|selected-pill-bg|selected-strong|selected-tint|selected-tint-hover|bg-selected|seg-on-bg)\)$/;
+const TOKEN = /^var\(--ch-(selected-bg|selected-pill-bg|selected-strong|selected-tint|selected-tint-hover|bg-selected|seg-on-bg|action|action-well)\)$/;
 
 function paints(): Hit[] {
   const out: Hit[] = [];

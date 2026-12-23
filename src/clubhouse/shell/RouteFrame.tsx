@@ -12,6 +12,7 @@ import { noteSectionsChanged, sectionsChangedAt, takeSectionSwitch } from '../li
 // Registers the Back that iOS animated itself, which turns off the crossfade for that one Back (CH-1908, shell.css).
 import '../lib/ua-pop';
 // Knows which way a navigation moves (push, pop, a swap, or the crossfade) as the tap or the Back happens.
+import { chFocusQuietly } from '../lib/focus-quietly';
 import { chNavCrossfades, chNavShown } from '../lib/nav-motion';
 import { ROUTE_SKELETON, StallLine } from './StallLine';
 import { useRouteSwipe } from './use-route-swipe';
@@ -258,6 +259,30 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
       window.removeEventListener('scroll', record);
     };
   }, [scrollKey]);
+
+  // I-1: iOS 16 and 17 have no view transitions, so a section switch fades the arriving page in itself.
+  useLayoutEffect(() => {
+    if (!motion.crossfade || reduced || mode !== 'full' || typeof document.startViewTransition === 'function') return;
+    // A skeleton has its own reveal above.
+    if (frame.current?.querySelector(ROUTE_SKELETON)) return;
+    frame.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR.quick * 1000, easing: `cubic-bezier(${CH_EASE.join(', ')})` });
+  }, [motion, reduced, mode]);
+
+  // A new page takes VoiceOver to its heading as it arrives, unless the page or an open dialog already holds focus.
+  const focusedKey = useRef(routeKey);
+  useEffect(() => {
+    if (focusedKey.current === routeKey) return;
+    focusedKey.current = routeKey;
+    const raf = requestAnimationFrame(() => {
+      const el = frame.current;
+      if (!el || el.contains(document.activeElement) || document.querySelector('dialog[open]')) return;
+      const heading = el.querySelector<HTMLElement>('h1') ?? document.querySelector<HTMLElement>("[data-ui='clubhouse'] h1");
+      if (!heading) return;
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      chFocusQuietly(heading);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [routeKey]);
 
   const page = (
     <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route">

@@ -26,7 +26,7 @@ export function RunTime({ value, className }: { value: string; className?: strin
     done.current = seq;
     const el = ref.current;
     if (mode !== 'fade' || !el || typeof el.animate !== 'function') return undefined;
-    const run = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.quick, easing: CH_EASE_IOS_CSS });
+    const run = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS });
     return () => run.cancel();
   }, [seq, mode]);
   if (mode === 'full') return <DigitRoll value={value} className={className} />;

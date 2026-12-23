@@ -44,10 +44,10 @@ const ONE_MS = 0.001;
 const tx = (takes: number, after: number, ease: Bezier, c: AuthCustom): Transition =>
   c.reduced ? { duration: ONE_MS, delay: 0 } : { duration: takes, delay: after, ease: [...ease] };
 
-/** The welcome leaving: each piece slides 28px left and fades, together. Reduced motion fades only, over the app's quick beat. */
+/** The welcome leaving: each piece slides 28px left and fades, together. Reduced motion fades only, over the fade beat. */
 const leave = (c: AuthCustom) =>
   c.reduced
-    ? { opacity: 0, transition: { duration: CH_DUR.quick } }
+    ? { opacity: 0, transition: { duration: CH_DUR.fade } }
     : {
         opacity: 0,
         transform: 'translate(-28px, 0px)',

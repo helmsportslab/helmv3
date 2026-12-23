@@ -14,7 +14,8 @@
   height: max(36px, 1lh + 12px);
   padding: 0 var(--ch-btn-pad-x);
   border: 0;
-  border-radius: var(--ch-radius-md);
+  /* Every worded key is a pill (RD-011 "Fresh cut"); the icon keys keep their rounded square (.ch-iconbtn). */
+  border-radius: var(--ch-radius-full);
   font: var(--ch-type-detail);
   line-height: var(--ch-lead-tight);
   letter-spacing: var(--ch-track-14);
@@ -32,8 +33,31 @@
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
-.ch-btn:disabled,
-.ch-btn[aria-disabled='true']:not([aria-busy='true']) {
+/* RD-011 blocked look: a button that cannot be pressed is never green. One rule for every variant, hand-written
+   .ch-btn and Sign in alike; a busy key stays lit (working, not unavailable). Icon keys keep the fade. */
+.ch-btn.ch-btn:not(.ch-iconbtn):is(:disabled, [aria-disabled='true'], .is-blocked):not([aria-busy='true'], [data-ch-prehydrate]) {
+  cursor: not-allowed;
+  opacity: 1;
+  filter: none;
+  color: var(--ch-btn-off-ink);
+  background: var(--ch-btn-off-bg);
+  box-shadow: inset 0 0 0 1.5px var(--ch-btn-off-edge);
+  text-shadow: none;
+  scale: none;
+  transform: none;
+}
+.ch-btn.ch-btn.ch-btn--ghost:not(.ch-iconbtn):is(:disabled, [aria-disabled='true'], .is-blocked):not([aria-busy='true'], [data-ch-prehydrate]) {
+  background: transparent;
+  box-shadow: none;
+}
+.ch-btn.ch-btn.ch-btn--ghost.ch-btn--on-green:not(.ch-iconbtn):is(:disabled, [aria-disabled='true'], .is-blocked):not([aria-busy='true'], [data-ch-prehydrate]) {
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-btn.ch-btn:not(.ch-iconbtn):is(:disabled, [aria-disabled='true'], .is-blocked):not([aria-busy='true'], [data-ch-prehydrate]) > :is(.ch-btn__layer, .ch-press-well) {
+  display: none;
+}
+.ch-iconbtn:disabled,
+.ch-iconbtn[aria-disabled='true']:not([aria-busy='true']) {
   cursor: not-allowed;
   opacity: 0.42;
   filter: saturate(0.6);
@@ -50,7 +74,6 @@
   height: max(30px, 1lh + 8px);
   padding: 0 var(--ch-btn-pad-x);
   gap: 6px;
-  border-radius: var(--ch-radius-sm); /* owner, 2026-10-24 (decision 7): sm keeps 8 and lg 12, now the sm and md steps */
   font-size: calc(13 * var(--ch-type-k));
 }
 /* A small key inside a sheet on a phone (owner, 6 Dec 2026: "the words on the form and buttons are so tiny"): the callout size,
@@ -73,8 +96,7 @@
   height: max(44px, 1lh + 12px);
   padding: 0 var(--ch-btn-pad-x);
   gap: 8px;
-  border-radius: var(--ch-radius-md);
-  /* Decision 14 (OQ-59, applied as recommended): the large key keeps radius 12 and reads at 600, on the headline role. */
+  /* Decision 14 (OQ-59, applied as recommended): the large key reads at 600, on the headline role. */
   font: var(--ch-type-headline);
 }
 /* The face's state layer (4.32.1; Material's state layer, Radix's hover overlay): the key's own ink over its fill, at 7%
@@ -161,32 +183,30 @@
   --ch-btn-secondary-bg-hover: var(--ch-btn-secondary-bg);
   --ch-btn-secondary-bg-press: var(--ch-btn-secondary-bg);
 }
+/* A ghost's wash is painted on its own face, under the words, so the ink layer stays out of it. */
+.ch-btn--ghost:not(.ch-btn--on-green, .ch-topbar *, .ch-rt-subm > *, .ch-hf .feat *, .ch-ask *) > .ch-btn__layer {
+  display: none;
+}
 @media (hover: hover) {
-  .ch-btn--ghost:has(> .ch-btn__layer):hover:not(:disabled):not([aria-disabled='true']) {
+  .ch-btn--ghost:is(.ch-topbar *, .ch-rt-subm > *, .ch-hf .feat *, .ch-ask *):has(> .ch-btn__layer):hover:not(:disabled):not([aria-disabled='true']) {
     background: transparent;
   }
 }
-.ch-btn--ghost:has(> .ch-btn__layer)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
+.ch-btn--ghost:is(.ch-topbar *, .ch-rt-subm > *, .ch-hf .feat *, .ch-ask *):has(> .ch-btn__layer)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
   background: transparent;
 }
-@media (hover: hover) {
-  .ch-btn--ghost:has(> .ch-btn__layer):active:not(:disabled):not([aria-disabled='true']) {
-    background: transparent;
-  }
-}
-/* One green (owner, 2026-10-06: "it's not even the same green"): the primary action is the field green the sidebar
-   selection, the canopy and the scoreboard use, its words in the warm on-green ink, engraved. A solid face (audit
-   Batch 5 item 6: the 4-stop gradient read as a sticker); hover and press change its colour, which glides. */
+/* The primary action is the action green (RD-011), flat: the darker greens are the chrome's (frame, sidebar, feature
+   cards). A solid face (audit Batch 5 item 6: the 4-stop gradient read as a sticker); hover and press change its
+   colour, which glides. */
 .ch-btn--primary {
-  color: var(--ch-on-green-ink);
-  text-shadow: var(--ch-on-green-text-shadow-s);
+  color: var(--ch-action-ink);
   background: var(--ch-primary-bg);
   box-shadow: var(--ch-primary-shadow);
 }
 @media (hover: hover) {
   .ch-btn--primary:hover:not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
     background: var(--ch-primary-bg-hover);
-    box-shadow: var(--ch-elevation-primary-hover);
+    box-shadow: var(--ch-primary-shadow);
   }
 }
 .ch-btn--primary[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
@@ -199,26 +219,15 @@
     box-shadow: var(--ch-primary-shadow-press);
   }
 }
-/* Off, the primary key is unlit (owner, 2026-10-07; as Sign in, CH-15607): the same shape pressed into the paper with
-   its word engraved, not a 42% fade of the green. In flight (aria-busy) it stays lit: working, not unavailable. */
-.ch-btn--primary:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  opacity: 1;
-  filter: none;
-  /* A disabled key reads as deliberately resting, not faded: ink-400 on the well was 2.6:1 (L-020); this holds 3:1+ and the
-     well carries the "off". Night keeps ink-400 (4.3:1) because ink-500 flips light there. */
-  color: var(--ch-ink-500);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
-}
 .ch-btn--primary[aria-busy='true']:disabled {
   opacity: 1;
   filter: none;
   cursor: progress;
 }
-/* The secondary key is the raised ivory paper, solid, never white (Nick, 15 Nov 2026: nothing white). */
+/* The secondary key: an ivory face by day, clear at night, inside a green ring with its words in the same green
+   (RD-011). Never white (Nick, 15 Nov 2026). */
 .ch-btn--secondary {
-  color: var(--ch-text-primary);
+  color: var(--ch-action-line);
   background: var(--ch-btn-secondary-bg);
   box-shadow: var(--ch-btn-secondary-shadow);
 }
@@ -238,24 +247,45 @@
     box-shadow: var(--ch-btn-secondary-shadow-press);
   }
 }
-/* Readable first (10 Dec 2026): the ghost's label is the 700 green, 7:1 on the page's paint at its worst point (the 600 read
-   6.5-6.9). Hover keeps the ink and answers with its wash; the dark theme's 700 is the lighter, so it reads better there too. */
+/* The ghost: the action green's words and glyph with no fill. Its wash is a tint of the same green, deeper while
+   pressed. */
 .ch-btn--ghost {
-  color: var(--ch-green-700);
+  --ch-ghost-wash: var(--ch-action-well);
+  --ch-ghost-wash-press: var(--ch-action-ghost-press);
+  color: var(--ch-action-line);
   background: transparent;
 }
 @media (hover: hover) {
   .ch-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
-    color: var(--ch-green-700);
-    background: var(--ch-green-50);
+    color: var(--ch-action-line);
+    background: var(--ch-ghost-wash);
   }
 }
 .ch-btn--ghost[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
-  background: var(--ch-green-100);
+  background: var(--ch-ghost-wash-press);
 }
 @media (hover: hover) {
   .ch-btn--ghost:active:not(:disabled):not([aria-disabled='true']) {
-    background: var(--ch-green-100);
+    background: var(--ch-ghost-wash-press);
+  }
+}
+/* A ghost that sits on green, on the top bar or in Ask keeps the ink layer over its own fill: the pale wash would put
+   light words on a light ground there. */
+.ch-btn--ghost:is(.ch-btn--on-green, .ch-topbar *, .ch-rt-subm > *, .ch-hf .feat *, .ch-ask *) {
+  --ch-ghost-wash: transparent;
+  --ch-ghost-wash-press: transparent;
+}
+/* The top bar's glyphs stay ink, at rest and under a pointer: the bar is unchanged by RD-011. */
+.ch-topbar .ch-iconbtn {
+  color: var(--ch-text-secondary);
+}
+@media (hover: hover) {
+  .ch-topbar .ch-iconbtn.ch-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+    color: var(--ch-text-primary);
+    background: rgb(28 25 18 / 0.05);
+  }
+  html[data-fw-theme='dark'] .ch-topbar .ch-iconbtn.ch-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--ch-topbar-hover-wash);
   }
 }
 /* A ghost on a green surface (feature cards, stories): the ghost's own green would vanish there. */
@@ -299,18 +329,11 @@
   --ch-btn-pad-x: 0px;
   width: 36px;
   padding: 0;
+  border-radius: var(--ch-radius-md);
 }
 .ch-iconbtn.ch-btn--sm {
   width: 30px;
-}
-.ch-iconbtn.ch-btn--ghost {
-  color: var(--ch-text-secondary);
-}
-@media (hover: hover) {
-  .ch-iconbtn.ch-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
-    color: var(--ch-text-primary);
-    background: rgb(28 25 18 / 0.05);
-  }
+  border-radius: var(--ch-radius-sm);
 }
 
 /* Monogram coin with the extra depth the owner asked for. */
@@ -1357,12 +1380,6 @@ button.ch-feat {
    double's solid tile turning ivory. White lit tops drop to a whisper; the focus ring's token turns light green itself. */
 /* B21 (X-6, 4.32.1): at night the primary key is a lighter Augusta face than the cards' green (tokens.css
    --ch-primary-bg), so it stands off them; ivory words read 4.5:1 at rest and on hover. */
-/* Premium plan G9: ink-400 measured 4.26 on the night well (Team settings Save); this mid ivory is 6.7:1 and still
-   reads as resting beside a lit key. */
-html[data-fw-theme='dark'] .ch-btn--primary:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  color: var(--ch-key-disabled-ink);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
-}
 :where(html[data-fw-theme='dark']) .ch-btn--ink {
   color: var(--ch-ink-950);
   background: #2c332d;
@@ -1372,15 +1389,15 @@ html[data-fw-theme='dark'] .ch-btn--primary:disabled:not([aria-busy='true'], [da
   background: rgb(237 231 216 / 0.06);
   box-shadow: inset 0 0 0 1px rgb(237 231 216 / 0.1);
 }
-/* On a green key at night the keycap sinks instead of lightening: a white plate read 3.0-3.7:1 (F-0036). */
+/* On a filled key at night the keycap sinks instead of lightening: a white plate read 3.0-3.7:1 (F-0036). The primary's
+   face is the light mint then, so its keycap takes the key's own dark ink. */
 :where(html[data-fw-theme='dark']) :is(.ch-btn--primary, .ch-btn--ink) .ch-btn__kbd {
   background: rgb(0 0 0 / 0.18);
   color: var(--ch-on-green-ink);
 }
-@media (hover: hover) {
-  html[data-fw-theme='dark'] .ch-iconbtn.ch-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
-    background: rgb(237 231 216 / 0.07);
-  }
+:where(html[data-fw-theme='dark']) .ch-btn--primary .ch-btn__kbd {
+  background: rgb(0 0 0 / 0.1);
+  color: var(--ch-action-ink);
 }
 /* Under the contextual rings (the identity, a stack on the green), as the light rule is. */
 :where(html[data-fw-theme='dark']) .ch-avatar {
@@ -1809,7 +1826,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   color: var(--ch-text-placeholder);
 }
 .ch-set-course__save {
-  color: var(--ch-green-700);
+  color: var(--ch-action-line);
   font-weight: 600;
 }
 
@@ -1834,7 +1851,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 48px;
   padding: 32px 32px 40px;
-  background: var(--ch-ivory-25);
+  background: transparent;
 }
 .ch-zn + .ch-zn {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
@@ -1898,6 +1915,10 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 .ch-znbig.is-loss {
   color: var(--ch-chart-loss);
+}
+/* A zone stands on the bare page, so its loss word takes the page's deeper ink. */
+.ch-zn .ch-znbig.is-loss {
+  color: var(--ch-page-loss-ink);
 }
 .ch-znlines {
   display: grid;
@@ -2814,7 +2835,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   background: var(--ch-separator);
 }
 .ch-es__seg i.is-done {
-  background: var(--ch-green-fill-600);
+  background: var(--ch-action);
 }
 /* The action sits where the row's trailing value will be. */
 .ch-es__a {

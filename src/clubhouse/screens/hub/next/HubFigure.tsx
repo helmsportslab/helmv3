@@ -8,10 +8,10 @@
  * is the element's name from the first frame; the counting text is hidden from assistive tech.
  */
 import { useEffect, useRef, useState } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_HUB_NEXT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
+import { CH_DUR_MS, CH_EASE_HELD, CH_EASE_OUT, CH_HUB_NEXT, CH_HUB_SLIPS, chBezier } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
-const ease = chBezier(CH_EASE_IOS);
+const ease = chBezier(CH_EASE_HELD);
 const easeOut = chBezier(CH_EASE_OUT);
 
 /**

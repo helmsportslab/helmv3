@@ -2,7 +2,7 @@
 
 import { cubicBezier } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_IOS_CSS, CH_LINE_DRAW } from './motion';
+import { CH_DUR_MS, CH_EASE_HELD, CH_EASE_HELD_CSS, CH_LINE_DRAW } from './motion';
 import { chMotionModeNow, useChReducedMotion } from './reduced-motion';
 
 /** What a chart draws, as numbers in its own units (a bar's width in %, a point's y in the viewBox); null is a mark that isn't drawn. */
@@ -10,7 +10,7 @@ export type ChGlideGeometry = ReadonlyArray<number | null>;
 
 /** A window change glides the marks, the line and the mean over the marks beat (360ms) on the iOS curve (MOTION-AND-VISUAL 3.7). */
 export const CH_GLIDE_MS = CH_DUR_MS.marks;
-const ease = cubicBezier(...CH_EASE_IOS);
+const ease = cubicBezier(...CH_EASE_HELD);
 
 const sameShape = (a: ChGlideGeometry, b: ChGlideGeometry) => a.length === b.length && a.every((v, i) => (v == null) === (b[i] == null));
 const keyOf = (g: ChGlideGeometry) => g.map((v) => (v == null ? '-' : Math.round(v * 1000))).join(',');
@@ -127,7 +127,7 @@ export function useFirstViewGrow<T extends Element = HTMLElement>(screen: string
     for (const bar of root.querySelectorAll<HTMLElement | SVGElement>('[data-ch-grow]')) {
       if (typeof bar.animate !== 'function') continue;
       const origin = bar.getAttribute('data-ch-grow') || (axis === 'x' ? 'left' : 'bottom');
-      runs.push(bar.animate([{ transform: from, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { duration: CH_DUR_MS.marks, easing: CH_EASE_IOS_CSS }));
+      runs.push(bar.animate([{ transform: from, transformOrigin: origin }, { transform: 'none', transformOrigin: origin }], { duration: CH_DUR_MS.marks, easing: CH_EASE_HELD_CSS }));
     }
     return () => runs.forEach((a) => a.cancel());
     // Decided once, at mount: a later change of window glides (useGlide), it never grows again.
@@ -166,7 +166,7 @@ export function useFirstViewDraw<T extends Element = HTMLElement>(screen: string
     const runs: Animation[] = [];
     const run = (el: Element, keyframes: Keyframe[], delay: number, duration: number) => {
       if (typeof (el as HTMLElement).animate !== 'function') return;
-      runs.push((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' }));
+      runs.push((el as HTMLElement).animate(keyframes, { delay, duration, easing: CH_EASE_HELD_CSS, fill: 'backwards' }));
     };
     const { startMs, ms, dotMs } = CH_LINE_DRAW;
     root.querySelectorAll('[data-ch-draw-wipe]').forEach((el) =>

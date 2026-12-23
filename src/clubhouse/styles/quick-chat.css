@@ -68,7 +68,7 @@ html[data-fw-theme='dark'] .ch-qcs {
 .ch-qck.is-desk .hkey__mark { width: 20px; height: 20px; }
 .ch-qck.is-desk .hkey__disc { inset: 0; border-radius: inherit; background: rgb(21 90 57 / 0.08); }
 .ch-qck.is-desk .hkey.is-on { color: var(--ch-green-700); }
-.ch-qck.is-desk .hkey__flag { top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--ch-workspace); }
+.ch-qck.is-desk .hkey__flag { top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--ch-page-top); }
 /* The key's name: on a wide desk, a label beside the mark, so it is a way in without knowing the wheel or the chord. The phone's bar draws
    the wheel alone in a round key beside the bell, as the section menu's prototype does (owner, 13 Dec 2026; section-menu.css); its name is the
    key's hidden label. */
@@ -159,7 +159,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc { position: fixed; z-index: calc(var(--ch-z-popover) + 1); top: var(--ch-qc-top, 62px); display: flex; flex-direction: column; overflow: hidden; outline: 0; background: var(--ch-qc-a-pglass); -webkit-backdrop-filter: var(--ch-glass-filter); backdrop-filter: var(--ch-glass-filter); box-shadow: var(--ch-qc-shadow-14); }
 /* On the phone the sheet is nearly the whole screen: its ground is solid. Glass there let words of the page read through its
    foot, and a backdrop blur is re-sampled on every frame the sheet scales; the open is cheaper without it. A desk keeps the glass. */
-.ch-qcs.is-phone .qc { background: var(--ch-bg-page); -webkit-backdrop-filter: none; backdrop-filter: none; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: var(--ch-radius-xl); }
+.ch-qcs.is-phone .qc { background: var(--ch-fsheet-bg); -webkit-backdrop-filter: none; backdrop-filter: none; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: var(--ch-radius-xl); }
 .ch-qcs.is-desk .qc { right: 14px; width: min(432px, calc(100vw - 28px)); height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); min-height: min(360px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); border-radius: var(--ch-radius-xl); }
 @media (prefers-reduced-transparency: reduce) { .ch-qcs .qc { background: var(--ch-card-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 :where(html[data-reduce-transparency]) .ch-qcs .qc { background: var(--ch-card-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }

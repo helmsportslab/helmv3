@@ -426,8 +426,8 @@
   cursor: pointer;
 }
 .ch-tour-live-hs__c.is-on {
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-tour-live-hs__c:disabled {
   opacity: 0.6;

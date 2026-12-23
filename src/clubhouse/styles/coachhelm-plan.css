@@ -651,7 +651,7 @@ html[data-fw-theme='dark'] .ch-cpv-full {
 /* The block, swap and evidence sheets. */
 .ch-cpv-sheet .grp {
   border-radius: var(--ch-radius-md);
-  background: var(--ch-grouped-bg);
+  background: var(--ch-fsheet-bg);
   overflow: hidden;
 }
 .ch-cpv-sheet .grp.is-pad {
@@ -809,7 +809,7 @@ html[data-fw-theme='dark'] .ch-cpv-full {
   z-index: var(--ch-z-sheet);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0;
-  background: var(--ch-grouped-bg);
+  background: var(--ch-page-paint);
 }
 .ch-cpv .fbar.is-page b,
 .ch-cpv-full .fbar b {
@@ -2039,7 +2039,7 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
 .ch-cpv-full { background: var(--ch-frame); }
 .ch-cpv-full .fbody {
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
-  background: var(--ch-grouped-bg);
+  background: transparent;
 }
 .ch-cpv-full .fmore { position: absolute; right: 8px; bottom: 6px; }
 .ch-cpv-full .fmore__b {

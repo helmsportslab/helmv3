@@ -262,12 +262,12 @@ function IdleCard({ last, listFailed, startHref, was }: { last: ChLibraryRound |
     if (mode === 'off' || typeof old.animate !== 'function' || typeof now.animate !== 'function') return gone();
     const fade = mode === 'fade';
     const out = old.animate(fade ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.96)' }], {
-      duration: CH_DUR_MS.quick,
+      duration: fade ? CH_DUR_MS.fade : CH_DUR_MS.quick,
       easing: EASE_OUT_CSS,
       fill: 'forwards',
     });
     now.animate(fade ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], {
-      duration: fade ? CH_DUR_MS.quick : CH_DUR_MS.base,
+      duration: fade ? CH_DUR_MS.fade : CH_DUR_MS.base,
       delay: fade ? 0 : UNF_ARRIVE_DELAY_MS,
       easing: CH_EASE_IOS_CSS,
       fill: 'backwards',

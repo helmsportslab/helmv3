@@ -104,16 +104,19 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
       const flushed = await save.flush();
       if (!flushed.ok) {
         setHold(null);
+        haptic('error');
         toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.' });
         return;
       }
       const res = await publishPracticePlan({ planId: data.planId, expectedVersion: flushed.version, notify });
       setHold(null);
       if (!res.success) {
+        haptic('error');
         if (res.stale) return save.markStale();
         toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.', body: res.error });
         return;
       }
+      haptic('success');
       save.adopt(res.version);
       setStatus('published');
       setLiveBody(snapBody);
@@ -122,6 +125,7 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
     } catch (err) {
       chReport(err, { surface: 'practice.builder', action: 'practice.publish', severity: 'high' });
       setHold(null);
+      haptic('error');
       toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.' });
     } finally {
       running.current = false;
@@ -139,10 +143,12 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
     }
     const held = publishHeldLine(save.status);
     if (held) return 'held';
+    haptic('press');
     running.current = true;
     const flushed = await save.flush();
     if (!flushed.ok) {
       running.current = false;
+      haptic('error');
       toast({ tone: 'error', title: 'Your latest changes haven’t saved yet, so nothing was published.', body: 'Wait for Saved, then publish.' });
       return 'held';
     }

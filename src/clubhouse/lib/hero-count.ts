@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CH_EASE_IOS, CH_HERO_COUNT, chBezier } from './motion';
+import { CH_EASE_HELD, CH_HERO_COUNT, chBezier } from './motion';
 import { formatFixed, formatWhole } from './format';
 import { firstView } from './motion-glide';
 import { chMotionModeNow } from './reduced-motion';
@@ -47,7 +47,7 @@ export function countFloor(parts: ChCountParts): number {
   return parts.decimals > 0 && parts.value >= CH_HERO_COUNT.floorFrom ? parts.value * CH_HERO_COUNT.floorShare : 0;
 }
 
-const ease = chBezier(CH_EASE_IOS);
+const ease = chBezier(CH_EASE_HELD);
 
 /** The text a count shows at progress p (0..1, already eased or not): the final text exactly at 1. */
 export function countFrame(text: string, parts: ChCountParts, p: number): string {

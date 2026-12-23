@@ -182,8 +182,8 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
   margin: calc(-4 * var(--ch-type-k)) -4px;
   padding-inline: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
 .ch-prc-tile__d {
   display: flex;
@@ -565,8 +565,8 @@ span.ch-prc-tile__it {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-prc-opt.is-on .ch-prc-opt__r {
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   box-shadow: none;
 }
 
@@ -754,7 +754,7 @@ span.ch-prc-tile__it {
   top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
   z-index: var(--ch-z-panel);
   padding: 8px 0;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-mid);
 }
 .ch-prb-col {
   display: grid;
@@ -1910,10 +1910,10 @@ html[data-fw-theme='dark'] .ch-prb.is-desk {
     background: var(--ch-on-green-bright);
   }
 }
-.ch-prb.is-desk .ch-prb-head > .ch-btn--primary:disabled:not([aria-busy='true']) {
-  background: rgb(244 241 232 / 0.2);
-  box-shadow: none;
-  color: var(--ch-feature-ink-3);
+.ch-prb.is-desk .ch-prb-head > .ch-btn.ch-btn.ch-btn--primary:disabled:not([aria-busy='true']) {
+  background: rgb(244 238 221 / 0.16);
+  box-shadow: inset 0 0 0 1.5px rgb(244 238 221 / 0.3);
+  color: var(--ch-on-green-ink-muted);
 }
 /* The side panels, full height whatever their content: drawn on the body, with their hairlines. */
 .ch-prb.is-desk .ch-prb-body.has-rail {
@@ -1932,9 +1932,9 @@ html[data-fw-theme='dark'] .ch-prb.is-desk {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
 }
 .ch-prb.is-desk .ch-prb-rail .ch-pill[aria-pressed='true'] {
-  background: var(--ch-selected-strong);
+  background: var(--ch-action);
   box-shadow: none;
-  color: var(--ch-feature-ink);
+  color: var(--ch-action-ink);
 }
 /* Tee-time stubs. The time and the length leave the card's grid for a stub at its start; the title takes the first line. */
 .ch-prb.is-desk .ch-prc-block {

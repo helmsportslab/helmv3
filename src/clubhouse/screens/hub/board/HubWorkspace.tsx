@@ -19,7 +19,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { ChHubTab } from '../../../lib/hub-tabs';
-import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_FADE_MS, CH_HUB_SLIPS, CH_POP_BACK_MS } from '../../../lib/motion';
+import { CH_DUR_MS, CH_EASE_HELD_CSS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_FADE_MS, CH_HUB_SLIPS, CH_POP_BACK_MS } from '../../../lib/motion';
 import { useOverlayScrollLock } from '../../../lib/overlay-scroll';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 import { useEdgeSwipeBack, type EdgeExitHold } from '../../../shell/use-edge-swipe';
@@ -197,7 +197,7 @@ export function HubWorkspace({
           el.animate([{ opacity: 0, transform: `translateY(${CH_HUB_SLIPS.stepRisePx}px)` }, { opacity: 1, transform: 'none' }], {
             duration: CH_DUR_MS.base,
             delay: CH_HUB_SLIPS.stepStartMs + i * CH_HUB_SLIPS.stepGapMs,
-            easing: CH_EASE_IOS_CSS,
+            easing: CH_EASE_HELD_CSS,
             fill: 'backwards',
           }),
         );

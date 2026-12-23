@@ -48,7 +48,7 @@
   inset: 8px;
   border-radius: var(--ch-radius-lg);
   overflow: hidden;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-paint);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(0 0 0 / 0.12);
   clip-path: inset(0 0 0 0 round 14px);
 }
@@ -205,10 +205,9 @@
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-14-strong);
   line-height: var(--ch-lead-tight);
-  color: #fff;
+  color: var(--ch-action-ink);
   text-decoration: none;
-  background: var(--ch-green-raised-bg);
-  box-shadow: var(--ch-green-raised-shadow);
+  background: var(--ch-action);
 }
 .ch-ox-signin a:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -239,7 +238,7 @@
 /* Hover steps the pill down to the primary key's hover face (ui.css). */
 @media (hover: hover) {
   .ch-ox .ch-ox-signin a:hover {
-    background: linear-gradient(180deg, #124b2e 0%, #0d3f28 100%);
+    background: var(--ch-action-hover);
   }
 }
 .ch-ox-seal {
@@ -455,7 +454,6 @@
 .ch-ox-act .ch-btn--lg {
   min-height: 50px;
   padding: 0 20px 0 24px;
-  border-radius: var(--ch-radius-md);
   font-size: calc(15 * var(--ch-type-k));
 }
 .ch-ox-act .ch-btn--primary {
@@ -1147,7 +1145,7 @@
 .ch-ox-range::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-green-600) 0 var(--ch-ox-p), transparent var(--ch-ox-p)), var(--ch-well-bg);
+  background: linear-gradient(90deg, var(--ch-action) 0 var(--ch-ox-p), transparent var(--ch-ox-p)), var(--ch-well-bg);
   box-shadow: var(--ch-well-shadow);
 }
 .ch-ox-range::-moz-range-track {
@@ -1158,7 +1156,7 @@
 .ch-ox-range::-moz-range-progress {
   height: 8px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-green-fill-600);
+  background: var(--ch-action);
 }
 .ch-ox-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1279,9 +1277,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--ch-green-raised-bg);
-  box-shadow: var(--ch-green-raised-shadow), 0 0 0 3px var(--ch-bg-page);
-  color: var(--ch-ox-ivory);
+  background: var(--ch-action);
+  box-shadow: 0 0 0 3px var(--ch-bg-page);
+  color: var(--ch-action-ink);
 }
 .ch-ox-drop__busy {
   position: absolute;
@@ -1759,7 +1757,7 @@
   z-index: calc(var(--ch-z-raised) - 2);
   pointer-events: none;
   opacity: 0;
-  background: var(--ch-bg-page);
+  background: var(--ch-page-paint);
 }
 .ch-ox[data-phase] .ch-ox-stage {
   pointer-events: none;
@@ -2237,9 +2235,6 @@ html[data-fw-theme='dark'] .ch-ox-signin {
   background: rgb(27 32 28 / 0.96);
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-raised);
   color: var(--ch-ink-700);
-}
-html[data-fw-theme='dark'] .ch-ox .ch-ox-signin a {
-  color: var(--ch-on-green-ink);
 }
 html[data-fw-theme='dark'] .ch-ox-stage {
   background: var(--ch-ox-grain), linear-gradient(170deg, rgb(27 32 28), rgb(24 29 25) 55%, rgb(21 26 22));

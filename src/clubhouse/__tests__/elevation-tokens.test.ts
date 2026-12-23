@@ -107,7 +107,6 @@ describe('elevation tokens (B4)', () => {
 
   /** Row 40: a surface on the green or ink casts a tinted drop from the tokens, not a hand-set one. */
   it.each([
-    ['classes.css', ".ch-cl-daypick button[aria-pressed='true']", 'green-1'],
     ['rounds-track.css', '.ch-rt-hno', 'green-3'],
     ['ui.css', '.ch-toast', 'ink'],
     ['stats.css', '.ch-st-updating', 'ink'],

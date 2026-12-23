@@ -559,8 +559,8 @@ section.ch-lv-card {
   padding: 0 var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   cursor: pointer;
@@ -990,7 +990,7 @@ section.ch-lv-card {
   min-height: 44px;
   padding: 0 var(--ch-space-3);
   border: 0;
-  border-radius: var(--ch-radius-md);
+  border-radius: var(--ch-radius-full);
   background: var(--ch-bg-subtle);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);

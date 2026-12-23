@@ -1762,7 +1762,8 @@ html[data-motion='off'] .ch-sl-tile {
   inline-size: 18px;
   block-size: 18px;
   border-radius: 50%;
-  background: var(--ch-page-paint);
+  /* The page's middle tone: the light where the ticket sits is well above the page's darkest sand, which read as dots. */
+  background: var(--ch-page-mid);
 }
 .ch-sl-pass__perf::before {
   inset-inline-start: calc(-1 * (var(--ch-space-2) + var(--ch-space-px)));
@@ -2317,4 +2318,9 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-ws__trip {
   font: var(--ch-type-footnote);
   color: var(--ch-hn-brass);
+}
+
+/* RD-011: the week's time takes the number ink. */
+.ch-sl-week__time {
+  color: var(--ch-number-ink);
 }

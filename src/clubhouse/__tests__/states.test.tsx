@@ -448,7 +448,7 @@ describe('CH-1609 skeletons draw bars and rules, not filled cards', () => {
     expect(rule('.ch-skel')).toMatch(/animation: ch-busy-wait 0s var\(--ch-dur-busy-delay\) backwards;/);
     // The deeper shade (states audit, 2026-10-08), through its token since P001-D6.
     expect(rule('.ch-skel')).toContain('var(--ch-skel-base)');
-    expect(readFileSync(join(root, 'styles/tokens.css'), 'utf8')).toMatch(/--ch-skel-base: #d8d0bb;/);
+    expect(readFileSync(join(root, 'styles/tokens.css'), 'utf8')).toMatch(/--ch-skel-base: #b7ad94;/);
   });
 
   it('SkelLine holds the line box; SkelRows are Ledger rows; SkelRule is the rule', () => {

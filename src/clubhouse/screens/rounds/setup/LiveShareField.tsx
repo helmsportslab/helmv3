@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '../../../lib/haptics';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { SHARE_COPY } from '../../../live/copy';
 import type { LiveRoundType, LiveShare } from '../../../live/model';
@@ -85,6 +86,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     sent.current = key;
     let alive = true;
     const request = ports.setNext(level, remember).then((r): { success: true } | { success: false; error: string } => {
+      haptic(r.success ? 'success' : 'error');
       if (r.success) {
         held.current = level;
         heldAt.current = Date.now();
@@ -102,6 +104,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       }
       return { success: false, error: r.error };
     }, (err: unknown) => {
+      haptic('error');
       // A throw (a dropped request) used to be an unhandled rejection: the field kept the level the server never took.
       chReport(err, { surface: 'rounds.setup', action: 'rounds.setNextLiveShare', severity: 'medium' });
       return null;
