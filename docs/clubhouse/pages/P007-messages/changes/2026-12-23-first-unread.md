@@ -24,3 +24,7 @@ Held items:     none
 - `messages.test.tsx` (New line), `thread-anchor.test.tsx`,
   `messages-thread-history.test.tsx`. The test that asserted there is no marker
   was replaced, because the owner now asks for one.
+
+Found in the phone check: the open thread had two siblings keyed by the chat's
+id (there before this change), which React can draw twice or leave out. Each
+now has its own key. The preview now draws the New line too.

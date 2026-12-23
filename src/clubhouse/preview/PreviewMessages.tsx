@@ -212,6 +212,8 @@ export function PreviewMessages({ state, view, play, role = 'coach' }: { state?:
   // P007 D4: as the live screen does, only desktop opens the team thread beside the rail, after hydration; the phone
   // stays on the inbox instead of pushing the thread in over it.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** What was unread when the open conversation was picked, so the thread draws its New line (item 92). */
+  const [openedUnread, setOpenedUnread] = useState(0);
   const [fixtureTyping, setFixtureTyping] = useState(view === 'typing' || view === 'grouptyping');
   // The design fixture opens the page's route after mount, on either width, and hands 11g its arrivals.
   useEffect(() => {
@@ -355,7 +357,9 @@ export function PreviewMessages({ state, view, play, role = 'coach' }: { state?:
     refetchConvs: () => toast({ title: 'Refreshed' }),
     drafts: drafts.current,
     selectedId,
+    openedUnread,
     select: (id) => {
+      setOpenedUnread(convs.find((c) => c.id === id)?.unread ?? 0);
       setSelectedId(id);
       if (id) setAnnId(null);
       if (id) setConvs((cs) => cs.map((c) => (c.id === id ? { ...c, unread: 0, markedUnread: false } : c)));

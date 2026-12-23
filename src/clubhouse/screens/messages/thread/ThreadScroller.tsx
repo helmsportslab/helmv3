@@ -53,7 +53,7 @@ export function ThreadScroller({
         // message someone else sends while the thread is open is said, once, by the log below (use-arrival-announcement.ts).
       >
         <div className="ch-ms-msgs" ref={reveal}>
-          <KeepPlace key={conv.id} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
+          <KeepPlace key={`keep-${conv.id}`} scroller={scroller} first={loading ? null : (api.msgs[0]?.id ?? null)} top={`${api.msgsStale}|${older?.failed}|${older?.hasOlder}|${older?.atStart}`} />
           {api.msgsStale && (
             <InlineNotice
               code="CH-7216"

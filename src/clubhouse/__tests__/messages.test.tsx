@@ -397,6 +397,15 @@ describe('Messages · actions that fail', () => {
     await waitFor(() => expect(a.markGolfMessagesAsRead).toHaveBeenCalledTimes(2));
   });
 
+  it('the open thread draws with no two siblings on one key', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    live.msgs.messages = [mine];
+    show();
+    await screen.findByText('Bus at 6:15', { selector: '.ch-ms-bub' });
+    expect(errors.mock.calls.filter((c) => String(c[0]).includes('same key'))).toEqual([]);
+    errors.mockRestore();
+  });
+
   it('CH-1902 the Messages progress notice ends when mute settles and its failure stays visible', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
