@@ -36,6 +36,7 @@ import {
   fmtHour,
   groupClasses,
   isClassGroup,
+  isPastEvent,
   laneBox,
   layerDay,
   layoutLanes,
@@ -90,12 +91,6 @@ export function blockTier(h: number): 'sliver' | 'short' | 'standard' | 'tall' {
 }
 
 const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.allDay ? -1 : (a.start ?? 0)) - (b.allDay ? -1 : (b.start ?? 0));
-
-/** An event that has ended: on a day before today, or today with its end at or before now. */
-export function isPastEvent(e: ChCalEvent, now: ChNow): boolean {
-  if (e.date < now.date) return true;
-  return e.date === now.date && !e.allDay && e.end != null && e.end <= now.hour;
-}
 
 const isUnder = (x: ChCalEvent | ChClassGroup) => !isClassGroup(x) && (x.type === 'busy' || x.busyOnly);
 

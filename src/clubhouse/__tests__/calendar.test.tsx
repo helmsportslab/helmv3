@@ -120,6 +120,8 @@ function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?:
   );
 }
 const cal = (over: Partial<ChCalendarData> = {}): ChCalendarData => ({ ...PREVIEW_CALENDAR, ...over });
+/** The Travel briefing ('e9') today at 1:30 PM, which has begun by the fixture's 2:40 PM, so its attendance is open (CAL-C46). */
+const briefingToday: Partial<ChCalendarData> = { events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e9' ? { ...e, date: PREVIEW_CALENDAR.today } : e)) };
 const fail = () => Promise.resolve({ success: false, error: 'nope' });
 const never = () => new Promise<never>(() => {});
 type User = ReturnType<typeof userEvent.setup>;
@@ -905,7 +907,7 @@ describe('Calendar · saves that fail', () => {
   it('CH-6011 CH-6209 CH-6405 attendance: loading, failing to load, failing to save', async () => {
     const user = userEvent.setup();
     a.getAttendanceReport.mockImplementationOnce(never);
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await expectCode('CH-6405');
     await user.click(screen.getByRole('button', { name: 'Travel briefing' }));
@@ -2326,7 +2328,7 @@ describe('Calendar · what each role is given', () => {
     expect(menuItems()).toEqual(['Your practice hours', 'Subscribe in your calendar app', 'Print week']);
     player.unmount();
     // The same address, for a coach.
-    wrap(cal(), seeded);
+    wrap(cal(briefingToday), seeded);
     await screen.findByRole('button', { name: 'Add event' });
     expect(dialogOpen()).toBe(true);
     for (const name of [/New event/, /, choose people$/, 'Attendance', 'Edit event', 'Attach']) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
@@ -2577,7 +2579,7 @@ describe('Calendar · moving around', () => {
     files.unmount();
     // Attendance.
     a.getAttendanceReport.mockResolvedValueOnce({ success: false, error: 'x' });
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await expectCode('CH-6209');
     await user.click(within(code('CH-6209') as HTMLElement).getByRole('button', { name: 'Try again' }));
@@ -2666,7 +2668,7 @@ describe('Calendar · changes that show at once, and changes that are kept', () 
   it('61203 attendance that saves in part keeps the marks that did not save, shows the rest as Saved, and offers to save what is left', async () => {
     const user = userEvent.setup();
     a.markAttendance.mockImplementation(async (_event: string, player: string) => (player === 'theo' ? { success: false, error: 'nope' } : { success: true }));
-    wrap(cal(), { initialEvent: 'e9' });
+    wrap(cal(briefingToday), { initialEvent: 'e9' });
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await user.click(await screen.findByRole('button', { name: 'Mark all present' }));
     await expectCode('CH-6011');

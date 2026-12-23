@@ -24,8 +24,8 @@ import { useChClock } from '../../lib/use-clock';
 import type { PeekLift } from '../../ui/Peek';
 import { Button } from '../../ui/Button';
 import { autoScrollStep, clashesAt, clashSummary, draggable, hourAt, movePill, moveTarget, resizePill, resizeTarget, type ChMoveTarget } from './drag-model';
-import { addDays, dayNum, dowOf, fmtHour, layoutLanes, monthName, type ChCalEvent, type ChCalPerson } from './model';
-import { EventBlock, isPastEvent, type ChNow } from './views';
+import { addDays, dayNum, dowOf, fmtHour, isPastEvent, layoutLanes, monthName, type ChCalEvent, type ChCalPerson } from './model';
+import { EventBlock, type ChNow } from './views';
 
 /** The unfolded day's hour (a quarter is 16px, a finger-sized step). */
 export const PHONE_HH = 64;

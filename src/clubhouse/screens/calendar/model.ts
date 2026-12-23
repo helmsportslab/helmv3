@@ -192,8 +192,8 @@ export function focusHour(dates: string[], events: Array<{ date: string; allDay?
 /**
  * Why a player can no longer reply, or null: the server's locks (lib/calendar/rsvp.ts, as Fairway's drawer reads them).
  * A timed event locks at its stored start, an all-day one 24 hours after its stored UTC midnight, every day of a run
- * with the run, and any event past its reply deadline. Without the browser's clock (`ms`: the server's first render, a
- * frozen preview) it reads the team's day and hour instead.
+ * with the run, and any event past its reply deadline. Without a moment to compare with (`ms`: a frozen preview) it
+ * reads the team's day and hour instead.
  */
 export function replyLock(
   e: Pick<ChCalEvent, 'startIso' | 'allDay' | 'date' | 'start' | 'span' | 'rsvpDeadline'>,
@@ -762,6 +762,30 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
   return out;
 }
 
+/** An event the team is invited to: not a class or blocked time, which say nothing of their own overlaps. */
+const isTeamEvent = (e: ChCalEvent) => e.type !== 'class' && e.type !== 'busy';
+
+/** The events that carry the overlap mark: both sides of a pair of team events, and the event a class or blocked time falls in (EAR-C32). */
+export function flaggedEvents(overlaps: ChCalOverlap[], events: ChCalEvent[]): Set<string> {
+  const team = new Set(events.filter(isTeamEvent).map((e) => e.id));
+  return new Set(overlaps.flatMap((o) => (team.has(o.withId) ? [o.eventId, o.withId] : [o.eventId])));
+}
+
+/** An event that has ended: on a day before today, or today with its end at or before now. */
+export function isPastEvent(e: Pick<ChCalEvent, 'date' | 'allDay' | 'end'>, now: { date: string; hour: number }): boolean {
+  if (e.date < now.date) return true;
+  return e.date === now.date && !e.allDay && e.end != null && e.end <= now.hour;
+}
+
+/**
+ * Attendance is taken from 30 minutes before the start, as the phone's card offers it (`onDeck`), and stays open after
+ * (CAL-C46). An all-day event opens with its day, and a run over several days once it has begun.
+ */
+export function attendanceOpen(e: Pick<ChCalEvent, 'date' | 'allDay' | 'start' | 'span'>, now: { date: string; hour: number }): boolean {
+  if (e.date !== now.date) return (e.span?.from ?? e.date) < now.date;
+  return e.allDay || e.start == null || e.start - now.hour <= 0.5;
+}
+
 /**
  * What each flagged event overlaps, in words, for the line under its row on the phone's day ("Overlaps Short-game
  * block"): the other event by the name the page gives it (`nameOf`; a coach sees whose class it is), each name once,
@@ -771,12 +795,17 @@ export function findOverlaps(events: ChCalEvent[]): ChCalOverlap[] {
 export function overlapLines(overlaps: ChCalOverlap[], events: ChCalEvent[], nameOf: (e: ChCalEvent) => string): Map<string, string> {
   const byId = new Map(events.map((e) => [e.id, e]));
   const names = new Map<string, string[]>();
+  const add = (id: string, other: ChCalEvent | undefined) => {
+    const name = other ? nameOf(other) : 'another event';
+    const list = names.get(id) ?? [];
+    if (!list.includes(name)) list.push(name);
+    names.set(id, list);
+  };
   for (const o of overlaps) {
     const other = byId.get(o.withId);
-    const name = other ? nameOf(other) : 'another event';
-    const list = names.get(o.eventId) ?? [];
-    if (!list.includes(name)) list.push(name);
-    names.set(o.eventId, list);
+    add(o.eventId, other);
+    // Both events are told of it, not only the one to move (EAR-C32).
+    if (other && isTeamEvent(other)) add(o.withId, byId.get(o.eventId));
   }
   return new Map([...names].map(([id, n]) => [id, `Overlaps ${n.length <= 2 ? n.join(' and ') : `${n[0]} and ${n.length - 1} more`}`]));
 }

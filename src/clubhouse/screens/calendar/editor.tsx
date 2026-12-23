@@ -218,6 +218,7 @@ function FindTime({
               }}
             >
               {busyFor(events, pid, date, ignoreId).map((b) => {
+                const rangeOf = (x: ChCalEvent) => `${fmtHour(x.start!, true, clock)} to ${fmtHour(x.end!, true, clock)}`;
                 const hit = overlaps(win, [b.start!, b.end!]);
                 return (
                   <span
@@ -225,7 +226,10 @@ function FindTime({
                     className={`ch-lane__b ${b.type === 'class' ? 'is-busy' : 'is-ev'}${hit ? ' is-clash' : ''}`}
                     style={{ left: `${pct(Math.max(FROM, b.start!))}%`, width: `${pct(Math.min(TO, b.end!)) - pct(Math.max(FROM, b.start!))}%` }}
                   >
-                    {b.type === 'class' ? 'Class' : b.title}
+                    <span className="ch-lane__t" title={`${b.title}, ${rangeOf(b)}`}>
+                      <span aria-hidden="true">{b.type === 'class' ? 'Class' : b.title}</span>
+                      <span className="ch-sr-only">{`${b.title}, ${rangeOf(b)}`}</span>
+                    </span>
                   </span>
                 );
               })}
@@ -1057,7 +1061,7 @@ export function EventEditor({
             )}
             {/* CAL-C50: a trip from Friday to Sunday is one event. A date of a series, and a new series, stay one day. */}
             {allDay && !series && repeat === 'none' && (
-              <div className="ch-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBlock: 8 }}>
+              <div className="ch-field ch-ed__ends">
                 <span className="ch-field__label">Ends</span>
                 <DateField label="Ends" value={endDate} min={date} onChange={(v) => v >= date && setExtraDays(daysBetween(date, v))} />
               </div>

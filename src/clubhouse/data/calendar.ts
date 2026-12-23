@@ -43,6 +43,8 @@ export interface ChCalendarData {
   zoneLabel: string;
   today: string;
   nowHour: number;
+  /** The moment the server read this, for what closes at a time of its own (a reply deadline) before the browser's clock runs (CAL-C57). */
+  nowMs?: number;
   view: ChCalView;
   anchor: string;
   range: { from: string; to: string };
@@ -257,7 +259,8 @@ export async function loadCalendar(input: {
   if (membersRes.error) chLogServer('calendar', 'members', membersRes.error, 'teams');
 
   const timezone = getValidTimezone(settingsRes.data?.timezone ?? null);
-  const nowZ = zoned(new Date().toISOString(), timezone);
+  const readAt = new Date();
+  const nowZ = zoned(readAt.toISOString(), timezone);
   const today = nowZ.date;
   let eventDate: string | undefined;
   let targetReadFailed = false;
@@ -672,6 +675,7 @@ export async function loadCalendar(input: {
     zoneLabel: zoneLabel(timezone),
     today,
     nowHour: nowZ.hour,
+    nowMs: readAt.getTime(),
     view: input.view,
     anchor,
     range,

@@ -312,7 +312,7 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
   it('taking attendance on it shows no reply beside each player', async () => {
     const user = userEvent.setup();
     a.getAttendanceReport.mockResolvedValue({ success: true, data: { attendance: [] } });
-    wrap(cal([off()]), 'np');
+    wrap(cal([off({ date: '2026-10-14', startIso: '2026-10-14T19:00:00Z', start: 15, end: 16 })]), 'np');
     await user.click(await screen.findByRole('button', { name: 'Attendance' }));
     await screen.findByRole('button', { name: 'Mark all present' });
     expect(screen.getAllByText('Not marked')).toHaveLength(2);
@@ -531,7 +531,8 @@ describe('Calendar · an event someone else changed while it was open (calendar-
 });
 
 describe('Calendar · swap audit §8 attendance', () => {
-  const board = () => cal(PREVIEW_CALENDAR.events);
+  // The Travel briefing ('e9') today at 1:30 PM, which has begun, so its attendance is open (CAL-C46).
+  const board = () => cal(PREVIEW_CALENDAR.events.map((e) => (e.id === 'e9' ? { ...e, date: PREVIEW_CALENDAR.today } : e)));
 
   it('CAL-23 Mark all present fills only players with no mark: a saved Late or No-show is never overwritten', async () => {
     const user = userEvent.setup();

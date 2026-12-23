@@ -2037,7 +2037,9 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   line-height: var(--ch-lead-label);
   color: var(--ch-text-tertiary);
 }
-.ch-in__sechead b {
+.ch-in__sechead b,
+.ch-in__sechead h3 {
+  margin: 0;
   font: var(--ch-type-headline);
   font-size: calc(14 * var(--ch-type-k));
   color: var(--ch-text-primary);
@@ -2358,6 +2360,27 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-in__plate .ch-cal-sub {
   color: rgb(255 255 255 / 0.84);
 }
+/* An all-day event's last day: its label and date on one line (CAL-C50). */
+.ch-ed__ends {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+/* When and where, under the name on the plate (CAL-C65). */
+.ch-in__when {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ch-in__plate .ch-in__fact,
+.ch-in__plate .ch-in__fact > svg,
+.ch-in__plate .ch-in__yours {
+  color: rgb(255 255 255 / 0.88);
+}
+.ch-in__facts:empty {
+  display: none;
+}
 /* On the plate itself, in any container: a sheet is drawn outside the page's canopy, where the title fell back to the
    page's dark ink. The second selector out-ranks the canopy's own heading ink on the desktop page. */
 .ch-root .ch-in__plate .ch-in__title,
@@ -2491,6 +2514,31 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   letter-spacing: var(--ch-track-11);
   line-height: var(--ch-lead-tight);
   white-space: nowrap;
+}
+/* A narrow block's name ends in dots, not mid-letter (EAR-C57). */
+.ch-lane__t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A block that says itself whole when pressed: drawn 26 high like the others, pressed over 44. */
+.ch-lane__hit {
+  position: absolute;
+  inset-block: -5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ch-lane__hit .ch-lane__b {
+  inset: 9px 0;
+}
+.ch-lane__hit:focus-visible {
+  outline: none;
+}
+.ch-lane__hit:focus-visible .ch-lane__b {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
 }
 .ch-lane__b.is-ev {
   background: var(--ch-green-50);
@@ -3829,8 +3877,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     right: 0;
   }
   /* The detail panel in a sheet: the sheet's own title and close stand in for the panel's. */
-  .ch-calm-sheet[data-kind='event'] .ch-in__up,
-  .ch-calm-sheet[data-kind='event'] .ch-in__title {
+  .ch-calm-sheet .is-close,
+  .ch-calm-sheet .ch-in__title {
     display: none;
   }
   /* The sheet pads its own body: the panel adds none, so its content lines up with the sheet's title. */

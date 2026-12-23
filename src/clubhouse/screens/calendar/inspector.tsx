@@ -50,7 +50,6 @@ import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import { ChangeNote } from './change-note';
-import { restyleClock } from '../../lib/clock-format';
 import type { ChClock } from '../../lib/clock-cookie';
 import {
   TYPE_LABEL,
@@ -61,6 +60,9 @@ import {
   fmtHour,
   isMajor,
   openTimes,
+  attendanceOpen,
+  dayWindow,
+  isPastEvent,
   COACH_WHO,
   rangeLabel,
   startLabel,
@@ -74,13 +76,14 @@ import {
   type ChCalType,
   type ChRsvp,
 } from './model';
-import { freeCheck } from './free-check';
+import { freeCheck, type ChClassTerms } from './free-check';
 import type { ChNow } from './views';
 import { messageCoachHref } from '../home/player-links';
 import { BusyDetail, ProspectDetail, EventFiles, LinkedTrip, TripLink } from './extras';
 import { courseParts } from './class-group';
 import { BackLink } from '../../ui/Section';
 import { plural, pluralWord } from '../../lib/plural';
+import { chipNames } from '../../lib/names';
 import { roundLabel } from './round-label';
 import { EventLiveRow } from './live-events';
 import { FORMER_MEMBER } from '../../lib/person-fallback';
@@ -91,7 +94,10 @@ import { reportTally, tallyKey } from './attendance-tally';
 export type ChInsp =
   | { kind: 'event'; id: string; date: string }
   | { kind: 'attendance'; id: string; date: string }
-  | { kind: 'overlap'; id: string }
+  /** `from`: the list it was opened from, which Back returns to. */
+  | { kind: 'overlap'; id: string; from?: { kind: 'overlaps'; event?: string } }
+  /** Every overlap, or one event's (CAL-C47). */
+  | { kind: 'overlaps'; event?: string }
   | null;
 
 export interface InspCtx {
@@ -106,6 +112,8 @@ export interface InspCtx {
   people: Map<string, ChCalPerson>;
   events: ChCalEvent[];
   overlaps: ChCalOverlap[];
+  /** Coach: the terms each player has classes saved for; null when the classes didn't load (CAL-C48). */
+  classTerms?: ChClassTerms | null;
   rsvpError: boolean;
   /** The page's notice carries the one Try again (CH-1209): a failed part keeps only its title here. */
   covered?: boolean;
@@ -164,9 +172,10 @@ function Fact({ icon, tone, children }: { icon: LucideIcon; tone?: 'team' | 'cla
 /** The panel plate's tone for an event type: the colour its block has on the grid, deepened for ivory ink. */
 const plateTone = (t: ChCalType) => (t === 'practice' ? 'green' : isMajor(t) ? 'forest' : t === 'travel' || t === 'class' ? 'slate' : t === 'busy' ? 'champagne' : 'ink');
 
-function Back({ label, onClick, 'data-ctl': ctl }: { label: string; onClick: () => void; 'data-ctl'?: string }) {
+/** `closes`: it leaves the panel, which a sheet's own Close does, so the phone doesn't draw it (CAL-C66). */
+function Back({ label, onClick, closes = false, 'data-ctl': ctl }: { label: string; onClick: () => void; closes?: boolean; 'data-ctl'?: string }) {
   return (
-    <BackLink data-ctl={ctl ?? 'CTL-P006-116'} className="ch-in__up" onClick={onClick}>
+    <BackLink data-ctl={ctl ?? 'CTL-P006-116'} className={closes ? 'ch-in__up is-close' : 'ch-in__up'} onClick={onClick}>
       {label}
     </BackLink>
   );
@@ -188,13 +197,38 @@ function Warn({ title, children, action }: { title: string; children: ReactNode;
 const find = (events: ChCalEvent[], id: string, date?: string) => events.find((e) => e.id === id && (!date || e.date === date)) ?? events.find((e) => e.id === id);
 
 /** A player's own clash, in their words: "Overlaps your ECON 101 class" (or another event they're on). */
-function playerOverlapWith(events: ChCalEvent[], o: ChCalOverlap): string {
-  const w = find(events, o.withId);
+function playerOverlapWith(events: ChCalEvent[], o: ChCalOverlap, on = o.eventId): string {
+  const w = find(events, on === o.withId ? o.eventId : o.withId);
   return `Overlaps ${!w ? 'another of your events' : w.type === 'class' ? `your ${w.title} class` : w.title}`;
 }
 /** And when: "Overlaps your ECON 101 class 3:00–4:00 PM", as the event's own warning says it. */
-function playerOverlapLine(events: ChCalEvent[], o: ChCalOverlap, clock: ChClock): string {
-  return `${playerOverlapWith(events, o)} ${fmtHour(o.from, false, clock)}–${fmtHour(o.to, true, clock)}`;
+function playerOverlapLine(events: ChCalEvent[], o: ChCalOverlap, on: string, clock: ChClock): string {
+  return `${playerOverlapWith(events, o, on)} ${fmtHour(o.from, false, clock)}–${fmtHour(o.to, true, clock)}`;
+}
+
+/** The team's players by the name that tells them apart: a first name, with an initial where two share it (CAL-C46, CAL-C47). */
+function useNames(people: Map<string, ChCalPerson>): (id: string) => string {
+  const names = useMemo(() => {
+    const ids = [...people.keys()];
+    const short = chipNames(ids.map((id) => people.get(id)!.name));
+    return new Map(ids.map((id, i) => [id, short[i]!]));
+  }, [people]);
+  return (id) => names.get(id) ?? FORMER_MEMBER;
+}
+const listOf = (names: string[]) => new Intl.ListFormat('en-US').format(names);
+
+/** Everyone an event's time is wrong for, one sentence per time (CAL-C47): "Ava and Cole B. are busy 3:30–4:30 PM." */
+function busyLines(overlaps: ChCalOverlap[], nameOf: (id: string) => string, clock: ChClock): string[] {
+  const at = new Map<string, string[]>();
+  for (const o of overlaps) {
+    const when = `${fmtHour(o.from, false, clock)}–${fmtHour(o.to, true, clock)}`;
+    const key = o.who === COACH_WHO ? `It overlaps your blocked time, ${when}.` : when;
+    const who = at.get(key) ?? [];
+    const name = nameOf(o.who);
+    if (o.who !== COACH_WHO && !who.includes(name)) who.push(name);
+    at.set(key, who);
+  }
+  return [...at].map(([when, who]) => (who.length ? `${listOf(who)} ${who.length === 1 ? 'is' : 'are'} busy ${when}.` : when));
 }
 
 /**
@@ -205,7 +239,7 @@ function playerOverlapLine(events: ChCalEvent[], o: ChCalOverlap, clock: ChClock
 export function attentionOf(ctx: Pick<InspCtx, 'now' | 'events' | 'overlaps' | 'role' | 'viewerPlayerId'>) {
   const { now, events, overlaps, role } = ctx;
   const weekEnd = dayAfter(now.date, 7);
-  const upcoming = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && e.date >= now.date && e.date < weekEnd);
+  const upcoming = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && e.date >= now.date && e.date < weekEnd && !isPastEvent(e, now));
   const seen = new Set<string>();
   const pendingRows = upcoming
     .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
@@ -218,7 +252,7 @@ export function attentionOf(ctx: Pick<InspCtx, 'now' | 'events' | 'overlaps' | '
     .sort((a, b) => (a.e.date + String(a.e.start ?? 0).padStart(5, '0')).localeCompare(b.e.date + String(b.e.start ?? 0).padStart(5, '0')));
   const weekOverlaps = overlaps.filter((o) => {
     const e = find(events, o.eventId);
-    return e && e.date >= now.date && e.date < weekEnd;
+    return e && e.date >= now.date && e.date < weekEnd && !isPastEvent(e, now);
   });
   return { pendingRows, weekOverlaps, count: weekOverlaps.length + pendingRows.length, heading: attentionHeading(role, weekOverlaps.length) };
 }
@@ -255,7 +289,9 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
     ) : (
       `Done for today · ${today.length} team ${pluralWord(today.length, 'event')}`
     );
-  const classOwners = new Set(events.filter((e) => e.type === 'class' && e.owner).map((e) => e.owner));
+  // Who has classes saved is the roster's to say; the days loaded only say whether any fall in them (CAL-C48).
+  const shownOwners = new Set(events.filter((e) => e.type === 'class' && e.owner).map((e) => e.owner!));
+  const classOwners = new Set([...Object.keys(ctx.classTerms ?? {}), ...shownOwners]).size;
 
   return (
     <div className="ch-in">
@@ -310,7 +346,7 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
             <>
               <Fact icon={BookOpen} tone="class">
                 {/* W45: "for 0 players" read as broken; with none yet the line says so plainly. */}
-                {classOwners.size ? `Class schedules for ${classOwners.size} ${pluralWord(classOwners.size, 'player')}` : 'No class schedules added yet'}
+                {ctx.classTerms === null ? 'Class schedules didn’t load' : !classOwners ? 'No class schedules added yet' : shownOwners.size ? `Class schedules for ${classOwners} ${pluralWord(classOwners, 'player')}` : 'No classes this week'}
               </Fact>
               <Fact icon={Lock} tone="own">Your busy time · only you see it</Fact>
             </>
@@ -330,6 +366,7 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
 export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: number }) {
   const { events, people, role } = ctx;
   const clock = useChClock();
+  const nameOf = useNames(people);
   const { pendingRows, weekOverlaps, heading } = attentionOf(ctx);
   return (
     <div className="ch-in__sec" data-ch-attention="">
@@ -357,7 +394,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
                   <span style={{ minWidth: 0 }}>
                     <b>{e.title}</b>
                     <span>
-                      {o.who === COACH_WHO ? 'Your blocked time' : first(people.get(o.who)?.name)} overlaps · {dowOf(e.date)} {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}
+                      {o.who === COACH_WHO ? 'Your blocked time' : nameOf(o.who)} overlaps · {dowOf(e.date)} {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}
                     </span>
                   </span>
                   <Icon icon={ChevronRight} size={14} />
@@ -398,7 +435,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
                 <b>{role === 'coach' ? `${pending.length} not accepted` : weekOverlaps.length ? 'To accept' : e.title}</b>
                 <span>
                   {role === 'coach'
-                    ? `${e.title} · ${pending.length <= 2 ? pending.map((p) => first(people.get(p)?.name)).join(', ') : `${dowOf(e.date)} ${dayNum(e.date)}`}`
+                    ? `${e.title} · ${pending.length <= 2 ? pending.map(nameOf).join(', ') : `${dowOf(e.date)} ${dayNum(e.date)}`}`
                     : weekOverlaps.length
                       ? `${e.title} · ${dowOf(e.date)} ${dayNum(e.date)} · ${startLabel(e, true, clock)}`
                       : `${dowOf(e.date)} ${dayNum(e.date)} · ${rangeLabel(e, clock)}`}
@@ -621,10 +658,11 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   // never moves it out from under the player's finger. Answered, it sits under the facts.
   const [replyFirst] = useState(() => !!e && ctx.role === 'player' && playerReplyNeeded(e, ctx.viewerPlayerId, ctx.now));
   const deviceTz = useDeviceZone();
+  const nameOf = useNames(ctx.people);
   if (!e) {
     return (
       <div className="ch-in">
-        <Back data-ctl="CTL-P006-121" label="Today" onClick={() => ctx.go(null)} />
+        <Back data-ctl="CTL-P006-121" closes label="Today" onClick={() => ctx.go(null)} />
         <p className="ch-in__quiet" data-ch-code="CH-6305">
           This event isn’t in the loaded range anymore. It may have moved or been cancelled.
         </p>
@@ -635,7 +673,9 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   if (e.prospect) return <ProspectDetail e={e} prospect={e.prospect} now={ctx.now} onBack={() => ctx.go(null)} />;
   if (e.type === 'busy') return <BusyDetail e={e} now={ctx.now} zoneLabel={ctx.zoneLabel} onBack={() => ctx.go(null)} onDeleted={() => (ctx.go(null), ctx.refresh())} />;
   if (e.trip) return <TripDetail ctx={ctx} e={e} trip={e.trip} />;
-  const overlap = ctx.overlaps.find((o) => o.eventId === e.id);
+  // Both events of a pair say so, not only the one to move (EAR-C32).
+  const mine = ctx.overlaps.filter((o) => o.eventId === e.id || o.withId === e.id);
+  const overlap = mine[0];
   const coach = ctx.role === 'coach';
   // CAL-11: the start on the device's clock when it is in another zone; a later day of a run reads its first day's.
   const yours = yourTimeLine(e.span && e.date !== e.span.from ? { ...e, date: e.span.from } : e, ctx.timezone, deviceTz, clock);
@@ -644,6 +684,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   // A round whose ref didn't load is still a round: it never gets the plain event's Duplicate, Cancel or Delete.
   const roundish = !!round || !!e.roundRefFailed;
   const rl = roundLabel(e, e.title);
+  const place = round?.courseLabel ?? e.location;
   const roundOpen = !!round && round.status === 'upcoming' && !round.tournamentCancelled;
   const desk = round ? `/golf/dashboard/tournaments/${round.tournamentId}` : null;
   const untracked = coach && !!ctx.tournamentsEnabled && !!ctx.onSetUp && e.type === 'tournament' && !round && !e.roundRefFailed && e.canEdit && !e.cancelled && !e.recurring;
@@ -665,7 +706,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
 
   return (
     <div className="ch-in">
-      <Back data-ctl="CTL-P006-122" label="Today" onClick={() => ctx.go(null)} />
+      <Back data-ctl="CTL-P006-122" closes label="Today" onClick={() => ctx.go(null)} />
       <div className="ch-in__plate" data-tone={plateTone(e.type)}>
 <div className="ch-in__kick">
         <Badge tone={isMajor(e.type) ? 'info' : 'accent'}>{round ? `${TYPE_LABEL[e.type]} · ${rl.caption}` : TYPE_LABEL[e.type]}</Badge>
@@ -694,12 +735,8 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
       <h2 className="ch-in__title" tabIndex={-1} style={e.cancelled ? { textDecoration: 'line-through' } : undefined}>
         {rl.name}
       </h2>
-      </div>
-      {/* CAL-4: the reply the player owes leads, above what changed and the facts. */}
-      {replyFirst && reply}
-      {/* P-14: what changed, who and when, between the title and the facts. */}
-      <ChangeNote e={e} coach={coach && e.canEdit} />
-      <div className="ch-in__facts">
+      {/* CAL-C65: when and where are read with the name, on the plate; the rest are facts under it. */}
+      <div className="ch-in__when">
         <Fact icon={Clock}>
           {e.span ? `${dowOf(e.span.from)} ${dayNum(e.span.from)} – ${dowOf(e.span.to)} ${dayNum(e.span.to)}` : dayLabel(e.date, ctx.now.date)}
           <br />
@@ -714,16 +751,21 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
             </>
           )}
         </Fact>
-        {round ? (
+        {place && <Fact icon={MapPin}>{place}</Fact>}
+      </div>
+      </div>
+      {/* CAL-4: the reply the player owes leads, above what changed and the facts. */}
+      {replyFirst && reply}
+      {/* P-14: what changed, who and when, between the title and the facts. */}
+      <ChangeNote e={e} coach={coach && e.canEdit} />
+      <div className="ch-in__facts">
+        {round && (
           <>
-            {(round.courseLabel ?? e.location) && <Fact icon={MapPin}>{round.courseLabel ?? e.location}</Fact>}
             <Fact icon={Flag}>{startWord(e, clock)}</Fact>
             <Fact icon={Users}>
               Lineup: {lineupWord(round.lineup, coach)}
             </Fact>
           </>
-        ) : (
-          e.location && <Fact icon={MapPin}>{e.location}</Fact>
         )}
         {e.notInvited && <Fact icon={Users}>Not on your list</Fact>}
         <LinkedTrip eventId={e.id} preview={ctx.preview} />
@@ -752,14 +794,12 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         <Warn
           title="Schedule overlap"
           action={
-            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go({ kind: 'overlap', id: overlap.id })}>
+            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go(mine.length === 1 ? { kind: 'overlap', id: overlap.id } : { kind: 'overlaps', event: e.id })}>
               Review
             </Button>
           }
         >
-          {overlap.who === COACH_WHO
-            ? `It overlaps your blocked time, ${fmtHour(overlap.from, false, clock)}–${fmtHour(overlap.to, true, clock)}.`
-            : `${first(ctx.people.get(overlap.who)?.name)} is busy ${fmtHour(overlap.from, false, clock)}–${fmtHour(overlap.to, true, clock)}.`}
+          {busyLines(mine, nameOf, clock).join(' ')}
         </Warn>
       )}
       {/* A player's own clash: told plainly, with the way to raise it. Moving or keeping the event is the coach's. */}
@@ -772,7 +812,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
             </Button>
           }
         >
-          {playerOverlapLine(ctx.events, overlap, clock)}.
+          {playerOverlapLine(ctx.events, overlap, e.id, clock)}.
         </Warn>
       )}
       {!replyFirst && reply}
@@ -829,7 +869,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
               Edit round
             </Button>
           )}
-          {coach && e.people.length > 0 && (
+          {coach && e.people.length > 0 && attendanceOpen(e, ctx.now) && (
             <Button data-ctl="CTL-P006-131" leftIcon={ClipboardCheck} onClick={() => ctx.go({ kind: 'attendance', id: e.id, date: e.date })}>
               Attendance
             </Button>
@@ -841,7 +881,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
           <Button data-ctl="CTL-P006-132" variant="primary" leftIcon={Pencil} onClick={() => ctx.onEdit(e)}>
             Edit event
           </Button>
-          {e.people.length > 0 && (
+          {e.people.length > 0 && attendanceOpen(e, ctx.now) && (
             <Button data-ctl="CTL-P006-133" leftIcon={ClipboardCheck} onClick={() => ctx.go({ kind: 'attendance', id: e.id, date: e.date })}>
               Attendance
             </Button>
@@ -859,7 +899,7 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
   const [code, course] = courseParts(e.title);
   return (
     <div className="ch-in">
-      <Back data-ctl="CTL-P006-134" label="Today" onClick={() => ctx.go(null)} />
+      <Back data-ctl="CTL-P006-134" closes label="Today" onClick={() => ctx.go(null)} />
       {/* Owner, 2026-10-08: a class is a slate plate (who, the course code, the course), not ink on parchment. */}
       <div className="ch-in__plate ch-in__class" data-tone="slate">
         <div className="ch-in__kick">
@@ -876,18 +916,16 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
             {code && <b>{code}</b>}
           </span>
         </div>
+        <div className="ch-in__when">
+          <Fact icon={Clock}>
+            {dayLabel(e.date, ctx.now.date)}
+            <br />
+            <span className="ch-num">{rangeLabel(e, clock)}</span> · {ctx.zoneLabel}
+          </Fact>
+          {e.location && <Fact icon={MapPin}>{e.location}</Fact>}
+        </div>
       </div>
       <div className="ch-in__facts">
-        <Fact icon={Clock} tone="class">
-          {dayLabel(e.date, ctx.now.date)}
-          <br />
-          <span className="ch-num">{rangeLabel(e, clock)}</span> · {ctx.zoneLabel}
-        </Fact>
-        {e.location && (
-          <Fact icon={MapPin} tone="team">
-            {e.location}
-          </Fact>
-        )}
         {e.instructor && (
           <Fact icon={UserRound} tone="own">
             {e.instructor}
@@ -923,7 +961,7 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
   const times = [trip.leaves != null && `Leaves ${fmtHour(trip.leaves, true, clock)}`, trip.returns != null && `back ${fmtHour(trip.returns, true, clock)}`].filter(Boolean).join(' · ');
   return (
     <div className="ch-in">
-      <Back data-ctl="CTL-P006-136" label="Today" onClick={() => ctx.go(null)} />
+      <Back data-ctl="CTL-P006-136" closes label="Today" onClick={() => ctx.go(null)} />
       <div className="ch-in__plate" data-tone={plateTone(e.type)}>
         <div className="ch-in__kick">
           <Badge tone="accent">{TYPE_LABEL[e.type]}</Badge>
@@ -931,15 +969,17 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
         <h2 className="ch-in__title" tabIndex={-1}>
           {e.title}
         </h2>
+        <div className="ch-in__when">
+          <Fact icon={Clock}>
+            {from === to ? dayLabel(from, ctx.now.date) : `${dowOf(from)} ${dayNum(from)} – ${dowOf(to)} ${dayNum(to)}`}
+            <br />
+            <span className="ch-num">{times || 'All day'}</span>
+            {times && ` · ${ctx.zoneLabel}`}
+          </Fact>
+          {e.location && <Fact icon={MapPin}>{e.location}</Fact>}
+        </div>
       </div>
       <div className="ch-in__facts">
-        <Fact icon={Clock}>
-          {from === to ? dayLabel(from, ctx.now.date) : `${dowOf(from)} ${dayNum(from)} – ${dowOf(to)} ${dayNum(to)}`}
-          <br />
-          <span className="ch-num">{times || 'All day'}</span>
-          {times && ` · ${ctx.zoneLabel}`}
-        </Fact>
-        {e.location && <Fact icon={MapPin}>{e.location}</Fact>}
         <TripLink data-ctl="CTL-P006-137" id={trip.id} place={e.location || e.title} />
       </div>
       {ctx.role === 'coach' && trip.fits && <TripFits ctx={ctx} tripId={trip.id} event={trip.fits} />}
@@ -995,6 +1035,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
   const [saved, setSaved] = useState<Record<string, AttendanceMark | null> | null>(null);
   const [loadError, setLoadError] = useState(false);
   const toast = useToast();
+  const nameOf = useNames(ctx.people);
   const [marks, setMarks] = useState<GivenMarks>(() => heldMarks.get(id) ?? {});
   const [attempt, setAttempt] = useState(0);
 
@@ -1149,7 +1190,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
                   <span className="ch-in__who">
                     <Avatar name={name} size={26} />
                     <span>
-                      {first(name)}
+                      {nameOf(pid)}
                       {/* Attendance stands on its own: the reply shows beside it only on an event that asked for replies. */}
                       <small>{dirty ? (save.pending ? 'Saving…' : 'Unsaved') : saved[pid] ? 'Saved' : e.rsvpRequired ? RSVP_LABEL[e.rsvp[pid] ?? 'pending'][0] : 'Not marked'}</small>
                     </span>
@@ -1181,15 +1222,32 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
   );
 }
 
-function AttendanceSeg({ name, value, onChange }: { name: string; value: AttendanceMark | null; onChange: (m: AttendanceMark) => void }) {
-  return <Segmented<AttendanceMark | 'none'> size="sm" label={`Attendance for ${name}`} value={value ?? 'none'} options={MARKS} onChange={(m) => onChange(m as AttendanceMark)} />;
+function AttendanceSeg({ name, value, onChange }: { name: string; value: AttendanceMark | null; onChange: (m: GivenMark) => void }) {
+  return (
+    // The control itself ignores a press on what is chosen; here that press takes the mark back (CAL-C46).
+    <div
+      style={{ display: 'contents' }}
+      onClickCapture={(ev) => {
+        if (!value || !(ev.target as HTMLElement).closest('[role="radio"][aria-checked="true"]')) return;
+        ev.stopPropagation();
+        haptic('select');
+        onChange('clear');
+      }}
+    >
+      <Segmented<AttendanceMark | 'none'> size="sm" label={`Attendance for ${name}`} value={value ?? 'none'} options={MARKS} onChange={(m) => onChange(m as AttendanceMark)} />
+    </div>
+  );
 }
 
+/** What is on each row between two hours. A block too narrow for its name ends it in dots; a press says it whole, with its times (EAR-C57). */
 export function Lanes({ rows, from, to, prop }: { rows: Array<{ who: string; blocks: Array<{ kind: string; s: number; e: number; label: string }> }>; from: number; to: number; prop?: [number, number] }) {
+  const clock = useChClock();
+  const [chosen, setChosen] = useState<string | null>(null);
   const pct = (h: number) => ((h - from) / (to - from)) * 100;
   const ticks: number[] = [];
   for (let h = Math.ceil(from); h <= to; h++) ticks.push(h);
   return (
+    <>
     <div className="ch-lanes">
       <span />
       <div className="ch-lanes__axis" aria-hidden="true">
@@ -1203,20 +1261,87 @@ export function Lanes({ rows, from, to, prop }: { rows: Array<{ who: string; blo
         <div key={r.who} style={{ display: 'contents' }}>
           <span className="ch-lanes__who">{r.who}</span>
           <div className="ch-lane">
-            {r.blocks.map((b, i) => (
-              <span key={i} className={`ch-lane__b ${b.kind}`} style={{ left: `${pct(Math.max(from, b.s))}%`, width: `${pct(Math.min(to, b.e)) - pct(Math.max(from, b.s))}%` }}>
-                {b.label}
-              </span>
-            ))}
-            {prop && <span className="ch-lane__b is-prop" style={{ left: `${pct(prop[0])}%`, width: `${pct(prop[1]) - pct(prop[0])}%` }} />}
+            {r.blocks.map((b, i) => {
+              const place = { left: `${pct(Math.max(from, b.s))}%`, width: `${pct(Math.min(to, b.e)) - pct(Math.max(from, b.s))}%` };
+              if (!b.label) return <span key={i} className={`ch-lane__b ${b.kind}`} style={{ ...place, pointerEvents: 'none' }} />;
+              const whole = `${b.label}, ${fmtHour(b.s, true, clock)} to ${fmtHour(b.e, true, clock)}`;
+              return (
+                <button key={i} type="button" data-ctl="CTL-P006-190" className="ch-lane__hit" style={place} title={whole} aria-label={whole} aria-pressed={chosen === whole} onClick={() => setChosen((c) => (c === whole ? null : whole))}>
+                  <span className={`ch-lane__b ${b.kind}`}>
+                    <span className="ch-lane__t">{b.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+            {prop && <span className="ch-lane__b is-prop" style={{ left: `${pct(prop[0])}%`, width: `${pct(prop[1]) - pct(prop[0])}%`, pointerEvents: 'none' }} />}
           </div>
         </div>
       ))}
     </div>
+    <p className="ch-in__quiet" role="status" aria-label="Chosen block">{chosen}</p>
+    </>
   );
 }
 
-export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
+/** Every overlap under the event it is about, soonest first, with everyone it is about; a row opens its own (CAL-C47). */
+export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
+  const clock = useChClock();
+  const nameOf = useNames(ctx.people);
+  const groups = new Map<string, { e: ChCalEvent; rows: ChCalOverlap[] }>();
+  for (const o of ctx.overlaps) {
+    if (event && o.eventId !== event && o.withId !== event) continue;
+    // One event's own list is all under that event, whichever of the pair is the one to move.
+    const e = find(ctx.events, event ?? o.eventId);
+    if (!e) continue;
+    const g = groups.get(e.id) ?? { e, rows: [] };
+    g.rows.push(o);
+    groups.set(e.id, g);
+  }
+  const at = ({ e }: { e: ChCalEvent }) => `${e.date} ${String(e.start ?? 0).padStart(5, '0')}`;
+  const back = event ? find(ctx.events, event) : undefined;
+  return (
+    <div className="ch-in" role="region" aria-label="Schedule overlaps">
+      <Back data-ctl="CTL-P006-191" closes={!back} label={back?.title ?? 'Today'} onClick={() => ctx.go(back ? { kind: 'event', id: back.id, date: back.date } : null)} />
+      <h2 className="ch-in__title" tabIndex={-1}>Schedule overlaps</h2>
+      {!groups.size && <p className="ch-in__quiet">Every overlap is resolved.</p>}
+      {[...groups.values()]
+        .sort((a, b) => at(a).localeCompare(at(b)))
+        .map(({ e, rows }) => (
+          <section key={e.id} className="ch-in__sec">
+            <div className="ch-in__sechead">
+              <h3>{e.title}</h3>
+              <span>
+                {dowOf(e.date)} {dayNum(e.date)} · {rangeLabel(e, clock)}
+              </span>
+            </div>
+            <div>
+              {rows.map((o) => {
+                const other = find(ctx.events, o.withId === e.id ? o.eventId : o.withId);
+                return (
+                  <button data-ctl="CTL-P006-192" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'overlap', id: o.id, from: { kind: 'overlaps', event } })}>
+                    <span className="ch-in__ic">
+                      <Icon icon={TriangleAlert} size={14} />
+                    </span>
+                    <span style={{ minWidth: 0 }}>
+                      <b>{o.who === COACH_WHO ? 'Your blocked time' : nameOf(o.who)} overlaps</b>
+                      <span>
+                        {other?.title ? `${other.title} · ` : ''}
+                        {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}
+                      </span>
+                    </span>
+                    <Icon icon={ChevronRight} size={14} />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+    </div>
+  );
+}
+
+export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; from?: { kind: 'overlaps'; event?: string } }) {
+  const nameOf = useNames(ctx.people);
   const toast = useToast();
   const clock = useChClock();
   const o = ctx.overlaps.find((x) => x.id === id);
@@ -1230,21 +1355,22 @@ export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
   if (!o || !e || !w) {
     return (
       <div className="ch-in">
-        <Back data-ctl="CTL-P006-141" label="Today" onClick={() => ctx.go(null)} />
+        <Back data-ctl="CTL-P006-141" closes={!list} label={list ? 'Overlaps' : 'Today'} onClick={() => ctx.go(list ?? null)} />
         <p className="ch-in__quiet">This overlap is resolved.</p>
       </div>
     );
   }
   // The coach's own blocked time (audit F13): the panel speaks to the coach about their own day.
   const mine = o.who === COACH_WHO;
-  const who = mine ? 'You' : first(ctx.people.get(o.who)?.name) || 'A player';
+  const who = mine ? 'You' : nameOf(o.who);
   const prop = sugg[pick];
-  const from = Math.max(6, Math.floor(Math.min(e.start!, w.start!, prop?.[0] ?? 24)) - 1);
-  const to = Math.min(22, Math.ceil(Math.max(e.end!, w.end!, prop?.[1] ?? 0)) + 1);
+  const day = dayWindow(ctx.events);
+  const from = Math.max(0, Math.floor(Math.min(e.start!, w.start!, prop?.[0] ?? 24)) - 1);
+  const to = Math.min(24, Math.ceil(Math.max(e.end!, w.end!, prop?.[1] ?? 0)) + 1);
   const withLabel = w.type === 'class' ? 'Class' : mine ? 'Blocked' : w.title;
   return (
     <div className="ch-in">
-      <Back data-ctl="CTL-P006-142" label="Today" onClick={() => ctx.go(null)} />
+      <Back data-ctl="CTL-P006-142" closes={!list} label={list ? 'Overlaps' : 'Today'} onClick={() => ctx.go(list ?? null)} />
       <div className="ch-in__plate" data-tone="amber">
         <div className="ch-in__kick">
           <Badge tone="warning" dot>
@@ -1275,7 +1401,7 @@ export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
           prop={prop}
           rows={[
             { who: 'Current', blocks: [{ kind: 'is-ev', s: e.start!, e: e.end!, label: e.title }] },
-            { who: withLabel, blocks: [{ kind: w.type === 'class' || mine ? 'is-busy' : 'is-ev', s: w.start!, e: w.end!, label: w.type === 'class' || mine ? w.title : '' }, { kind: 'is-overlap', s: o.from, e: o.to, label: '' }] },
+            { who: withLabel, blocks: [{ kind: w.type === 'class' || mine ? 'is-busy' : 'is-ev', s: w.start!, e: w.end!, label: w.title }, { kind: 'is-overlap', s: o.from, e: o.to, label: '' }] },
           ]}
         />
       </div>
@@ -1292,7 +1418,7 @@ export function Overlap({ ctx, id }: { ctx: InspCtx; id: string }) {
             options={sugg.map((s, i) => ({ value: String(i), label: rangeLabel({ allDay: false, start: s[0], end: s[1] }, clock) }))}
           />
         ) : (
-          <p className="ch-in__quiet">{restyleClock('No open window of the same length between 7 AM and 8 PM. Try another day in the editor.', clock)}</p>
+          <p className="ch-in__quiet">No open window of the same length between {fmtHour(day[0], true, clock)} and {fmtHour(day[1], true, clock)}. Try another day in the editor.</p>
         )}
       </div>
       <div className="ch-in__sec ch-in__foot">

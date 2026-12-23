@@ -21,7 +21,7 @@ import { Swap } from '../../ui/Swap';
 import { useNow } from '../../lib/use-now';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
-import { addDays, addMonths, CAL_HH, daylightOn, zonedNow, dayNum, dowOf, fmtHour, type ChDaylight, findOverlaps, focusHour, monthCells, monthKey, monthName, viewTitle, weekDates, yearOf, zoneGapMin, zoneGapWords, homeView, type ChCalEvent, type ChCalPerson, type ChCalType, type ChCalView } from './model';
+import { addDays, addMonths, CAL_HH, daylightOn, zonedNow, dayNum, dowOf, fmtHour, type ChDaylight, findOverlaps, flaggedEvents, focusHour, monthCells, monthKey, monthName, viewTitle, weekDates, yearOf, zoneGapMin, zoneGapWords, homeView, type ChCalEvent, type ChCalPerson, type ChCalType, type ChCalView } from './model';
 import { useDeviceZone } from './device-zone';
 import { AgendaView, MonthView, TimeGrid, type ChMoveTarget, type ChNow } from './views';
 import { barPill, barSpan, daysBetween, respan, type ChBarTarget } from './drag-model';
@@ -32,7 +32,7 @@ import { whoHears, whoHearsLine } from './who-hears';
 import { RoundMoveConfirm, SeriesScopeMenu } from './drag-popovers';
 import { CH_TOAST_ACTION_MS, useToast } from '../../ui/Toast';
 import { friendlyReason, isOffline, normalise, useAction } from '../../lib/use-action';
-import { Attendance, EventDetail, NeedsAttention, Overlap, Summary, attentionLine, attentionOf, type ChInsp, type InspCtx } from './inspector';
+import { Attendance, EventDetail, NeedsAttention, Overlap, OverlapList, Summary, attentionLine, attentionOf, type ChInsp, type InspCtx } from './inspector';
 import { CancelEvent, DeleteEvent, EventEditor, SubscribeSheet, type ChTournamentSaved, type EditorSeed } from './editor';
 import { setUpLanding } from './editor-tournament';
 import { roundsOverlay } from './round-overlay';
@@ -665,7 +665,7 @@ function CalendarBody({
   const inApp = useChInApp();
   const clockPref = useChClock();
   const clock = useNow();
-  const now = useMemo<ChNow>(() => (clock && !frozen ? zonedNow(data.timezone, clock) : { date: data.today, hour: data.nowHour }), [clock, frozen, data.timezone, data.today, data.nowHour]);
+  const now = useMemo<ChNow>(() => (clock && !frozen ? zonedNow(data.timezone, clock) : { date: data.today, hour: data.nowHour, ...(data.nowMs != null && { ms: data.nowMs }) }), [clock, frozen, data.timezone, data.today, data.nowHour, data.nowMs]);
 
   // The server is the source of truth: when it re-renders (navigation or refresh), follow it.
   // Where a step outside the loaded window is headed while its payload is on the way. The page keeps showing (and
@@ -784,7 +784,7 @@ function CalendarBody({
   // A player's own clashes too (wave 7): their payload holds only their classes and the events they're on, so these are
   // theirs alone. The coach's Overlap panel (move, keep) stays the coach's; a player is told, and can message the coach.
   const overlaps = useMemo(() => findOverlaps(data.events.filter((e) => !e.cancelled)), [data.events]);
-  const flagged = useMemo(() => new Set(overlaps.map((o) => o.eventId)), [overlaps]);
+  const flagged = useMemo(() => flaggedEvents(overlaps, data.events), [overlaps, data.events]);
 
   const go = useCallback(
     /** Whether it is on the page now; a date past the loaded window is asked for and shows when it lands. */
@@ -1023,6 +1023,7 @@ function CalendarBody({
     // What the grid draws: a new event counts on the Today card the moment it is published, not when the re-read lands.
     events: placed,
     overlaps,
+    classTerms: data.classesError ? null : data.classTerms,
     rsvpError: data.rsvpError,
     covered,
     preview,
@@ -1114,7 +1115,7 @@ function CalendarBody({
     ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
     ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => setBusyOpen(true) }] : []),
     ...(coach ? [{ label: 'Copy a week', icon: CopyPlus, onSelect: () => setCopyOpen(true) }] : []),
-    ...(coach && overlaps.length ? [{ label: `Overlaps · ${overlaps.length}`, icon: TriangleAlert, onSelect: () => setInsp({ kind: 'overlap' as const, id: overlaps[0]!.id }) }] : []),
+    ...(coach && overlaps.length ? [{ label: `Overlaps · ${overlaps.length}`, icon: TriangleAlert, onSelect: () => setInsp({ kind: 'overlaps' as const }) }] : []),
   ];
 
   const notices = (
@@ -1351,7 +1352,7 @@ function CalendarBody({
         <Modal
           open={!!insp}
           onClose={() => setInsp(null)}
-          title={insp?.kind === 'overlap' ? 'Schedule overlap' : insp?.kind === 'attendance' ? 'Attendance' : (sel?.title ?? 'Event')}
+          title={insp?.kind === 'overlaps' ? 'Schedule overlaps' : insp?.kind === 'overlap' ? (events.find((e) => e.id === overlaps.find((o) => o.id === insp.id)?.eventId)?.title ?? 'Schedule overlap') : insp?.kind === 'attendance' ? 'Attendance' : (sel?.title ?? 'Event')}
           // Option C (owner pick, 2026-12-16): the tapped card's title flies into the sheet's as it rises.
           titleFrom={insp?.kind === 'event' ? insp.id : undefined}
         >
@@ -1359,7 +1360,8 @@ function CalendarBody({
             <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">
               {insp?.kind === 'event' && <EventDetail key={`${insp.id}${insp.date}`} ctx={ctx} id={insp.id} date={insp.date} />}
               {insp?.kind === 'attendance' && <Attendance key={insp.id} ctx={ctx} id={insp.id} date={insp.date} />}
-              {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} />}
+              {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} from={insp.from} />}
+              {insp?.kind === 'overlaps' && <OverlapList ctx={ctx} event={insp.event} />}
             </SectionBoundary>
           </div>
         </Modal>
@@ -1549,7 +1551,8 @@ function CalendarBody({
               {!insp && view !== 'week' && <Summary ctx={ctx} />}
               {insp?.kind === 'event' && <EventDetail key={`${insp.id}${insp.date}`} ctx={ctx} id={insp.id} date={insp.date} />}
               {insp?.kind === 'attendance' && <Attendance key={insp.id} ctx={ctx} id={insp.id} date={insp.date} />}
-              {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} />}
+              {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} from={insp.from} />}
+              {insp?.kind === 'overlaps' && <OverlapList ctx={ctx} event={insp.event} />}
             </SectionBoundary>
           </aside>
           {view === 'week' && (
