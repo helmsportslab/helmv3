@@ -106,9 +106,10 @@ export interface ChCalEvent {
   /**
    * A team trip with no calendar event (golf_travel_itineraries, N13P-24): read-only here, planned in Team Hub's Travel. `leaves` and
    * `returns` are the saved wall times on its first and last day, in decimal hours; null when none was saved. `dates` is the whole
-   * trip's first and last day when this entry is only the part of it outside its event (CAL-C14).
+   * trip's first and last day when this entry is only the part of it outside its event (CAL-C14). `fits` is the one tournament on its
+   * days, for a coach whose trip has no event: the page asks whether they belong together (CAL-C15).
    */
-  trip?: { id: string; leaves: number | null; returns: number | null; dates?: { from: string; to: string } };
+  trip?: { id: string; leaves: number | null; returns: number | null; dates?: { from: string; to: string }; fits?: { id: string; title: string } };
 }
 
 /** P-5 8.10: what the calendar knows of a round's tournament. `roundNo` and `lockedAt` are P-4's field names. */

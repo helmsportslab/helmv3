@@ -3,9 +3,11 @@
 import { createContext, useContext, useMemo, useRef, type HTMLAttributes, type TableHTMLAttributes, type ThHTMLAttributes } from 'react';
 import { DayButton as RdpDayButton, DayPicker, type ClassNames, type CustomComponents, type DayButtonProps, type DayProps, type Formatters, type WeekProps } from 'react-day-picker';
 import { haptic } from '../../lib/haptics';
-import { addMonths, dayNum, dowOf, isMajor, monthName, type ChCalEvent } from './model';
+import { addMonths, dayNum, dowOf, isMajor, monthKey, monthName, type ChCalEvent } from './model';
 import type { ChNow } from './views';
 import { plural } from '../../lib/plural';
+import { useChReducedMotion } from '../../lib/reduced-motion';
+import { useTabSwipe } from '../../lib/tab-swipe';
 
 /**
  * The phone's Month (board: Coach - Calendar - Mobile.html, m-cal.jsx) on react-day-picker: the library keeps the
@@ -30,8 +32,6 @@ interface ChDayMarks {
 }
 const Marks = createContext<Map<string, ChDayMarks>>(new Map());
 
-/** A horizontal swipe this far (and plainly more across than down) turns the month. */
-const SWIPE_PX = 48;
 
 const CLASSES: Partial<ClassNames> = {
   root: 'ch-calm-month__dp',
@@ -131,7 +131,8 @@ export function MonthGrid({
   events: ChCalEvent[];
   now: ChNow;
   onPick: (date: string) => void;
-  onStep: (dir: 1 | -1) => void;
+  /** Turns a month; false when that month is still loading. `swiped`: the swipe gives the tick. */
+  onStep: (dir: 1 | -1, swiped?: boolean) => boolean;
   onMonth: (date: string) => void;
 }) {
   const marks = useMemo(() => {
@@ -144,44 +145,21 @@ export function MonthGrid({
     return by;
   }, [events]);
   const turn = (date: string) => {
-    if (date === addMonths(anchor, 1)) return onStep(1);
-    if (date === addMonths(anchor, -1)) return onStep(-1);
+    if (date === addMonths(anchor, 1)) return void onStep(1);
+    if (date === addMonths(anchor, -1)) return void onStep(-1);
     haptic('select');
     onMonth(date);
   };
 
-  // A swipe across the grid turns the month. The page only scrolls up and down here (touch-action: pan-y), so a
-  // sideways finger stays with the grid; the tap that a swipe ends on never opens a day.
-  const swipe = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
+  // A sideways finger carries the month with it and turns it past the mark or on a flick, else it springs home, as the
+  // Team Hub's tabs do (lib/tab-swipe.ts). The page only scrolls up and down here (touch-action: pan-y), and the tap a
+  // swipe ends on never opens a day. A month still loading: this one goes home, and the next shows when it lands.
+  const area = useRef<HTMLElement>(null);
+  const reduced = useChReducedMotion();
+  useTabSwipe(area, { pageKey: monthKey(anchor), canPrev: true, canNext: true, onTurn: (dir) => onStep(dir, true), reduced, enabled: true });
 
   return (
-    <section data-ctl="CTL-P006-150"
-      className="ch-calm-month"
-      aria-label={monthName(anchor)}
-      onPointerDown={(e) => {
-        swiped.current = false;
-        swipe.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
-      }}
-      onPointerUp={(e) => {
-        const s = swipe.current;
-        swipe.current = null;
-        if (!s) return;
-        const dx = e.clientX - s.x;
-        if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.5) return;
-        swiped.current = true;
-        onStep(dx < 0 ? 1 : -1);
-      }}
-      onPointerCancel={() => {
-        swipe.current = null;
-      }}
-      onClickCapture={(e) => {
-        if (!swiped.current) return;
-        swiped.current = false;
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
+    <section ref={area} data-ctl="CTL-P006-150" className="ch-calm-month" aria-label={monthName(anchor)}>
       <Marks.Provider value={marks}>
         <DayPicker
           mode="single"

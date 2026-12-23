@@ -1397,14 +1397,34 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       await waitFor(() => expect(title()).toBe('October'));
     });
 
+    /** A finger across the grid: down, moves `ms` apart, and up unless `hold` (jsdom's own clock would make every drag a flick). */
+    const finger = (target: Element, from: [number, number], to: [number, number], { ms = 16, hold = false } = {}) => {
+      const send = (type: string, x: number, y: number, t: number) => {
+        const ev = new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y });
+        Object.defineProperty(ev, 'timeStamp', { value: t });
+        target.dispatchEvent(ev);
+      };
+      act(() => {
+        send('pointerdown', from[0], from[1], 0);
+        for (let i = 1; i <= 6; i++) send('pointermove', from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6, i * ms);
+        if (!hold) send('pointerup', to[0], to[1], 6 * ms);
+      });
+    };
+
+    it('CAL-C25 the month follows the finger, and springs home when it is let go short', async () => {
+      wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
+      const grid = document.querySelector<HTMLElement>('section.ch-calm-month')!;
+      finger(day(/^Wed, October 14/), [300, 300], [240, 302], { ms: 60, hold: true });
+      expect(grid.style.translate).toMatch(/^-60px/);
+      // Let go there, slowly: not far enough to turn.
+      finger(day(/^Wed, October 14/), [300, 300], [240, 302], { ms: 60 });
+      expect(grid.style.translate).toBe('');
+      expect(title()).toBe('October');
+    });
+
     it('61901 a sideways swipe across the grid turns the month with one tick, and the tap it ends on opens nothing', async () => {
       wrap(cal({ ...wide, view: 'month', anchor: '2026-10-14' }));
-      const swipe = (target: Element, from: number, to: number, down = 6) => {
-        act(() => {
-          target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: from, clientY: 300 }));
-          target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: to, clientY: 300 + down }));
-        });
-      };
+      const swipe = (target: Element, from: number, to: number, down = 6) => finger(target, [from, 300], [to, 300 + down]);
       hapticSpy.mockClear();
       const start = day(/^Wed, October 14/);
       swipe(start, 300, 200);
@@ -1415,7 +1435,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       // Back the other way; a short or mostly vertical drag is not a swipe.
       swipe(day(/^Wed, November 11/), 120, 260);
       await waitFor(() => expect(title()).toBe('October'));
-      swipe(day(/^Wed, October 14/), 200, 230);
+      finger(day(/^Wed, October 14/), [200, 300], [230, 306], { ms: 40 });
       swipe(day(/^Wed, October 14/), 200, 260, 120);
       expect(title()).toBe('October');
       expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(2);
@@ -1425,11 +1445,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
       const user = userEvent.setup();
       // The fixture's window ends on 25 November, so November's whole weeks are not loaded yet.
       wrap(cal({ view: 'month', anchor: '2026-10-14' }));
-      const swipeLeft = (target: Element) =>
-        act(() => {
-          target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 300, clientY: 300 }));
-          target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 200, clientY: 300 }));
-        });
+      const swipeLeft = (target: Element) => finger(target, [300, 300], [200, 300]);
       swipeLeft(day(/^Wed, October 14/));
       await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
       expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('date=2026-11-01'), { scroll: false });
@@ -2793,6 +2809,8 @@ describe('Calendar · this file', () => {
       'src/clubhouse/__tests__/calendar-copy-week.test.tsx',
       // An event that changed while its form was open is proved beside the other two-people cases (CH-6026).
       'src/clubhouse/__tests__/calendar-audit.test.tsx',
+      // Linking a trip to the tournament on its days is proved beside the other trip cases (CH-6062).
+      'src/clubhouse/__tests__/calendar-trips.test.tsx',
     ]
       .map(read)
       .join('\n');

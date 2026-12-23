@@ -787,7 +787,8 @@ function CalendarBody({
   const flagged = useMemo(() => new Set(overlaps.map((o) => o.eventId)), [overlaps]);
 
   const go = useCallback(
-    (nextView: ChCalView, nextAnchor: string) => {
+    /** Whether it is on the page now; a date past the loaded window is asked for and shows when it lands. */
+    (nextView: ChCalView, nextAnchor: string): boolean => {
       const url = buildUrl(nextView, nextAnchor, data.today, undefined, homeView(data.role));
       chTrail(`calendar ${nextView} ${nextAnchor}`);
       if (nextAnchor >= data.range.from && nextAnchor <= data.range.to && (nextView !== 'month' || monthKey(nextAnchor) === monthKey(data.anchor) || (monthCells(nextAnchor)[0]!.date >= data.range.from && monthCells(nextAnchor).at(-1)!.date <= data.range.to))) {
@@ -795,22 +796,23 @@ function CalendarBody({
         setView(nextView);
         setAnchor(nextAnchor);
         window.history.replaceState(null, '', url);
-        return;
+        return true;
       }
       target.current = nextAnchor;
       start(() => router.push(url, { scroll: false }));
+      return false;
     },
     [data.today, data.range, data.anchor, data.role, router],
   );
 
   const step = useCallback(
-    (dir: 1 | -1) => {
-      // CH-6701: a tick only when the view, the week (day, month) or the players change; opening something is silent.
-      haptic('select');
+    (dir: 1 | -1, swiped = false): boolean => {
       const from = target.current ?? anchor;
-      if (view === 'day') go(view, addDays(from, dir));
-      else if (view === 'week') go(view, addDays(from, 7 * dir));
-      else if (view === 'month') go(view, addMonths(from, dir));
+      const landed = view === 'agenda' ? false : go(view, view === 'month' ? addMonths(from, dir) : addDays(from, view === 'week' ? 7 * dir : dir));
+      // CH-6701: a tick only when the view, the week (day, month) or the players change; opening something is silent. A
+      // month turned under the finger has the swipe's own tick (lib/tab-swipe.ts).
+      if (!(swiped && landed)) haptic('select');
+      return landed;
     },
     [view, anchor, go],
   );

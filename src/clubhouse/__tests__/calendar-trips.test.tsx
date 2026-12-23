@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -9,7 +9,7 @@ const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
-const reads = vi.hoisted(() => ({ documents: vi.fn(), itinerary: vi.fn() }));
+const reads = vi.hoisted(() => ({ documents: vi.fn(), itinerary: vi.fn(), link: vi.fn() }));
 vi.mock('@/app/golf/actions/calendar-events', () => ({ createGolfEvent: vi.fn(), updateGolfEvent: vi.fn(), deleteGolfEvent: vi.fn(), respondToEvent: vi.fn() }));
 vi.mock('@/app/golf/actions/calendar-blocked-time', () => ({ addCoachBlockedTime: vi.fn(), deleteCoachBlockedTime: vi.fn() }));
 vi.mock('@/app/golf/actions/recurring-events', () => ({ createRecurringEvent: vi.fn(), deleteRecurringEvent: vi.fn(), editRecurringEvent: vi.fn() }));
@@ -17,10 +17,10 @@ vi.mock('@/app/golf/actions/calendar-feeds', () => ({ getCalendarFeeds: () => Pr
 vi.mock('@/app/golf/actions/event-documents', () => ({ getEventDocuments: reads.documents, attachDocumentToEvent: vi.fn(), detachDocumentFromEvent: vi.fn() }));
 vi.mock('@/app/golf/actions/documents', () => ({ getDocuments: vi.fn() }));
 vi.mock('@/app/golf/actions/attendance', () => ({ getAttendanceReport: vi.fn(), markAttendance: vi.fn() }));
-vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: reads.itinerary }));
+vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: reads.itinerary, updateGolfTravelItinerary: reads.link }));
 
 import { loadCalendar } from '../data/calendar';
-import { calendarTripRows } from '../data/calendar-trips';
+import { calendarTripRows, tripFits } from '../data/calendar-trips';
 import type { ChHomeTripRow } from '../data/home-trips';
 import { Calendar } from '../screens/calendar/Calendar';
 import { ToastProvider } from '../ui/Toast';
@@ -181,5 +181,49 @@ describe('a trip opened on the calendar', () => {
     expect(within(panel).queryByRole('button', { name: 'More actions' })).toBeNull();
     expect(reads.documents).not.toHaveBeenCalled();
     expect(reads.itinerary).not.toHaveBeenCalled();
+  });
+
+  it('CAL-C15 asks a coach once whether a tournament on its days is its event, and links them only on yes', async () => {
+    reads.link.mockReset().mockResolvedValue({ success: true, data: {} });
+    const fits = new Map([['tr1', { id: 'ev9', title: 'Pinehurst Open' }]]);
+    const events = [...PREVIEW_CALENDAR.events, ...calendarTripRows([trip()], new Map(), PREVIEW_CALENDAR.range, undefined, fits)];
+    const page = (role: 'coach' | 'player') => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <Calendar data={{ ...PREVIEW_CALENDAR, role, events }} initialEvent="trip-tr1" />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const coach = render(page('coach'));
+    expect(await screen.findAllByText('Is this the trip for Pinehurst Open?')).toHaveLength(1);
+    expect(reads.link).not.toHaveBeenCalled();
+    // Refused: it says why, and the question stays for another try.
+    reads.link.mockResolvedValueOnce({ success: false, error: 'Event not found' });
+    fireEvent.click(screen.getByRole('button', { name: 'Link them' }));
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-6062"]')?.textContent).toContain('Couldn’t link the trip'));
+    expect(screen.getByText('Is this the trip for Pinehurst Open?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Link them' }));
+    await waitFor(() => expect(reads.link).toHaveBeenCalledTimes(2));
+    expect(reads.link).toHaveBeenLastCalledWith({ id: 'tr1', event_id: 'ev9' });
+    expect(await screen.findByText('Trip linked to Pinehurst Open')).toBeTruthy();
+    coach.unmount();
+    render(page('player'));
+    await screen.findByRole('link', { name: /View itinerary · Pinehurst/ });
+    expect(screen.queryByText(/Is this the trip for/)).toBeNull();
+  });
+});
+
+describe('the tournament a trip looks like it is for (CAL-C15)', () => {
+  const ev = (id: string, date: string, over: object = {}) => ({ id, type: 'tournament' as const, title: id, date, span: null, cancelled: false, ...over });
+  it('is the only one on its days, and never a guess between two, another trip’s, a cancelled one or a practice', () => {
+    expect(tripFits([trip()], [ev('open', '2026-10-17')]).get('tr1')).toEqual({ id: 'open', title: 'open' });
+    // Its days can start before the trip leaves; each drawn day is the same event.
+    const span = { from: '2026-10-15', to: '2026-10-16' };
+    expect(tripFits([trip()], [ev('open', '2026-10-15', { span }), ev('open', '2026-10-16', { span })]).get('tr1')?.id).toBe('open');
+    expect(tripFits([trip()], [ev('a', '2026-10-17'), ev('b', '2026-10-18')]).size).toBe(0);
+    expect(tripFits([trip(), trip({ id: 'tr2', event_id: 'open' })], [ev('open', '2026-10-17')]).size).toBe(0);
+    expect(tripFits([trip()], [ev('open', '2026-10-17', { cancelled: true }), ev('p', '2026-10-17', { type: 'practice' }), ev('late', '2026-10-19')]).size).toBe(0);
   });
 });

@@ -2103,6 +2103,24 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 .ch-in__foot > :first-child {
   flex: 1;
 }
+.ch-in__fits {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-in__fits p {
+  margin: 0;
+}
+.ch-in__fits b {
+  display: block;
+  font: var(--ch-type-14-strong);
+  color: var(--ch-text-primary);
+}
 .ch-in__need {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 14px;
@@ -3575,13 +3593,13 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
      for a competition; today the green disc, the chosen day a green ring. A day opens its Day view. */
   section.ch-calm-month {
     padding: 0;
+    touch-action: pan-y;
   }
   /* The grid is react-day-picker's (screens/calendar/month.tsx) in Clubhouse markup: the weekdays' row, then a column
      of week rows, each seven days across. The page scrolls up and down over it; a sideways swipe turns the month. */
   .ch-calm-month__g {
     display: flex;
     flex-direction: column;
-    touch-action: pan-y;
   }
   .ch-calm-month__h,
   .ch-calm-month__w {

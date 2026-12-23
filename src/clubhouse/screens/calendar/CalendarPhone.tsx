@@ -91,7 +91,7 @@ export function CalendarPhone({
   eventsNotice?: ReactNode;
   onView: (view: ChCalView, anchor: string) => void;
   /** The Calendar's step (its arrow keys): one day, week or month on from where the page is headed, with a tick. */
-  onStep: (dir: 1 | -1) => void;
+  onStep: (dir: 1 | -1, swiped?: boolean) => boolean;
   onOpen: (id: string, date: string) => void;
   onNew: (date: string) => void;
   onSubscribe: () => void;

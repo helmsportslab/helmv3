@@ -88,6 +88,7 @@ refuses it as well (60806).
 | ACT-P006-RESTORE-EVENT* | Event actions › Restore event (a cancelled event) | `restore` (`calendar.restoreEvent`) in `Calendar` | `updateGolfEvent` with `status: 'confirmed'` (clears the cancellation, notifies no one) | golf_events | fails 60629 · lands 60901 · retry 61401 |
 | ACT-P006-DELETE-EVENT* | Event actions › Delete permanently (a cancelled event) › Delete permanently | `remove` (`calendar.deleteEvent`) in `DeleteEvent` | `deleteGolfEventPermanently` (the server allows it only for a cancelled event or one with no attendance rows) | golf_events, golf_event_attendance (cascade) | confirm 61105 · fails 60630 · lands 60901 · retry 61401 |
 | ACT-P006-OPEN-TRIP | View itinerary, on an open event with a linked trip | effect on `LinkedTrip` (extras.tsx), then a link to `/golf/dashboard/team-hub?tab=travel&trip=<id>` (Team Hub's Travel scrolls to that trip; `/travel`'s Clubhouse redirect drops `?trip=`) | `getItineraryForEvent` | golf_travel_itineraries | when it leaves, when it is back and the hotel show above the link for those on the trip; nothing drawn while it reads, with no trip, or on a failed read (reported, `calendar.trip`) |
+| ACT-P006-LINK-TRIP | Link them, on an open trip with no event (coach; shown only when exactly one tournament is on its days and no other trip has it) | `TripFits` (inspector.tsx), `calendar.trip.link` | `updateGolfTravelItinerary` | golf_travel_itineraries.event_id | the trip and the tournament show as one event; nobody is messaged; a refusal is CH-6062 and changes nothing |
 | ACT-P006-REPLY | Your reply: Going, Maybe, Can't make it (player) | `pick` › `reply` (`calendar.rsvp`) | `respondToEvent` | golf_event_attendance | invited only 60807 · at once 61301 · fails or locked 60610 · retry 61401 |
 | ACT-P006-LOAD-ATTENDANCE* | Attendance | effect on `Attendance` | `getAttendanceReport` | golf_event_attendance | loading 60205 · fails 60621 |
 | ACT-P006-SAVE-ATTENDANCE* | Mark all present (and its Undo), a tap on a mark, Save attendance (only for marks that didn’t save) | `give` › `save` (`calendar.attendance`) | `markAttendance` for each changed mark | golf_event_attendance | fails 60611 · partial 61203 · lands 60901 |
@@ -161,6 +162,7 @@ CH-6061).
 | --- | --- | --- | --- |
 | createGolfEvent, updateGolfEvent (also Restore: status confirmed), deleteGolfEvent (a soft cancel), deleteGolfEventPermanently, respondToEvent | actions/calendar-events.ts | Existing | events and replies |
 | getItineraryForEvent | actions/travel.ts | Existing | the trip linked to an event |
+| updateGolfTravelItinerary | actions/travel.ts | Existing | links a trip with no event to the tournament on its days (event_id only) |
 | addCoachBlockedTime, deleteCoachBlockedTime | actions/calendar-blocked-time.ts (out of golf.ts since 2026-10-08) | Existing | the coach's busy time |
 | createTournamentFromCalendar, updateTournamentRound, setTournamentCancelled | actions/tournaments-calendar.ts | Existing | a tournament made and kept from the editor (P-5) |
 | saveHoursSettings, saveHoursAdjustment | actions/hours.ts | Existing (tables applied 2026-11-16) | practice hours |
@@ -195,7 +197,7 @@ Write path: the server actions above
 Tables:   golf_travel_itineraries (id, event_name, destination, leave and return day and time, hotel_name, by event_id)
 Read path:  getItineraryForEvent, when an event opens, for every viewer (RLS scopes it to the team). The times and the hotel
             go to a coach and the players on the event's list only (golf_event_attendance), as on Team Hub's Travel
-Write path: none from this page (Travel owns trips)
+Write path: updateGolfTravelItinerary, event_id only, on the coach's yes (Travel owns everything else about a trip)
 ```
 
 ### DATA-EVENT-FILES

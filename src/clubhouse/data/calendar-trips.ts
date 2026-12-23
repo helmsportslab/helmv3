@@ -28,6 +28,7 @@ export function calendarTripRows(
   linked: ReadonlyMap<string, ChTripEvent>,
   range: { from: string; to: string },
   seesTimes: (eventId: string) => boolean = () => true,
+  fits: ReadonlyMap<string, { id: string; title: string }> = new Map(),
 ): ChCalEvent[] {
   const out: ChCalEvent[] = [];
   for (const t of trips) {
@@ -69,10 +70,35 @@ export function calendarTripRows(
           leaves: times ? hhmmToHour(t.departure_time) : null,
           returns: times && t.return_date ? hhmmToHour(t.return_time) : null,
           ...(part ? { dates: whole } : {}),
+          ...(fits.has(t.id) ? { fits: fits.get(t.id)! } : {}),
         },
       };
       for (const d of spanDaysInWindow(run.from, run.to, range)) out.push({ ...base, date: d });
     }
+  }
+  return out;
+}
+
+/**
+ * The tournament each trip with no event looks like it is for, by trip id (CAL-C15): the only one on the trip's days, and no
+ * other trip's already. Two on the same days, or none, is no guess. It is only offered; nothing links until the coach says so.
+ */
+export function tripFits(
+  trips: readonly ChHomeTripRow[],
+  events: ReadonlyArray<Pick<ChCalEvent, 'id' | 'type' | 'title' | 'date' | 'span' | 'cancelled'>>,
+): Map<string, { id: string; title: string }> {
+  const taken = new Set(trips.map((t) => t.event_id));
+  const out = new Map<string, { id: string; title: string }>();
+  for (const t of trips) {
+    const back = tripBack(t);
+    if (t.event_id || !back || !t.departure_date) continue;
+    const fits = new Map<string, string>();
+    for (const e of events) {
+      if (e.type !== 'tournament' || e.cancelled || taken.has(e.id)) continue;
+      if ((e.span?.from ?? e.date) <= back && (e.span?.to ?? e.date) >= t.departure_date) fits.set(e.id, e.title);
+    }
+    const [only] = fits;
+    if (only && fits.size === 1) out.set(t.id, { id: only[0], title: only[1] });
   }
   return out;
 }

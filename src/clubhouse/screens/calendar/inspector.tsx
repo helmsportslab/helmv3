@@ -32,6 +32,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getAttendanceReport, markAttendance, type AttendanceMark } from '@/app/golf/actions/attendance';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
+import { updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import { readRsvpLockCode } from '@/hooks/useRSVP';
 import { Avatar } from '../../ui/Avatar';
 import { AVAILABILITY_WORD } from '../roster/format';
@@ -940,7 +941,34 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
         {e.location && <Fact icon={MapPin}>{e.location}</Fact>}
         <TripLink data-ctl="CTL-P006-137" id={trip.id} place={e.location || e.title} />
       </div>
+      {ctx.role === 'coach' && trip.fits && <TripFits ctx={ctx} tripId={trip.id} event={trip.fits} />}
       <p className="ch-in__quiet">Planned in Team Hub’s Travel, where the itinerary, rooms and changes are.</p>
+    </div>
+  );
+}
+
+/** The same weekend as a trip and as a tournament, with nothing joining them (CAL-C15): asked once here, joined on the coach's yes. */
+function TripFits({ ctx, tripId, event }: { ctx: InspCtx; tripId: string; event: { id: string; title: string } }) {
+  const link = useAction(
+    'calendar.trip.link',
+    async () => {
+      const res = ctx.preview ? { success: true as const } : await updateGolfTravelItinerary({ id: tripId, event_id: event.id });
+      if (res.success) {
+        ctx.go(null);
+        ctx.refresh();
+      }
+      return res;
+    },
+    () => ({ done: `Trip linked to ${event.title}`, failed: 'Couldn’t link the trip', hint: 'Nothing was changed. Try again.', code: 'CH-6062' }),
+  );
+  return (
+    <div className="ch-in__fits">
+      <p>
+        <b>Is this the trip for {event.title}?</b> They’re on the same days. Linked, the calendar shows them as one event.
+      </p>
+      <Button data-ctl="CTL-P006-186" size="sm" variant="secondary" busy={link.pending} onClick={() => void link.run()}>
+        Link them
+      </Button>
     </div>
   );
 }

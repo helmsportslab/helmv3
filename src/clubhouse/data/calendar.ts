@@ -16,7 +16,7 @@ import { classYearLabel, fullName } from './season';
 import { parseAvailability } from './availability';
 import { loadAttendanceCounts } from './attendance-counts';
 import { loadRoundRefs } from './calendar-rounds';
-import { calendarTripRows, tripsInWindowFilter, type ChTripEvent } from './calendar-trips';
+import { calendarTripRows, tripFits, tripsInWindowFilter, type ChTripEvent } from './calendar-trips';
 import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import {
   addDays,
@@ -572,7 +572,8 @@ export async function loadCalendar(input: {
   if (!eventsRes.error && !tripsRes.error) {
     const me = input.viewerPlayerId;
     const onTrip = (eventId: string) => input.role === 'coach' || (!!me && !!invited.get(eventId)?.includes(me));
-    events.push(...calendarTripRows((tripsRes.data ?? []) as ChHomeTripRow[], tripEvents, range, onTrip));
+    const trips = (tripsRes.data ?? []) as ChHomeTripRow[];
+    events.push(...calendarTripRows(trips, tripEvents, range, onTrip, input.role === 'coach' ? tripFits(trips, events) : undefined));
   }
 
   // The coach's own blocked time. Only the coach sees it; it's labelled as theirs.
