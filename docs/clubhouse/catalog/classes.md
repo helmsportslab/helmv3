@@ -116,6 +116,8 @@ while the calendar is told.
 | CH-12112 | A file that is not an image, PDF or TXT | "We can’t read that file type" + "Use a PNG, JPG or WebP screenshot, a PDF or a TXT file, or paste the text." | `screenFile` | classes.test › CH-12111 CH-12112 |
 | CH-12113 | The reader says the image is not a class schedule | "This doesn’t look like a class schedule" + the reader's sentence + Choose another file | `classifyReadError` | classes.test › CH-12113 CH-12114 |
 | CH-12114 | The reader finds no classes | "No classes found" + "We read it but couldn’t find course codes or times. Try pasting your schedule text." + Paste text | `ImportSchedule` | classes.test › CH-12113 CH-12114 |
+| CH-12115 | A class in the import review can't be saved as it is: no days, no time, or an end before its start | "Read 5 classes · Fix 1 before you import" under the term; Import waits and points to the line. Each row opens the class form, and "Online or arranged" is an answer | `ImportSchedule` | classes.test › CAL-C33 CH-12115 |
+| CH-12116 | The import's term has already ended | "Spring 2026 is over. Is this the right term?" in place of its dates. The import is not held | `ImportSchedule` | classes.test › CAL-C34 CH-12116 |
 | CH-12170 | An exam ends at or before it starts | "The exam must end after it starts." under the form | `validateExam` (`exam-form.ts`) | class-awareness-player.test › CH-12170 |
 | CH-12171 | An exam is longer than 4 hours | "Exams can be up to 4 hours." | `validateExam` | class-awareness-player.test › CH-12171 |
 | CH-12172 | An exam's date is outside the confirmed term (classes start to exams end) | "Pick a date in Fall 2026." | `validateExam` | class-awareness-player.test › CH-12172 |

@@ -141,6 +141,8 @@ already on the schedule (120515).
 | 120517 | CH-12170 | `AN_EXAM_ENDS_AT_OR_BEFORE_IT` | An exam ends at or before it starts |
 | 120518 | CH-12171 | `AN_EXAM_IS_LONGER_THAN_4_HOURS` | An exam is longer than 4 hours |
 | 120519 | CH-12172 | `AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED` | An exam's date is outside the confirmed term (classes start to exams end) |
+| 120520 | CH-12115 | `A_CLASS_IN_THE_IMPORT_REVIEW_CANT` | A class in the import review can't be saved as it is: no days, no time, or an end before its start |
+| 120521 | CH-12116 | `THE_IMPORTS_TERM_HAS_ALREADY_ENDED` | The import's term has already ended |
 
 ## 06 — Server / system error
 

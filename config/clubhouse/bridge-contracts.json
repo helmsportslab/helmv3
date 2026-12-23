@@ -6137,6 +6137,17 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60411,
+    "page": "P006",
+    "category": 4,
+    "item": 11,
+    "name": "PRACTICE_HOURS_A_DIVISION_III_TEAM_IN",
+    "chCode": "CH-6383",
+    "meaning": "Practice hours: a Division III team in season with no one day off for everyone (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60480,
     "page": "P006",
     "category": 4,
@@ -7017,6 +7028,28 @@
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
   {
+    "id": 60662,
+    "page": "P006",
+    "category": 6,
+    "item": 62,
+    "name": "LINKING_A_TRIP_TO_THE_TOURNAMENT_ON",
+    "chCode": "CH-6062",
+    "meaning": "Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
+    "id": 60663,
+    "page": "P006",
+    "category": 6,
+    "item": 63,
+    "name": "A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES",
+    "chCode": "CH-6063",
+    "meaning": "A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/calendar.md"
+  },
+  {
     "id": 60680,
     "page": "P006",
     "category": 6,
@@ -7774,7 +7807,7 @@
     "item": 81,
     "name": "THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE",
     "chCode": "CH-6881",
-    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week”",
+    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player) or “No warnings this week”",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },
@@ -17304,6 +17337,28 @@
     "name": "AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED",
     "chCode": "CH-12172",
     "meaning": "An exam's date is outside the confirmed term (classes start to exams end)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120520,
+    "page": "P012",
+    "category": 5,
+    "item": 20,
+    "name": "A_CLASS_IN_THE_IMPORT_REVIEW_CANT",
+    "chCode": "CH-12115",
+    "meaning": "A class in the import review can't be saved as it is: no days, no time, or an end before its start",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120521,
+    "page": "P012",
+    "category": 5,
+    "item": 21,
+    "name": "THE_IMPORTS_TERM_HAS_ALREADY_ENDED",
+    "chCode": "CH-12116",
+    "meaning": "The import's term has already ended",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },

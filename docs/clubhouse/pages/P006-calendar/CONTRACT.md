@@ -178,6 +178,7 @@ the bar carries the title (states audit c1, c4, 2026-10-08).
 | 60408 | CH-6308 | `A_DAY_WITH_NOTHING_ON_IT` | A day with nothing on it (phone Day view) |
 | 60409 | CH-6309 | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | The course picker (tournament section) finds no course for the search |
+| 60411 | CH-6383 | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | Practice hours: a Division III team in season with no one day off for everyone (coach) |
 | 60480 | CH-6380 | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | Practice hours: nothing on the calendar this week |
@@ -303,6 +304,8 @@ which folds into CH-1209 like the others: never a week without its trips.
 | 60659 | CH-6214 | `THE_TEAMS_TRIPS_DONT_LOAD` | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
 | 60661 | CH-6026 | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
+| 60662 | CH-6062 | `LINKING_A_TRIP_TO_THE_TOURNAMENT_ON` | Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach) |
+| 60663 | CH-6063 | `A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES` | A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses |
 | 60680 | CH-6080 | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -671,7 +674,7 @@ CH-1842, 11825 CH-1816.
 | 61809 | CH-6842 | `ESCAPE_WHILE_THE_TOURNAMENT_IS_BEING_CREATED` | Escape (or the close button) while the tournament is being created: the editor stays open and says "Still creating the tournament." |
 | 61810 | CH-6843 | `A_ROUND_DROPPED_WHERE_IT_WOULD_START` | A round dropped (or moved with Alt and an arrow) where it would start before the round ahead of it, or after the one behind: it snaps back, felt as an error, nothing asked or written. One polite line: "R2 can’t move before R1. Move R1 first." (or "R2 can’t move after R3. Move R3 first.") |
 | 61880 | CH-6880 | `PRACTICE_HOURS_DESKTOP_IS_A_TABLE_A` | Practice hours (desktop) is a table: a row header per player, a column a day, “Week” as “20.5 of 20”, Days off; a cell over a limit carries its warning in words, never colour alone, and the warnings row names each bylaw. On the phone each player is a list item with their days as a list |
-| 61881 | CH-6881 | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week” |
+| 61881 | CH-6881 | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player) or “No warnings this week” |
 
 From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,
 11804 CH-1804, 11805 CH-1805, 11806 CH-1806, 11807 CH-1807, 11808 CH-1808,

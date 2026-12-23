@@ -163,13 +163,13 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
-| P006 | 10 | 6 | 3 | 13 | 16 | 72 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 182 |
+| P006 | 10 | 6 | 3 | 14 | 16 | 74 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 185 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
-| P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
+| P012 | 3 | 3 | — | 8 | 21 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
@@ -739,6 +739,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60408 | CH-6308 | 04 Empty | `A_DAY_WITH_NOTHING_ON_IT` | implemented | A day with nothing on it (phone Day view) |
 | 60409 | CH-6309 | 04 Empty | `A_COACH_WHOSE_TEAM_HAS_NEVER_SCHEDULED` | implemented | A coach whose team has never scheduled anything (D-71) |
 | 60410 | CH-6340 | 04 Empty | `THE_COURSE_PICKER_FINDS_NO_COURSE_FOR` | implemented | The course picker (tournament section) finds no course for the search |
+| 60411 | CH-6383 | 04 Empty | `PRACTICE_HOURS_A_DIVISION_III_TEAM_IN` | implemented | Practice hours: a Division III team in season with no one day off for everyone (coach) |
 | 60480 | CH-6380 | 04 Empty | `PRACTICE_HOURS_NO_PLAYERS_ON_THE_TEAM` | implemented | Practice hours: no players on the team yet |
 | 60481 | CH-6381 | 04 Empty | `PRACTICE_HOURS_A_COUNTED_EVENT_HAS_NO` | implemented | Practice hours: a counted event has no times (all day) and no standard for untimed practices is set |
 | 60482 | CH-6382 | 04 Empty | `PRACTICE_HOURS_NOTHING_ON_THE_CALENDAR_THIS` | implemented | Practice hours: nothing on the calendar this week |
@@ -819,6 +820,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 60659 | CH-6214 | 06 Server / system error | `THE_TEAMS_TRIPS_DONT_LOAD` | implemented | The team's trips don't load (the events did) |
 | 60660 | CH-6286 | 06 Server / system error | `PRACTICE_HOURS_A_PLAYERS_OWN_ROW_DOESNT` | implemented | Practice hours: a player's own row doesn't load (the roster read their row comes from failed) |
 | 60661 | CH-6026 | 06 Server / system error | `AN_EDIT_IS_SAVED_AFTER_SOMEONE_ELSE` | implemented | An edit is saved after someone else changed the event: the save is refused and the form stays, with what the coach typed. Fields they left alone follow the newer event |
+| 60662 | CH-6062 | 06 Server / system error | `LINKING_A_TRIP_TO_THE_TOURNAMENT_ON` | implemented | Linking a trip to the tournament on its days fails (a trip with no event, opened on the calendar, coach) |
+| 60663 | CH-6063 | 06 Server / system error | `A_TOURNAMENTS_NAME_HOST_PLACE_OR_NOTES` | implemented | A tournament’s name, host, place or notes, a round’s notes, or a cancel’s reason holds language the word filter refuses |
 | 60680 | CH-6080 | 06 Server / system error | `SAVING_PRACTICE_HOUR_LIMITS_FAILS_PRACTICE_HOURS` | implemented | Saving practice hour limits fails (Practice hours › Limits, coach; F-03) |
 | 60681 | CH-6081 | 06 Server / system error | `CHANGING_HOW_ONE_EVENT_COUNTS_FAILS_PRACTICE` | implemented | Changing how one event counts fails (Practice hours › What counted › Change, coach; F-03) |
 | 60682 | CH-6082 | 06 Server / system error | `EXPORTING_THE_PRACTICE_HOURS_FAILS_THE_BROWSER` | implemented | Exporting the practice hours fails: the browser refused the file (F-03) |
@@ -883,7 +886,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 61809 | CH-6842 | 18 Accessibility | `ESCAPE_WHILE_THE_TOURNAMENT_IS_BEING_CREATED` | implemented | Escape (or the close button) while the tournament is being created: the editor stays open and says "Still creating the tournament." |
 | 61810 | CH-6843 | 18 Accessibility | `A_ROUND_DROPPED_WHERE_IT_WOULD_START` | implemented | A round dropped (or moved with Alt and an arrow) where it would start before the round ahead of it, or after the one behind: it snaps back, felt as an error, nothing asked or written. One polite line: "R2 can’t move before R1. Move R1 first." (or "R2 can’t move after R3. Move R3 first.") |
 | 61880 | CH-6880 | 18 Accessibility | `PRACTICE_HOURS_DESKTOP_IS_A_TABLE_A` | implemented | Practice hours (desktop) is a table: a row header per player, a column a day, “Week” as “20.5 of 20”, Days off; a cell over a limit carries its warning in words, never colour alone, and the warnings row names each bylaw. On the phone each player is a list item with their days as a list |
-| 61881 | CH-6881 | 18 Accessibility | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | implemented | The week's verdict is one polite line: “2 players with a warning”, “A warning this week” (a player) or “No warnings this week” |
+| 61881 | CH-6881 | 18 Accessibility | `THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE` | implemented | The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player) or “No warnings this week” |
 | 61901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below Calendar is the phone build, never a shrunken desktop: Day with a week strip, Month and List; an event opens in a sheet and New event is a sheet. State, writes and dialogs are the desktop's. |
 | 62001 | — | 20 Keyboard / input | `KEYBOARD_SHORTCUTS` | implemented | On the desktop N opens New event (coach), T goes to today, the left and right arrows step a day, week or month (not in the agenda), and Esc closes the open panel. None of them fires while typing in a field or with a dialog open. |
 | 62101 | — | 21 Performance | `LOADER_READS_IN_THREE_ROUNDS` | implemented | The server loader reads each table once for the whole screen, in three rounds and never per event or per player: the team's zone, name and roster; then events, class schedules and (for a coach) their busy time together; then every event's replies, one read for each 200 events. A read that fails is flagged and logged, never thrown. |
@@ -1740,6 +1743,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 120517 | CH-12170 | 05 Validation | `AN_EXAM_ENDS_AT_OR_BEFORE_IT` | implemented | An exam ends at or before it starts |
 | 120518 | CH-12171 | 05 Validation | `AN_EXAM_IS_LONGER_THAN_4_HOURS` | implemented | An exam is longer than 4 hours |
 | 120519 | CH-12172 | 05 Validation | `AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED` | implemented | An exam's date is outside the confirmed term (classes start to exams end) |
+| 120520 | CH-12115 | 05 Validation | `A_CLASS_IN_THE_IMPORT_REVIEW_CANT` | implemented | A class in the import review can't be saved as it is: no days, no time, or an end before its start |
+| 120521 | CH-12116 | 05 Validation | `THE_IMPORTS_TERM_HAS_ALREADY_ENDED` | implemented | The import's term has already ended |
 | 120601 | CH-12001 | 06 Server / system error | `ADDING_OR_UPDATING_A_CLASS_FAILS` | implemented | Adding or updating a class fails |
 | 120602 | CH-12002 | 06 Server / system error | `A_CLASS_SAVED_BUT_DID_NOT_REACH` | implemented | A class saved but did not reach the calendar (the sync failed, threw, wrote no meetings for a class that has them, was refused offline, or was skipped because another sync was still running, as when a class is saved while an import is being put on the calendar) |
 | 120603 | CH-12003 | 06 Server / system error | `REMOVING_A_CLASS_FAILS` | implemented | Removing a class fails (the calendar removal or the delete) |
