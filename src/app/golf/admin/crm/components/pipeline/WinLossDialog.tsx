@@ -1,21 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { cn } from '@/lib/utils';
-import { IconX, IconTrophy, IconXCircle, IconActivity as Sprout } from '@/components/icons';
-import { useFocusTrap } from '@/hooks/use-focus-trap';
-import type { Coach, CoachStatus } from '../../crm-config';
-import { Button, IconButton } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
+import { useId, useState } from 'react';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-
-// ============================================================================
-// WinLossDialog — modal prompt shown when a coach card is dropped into one of
-// the "Closed" pipeline columns (won / lost / nurture).
-// On submit, the parent persists:
-//   - crm_coaches.status = newStatus
-//   - crm_contact_log row with contact_type='note' carrying the reason + notes
-// ============================================================================
+import type { CompetitorIndex } from '@/lib/crm/competitors';
+import type { Coach, CoachStatus } from '../../crm-config';
+import { ProductOptions } from '../competitors/AnswerDialog';
+import { errorText } from '../error-text';
+import { CrmDialog, CrmDialogKeys, CrmField } from '../shell/CrmDialog';
+import { CrmNotice } from '../shell/CrmNotice';
 
 export type WinLossReason =
   | 'price'
@@ -31,17 +24,18 @@ export type WinLossReason =
 export interface WinLossSubmission {
   status: CoachStatus;
   reason: WinLossReason;
+  /** The reason as it reads on screen, for the coach's history. */
+  reasonWords: string;
+  /** Which product, when the reason is a competitor and it is known. */
+  competitorId: string | null;
   notes: string | null;
 }
 
-interface WinLossDialogProps {
-  coach: Coach;
-  newStatus: CoachStatus;
-  onClose: () => void;
-  onSubmit: (input: WinLossSubmission) => Promise<void> | void;
-}
+export type ClosingStatus = 'won' | 'lost' | 'nurture';
+/** The stages that ask why before they are saved. */
+export const isClosing = (status: CoachStatus | undefined): status is ClosingStatus => status === 'won' || status === 'lost' || status === 'nurture';
 
-const REASONS_BY_STATUS: Record<'won' | 'lost' | 'nurture', { value: WinLossReason; label: string }[]> = {
+const REASONS: Record<ClosingStatus, ReadonlyArray<{ value: WinLossReason; label: string }>> = {
   won: [
     { value: 'success', label: 'Closed via outreach' },
     { value: 'competitor', label: 'Switched from a competitor' },
@@ -53,190 +47,99 @@ const REASONS_BY_STATUS: Record<'won' | 'lost' | 'nurture', { value: WinLossReas
     { value: 'competitor', label: 'Chose a competitor' },
     { value: 'budget', label: 'Budget' },
     { value: 'feature_gap', label: 'Feature gap' },
-    { value: 'no_response', label: 'No response / went dark' },
+    { value: 'no_response', label: 'No response' },
     { value: 'other', label: 'Other' },
   ],
   nurture: [
     { value: 'long_term', label: 'Long-term opportunity' },
-    { value: 'timing', label: 'Bad timing — revisit later' },
-    { value: 'no_response', label: 'No response — keep warm' },
+    { value: 'timing', label: 'Bad timing, ask again later' },
+    { value: 'no_response', label: 'No response, keep warm' },
     { value: 'other', label: 'Other' },
   ],
 };
 
-const STATUS_META: Record<'won' | 'lost' | 'nurture', { title: string; description: string; Icon: typeof IconTrophy; iconBg: string; iconColor: string; submitLabel: string; submitClass: string }> = {
-  won: {
-    title: 'Mark as Customer',
-    description: 'Capture the closing context so you can replay successful playbooks later.',
-    Icon: IconTrophy,
-    iconBg: 'bg-accent-50',
-    iconColor: 'text-accent-700',
-    submitLabel: 'Mark won',
-    submitClass: 'bg-accent-650 hover:bg-accent-750',
-  },
-  lost:    {
-    title: 'Mark as Lost',
-    description: 'Logging the loss reason helps you spot patterns across deals you didn’t close.',
-    Icon: IconXCircle,
-    iconBg: 'bg-fw-danger-bg',
-    iconColor: 'text-fw-danger-ink',
-    submitLabel: 'Mark lost',
-    submitClass: 'bg-fw-danger hover:bg-fw-danger/85',
-  },
-  nurture: {
-    title: 'Move to Nurture',
-    description: 'They’re not closing today — note why so the follow-up shows up in your queue.',
-    Icon: Sprout,
-    // Deeper primary tint than `won` (not a second green hue) — keeps the
-    // two "closed" outcomes visually distinct while staying in one family.
-    iconBg: 'bg-accent-100',
-    iconColor: 'text-accent-700',
-    submitLabel: 'Move to nurture',
-    submitClass: 'bg-accent-750 hover:bg-accent-800',
-  },
+const WORDS: Record<ClosingStatus, { title: string; save: string }> = {
+  won: { title: 'Mark as Customer', save: 'Mark won' },
+  lost: { title: 'Mark as Lost', save: 'Mark lost' },
+  nurture: { title: 'Move to Nurture', save: 'Move to nurture' },
 };
 
-export function WinLossDialog({ coach, newStatus, onClose, onSubmit }: WinLossDialogProps) {
-  // Keep the closing-status string narrow so the meta lookup is type-safe.
-  const closingStatus = (newStatus === 'won' || newStatus === 'lost' || newStatus === 'nurture')
-    ? newStatus
-    : 'lost';
-  const meta = STATUS_META[closingStatus];
-  const reasons = REASONS_BY_STATUS[closingStatus];
-
-  const [reason, setReason] = useState<WinLossReason>(reasons[0]?.value ?? 'other');
+/** Asks why when a coach is won, lost or put in nurture. Nothing changes until it is saved: Cancel leaves the stage as it was. */
+export function WinLossDialog({ coach, newStatus, index, onClose, onSubmit }: {
+  coach: Pick<Coach, 'name' | 'school'>;
+  newStatus: ClosingStatus;
+  /** Null while what schools use isn't known. Then it can't ask which competitor. */
+  index?: CompetitorIndex | null;
+  onClose: () => void;
+  /** Throws words for the screen when it didn't save. */
+  onSubmit: (input: WinLossSubmission) => Promise<void> | void;
+}) {
+  const uid = useId();
+  const reasons = REASONS[newStatus];
+  // The one golf app this school has now, so nobody has to pick it again.
+  const apps = index?.bySchool.get(index.keyOf(coach.school))?.filter((u) => u.product.kind === 'app' && u.word !== 'past') ?? [];
+  const only = apps.length === 1 ? apps[0]! : null;
+  const known = only?.productId ?? '';
+  const [reason, setReason] = useState<WinLossReason>(reasons[0]!.value);
+  // Null until he picks one, so what the school uses still fills in when it loads after the dialog opened.
+  const [picked, setPicked] = useState<string | null>(null);
+  const competitorId = picked ?? known;
   const [notes, setNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Focus trap + Escape + scroll-lock + focus-restore. Mounted == open.
-  const { modalRef } = useFocusTrap(true, onClose);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
+  const submit = async () => {
+    setBusy(true);
     setError(null);
     try {
-      await onSubmit({ status: newStatus, reason, notes: notes.trim() || null });
+      await onSubmit({
+        status: newStatus,
+        reason,
+        reasonWords: reasons.find((r) => r.value === reason)!.label,
+        competitorId: reason === 'competitor' ? competitorId || null : null,
+        notes: notes.trim() || null,
+      });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to save';
-      setError(msg);
+      setError(errorText(err));
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  const Icon = meta.Icon;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="winloss-dialog-title"
-      className="fixed inset-0 z-modal flex items-center justify-center px-4"
+    <CrmDialog
+      title={WORDS[newStatus].title}
+      note={`${coach.name}, ${coach.school}`}
+      onClose={onClose}
+      onSubmit={() => { void submit(); }}
+      unsaved={Boolean(notes.trim()) || reason !== reasons[0]!.value || (picked !== null && picked !== known)}
+      locked={busy}
+      footer={<CrmDialogKeys onCancel={onClose} save={WORDS[newStatus].save} busy={busy} />}
     >
-      <IconButton variant="default"
-        type="button"
-        aria-label="Close dialog"
-        onClick={onClose}
-        className="absolute inset-0 bg-nav-bg/30"
-      ><span className="sr-only">Close dialog</span></IconButton>
-
-      {/* display:contents wrapper — pure ref anchor for useFocusTrap's Tab-cycle
-          scope; a <form> can't take the hook's HTMLDivElement ref directly, and
-          `contents` keeps it invisible to layout so the visual markup is unchanged. */}
-      <div ref={modalRef} className="contents">
-        <form
-          onSubmit={handleSubmit}
-          className="relative w-full max-w-md rounded-card bg-surface shadow-raise border border-border-subtle"
-        >
-          <div className="px-5 pt-5 pb-3 flex items-start gap-3">
-            <span
-              className={cn(
-                'w-10 h-10 rounded-fw-md flex items-center justify-center shrink-0',
-                meta.iconBg,
-                meta.iconColor,
-              )}
-            >
-              <Icon size={20} />
-            </span>
-            <div className="flex-1 min-w-0">
-              <h2 id="winloss-dialog-title" className="text-base font-semibold text-text-primary">
-                {meta.title}
-              </h2>
-              <p className="text-xs text-text-tertiary mt-0.5">{coach.name} · {coach.school}</p>
-              <p className="text-xs text-text-tertiary mt-2">{meta.description}</p>
-            </div>
-            <IconButton variant="default"
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="p-1.5 rounded-fw-sm hover:bg-surface-sunken text-text-tertiary hover:text-text-secondary"
-            >
-              <IconX size={14} />
-            </IconButton>
-          </div>
-
-          <div className="px-5 py-3 space-y-4">
-            <div>
-              <Select
-                label="Reason"
-                options={reasons.map((r) => ({ value: r.value, label: r.label }))}
-                value={reason}
-                onChange={(v) => setReason(v as WinLossReason)}
-                disabled={submitting}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="winloss-notes"
-                className="block text-xs font-semibold text-text-secondary mb-1.5"
-              >
-                Notes <span className="text-text-tertiary font-normal">(optional)</span>
-              </label>
-              <Textarea
-                id="winloss-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                maxLength={2000}
-                disabled={submitting}
-                placeholder="What happened? Anything we should remember next time?"
-                className="text-sm bg-surface"
-              />
-            </div>
-
-            {error && (
-              <div className="text-xs text-fw-danger-ink bg-fw-danger-bg border border-fw-danger/20 rounded-fw-sm px-3 py-2">
-                {error}
-              </div>
+      <div className="space-y-4">
+        <CrmField label="Reason" htmlFor={`${uid}-reason`}>
+          <NativeSelect id={`${uid}-reason`} value={reason} onChange={(e) => setReason(e.target.value as WinLossReason)} disabled={busy} className="crm-select w-full">
+            {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </NativeSelect>
+        </CrmField>
+        {reason === 'competitor' && index && (
+          <CrmField label="Which one?" htmlFor={`${uid}-competitor`} optional>
+            <NativeSelect id={`${uid}-competitor`} value={competitorId} onChange={(e) => setPicked(e.target.value)} disabled={busy} className="crm-select w-full">
+              <option value="">Not known</option>
+              <ProductOptions products={[...index.products.values()]} />
+            </NativeSelect>
+            {only && competitorId === known && (
+              <p className="mt-1.5 text-sm leading-5 text-text-secondary">
+                {only.word === 'confirmed' ? 'Already on this school’s profile, so it’s filled in for you.' : `Filled in from this school’s profile, where it’s only ${only.word}. Saving ${newStatus === 'won' ? 'says they stopped' : 'makes it confirmed'}.`}
+              </p>
             )}
-          </div>
-
-          <div className="px-5 pb-5 pt-2 flex items-center justify-end gap-2">
-            <Button variant="ghost"
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="px-3 py-1.5 text-sm text-text-secondary hover:text-text-primary disabled:opacity-50"
-            >
-              Cancel
-            </Button>
-            <Button variant="ghost"
-              type="submit"
-              disabled={submitting}
-              className={cn(
-                'px-4 py-1.5 text-sm font-semibold text-text-on-accent rounded-fw-md shadow-flat transition-colors',
-                'disabled:opacity-50 disabled:cursor-not-allowed',
-                meta.submitClass,
-              )}
-            >
-              {submitting ? 'Saving…' : meta.submitLabel}
-            </Button>
-          </div>
-        </form>
+          </CrmField>
+        )}
+        <CrmField label="Notes" htmlFor={`${uid}-notes`} optional>
+          <Textarea id={`${uid}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={2000} disabled={busy} />
+        </CrmField>
+        {error && <CrmNotice tone="danger" title="Not saved">{error}</CrmNotice>}
       </div>
-    </div>
+    </CrmDialog>
   );
 }

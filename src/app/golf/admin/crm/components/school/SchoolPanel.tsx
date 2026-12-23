@@ -4,7 +4,7 @@
  * SchoolPanel: one school, its coaches, and every contact with any of them in
  * one history. Opened by a school's name anywhere in the CRM.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,8 @@ interface SchoolPanelProps {
   onCoachClick: (coach: Coach) => void;
   /** Bumped when something was logged. */
   refreshKey?: number;
+  /** A card of its own between the dates and the coaches: what they use. */
+  children?: ReactNode;
 }
 
 const ROLE_ORDER = ['head_coach', 'director', 'associate_head_coach', 'assistant_coach', 'volunteer'];
@@ -35,7 +37,7 @@ function roleRank(coach: Coach): number {
   return rank === -1 ? ROLE_ORDER.length : rank;
 }
 
-export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey }: SchoolPanelProps) {
+export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey, children }: SchoolPanelProps) {
   const staff = useMemo(
     () => coaches
       .filter((c) => sameGroupKey(c.school, school))
@@ -89,6 +91,7 @@ export function SchoolPanel({ school, coaches, onClose, onCoachClick, refreshKey
             { label: 'Last reply', value: lastWords(state, summary.lastReplyAt), note: lastBy(summary.lastReplyAt) },
           ]}
         />
+        {children}
         <CrmCard title={`${staff.length} coach${staff.length === 1 ? '' : 'es'}${everyone.length > staff.length ? `, ${everyone.length - staff.length} archived` : ''}`}>
           <ul className="crm-rows">
             {everyone.map((coach) => (

@@ -22,6 +22,16 @@ CREATE INDEX "crm_notes_author_id_idx" ON "public"."crm_notes" USING "btree" ("a
 
 CREATE INDEX "crm_replies_contact_log_id_idx" ON "public"."crm_replies" USING "btree" ("contact_log_id");
 
+CREATE INDEX "idx_crm_school_answers_answered_by" ON "public"."crm_school_answers" USING "btree" ("answered_by");
+
+CREATE INDEX "idx_crm_school_answers_coach_id" ON "public"."crm_school_answers" USING "btree" ("coach_id");
+
+CREATE INDEX "idx_crm_school_answers_competitor_id" ON "public"."crm_school_answers" USING "btree" ("competitor_id");
+
+CREATE INDEX "idx_crm_school_evidence_competitor_id" ON "public"."crm_school_evidence" USING "btree" ("competitor_id");
+
+CREATE INDEX "idx_crm_school_evidence_school" ON "public"."crm_school_evidence" USING "btree" ("public"."crm_school_key"("school_name"));
+
 CREATE INDEX "crm_sequence_enrollments_enrolled_by_idx" ON "public"."crm_sequence_enrollments" USING "btree" ("enrolled_by");
 
 CREATE INDEX "crm_sequence_steps_template_id_idx" ON "public"."crm_sequence_steps" USING "btree" ("template_id");
