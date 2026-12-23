@@ -20,11 +20,14 @@ Held items:     none
 - Back, or the iPhone's swipe back, closes the pop up on top and keeps the page.
 - The bell's Mark all read can be undone, and it no longer clears something that
   arrived after it was drawn. A failed load says Try again once.
-- Old links open their final page in one step. Pages fetched ahead no longer crowd
+- Old links open their final page in one step. Pages fetched ahead no longer
+  crowd
   out the page being opened.
 - Search, the bell's cards and quick chat load when they are first needed.
-- The full list is in `docs/clubhouse/changes/2026-12-22-shared-pieces-second-pass.md`.
+- The full list is in
+  `docs/clubhouse/changes/2026-12-22-shared-pieces-second-pass.md`.
 
 ### Verification
 
-- Unit tests in `shell/__tests__`, `tsc` and `clubhouse:check`. The full suite ran once on both drafts together.
+- Unit tests in `shell/__tests__`, `tsc` and `clubhouse:check`. The full suite
+  ran once on both drafts together.

@@ -13,9 +13,11 @@ Held items:     none
 
 ### Changed
 
-- A second finger lifting or being taken by the system no longer ends the swipe of
+- A second finger lifting or being taken by the system no longer ends the swipe
+  of
   a row that another finger holds (ALL-C4).
 
 ### Verification
 
-- Unit tests beside the files, `tsc` and `clubhouse:check`. No pictures were taken.
+- Unit tests beside the files, `tsc` and `clubhouse:check`. No pictures were
+  taken.

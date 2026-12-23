@@ -27,5 +27,6 @@ Held items:     none
 ### Verification
 
 - Unit tests: `shell/__tests__/print-light.test.tsx`,
-  `shell/__tests__/route-swipe-finish.test.tsx` and `__tests__/peek.test.tsx`. No printed sheet or phone
+  `shell/__tests__/route-swipe-finish.test.tsx` and `__tests__/peek.test.tsx`.
+  No printed sheet or phone
   recording was taken.
