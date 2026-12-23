@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChMessagesApi } from '../api/types';
-import type { ChConv, ChPerson } from '../model';
+import { FORMER_MEMBER, type ChConv, type ChPerson } from '../model';
 import { personOf } from '../person-of';
 import type { ReactNode } from 'react';
 import { PlayerPeek } from '../../../ui/PlayerPeek';
@@ -11,9 +11,9 @@ import { Flag, Users } from 'lucide-react';
 
 /** B19: a direct conversation's coin takes the other person's tone, from the id their coin has everywhere (a player's
  *  player id, else a coach's user id); a group has none. */
-/** The name a conversation's coin is drawn from: none for a former member, whose initials would mean nothing ("FM"; it was "CM"). */
+/** The name a conversation's coin is drawn from: none for "Former member", whose initials would mean nothing ("FM"; it was "CM"). Someone who left with a profile keeps theirs. */
 export function convAvatarName(c: Pick<ChConv, 'title' | 'former'>): string {
-  return c.former ? '' : c.title;
+  return c.former && c.title === FORMER_MEMBER ? '' : c.title;
 }
 
 export const convAvatarId = (api: ChMessagesApi, c: ChConv): string | null => {

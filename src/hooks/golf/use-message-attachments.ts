@@ -23,6 +23,8 @@ export interface PendingAttachmentSend {
   content: string;
   replyToId: string | null;
   attachments: AttachmentUploadData[];
+  /** Kept with the send, so trying it again after a reload keeps the coach's choice (messages-41). */
+  notifyAnyway?: true;
 }
 
 interface AttachmentAttempt {
@@ -74,6 +76,7 @@ interface SendMessageWithAttachmentsOptions {
   conversationId: string;
   content: string;
   replyToId?: string | null;
+  notifyAnyway?: boolean;
   attachments?: PendingAttachment[];
   onProgress?: (attachmentId: string, progress: number) => void;
   /**
@@ -151,7 +154,8 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
         requests += 1;
         attempt.hasStarted = true;
         return sendGolfMessageWithAttachments(pending.conversationId, pending.content,
-          pending.attachments, pending.replyToId, pending.clientMessageId, pending.userId);
+          pending.attachments, pending.replyToId, pending.clientMessageId, pending.userId,
+          ...(pending.notifyAnyway === true ? [{ notifyAnyway: true }] : []));
       };
       let result = await withOneTransportRetry(send, 750);
       if (result.sendOutcome === 'unknown') result = await send();
@@ -200,6 +204,7 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
       conversationId,
       content,
       replyToId,
+      notifyAnyway,
       attachments,
       onProgress,
       signal,
@@ -334,7 +339,7 @@ export function useMessageAttachments({ recoverable = false }: { recoverable?: b
           attempt.metadata = attachmentData;
         }
         const pending: PendingAttachmentSend = { version: 1, userId, conversationId, clientMessageId: attempt.id,
-          content, replyToId: replyToId ?? null, attachments: attempt.metadata! };
+          content, replyToId: replyToId ?? null, attachments: attempt.metadata!, ...(notifyAnyway ? { notifyAnyway: true as const } : {}) };
         if (signal?.aborted && attempt.hasStarted) { attempt.busy = false; return unknownResult(attempt.id); }
         if (signal?.aborted) throw new Error('Upload cancelled');
         const previouslyStarted = !!attempt.hasStarted;
