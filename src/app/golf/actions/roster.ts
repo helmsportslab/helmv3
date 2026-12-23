@@ -9,6 +9,7 @@ import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { withGolfAction } from '@/lib/golf/with-golf-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { tellPlayerOffTeam } from '@/lib/golf/team-removal-notice';
 import { readPlayerPrivateFields } from '@/lib/golf/player-private-fields';
 
 // ============================================================================
@@ -95,7 +96,7 @@ async function removePlayerFromTeamImpl(playerId: string): Promise<RosterActionR
   // and the log could only name ids.
   const { data: removedPlayer } = await supabase
     .from('golf_players')
-    .select('first_name, last_name')
+    .select('first_name, last_name, user_id')
     .eq('id', playerId)
     .maybeSingle();
   const { data: fromTeam } = await supabase
@@ -154,7 +155,10 @@ async function removePlayerFromTeamImpl(playerId: string): Promise<RosterActionR
     { action: 'roster.removePlayerFromTeam', featureArea: 'roster' },
   ).catch(() => {});
 
-  // 6. Revalidate relevant paths
+  // 6. Tell the player, once, now that it is saved (MSG-C20). A failure is logged inside and never undoes the removal.
+  await tellPlayerOffTeam({ userId: removedPlayer?.user_id ?? null, teamId, teamName: fromTeam?.name ?? null });
+
+  // 7. Revalidate relevant paths
   revalidatePath('/golf/dashboard');
   revalidatePath('/golf/dashboard/roster');
   updateTag(CACHE_TAGS.DASHBOARD);

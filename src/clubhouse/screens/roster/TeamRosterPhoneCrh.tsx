@@ -155,7 +155,10 @@ export function coachMessageHref(userId: string | null | undefined): string | nu
   return userId ? rebuiltHref(messageCoachHref(userId), 'player') : null;
 }
 
-/** One teammate: year coin, name, year line, a You chip on the viewer's own row, handicap. Text, not a button (06 CP-6.10). */
+/** Where a player sets their handicap. */
+const ADD_HANDICAP = rebuiltHref('/golf/dashboard/settings?section=golf', 'player');
+
+/** One teammate: year coin, name, year line, a You chip on the viewer's own row, handicap. Text, not a button (06 CP-6.10), but for your own missing handicap. */
 function TeammateRowCrh({ p, clock }: { p: ChTeammate; clock: RosterClock }) {
   const line = yearLineOf(p.gradYear, clock);
   return (
@@ -170,12 +173,19 @@ function TeammateRowCrh({ p, clock }: { p: ChTeammate; clock: RosterClock }) {
           </span>
         </span>
         <span className="ch-rsm-row__v ch-rsx-row__v">
-          {/* A handicap that isn't known leaves the slot empty, never "— HCP" (coach audit 13 Nov 2026, §8). */}
-          {p.handicap != null && (
+          {/* A handicap that isn't known says so in words, never "— HCP" (coach audit 13 Nov 2026, §8); on your own row it is
+              yours to add, in Settings, Golf (REC-C32). */}
+          {p.handicap != null ? (
             <>
               <b className="ch-num">{formatHcp(p.handicap)}</b>
               <span>{TERMS.handicap.short}</span>
             </>
+          ) : p.isYou && ADD_HANDICAP ? (
+            <Button data-ctl="CTL-P003-065" size="sm" variant="ghost" href={ADD_HANDICAP}>
+              Add your handicap
+            </Button>
+          ) : (
+            <span>No handicap</span>
           )}
         </span>
       </span>

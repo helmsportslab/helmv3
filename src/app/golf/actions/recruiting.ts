@@ -7,6 +7,7 @@
  * players can't see this table.
  */
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
@@ -98,6 +99,8 @@ const MIN_HS_CLASS = 2020;
 const MAX_HS_CLASS = 2040;
 
 function validateRecruitInput(input: Partial<RecruitInput>): string | null {
+  // Every coach on the staff reads a prospect's row.
+  if (anyObjectionableLanguage([input.first_name, input.last_name, input.hometown, input.notes, input.next_step_label])) return OBJECTIONABLE_LANGUAGE_MESSAGE;
   if (input.first_name !== undefined) {
     const trimmed = input.first_name.trim();
     if (!trimmed) return 'First name cannot be empty';

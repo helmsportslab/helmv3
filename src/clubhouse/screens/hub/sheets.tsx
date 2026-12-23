@@ -16,6 +16,7 @@ import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
+import { friendlyReason } from '../../lib/friendly-reason';
 import { normalise, useAction } from '../../lib/use-action';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
 import { changedDetails, HotelDetails, NO_DETAILS, PackDetails } from './trip-details';
@@ -349,8 +350,8 @@ export function ComposeSheet({
       return res;
     },
     (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again.', code: 'CH-10005' }),
-    // The toast above is this outcome's: the usual "Posted" would say the files went too.
-    (result, c) => (result.success && result.data?.attachmentsError ? { ...c, quiet: true } : c),
+    // The toast above is this outcome's: the usual "Posted" would say the files went too. A refusal says why.
+    (result, c) => (result.success ? (result.data?.attachmentsError ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
   const save = useAction(
     'hub.editAnnouncement',

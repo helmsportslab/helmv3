@@ -4,6 +4,7 @@
 // Once `npm run db:types` is run against the active database, these casts can be removed.
 'use server';
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import type { GolfDocument, DocumentVersion, VersionComparison } from '@/lib/types/golf';
@@ -339,6 +340,7 @@ async function createDocumentImpl(
     playerVisible?: boolean;
   } = {}
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([title, options.description])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -462,6 +464,7 @@ async function saveTextDocumentImpl(
     requestId?: string;
   } = {}
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([title, content, options.description])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -607,6 +610,7 @@ async function updateDocumentImpl(
     folder?: string | null;
   }
 ): Promise<{ data: GolfDocument | null; error: string | null }> {
+  if (anyObjectionableLanguage([updates.title, updates.description, updates.folder])) return { data: null, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1577,6 +1581,7 @@ async function createGolfDocumentImpl(data: {
   // by uploadGolfDocument. Persisted verbatim so preview/download can sign it.
   storage_path?: string;
 }): Promise<{ success: boolean; data?: GolfDocument; error?: string }> {
+  if (anyObjectionableLanguage([data.title, data.description, data.folder])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 

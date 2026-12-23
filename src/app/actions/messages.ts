@@ -1528,6 +1528,14 @@ export interface MessageSearchResult {
   createdAt: string | null;
 }
 
+/** Where a search looks: one conversation only, and which match to start from (results come newest first, a page at a time). */
+export interface MessageSearchPage {
+  conversationId?: string;
+  offset?: number;
+}
+
+const SEARCH_PAGE = 50;
+
 /**
  * Search golf messages across all conversations the user participates in
  * @param query - The search query string
@@ -1536,8 +1544,9 @@ export interface MessageSearchResult {
  */
 async function searchGolfMessagesImpl(
   query: string,
-  teamId?: string
-): Promise<{ results: MessageSearchResult[] } | { error: string }> {
+  teamId?: string,
+  page?: MessageSearchPage,
+): Promise<{ results: MessageSearchResult[]; total?: number } | { error: string }> {
   try {
     const supabase = await createClient();
 
@@ -1596,39 +1605,33 @@ async function searchGolfMessagesImpl(
     const escapedQuery = escapeLikePattern(trimmedQuery);
     const searchPattern = `%${escapedQuery}%`;
 
-    let messagesQuery = supabase
-      .from('golf_messages')
-      .select('id, conversation_id, sender_id, content, created_at')
-      .in('conversation_id', conversationIds)
-      .eq('is_deleted', false)
-      .ilike('content', searchPattern)
-      .order('created_at', { ascending: false })
-      .limit(50);
+    // One conversation's own search reads only that conversation (MSG-C13): filtering the newest matches of every chat
+    // afterwards lost its older ones. An id the viewer is not in, or has deleted, finds nothing.
+    let searchIn = page?.conversationId ? conversationIds.filter((id) => id === page.conversationId) : conversationIds;
+    if (searchIn.length === 0) return { results: [] };
 
     // If teamId is provided, further filter by conversations that belong to the team
     if (teamId) {
-      const { data: teamConversations } = await supabase
+      const { data: teamConversations, error: teamError } = await supabase
         .from('golf_conversations')
         .select('id')
         .eq('team_id', teamId)
-        .in('id', conversationIds);
-
-      if (teamConversations && teamConversations.length > 0) {
-        const teamConvIds = teamConversations.map(c => c.id);
-        messagesQuery = supabase
-          .from('golf_messages')
-          .select('id, conversation_id, sender_id, content, created_at')
-          .in('conversation_id', teamConvIds)
-          .eq('is_deleted', false)
-          .ilike('content', searchPattern)
-          .order('created_at', { ascending: false })
-          .limit(50);
-      } else {
-        return { results: [] };
-      }
+        .in('id', searchIn);
+      if (teamError) return { results: [], error: 'Search failed' };
+      searchIn = (teamConversations ?? []).map((c) => c.id);
+      if (searchIn.length === 0) return { results: [] };
     }
 
-    const { data: matchingMessages, error: messagesError } = await messagesQuery;
+    const offset = Math.max(0, Math.floor(page?.offset ?? 0));
+    const { data: matchingMessages, error: messagesError, count } = await supabase
+      .from('golf_messages')
+      .select('id, conversation_id, sender_id, content, created_at', { count: 'exact' })
+      .in('conversation_id', searchIn)
+      .eq('is_deleted', false)
+      .ilike('content', searchPattern)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + SEARCH_PAGE - 1);
 
     if (messagesError) return { results: [], error: 'Search failed' };
     if (!matchingMessages || matchingMessages.length === 0) {
@@ -1743,7 +1746,7 @@ async function searchGolfMessagesImpl(
       };
     });
 
-    return { results };
+    return { results, total: count ?? undefined };
   } catch (err) {
     return formatSafeErrorResponse(err);
   }
@@ -1757,9 +1760,10 @@ const observedSearchGolfMessages = withAdminObserved(
 
 export async function searchGolfMessages(
   query: string,
-  teamId?: string
-): Promise<{ results: MessageSearchResult[] } | { error: string }> {
-  return observedSearchGolfMessages(query, teamId);
+  teamId?: string,
+  page?: MessageSearchPage,
+): Promise<{ results: MessageSearchResult[]; total?: number } | { error: string }> {
+  return observedSearchGolfMessages(query, teamId, page);
 }
 
 /**

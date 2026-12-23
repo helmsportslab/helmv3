@@ -151,6 +151,15 @@ function list(items: Parts[]): Parts {
   return [...items.slice(0, -1).flatMap((x, i) => (i > 0 ? [', ', ...x] : x)), ' and ', ...items[items.length - 1]!];
 }
 
+/** The players' reasons in one sentence. Two who are only quiet share theirs, so it is said once (EAR-C72). */
+function reasons(rows: ChSublineRow[], who: Namer): Parts {
+  const [a, b] = rows;
+  if (rows.length !== 2 || !a || !b || rows.some((r) => r.status === 'slipping' || !isQuiet(r)) || !!a.none !== !!b.none) return list(rows.map((r) => reason(r, who)));
+  const [x, y] = [a.quietDays ?? 0, b.quietDays ?? 0];
+  const spell = a.none ? 'this season' : x === y ? `in ${x} days` : `in at least ${Math.min(x, y)} days`;
+  return [who(a), ' and ', who(b), ` haven’t posted a scoring round ${spell}`];
+}
+
 const isQuiet = (r: ChSublineRow) => r.quietDays != null && r.quietDays >= QUIET_DAYS;
 
 /** Most in need first: slipping and quiet, then slipping, then quiet; the longer quiet first within each. */
@@ -270,7 +279,7 @@ export function homeBrief(allRows: ChSublineRow[], opts: SublineOpts): ChBriefPa
   } else if (flagged.length === 0) {
     if (onTrack.length > 0) out.push([partial ? 'Everyone with enough rounds is on track.' : 'The team is on track.']);
   } else if (flagged.length <= 2) {
-    out.push([...capital(list(flagged.map((r) => reason(r, who)))), '.']);
+    out.push([...capital(reasons(flagged, who)), '.']);
   } else {
     out.push(manyFlagged(flagged, who));
   }

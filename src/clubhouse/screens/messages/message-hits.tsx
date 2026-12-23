@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChMessagesApi } from './api/types';
 import { RailEmpty } from './RailEmpty';
 import { Search } from 'lucide-react';
@@ -8,10 +8,14 @@ import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Skeleton } from '../../ui/States';
 import { chReport, chTrail } from '../../lib/track';
-import { railTime, searchSnippet, ChSearchHit } from './model';
+import { plural } from '../../lib/plural';
+import { railTime, searchSnippet, ChSearchHit, ChSearchPage } from './model';
 
 export function MessageHits({ api, q, nameMatches, conversationId, onPicked, layout = 'flat' }: { api: ChMessagesApi; q: string; /** One conversation's hits only (Details, Search). */ conversationId?: string; onPicked?: () => void; /** Redesign: how many names matched, so an empty search says it once (S-MSG.search). */ nameMatches: number; /** The inbox's empty "Nothing here": the phone's card or the rail's flat label. */ layout?: 'card' | 'flat' }) {
   const [hits, setHits] = useState<ChSearchHit[] | null>(null);
+  // MSG-C13: the matches come a page at a time, and the list says how many there are. `next` is where the following page starts.
+  const [found, setFound] = useState<{ total: number; next: number | null }>({ total: 0, next: null });
+  const [more, setMore] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const search = api.searchMessages;
@@ -25,9 +29,15 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
     // The last term's results aren't this term's, and its "no results" isn't either.
     setHits(null);
     setFailed(false);
+    setMore('idle');
     const t = window.setTimeout(() => {
-      search(term)
-        .then((r) => live && (r ? setHits(conversationId ? r.filter((h) => h.conversationId === conversationId) : r) : setFailed(true)))
+      (conversationId ? search(term, { conversationId }) : search(term))
+        .then((r) => {
+          if (!live) return;
+          if (!r) return setFailed(true);
+          setHits(r.hits);
+          setFound({ total: r.total, next: r.next });
+        })
         .catch((err: unknown) => {
           // A null answer is reported where it is read; a throw is reported here. No search words in the report.
           chReport(err, { surface: 'messages.search', extra: conversationId ? { conversationId } : undefined });
@@ -39,6 +49,27 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
       window.clearTimeout(t);
     };
   }, [search, term, attempt, conversationId]);
+  // A page that lands after the words changed belongs to the last search, so it is dropped.
+  const asked = useRef('');
+  asked.current = `${conversationId ?? ''}\u0000${term}\u0000${attempt}`;
+  const showMore = async () => {
+    if (found.next === null || more === 'busy') return;
+    const at = asked.current;
+    setMore('busy');
+    let r: ChSearchPage | null = null;
+    try {
+      r = await search(term, { conversationId, offset: found.next });
+    } catch (err) {
+      chReport(err, { surface: 'messages.search', extra: conversationId ? { conversationId } : undefined });
+    }
+    if (asked.current !== at) return;
+    if (!r) return setMore('failed');
+    const page = r;
+    // A message sent meanwhile moves every page down by one, so the same match can come twice.
+    setHits((now) => [...(now ?? []), ...page.hits.filter((h) => !now?.some((n) => n.messageId === h.messageId))]);
+    setFound({ total: page.total, next: page.next });
+    setMore('idle');
+  };
   if (term.length < 2) return null;
   if (hits && !hits.length && !failed) {
     if (nameMatches > 0) return null;
@@ -58,7 +89,12 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
       // CH-7802: results are announced as they arrive.
       aria-live="polite"
     >
-      <div className="ch-ms-sec__l">In messages</div>
+      <div className="ch-ms-sec__l">
+        In messages
+        {hits && !failed && (
+          <span className="ch-ms-found ch-num">{found.next === null ? `${plural(hits.length, 'match', 'matches')}` : `Newest ${hits.length} of ${found.total}`}</span>
+        )}
+      </div>
       {failed ? (
         <InlineNotice
           code="CH-7203"
@@ -75,7 +111,7 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
         </div>
       ) : (
         <div className="ch-ms-sec__card">
-          {hits.slice(0, 20).map((h) => {
+          {hits.map((h) => {
             // The row is one line: it opens just before the match, which is marked (wave 5 #11).
             const cut = searchSnippet(h.text, term);
             return (
@@ -112,6 +148,11 @@ export function MessageHits({ api, q, nameMatches, conversationId, onPicked, lay
             </button>
             );
           })}
+          {found.next !== null && (
+            <button data-ctl="CTL-P007-166" type="button" className="ch-ms-more" disabled={more === 'busy'} onClick={() => void showMore()}>
+              {more === 'busy' ? 'Loading older matches' : more === 'failed' ? 'Older matches didn’t load. Try again.' : 'Show older matches'}
+            </button>
+          )}
         </div>
       )}
     </section>

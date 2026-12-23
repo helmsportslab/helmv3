@@ -46,6 +46,8 @@ export interface ChRosterPlayer {
   id: string;
   name: string;
   firstName: string;
+  /** As saved, for the list's order (lib/name-order.ts). */
+  lastName?: string | null;
   classYear: string | null;
   gradYear: number | null;
   hometown: string | null;
@@ -343,7 +345,8 @@ export async function loadRoster(input: { teamId: string; coachId: string; }): P
     return {
       id: p.id,
       name: fullName(p),
-      firstName: p.first_name || fullName(p),
+      firstName: p.first_name?.trim() || fullName(p),
+      lastName: p.last_name,
       classYear: classYearLabel(p.graduation_year, now, tz),
       gradYear: p.graduation_year,
       hometown: [p.hometown, p.state].filter(Boolean).join(', ') || null,

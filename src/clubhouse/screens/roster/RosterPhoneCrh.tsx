@@ -626,7 +626,7 @@ export function RosterRowCrh({
                 ranks by the leader cards' floor, so a player with one round no longer tops it unmarked. */}
             {/* S10 (owner decision 2 Dec): with the measured-rounds read failed the caption says the basis is unknown, in the
                 short form Stats gives a row (sgMixShort). */}
-            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
+            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : p.sgWindow ? `SG, last ${p.sgWindow.n}` : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
           </span>
           <span className="ch-rsm-row__chev" aria-hidden="true">
             <Icon icon={ChevronRight} size={15} />

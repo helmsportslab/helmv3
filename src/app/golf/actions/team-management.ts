@@ -20,6 +20,7 @@ import { gateUserAction } from '@/lib/auth/action-rate-limit';
 import { isInviteEmail, MAX_INVITE_EMAILS, normalizeInviteEmail } from '@/lib/golf/invite-emails';
 import { canEmailPlayerInvites, sendGolfPlayerInviteEmails } from '@/lib/golf/player-invite-email';
 import { getCoachTeamId } from './golf-action-shared';
+import { readTeamRemovalSubject, tellPlayerOffTeam } from '@/lib/golf/team-removal-notice';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import type { ActionResult } from './golf-action-shared';
 
@@ -325,7 +326,7 @@ async function updatePlayerStatusImpl(
     // Verify the player is on the coach's resolved team.
     const { data: membership } = await supabase
       .from('golf_team_members')
-      .select('id')
+      .select('id, status')
       .eq('player_id', playerId)
       .eq('team_id', teamId)
       .maybeSingle();
@@ -333,6 +334,10 @@ async function updatePlayerStatusImpl(
     if (!membership) {
       return { success: false, error: 'Player is not on your team' };
     }
+
+    // MSG-C20: marking an active player inactive closes the team for them, so they are told. Who to tell is read before
+    // the change; a second "inactive" on the same player tells no one twice.
+    const leaving = status === 'inactive' && membership.status !== 'inactive' ? await readTeamRemovalSubject(supabase, playerId, teamId) : null;
 
     // Update status on golf_team_members. The status CHECK allows
     // active/inactive/removed; the UI only sends active/inactive.
@@ -349,6 +354,7 @@ async function updatePlayerStatusImpl(
     if (error) {
       return { success: false, error: 'Failed to update player status' };
     }
+    if (leaving) await tellPlayerOffTeam({ ...leaving, teamId });
 
     revalidatePath('/golf/dashboard/roster');
     updateTag(CACHE_TAGS.DASHBOARD);

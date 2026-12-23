@@ -141,6 +141,11 @@ export function newCountLabel(c: Pick<ChConv, 'group' | 'channel' | 'unread' | '
   return `${c.unread > 99 ? '99+' : c.unread} new`;
 }
 
+/** MSG-C12: the number a pinned tile draws on its coin; empty when the conversation was only marked unread (a dot). */
+export function pinUnread(c: Pick<ChConv, 'unread'>): string {
+  return c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '';
+}
+
 /**
  * MSG-7: what VoiceOver reads for an inbox row, in one breath: who, how many unread, what was said last and by whom,
  * when, and that it is muted. `preview` is the line the row draws (typing, the last message, or why there is none).

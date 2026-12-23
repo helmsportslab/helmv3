@@ -159,6 +159,8 @@ export function categorizeNotificationRow(row: Pick<RawNotificationRow, 'type' |
   // migration lands) are CoachHelm by construction.
   if (row.type.startsWith('coachhelm_')) return 'coachhelm';
   if (data.task_type === 'task_reminder') return 'tasks';
+  // "You're no longer on this team" (team-removal-notice.ts) shares the `event_reminder` enum value too.
+  if (typeof data.team_notice === 'string') return 'pipeline';
   // Announcement fan-out rows (announcements.ts createEnrichedAnnouncement)
   // share the `event_reminder` enum value the same way task reminders do —
   // the `data.announcement_id` tag is the authoritative signal.

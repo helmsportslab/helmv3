@@ -1402,6 +1402,12 @@ describe('Messages · no team', () => {
     render(<MessagesNoTeam coach={false} />);
     expect(screen.getByRole('link', { name: 'Open team settings' }).getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
   });
+
+  it('a player a coach took off the team is told that, by name, where the chats were (MSG-C20)', () => {
+    render(<MessagesNoTeam coach={false} left={{ teamName: 'Varsity Golf' }} />);
+    expect(screen.getByText(/You’re no longer on Varsity Golf/)).toBeInTheDocument();
+    expect(screen.getByText('You aren’t on a team right now')).toBeInTheDocument();
+  });
 });
 
 describe('Messages · prefilled messages (D2-7: the coach presses Send)', () => {
@@ -2000,7 +2006,7 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await user.type(await screen.findByRole('searchbox', { name: 'Search this conversation with Varsity team' }), 'van');
     await expectCode('CH-7303', /No results/);
     expect(code('CH-7303')!.textContent).toMatch(/Try another name or word/);
-    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1');
+    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1', { conversationId: 'team', offset: 0 });
   });
 
   it('CH-7104 CH-7105 a new group needs a name, then a person, then a player, before anything is created', async () => {

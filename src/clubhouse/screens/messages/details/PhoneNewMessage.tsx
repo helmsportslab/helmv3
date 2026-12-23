@@ -15,7 +15,7 @@ import { personOf } from '../person-of';
 import { Icon } from '../../../ui/Icon';
 import { SEND_ARROW_STROKE } from '../NotifyAnyway';
 import { Megaphone, ChevronRight, Users, UserRound, X, Check, ArrowUp } from 'lucide-react';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
 import { InlineNotice } from '../../../ui/Notices';
@@ -85,6 +85,9 @@ export function PhoneNewMessage({
   const people = offered.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
   const players = offered.filter((p) => p.role === "player");
   const coaches = offered.filter((p) => p.role === "coach");
+  // MSG-C16: the whole team already has a conversation, its Team Channel, which follows the roster. A second group with
+  // the same people would split the talk and miss whoever joins next; it is only offered where there is no channel.
+  const channel = api.convs.find((c) => c.channel);
   const seniors = players.filter((p) => p.subtitle === "Senior");
   // A person alone is one tap to pick again; a group is work, so it is kept as it is put together.
   const keepGroup = (ids: string[], groupName: string) => onGroup?.(coach && ids.length > 1 ? { to: ids, name: groupName } : null);
@@ -173,7 +176,12 @@ export function PhoneNewMessage({
                   <button data-ctl="CTL-P007-050"
                     type="button"
                     className="ch-msp-row is-btn"
-                    onClick={() => pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team")}
+                    onClick={() => {
+                      if (!channel) return pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team");
+                      haptic("select");
+                      chTrail("messages open team channel");
+                      api.select(channel.id);
+                    }}
                   >
                     <span className="ch-msp-row__ic is-round">
                       <Icon icon={Users} size={16} />
@@ -181,7 +189,7 @@ export function PhoneNewMessage({
                     <span className="ch-msp-row__b">
                       <b>Whole team</b>
                       <span className="ch-num">
-                        {players.length} {pluralWord(players.length, "player")} · {coaches.length + 1} coaches
+                        {channel ? "Opens the Team Channel · " : ""}{players.length} {pluralWord(players.length, "player")} · {plural(coaches.length + 1, "coach", "coaches")}
                       </span>
                     </span>
                     <Icon icon={ChevronRight} size={16} className="ch-msp-chev" />

@@ -91,10 +91,10 @@ export function RosterProfileCrh({
       </section>
 
       <div className="ch-rsx-sec">
-        <Surface variant="card" level={2} padded={false} title="This season" actions={<span className="ch-rsx-meta">Season</span>}>
+        <Surface variant="card" level={2} padded={false} title="This season">
           <dl className="ch-rsx-figs">
             <div>
-              <dt>Scoring avg</dt>
+              <dt>Scoring average</dt>
               {/* MO-11: where a roster row's average lands over the push (lib/share-morph.ts). */}
               <dd className="ch-num" data-ch-share={p.avg == null ? undefined : 'roster-avg'}>
                 {formatFixed(p.avg)}
@@ -106,10 +106,11 @@ export function RosterProfileCrh({
               <dd className="ch-rsx-figs__f">Index</dd>
             </div>
             <div>
-              <dt>SG / round</dt>
+              <dt>Strokes gained</dt>
               <dd className={'ch-num ' + (sg == null ? 'is-none' : changeTone(sg, false, 1))} data-ch-share={sg == null ? undefined : 'roster-sg'}>
                 {sg == null ? <NoData /> : formatSigned(sg)}
               </dd>
+              <dd className="ch-rsx-figs__f">a round</dd>
               {/* F-0005: inside "This season", the figure says its rounds: the last ten can start before the season. */}
               {sg != null && sgWindowLine(p.sgWindow) && <dd className="ch-rsx-figs__f ch-num">{sgWindowLine(p.sgWindow)}</dd>}
               {/* S10 (owner decision 2 Dec): the measured-rounds read failed, so the figure's basis is unknown. */}
