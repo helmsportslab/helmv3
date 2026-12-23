@@ -5,7 +5,7 @@ import { ClubhouseRosterRoute } from '@/clubhouse/routes/roster';
 
 export const metadata: Metadata = {
   title: 'Roster',
-  description: 'Manage your golf team roster, view player stats, and track team performance',
+  description: 'Your team: players and coaches.',
 };
 
 // Cache roster page for 1 minute (balance between freshness and performance)

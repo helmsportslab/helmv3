@@ -513,7 +513,7 @@ describe('Roster · availability (injured, away)', () => {
     wrap(PREVIEW_ROSTER_AVAILABILITY);
     await user.click(screen.getByRole('button', { name: 'Export' }));
     const lines = (await blob!.text()).split('\n');
-    expect(lines[0]).toBe('Player,Class,Status,Availability,Rounds,Scoring avg,SG per round (last 10 rounds),Handicap');
+    expect(lines[0]).toBe(`Player,Class,Status,Availability,Rounds (${PREVIEW_ROSTER_AVAILABILITY.season} season),Scoring average (${PREVIEW_ROSTER_AVAILABILITY.season} season, 18 holes),Strokes gained per round (last 10 rounds),Handicap (self-reported)`);
     expect(lines.find((l) => l.startsWith('"Ava Lindqvist"'))).toMatch(/^"Ava Lindqvist","Junior","active","Injured","19"/);
     expect(lines.find((l) => l.startsWith('"Luca Ferraro"'))).toContain('"active","Away","2"');
     expect(lines.find((l) => l.startsWith('"Theo Marchetti"'))).toContain('"active","Available","24"');
@@ -635,6 +635,15 @@ describe('Roster · behaviour contracts (P003, docs/clubhouse/pages/P003-roster/
     expect(seen.members).toContainEqual(['in', ['status', ['active', 'inactive']]]);
     expect(seen.notes).toContainEqual(['eq', ['coach_id', 'c1']]);
     expect(data.players[0]!.coachNote).toBe('Mine');
+  });
+
+  it('EAR-C54 a test account is on no list of the team, and a request names its class once', async () => {
+    const qa = member('p2', 'Test');
+    tables.current = { golf_team_members: { data: [member('p1', 'Theo'), { ...qa, player: { ...qa.player, is_test: true } }] } };
+    actions.requests.mockResolvedValue({ success: true, data: [{ id: 'r1', player_id: 'x', status: 'pending', created_at: new Date().toISOString(), player: { first_name: 'Ada', last_name: 'Sample', graduation_year: 2020 } }] });
+    const data = await loadRoster({ teamId: 't1', coachId: 'c1' });
+    expect(data.players.map((p) => p.id)).toEqual(['p1']);
+    expect(data.requests[0]!.meta).toBe('Class of 2020 · requested today');
   });
 
   it('32101 the loader reads in two parallel rounds and answers when reads fail: each failure is logged and flagged, nothing throws', async () => {

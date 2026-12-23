@@ -2,7 +2,7 @@ import { Avatar } from '../../ui/Avatar';
 import { formatFixed } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import type { ChRosterPlayer } from '../../data/roster';
-import { classMix, classPast, classUnset, teamCardFigures, yearKeyOf, type RosterClock } from './format';
+import { classMix, classOther, classUnset, teamCardFigures, yearKeyOf, type RosterClock } from './format';
 import { plural, pluralWord } from '../../lib/plural';
 
 /** Coach or player, the same card; a player's holds neither availability, waiting nor the top five, in the DOM or in the props. */
@@ -23,28 +23,30 @@ export function RosterTeamCard(props: Props) {
   const coach = props.viewer === 'coach' ? teamCardFigures(props.players, props.statsError) : null;
   const total = players.length;
   const waiting = props.viewer === 'coach' ? props.waiting : null;
-  const mix = classMix(players, clock);
+  // REC-C45: a class with nobody in it isn't listed.
+  const mix = classMix(players, clock).filter((m) => m.count > 0);
   // ROS-1: a coach's card leads with who can play this week, then who is out, injured and away apart ("9 can play · 1 injured
   // · 1 away"); it counted injured but never away, which sat inside "active". A player's card holds no availability (30805).
+  // REC-C45: the count of players stands once, large; the line under the season never says the same number again.
   const counts = (
     coach
-      ? [`${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, waiting ? `${waiting} waiting` : null, inactive > 0 ? `${inactive} inactive` : null]
-      : [`${total} active`]
+      ? [coach.canPlay === total && total > 1 ? 'Everyone can play' : `${coach.canPlay} can play`, coach.injured > 0 ? `${coach.injured} injured` : null, coach.away > 0 ? `${coach.away} away` : null, waiting ? `${waiting} waiting` : null, inactive > 0 ? `${inactive} inactive` : null]
+      : []
   )
     .filter(Boolean)
     .join(' · ');
   const title = season ? `${season} season` : null;
-  // W23: players with no class year are counted too ("1 not set"), so the split adds up to the roster. F-0022: a past year is a year,
+  // W23: players with no class year are counted too ("1 not set"), so the split adds up to the roster. F-0022: a year outside this season's four is a year,
   // named as one ("2 Class of 2026"), on the neutral tone the coins keep for it.
-  const past = classPast(players, clock);
-  const unset = classUnset(players, clock);
-  const mixWords = [...mix.filter((m) => m.count > 0).map((m) => `${m.count} ${m.label}`), ...past.map((y) => `${y.count} ${y.label}`), unset > 0 ? `${unset} not set` : null].filter(Boolean).join(', ');
+  const other = classOther(players, clock);
+  const unset = classUnset(players);
+  const mixWords = [...mix.map((m) => `${m.count} ${m.label}`), ...other.map((y) => `${y.count} ${y.label}`), unset > 0 ? `${unset} not set` : null].filter(Boolean).join(', ');
   return (
-    <section className="ch-rs-tcard" role="group" aria-label={`${title ?? 'Season not set'}. ${plural(total, 'player')}. ${counts}.`}>
+    <section className="ch-rs-tcard" role="group" aria-label={[title ?? 'Season not set', plural(total, 'player'), counts].filter(Boolean).map((s) => `${s}.`).join(' ')}>
       <div className="ch-rs-tcard__top">
         <span className="ch-rs-tcard__h">
           <b>{title ?? <NoData />}</b>
-          <span className="ch-num">{counts}</span>
+          {counts && <span className="ch-num">{counts}</span>}
         </span>
         <span className="ch-rs-tcard__n">
           <b className="ch-num">{total}</b>
@@ -54,10 +56,10 @@ export function RosterTeamCard(props: Props) {
       {mixWords && (
         <>
           <span className="ch-rs-mix" role="img" aria-label={mixWords}>
-            {mix.filter((m) => m.count > 0).map((m) => (
+            {mix.map((m) => (
               <i key={m.key} data-year={m.key} style={{ flexGrow: m.count }} />
             ))}
-            {past.map((y) => (
+            {other.map((y) => (
               <i key={y.year} data-year="none" style={{ flexGrow: y.count }} />
             ))}
             {unset > 0 && <i data-year="none" style={{ flexGrow: unset }} />}
@@ -71,7 +73,7 @@ export function RosterTeamCard(props: Props) {
                 </span>
               </span>
             ))}
-            {past.map((y) => (
+            {other.map((y) => (
               <span key={y.year} data-year="none">
                 <i />
                 <span>

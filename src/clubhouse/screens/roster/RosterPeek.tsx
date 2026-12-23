@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, MessageSquare } from 'lucide-react';
+import { ArrowRight, MessageSquare, Sparkles } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -20,7 +20,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { changeTone, formatFixed, formatHcp, formatSigned, NO_DATA } from '../../lib/format';
 import { sgWindowLine } from '../../lib/sg-window-line';
 import { rebuiltHref } from '../../shell/nav';
-import { AVAILABILITY_WORD, daysSince, isStaleInjury, relativeAgo, roundsPlayed, yearKeyOf, yearLineOf, type RosterClock } from './format';
+import { AVAILABILITY_WORD, availabilitySince, daysSince, isStaleInjury, relativeAgo, roundsPlayed, yearKeyOf, yearLineOf, type RosterClock } from './format';
 import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
 import { plural } from '../../lib/plural';
 import { ClassStatusLine } from '../../ui/ClassStatusLine';
@@ -98,6 +98,9 @@ const PEEK_LINE_FLOOR = 3;
 
 function PeekBody({
   p,
+  notesLocked,
+  onNoteSaved,
+  helm,
   availability,
   classLine,
   clock,
@@ -126,6 +129,8 @@ function PeekBody({
   // The board's Schedule 1:1: Calendar's editor with only this player invited (D-52), as the phone's Plan 1:1.
   const planHref = rebuiltHref(`/golf/dashboard/calendar?new=1&with=${p.id}`);
   const profileHref = rebuiltHref(`/golf/dashboard/stats?player=${p.id}&window=season&from=roster`);
+  // REC-C37: this player's CoachHelm page, where the row menu's View insights goes. Not drawn while CoachHelm is off.
+  const prepHref = helm.status === 'off' ? null : insightsHref(p);
 
   return (
     <>
@@ -184,13 +189,24 @@ function PeekBody({
         ) : (
           <p className="ch-rs-peek__early">{p.trend.length > 0 ? 'Early read. Form shows at three rounds.' : 'No 18-hole rounds yet this season.'}</p>
         ))}
+      {/* REC-C40: the two notes the phone profile holds. The desk's full profile is Stats, which has neither, so what a coach
+          wrote on the phone was nowhere on a computer. */}
+      {availability.note && p.availability !== 'available' && <AvailabilityNote key={`peek-why-${p.id}`} p={p} onSaved={availability.note.onSaved} tz={clock?.tz} />}
+      <CoachNote key={`peek-note-${p.id}`} p={p} locked={notesLocked} onSaved={onNoteSaved} />
       {/* The rest lives on the full profile (06 7.12: identity, buttons, four figures, chart, the link). */}
 
-      {profileHref && (
+      {(profileHref || prepHref) && (
         <div className="ch-rs-peek__foot">
+          {prepHref && (
+            <Button data-ctl="CTL-P003-067" leftIcon={Sparkles} href={prepHref}>
+              Prep a one-on-one
+            </Button>
+          )}
+          {profileHref && (
           <Button data-ctl="CTL-P003-028" variant="secondary" rightIcon={undefined} href={profileHref}>
             Open full profile
           </Button>
+          )}
         </div>
       )}
 
@@ -210,7 +226,7 @@ function HelmCounts({ p, helm }: { p: ChRosterPlayer; helm: Extract<ChRosterHelm
 }
 
 /** Where View insights goes: the coach's Deep dive of this player, once that view is rebuilt. */
-const insightsHref = (p: ChRosterPlayer) => rebuiltHref(coachPlayerHref('deep-dive', p.id), 'coach');
+export const insightsHref = (p: Pick<ChRosterPlayer, 'id'>) => rebuiltHref(coachPlayerHref('deep-dive', p.id), 'coach');
 
 /** The same counts as a panel on the phone profile, after Recent rounds; View insights is the panel's 44px link. */
 export function HelmPanel({ p, helm }: { p: ChRosterPlayer; helm: ChRosterHelm }) {
@@ -414,7 +430,7 @@ export function AvailabilityPanel({ p, control, block = false, tz }: { p: ChRost
           }}
         />
       </div>
-      {control.note && p.availability !== 'available' && <AvailabilityNote key={`avail-note-${p.id}`} p={p} onSaved={control.note.onSaved} />}
+      {control.note && p.availability !== 'available' && <AvailabilityNote key={`avail-note-${p.id}`} p={p} onSaved={control.note.onSaved} tz={tz} />}
       <p className="ch-rs-avail__cap">Shows on your roster only. It never changes their team access; Mark inactive does.</p>
     </div>
   );
@@ -449,7 +465,8 @@ export function StaleInjuryAsk({ p, control, now, tz }: { p: ChRosterPlayer; con
  * can read every column of golf_team_members; the field is drawn only when that table answered, so it can never save over a note
  * that could not be read. Saved when the field loses focus, like the Coach's note.
  */
-function AvailabilityNote({ p, onSaved }: { p: ChRosterPlayer; onSaved: (id: string, note: string | null) => void }) {
+function AvailabilityNote({ p, onSaved, tz }: { p: ChRosterPlayer; onSaved: (id: string, note: string | null) => void; tz?: string }) {
+  const [now] = useState(() => new Date());
   const [saved, setSaved] = useState(p.availabilityCoachNote ?? '');
   const [draft, setDraft] = useState(p.availabilityCoachNote ?? '');
   const save = useAction(
@@ -477,7 +494,7 @@ function AvailabilityNote({ p, onSaved }: { p: ChRosterPlayer; onSaved: (id: str
     <div className="ch-rs-avail__note">
       <label className="ch-rs-peek__l" htmlFor={`avail-note-${p.id}`}>
         <b>Why</b>
-        <span>Only coaches on this team see this</span>
+        <span>Only coaches on this team see this{p.availabilityUpdated ? ` · ${p.availability === 'injured' ? 'injured' : 'away'} ${availabilitySince(p.availabilityUpdated, now, tz)}` : ''}</span>
       </label>
       <Textarea
         kind="notes"

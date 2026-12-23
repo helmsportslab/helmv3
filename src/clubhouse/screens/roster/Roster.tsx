@@ -59,7 +59,7 @@ import { TERMS } from '../../lib/glossary';
 import { plural } from '../../lib/plural';
 import { Input } from '../../ui/Input';
 
-type Sort = Extract<RosterSort, 'avg' | 'hcp' | 'rounds' | 'name'>;
+type Sort = RosterSort;
 
 /** A spreadsheet reads a cell that starts with = + - @ (or a tab or a return) as a formula. Players type their own names, so the export writes them as text (30502). */
 const asText = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
@@ -204,9 +204,9 @@ export function Roster({ data }: { data: ChRoster; }) {
   const teamAvg = data.teamAvg;
 
   // Avg sorts nothing while season stats are missing: the order falls back to Name (P003 #7).
-  const sortBy: Sort = data.statsError && sort === 'avg' ? 'name' : sort;
+  const sortBy: Sort = data.statsError && (sort === 'avg' || sort === 'sg') ? 'name' : sort;
   const sortOptions: { value: Sort; label: string }[] = [
-    ...(data.statsError ? [] : [{ value: 'avg' as const, label: TERMS.scoringAvg.short }]),
+    ...(data.statsError ? [] : [{ value: 'avg' as const, label: TERMS.scoringAvg.short }, { value: 'sg' as const, label: TERMS.strokesGained.long }]),
     { value: 'hcp', label: TERMS.handicap.long },
     { value: 'rounds', label: 'Rounds' },
     { value: 'name', label: 'Name' },
@@ -318,7 +318,9 @@ export function Roster({ data }: { data: ChRoster; }) {
   );
 
   const exportCsv = async () => {
-    const head = ['Player', 'Class', 'Status', 'Availability', 'Rounds', TERMS.scoringAvg.short, `${TERMS.strokesGained.short} per round (last 10 rounds)`, TERMS.handicap.long];
+    // REC-C44: a file opened next spring still says which season its figures are.
+    const period = ` (${data.season ? `${data.season} season` : 'this season'})`;
+    const head = ['Player', 'Class', 'Status', 'Availability', `Rounds${period}`, `${TERMS.scoringAvg.long}${period.replace(')', ', 18 holes)')}`, `${TERMS.strokesGained.long} per round (last 10 rounds)`, `${TERMS.handicap.long} (self-reported)`];
     const lines = rows.map((p) =>
       [
         asText(p.name),
@@ -813,6 +815,8 @@ function RosterList({
       header: <span title="Strokes gained per round, each player’s last 10 counted rounds">SG/rd <span className="ch-rs-sgh">last 10</span></span>,
       headerLabel: 'SG/rd, strokes gained per round over the last 10 counted rounds',
       align: 'end',
+      sortKey: sortableAvg ? 'sg' : undefined,
+      sortDirection: ROSTER_SORT_DIRECTION.sg,
       className: (p) => 'ch-num ch-rs-sg ' + changeTone(p.sgPerRound, false, 1),
       cell: (p) => (p.sgPerRound == null ? NO_DATA : formatSigned(p.sgPerRound)),
     },

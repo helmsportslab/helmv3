@@ -43,7 +43,7 @@ const availability = { set: vi.fn(), pending: false };
 
 describe('F-0005 a roster strokes gained figure names its window', () => {
   it('the phone profile names it inside the "This season" card', () => {
-    const { container } = render(wrap(<RosterProfileCrh p={cole} notesLocked={false} statsError={false} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />));
+    const { container } = render(wrap(<RosterProfileCrh p={cole} notesLocked={false} statsError={false} onRetry={vi.fn()} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />));
     const sg = [...container.querySelectorAll('.ch-rsx-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Strokes gained')!;
     expect(within(sg as HTMLElement).getByText('Last 8 · Jun–Jul')).toBeTruthy();
     expect(sg.textContent).toContain('vs Tour');
@@ -88,7 +88,7 @@ describe('F-0005 a roster strokes gained figure names its window', () => {
 
 describe('REC-C25 a handicap a player typed is not called an index', () => {
   const figure = (p: ChRosterPlayer) => {
-    const { container } = render(wrap(<RosterProfileCrh p={p} notesLocked={false} statsError={false} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />));
+    const { container } = render(wrap(<RosterProfileCrh p={p} notesLocked={false} statsError={false} onRetry={vi.fn()} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />));
     return [...container.querySelectorAll('.ch-rsx-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Handicap')!.textContent;
   };
 

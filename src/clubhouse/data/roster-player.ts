@@ -75,6 +75,7 @@ export async function loadPlayerRoster(input: { teamId: string; playerId: string
       if (members.error) return { data: null, error: members.error };
       if (profiles.error) return { data: null, error: profiles.error };
       const active = new Set((members.data ?? []).map((m) => m.player_id));
+      for (const id of await testPlayers([...active])) if (id !== input.playerId) active.delete(id);
       return { data: profiles.data.filter((p) => active.has(p.id)), error: null };
     })(),
     // The staff rows are readable by the team's players (golf_team_coach_staff_select); a coach's name, title and account by
@@ -110,6 +111,18 @@ export async function loadPlayerRoster(input: { teamId: string; playerId: string
     clock: { tz, day: isoDay(now, tz) },
     renderedAt: now.toISOString(),
   };
+}
+
+/**
+ * EAR-C54: which of these are test accounts, left out of the team's list as Calendar and Home leave them out. Read on the
+ * service-role client, because a player can't read a teammate's row and `golf_player_profiles` doesn't carry the mark; only
+ * ids come back. A failed read (logged) leaves everyone on the list.
+ */
+async function testPlayers(ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const { data, error } = await createAdminClient().from('golf_players').select('id').in('id', ids).eq('is_test', true);
+  if (error) chLogServer('roster', 'playerTestAccounts', error, 'teams');
+  return (data ?? []).map((p) => p.id);
 }
 
 type Staff = { role: string | null; is_primary: boolean | null; coach: { id: string; user_id?: string | null; full_name: string | null; title: string | null } | null };
