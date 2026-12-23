@@ -192,6 +192,20 @@ describe('a workspace opens from its tile and closes back to it', () => {
     expect(workspace()!.getAttribute('data-slips-ws')).toBe('docs');
   });
 
+  it('a coach can plan a trip and assign a task from those workspaces while trips and tasks exist; a player has neither', () => {
+    show(PREVIEW_HUB_COACH, 'travel');
+    expect(within(workspace()!).getByRole('button', { name: 'Plan a trip' })).toBeTruthy();
+    cleanup();
+    show(PREVIEW_HUB_COACH, 'tasks');
+    expect(within(workspace()!).getByRole('button', { name: 'Assign a task' })).toBeTruthy();
+    cleanup();
+    show(PREVIEW_HUB_PLAYER, 'travel');
+    expect(within(workspace()!).queryByRole('button', { name: 'Plan a trip' })).toBeNull();
+    cleanup();
+    show(PREVIEW_HUB_PLAYER, 'tasks');
+    expect(within(workspace()!).queryByRole('button', { name: 'Assign a task' })).toBeNull();
+  });
+
   it('CH-10201 the week loaded but the replies did not: the events show, and the workspace says the replies did not load', () => {
     show({ ...PREVIEW_HUB_PLAYER, rsvps: { rows: [], error: true } }, 'week');
     expect(code('CH-10201')).not.toBeNull();

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1979 controls in 457 files; 21 forward their caller's id.
+1980 controls in 457 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1410,11 +1410,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P010 Team Hub
 
-64 controls.
+65 controls.
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-002 618 `Button` "{label}" (button, onClick)
+- CTL-P010-002 622 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1426,8 +1426,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/HubWorkspace.tsx`
 
-- CTL-P010-104 341 `div` "Scrim (closes the workspace) (ledger)" (onClick)
-- CTL-P010-105 344 `button` "Close" (button, onClick)
+- CTL-P010-118 318 `Button` "{label}" (button, onClick)
+- CTL-P010-104 352 `div` "Scrim (closes the workspace) (ledger)" (onClick)
+- CTL-P010-105 355 `button` "Close" (button, onClick)
 
 ### `src/clubhouse/screens/hub/board/tiles/DocsTile.tsx`
 

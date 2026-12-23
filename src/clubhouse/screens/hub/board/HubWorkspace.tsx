@@ -23,6 +23,7 @@ import { CH_DUR_MS, CH_EASE_IOS_CSS, CH_EASE_OUT_CSS, CH_FADE_MS, CH_HUB_SLIPS, 
 import { useOverlayScrollLock } from '../../../lib/overlay-scroll';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 import { useEdgeSwipeBack, type EdgeExitHold } from '../../../shell/use-edge-swipe';
+import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { PhoneBar } from '../../../ui/PhoneBar';
 
@@ -86,6 +87,7 @@ export function HubWorkspace({
   phone,
   coach,
   onClose,
+  action,
   children,
 }: {
   /** The workspace open, or null when closed (or closing: it stays drawn until its exit has run). */
@@ -95,6 +97,8 @@ export function HubWorkspace({
   phone: boolean;
   coach: boolean;
   onClose: () => void;
+  /** The coach's create action for a workspace (Plan a trip in Travel, Assign a task in Tasks), drawn at its head; none when it has no such action. */
+  action?: (tab: WorkspaceTab) => { label: string; run: () => void } | null | undefined;
   children: (tab: WorkspaceTab) => ReactNode;
 }) {
   const [shown, setShown] = useState<WorkspaceTab | null>(tab);
@@ -309,6 +313,12 @@ export function HubWorkspace({
     if (!closing) onClose();
   };
   const content = children(shown);
+  const act = action?.(shown) ?? null;
+  const actButton = act ? (
+    <Button data-ctl="CTL-P010-118" variant="primary" size="sm" onClick={act.run}>
+      {act.label}
+    </Button>
+  ) : null;
 
   if (phone) {
     return (
@@ -319,6 +329,7 @@ export function HubWorkspace({
             <h1 id={titleId} ref={titleEl as MutableRefObject<HTMLHeadingElement | null>} tabIndex={-1} className="ch-large-title ch-sl-ws__title" data-ch-large-title="">
               {title}
             </h1>
+            {actButton ? <div className="ch-sl-ws__action">{actButton}</div> : null}
             <div ref={body} className="ch-sl-ws__body" id={`ch-hb-panel-${shown}`}>
               {content}
             </div>
@@ -345,9 +356,12 @@ export function HubWorkspace({
             <Icon icon={X} size={16} />
             <span>Close</span>
           </button>
-          <h2 id={titleId} ref={titleEl as MutableRefObject<HTMLHeadingElement | null>} tabIndex={-1}>
-            {title}
-          </h2>
+          <div className="ch-sl-ws__titlebar">
+            <h2 id={titleId} ref={titleEl as MutableRefObject<HTMLHeadingElement | null>} tabIndex={-1}>
+              {title}
+            </h2>
+            {actButton}
+          </div>
         </header>
         <div className="ch-sl-ws__scroll">
           <div ref={body} className="ch-sl-ws__body" id={`ch-hb-panel-${shown}`}>

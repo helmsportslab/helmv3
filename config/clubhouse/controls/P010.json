@@ -65,7 +65,8 @@
   {"id":"CTL-P010-114","page":"P010","file":"src/clubhouse/screens/hub/board/tiles/Tile.tsx","element":"section","label":null,"labelTemplate":"{title} {{aside}|{…}}{|{…}} {children}","description":"\"{title} {{aside}|{…}}{|{…}} {children}\" button: runs setPressed","role":"both","viewport":"all","actions":[],"verdict":null,"via":"onPointerDown"},
   {"id":"CTL-P010-115","page":"P010","file":"src/clubhouse/screens/hub/board/tiles/Tile.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P010-116","page":"P010","file":"src/clubhouse/screens/hub/board/workspaces.tsx","element":"Link","label":null,"labelTemplate":"{inner}","description":"\"{inner}\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
-  {"id":"CTL-P010-117","page":"P010","file":"src/clubhouse/screens/hub/board/workspaces.tsx","element":"Link","label":"Open Team rounds","description":"\"Open Team rounds\" link: opens a page chosen at run time (all)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"}
+  {"id":"CTL-P010-117","page":"P010","file":"src/clubhouse/screens/hub/board/workspaces.tsx","element":"Link","label":"Open Team rounds","description":"\"Open Team rounds\" link: opens a page chosen at run time (all)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"},
+  {"id":"CTL-P010-118","page":"P010","file":"src/clubhouse/screens/hub/board/HubWorkspace.tsx","element":"Button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button: runs act.run","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
   {"id":"CTL-P010-003","file":"src/clubhouse/screens/hub/TeamHub.tsx","label":"{l}","removedAt":"2026-12-10"},

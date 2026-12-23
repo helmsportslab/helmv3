@@ -534,6 +534,10 @@ export function TeamHub({
     : null;
 
   const planTrip = () => setTripOpen(true);
+  // A coach reaches Plan a trip and Assign a task from their workspace as well as from the phone's Create menu: Home, where Plan a trip
+  // lived, is gone, and a desk has no other way to plan a second trip.
+  const workspaceAction = (t: WorkspaceTab) =>
+    !coach ? null : t === 'travel' && !data.trips.error ? { label: 'Plan a trip', run: planTrip } : t === 'tasks' && !data.tasks.error ? { label: 'Assign a task', run: () => setAssign(true) } : null;
   // A player's queue: what loaded as owed, each row showing this visit's answer (hub-summary queueOf).
   const queue = coach
     ? null
@@ -632,7 +636,7 @@ export function TeamHub({
 
         <HubBoard p={{ ...next, tab: 'home' }} open={openWorkspace} onPlanTrip={coach && !data.trips.error ? planTrip : undefined} onAddFiles={createActions?.files} onFocusTrip={setTripToFocus} />
       </div>
-      <HubWorkspace tab={tab === 'home' ? null : (tab as WorkspaceTab)} tileRef={tileRef} phone={phone} coach={coach} onClose={closeWorkspace}>
+      <HubWorkspace tab={tab === 'home' ? null : (tab as WorkspaceTab)} tileRef={tileRef} phone={phone} coach={coach} onClose={closeWorkspace} action={workspaceAction}>
         {(t) => <HubNext {...next} tab={t} />}
       </HubWorkspace>
       {coach && (
