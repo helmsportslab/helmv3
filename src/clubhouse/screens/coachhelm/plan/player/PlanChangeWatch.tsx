@@ -1,9 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { startTransition, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { livePlanVersion } from '@/app/golf/actions/practice-plans';
 import { isOffline } from '../../../../lib/use-action';
+import { useRefresh } from '../../../../lib/use-refresh';
 import { useToast } from '../../../../ui/Toast';
 import type { PlayerStop } from './PlayerPractice';
 
@@ -23,10 +23,10 @@ function busy(): boolean {
  * a new one, and says so once, when the new plan is on screen. Outside those hours, out of sight or offline it asks nothing.
  */
 export function PlanChangeWatch({ planId, version, stops }: { planId: string; /** The version on screen. */ version: number; stops: PlayerStop[] }) {
-  const router = useRouter();
+  const { refresh } = useRefresh();
   const toast = useToast();
-  const live = useRef({ router, toast });
-  live.current = { router, toast };
+  const live = useRef({ refresh, toast });
+  live.current = { refresh, toast };
   const from = Math.min(...stops.flatMap((s) => (s.startsAt == null ? [] : [s.startsAt])));
   const to = Math.max(...stops.flatMap((s) => (s.endsAt == null ? [] : [s.endsAt])));
 
@@ -46,7 +46,7 @@ export function PlanChangeWatch({ planId, version, stops }: { planId: string; /*
       void livePlanVersion({ planId })
         .then((r) => {
           if (gone || !r.ok || r.version === version || busy()) return;
-          startTransition(() => live.current.router.refresh());
+          live.current.refresh();
         })
         .catch(() => {
           // No answer this minute: the plan on screen stays, and the next minute asks again.
