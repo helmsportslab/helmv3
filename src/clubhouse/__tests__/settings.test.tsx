@@ -639,6 +639,44 @@ describe('Settings · 85xx confirm', () => {
     expect(writes.deleteAccount).not.toHaveBeenCalled();
   });
 
+  it('CH-8512 the only coach of a team is asked once more: invite another coach, or delete anyway', async () => {
+    const onDeleted = vi.fn();
+    const sole = () => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] });
+    const deleteAccount = vi.fn((anyway?: boolean) => (anyway ? okw() : sole()));
+    const { user } = setup({ onDeleted, writes: { deleteAccount } });
+    const ask = async () => {
+      await user.click(screen.getByRole('button', { name: 'Delete account' }));
+      const dialog = code('CH-8501') as HTMLElement;
+      await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+      await waitFor(() => expect(code('CH-8512')).not.toBeNull());
+      return code('CH-8512') as HTMLElement;
+    };
+    const question = await ask();
+    expect(question.textContent).toMatch(/You’re the only coach of Women’s Golf \(12 players\)\./);
+    expect(document.activeElement?.textContent).toMatch(/only coach/);
+    // Nothing was deleted, and nothing says it was.
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(screen.queryByText('Your account was deleted')).toBeNull();
+    // Delete anyway goes through.
+    await user.click(within(question).getByRole('button', { name: 'Delete anyway' }));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    expect(deleteAccount.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it('CH-8512 Invite another coach closes the question and opens Team, with nothing deleted', async () => {
+    const deleteAccount = vi.fn(() => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }));
+    const { user } = setup({ writes: { deleteAccount } });
+    await user.click(screen.getByRole('button', { name: 'Delete account' }));
+    const dialog = code('CH-8501') as HTMLElement;
+    await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+    await waitFor(() => expect(code('CH-8512')).not.toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Invite another coach' }));
+    await waitFor(() => expect(card('Invite players')).toBeTruthy());
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
+  });
+
   it('CH-8502 leave team asks first', async () => {
     const { user, writes } = setup({ data: playerData(true), section: 'golf' });
     await user.click(screen.getByRole('button', { name: 'Leave team' }));
@@ -968,9 +1006,14 @@ describe('Settings · opening and permission', () => {
     expect(code('CH-8217')).toBeNull();
   });
 
-  it('80805 an assistant coach still gets the team cards; a write the database refuses reads as that card failing', async () => {
-    const { user } = setup({ data: assistantData(), section: 'team', writes: { saveTeam: vi.fn(() => fail('permission denied for table golf_teams')) } });
+  it('80805 an assistant coach still gets the team cards', () => {
+    setup({ data: assistantData(), section: 'team' });
     for (const name of ['Team details', 'Invite players', 'Scoring and format', 'Event reminders']) expect(card(name)).toBeTruthy();
+  });
+
+  // settings-07: a known assistant has no Save here. A coach whose check failed still does, so the refusal has to read well.
+  it('80805 a team write the database refuses reads as that card failing', async () => {
+    const { user } = setup({ data: teamFailedData(), section: 'team', writes: { saveTeam: vi.fn(() => fail('permission denied for table golf_teams')) } });
     await user.type(screen.getByLabelText('Team name'), ' A');
     await user.click(within(card('Team details')).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-8011', /Couldn.t save team details/);
@@ -2491,6 +2534,45 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     });
 
+    it('81901 CH-8512 the only coach of a team is asked in the same sheet: invite another coach, or delete anyway', async () => {
+      const onDeleted = vi.fn();
+      const deleteAccount = vi.fn((anyway?: boolean) =>
+        anyway ? okw() : Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }),
+      );
+      const { user } = phone({ onDeleted, writes: { deleteAccount } });
+      await openRow(user, /^Account/);
+      const ask = async () => {
+        await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+        await user.click(within(await openSheet('CH-8501')).getByRole('button', { name: 'Delete account' }));
+        const typed = await openSheet('CH-8510');
+        await user.type(within(typed).getByLabelText('Type delete to confirm'), 'delete');
+        await user.click(within(typed).getByRole('button', { name: 'Delete' }));
+        return openSheet('CH-8512');
+      };
+      const question = await ask();
+      expect(question.textContent).toMatch(/You’re the only coach of Women’s Golf \(12 players\)\./);
+      // The button that was just pressed is off, so a second tap can't answer the question.
+      expect(within(question).getByRole('button', { name: 'Delete' })).toBeDisabled();
+      expect(onDeleted).not.toHaveBeenCalled();
+      await user.click(within(question).getByRole('button', { name: 'Delete anyway' }));
+      await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+      expect(deleteAccount.mock.calls).toEqual([[false], [true]]);
+    });
+
+    it('81901 CH-8512 Invite another coach opens the Team screen, with nothing deleted', async () => {
+      const deleteAccount = vi.fn(() => Promise.resolve({ success: true as const, soleCoachOf: [{ name: 'Women’s Golf', players: 12 }] }));
+      const { user } = phone({ writes: { deleteAccount } });
+      await openRow(user, /^Account/);
+      await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+      await user.click(within(await openSheet('CH-8501')).getByRole('button', { name: 'Delete account' }));
+      const typed = await openSheet('CH-8510');
+      await user.type(within(typed).getByLabelText('Type delete to confirm'), 'delete');
+      await user.click(within(typed).getByRole('button', { name: 'Delete' }));
+      await user.click(within(await openSheet('CH-8512')).getByRole('button', { name: 'Invite another coach' }));
+      await waitFor(() => expect(document.getElementById('ch-setm-title')?.textContent).toBe('Team'));
+      expect(deleteAccount).toHaveBeenCalledTimes(1);
+    });
+
     it('81901 CH-8023 a delete that fails says why and leaves the typed sheet open', async () => {
       const { user } = phone({ writes: { deleteAccount: vi.fn(() => fail('Your account has recorded data that must be reassigned by an admin.')) } });
       await openRow(user, /^Account/);
@@ -2526,6 +2608,20 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.click(await screen.findByRole('button', { name: 'Leave team' }));
       await user.click(within(await openSheet('CH-8502')).getByRole('button', { name: 'Leave team' }));
       await expectCode('CH-8017', /leave the team/);
+    });
+
+    it('settings-07 an assistant reads the team name and school, and can share the code but not replace it', async () => {
+      const { user, writes } = phone({ data: assistantData() });
+      await openRow(user, /^Team/);
+      const details = await screen.findByRole('region', { name: 'Team details' });
+      expect(within(details).getByText('Varsity')).toBeTruthy();
+      expect(within(details).getByText('Only the head coach can change this.')).toBeTruthy();
+      expect(within(details).getByText('School')).toBeTruthy();
+      expect(within(details).queryByRole('button', { name: /^Team name/ })).toBeNull();
+      const invite = screen.getByRole('region', { name: 'Invite players' });
+      expect(within(invite).getByRole('button', { name: 'Copy code' })).toBeTruthy();
+      expect(within(invite).queryByRole('button', { name: 'New code' })).toBeNull();
+      expect(writes.saveTeam).not.toHaveBeenCalled();
     });
 
     it('81901 CH-8503 New code asks first; Cancel keeps the code, Replace makes a new one', async () => {
@@ -3097,7 +3193,7 @@ describe('Settings · 89xx push in the iOS app on the wide layout', () => {
 describe('Settings · this file', () => {
   it('82401 every catalog row of kinds 0 to 5 is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
-    const tests = ['settings.test.tsx', 'settings-server.test.tsx', 'settings-staff.test.tsx', 'course-location.test.tsx'].map((f) => readFileSync(join(root, 'src/clubhouse/__tests__', f), 'utf8'));
+    const tests = ['settings.test.tsx', 'settings-server.test.tsx', 'settings-staff.test.tsx', 'course-location.test.tsx', '../screens/settings/__tests__/usage-share-switch.test.tsx'].map((f) => readFileSync(join(root, 'src/clubhouse/__tests__', f), 'utf8'));
     const all = tests.join('\n');
     const catalog = readFileSync(join(root, 'docs/clubhouse/catalog/settings.md'), 'utf8');
     const missing = [...catalog.matchAll(/^\|\s*CH-(80|81|82|83|84|85)(\d{2})\s*\|.*$/gm)]
@@ -3232,5 +3328,32 @@ describe('Settings · P-10 Hold during class (CH-8030, CH-8216)', () => {
     expect(group!.textContent).not.toContain('Quiet mode');
     window.matchMedia = real;
     window.history.replaceState(null, '', '/');
+  });
+});
+
+describe('settings-07: the team name, school and code are the head coach’s to change', () => {
+  const fields = ['Team name', 'Name', 'City', 'State', 'Division', 'Conference'];
+
+  it('an assistant reads them, says who can change them, and can still copy the code', () => {
+    setup({ data: assistantData(), section: 'team' });
+    const details = card('Team details');
+    for (const label of fields) expect(within(details).getByLabelText(label)).toHaveAttribute('readonly');
+    expect(within(details).getByText(/Only the head coach can change this\./)).toBeTruthy();
+    expect(within(details).queryByRole('button', { name: /save/i })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /copy/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Make a new code' })).toBeNull();
+  });
+
+  it.each([
+    ['the head coach', coachData],
+    ['a coach whose check failed', teamFailedData],
+  ])('%s keeps the fields and the new code button', async (_who, data) => {
+    setup({ data: data(), section: 'team' });
+    const details = card('Team details');
+    await waitFor(() => {
+      for (const label of fields) expect(within(details).getByLabelText(label)).not.toHaveAttribute('readonly');
+    });
+    expect(within(details).queryByText(/Only the head coach/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Make a new code' })).toBeTruthy();
   });
 });

@@ -23,6 +23,7 @@
 
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
 
 type Sb = SupabaseClient<Database>;
@@ -41,7 +42,7 @@ export interface CoachChatContext {
   user_id: string;
   team_id: string;
   team_name: string;
-  /** IANA zone from `golf_teams.timezone` (NOT NULL in the schema). */
+  /** The team's IANA zone, as Settings saves it (Eastern when none is saved or it didn't load). */
   timezone: string;
   /**
    * `golf_teams.gender` ('mens' or 'womens'): it decides which baseline the team's strokes gained is measured against.
@@ -105,9 +106,10 @@ export async function resolveCoachChatContext(
   const teamId = await resolveCoachTeamIdWithCookie(sb, coach.organization_id, coach.id);
   if (!teamId) throw new CoachContextError('No active team for this coach', 404);
 
-  // The team row and the roster only need the team id, so they are read together (a missing team still answers 404; the roster read is then discarded).
-  const [{ data: team }, { roster, failed }] = await Promise.all([
-    sb.from('golf_teams').select('id, name, timezone, gender').eq('id', teamId).maybeSingle(),
+  // The team row, its clock and the roster only need the team id, so they are read together (a missing team still answers 404; the roster read is then discarded).
+  const [{ data: team }, zone, { roster, failed }] = await Promise.all([
+    sb.from('golf_teams').select('id, name, gender').eq('id', teamId).maybeSingle(),
+    readTeamZone(sb, teamId),
     loadActiveRosterResult(sb, teamId),
   ]);
   if (!team) throw new CoachContextError('Active team not found', 404);
@@ -117,7 +119,7 @@ export async function resolveCoachChatContext(
     user_id: user.id,
     team_id: team.id,
     team_name: team.name,
-    timezone: team.timezone,
+    timezone: zone.timeZone,
     gender: team.gender ?? null,
     roster,
     ...(failed ? { roster_failed: true } : {}),

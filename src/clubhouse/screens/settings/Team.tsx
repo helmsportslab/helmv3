@@ -10,7 +10,9 @@ import { Select } from '../../ui/Select';
 import { Slider } from '../../ui/Slider';
 import {
   HANDICAP_OPTIONS,
+  HEAD_COACH_ONLY,
   hoursLabel,
+  isAssistantCoach,
   minutesLabel,
   programCodeLabel,
   programCodePhrase,
@@ -50,12 +52,13 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   }
   const failed = teamReadsFailed(data);
   const covered = failed.length > 1;
+  const readOnly = isAssistantCoach(data);
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       {/* The team code first: it is what a coach comes here for most, and Team details ran it under the fold (wave-6 #20). */}
-      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} />}
-      {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} />}
+      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
+      {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
       <StaffCards coachId={data.coachId} writes={writes} />
       {data.scoring?.error ? <ReadFailed what="Scoring settings" code="CH-8207" onRetry={writes.refresh} title="Scoring and format" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
@@ -65,7 +68,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   );
 }
 
-function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettingsWrites; season: string }) {
+function TeamCard({ team, writes, season, readOnly }: { team: ChTeamInfo; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
   const f = useDraft(team);
   useReportDirty('team', f.dirty);
   const save = useSaveAction('settings.saveTeam', writes.saveTeam, SAVE_COPY.team, (_r, saved) => {
@@ -81,11 +84,11 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
     <Card
       id="set-team"
       title="Team details"
-      description="Shown to your players, and on invites and exports."
-      save={{ dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      description={readOnly ? `Shown to your players, and on invites and exports. ${HEAD_COACH_ONLY}` : 'Shown to your players, and on invites and exports.'}
+      save={readOnly ? undefined : { dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
     >
       <div className="ch-set-grid">
-        <Field id="set-team-name" kind="text" label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
+        <Field id="set-team-name" kind="text" readOnly={readOnly} label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
         {/* #2865: computed from 1 August in the team's zone, as every other tab reads it; a typed season never turned over. */}
         <Field id="set-team-season" kind="text" label="Season" readOnly value={season} help="Turns over on August 1." />
       </div>
@@ -93,11 +96,11 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
         <>
           <div className="ch-set-sub">School</div>
           <div className="ch-set-grid">
-            <Field id="set-org-name" kind="text" label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
-            <Field id="set-org-city" kind="text" label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
-            <Field id="set-org-state" kind="text" label="State" maxLength={2} placeholder="e.g. NC" error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-            <Field id="set-org-div" kind="text" label="Division" placeholder="e.g. NCAA D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
-            <Field id="set-org-conf" kind="text" label="Conference" placeholder="e.g. ACC" value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
+            <Field id="set-org-name" kind="text" readOnly={readOnly} label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
+            <Field id="set-org-city" kind="text" readOnly={readOnly} label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
+            <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" maxLength={2} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
+            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" placeholder={readOnly ? undefined : 'e.g. NCAA D1'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+            <Field id="set-org-conf" kind="text" readOnly={readOnly} label="Conference" placeholder={readOnly ? undefined : 'e.g. ACC'} value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
           </div>
         </>
       )}
@@ -105,7 +108,7 @@ function TeamCard({ team, writes, season }: { team: ChTeamInfo; writes: ChSettin
   );
 }
 
-function InviteCard({ code: initial, writes, program = null }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes> }) {
+function InviteCard({ code: initial, writes, program = null, readOnly }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [confirm, setConfirm] = useState(false);
   // A men's and women's coach: each team's code, named, so the wrong one is never handed out.
@@ -124,18 +127,20 @@ function InviteCard({ code: initial, writes, program = null }: { code: string; w
           team's code is drawn by the same box with the same actions, so no team's code reads as the lesser one. */}
       <CodeBox label={activeLabel ? `${activeLabel} code` : 'Team code'} code={code} live gender={program?.active?.gender} named={!!program} actions={{ canShare, copy, copied, share }} />
       {program?.others.map((t) => <OtherTeamCode key={t.teamId} team={t} />)}
-      <Row
-        label="New code"
-        help={
-          activeLabel
-            ? `Replaces the code for ${programCodePhrase(program!.active!)}, the team you’re viewing, and stops the old one working right away. To replace another team’s code, switch to that team.`
-            : 'Stops the current code from working right away. Anyone mid-join will need the new one.'
-        }
-      >
-        <Button data-ctl="CTL-P008-037" size="sm" variant="secondary" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
-          {regen.pending ? 'Making…' : 'Make a new code'}
-        </Button>
-      </Row>
+      {!readOnly && (
+        <Row
+          label="New code"
+          help={
+            activeLabel
+              ? `Replaces the code for ${programCodePhrase(program!.active!)}, the team you’re viewing, and stops the old one working right away. To replace another team’s code, switch to that team.`
+              : 'Stops the current code from working right away. Anyone mid-join will need the new one.'
+          }
+        >
+          <Button data-ctl="CTL-P008-037" size="sm" variant="secondary" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
+            {regen.pending ? 'Making…' : 'Make a new code'}
+          </Button>
+        </Row>
+      )}
       <Modal
         open={confirm}
         code="CH-8503"

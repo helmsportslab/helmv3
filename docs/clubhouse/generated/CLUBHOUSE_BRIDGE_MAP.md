@@ -165,7 +165,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
-| P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
+| P008 | 2 | 1 | 3 | 7 | 15 | 48 | 3 | 10 | 3 | 3 | 9 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 147 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
@@ -1117,6 +1117,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80645 | CH-8217 | 06 Server / system error | `THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR` | implemented | The team CoachHelm switch's access check or team row read fails (coach) |
 | 80646 | CH-8031 | 06 Server / system error | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | implemented | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | 06 Server / system error | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | implemented | The Blocked people list doesn't load |
+| 80648 | CH-8032 | 06 Server / system error | `SHARE_HOW_I_USE_THE_APP_DOESNT` | implemented | "Share how I use the app" doesn't save (Account, Privacy) |
 | 80701 | — | 07 Network / offline | `INSTANT_SAVE_REFUSED_OFFLINE` | implemented | While the browser is offline a switch, or a CoachHelm autosave, is refused before it changes anything: it stays where it was, nothing is sent, the error haptic fires and an error toast (CH-1903) says nothing was changed. |
 | 80702 | CH-8901 | 07 Network / offline | `CUSTOMER_EMAIL_IS_SWITCHED_OFF_FOR_EVERYONE` | implemented | Customer email is switched off for everyone (`HELM_CUSTOMER_EMAIL_ENABLED` is not `true`, `src/lib/email/outbound-gate.ts`), so no email setting can send anything |
 | 80780 | CH-8980 | 07 Network / offline | `SETTINGS_PREFERENCES_TIME_FORMAT` | implemented | Settings › Preferences › Time format (a device preference, like the distance unit) |
@@ -1144,6 +1145,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 81106 | CH-8509 | 11 Destructive | `PHONE_CLOSING_AN_EDIT_SHEET_WITH_UNSAVED` | implemented | Phone: closing an edit sheet (Cancel, swiping it down, Esc, tapping outside, or the browser's Back or the iOS edge swipe while it is open over a section) with unsaved changes |
 | 81107 | CH-8510 | 11 Destructive | `PHONE_DELETE_ACCOUNT_AFTER_DELETE_ACCOUNT_IS` | implemented | Phone: Delete account, after Delete account is chosen in the CH-8501 action sheet |
 | 81108 | CH-8511 | 11 Destructive | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | implemented | Decline an assistant coach request (Team, head coach) |
+| 81109 | CH-8512 | 11 Destructive | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | implemented | Delete account, when the person is the only coach of a team with players |
 | 81201 | CH-8506 | 12 State preservation | `FOLLOWING_A_LINK_OFF_SETTINGS_WITH_UNSAVED` | implemented | Following a link off Settings with unsaved changes |
 | 81202 | CH-8507 | 12 State preservation | `SWITCHING_SECTION_WITH_UNSAVED_CHANGES` | implemented | Switching section with unsaved changes |
 | 81203 | CH-8508 | 12 State preservation | `CLOSING_OR_RELOADING_THE_TAB_WITH_UNSAVED` | implemented | Closing or reloading the tab with unsaved changes |

@@ -232,6 +232,7 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80645 | CH-8217 | `THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR` | The team CoachHelm switch's access check or team row read fails (coach) |
 | 80646 | CH-8031 | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | The Blocked people list doesn't load |
+| 80648 | CH-8032 | `SHARE_HOW_I_USE_THE_APP_DOESNT` | "Share how I use the app" doesn't save (Account, Privacy) |
 
 ## 07 — Network / offline
 
@@ -362,6 +363,7 @@ count. Unsaved edits have their own confirms (category 12).
 | 81106 | CH-8509 | `PHONE_CLOSING_AN_EDIT_SHEET_WITH_UNSAVED` | Phone: closing an edit sheet (Cancel, swiping it down, Esc, tapping outside, or the browser's Back or the iOS edge swipe while it is open over a section) with unsaved changes |
 | 81107 | CH-8510 | `PHONE_DELETE_ACCOUNT_AFTER_DELETE_ACCOUNT_IS` | Phone: Delete account, after Delete account is chosen in the CH-8501 action sheet |
 | 81108 | CH-8511 | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | Decline an assistant coach request (Team, head coach) |
+| 81109 | CH-8512 | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | Delete account, when the person is the only coach of a team with players |
 
 ## 12 — State preservation
 

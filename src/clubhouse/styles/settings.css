@@ -2,6 +2,15 @@
    P008-C1: every type size is in --ch-type-k steps (1px at the default size), so Settings follows Dynamic Type and a
    larger root size as the shared --ch-type-* tokens do, and looks the same at the default. */
 
+/* What the delete dialogs ask the only coach of a team (CH-8512). It is focused as it appears, to be read out, not to be used. */
+.ch-set-sole {
+  margin: 0;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+  text-wrap: pretty;
+  outline: none;
+}
+
 .ch-set {
   /* The page takes the shared gutters, as every other desktop page does (design review, 10 Nov 2026: it was a narrower
      page centred in the canvas, so its head and cards started and ended 52px inside everyone else's). The form still
@@ -975,6 +984,10 @@
     border-radius: var(--ch-radius-lg);
     background: var(--ch-bg-surface);
     box-shadow: var(--ch-elevation-card);
+  }
+  /* The question reads as the sheet's own text, not as a footnote under a card. */
+  .ch-fsheet .ch-set-sole {
+    margin: 0 16px 16px;
   }
   .ch-setm-note {
     margin: 8px 16px 0;
