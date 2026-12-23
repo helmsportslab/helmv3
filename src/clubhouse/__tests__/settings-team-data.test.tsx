@@ -23,7 +23,7 @@ import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { SettingsView } from '../screens/settings/SettingsView';
 import { waitingEmail, type ChDevice, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from '../screens/settings/model';
 import { TEAM_DATA } from '../screens/settings/team-data';
-import { coachData, playerData } from '../preview/fixtures-settings';
+import { PREVIEW_STAFF, coachData, playerData } from '../preview/fixtures-settings';
 import './dialog-polyfill';
 
 const ok = (): Promise<ChResult> => Promise.resolve({ success: true });
@@ -56,11 +56,11 @@ function makeWrites(): ChSettingsWrites {
       list: vi.fn(() => Promise.resolve({ success: true, data: PREVIEW_STAFF.slice(0, 1) })),
       pending: vi.fn(() => Promise.resolve({ success: true, data: [] })),
       invite: vi.fn(() => Promise.resolve({ success: true, data: { token: 't', code: 'STAFF7QX', role: 'coach' as const, hours: 72 } })),
-      approve: vi.fn(okw),
-      decline: vi.fn(okw),
-      change: vi.fn(okw),
+      approve: vi.fn(ok),
+      decline: vi.fn(ok),
+      change: vi.fn(ok),
       openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
-      cancelInvite: vi.fn(okw),
+      cancelInvite: vi.fn(ok),
     },
     deleteAccount: vi.fn(ok),
     signOut: vi.fn(() => Promise.resolve()),
