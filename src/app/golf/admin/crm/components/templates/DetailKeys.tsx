@@ -1,12 +1,12 @@
 'use client';
 
 import { BOOK_IN_EMAIL } from '@/lib/crm/booking-link';
-import { DEMO_IN_EMAIL } from '@/lib/crm/demo-link';
+import { DEMO_LINK } from '@/lib/crm/demo-link';
 import type { MergeToken } from '@/lib/crm/merge-tags';
 import { Button } from '@/components/ui/button';
 import { DETAILS } from './template-words';
 
-const LINKS = [{ label: 'Live demo', url: DEMO_IN_EMAIL }, { label: 'Booking page', url: BOOK_IN_EMAIL }];
+const LINKS = [{ label: 'Live demo', url: DEMO_LINK }, { label: 'Booking page', url: BOOK_IN_EMAIL }];
 
 /** Puts a coach's own detail in the message, or one of our links: each person gets theirs. */
 export function DetailKeys({ used, onInsert }: { used: readonly MergeToken[]; onInsert: (text: string) => void }) {

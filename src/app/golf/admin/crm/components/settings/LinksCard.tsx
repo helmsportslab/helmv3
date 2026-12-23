@@ -9,7 +9,7 @@ import { CRM_SECONDARY_ACTION_CLASS } from '../../page-contracts';
 import { CrmCard } from '../shell/parts';
 
 const LINKS = [
-  { name: 'Live demo', url: DEMO_LINK, detail: 'Anyone can go in with a name, an email and a school. In an email it fills in each coach’s own address.' },
+  { name: 'Live demo', url: DEMO_LINK, detail: 'In an email each coach gets their own link: it welcomes them by name, and you see who opened it. Anyone else is asked for a name, an email and a school.' },
   { name: 'Booking page', url: BOOK_IN_EMAIL, detail: 'Opens the page where a coach picks a time with you.' },
 ];
 const plain = (url: string) => url.replace('https://', '');

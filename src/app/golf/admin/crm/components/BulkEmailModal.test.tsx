@@ -261,11 +261,11 @@ describe('BulkEmailModal, one email each', () => {
     }
   });
 
-  it('never puts a raw tag in a link that everyone shares', async () => {
+  it('names nobody in a link that everyone shares', async () => {
     const { user } = open({ start: 'ready:first-email', sorted: true });
     await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
     const link = await screen.findByRole('link', { name: /Open Gmail for 2 coaches/ });
-    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('helmsportslabs.com/golf/demo');
-    expect(decodeURIComponent(link.getAttribute('href')!)).not.toContain('ref=');
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('helmsportslabs.com/demo');
+    expect(decodeURIComponent(link.getAttribute('href')!)).not.toMatch(/demo\?|\{email\}/);
   });
 });

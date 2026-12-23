@@ -81,12 +81,12 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
     body = <CoachPending key={state ?? ''} programName={state === 'noname' ? null : 'Pine Needles University'} refresh={() => {}} signOut={state === 'signoutfail' ? () => Promise.reject(new Error('x')) : async () => {}} initial={{ checked: state === 'checked' || state === 'signoutfail', signOutFailed: state === 'signoutfail' }} />;
   }
   if (screen === 'demo') {
-    const stage = state === 'signedin' ? 'signedin' : state === 'indemo' ? 'indemo' : state === 'checking' ? 'checking' : state === 'live' ? undefined : 'form';
+    const stage = state === 'signedin' ? 'signedin' : state === 'indemo' ? 'indemo' : state === 'checking' ? 'checking' : state === 'live' ? undefined : state === 'guest' ? 'guest' : 'form';
     body = (
       <DemoEntry
         key={state ?? ''}
-        writes={{ enter: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'refused' ? { success: false as const, error: 'Too many demo requests from this network. Please try again in a few minutes.' } : { success: false as const, error: 'The preview does not open the demo.' }), 700)), signedIn: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'signedin' ? 'own' : null), 600)) }}
-        initial={{ stage, email: state === 'invite' ? 'coach@university.edu' : undefined, expired: state === 'expired', problem: state === 'problem' ? 'name' : undefined, error: state === 'refused' ? 'Too many demo requests from this network. Please try again in a few minutes.' : undefined, coachhelm: state === 'coachhelm' }}
+        writes={{ enter: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'refused' ? { success: false as const, error: 'Too many demo requests from this network. Please try again in a few minutes.' } : { success: false as const, error: 'The preview does not open the demo.' }), 700)), guest: async () => null, signedIn: () => new Promise((resolve) => setTimeout(() => resolve(sim === 'signedin' ? 'own' : null), 600)) }}
+        initial={{ stage, guest: state === 'guest' ? { id: 'preview', name: 'Coach Rivera', school: 'State University' } : undefined, email: state === 'invite' ? 'coach@university.edu' : undefined, expired: state === 'expired', problem: state === 'problem' ? 'name' : undefined, error: state === 'refused' ? 'Too many demo requests from this network. Please try again in a few minutes.' : undefined, coachhelm: state === 'coachhelm' }}
         navigate={() => router.push('/clubhouse-preview/auth?screen=demo')}
       />
     );

@@ -151,7 +151,10 @@ can't send from Gmail itself.
 
 **The demo link is written once** (`src/lib/crm/demo-link.ts`), and Settings shows
 it with the booking link, to copy or open. Pasted in as the booking page it is
-refused with the reason. The page behind it is in
+refused with the reason. Every email turns it into that coach's own link
+(`/demo?c=<coach id>`), older templates with `?ref={email}` included; in an email
+to several people it names nobody. The page greets the coach by name and lets
+them in with one press, with no form. The page behind it is in
 [golf-demo-team.md](golf-demo-team.md).
 
 **A follow-up is a rule, not a template.** `sendCoachViaGmail({ followUp: true })`
@@ -278,7 +281,8 @@ reads it), `background_job_logs`.
 | Mail sent by the app | `crm-gmail-send.ts`, `send-email` route, `process-sequences` → `crm_contact_log` |
 | Deliveries, opens, clicks, bounces | Resend webhook → `email_events`. This includes product mail: outreach figures must filter on `contact_log_id` |
 | Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
-| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`) |
+| Who opened the demo link | the demo's page → `openDemoDoor` → `crm_demo_opens` (`link-opens.ts`, shared with the booking page: a mail filter is marked, at most six an hour per coach). In the coach's history, in the signs of interest and as a step in Results → The way to a meeting. Opening it is not an answer: follow-ups go on until they go in. A link we sent before a merge counts for the record that stayed (`merged-into.ts`), and one of us trying a link, signed in as an admin, leaves no trace on the coach |
+| Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`). A visit within two minutes of our email is kept: a filter opens links, it doesn't press the button |
 | Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run looks back seven days, then reads one older week by itself until it meets them (`crm_settings.older_mail_read_to`) |
 | What schools use | A research file, in Competitors → Update research (`importResearch` → `import_crm_competitor_research`). It counts first and saves all of it or none. Answers are written only by a person (`saveSchoolAnswer`, `saveSchoolNames`), and an import never touches them |
 | What a school's own page says about its coaches | `refresh-coach-pages`, every 15 minutes → `crm_school_pages`, `crm_coach_page_checks` and `crm_coach_proposals`, never `crm_coaches`. Coaches → Updates approves or skips |

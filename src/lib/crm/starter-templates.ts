@@ -6,7 +6,7 @@
 import type { TemplateCategory } from '@/app/golf/actions/crm-templates';
 import { BOOK_IN_EMAIL } from './booking-link';
 import type { Words } from './compose-email';
-import { DEMO_IN_EMAIL as THEIR_DEMO, DEMO_LINK as DEMO } from './demo-link';
+import { DEMO_LINK as DEMO } from './demo-link';
 import type { CrmSettings } from './settings';
 
 
@@ -73,7 +73,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         `${s.signOff ? `I’m ${s.signOff} at GolfHelm. We make` : 'We make GolfHelm,'} an app for college golf teams. Your players enter their rounds, and you see strokes gained for each of them and what to work on next, beside your practices, travel and messages.`,
-        `You can look around a live team here. It asks your name and school, and no password:\n${THEIR_DEMO}`,
+        `You can look around a live team here. There’s no password and nothing to install:\n${DEMO}`,
         'How do you keep track of your players’ rounds now?',
         signed(s),
         outreach(s),
@@ -89,7 +89,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'I wrote to you about GolfHelm, the stats and team app we make for college golf. I know how full a season gets, so here is the short version.',
-        `Two minutes in the demo shows you what you and your players would see:\n${THEIR_DEMO}`,
+        `Two minutes in the demo shows you what you and your players would see:\n${DEMO}`,
         'If it isn’t for you, tell me and I’ll stop writing.',
         signed(s),
         outreach(s),
@@ -107,7 +107,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         `Thanks for asking to see GolfHelm${late ? ', and I’m sorry it took me this long to answer' : ''}. I’d like to show it to you myself.`,
         BOOK,
-        `If you want to look around first, this opens a live team:\n${THEIR_DEMO}`,
+        `If you want to look around first, this opens a live team:\n${DEMO}`,
         'It would help me to know what you use for stats and scheduling now, so I show you the parts that matter.',
         signed(s),
       ),
@@ -248,7 +248,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'It has been a while since we were in touch about GolfHelm, so I wanted to ask once more.',
-        `If keeping rounds, practices and travel in one place would help this season, the demo shows you how it works now:\n${THEIR_DEMO}`,
+        `If keeping rounds, practices and travel in one place would help this season, the demo shows you how it works now:\n${DEMO}`,
         'If not, tell me and I won’t ask again.',
         signed(s),
         outreach(s),
@@ -265,7 +265,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'How do your players’ rounds get from the scorecard to you?',
         'I ask because we make GolfHelm, an app for college golf teams. Players enter their rounds, and you see strokes gained for each of them and what to work on next.',
-        `If you’d like to see it, here is a live team to walk around in:\n${THEIR_DEMO}`,
+        `If you’d like to see it, here is a live team to walk around in:\n${DEMO}`,
         'Even if it isn’t for you, I’d like to hear how you do it.',
         signed(s),
         outreach(s),
@@ -282,7 +282,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'With your players home for the break, you may have a quieter week than usual, so I’ll keep this short.',
         'We make GolfHelm, an app for college golf teams. Players can enter a round from wherever they are, and you see strokes gained for each of them before they are back on campus. Practices, travel and messages are in the same place.',
-        `You can look around a live team here. It asks your name and school, and no password:\n${THEIR_DEMO}`,
+        `You can look around a live team here. There’s no password and nothing to install:\n${DEMO}`,
         'If you’d like your team in it before the first spring event, reply here and I’ll help you set it up.',
         signed(s),
         outreach(s),
@@ -299,7 +299,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'If the stats and the schedule land on your desk, GolfHelm was made to take some of that work off it.',
         'Players enter their own rounds, and strokes gained is worked out for you. Practices, travel and messages are in the same app, so nobody has to ask when the van leaves.',
-        `Here is a live team to look around in:\n${THEIR_DEMO}`,
+        `Here is a live team to look around in:\n${DEMO}`,
         'If somebody else looks after this, would you point me to them?',
         signed(s),
         outreach(s),
@@ -316,7 +316,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'Is {competitor|the app your team uses for stats} doing everything you need it to? If it is, stay with it.',
         'If there is a gap, I’d like to hear what it is. GolfHelm puts rounds and strokes gained beside your practices, travel and messages, so your players open one app and not several.',
-        `The easiest way to compare is to walk around a live team:\n${THEIR_DEMO}`,
+        `The easiest way to compare is to walk around a live team:\n${DEMO}`,
         signed(s),
         outreach(s),
       ),
@@ -332,7 +332,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'Congratulations on the job at {school|your new school}.',
         'A first season is when you decide how rounds, practices and travel are kept. GolfHelm keeps them in one app: your players enter their rounds, and you see strokes gained for each of them, which is a quick way to get to know a team you didn’t recruit.',
-        `You can see what that looks like with a live team:\n${THEIR_DEMO}`,
+        `You can see what that looks like with a live team:\n${DEMO}`,
         'What was the program using before you came?',
         signed(s),
         outreach(s),
@@ -348,7 +348,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'It was good to meet you. We make GolfHelm, the stats and team app for college golf, and this is the easiest way to see it:',
-        THEIR_DEMO,
+        DEMO,
         `If you’d like me to show you around instead, pick a time that suits you: ${BOOK_IN_EMAIL}`,
         signed(s),
         outreach(s),
@@ -365,7 +365,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'When I wrote to you about GolfHelm, I told you what a coach sees. Here is the other half.',
         'Your players enter a round on their phone and see where they gained and lost shots. The next practice, the next trip and your messages are in the same place.',
-        `You can look at a player’s page in the demo:\n${THEIR_DEMO}`,
+        `You can look at a player’s page in the demo:\n${DEMO}`,
         'Would yours use it? You know them, and I don’t.',
         signed(s),
         outreach(s),
@@ -381,7 +381,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'I’ve written to you about GolfHelm more than once, and I don’t want to fill your inbox, so this is the last one.',
-        `If you get curious later, the demo stays open:\n${THEIR_DEMO}`,
+        `If you get curious later, the demo stays open:\n${DEMO}`,
         'And if another time of year is better, tell me when, and I’ll write to you then.',
         signed(s),
         outreach(s),
@@ -397,7 +397,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'It has been a while since you looked at GolfHelm, and it has changed a lot since then.',
-        `The demo is the version teams use today:\n${THEIR_DEMO}`,
+        `The demo is the version teams use today:\n${DEMO}`,
         'What was missing for you last time? If it’s there now, I’ll show you where.',
         signed(s),
         outreach(s),
@@ -413,7 +413,7 @@ export const STARTERS: readonly Starter[] = [
       letter(
         GREETING,
         'The quickest way to know if GolfHelm fits your team is to walk around in it.',
-        `This opens a live team, with players, rounds and a calendar. It asks your name and school, and no password:\n${THEIR_DEMO}`,
+        `This opens a live team, with players, rounds and a calendar. There’s no password and nothing to install:\n${DEMO}`,
         'Three things are worth opening: a player’s strokes gained, the calendar, and CoachHelm, which reads the team’s stats and says what to work on.',
         'Tell me what you think, good or bad.',
         signed(s),
@@ -446,7 +446,7 @@ export const STARTERS: readonly Starter[] = [
         GREETING,
         'We had a time to look at GolfHelm together and missed each other. It happens.',
         BOOK,
-        `Or look around on your own first, and we can talk after:\n${THEIR_DEMO}`,
+        `Or look around on your own first, and we can talk after:\n${DEMO}`,
         signed(s),
       ),
   },

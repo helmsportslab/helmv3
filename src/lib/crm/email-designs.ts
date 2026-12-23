@@ -12,7 +12,7 @@
  */
 import type { TemplateCategory } from '@/app/golf/actions/crm-templates';
 import { BOOK_IN_EMAIL } from './booking-link';
-import { DEMO_IN_EMAIL as THEIR_DEMO } from './demo-link';
+import { DEMO_LINK as DEMO } from './demo-link';
 import { LOGO_MARK } from './email-logo';
 import { escapeHtml } from './merge-tags';
 import type { CrmSettings } from './settings';
@@ -115,7 +115,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         p(GREETING),
         p('I work on GolfHelm, an app for college golf teams.'),
         p('Your players enter their own rounds. You see strokes gained for each of them, so you know who should be on the putting green and who should be hitting wedges. Practices, travel and messages are in the same place.'),
-        p(`I could tell you more, but it’s quicker to look. ${link('This is a whole team, open for you to click through', THEIR_DEMO)}. It asks who you are, and there’s no password.`),
+        p(`I could tell you more, but it’s quicker to look. ${link('This is a whole team, open for you to click through', DEMO)}. It asks who you are, and there’s no password.`),
         p(`If it isn’t for you, tell me why. That helps too. And if you’d rather talk: ${link('Pick a time that suits you', BOOK_IN_EMAIL)}.`),
         signed(s),
       ]),
@@ -131,7 +131,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         p(GREETING),
         p('Four bogeys on this card, and three of them are three-putts.'),
         p('You’d find that with a red pen. Try it for every player and every round, though. GolfHelm does it as your players enter their cards, and shows you where each of them loses shots.'),
-        button('See it for a whole team', THEIR_DEMO),
+        button('See it for a whole team', DEMO),
         p('The card is one we made up. The demo has a full team of them, and it doesn’t ask for a password.'),
         BOOKING,
         signed(s),
@@ -148,8 +148,8 @@ export const DESIGNS: readonly EmailDesign[] = [
         p(GREETING),
         p('This is a tournament in GolfHelm. The players entered their own cards, and the leaderboard added itself up.'),
         p('The team is made up, but the screen is real. The same cards give you strokes gained for each player, who hasn’t entered a round, and what to work on at practice.'),
-        button('Look around a team', THEIR_DEMO),
-        p('It asks for your name, email and school, and there’s no password.'),
+        button('Look around a team', DEMO),
+        p('There’s no password and nothing to install.'),
         BOOKING,
         signed(s),
       ]),
@@ -167,11 +167,11 @@ export const DESIGNS: readonly EmailDesign[] = [
             ${passLine('For', '{name|A golf coach}')}
             ${passLine('From', '{school|A college golf program}')}
             ${passLine('Tee time', 'Whenever it suits you')}
-            ${passLine('Bring', 'Your name, email and school', true)}
+            ${passLine('Bring', 'Nothing, not even a password', true)}
           `, 'margin:0 0 22px 0;'),
         p(GREETING),
         p('This gets you into GolfHelm, our app for college golf teams. There’s a whole team inside, with their rounds, practices and trips. Walk around as if they were yours.'),
-        button('Go in', THEIR_DEMO),
+        button('Go in', DEMO),
         p('Tell me what you’d change. Just reply to this email.'),
         BOOKING,
         signed(s),
@@ -193,7 +193,7 @@ export const DESIGNS: readonly EmailDesign[] = [
             ${day('Thu', 'The bus', 'When it leaves, the hotel, and what to wear.')}
             ${day('Sat', 'The round', 'Players enter their own cards, and the leaderboard adds itself up.')}
           `, `margin:4px 0 22px 0;border-bottom:1px solid ${COLORS.line};`),
-        button('Try a week in the demo', THEIR_DEMO),
+        button('Try a week in the demo', DEMO),
         BOOKING,
         signed(s),
       ]),
@@ -212,7 +212,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         question('What do I get for it?', 'Strokes gained for each of them, and what to work on next.'),
         question('Is it only stats?', 'No. Practices, travel and messages are in it, so it’s one app and not four.'),
         question('Can I look without talking to anyone?', 'Yes. The demo is open, and there’s no password.'),
-        button('Look around', THEIR_DEMO),
+        button('Look around', DEMO),
         BOOKING,
         signed(s),
       ]),
@@ -228,7 +228,7 @@ export const DESIGNS: readonly EmailDesign[] = [
         p(GREETING),
         p('Once events start, there’s no time to change how the team keeps its stats and schedule. The weeks before are when it gets done.'),
         p('Everything on that card goes in GolfHelm: your roster, your events and trips, your qualifier, and a round from every player. I’ll help you with the first one. This is what a finished team looks like:'),
-        button('See one that’s ready', THEIR_DEMO),
+        button('See one that’s ready', DEMO),
         BOOKING,
         signed(s),
       ]),

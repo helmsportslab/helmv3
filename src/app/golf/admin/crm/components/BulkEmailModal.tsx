@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/select';
 import { toast } from '@/components/ui/sonner';
 import { Textarea } from '@/components/ui/textarea';
-import { withoutTheirAddress } from '@/lib/crm/demo-link';
 import { composeEmail, EVERYONE } from '@/lib/crm/compose-email';
 import { buildGmailComposeUrl, LONGEST_LINK } from '@/lib/crm/gmail-compose';
 import { tagsIn } from '@/lib/crm/merge-tags';
@@ -168,7 +167,7 @@ export function BulkEmailModal({ coaches, start = '', sorted = false, onClose, o
     else setError(result.problem ?? 'Nothing was sent.');
   };
   // Everyone in BCC reads the same words, so nobody's own details can be in it.
-  const same = useMemo(() => composeEmail({ ...message, body: withoutTheirAddress(message.body), format }, EVERYONE, { postalAddress: settings.postalAddress, keepMissing: true }), [message, format, settings.postalAddress]);
+  const same = useMemo(() => composeEmail({ ...message, format }, EVERYONE, { postalAddress: settings.postalAddress, keepMissing: true }), [message, format, settings.postalAddress]);
   const unfilled = bcc ? [...new Set(tagsIn(`${same.subject}\n${same.text}`).map((t) => t.token))] : [];
   const link = buildGmailComposeUrl({ bcc: to.map((c) => c.email!), subject: same.subject, body: same.text });
   const tooLong = link.length > LONGEST_LINK;

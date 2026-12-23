@@ -6,6 +6,7 @@
 import { LOGO_MARK } from './email-logo';
 import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
 import { withOurBookingLink } from './booking-link';
+import { withOurDemoLink } from './demo-link';
 import { htmlToText } from './html-to-text';
 import { escapeHtml, knownName, mergeTags, personName, type Recipient } from './merge-tags';
 
@@ -45,8 +46,8 @@ export function composeEmail(words: Words, to: Recipient, options: Options = {})
   // A subject is one line: a line break in a detail would end the header.
   const subject = mergeTags(words.subject, to, { keepMissing }).replace(/\s*[\r\n]+\s*/g, ' ').trim();
   const optOut = unsubscribeUrl ?? 'reply STOP';
-  // Google can't tell us who opened its booking page. Our own link can.
-  const written = withOurBookingLink(words.body, to.id);
+  // Google can't tell us who opened its booking page, and the demo only knows who went in. Our own links know who looked.
+  const written = withOurDemoLink(withOurBookingLink(words.body, to.id), to.id);
 
   if (isHtmlBody(words)) {
     const html = mergeTags(written, to, { html: true, keepMissing });

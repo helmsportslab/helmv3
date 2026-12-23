@@ -10,6 +10,7 @@ vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSessi
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), back: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('@/app/golf/actions/demo-access', () => ({ enterDemo: vi.fn() }));
+vi.mock('@/app/golf/actions/demo-door', () => ({ openDemoDoor: vi.fn() }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/error-logging', () => ({ logError: vi.fn() }));
 vi.mock('../lib/sign-out', () => ({ chSignOut: vi.fn(), chEndSession: vi.fn() }));
@@ -34,9 +35,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const demoWrites = (over: { enter?: ReturnType<typeof vi.fn>; signedIn?: 'demo' | 'own' | null } = {}) => ({
+const GUEST = { id: '3f0c9a52-6d1e-4b7a-9c55-0a1b2c3d4e5f', name: 'Coach Rivera', school: 'State University' };
+const demoWrites = (over: { enter?: ReturnType<typeof vi.fn>; signedIn?: 'demo' | 'own' | null; guest?: typeof GUEST } = {}) => ({
   enter: (over.enter ?? vi.fn(async () => ({ success: false as const, error: 'preview' }))) as never,
   signedIn: vi.fn(async () => over.signedIn ?? null),
+  guest: vi.fn(async () => over.guest ?? null),
 });
 
 describe('the demo entry', () => {
@@ -132,6 +135,38 @@ describe('the demo entry', () => {
     expect(note).toHaveTextContent('Too many demo requests from this network.');
     expect(note).toHaveAttribute('data-ch-code', 'CH-15036');
     expect(screen.getByRole('button', { name: /enter the live demo/i })).toBeEnabled();
+  });
+
+  it('CH-15973 a coach with their own link is welcomed by name, and one press lets them in', async () => {
+    const user = userEvent.setup();
+    const enter = vi.fn(() => new Promise<never>(() => {}));
+    render(<DemoEntry writes={demoWrites({ enter, guest: GUEST })} />);
+    expect(await screen.findByRole('heading', { name: 'Welcome, Coach Rivera' })).toBeInTheDocument();
+    expect(screen.getByText(/Your guest pass for State University is ready/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Work email')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Go in' }));
+    expect(enter).toHaveBeenCalledWith({ guest: GUEST.id });
+    expect(screen.getByRole('button', { name: /setting up your demo/i })).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('CH-15973 somebody else on that link, or a link that has run out, gets the three questions', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<DemoEntry writes={demoWrites({ guest: GUEST })} />);
+    await user.click(await screen.findByRole('button', { name: 'Use your own name' }));
+    expect(await screen.findByLabelText('Work email')).toBeInTheDocument();
+    unmount();
+    const enter = vi.fn(async () => ({ success: false as const, error: 'That link has run out. Tell us who you are, and you’re in.' }));
+    render(<DemoEntry writes={demoWrites({ enter, guest: GUEST })} />);
+    await user.click(await screen.findByRole('button', { name: 'Go in' }));
+    expect(await screen.findByLabelText('Work email')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('That link has run out');
+  });
+
+  it('CH-15973 a coach signed in to their own account still goes in by name', async () => {
+    const user = userEvent.setup();
+    render(<DemoEntry writes={demoWrites({ signedIn: 'own', guest: GUEST })} />);
+    await user.click(await screen.findByRole('button', { name: 'Open the live demo' }));
+    expect(await screen.findByRole('button', { name: 'Go in' })).toBeInTheDocument();
   });
 
   it('CH-15972 a timed-out demo session explains itself, and an invite’s address fills the email only when it is one', async () => {

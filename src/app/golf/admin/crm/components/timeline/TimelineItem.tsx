@@ -23,7 +23,7 @@ import { SentEmail } from './SentEmail';
 import { CONTACT_ICONS, TIMELINE_CONFIG, type TimelineIconKey } from './timeline-config';
 
 /** Things the coach did, which are what you scan a history for. */
-const FROM_THEM = new Set(['reply', 'demo_session', 'demo_request', 'booking_open']);
+const FROM_THEM = new Set(['reply', 'demo_session', 'demo_request', 'booking_open', 'demo_open']);
 
 const words = (raw: string) => raw.replace(/_/g, ' ');
 

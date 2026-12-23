@@ -9,7 +9,7 @@ import { NO_SETTINGS } from '../settings';
 import { lintTemplate } from '../spam-compliance';
 
 const me = { signOff: 'Sam', bookingUrl: 'https://book.example.edu/sam', postalAddress: '12 Main Street, Springfield, NC 27000' };
-const DEMO = 'https://helmsportslabs.com/golf/demo?ref={email}';
+const DEMO = 'https://helmsportslabs.com/demo';
 const each = DESIGNS.map((d) => [d.name, d] as const);
 const wordsIn = (html: string) => partsOf(html).filter((p) => p.kind !== 'preview' && !p.inside).map((p) => p.text).join(' ');
 
@@ -64,7 +64,7 @@ describe('starting designs', () => {
     const { subject, text } = composeEmail({ subject: design.subject, body: design.html(NO_SETTINGS), format: 'html' }, { id: 'c', email: 'a@example.edu', name: '' }, { unsubscribeUrl: 'https://x.example.edu/u' });
     expect(`${subject}\n${text}`).not.toMatch(/[{}]| ,|undefined|null/);
     expect(text).toContain('Hi Coach,');
-    expect(text).toContain('https://helmsportslabs.com/golf/demo?ref=a@example.edu');
+    expect(text).toContain('https://helmsportslabs.com/demo?c=c');
   });
   it.each(each)('%s has one way in, to the demo, and a way out', (_name, design) => {
     const parts = partsOf(design.html(me));
