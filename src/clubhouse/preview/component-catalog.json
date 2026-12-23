@@ -21078,7 +21078,7 @@
         },
         {
           "name": "--ch-rm-animation",
-          "value": "var(--ch-dur-crossfade-rm)",
+          "value": "var(--ch-dur-quick)",
           "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask-pick--at"
         },
         {
