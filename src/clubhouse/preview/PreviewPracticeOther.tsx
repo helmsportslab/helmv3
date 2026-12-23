@@ -12,6 +12,7 @@ import { PracticePlanSheet } from '../screens/coachhelm/plan/sheet/PracticePlanS
 import { toSheetModel } from '../screens/coachhelm/plan/sheet/plan-sheet-model';
 import { PlanFormat, type FormatView } from '../screens/coachhelm/plan/format/PlanFormat';
 import { PlayerPractice } from '../screens/coachhelm/plan/player/PlayerPractice';
+import type { PlayerDrill } from '../data/player-drill';
 import { PP_COACHES, PP_NAMES, PP_PLAN_PART } from './fixtures-practice-plan';
 
 const SECTIONS = [
@@ -63,6 +64,9 @@ const STOPS = [
 const SCORED_STOPS: Record<number, { blockId: string; drillId: string }> = { 1: { blockId: 'b-lag', drillId: 'd-lag' }, 6: { blockId: 'b-six', drillId: 'd-six' } };
 
 /** `coachhelm-practice-player?state=notify|practice|plan|docs|loading|scores`: a push can only be drawn; the rest are the player's screens. `loading` is the route's loading state. */
+/** The whole drill as published, for the player's stop with a score. */
+const STOP_DRILL_MORE: NonNullable<PlayerDrill['more']> = { line: 'Putting · 20 min', setup: 'Tees at 20, 30 and 40 feet, three balls from each.', levels: 'Par 6 of 10 · Birdie 8 of 10 · Eagle 10 of 10', equipment: [{ item: 'Tees', qty: 6 }], scoring: [], diagram: 'ladder', mediaUrl: null };
+
 export function PreviewPracticePlayer({ state }: { state?: string }) {
   if (state === 'loading') return <PlayerPracticePlanSkeleton />;
   const sheet = (
@@ -94,7 +98,7 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
           group: { name: 'B', me: 'Jonah', mates: ['Eli', 'Owen'] },
           notes: 'Bring a towel and your yardage book. We finish on the green whatever the weather.',
           // The drill as published (R12), and whose stop it is, on the first two stops.
-          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.' } : undefined, ...SCORED_STOPS[i] })),
+          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.', ...(state === 'scores' && { more: STOP_DRILL_MORE }) } : undefined, ...SCORED_STOPS[i] })),
           documents: { label: 'Team Hub › Documents › Practice plans', href: '/clubhouse-preview/hub' },
           planHref: null,
         }}

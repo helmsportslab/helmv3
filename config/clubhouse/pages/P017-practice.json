@@ -231,6 +231,17 @@
       ]
     },
     {
+      "id": "ACT-P017-PLAYER-STOP",
+      "label": "Choose a stop on the player's plan",
+      "component": "src/clubhouse/screens/coachhelm/plan/player/StopsDesk.tsx",
+      "handler": "StopsDesk's rows",
+      "service": null,
+      "data": [],
+      "tests": [
+        "src/clubhouse/screens/practice/__tests__/player-plan-desk.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P017-RAIN-SWITCH",
       "label": "Turn a plan over to its rain layout, or back",
       "component": "src/clubhouse/screens/practice/RainSwitch.tsx",

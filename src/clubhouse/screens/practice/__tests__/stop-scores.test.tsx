@@ -4,6 +4,8 @@ import type { DrillResult, ScoredDrill } from '@/lib/golf/practice-scores';
 
 /** PRAC-C15: a drill's score is entered at the drill, on the plan and on the stop on now, never in a card under every stop. */
 const record = vi.fn();
+// The phone's page: a computer's plan has its own design (player-plan-desk.test.tsx).
+vi.mock('../../../lib/use-phone', async (real) => ({ ...(await real<object>()), useChPhone: () => true }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/practice' }));
 vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: (...a: unknown[]) => record(...a), clearDrillScore: vi.fn(), setDrillScoreFormat: vi.fn() }));
 vi.mock('@/app/golf/actions/practice-plans', () => ({ recordPracticePlanOpen: vi.fn() }));

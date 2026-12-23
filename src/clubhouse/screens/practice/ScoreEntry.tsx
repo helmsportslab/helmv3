@@ -325,6 +325,15 @@ export function StopScore({ scoring, drill, named = false }: { scoring: PlayerSc
   );
 }
 
+/** A stop's row on a computer, where the score itself is beside it: that it is scored, or that a score of theirs still isn't saved. */
+export function StopScoreMark({ scoring, drill }: { scoring: PlayerScoring; drill: ScoredDrill }) {
+  const keptKey = keyFor(scoring.userId ?? null, scoring.planId);
+  const mine = (k: { blockId: string; drillId: string; playerId: string }) => k.blockId === drill.blockId && k.drillId === drill.drillId && k.playerId === scoring.playerId;
+  const refused = useRefusedScores(keptKey).some(mine);
+  const kept = useKeptScores(keptKey).some(mine);
+  return <span className={'who' + (refused ? ' is-refused' : '')}>{refused ? 'Score not saved' : kept ? 'Score waiting to send' : 'Scored drill'}</span>;
+}
+
 /** Said once for a plan's scores: when they open, and who sees them. */
 export function ScoresNote({ opens }: { opens?: ScoresOpen | null }) {
   const early = useScoresEarly(opens);

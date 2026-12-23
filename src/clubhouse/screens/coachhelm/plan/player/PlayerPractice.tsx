@@ -16,8 +16,10 @@ import { Segmented } from '../../../../ui/Segmented';
 import { EmptyState } from '../../../../ui/States';
 import { SectionBoundary } from '../../../../ui/SectionBoundary';
 import type { PlayerDrill } from '../../../../data/player-drill';
+import { useChPhone } from '../../../../lib/use-phone';
 import { StopDrill } from '../../../practice/DrillSheet';
 import { wholeFacts } from '../../../practice/facts';
+import { StopsDesk } from './StopsDesk';
 
 export interface PlayerStop {
   time: string;
@@ -64,6 +66,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
   useEffect(() => {
     if (planId) void recordPracticePlanOpen({ planId });
   }, [planId]);
+  const phone = useChPhone();
   const asked = useSearchParams().get('view');
   const [tab, setTab] = useState<'mine' | 'all'>(() => (asked === 'sheet' ? 'all' : 'mine'));
   // Now and Next from the clock here, and again on a return to the app: the server's answer is only true when it was asked.
@@ -135,23 +138,29 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
       ) : tab === 'mine' ? (
         // Each view fails on its own (GAP-S-10, CH-13204): the head, the switch and Documents stay.
         <SectionBoundary surface="practice.plan.stops" label="Your stops" code="CH-13204">
-          <section className="art" aria-label="Your stops">
-            {stops.map((s, i) => (
-              <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={s.time + s.place} data-kind={s.kind}>
-                <span className="tm ch-num">{s.time}</span>
-                <div>
-                  <div className="pl">{s.place}</div>
-                  <div className="dr">{wholeFacts(s.line)}</div>
-                  {s.drill && <StopDrill drill={s.drill} />}
-                  {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
-                  {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
+          {!phone ? (
+            <div className="ch-cpv-ply__cols">
+              <StopsDesk stops={stops} scoring={scoring} scored={placed.at} />
+            </div>
+          ) : (
+            <section className="art" aria-label="Your stops">
+              {stops.map((s, i) => (
+                <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={s.time + s.place} data-kind={s.kind}>
+                  <span className="tm ch-num">{s.time}</span>
+                  <div>
+                    <div className="pl">{s.place}</div>
+                    <div className="dr">{wholeFacts(s.line)}</div>
+                    {s.drill && <StopDrill drill={s.drill} />}
+                    {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
+                    {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
+                  </div>
+                  {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
+                  {scoring && placed.at.has(i) && <StopScore scoring={scoring} drill={placed.at.get(i)!} named={!s.drill} />}
                 </div>
-                {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
-                {scoring && placed.at.has(i) && <StopScore scoring={scoring} drill={placed.at.get(i)!} named={!s.drill} />}
-              </div>
-            ))}
-            {scoring && placed.at.size > 0 && <ScoresNote opens={scoring.opens} />}
-          </section>
+              ))}
+              {scoring && placed.at.size > 0 && <ScoresNote opens={scoring.opens} />}
+            </section>
+          )}
           {scores}
           {scoring && <PlayerScores {...scoring} drills={placed.rest} />}
         </SectionBoundary>

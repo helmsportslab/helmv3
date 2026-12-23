@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1989 controls in 451 files; 21 forward their caller's id.
+1990 controls in 452 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1960,7 +1960,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-321 controls.
+322 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2384,8 +2384,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/plan/player/PlayerPractice.tsx`
 
-- CTL-P013-219 165 `a` "In Documents {label}" (link, href)
-- CTL-P013-220 169 `Button` "Open the plan" (button, onClick)
+- CTL-P013-219 174 `a` "In Documents {label}" (link, href)
+- CTL-P013-220 178 `Button` "Open the plan" (button, onClick)
+
+### `src/clubhouse/screens/coachhelm/plan/player/StopsDesk.tsx`
+
+- CTL-P013-352 34 `button` "{time} {place} {{name}|{wholeFac…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/read/ReadPage.tsx`
 
@@ -3008,9 +3012,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/DrillSheet.tsx`
 
-- CTL-P017-269 27 `a` "Watch the video" (link, onClick, href)
-- CTL-P017-270 49 `button` "{words}" (button, onClick)
-- CTL-P017-271 64 `Button` "See the drill" (button, onClick)
+- CTL-P017-269 21 `a` "Watch the video" (link, onClick, href)
+- CTL-P017-270 70 `button` "{words}" (button, onClick)
+- CTL-P017-271 85 `Button` "See the drill" (button, onClick)
 
 ### `src/clubhouse/screens/practice/InsightsPage.tsx`
 
@@ -3154,7 +3158,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-162 250 `button` "{chips}{· {score}|{· {scoreText…" (button, onClick)
 - CTL-P017-163 262 `Button` "Clear" (button, onClick)
 - CTL-P017-114 267 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
-- CTL-P017-115 406 `Button` "{Update|Save}" (button, onClick)
+- CTL-P017-115 415 `Button` "{Update|Save}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScoreFormatField.tsx`
 
