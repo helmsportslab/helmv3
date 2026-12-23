@@ -114,21 +114,22 @@ describe('ScramblingGenerator', () => {
     expect(agg!.failure_mode).toBe('mixed');
   });
 
-  it("anchors a women's player to the LPGA Tour sand save (45%), never the men's 50% or a college figure (Q-88)", () => {
+  it("anchors a women's player to the LPGA Tour sand save (45%), never the men's 55% or a college figure (Q-88)", () => {
     const g = new ScramblingGenerator(PLAYER_ID, 'sand');
     const c = g.composeContent(makeAgg({ playerValue: 0, attempts: 13, rounds_played: 8, gender: 'womens' }));
     expect(c.evidence.comparison_value).toBe(45);
     expect(c.evidence.comparison_label).toBe('LPGA Tour sand save avg');
     expect(c.evidence.comparison_source).toBe('pga_baseline');
-    expect(c.content).toContain('LPGA Tour sand-save average is ~45%.');
-    expect(c.content).not.toContain('~50%');
+    expect(c.content).toContain('LPGA Tour sand-save average is 45%.');
+    expect(c.content).not.toContain('55%');
     expect(c.content.toLowerCase()).not.toMatch(/college|estimated/);
   });
 
-  it('men\'s player keeps the 50% Tour anchor (unchanged)', () => {
+  it('men\'s player is held to the live PGA Tour sand save, printed as a whole number', () => {
     const g = new ScramblingGenerator(PLAYER_ID, 'sand');
     const c = g.composeContent(makeAgg({ playerValue: 30, attempts: 12, rounds_played: 20, gender: 'mens' }));
-    expect(c.evidence.comparison_value).toBe(50);
+    expect(c.evidence.comparison_value).toBe(54.84);
+    expect(c.content).toContain('PGA Tour sand-save average is 55%.');
   });
 
   it('exposes the player\'s own sand attempts/round for attempt-rate sizing', () => {

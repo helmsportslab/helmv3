@@ -32,9 +32,9 @@ import { loadLastRoundDate } from '@/lib/coachhelm/v3/engine/hole-diagnosis';
 import { round } from '@/lib/golf/stat-formulas';
 import { BaseGenerator } from '@/lib/coachhelm/v3/engine/generator-base';
 import { loadSandShots, type SandShot } from '@/lib/coachhelm/v3/engine/shot-source';
+import { TOUR_STANDARDS, tourFor } from '@/lib/golf/benchmarks/tour';
 import { loadPlayerCohort } from '@/lib/coachhelm/v3/counterfactual/player-cohort-loader';
 import {
-  cohortAnchor,
   cohortAnchorLabel,
   cohortAnchorSource,
   type CohortGender,
@@ -119,7 +119,7 @@ export function classifyBunkerFailureMode(input: {
 
 /** The Tour sand-save rate the card compares with, in percent. */
 function tourSandSavePct(gender: CohortGender): number {
-  return cohortAnchor('scrambling_pct_sand', gender) ?? 50;
+  return TOUR_STANDARDS[tourFor(gender)].scramblingPct.sand;
 }
 
 /**
@@ -286,7 +286,7 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
           `The shots on file don't show which half costs more saves.`;
       }
       const content =
-        `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ~${anchor}%.` +
+        `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ${Math.round(anchor)}%.` +
         staleDataSuffix(agg.last_round_date);
       return { title, content };
     });

@@ -309,7 +309,7 @@ export function buildDiagnosis(
   };
   const symptom =
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${evidence.comparison_value}`;
+    `vs ${evidence.comparison_label} ${Number(evidence.comparison_value.toFixed(1))}`;
   return {
     symptom,
     root_cause: `${evidence.metric_label} is off its benchmark. Likely cause inferred from the aggregate, not a measured shot sequence`,

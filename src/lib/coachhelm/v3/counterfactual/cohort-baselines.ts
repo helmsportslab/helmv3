@@ -28,9 +28,8 @@
  *     the synthetic cohort and the men's Tour value.
  *   - Sand-save women's college ~38%: NCAA women's golf stat reports + LPGA ~45%
  *     discounted to college.
- *   - Men's putt-make / scrambling / GIR values: the existing Tour anchors
- *     verified live against golf_pga_standards on 2026-06-06 — kept identical
- *     so men's teams are UNCHANGED. Men's green-hit-by-band values (below,
+ *   - Putt-make / scrambling / GIR values: TOUR_STANDARDS, the one code copy of
+ *     golf_pga_standards. Men's green-hit-by-band values (below,
  *     `GREEN_HIT_ANCHORS`) are NOT part of that verification pass — they are
  *     the approximate Tour band anchors the approach_miss generator has always
  *     printed (see that table's own header). Every anchor below now carries a
@@ -78,13 +77,6 @@ interface GreenHitAnchor {
   womens: null;
 }
 
-/** Women's putt-make anchors are the measured LPGA rows (LPGA_PUTT_NOTE).
- *  Every other women's anchor is derived the same way — scaled/discounted
- *  from a measured men's or LPGA figure, never itself a measured
- *  women's-college population statistic. One shared note avoids repeating
- *  the same sentence on every entry. */
-const LPGA_PUTT_NOTE = 'golf_pga_standards tour=lpga (LPGA ShotLink 2024), verified 2026-09-25.';
-
 const TOUR_NOTE = { pga: TOUR_STANDARDS.pga.source, lpga: TOUR_STANDARDS.lpga.source } as const;
 
 /**
@@ -93,28 +85,26 @@ const TOUR_NOTE = { pga: TOUR_STANDARDS.pga.source, lpga: TOUR_STANDARDS.lpga.so
  * Tour constant are listed; everything else falls through to `pga_value`.
  */
 const COHORT_ANCHORS: Partial<Record<MetricId, GenderAnchor>> = {
-  // Putt make % by distance — men's = golf_pga_standards tour=pga (verified
-  // 2026-06-06); women's = golf_pga_standards tour=lpga (LPGA ShotLink 2024,
-  // verified 2026-09-25), the same rows lib/golf/benchmarks/putting.ts reads.
+  // Putt make % by distance: the Tour values in TOUR_STANDARDS, like every row here (CH-C31).
   putts_made_3_5ft_pct: {
-    mens: { value: 90.5, provenance: 'measured', sourceNote: 'golf_pga_standards, verified 2026-06-06.' },
-    womens: { value: 86.0, provenance: 'measured', sourceNote: LPGA_PUTT_NOTE },
+    mens: { value: TOUR_STANDARDS.pga.putts['3_5'], provenance: 'measured', sourceNote: TOUR_NOTE.pga },
+    womens: { value: TOUR_STANDARDS.lpga.putts['3_5'], provenance: 'measured', sourceNote: TOUR_NOTE.lpga },
   },
   putts_made_5_10ft_pct: {
-    mens: { value: 62.2, provenance: 'measured', sourceNote: 'golf_pga_standards, verified 2026-06-06.' },
-    womens: { value: 55.0, provenance: 'measured', sourceNote: LPGA_PUTT_NOTE },
+    mens: { value: TOUR_STANDARDS.pga.putts['5_10'], provenance: 'measured', sourceNote: TOUR_NOTE.pga },
+    womens: { value: TOUR_STANDARDS.lpga.putts['5_10'], provenance: 'measured', sourceNote: TOUR_NOTE.lpga },
   },
   putts_made_10_15ft_pct: {
-    mens: { value: 35.7, provenance: 'measured', sourceNote: 'golf_pga_standards, verified 2026-06-06.' },
-    womens: { value: 30.0, provenance: 'measured', sourceNote: LPGA_PUTT_NOTE },
+    mens: { value: TOUR_STANDARDS.pga.putts['10_15'], provenance: 'measured', sourceNote: TOUR_NOTE.pga },
+    womens: { value: TOUR_STANDARDS.lpga.putts['10_15'], provenance: 'measured', sourceNote: TOUR_NOTE.lpga },
   },
   putts_made_15_25ft_pct: {
-    mens: { value: 15.4, provenance: 'measured', sourceNote: 'golf_pga_standards, verified 2026-06-06.' },
-    womens: { value: 12.0, provenance: 'measured', sourceNote: LPGA_PUTT_NOTE },
+    mens: { value: TOUR_STANDARDS.pga.putts['15_25'], provenance: 'measured', sourceNote: TOUR_NOTE.pga },
+    womens: { value: TOUR_STANDARDS.lpga.putts['15_25'], provenance: 'measured', sourceNote: TOUR_NOTE.lpga },
   },
   putts_made_25_plus_ft_pct: {
-    mens: { value: 5.5, provenance: 'measured', sourceNote: 'golf_pga_standards, verified 2026-06-06.' },
-    womens: { value: 5.0, provenance: 'measured', sourceNote: LPGA_PUTT_NOTE },
+    mens: { value: TOUR_STANDARDS.pga.putts['25_plus'], provenance: 'measured', sourceNote: TOUR_NOTE.pga },
+    womens: { value: TOUR_STANDARDS.lpga.putts['25_plus'], provenance: 'measured', sourceNote: TOUR_NOTE.lpga },
   },
 
   // Approach green-hit % anchors live in GREEN_HIT_ANCHORS below, keyed by
@@ -125,9 +115,6 @@ const COHORT_ANCHORS: Partial<Record<MetricId, GenderAnchor>> = {
   // see standing/gender-anchor.ts). `cohortAnchor(approach_proximity_*)` is
   // therefore null: no like-for-like proximity anchor exists here.
 
-  // Scrambling and GIR: the Tour values in TOUR_STANDARDS (golf_pga_standards,
-  // read 2026-09-30). The men's rough/fairway values were 60/67 here, from an
-  // older 2026-06-06 read; the table says 58/65.
   scrambling_pct_sand: {
     mens: { value: TOUR_STANDARDS.pga.scramblingPct.sand, provenance: 'measured', sourceNote: TOUR_NOTE.pga },
     womens: { value: TOUR_STANDARDS.lpga.scramblingPct.sand, provenance: 'measured', sourceNote: TOUR_NOTE.lpga },

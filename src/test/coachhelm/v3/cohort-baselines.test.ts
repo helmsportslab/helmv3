@@ -15,8 +15,8 @@ import { TOUR_STANDARDS } from '@/lib/golf/benchmarks/tour';
 describe('cohortAnchor', () => {
   it('returns the men\'s Tour value unchanged for mens (no behavior change)', () => {
     // Men's 3-5ft Tour make % is the existing PGA_MAKE_PCT_BY_BUCKET value.
-    expect(cohortAnchor('putts_made_3_5ft_pct', 'mens')).toBe(90.5);
-    expect(cohortAnchor('scrambling_pct_sand', 'mens')).toBe(50);
+    expect(cohortAnchor('putts_made_3_5ft_pct', 'mens')).toBe(88.03);
+    expect(cohortAnchor('scrambling_pct_sand', 'mens')).toBe(54.84);
   });
 
   it("a women's team gets the LPGA Tour value, never a college estimate (Q-88)", () => {
@@ -27,10 +27,10 @@ describe('cohortAnchor', () => {
     expect(cohortAnchor('putts_made_3_5ft_pct', 'womens')).toBe(TOUR_STANDARDS.lpga.putts['3_5']);
   });
 
-  it("men's scrambling and GIR match golf_pga_standards (65 / 58 / 50, GIR 66)", () => {
+  it("men's scrambling and GIR match golf_pga_standards (65 / 56.9 / 54.84, GIR 66.75)", () => {
     expect(cohortAnchor('scrambling_pct_fairway', 'mens')).toBe(65);
-    expect(cohortAnchor('scrambling_pct_rough', 'mens')).toBe(58);
-    expect(cohortAnchor('gir_pct', 'mens')).toBe(66);
+    expect(cohortAnchor('scrambling_pct_rough', 'mens')).toBe(56.9);
+    expect(cohortAnchor('gir_pct', 'mens')).toBe(66.75);
   });
 
   it('returns null for an unknown metric (caller falls back to pga_value)', () => {
