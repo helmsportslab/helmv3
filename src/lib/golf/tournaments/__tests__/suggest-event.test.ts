@@ -34,4 +34,9 @@ describe('planTourEvent', () => {
   it('more rounds than an event holds is no plan', () => {
     expect(planTourEvent(Array.from({ length: 7 }, (_, i) => c('a', `2026-10-0${i + 1}`)))).toBeNull();
   });
+  it('nines and eighteens together are no event: a nine would count as a full card', () => {
+    expect(planTourEvent([c('a', '2026-10-05'), c('b', '2026-10-05'), c('c', '2026-10-05', { holes_played: 9 })])).toBeNull();
+    expect(planTourEvent([c('a', '2026-10-05', { holes_played: null }), c('b', '2026-10-05')])).not.toBeNull();
+    expect(planTourEvent(['a', 'b', 'c'].map((p) => c(p, '2026-10-05', { holes_played: 9 })))).toHaveLength(1);
+  });
 });
