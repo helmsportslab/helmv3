@@ -242,6 +242,12 @@ describe('endsWithErrantStrokePair: a water or unplayable shot added with its pe
     expect(endsWithErrantStrokePair(after.slice(0, 2))).toBe(true);
   });
 
+  it('still lifts both after a side is put on the stroke the tap wrote and taken off again', () => {
+    const withSide = edited(added(drop()), 0, { missDirection: 'left' });
+    expect(endsWithErrantStrokePair(withSide)).toBe(false);
+    expect(endsWithErrantStrokePair(edited(withSide, 0, { missDirection: undefined }))).toBe(true);
+  });
+
   it('still lifts both after the penalty added with its shot is changed to another kind', () => {
     const [stroke, water] = added(drop());
     expect(endsWithErrantStrokePair([stroke!, { ...water!, penaltyType: 'ob' }])).toBe(true);

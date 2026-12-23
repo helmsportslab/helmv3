@@ -19,7 +19,8 @@ Held items:     none
 - A penalty put on a shot the player had entered is undone alone, whatever that
   shot looks like and whatever is edited afterwards.
 - A water or unplayable penalty added with its shot still goes with it after the
-  penalty is changed to another kind.
+  penalty is changed to another kind. An out-of-bounds or lost-ball one needs a
+  second Undo if its shot was edited to something else and back.
 - All of this holds until the round is loaded again from the server, which
   doesn't store who wrote a stroke. After that, an entered "Other" shot with no
   miss side can still go together with the penalty after it.
@@ -28,4 +29,4 @@ Held items:     none
 ### Verification
 
 - `round-tracking.test`, `shot-chain-relink.test`, `use-penalty-handler.test`,
-  `emergency-save.test`. No screen changes.
+  `shot-mutation-recovery.test`, `emergency-save.test`. No screen changes.

@@ -157,9 +157,9 @@ export interface ShotRecord {
   lieAfterRecovery?: boolean;
   /**
    * On a penalty row: whether the stroke just before it was written by the same Penalty tap (`confirmPenalty`), so one Undo lifts
-   * both. False when the player had entered that shot and the two rows alone would not show it (`buildPenaltyShot`, or
-   * `keepEnteredShots` once an edit makes them look alike), and once the row before it was deleted by hand (`relinkAfterDelete`): the one there now is another shot. Absent otherwise, and after a reload:
-   * `golf_shots` has no column for it.
+   * both. False when the player had entered that shot and the two rows alone would not show it (`buildPenaltyShot`), when only a
+   * later edit makes the two look like one entry (`keepEnteredShots`), and once the row before it was deleted by hand
+   * (`relinkAfterDelete`): the one there now is another shot. Absent otherwise, and after a reload: `golf_shots` has no column for it.
    */
   strokeAdded?: boolean;
 }

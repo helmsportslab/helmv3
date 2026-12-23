@@ -173,12 +173,12 @@ export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): bo
 
 /**
  * After an edit, an insert or a delete moved a hole's rows: a penalty that did not read as one entry with the stroke in front
- * of it before, and does now, only came to look that way. The stroke is the player's own, so the penalty is marked and Undo
- * lifts it alone. `wasAt` gives where a row of `after` stood in `before`.
+ * of it before, and does now, only came to look that way. The stroke is treated as the player's own: the penalty is marked and
+ * Undo lifts it alone. A penalty known to have been written with its stroke keeps its mark. `wasAt` gives where a row of `after` stood in `before`.
  */
 export function keepEnteredShots(before: readonly ShotRecord[], after: ShotRecord[], wasAt: (index: number) => number = (i) => i): ShotRecord[] {
   return after.map((row, i) =>
-    endsWithErrantStrokePair(after.slice(0, i + 1)) && !endsWithErrantStrokePair(before.slice(0, wasAt(i) + 1)) ? { ...row, strokeAdded: false } : row,
+    row.strokeAdded !== true && endsWithErrantStrokePair(after.slice(0, i + 1)) && !endsWithErrantStrokePair(before.slice(0, wasAt(i) + 1)) ? { ...row, strokeAdded: false } : row,
   );
 }
 
