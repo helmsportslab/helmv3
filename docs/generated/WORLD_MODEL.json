@@ -4301,6 +4301,10 @@
         "definedIn": "supabase/migrations/20260923100000_round_recap_single_flight_lock.sql"
       },
       {
+        "id": "clear_deleted_person_from_logs",
+        "definedIn": "supabase/migrations/20261223180000_account_delete_logs_in_two_steps.sql"
+      },
+      {
         "id": "clear_dirty_standing_teams",
         "definedIn": "supabase/migrations/20261024150000_golf_standing_refresh_queue.sql"
       },
@@ -4714,7 +4718,7 @@
       },
       {
         "id": "golf_player_anonymize_on_unlink",
-        "definedIn": "supabase/migrations/20260819200000_preserve_golf_history_on_account_deletion.sql"
+        "definedIn": "supabase/migrations/20261223043000_deleted_player_leaves_only_rounds.sql"
       },
       {
         "id": "golf_player_invited_to_event",
@@ -10086,6 +10090,18 @@
           "kind": "import_graph",
           "path": "src/lib/admin/triage-collect.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
+        }
+      ]
+    },
+    {
+      "source": "admin_selfheal",
+      "target": "clear_deleted_person_from_logs",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/api/cron/log-retention/route.ts",
+          "anchor": "clear_deleted_person_from_logs"
         }
       ]
     },
