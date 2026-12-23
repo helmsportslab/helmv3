@@ -112,7 +112,7 @@ const sortKinds = (kinds: QueueKind[]): QueueKind[] => [...kinds].sort((a, b) =>
 export function coachQueueTile(queue: ChCoachQueue | null | undefined): QueueTileModel {
   if (!queue) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const { parts, failed } = queueParts(queue);
-  const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null;
+  const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null && queue.endedQualifiers == null;
   const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub })));
   return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: failed && !allNull, failed: allNull };
 }
