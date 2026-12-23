@@ -2863,6 +2863,12 @@
     ],
     "tables": [
       {
+        "id": "account_deletion_requests",
+        "definedIn": [
+          "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
+        ]
+      },
+      {
         "id": "admin_allowlist",
         "definedIn": [
           "supabase/migrations/20260701110000_admin_allowlist_is_super_admin.sql"
@@ -4336,6 +4342,10 @@
         "definedIn": "supabase/migrations/20260729000100_baseball_tenant_isolation_rls_a_additive.sql"
       },
       {
+        "id": "finish_account_deletion_request",
+        "definedIn": "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
+      },
+      {
         "id": "get_active_sessions",
         "definedIn": "supabase/migrations/20260701130000_bridge_rpcs_sessions_resolve.sql"
       },
@@ -4693,7 +4703,7 @@
       },
       {
         "id": "golf_player_anonymize_on_unlink",
-        "definedIn": "supabase/migrations/20260819200000_preserve_golf_history_on_account_deletion.sql"
+        "definedIn": "supabase/migrations/20261223043000_deleted_player_leaves_only_rounds.sql"
       },
       {
         "id": "golf_player_invited_to_event",
@@ -26914,6 +26924,17 @@
           "kind": "registry_glob",
           "path": "memory/registry.yml",
           "pattern": "src/lib/golf/__tests__/roster-limit.test.ts"
+        }
+      ]
+    },
+    {
+      "source": "settings_preferences",
+      "target": "account_deletion_requests",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223041000_account_delete_clears_logs.sql"
         }
       ]
     },

@@ -35,6 +35,17 @@ const mocks = vi.hoisted(() => ({
   deleteBatches: [] as Array<{ table: string; ids: string[] }>,
   /** Every column a victim select filtered (`lt`) or sorted (`order`) on. */
   ageColumns: [] as Array<{ table: string; op: 'lt' | 'order'; col: string }>,
+  /** When each waiting deletion request is due, or an error to return. */
+  requestsDue: [] as string[],
+  requestsError: null as { message: string } | null,
+  logged: [] as Array<{ message: string; severity: string | undefined }>,
+}));
+
+vi.mock('@/lib/server-error-logger', () => ({
+  logServerError: async (message: string, _context: unknown, severity?: string) => {
+    mocks.logged.push({ message, severity });
+  },
+  logServerException: async () => undefined,
 }));
 
 /** PostgREST truncates ANY request to 1,000 rows; `.limit(n)` above that is
@@ -45,6 +56,17 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => ({
       select: () => {
+        if (table === 'account_deletion_requests') {
+          const answer = (due: string[]) => ({
+            count: mocks.requestsError ? null : due.length,
+            error: mocks.requestsError,
+          });
+          const waiting = {
+            lt: async (_col: string, before: string) => answer(mocks.requestsDue.filter((d) => d < before)),
+            then: (done: (value: unknown) => unknown) => Promise.resolve(answer(mocks.requestsDue)).then(done),
+          };
+          return { is: () => waiting };
+        }
         let bucket = `${table}|`;
         const chain = {
           in: (col: string, values: string[]) => {
@@ -149,6 +171,9 @@ describe('GET /api/cron/log-retention', () => {
     mocks.rows = new Map();
     mocks.deleteBatches = [];
     mocks.ageColumns = [];
+    mocks.requestsDue = [];
+    mocks.requestsError = null;
+    mocks.logged = [];
     autoResolveMock.mockReset();
     autoResolveMock.mockResolvedValue({
       resolvedRelease: 0,
@@ -168,6 +193,44 @@ describe('GET /api/cron/log-retention', () => {
     const res = await GET(request('wrong-secret'));
     expect(res.status).toBe(401);
     expect(mocks.deleteBatches).toHaveLength(0);
+  });
+
+  const inDays = (days: number) => new Date(Date.now() + days * 86400_000).toISOString();
+
+  it('stays quiet while deletion requests have more than a week left', async () => {
+    mocks.requestsDue = [inDays(20), inDays(29)];
+    const body = await (await (await loadRoute())(request())).json();
+    expect(body).toMatchObject({
+      degraded: false,
+      deletionRequestsWaiting: 2,
+      deletionRequestsDueSoon: 0,
+      deletionRequestsOverdue: 0,
+    });
+    expect(mocks.logged).toEqual([]);
+  });
+
+  it('warns a week before a deletion request is due, and says error once one is late', async () => {
+    mocks.requestsDue = [inDays(3), inDays(29)];
+    await (await loadRoute())(request());
+    expect(mocks.logged).toEqual([
+      { message: 'Deletion requests to outside companies: 0 overdue, 1 due within a week', severity: 'warning' },
+    ]);
+
+    mocks.logged = [];
+    mocks.requestsDue = [inDays(-1), inDays(3), inDays(29)];
+    const body = await (await (await loadRoute())(request())).json();
+    expect(body).toMatchObject({ deletionRequestsWaiting: 3, deletionRequestsDueSoon: 1, deletionRequestsOverdue: 1 });
+    expect(mocks.logged).toEqual([
+      { message: 'Deletion requests to outside companies: 1 overdue, 1 due within a week', severity: 'error' },
+    ]);
+  });
+
+  it('says the deletion requests were not read, and still does the retention work', async () => {
+    mocks.requestsError = { message: 'down' };
+    mocks.rows.set('error_logs|info,warning', ['e-1']);
+    const res = await (await loadRoute())(request());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ degraded: true, deletionRequestsUnread: true, deleted: 1 });
   });
 
   it('ages error_logs out on the indexed created_at column, never "timestamp"', async () => {

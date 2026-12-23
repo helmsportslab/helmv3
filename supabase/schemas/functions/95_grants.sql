@@ -2,6 +2,14 @@ REVOKE ALL ON FUNCTION "helm_private"."configure_trace_context"("p_round_data" "
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_holes_round_live"() FROM PUBLIC, "anon", "authenticated";
 
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_forget_on_unlink"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_player_unlink_rules"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_without_notes"("p_items" "jsonb") FROM PUBLIC;
+
 REVOKE ALL ON FUNCTION "helm_private"."golf_live_broadcast"("p_topic" "text", "p_event" "text", "p_payload" "jsonb") FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_round_live_emit"("p_new" "public"."golf_round_live", "p_old_team" "uuid", "p_old_share" "text", "p_changed" "jsonb", "p_late" boolean) FROM PUBLIC, "anon", "authenticated";
@@ -33,6 +41,18 @@ REVOKE ALL ON FUNCTION "helm_private"."trace_checkpoint"("p_step_key" "text", "p
 REVOKE ALL ON FUNCTION "helm_private"."trace_exception_checkpoint"("p_round_data" "jsonb", "p_step_key" "text", "p_parent_step_key" "text", "p_sqlstate" "text", "p_message" "text") FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "helm_private"."trace_safe_metadata"("p_metadata" "jsonb") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."users_forget_in_logs"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."__admin_rollup_b_gate"() FROM PUBLIC;
 
