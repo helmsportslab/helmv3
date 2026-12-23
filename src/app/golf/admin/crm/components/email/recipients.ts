@@ -86,6 +86,6 @@ export function sortOut(coaches: readonly Coach[], { blocked, mainOnly }: { bloc
 
 /** Their details, as every sender and preview fills them in. */
 export function recipientOf(c: Coach): Recipient {
-  const { id, name, title, school, conference, division, program, team_size, current_software } = c;
-  return { id, email: c.email ?? '', name, title, school, conference, division, program, team_size, current_software };
+  const { id, name, title, school, conference, division, program, team_size, current_software, competitor } = c;
+  return { id, email: c.email ?? '', name, title, school, conference, division, program, team_size, current_software, competitor };
 }
