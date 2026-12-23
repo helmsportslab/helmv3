@@ -67,7 +67,7 @@ Ask to join). One section is open at a time.
 ### Secondary actions
 
 Coach: change name and photo, email, password; email and push per kind of update; quiet mode; the weekly
-team email; team details; copy or share the invite code and make a new one; scoring and format; event
+team email; team details; copy or share the invite code and make a new one; team defaults (tees, timezone); event
 reminders; CoachHelm on or off (for the team, if head coach, and for the coach's own dashboards),
 priorities, sensitivity, thresholds, alerts, signal controls, analysis windows and display; animations
 and haptics on this device; Report a problem; sign out; delete the account.

@@ -95,6 +95,62 @@ let deviceTokenSubmitInFlight = false;
 let lastRegisteredDeviceToken: { value: string; platform: 'ios' | 'android' } | null = null;
 
 /**
+ * Whether this phone reached the server for push. iOS's permission alone doesn't say: a phone that allowed push and
+ * never registered gets nothing, and Settings called it "On" (settings-58). `connecting` until there is an answer.
+ */
+export type PushConnection = 'connecting' | 'connected' | 'failed';
+let connection: PushConnection = 'connecting';
+const connectionListeners = new Set<(connection: PushConnection) => void>();
+/** Longer than the submit's own backoff (15 seconds): Apple gave no token at all. */
+const TOKEN_WAIT_MS = 20_000;
+let tokenWait: ReturnType<typeof setTimeout> | null = null;
+
+function setPushConnection(next: PushConnection): void {
+  if (tokenWait) clearTimeout(tokenWait);
+  tokenWait = null;
+  if (connection === next) return;
+  connection = next;
+  connectionListeners.forEach((listener) => listener(next));
+}
+
+export function pushConnection(): PushConnection {
+  return connection;
+}
+
+/** Calls back on every change; returns the way to stop. */
+export function onPushConnectionChange(listener: (connection: PushConnection) => void): () => void {
+  connectionListeners.add(listener);
+  return () => {
+    connectionListeners.delete(listener);
+  };
+}
+
+/** Ask Apple for this phone's token; the `registration` listener takes it from there. */
+async function registerWithApple(plugin: { register: () => Promise<void> }): Promise<void> {
+  if (connection !== 'connected') {
+    setPushConnection('connecting');
+    tokenWait = setTimeout(() => setPushConnection('failed'), TOKEN_WAIT_MS);
+  }
+  await plugin.register();
+}
+
+/** Settings' Try again: finish the save when Apple's token is already here, otherwise ask Apple for one again. */
+export async function retryPushConnection(): Promise<void> {
+  if (pendingDeviceToken) {
+    await submitPendingDeviceToken();
+    return;
+  }
+  if (!isNativeApp()) return;
+  try {
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+    await registerWithApple(PushNotifications);
+  } catch (err) {
+    setPushConnection('failed');
+    console.error('[Push] Retry failed:', describeError(err));
+  }
+}
+
+/**
  * Try to hand the parked token to the server, with a short backoff for the
  * genuine case the old comment described (session cookie mid-propagation).
  *
@@ -104,6 +160,7 @@ let lastRegisteredDeviceToken: { value: string; platform: 'ios' | 'android' } | 
 async function submitPendingDeviceToken(): Promise<void> {
   if (!pendingDeviceToken || deviceTokenSubmitInFlight) return;
   deviceTokenSubmitInFlight = true;
+  setPushConnection('connecting');
   try {
     const { registerDeviceToken } = await import('@/app/golf/actions/push-notifications');
     const backoffsMs = [1000, 2000, 4000, 8000];
@@ -116,6 +173,7 @@ async function submitPendingDeviceToken(): Promise<void> {
         if (result.success) {
           lastRegisteredDeviceToken = token;
           pendingDeviceToken = null;
+          setPushConnection('connected');
           return;
         }
         if (!result.retryable) {
@@ -141,6 +199,8 @@ async function submitPendingDeviceToken(): Promise<void> {
     console.warn('[Push] Device token not registered yet; will retry when a session exists', describeError(lastError));
   } finally {
     deviceTokenSubmitInFlight = false;
+    // Anything but a save is not connected, whatever stopped it.
+    if (connection !== 'connected') setPushConnection('failed');
   }
 }
 
@@ -183,6 +243,7 @@ export function teardownDeviceTokenOnSignOut(): Promise<void> {
   // Re-park FIRST so the next SIGNED_IN re-registers even if the network
   // request below never lands.
   pendingDeviceToken = token;
+  setPushConnection('connecting');
   return import('@/app/golf/actions/push-notifications')
     .then(({ unregisterDeviceToken }) => unregisterDeviceToken(token.value))
     .then((result) => {
@@ -262,6 +323,7 @@ export async function initPushListeners(): Promise<void> {
 
     // Listen for registration errors
     PushNotifications.addListener('registrationError', (error) => {
+      setPushConnection('failed');
       console.error('[Push] Registration failed:', describeError(error));
     }).catch(() => {});
 
@@ -303,7 +365,7 @@ export async function initPushListeners(): Promise<void> {
     await tokenListener;
     const permStatus = await PushNotifications.checkPermissions();
     if (permStatus.receive === 'granted') {
-      await PushNotifications.register();
+      await registerWithApple(PushNotifications);
     }
   } catch (err) {
     console.error('[Push] Listener setup failed:', describeError(err));
@@ -366,7 +428,7 @@ export async function requestPushPermission(): Promise<'granted' | 'denied'> {
 
     if (result.receive === 'granted') {
       setPushSoftAskState('accepted');
-      await PushNotifications.register();
+      await registerWithApple(PushNotifications);
       return 'granted';
     }
 

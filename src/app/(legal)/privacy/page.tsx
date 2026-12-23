@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
+import { DELETE_DAYS } from '@/lib/golf/delete-words';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -212,7 +213,10 @@ export default function PrivacyPage() {
                   admin@helmsportslabs.com
                 </a>.
               </li>
-              <li>Deleted account data is purged within 30 days of the deletion.</li>
+              <li>
+                Deleted account data is purged within {DELETE_DAYS} days of the deletion. In GolfHelm, a player&rsquo;s
+                rounds and results stay without the player&rsquo;s name, and a coach&rsquo;s team stays with its players.
+              </li>
               <li>Aggregated and anonymized analytics data may be retained indefinitely.</li>
             </ul>
           </section>

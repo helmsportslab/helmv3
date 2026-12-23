@@ -14,6 +14,7 @@ vi.mock('../ui/Toast', () => ({ useToast: () => toast }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 
 import { lateBlock, lateBody, lateKey, latePreview, overBy, startPreview, startSteps, stepLabel } from '../screens/practice/run-late';
+import { ChClockProvider } from '../lib/use-clock';
 import { RunningLate } from '../screens/practice/RunningLate';
 import { PlanRun, shiftOffered } from '../screens/practice/PlanRun';
 
@@ -116,6 +117,16 @@ describe('Running late', () => {
     await waitFor(() => expect(moveStart).toHaveBeenCalledWith({ planId: 'p1', by: 10, from: start.toISOString(), notify: true }));
     expect(save).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
+  });
+  it('reads in 24 hours for a coach who chose them (settings-33)', () => {
+    render(
+      <ChClockProvider clock="24">
+        <RunningLate {...base} mode="start" index={0} now={start.getTime() - 60 * MIN} />
+      </ChClockProvider>,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: '+10', hidden: true }));
+    expect(screen.getByRole('button', { name: 'Start at 19:10', hidden: true })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\d [AP]M/);
   });
   it('CH-17021: says why when the start could not move', async () => {
     moveStart.mockResolvedValue({ success: false, error: 'The start changed since you opened Run. Nothing moved.', code: 'CH-17021' });

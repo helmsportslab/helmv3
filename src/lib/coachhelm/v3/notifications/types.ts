@@ -63,8 +63,9 @@ export interface DeliveryNotificationGroup {
 }
 
 /**
- * The category rows rendered in the general settings notifications panel,
- * for BOTH coaches and players. Every key here exists in the delivery gate.
+ * Every kind of notice with its email and push keys, in the order they are
+ * listed. Every key here exists in the delivery gate. Which of them a coach or
+ * a player can really get, and so sees in Settings, is ./notice-rows.ts.
  */
 export const DELIVERY_NOTIFICATION_GROUPS: readonly DeliveryNotificationGroup[] = [
   {
@@ -124,6 +125,15 @@ export const DELIVERY_NOTIFICATION_GROUPS: readonly DeliveryNotificationGroup[] 
     quietExempt: false,
   },
 ] as const;
+
+/**
+ * A CoachHelm notice to a player that their own list of kinds (Settings, CoachHelm updates) already let through: dispatch.ts
+ * stamps `coachhelm_category` on those and nothing else sends it under this type. The general CoachHelm switch is the
+ * coach's, so it is not asked a second time here.
+ */
+export function decidedByCoachHelmList(type: string, data: Record<string, unknown> | null | undefined): boolean {
+  return type === 'coachhelm_insight' && typeof data?.coachhelm_category === 'string';
+}
 
 /** Categories that keep delivering even when quiet mode is on. */
 const QUIET_EXEMPT_DELIVERY_KEYS: ReadonlySet<DeliveryNotificationKey> = new Set(

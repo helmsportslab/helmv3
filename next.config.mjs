@@ -92,6 +92,8 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || process.env.NODE_ENV || 'development',
     NEXT_PUBLIC_SENTRY_RELEASE: sentryRelease || '',
+    // Settings' Version row on the web: the day this release was built. A local build has no release, so no day.
+    NEXT_PUBLIC_BUILD_DAY: sentryRelease ? new Date().toISOString().slice(0, 10) : '',
   },
 
   // Allow images from this project's Supabase public storage only (plus a

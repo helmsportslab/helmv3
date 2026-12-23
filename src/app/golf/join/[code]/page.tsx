@@ -158,6 +158,20 @@ export default async function GolfJoinTeamPage({ params }: PageProps) {
     redirect(`/golf/player?joinCode=${encodeURIComponent(code)}`);
   }
 
+  // Only a player on another team is told to leave it first (login-14). A read that failed says nothing here: the join
+  // itself still checks, and answers in its own words.
+  const { data: place, error: placeError } = await supabase
+    .from('golf_team_members')
+    .select('team_id, team:golf_teams(name)')
+    .eq('player_id', player.id)
+    .eq('status', 'active')
+    .limit(1)
+    .maybeSingle();
+  if (placeError) {
+    await logServerError(`[golf join] the current team read failed for user ${user.id}: ${describeError(placeError)}`, { action: 'golf.join.currentTeam', featureArea: 'teams' }, 'warning');
+  }
+  const currentTeam = place && place.team_id !== team.id ? (place.team?.name ?? null) : null;
+
   // The RPC returns the organization fields flattened alongside the team,
   // rather than as an embedded PostgREST relation.
   const organization = team.organization_name
@@ -176,6 +190,7 @@ export default async function GolfJoinTeamPage({ params }: PageProps) {
       playerName={`${player.first_name} ${player.last_name}`}
       playerYear={player.graduation_year ? String(player.graduation_year) : 'freshman'}
       email={user.email ?? null}
+      currentTeam={currentTeam}
       team={{
         id: team.id,
         name: team.name,

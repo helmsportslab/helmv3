@@ -13,6 +13,7 @@ import { requireWriteSuccess } from './write-integrity';
 import { resolveTeamTimeZone } from './availability';
 import { formatNoticeWhen } from './timezone';
 import { activeRosterPlayerIds, onRoster } from './active-roster';
+import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
 import { profilesById, readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 
 // ============================================================================
@@ -346,6 +347,31 @@ function visibleFieldsKey(event: { title?: string | null; location?: string | nu
 }
 
 /**
+ * The key for a change notice (calendar-08). The same change saved twice keeps one key, so a double tap stays one
+ * notice. A move back to a time and place the event had before is a new change: when the newest notice says something
+ * else, the key counts how often this one was sent, so it is not dropped as a repeat.
+ */
+async function updateNoticeType(admin: ReturnType<typeof createAdminClient>, eventId: string, content: string): Promise<string> {
+  const { data, error } = await admin
+    .from('golf_calendar_notifications')
+    .select('notification_type, created_at')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) {
+    console.error('[updateNoticeType] Failed to read earlier notices:', error.message);
+    return content;
+  }
+  const again = `${content}|again:`;
+  const says = (type: string) => type === content || type.startsWith(again);
+  const sent = (data ?? []).filter((row) => row.notification_type.startsWith('event_updated:'));
+  const newest = sent.reduce<(typeof sent)[number] | null>((best, row) => (!best || (row.created_at ?? '') >= (best.created_at ?? '') ? row : best), null);
+  if (newest && says(newest.notification_type)) return newest.notification_type;
+  const times = new Set(sent.map((row) => row.notification_type).filter(says)).size;
+  return times === 0 ? content : `${again}${times}`;
+}
+
+/**
  * Update invitations when event details change
  * Notifies attendees of the update
  */
@@ -390,21 +416,25 @@ export async function notifyEventUpdate(
   // every later one — a 2nd+ reschedule never notified and the surviving row
   // showed the superseded time. Folding the event's CURRENT timing into the
   // type means each distinct reschedule inserts exactly one fresh row
-  // (repeat saves of the same time still dedupe) with no delete-then-reinsert.
+  // (repeat saves of the same time still dedupe) with no delete-then-reinsert. `updateNoticeType` handles a move back
+  // to a time the event had before.
   const timingKey = `${event.start_time ?? 'tbd'}|${event.end_time ?? ''}|${visibleFieldsKey(event)}`;
   const timeZone = changes ? null : await resolveTeamTimeZone([event.team_id], supabase, 'rsvp.notifyEventUpdate');
 
+  // Use admin client to bypass RLS — reading and inserting notifications for other users
+  const adminClient = createAdminClient();
+  const notificationType = await updateNoticeType(adminClient, eventId, `event_updated:${timingKey}`);
+  const createdAt = new Date().toISOString();
   const notifications = userIds.map(userId => ({
     user_id: userId,
     event_id: eventId,
-    notification_type: `event_updated:${timingKey}`,
+    notification_type: notificationType,
+    created_at: createdAt,
     title: `Event updated: ${event.title}`,
     message: changes || `${formatEventDate(event, timeZone)} ${event.location ? `at ${event.location}` : ''}`.trim(),
     action_url: `/golf/dashboard/calendar?event=${eventId}`,
   }));
 
-  // Use admin client to bypass RLS — inserting notifications for other users
-  const adminClient = createAdminClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error: notifError } = await (adminClient as any)
     .from('golf_calendar_notifications')
@@ -463,15 +493,22 @@ export async function notifyEventSeriesUpdate(rootId: string, eventIds: string[]
 
   const later = asking.length - 1 - targetIndex;
   const timeZone = await resolveTeamTimeZone(first.team_id ? [first.team_id] : [], supabase, 'rsvp.notifyEventSeriesUpdate');
+  const adminClient = createAdminClient();
+  const notificationType = await updateNoticeType(
+    adminClient,
+    first.id,
+    `event_updated:series:${rootId}:${first.start_time ?? 'tbd'}|${visibleFieldsKey(first)}`,
+  );
+  const createdAt = new Date().toISOString();
   const notifications = userIds.map((userId) => ({
     user_id: userId,
     event_id: first.id,
-    notification_type: `event_updated:series:${rootId}:${first.start_time ?? 'tbd'}|${visibleFieldsKey(first)}`,
+    notification_type: notificationType,
+    created_at: createdAt,
     title: `Event updated: ${first.title}`,
     message: `${formatEventDate(first, timeZone)}${later > 0 ? ` and ${later} later` : ''}`,
     action_url: `/golf/dashboard/calendar?event=${first.id}`,
   }));
-  const adminClient = createAdminClient();
   const { error } = await adminClient
     .from('golf_calendar_notifications')
     .upsert(notifications, { onConflict: 'event_id,user_id,notification_type', ignoreDuplicates: true });
@@ -569,6 +606,14 @@ export async function updateRSVP(
     }
   }
 
+  const { data: before } = await supabase
+    .from('golf_event_attendance')
+    .select('status')
+    .eq('event_id', eventId)
+    .eq('player_id', playerId)
+    .maybeSingle();
+  const previous = (before?.status ?? 'pending') as RSVPStatus;
+
   // 2026-05-17: closes audit Finding 4. Previously this upsert discarded
   // its `{ data, error }` return — RLS denials and constraint violations
   // returned `success: true` to the user with zero rows persisted. Now we
@@ -588,38 +633,84 @@ export async function updateRSVP(
     .select('id');
   requireWriteSuccess(upsertResult, 'updateRSVP');
 
-  const { data: player } = await supabase
-    .from('golf_players')
-    .select('first_name, last_name')
-    .eq('id', playerId)
-    .single();
+  // The same answer again is not news.
+  if (previous === status) return;
+  await notifyCoachesOfReply({ event, playerId, status, changed: previous !== 'pending' });
+}
 
-  // Notify event creator (if it's a coach)
-  if (event?.created_by && event.creator?.user_id) {
-    const statusText = status === 'accepted' ? 'accepted' :
-                      status === 'declined' ? 'declined' :
-                      status === 'tentative' ? 'marked as tentative for' : 'updated';
-
-    // Per-player notification_type so multiple players RSVP'ing the same
-    // event don't collide on the (event_id, user_id, notification_type)
-    // unique key — each player gets their own row in the coach's feed.
-    const adminClient = createAdminClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: notifError } = await (adminClient as any)
-      .from('golf_calendar_notifications')
-      .upsert({
-        user_id: event.creator.user_id,
-        event_id: eventId,
-        notification_type: `rsvp_response:${playerId}`,
-        title: `${player?.first_name} ${statusText}`,
-        message: `${player?.first_name} ${player?.last_name} has ${statusText} "${event.title}"`,
-        action_url: `/golf/dashboard/calendar?event=${eventId}`,
-      }, { onConflict: 'event_id,user_id,notification_type', ignoreDuplicates: false });
-
-    if (notifError) {
-      console.error('[notifyRSVPResponse] Failed to insert notification:', notifError.message);
-    }
+/**
+ * One Bell line per event for each coach on its team (settings-19, settings-20): the counts, and who is out. The person
+ * who made the event may be an assistant, and an imported event has no maker at all, so the line goes to the staff.
+ * It turns unread, with a new time, when a player says no or changes an answer. A first yes only moves the counts, so
+ * a full roster answering is one line and not twenty.
+ */
+async function notifyCoachesOfReply(input: {
+  event: EventWithCreator;
+  playerId: string;
+  status: RSVPStatus;
+  changed: boolean;
+}): Promise<void> {
+  const { event, playerId, status, changed } = input;
+  // A player can't read the staff list, the other replies or a coach's notices, so these go through the server's client.
+  const admin = createAdminClient();
+  const [staff, replies, roster] = await Promise.all([
+    coachUserIdsOf(admin, event.team_id),
+    admin.from('golf_event_attendance').select('player_id, status, player:golf_players(first_name, last_name)').eq('event_id', event.id),
+    activeRosterPlayerIds(admin, event.team_id),
+  ]);
+  if (staff.error) console.error('[notifyCoachesOfReply] Failed to read the staff:', staff.error.message);
+  const maker = event.creator?.user_id;
+  const coaches = staff.data?.length ? staff.data : maker ? [maker] : [];
+  if (coaches.length === 0) return;
+  if (replies.error) {
+    console.error('[notifyCoachesOfReply] Failed to read the replies:', replies.error.message);
+    return;
   }
+
+  const rows = onRoster(replies.data ?? [], roster).map((row) => {
+    const player = firstOrNull(row.player);
+    return { playerId: row.player_id, status: row.status, name: [player?.first_name, player?.last_name].filter(Boolean).join(' ') || 'A player' };
+  });
+  const { title, message } = replyNotice(event.title, rows, changed ? { playerId, status } : null);
+  const fresh = changed || status === 'declined';
+  const { error } = await admin.from('golf_calendar_notifications').upsert(
+    coaches.map((userId) => ({
+      user_id: userId,
+      event_id: event.id,
+      notification_type: 'rsvp_response',
+      title,
+      message,
+      action_url: `/golf/dashboard/calendar?event=${event.id}`,
+      ...(fresh ? { read_at: null, created_at: new Date().toISOString() } : {}),
+    })),
+    { onConflict: 'event_id,user_id,notification_type', ignoreDuplicates: false },
+  );
+  if (error) console.error('[notifyCoachesOfReply] Failed to insert notification:', error.message);
+}
+
+const NAMES_SHOWN = 3;
+
+function replyNotice(
+  eventTitle: string,
+  rows: Array<{ playerId: string; status: string | null; name: string }>,
+  change: { playerId: string; status: RSVPStatus } | null,
+): { title: string; message: string } {
+  const having = (status: RSVPStatus) => rows.filter((row) => (row.status ?? 'pending') === status);
+  const [going, out, maybe, waiting] = [having('accepted'), having('declined'), having('tentative'), having('pending')];
+  const counts = [`${going.length} going`, out.length ? `${out.length} not going` : null, maybe.length ? `${maybe.length} maybe` : null];
+
+  const sentences: string[] = [];
+  const changer = change ? rows.find((row) => row.playerId === change.playerId) : null;
+  // Someone who changed to no is already named in the list below.
+  if (changer && change && change.status !== 'declined') {
+    sentences.push(`${changer.name} changed to ${change.status === 'accepted' ? 'going' : change.status === 'tentative' ? 'maybe' : 'no answer'}.`);
+  }
+  if (out.length) {
+    const more = out.length - NAMES_SHOWN;
+    sentences.push(`Not going: ${out.slice(0, NAMES_SHOWN).map((row) => row.name).join(', ')}${more > 0 ? ` and ${more} more` : ''}.`);
+  }
+  sentences.push(waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'has' : 'have'} not answered.` : 'Everyone has answered.');
+  return { title: `${eventTitle}: ${counts.filter(Boolean).join(', ')}`, message: sentences.join(' ') };
 }
 
 // ============================================================================

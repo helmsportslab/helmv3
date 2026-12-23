@@ -101,7 +101,7 @@ All 25 (CONTRACT.md).
 Switching section is a base crossfade with a 6px settle (CH-8601, `CH_ROUTE`);
 the save status fades in and settles after about two seconds (CH-8602); a switch
 thumb slides on a small spring (CH-8603); confirms rise (CH-8604); toasts slide
-up (CH-8605); a moved CoachHelm priority glows green once (CH-8606); presses are
+up (CH-8605); presses are
 the shell's (CH-8607). Animations off in Preferences makes all of it instant
 (CH-8608). Everything uses the v2 tokens (D-64).
 
@@ -176,12 +176,10 @@ rail page: a different screen over the same data, writes and catalog numbers
   kit's FeatureCard): "Invite players", the code as its title, the line on how
   players join, Share where the card's chip would be, and New code in its foot;
   then the coaching staff, Team details (Team name opens a sheet with the season
-  and school; Team timezone is a picker), Scoring and format (three pickers) and
+  and school; Team timezone is a picker), Team defaults (one picker, the tees) and
   Event reminders (a switch, and each time is a slider in a sheet).
 - **CoachHelm (coach).** The power switches (the team switch is locked for an
-  assistant coach, with the reason), the priorities with the native reorder
-  handle (touch and hold a row, then drag; a selection tick at each step; saved
-  once, on drop), then every other desktop control as rows: sensitivity,
+  assistant coach, with the reason), then every other desktop control as rows: sensitivity,
   thresholds, alerts, evidence, windows and display.
 - **Edit sheets.** Profile, Team details and Golf details are full-height sheets
   with Cancel, a title and Save; Save is off until something changes (and while
@@ -222,13 +220,12 @@ control they do not draw, it is built as a row in the same style.
   updates, and round reviews and goals your coach assigns are always delivered.
   The mockup's "keeps CoachHelm to in app only" is not what happens (quiet mode
   blocks in app as well).
-- Added beyond the mockups so nothing on the desktop is lost: Scoring format,
-  Final reminder, the season and school fields, the power switches, sensitivity,
-  thresholds, alerts, windows and display in CoachHelm, and the golf details
+- Added beyond the mockups so nothing on the desktop is lost: Final reminder, the season and school fields, the power switches, sensitivity,
+  confidence, windows and display in CoachHelm, and the golf details
   rows.
-- Not built: Mute push, Mute email and Reset on the CoachHelm updates (each
-  kind's sheet changes the same switches), and Copy code and Copy link (Share
-  opens the share sheet, or copies the link where the device has none).
+- Added 2026-12-23: Mute push, Mute email and Reset for every CoachHelm update at
+  once, and Copy code and Copy link beside Share, so the phone can do what the
+  desktop can.
 
 ## Accessibility
 

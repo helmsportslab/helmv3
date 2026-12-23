@@ -135,6 +135,7 @@ team. A failed read is never drawn as empty; it is a notice with Try again
 | 80405 | — | `SETTINGS_OPEN_WITHOUT_A_TEAM` | A coach or player with no team still gets Settings, never a no-team page: Account, Notifications and Preferences work, a coach's Team section says why it is empty (CH-8301) and a player's Golf profile offers Join a team (CH-8302). |
 | 80406 | CH-8320 | `THE_TEAMS_COURSE_LOCATION` | The team's course location (Team; migration 20261008150000, applied 2026-10-11) |
 | 80407 | CH-8305 | `BLOCKED_PEOPLE_NOBODY_BLOCKED` | Blocked people, nobody blocked (phone sheet and desktop card) |
+| 80408 | CH-8321 | `THE_TEAMS_SCHOOL_CALENDAR` | The team's term dates and no-class days (Team, coach), at any hour and with no classes saved |
 
 ## 05 — Validation
 
@@ -206,7 +207,7 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80619 | CH-8019 | `CANCELLING_A_JOIN_REQUEST_FAILS` | Cancelling a join request fails (player) |
 | 80620 | CH-8020 | `A_COACHHELM_DASHBOARD_SWITCH_DOESNT_SAVE` | A CoachHelm dashboard switch doesn't save (coach) |
 | 80621 | CH-8021 | `THE_TEAM_COACHHELM_SWITCH_DOESNT_SAVE` | The team CoachHelm switch doesn't save (head coach) |
-| 80622 | CH-8022 | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | A CoachHelm priority, threshold, alert or display change doesn't save |
+| 80622 | CH-8022 | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | A CoachHelm confidence, window or display change doesn't save |
 | 80623 | CH-8023 | `DELETING_THE_ACCOUNT_FAILS` | Deleting the account fails |
 | 80624 | CH-8024 | `SIGNING_OUT_FAILS` | Signing out fails |
 | 80625 | CH-8201 | `THE_PROFILE_READ_FAILS` | The profile read fails |
@@ -232,6 +233,10 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80645 | CH-8217 | `THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR` | The team CoachHelm switch's access check or team row read fails (coach) |
 | 80646 | CH-8031 | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | Unblocking someone in Blocked people fails |
 | 80647 | CH-8218 | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | The Blocked people list doesn't load |
+| 80648 | CH-8032 | `SHARE_HOW_I_USE_THE_APP_DOESNT` | "Share how I use the app" doesn't save (Account, Privacy) |
+| 80649 | CH-8219 | `THE_SCHOOL_CALENDAR_DOESNT_LOAD` | The school calendar doesn't load (Team, coach) |
+| 80650 | CH-8215 | `THE_COACHING_STAFF_LIST_DOESNT_LOAD` | The coaching staff list doesn't load (Team, coach) |
+| 80651 | CH-8220 | `LIVE_ROUNDS_DOESNT_LOAD` | Live rounds doesn't load (player) |
 
 ## 07 — Network / offline
 
@@ -362,6 +367,10 @@ count. Unsaved edits have their own confirms (category 12).
 | 81106 | CH-8509 | `PHONE_CLOSING_AN_EDIT_SHEET_WITH_UNSAVED` | Phone: closing an edit sheet (Cancel, swiping it down, Esc, tapping outside, or the browser's Back or the iOS edge swipe while it is open over a section) with unsaved changes |
 | 81107 | CH-8510 | `PHONE_DELETE_ACCOUNT_AFTER_DELETE_ACCOUNT_IS` | Phone: Delete account, after Delete account is chosen in the CH-8501 action sheet |
 | 81108 | CH-8511 | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | Decline an assistant coach request (Team, head coach) |
+| 81109 | CH-8512 | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | Delete account, when the person is the only coach of a team with players |
+| 81110 | CH-8513 | `SAVE_A_NEW_TEAM_TIMEZONE_WHILE_EVENTS` | Save a new team timezone while events are coming (Team, head coach) |
+| 81111 | CH-8514 | `LEAVE_TEAM_WHILE_A_ROUND_IS_STILL` | Leave team while a round is still open (player) |
+| 81112 | CH-8515 | `WITHDRAW_PERMISSION_FOR_COACHHELM` | Withdraw permission for CoachHelm (Account) |
 
 ## 12 — State preservation
 
@@ -455,7 +464,6 @@ Preferences makes every Clubhouse transition instant (81608).
 | 81603 | CH-8603 | `FLIPPING_A_SWITCH` | Flipping a switch |
 | 81604 | CH-8604 | `A_CONFIRM_OPENS` | A confirm opens |
 | 81605 | CH-8605 | `A_TOAST_APPEARS_OR_LEAVES` | A toast appears or leaves |
-| 81606 | CH-8606 | `MOVING_A_COACHHELM_PRIORITY` | Moving a CoachHelm priority |
 | 81607 | CH-8607 | `PRESSING_A_SECTION_OR_BUTTON` | Pressing a section or button |
 | 81608 | CH-8608 | `ANIMATIONS_TURNED_OFF_IN_PREFERENCES` | Animations turned off in Preferences |
 | 81609 | CH-8609 | `PHONE_OPENING_A_SECTION_FROM_THE_LIST` | Phone: opening a section from the list, and Back |

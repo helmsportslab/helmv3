@@ -12,6 +12,7 @@ import {
 import { SupportHeader } from './SupportHeader';
 import { Card } from '@/components/ui/card';
 import { QUESTION_REPLY_PROMISE, SAFETY_REPLY_PROMISE, SUPPORT_EMAIL } from '@/lib/legal/reply-times';
+import { DELETE_ANSWER, DELETE_DAYS } from '@/lib/golf/delete-words';
 
 export const metadata: Metadata = {
   title: 'Support',
@@ -38,7 +39,7 @@ const faqs = [
   },
   {
     q: 'How do I delete my account?',
-    a: 'In the app, open Settings, then Account, and tap "Delete account". This permanently removes your profile, stats, and personal data. You can also email admin@helmsportslabs.com and we\'ll process the deletion within 7 days.',
+    a: `In the app, open Settings, then Account, and tap "Delete account". ${DELETE_ANSWER} You can also email admin@helmsportslabs.com and we'll process the deletion within ${DELETE_DAYS} days.`,
   },
   {
     q: 'What if my school isn’t on GolfHelm?',

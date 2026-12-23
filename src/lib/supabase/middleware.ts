@@ -262,6 +262,7 @@ const AUTH_ROUTE_SEGMENTS = new Set([
   'signup',
   'forgot-password',
   'reset-password',
+  'confirm-email',
   'complete-signup',
   'callback',
   'demo',

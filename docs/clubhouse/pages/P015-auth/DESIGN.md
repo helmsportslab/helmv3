@@ -128,9 +128,10 @@ How it stays inside the rest of the doctrine:
 - Variants are defined outside components (`custom` carries
   `{ reduced, index }`), and the animation features load in their own chunk with
   `LazyMotion` and `m`.
-- Reduced motion, and Animations off in Settings, make every transition 1ms,
-  pause every loop, stop the camera short, put the ball on the green and turn
-  the hand-off into a quick fade (CH-15605). The phone camera stays at its
+- Reduced motion, and Animations off in Settings, move nothing: every loop
+  pauses, the camera stops short, the ball is on the green and the hand-off is a
+  quick fade (CH-15605). Under the phone's own Reduce Motion the views and the
+  welcome still fade in over the quick beat; Animations off makes them instant. The phone camera stays at its
   resting scale.
 - Loops pause when the tab is hidden (CH-15606).
 
