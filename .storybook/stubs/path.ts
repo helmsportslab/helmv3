@@ -1,0 +1,10 @@
+export const sep = '/';
+export const join = (...parts: string[]) => parts.join('/').replace(/\/+/g, '/');
+export const resolve = join;
+export const normalize = (path: string) => path;
+export const isAbsolute = (path: string) => path.startsWith('/');
+export const dirname = (path: string) => path.split('/').slice(0, -1).join('/') || '.';
+export const basename = (path: string, ext = '') => (path.split('/').at(-1) ?? '').replace(ext, '');
+export const extname = (path: string) => /\.[^./]+$/.exec(path)?.[0] ?? '';
+export const relative = (_from: string, to: string) => to;
+export default { sep, join, resolve, normalize, isAbsolute, dirname, basename, extname, relative };

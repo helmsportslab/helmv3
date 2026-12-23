@@ -9,6 +9,9 @@ node_modules/
 .design-sync/.cache/
 .design-sync/learnings/
 .design-sync/node_modules
+# Storybook (.storybook/screens is the source; stories, sample rows and the build are regenerated)
+.storybook/.generated/
+storybook-static/
 # Marketing scratch (large, regenerable — not source)
 .ds-sync/
 ds-bundle/

@@ -224,6 +224,10 @@ supabase/.temp/
 supabase/.temp/project-ref
 supabase/.temp/pooler-url
 .design-sync/
+# Storybook is a workshop for the screens, never part of the deployed app.
+.storybook/
+storybook-static/
+scripts/storybook/
 .ultracode/
 .vscode/
 .idea/
