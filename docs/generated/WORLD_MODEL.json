@@ -8590,6 +8590,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/admin/__tests__/observe-action-result.test.ts",
+          "anchor": "src/lib/golf/announcement-version"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/admin/data/activity.ts",
           "anchor": "src/lib/golf/format-to-par"
         },
@@ -29131,6 +29136,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/communication.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/communication.ts",
+          "anchor": "src/lib/golf/announcement-version"
         },
         {
           "kind": "import_graph",
