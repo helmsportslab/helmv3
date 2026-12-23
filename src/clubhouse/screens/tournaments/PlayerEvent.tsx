@@ -400,7 +400,7 @@ function PlayedTable({ rows, href }: { rows: ChTourPlayerData['list']; href: (id
 function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlayerEvent; phone: boolean }) {
   const paths = useTourPaths();
   const e = ev.event;
-  const courseNames = [...new Set(data.list.filter((x) => x.eventId === e.id).map((x) => x.courseName).filter(Boolean))];
+  const { refresh, refreshing } = useRefresh();
   const started = e.rounds.some((r) => r.status !== 'upcoming');
   const playing = e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
   const behind = useLiveRefresh(playing, data.now);
@@ -409,6 +409,77 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
   const out = ev.reveal?.status === 'alternate' || ev.reveal?.status === 'not_travelling' || e.status === 'complete';
   const reflects = wrote || e.playerRounds.some((p) => p.total != null) ? 'now' : out ? 'never' : 'later';
+  const retry = { onRetry: refresh, retrying: refreshing };
+  const spot = data.errors.reveal ? (
+    <InlineNotice code="CH-16293" title="Your spot didn’t load" body={FAILURE_COPY.shown} {...retry} />
+  ) : (
+    <>
+      <Lineup ev={ev} started={started} timezone={data.team.timezone} />
+      {data.errors.finals && <InlineNotice code="CH-16293" title="Whether your scores counted didn’t load" body={FAILURE_COPY.shown} {...retry} />}
+    </>
+  );
+  const rounds = (
+    <Section id="ch-tour-pl-rounds" title="Your rounds" meta="Days, tee times and your own score">
+      {e.rounds.length === 0 ? (
+        <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
+      ) : (
+        <ul className="ch-tour-pl-rounds">
+          {e.rounds.map((r) => {
+            const mine = e.playerRounds.find((p) => p.roundEventId === r.roundEventId);
+            const tee = firstTeeLabel(r.startType, r.firstTeeAt, data.team.timezone);
+            return (
+              <li key={r.roundEventId} className="ch-tour-pl-round" data-ch-round={r.number}>
+                <div className="ch-tour-pl-round__t">
+                  <b>Round {r.number}</b>
+                  <span className="ch-tour-pl-muted">
+                    {tourDay(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {tee ? ` · ${tee}` : ''}
+                  </span>
+                </div>
+                <div className="ch-tour-pl-round__v">
+                  {mine && mine.status !== 'ok' ? (
+                    <TourChip tone="warn">{STATUS_WORDS[mine.status]}</TourChip>
+                  ) : mine?.total != null ? (
+                    <span className="ch-num">
+                      {mine.total} {r.cancelled ? <span className="ch-tour-pl-muted">Cancelled, doesn’t count</span> : <ToPar value={mine.toPar} />}
+                    </span>
+                  ) : r.cancelled ? (
+                    <span className="ch-tour-pl-muted">Cancelled</span>
+                  ) : (
+                    <span className="ch-tour-pl-muted">{r.status === 'upcoming' ? 'Not played yet' : 'No score yet'}</span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+  const card = ev.card && <MyCard me={data.me} card={ev.card} />;
+  const trip = ev.trip && <TripSection trip={ev.trip} className="ch-tour-pl-later" />;
+  const notes = data.errors.notes ? (
+    <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body={FAILURE_COPY.shown} {...retry} />
+  ) : (
+    <Section id="ch-tour-pl-notes" title="From your coach" meta="Only what your coach chose to share with you">
+      {ev.sharedNotes.length === 0 ? (
+        <EmptyState compact kind="first-run" code="CH-16392" title="Nothing shared yet" body="A note your coach shares with you shows here." />
+      ) : (
+        <ul className="ch-tour-pl-notes">
+          {ev.sharedNotes.map((n) => (
+            <li key={n.label} className="ch-tour-pl-note">
+              <b>{n.label}</b>
+              <p>{n.text}</p>
+              <span className="ch-tour-pl-muted">{n.author}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+  const reflection = reflects !== 'never' && (
+    <Reflection ev={ev} wait={reflects === 'later' ? (started ? 'You can write a reflection once your score is in.' : 'You can write a reflection once the first round has started.') : null} error={!!data.errors.reflection} retry={retry} />
+  );
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
       <TourPhoneTop phone={phone} title={e.short} back={{ label: 'Tournaments', href: paths.player() }} />
@@ -417,9 +488,9 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         id={TITLE_ID}
         phone={phone}
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-100" href={paths.player()} />}
-        eyebrow={data.team.label}
+        eyebrow={`${data.team.name} · ${e.seasonId.replace('-', '–')}`}
         title={e.name}
-        line={[tourRange(e.startDate, e.endDate), ...courseNames].join(' · ')}
+        line={[tourRange(e.startDate, e.endDate), ...ev.courseNames].join(' · ')}
         meta={
           <div className="ch-tour-pl-meta">
             <TrustChip state={e.trust === 'live' ? 'live' : e.trust === 'suspended' ? 'suspended' : e.trust === 'final' ? 'final' : e.trust === 'official' ? 'official' : 'upcoming'} />
@@ -427,70 +498,33 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           </div>
         }
       />
-      <div className="ch-tour-pl-body">
-        {data.errors.reveal ? <InlineNotice code="CH-16293" title="Your spot didn’t load" body="Nothing has changed. Try again." /> : <Lineup ev={ev} started={started} timezone={data.team.timezone} />}
-        <Section id="ch-tour-pl-rounds" title="Your rounds" meta="Days, tee times and your own score">
-          {e.rounds.length === 0 ? (
-            <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
-          ) : (
-            <ul className="ch-tour-pl-rounds">
-              {e.rounds.map((r) => {
-                const mine = e.playerRounds.find((p) => p.roundEventId === r.roundEventId);
-                const tee = firstTeeLabel(r.startType, r.firstTeeAt, data.team.timezone);
-                return (
-                  <li key={r.roundEventId} className="ch-tour-pl-round" data-ch-round={r.number}>
-                    <div className="ch-tour-pl-round__t">
-                      <b>Round {r.number}</b>
-                      <span className="ch-tour-pl-muted">
-                        {tourDay(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}
-                        {tee ? ` · ${tee}` : ''}
-                      </span>
-                    </div>
-                    <div className="ch-tour-pl-round__v">
-                      {mine && mine.status !== 'ok' ? (
-                        <TourChip tone="warn">{STATUS_WORDS[mine.status]}</TourChip>
-                      ) : mine?.total != null ? (
-                        <span className="ch-num">
-                          {mine.total} {r.cancelled ? <span className="ch-tour-pl-muted">Cancelled, doesn’t count</span> : <ToPar value={mine.toPar} />}
-                        </span>
-                      ) : r.cancelled ? (
-                        <span className="ch-tour-pl-muted">Cancelled</span>
-                      ) : (
-                        <span className="ch-tour-pl-muted">{r.status === 'upcoming' ? 'Not played yet' : 'No score yet'}</span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Section>
-        {ev.card && <MyCard me={data.me} card={ev.card} />}
-        {ev.trip && <TripSection trip={ev.trip} className="ch-tour-pl-later" />}
-        {data.errors.notes ? (
-          <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body="Nothing has changed. Try again." />
-        ) : (
-          <Section id="ch-tour-pl-notes" title="From your coach" meta="Only what your coach chose to share with you">
-            {ev.sharedNotes.length === 0 ? (
-              <EmptyState compact kind="first-run" code="CH-16392" title="Nothing shared yet" body="A note your coach shares with you shows here." />
-            ) : (
-              <ul className="ch-tour-pl-notes">
-                {ev.sharedNotes.map((n) => (
-                  <li key={n.label} className="ch-tour-pl-note">
-                    <b>{n.label}</b>
-                    <p>{n.text}</p>
-                    <span className="ch-tour-pl-muted">{n.author}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-        )}
-        {reflects !== 'never' && <Reflection ev={ev} wait={reflects === 'later' ? (started ? 'You can write a reflection once your score is in.' : 'You can write a reflection once the first round has started.') : null} error={!!data.errors.reflection} />}
-        {/* No "Team results" here (retired 3 Dec 2026, catalog/tournaments.md): the team's result is worked out from the
-            round lineups and the field's scores, which only a coach reads (D-85), so the player's page names no section it
-            can never fill. */}
-      </div>
+      {/* No "Team results" here (retired 3 Dec 2026, catalog/tournaments.md): the team's result is worked out from the
+          round lineups and the field's scores, which only a coach reads (D-85), so the player's page names no section it
+          can never fill. */}
+      {phone ? (
+        <div className="ch-tour-pl-body">
+          {spot}
+          {rounds}
+          {card}
+          {trip}
+          {notes}
+          {reflection}
+        </div>
+      ) : (
+        // A desktop sets the golf beside what the player reads and writes about it; a narrow window runs the phone's order.
+        <div className="ch-tour-pl-body ch-tour-pl-body--event">
+          <div className="ch-tour-pl-col">
+            {rounds}
+            {card}
+            {trip}
+          </div>
+          <div className="ch-tour-pl-col ch-tour-pl-col--side">
+            <div className="ch-tour-pl-spot">{spot}</div>
+            {notes}
+            {reflection}
+          </div>
+        </div>
+      )}
     </TourMain>
   );
 }
@@ -517,7 +551,7 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
 const COUNT_WORDS: Record<ChTourReveal['counting'][number]['state'], string> = {
   counted: 'Your score counted',
   dropped: 'Your score did not count',
-  tie: 'Tied at the line',
+  tie: 'Tied for the last counting score',
   individual: 'Individual',
   none: 'No score',
   pending: 'Decided when the round is final',
@@ -564,7 +598,7 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
 }
 
 /** The player's reflection: one text, saved to the row their coach reads in the review. Writing opens with their first score. */
-function Reflection({ ev, wait, error }: { ev: ChTourPlayerEvent; /** Why it is not open yet; null when it is. */ wait: string | null; error: boolean }) {
+function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why it is not open yet; null when it is. */ wait: string | null; error: boolean; retry: { onRetry: () => void; retrying: boolean } }) {
   const router = useRouter();
   const saved = ev.reflection?.body ?? '';
   const [text, setText] = useState(saved);
@@ -589,7 +623,7 @@ function Reflection({ ev, wait, error }: { ev: ChTourPlayerEvent; /** Why it is 
   return (
     <Section id="ch-tour-pl-reflect" title="Your reflection" meta="Your coach reads this in the event’s review">
       {error ? (
-        <InlineNotice code="CH-16292" title="Your reflection didn’t load" body="Nothing has changed. Try again." />
+        <InlineNotice code="CH-16292" title="Your reflection didn’t load" body={FAILURE_COPY.shown} {...retry} />
       ) : wait ? (
         <p className="ch-tour-pl-quiet">{wait}</p>
       ) : (

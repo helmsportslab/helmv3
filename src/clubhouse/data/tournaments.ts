@@ -371,7 +371,7 @@ async function readEvents(ctx: TourCtx, tz: string, opts: { ids?: string[]; own?
         const tee = r.tee_id ? tees.get(r.tee_id) : undefined;
         const par18 = tee?.par ?? (courseId ? (courses[courseId]?.par ?? null) : null);
         const date = start ? (allDayById.get(r.round_event_id) ? start.slice(0, 10) : isoDay(start, tz)) : t.start_date;
-        return { ...r, date, cancelled: cancelledById.get(r.round_event_id) === true, par: eventRoundPar(par18, t.holes_per_round), rating: tee?.rating ?? null, teeName: tee?.name ?? null };
+        return { ...r, date, allDay: allDayById.get(r.round_event_id) === true, cancelled: cancelledById.get(r.round_event_id) === true, par: eventRoundPar(par18, t.holes_per_round), rating: tee?.rating ?? null, teeName: tee?.name ?? null };
       }),
       entries: entries.filter((e) => e.tournament_id === t.id),
       roundLineups: lineups.filter((l) => ids.has(l.round_event_id)),
@@ -808,6 +808,12 @@ export function poolRoundCounts(r: Pick<PoolRound, 'total_score' | 'holes_played
 const outStatus = (status: ChTourEvent['playerRounds'][number]['status']): Pick<ChTourCompareRound, 'status'> =>
   status === 'wd' ? { status: 'wd' } : status === 'dq' || status === 'dq_pending' ? { status: 'dq' } : {};
 
+/** The best score a round's team left out, what every counting score beat ("Gap to the drop"); null when none was left out. */
+export function bestLeftOut(rows: readonly Pick<ChTourEvent['playerRounds'][number], 'roundNumber' | 'playerId' | 'status' | 'total'>[], roundNumber: number, dropped: readonly string[]): number | null {
+  const left = rows.flatMap((x) => (x.roundNumber === roundNumber && x.status === 'ok' && x.total != null && dropped.includes(x.playerId) ? [x.total] : []));
+  return left.length ? Math.min(...left) : null;
+}
+
 /**
  * A pool round's par. The holes' own pars are exact, also for a nine whose halves differ (a 35/37 layout); without a full
  * card, half the course par for a nine, then the par the round saved, then a standard 36 or 72.
@@ -853,7 +859,7 @@ async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly stri
     if (pr.role !== 'lineup') return null;
     const tr = e.team.rounds.find((r) => r.roundNumber === pr.roundNumber);
     if (!tr || tr.kind !== 'complete') return null;
-    return { counted: pr.count === 'counted', tie: pr.count === 'tie', drop: null, lineupSize: tr.counting.length + tr.dropped.length };
+    return { counted: pr.count === 'counted', tie: pr.count === 'tie', drop: bestLeftOut(e.playerRounds, pr.roundNumber, tr.dropped), lineupSize: tr.counting.length + tr.dropped.length };
   };
   const out: ChTourCompareRound[] = [];
   for (const r of rounds) {
@@ -1060,7 +1066,7 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
 
 // ── Event form, lineup, live (the placeholder views keep their final props) ─────────────────────────────────────
 
-function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[], tees: ReadonlyMap<string, { id: string | null; name: string | null }> = new Map()): ChTourEventDraft {
+function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[], saved: ReadonlyMap<string, { id: string | null; name: string | null; allDay: boolean }> = new Map()): ChTourEventDraft {
   return {
     name: e?.name ?? '',
     host: t?.host ?? '',
@@ -1072,7 +1078,7 @@ function draftOf(e: ChTourEvent | null, t: TourRow | null, givers: string[], tee
     kind: e?.kind ?? 'regular',
     tiebreak: e?.tiebreak ?? 'ties_stand',
     lockMinutes: t?.lock_minutes ?? 10,
-    rounds: e ? e.rounds.map((r) => ({ eventId: r.roundEventId, date: r.date, courseId: r.courseId || null, teeId: tees.get(r.roundEventId)?.id ?? null, teeName: tees.get(r.roundEventId)?.name ?? null, startType: r.startType, firstTee: r.firstTeeAt })) : [{ date: '', courseId: null, startType: 'tee_times', firstTee: null }],
+    rounds: e ? e.rounds.map((r) => ({ eventId: r.roundEventId, date: r.date, courseId: r.courseId || null, teeId: saved.get(r.roundEventId)?.id ?? null, teeName: saved.get(r.roundEventId)?.name ?? null, allDay: saved.get(r.roundEventId)?.allDay === true, startType: r.startType, firstTee: r.firstTeeAt })) : [{ date: '', courseId: null, startType: 'tee_times', firstTee: null }],
     fieldSize: t?.field_size ?? null,
     fieldTeams: e?.field?.teams.filter((x) => !x.us).map((x) => x.name) ?? [],
     line: t?.line_kind && t.line_value ? { kind: t.line_kind, places: t.line_value } : null,
@@ -1121,7 +1127,7 @@ export async function loadTournamentForm(ctx: TourCtx, eventId: string | null, f
         today: info.today,
         mode: eventId ? 'edit' : 'new',
         eventId,
-        initial: { ...draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers, new Map(idx >= 0 ? read.raws[idx]!.rounds.map((r) => [r.round_event_id, { id: r.tee_id, name: r.teeName ?? null }]) : [])), itineraryId: trips.ok ? (tripFor(trips.value, roundIds)?.id ?? null) : null },
+        initial: { ...draftOf(idx >= 0 ? read.events[idx]! : null, idx >= 0 ? read.raws[idx]!.t : null, givers, new Map(idx >= 0 ? read.raws[idx]!.rounds.map((r) => [r.round_event_id, { id: r.tee_id, name: r.teeName ?? null, allDay: r.allDay === true }]) : [])), itineraryId: trips.ok ? (tripFor(trips.value, roundIds)?.id ?? null) : null },
         courses,
         qualifiers: quals.ok ? quals.value.map((q) => ({ id: q.id, name: q.name, status: q.status === 'completed' || q.status === 'closed' ? ('closed' as const) : ('open' as const) })) : [],
         staff: staff.ok ? staff.value.map((s) => ({ id: s.userId, name: s.name })) : [],
@@ -1462,6 +1468,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
           ? {
               // The player's copy of the event carries no lineup, no receipt and no teammates' scores (D-85).
               event: { ...open, entries: [], playerRounds: ownRounds(open), team: { rounds: [], result: null }, field: null, lineup: { ...open.lineup, seen: null } },
+              courseNames: open.courseIds.flatMap((id) => read.courses[id]?.name ?? []),
               // Whether this player is in the lineup is the reveal (golf_tournament_my_lineup, held 20261024100300).
               reveal,
               trip: trips?.ok ? tripFor(trips.value, open.rounds.map((r) => r.roundEventId)) : null,
@@ -1477,7 +1484,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
       },
     };
   });

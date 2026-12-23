@@ -230,6 +230,8 @@ export interface TourRawRound extends TourRoundRow {
   teeName?: string | null;
   /** Its calendar entry is cancelled: the round will not be played, so it never holds the event open. */
   cancelled?: boolean;
+  /** Its calendar entry is all day: no tee time, whatever instant is stored. */
+  allDay?: boolean;
 }
 
 export interface TourRawEvent {

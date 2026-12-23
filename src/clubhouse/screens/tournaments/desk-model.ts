@@ -85,8 +85,8 @@ export function scoreWords(pr: ChTourPlayerRound | null): string {
   return pr.total == null ? '—' : String(pr.total);
 }
 
-/** A score that did not count in the team round (dropped, or tied at the line and dropped): "NC". */
-export const notCounted = (pr: ChTourPlayerRound | null) => pr != null && (pr.count === 'dropped' || pr.count === 'tie');
+/** A score that did not count in the team round: "NC". One tied for the last counting score isn't: its number is in the total. */
+export const notCounted = (pr: ChTourPlayerRound | null) => pr?.count === 'dropped';
 
 /** The players a round's team score counted and left out, each with the score. Read from the round's own sets. */
 export function roundSets(event: ChTourEvent, roundNumber: number): { counted: Array<{ id: string; total: number | null }>; dropped: Array<{ id: string; total: number | null }>; tied: string[] } {

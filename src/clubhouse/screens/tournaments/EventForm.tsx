@@ -295,7 +295,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
               Cancel
             </Button>
             <Button data-ctl="CTL-P016-030" variant="primary" type="submit" busy={save.pending}>
-              {editing ? (save.pending ? 'Saving…' : 'Save changes') : save.pending ? 'Creating…' : 'Create tournament'}
+              {editing ? (save.pending ? 'Saving…' : 'Save changes') : save.pending ? 'Creating…' : 'Create event'}
             </Button>
           </div>
         </div>

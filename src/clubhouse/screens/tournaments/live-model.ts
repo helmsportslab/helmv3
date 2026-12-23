@@ -97,7 +97,7 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
       teeAt: round.firstTeeAt,
       startHole: 1,
       holes: prog?.holes ?? [],
-      thru: finished ? format.holes : (live?.thru ?? null),
+      thru: finished ? format.holes : (prog && prog.thru > 0 ? prog.thru : null),
       toPar: finished ? (p?.toPar ?? null) : (live?.toPar ?? null),
       status: p?.status ?? 'ok',
       card: 'none',

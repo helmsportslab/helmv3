@@ -30,7 +30,7 @@ import { tourFixture } from '../preview/fixtures-tournaments';
 
 const f = tourFixture('ready');
 const draw = (data = f.form.create) => render(<EventForm data={data} phone={false} />);
-const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create tournament' }));
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create event' }));
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -60,7 +60,7 @@ describe('New event (Tournaments page)', () => {
   it('lays the fields at the left and, at the right, what creating does with the two keys; each day stands under its own name', () => {
     const { container } = draw();
     const side = container.querySelector('.ch-tour-lu-form__side') as HTMLElement;
-    expect(within(side).getByRole('button', { name: 'Create tournament' })).toBeInTheDocument();
+    expect(within(side).getByRole('button', { name: 'Create event' })).toBeInTheDocument();
     expect(within(side).getByRole('link', { name: 'Cancel' })).toBeInTheDocument();
     expect(side.querySelector('.ch-tour-lu-form__receipt')?.textContent).toMatch(/^Creates the tournament/);
     const main = container.querySelector('.ch-tour-lu-form__main') as HTMLElement;
@@ -156,7 +156,7 @@ describe('Edit event (Tournaments page)', () => {
     expect(container.querySelector('[data-ch-tour-view="form"] h1')?.textContent).toBe('Edit event');
     expect(container.querySelector('[data-ch-code="CH-16301"]')).toBeNull();
     expect(screen.getByLabelText('Name')).toHaveValue(edit.initial.name);
-    expect(screen.queryByRole('button', { name: 'Create tournament' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create event' })).toBeNull();
   });
 
   it('saves through updateTournament at the version it was opened at, then opens the desk (CH-16061)', async () => {

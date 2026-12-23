@@ -38,16 +38,15 @@ export function wallTime(instant: string | null, timeZone: string): string | nul
 }
 
 /**
- * A round saved as all-day sits at midnight UTC of its day: it has no tee time, whatever zone the team is in. Only a
- * round whose instant is not that convention reads as timed.
+ * A round saved as all-day has no tee time. The calendar entry says so itself: its stored midnight UTC is also 8:00 PM
+ * in the East in summer, a time a coach can really set.
  */
-function teeOf(instant: string | null, timeZone: string): string | null {
-  if (!instant || /T00:00:00(\.000)?(\+00:00|Z)$/.test(instant)) return null;
-  return wallTime(instant, timeZone);
+function teeOf(r: ChTourEventDraft['rounds'][number], timeZone: string): string | null {
+  return r.allDay ? null : wallTime(r.firstTee, timeZone);
 }
 
 export function stateFromDraft(draft: ChTourEventDraft, courses: ReadonlyArray<{ id: string; name: string; tees: string[] }>, timeZone: string): ChTourState {
-  const rounds = draft.rounds.reduce<ChRoundDraft[]>((list, r) => [...list, { id: nextRoundId(list), date: r.date, tee: teeOf(r.firstTee, timeZone), startType: r.startType, courseId: r.courseId, ...(r.eventId ? { saved: { eventId: r.eventId, courseId: r.courseId, teeId: r.teeId ?? null } } : {}) }], []);
+  const rounds = draft.rounds.reduce<ChRoundDraft[]>((list, r) => [...list, { id: nextRoundId(list), date: r.date, tee: teeOf(r, timeZone), startType: r.startType, courseId: r.courseId, ...(r.eventId ? { saved: { eventId: r.eventId, courseId: r.courseId, teeId: r.teeId ?? null } } : {}) }], []);
   const first = rounds[0]?.courseId ?? null;
   const sameCourse = rounds.every((r) => (r.courseId ?? null) === first);
   // The tee line names the tee the first round is saved on, never just a tee the course has.

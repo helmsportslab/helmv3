@@ -523,11 +523,12 @@ function scoreEvidence(data: ChTourDeskData, row: DeskRow | null, pr: ChTourPlay
         ? [{ key: `${pr.playerId}-${pr.roundNumber}`, label: name, date, value: pr.total == null ? null : String(pr.total), included: false, reason: 'individual' as const }]
         : lineup.map((p) => ({
             key: `${p.playerId}-${p.roundNumber}`,
-            label: `${nameOf(p.playerId)}${sets.tied.includes(p.playerId) ? ' · tied at the line' : ''}`,
+            label: nameOf(p.playerId),
             date,
             value: p.total == null ? null : String(p.total),
             included: p.count === 'counted',
             reason: p.status === 'wd' ? ('wd' as const) : p.status === 'dq' ? ('dq' as const) : null,
+            ...(sets.tied.includes(p.playerId) ? { reasonWords: 'Tied for the last counting score' } : {}),
           })),
     },
     card:

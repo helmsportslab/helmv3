@@ -270,7 +270,7 @@ function OtherEvents({ events, data, madeToday, arrived, phone = false, label = 
           }
           title={e.name}
           trail={
-            <>
+            <span className="ch-tour-home__trail">
               {madeToday(e) && <span className="ch-tour-home__today">Set up today</span>}
               {e.show === 'needs_closing' ? (
                 <TourChip tone="warn" dot>
@@ -283,7 +283,7 @@ function OtherEvents({ events, data, madeToday, arrived, phone = false, label = 
               ) : (
                 !phone && <TourChip>Upcoming</TourChip>
               )}
-            </>
+            </span>
           }
           meta={[data.courses[e.courseIds[0] ?? '']?.name, holesLabel(e), e.note].filter(Boolean).join(' · ')}
         />

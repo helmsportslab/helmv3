@@ -62,7 +62,7 @@ describe('desk model', () => {
     expect(scoreWords({ ...first!, status: 'dq_pending' })).toBe('DQ?');
     expect(scoreWords({ ...first!, total: null })).toBe('—');
     expect(notCounted({ ...first!, count: 'dropped' })).toBe(true);
-    expect(notCounted({ ...first!, count: 'tie' })).toBe(true);
+    expect(notCounted({ ...first!, count: 'tie' })).toBe(false);
     expect(notCounted({ ...first!, count: 'counted' })).toBe(false);
     expect(notCounted({ ...first!, count: 'individual' })).toBe(false);
     expect(notCounted(null)).toBe(false);

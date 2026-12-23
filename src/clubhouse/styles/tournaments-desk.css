@@ -687,6 +687,13 @@ button.ch-tour-desk-sc:focus-visible {
   letter-spacing: -0.03em;
   color: var(--ch-text-primary);
 }
+/* "Out of" can be words ("the lowest 4 whole-round scores"): those read as text, never at the figure's size. */
+.ch-tour-desk-ev__fig dd.is-words {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  line-height: var(--ch-lead-caption);
+  letter-spacing: normal;
+}
 .ch-tour-desk-ev__list {
   margin: 0;
   padding: 4px;

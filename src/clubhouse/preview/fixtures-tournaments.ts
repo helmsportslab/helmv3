@@ -1196,6 +1196,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       ...playerBase,
       event: {
         event: e,
+        courseNames: e.courseIds.flatMap((id) => COURSES[id]?.name ?? []),
         reveal:
           revealed && entry
             ? {

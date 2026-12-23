@@ -26,7 +26,7 @@ export function countWords(pr: ChTourPlayerRound | null, cancelled = false, open
     case 'dropped':
       return open ? (pr.total == null ? 'No score yet' : 'Not counting so far') : 'Not counted';
     case 'tie':
-      return 'Tied at the line, not counted';
+      return 'Tied for the last counting score';
     case 'individual':
       return 'Individual, not in the team score';
     default:
@@ -257,7 +257,7 @@ function RoundNote({ event, round, rows }: { event: ChTourEvent; round: number; 
     <p className="ch-tour-desk-note">
       Round {round}: the lowest {tr.counting.length} of {tr.counting.length + tr.dropped.length} whole-round scores counted for {tr.total ?? <NoData />} ({formatToPar(tr.toPar)}). Counted: {list(tr.counting)}.
       {tr.dropped.length > 0 && ` Not counted: ${list(tr.dropped)}.`}
-      {tr.tiedAtBoundary.length > 0 && ` ${plural(tr.tiedAtBoundary.length, 'score')} tied at the line.`}
+      {tr.tiedAtBoundary.length > 0 && ` ${plural(tr.tiedAtBoundary.length, 'score')} tied for the last counting score.`}
     </p>
   );
 }

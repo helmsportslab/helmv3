@@ -64,7 +64,7 @@ export function HoleGrid({
   const parOf = (from: number, n: number) => pars.slice(from, from + n).reduce((a, b) => a + b, 0);
   const label = (r: HoleCardRow) => {
     const first = name(r.playerId)?.first ?? 'Player';
-    return `${first}${r.count === 'dropped' || r.count === 'tie' ? ' · NC' : r.count === 'individual' ? ' · Ind.' : ''}`;
+    return `${first}${r.count === 'dropped' ? ' · NC' : r.count === 'individual' ? ' · Ind.' : ''}`;
   };
 
   const cell = (r: HoleCardRow, i: number) => {
@@ -111,7 +111,8 @@ export function HoleGrid({
     mode === 'counting'
       ? [
           { key: 'counted', title: 'Counted', rows: rows.filter((r) => r.count === 'counted') },
-          { key: 'dropped', title: 'Not counted', rows: rows.filter((r) => r.count === 'dropped' || r.count === 'tie') },
+          { key: 'tie', title: 'Tied for the last counting score', rows: rows.filter((r) => r.count === 'tie') },
+          { key: 'dropped', title: 'Not counted', rows: rows.filter((r) => r.count === 'dropped') },
           { key: 'ind', title: 'Individuals', rows: rows.filter((r) => r.count === 'individual') },
         ].filter((g) => g.rows.length > 0)
       : [{ key: 'all', title: null, rows }];

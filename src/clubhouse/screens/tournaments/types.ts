@@ -803,7 +803,7 @@ export interface ChTourEventDraft {
   /** F-05: minutes before round 1's first tee to lock the lineup by (10 unless the coach chose otherwise). Optional in fixtures. */
   lockMinutes?: number;
   /** `eventId` and `teeId` are a saved round's own, sent back with an edit so it stays the same round on the same tee. */
-  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; teeName?: string | null; startType: ChTourStartType; firstTee: string | null }>;
+  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; teeName?: string | null; /** Saved as an all-day entry: it has no tee time. */ allDay?: boolean; startType: ChTourStartType; firstTee: string | null }>;
   fieldSize: number | null;
   fieldTeams: string[];
   line: { kind: 'advance' | 'cut' | 'match_play'; places: number } | null;
@@ -986,6 +986,8 @@ export interface ChTourPlayerMoment {
 
 export interface ChTourPlayerEvent {
   event: ChTourEvent;
+  /** The names of its courses, in round order: an event from an earlier season isn't in `list`. */
+  courseNames: string[];
   /** Null before the reveal: "Lineup not published yet · locks Fri 7:50 AM". */
   reveal: ChTourReveal | null;
   trip: ChTourTrip | null;
@@ -1040,7 +1042,7 @@ export interface ChTourPlayerData {
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

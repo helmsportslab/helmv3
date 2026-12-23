@@ -115,7 +115,8 @@ export function trendNote(data: Pick<ChTourHistoryData, 'trend' | 'events' | 'se
   const beforeA = mean(of(actual, prev.id).map((p) => p.value as number));
   if (nowA == null || beforeA == null) return null;
   const count = of(actual, cur.id).length;
-  const way = (diff: number) => (diff < 0 ? 'closer to' : 'further from');
+  // Lower is better against the rating, on either side of it: 1.0 under to 2.2 under is better by 1.2, never "further from".
+  const way = (diff: number) => (diff < 0 ? 'better' : 'worse');
   const size = (diff: number) => formatFixed(Math.abs(diff), 1);
   if (search.mode === 'matched') {
     const matched = trendPoints(data, search);
@@ -125,8 +126,8 @@ export function trendNote(data: Pick<ChTourHistoryData, 'trend' | 'events' | 'se
     const dM = nowM - beforeM;
     const smaller = dM < 0 && nowA - beforeA < dM;
     const who = `The ${data.matchedPlayers.length} returning players are`;
-    if (size(dM) === '0.0') return `${who} about the same distance from the rating as last season.`;
-    return `${who} ${size(dM)} strokes a round ${way(dM)} the rating than last season${smaller ? ', a smaller gain than the full lineup shows' : ''}.`;
+    if (size(dM) === '0.0') return `${who} about the same against the rating as last season.`;
+    return `${who} ${size(dM)} strokes a round ${way(dM)} against the rating than last season${smaller ? ', a smaller gain than the full lineup shows' : ''}.`;
   }
   const d = nowA - beforeA;
   const lineup = (id: string) => new Set(data.events.filter((e) => e.seasonId === id).flatMap((e) => e.entries.filter((x) => x.role === 'lineup').map((x) => x.playerId)));
@@ -138,7 +139,7 @@ export function trendNote(data: Pick<ChTourHistoryData, 'trend' | 'events' | 'se
   const moves = [left.length ? `${andList(left)} graduated` : '', joined.length ? `${andList(joined)} joined the lineup` : ''].filter(Boolean);
   const head =
     size(d) === '0.0'
-      ? `This season’s ${plural(count, 'event')} average about the same distance from the rating as last season.`
-      : `This season’s ${plural(count, 'event')} average ${size(d)} strokes a round ${way(d)} the rating than last season.`;
+      ? `This season’s ${plural(count, 'event')} average about the same against the rating as last season.`
+      : `This season’s ${plural(count, 'event')} average ${size(d)} strokes a round ${way(d)} against the rating than last season.`;
   return moves.length ? `${head} ${moves.join(' and ')}, so this is the team you fielded, not the same players over time.` : head;
 }

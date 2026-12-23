@@ -37,7 +37,10 @@ export function SeasonLedger({
     .map((s) => ({ season: s, events: events.filter((e) => e.seasonId === s.id && e.status === 'complete').sort((a, b) => b.startDate.localeCompare(a.startDate)) }))
     // A past season with nothing finished is left out; the current one says so (CH-16311).
     .filter((g) => g.events.length > 0 || g.season.id === currentSeasonId);
-  const label = (s: ChTourSeason) => (s.id === currentSeasonId ? `This season · ${s.label}` : `Last season · ${s.label}`);
+  // Only the year straight before this one is "Last season"; an older one goes by its years.
+  const years = (id: string) => Number(id.slice(0, 4));
+  const label = (s: ChTourSeason) =>
+    s.id === currentSeasonId ? `This season · ${s.label}` : years(s.id) === years(currentSeasonId) - 1 ? `Last season · ${s.label}` : s.label;
   return phone ? (
     <div className="ch-tour-led is-phone">
       {groups.map((g) => (

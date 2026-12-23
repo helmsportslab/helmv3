@@ -43,6 +43,12 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(lanes.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('keeps how far a player is when a hole’s par is missing, with no to par', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga' })]);
+    const { lanes } = buildLive(e, round, new Map([['ga', [1, 2, 3, 4, 5, 6].map((n) => ({ ...hole('ga', n, 4, 4), ...(n === 3 ? { par: null } : {}) }))]]));
+    expect(lanes[0]).toMatchObject({ thru: 6, toPar: null });
+  });
+
   it('is live while a linked round is on the course, from its holes, and says how many counting scores are in', () => {
     const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga' }), pr('b', 'lineup', 2, null, { roundId: 'gb' }), pr('c', 'lineup', 3, 71), pr('d', 'lineup', 4, null)]);
     const holes = new Map([

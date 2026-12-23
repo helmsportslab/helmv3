@@ -174,7 +174,7 @@ const lineup = (s: ChTourHistorySearch) => (s.adjust === 'field' || s.mode === '
 const label = (p: TrendPoint) => `${p.event.name}: ${p.value == null ? 'no figure' : `${formatSigned(p.value, 1)} a round`}${p.scorecardsOnly ? ', scorecards only' : ''}`;
 /** A share of the track, to three places, for a bar's CSS length. */
 const share = (v: number) => Math.round(v * 1000) / 1000;
-const when = (p: TrendPoint) => `${p.event.short} · ${tourDay(p.event.startDate, { month: 'short', year: '2-digit' })}`;
+const when = (p: TrendPoint) => `${p.event.short} · ${tourDay(p.event.startDate, { month: 'short', year: 'numeric' })}`;
 
 /** The desktop chart (board `Trend`): a line a season, a dashed mean, a point per event that opens it, the figure under it. */
 function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHistorySearch; note: string | null }) {
