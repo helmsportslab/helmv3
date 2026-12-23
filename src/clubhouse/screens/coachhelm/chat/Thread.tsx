@@ -27,12 +27,10 @@ import { AnswerCard } from './parts/AnswerCard';
 import type { TurnEnd } from './parts/TurnNotice';
 import { LiveDot } from './parts/Work';
 import { dayBreaks } from '../../../data/coachhelm-chat-days';
-import { useAskLook } from './look';
 import { takeSendSource } from './send-source';
 import { TURN_TIMING } from './turn-timing';
 import { PlanVersions } from '../plan/PlanCard';
 import { BatchBar, isUnclear, useCardShell } from './cards';
-import type { AskProposalView } from '../../../data/coachhelm-chat-thread';
 import { Receipt, type ReceiptPhase } from './parts/ConfirmCard';
 import { KeepsUp, OWN_SCROLL, scrollParentOf } from './thread-place';
 import { UNCLEAR_TITLE } from './parts/failed-words';
@@ -40,7 +38,6 @@ import { TaskCard } from './parts/TaskCard';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskArtifact } from './parts/artifacts';
 import { AskUserText } from './Prose';
-import { scopeWho } from './ask-scope-window';
 import type { AnswerRatingValue, RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-thread.css';
 
@@ -94,8 +91,6 @@ export interface AskThreadProps {
   onEditCard?: (approvalId: string, edits: Record<string, unknown>) => void;
   /** Several cards in one turn, confirmed together (their approval ids). Left out, each card is decided on its own. */
   onApproveAll?: (approvalIds: string[]) => void;
-  /** A card's "Save now and open": the write is in, and the shell goes to the address its own way. Left out, the page loads there. */
-  onOpenReceipt?: (view: AskProposalView, receipt: ActionReceipt, href: string) => void;
   /**
    * The work is shown by an island outside the thread (`island/useIsland`; quick chat's header): the turn it is on screen for,
    * whether its steps are open, and how a turn's own line opens it. Left out, each turn draws its island in the flow, under
@@ -140,7 +135,7 @@ const pendingTurn = (id: string): AskAssistantTurn => ({ role: 'assistant', id, 
  * open and fold, charts land and text streams without the thread scrolling. It follows the newest words only when the coach
  * has scrolled to the live edge; otherwise the Latest key says there is more below.
  */
-export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, rejoining = false, openAt = null, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, onOpenReceipt, island }: AskThreadProps) {
+export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, rejoining = false, openAt = null, error, offline, queued, timezone, phone, players, onApprove, onDeny, onSend, rating = null, onRetry, onNewChat, evidenceFocus, onOpenEvidence, density = 'full', jumpHost, onCardPhase, onEditCard, onApproveAll, island }: AskThreadProps) {
   const toast = useToast();
   const reduced = useChReducedMotion();
   const turns = useMemo(() => buildTurns(messages, { busy, titles: viewer !== 'player', own: viewer === 'player' }), [messages, busy, viewer]);
@@ -157,8 +152,7 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
   const lastUserId = [...turns].reverse().find((t) => t.role === 'user')?.id;
   const pages = useMemo(() => pagesOf(turns), [turns]);
   // Option A: a quiet day line above the first page of each day (restored messages carry the time they were written).
-  const lookA = useAskLook() === 'a';
-  const breaks = useMemo(() => (lookA ? dayBreaks(pages, messages, timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : new Map<string, string>()), [lookA, pages, messages, timezone]);
+  const breaks = useMemo(() => dayBreaks(pages, messages, timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone), [pages, messages, timezone]);
   const changed = useMemo(() => failedAnswerChangedNothing(messages), [messages]);
   // What the cards' built behaviours need kept across the turn: an edit's answer, open edit forms, each write's state, the one batch.
   const cards = useCardShell({ messages, busy, onApproveAll });
@@ -478,7 +472,6 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
                     onNewChat={onNewChat}
                     onOpenRead={openRead(turn.id)}
                     openRef={evidenceFocus?.messageId === turn.id ? (evidenceFocus.ref ?? null) : null}
-                    subject={question?.role === 'user' ? scopeWho(question.text, viewer === 'player' ? 'My rounds' : (team ?? 'Your team'), viewer === 'player' ? [] : names) : null}
                     island={island ? { showing: island.turnId === turn.id && !island.pinned, open: island.turnId === turn.id && island.open, onOpen: () => island.openFor(turn.id) } : undefined}
                     actions={(b) => {
                       if (b.kind === 'receipt') {
@@ -496,7 +489,7 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
                       const proposed = blocks.map((x) => x.view);
                       const several = proposed.length > 1;
                       const last = several && proposed[proposed.length - 1] === b.view;
-                      const batch = last || (several && lookA) ? cards.batchOf(proposed) : null;
+                      const batch = last || several ? cards.batchOf(proposed) : null;
                       const taskOf = (blk: { key: string; view: (typeof proposed)[number] }) => {
                         const focus = focusForProposal(turn.id, blk.view);
                         return (
@@ -520,7 +513,6 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
                             onEdit={onEditCard}
                             revision={cards.revisionOf(blk.view)}
                             onEditOpen={cards.onEditOpen}
-                            onOpenReceipt={onOpenReceipt}
                             undoSignal={cards.undoSignalOf(blk.view)}
                             together={cards.togetherOf(blk.view)}
                           />
@@ -528,7 +520,7 @@ export function AskThread({ viewer = 'coach', team, onArtifact, messages, busy, 
                       };
                       // Option A on a wide screen: the cards of one turn sit side by side, one band of "Approve both" under them.
                       // The first of them draws the deck; the others draw nothing in their own place.
-                      if (lookA && several) {
+                      if (several) {
                         if (proposed[0] !== b.view) return null;
                         return (
                           <div key={b.key} className="ch-akc-deck is-pair">

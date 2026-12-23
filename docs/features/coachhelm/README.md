@@ -54,16 +54,27 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   it: their rounds, stats and focus reads (`readPlayersWhoDeclinedAi`, put on
   the turn as `ctx.ai_left_out`, `v3/chat/ai-left-out.ts`), and direct messages
   with anyone who has not said yes (`v3/chat/message-reads.ts`). Team averages
-  are worked out without them and Ask says who was left out. A player who was
-  never asked still counts as before. Events, practice, lineups and qualifiers
-  still name everyone. An older chat holds what was read before the no, so an
-  earlier turn goes to the model again only if it already left out everyone who
-  is left out now (`data-turn-left-out` on the stored turn, `leftOutNow` and
-  `replayable` in `v3/chat/engine/store.ts`); the coach still sees the whole
-  chat. A coach's saved note that names a player who said no isn't sent either
-  (`namesLeftOut`). If the roster can't be read, no earlier turn is sent. A
-  player's grant covers the player's own questions,
-  uploads and round recaps. The player's sheet says so.
+  are worked out without them, a course's scoring by hole included (today's
+  roster only), and Ask says who was left out. A player who was never asked
+  still counts as before. Events, practice, lineups and qualifiers still name
+  everyone. An older chat holds what was read before the no, so an earlier turn
+  goes to the model again only if it already left out everyone who is left out
+  now (`data-turn-left-out` on the stored turn, `leftOutNow` and `replayable` in
+  `v3/chat/engine/store.ts`); the coach still sees the whole chat. A message, a
+  coach's saved note, a tournament's review, reflection or note, a trip's notes
+  or a recruit's notes and next step that name a player who said no aren't sent
+  either (`namesLeftOut`, `freeWriting`); accents, apostrophes and capitals
+  don't matter, but a nickname that isn't on the roster can't be recognised, and
+  the titles of threads, trips, tasks and announcements aren't checked. A name
+  that is also an everyday word, or a short half of a hyphenated one (Ji-Won),
+  counts only with its capital. A thread read keeps whose
+  words it held on the stored turn (`data-turn-words-from`, account ids, never
+  sent to the model or the browser). They are asked about again on every later
+  turn (`withWithdrawnWords`), and that turn stays out once any of them has said
+  no, on the roster or not. If the roster can't be read, the turn is refused
+  with a 503 before anything is claimed or stored, because nobody's choice was
+  read. A player's grant covers the player's own questions, uploads and round
+  recaps. The player's sheet says so.
 - The sheet must name what Ask reads: `src/clubhouse/shell/__tests__/
   coachhelm-consent-covers.test.ts` fails when the chat's code opens a table
   the coach's list has no word for.
@@ -218,8 +229,8 @@ Older plans and audits stay where they are; link them here when they matter.
   replay, and any live evaluation of the wording. Cells already come only from
   shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
-  and desktop, with no feature flag: it replaces the old page on the route
-  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask has
+  and desktop, with no feature flag. It is the only design Ask has: the old one was deleted
+  on 2026-12-22, so no preview can show it. A player's Ask has
   the same look since 2026-12-21, with only their own data on it: no finding,
   digest, roster or saved chat, and no live thinking title. It opens with
   questions about their own golf (`buildPlayerSuggestions`): the last round

@@ -1,5 +1,6 @@
 'use client';
 
+import { COURSE_TAB } from '@/lib/coachhelm/v3/team-board/flag';
 import { CoachHelmSwitchStrip } from '../screens/coachhelm/SwitchStrip';
 import type { ChStation, ChTeamBoardData, ChTeamPlayer } from '../data/coachhelm-team-shape';
 import { courseReads, STATIONS, stationFigures, storiesOf } from '../data/coachhelm-team-shape';
@@ -131,7 +132,7 @@ export function PreviewCoachHelmTeam({ state, station, open, read, all }: { stat
   return (
     <>
       {strip}
-      <TeamBoard data={data} onRetry={() => {}} initialStation={initialStation} initialAll={all} initialOpen={openOf(data, initialStation ?? 'approach', open, read)} />
+      <TeamBoard data={data} courseTab={COURSE_TAB} onRetry={() => {}} initialStation={initialStation} initialAll={all} initialOpen={openOf(data, initialStation ?? 'approach', open, read)} />
     </>
   );
 }

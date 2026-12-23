@@ -42,7 +42,7 @@ import { loadPlayerStanding } from '../data/coachhelm-standing';
 import { pulseItemsThatStand, pulseMissing, type ChCoachHelmData, type ChPulse } from '../data/coachhelm-shape';
 import { DeepDive } from '../screens/coachhelm/views/DeepDive';
 import { Standing } from '../screens/coachhelm/views/Standing';
-import { AskHomeV2 } from '../screens/coachhelm/chat/Home';
+import { AskHomeA } from '../screens/coachhelm/chat/HomeA';
 import { bigNumber, HELM_PLAYERS, penalties, slope } from '../preview/fixtures-coachhelm';
 import { PREVIEW_STANDING } from '../preview/fixtures-coachhelm-views';
 import { ToastProvider } from '../ui/Toast';
@@ -255,11 +255,14 @@ describe('Ask, with a read failed', () => {
     expect(d.pulse?.missing).toEqual(['rounds']);
     expect(d.suggestions.map((s) => s.id)).toContain('brief');
     expect(d.suggestions.map((s) => s.id)).not.toContain('strokes');
-    render(wrap(<AskHomeV2 data={d} phone={false} heroComposer={null} onAsk={vi.fn()} />));
+    render(wrap(<AskHomeA data={d} heroComposer={null} onAsk={vi.fn()} />));
     expect(code('CH-13322')).toBeNull();
     expect(code('CH-13325')).toBeNull();
     expect(code('CH-13226')).toBeNull();
-    expect(document.querySelector('.ch-ask-cov')).toBeNull();
+    expect(document.querySelector('.ch-aka-home__cover')).toBeNull();
+    // The live home never says a team has nothing recorded when the read failed, and says what did not load.
+    expect(document.querySelector('.ch-aka-setup')).toBeNull();
+    expect(document.querySelector('.ch-aka-cards__gap')?.textContent).toContain('didn’t load');
   });
 
   it('CH-13322 and CH-13325 with every read landed are as they were: the verified empty states', async () => {
@@ -275,14 +278,15 @@ describe('Ask, with a read failed', () => {
     const res = await loadAskCoachHelm();
     if (res.status !== 'ready') throw new Error('not ready');
     expect(res.data.pulse).toBeNull();
-    render(wrap(<AskHomeV2 data={res.data} phone heroComposer={null} onAsk={vi.fn()} />));
-    expect(code('CH-13322')).toBeNull();
+    render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />));
+    expect(document.querySelector('.ch-aka-home')?.textContent).toContain('I couldn’t check what’s new just now');
+    expect(document.querySelector('.ch-aka-home')?.textContent).not.toContain('Nothing stands out');
   });
 
   it('the phone with a pulse that loaded draws no notice', async () => {
     const res = await loadAskCoachHelm();
     if (res.status !== 'ready') throw new Error('not ready');
-    render(wrap(<AskHomeV2 data={res.data} phone heroComposer={null} onAsk={vi.fn()} />));
+    render(wrap(<AskHomeA data={res.data} onAsk={vi.fn()} />));
     expect(code('CH-13223')).toBeNull();
   });
 });

@@ -378,6 +378,17 @@ describe('the sign-in screen', () => {
     expect(notice.closest('[role="status"]')).toHaveAttribute('data-ch-code', 'CH-15904');
   });
 
+  it('CH-15904 says it once: the key leaves the address, returnTo stays, and a refresh is a plain sign-in', async () => {
+    at('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fadmin%2Fcrm');
+    render(<SignIn signIn={login} />);
+    expect(await screen.findByText('Your session ended. Sign in again.')).toBeInTheDocument();
+    expect(window.location.search).toBe('?returnTo=%2Fgolf%2Fadmin%2Fcrm');
+    cleanup();
+    render(<SignIn signIn={login} />);
+    await waitFor(() => expect(submit()).toBeEnabled());
+    expect(screen.queryByText('Your session ended. Sign in again.')).toBeNull();
+  });
+
   it('CH-15905 has no way back home and no sign-up inside the App Store build', async () => {
     native.is = true;
     render(<SignIn signIn={login} />);

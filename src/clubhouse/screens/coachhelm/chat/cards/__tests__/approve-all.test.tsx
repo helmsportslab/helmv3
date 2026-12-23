@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capTask } from '../../../../../preview/fixtures-chat-capabilities';
-import { AskLook } from '../../look';
 import { ApproveAll, batchPlan, type WaitingCard } from '..';
 import { batchWords, stoppedWords, type BatchCount } from '../ApproveAll';
 import { batchPhaseOf } from '../shell';
@@ -59,31 +58,30 @@ describe('approve all · the bar', () => {
   it('holds all of them in one window with one Undo', () => {
     const onUndoAll = vi.fn();
     render(<ApproveAll cards={FOUR} phase="held" seconds={6} onUndoAll={onUndoAll} />);
-    expect(screen.getByText('Not saved yet. All 3 save in 6 seconds.')).toBeTruthy();
+    expect(screen.getByText('All 3 save in 6 seconds')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo all 3' }));
     expect(onUndoAll).toHaveBeenCalledWith(['create_event', 'create_team_announcement', 'create_goal']);
   });
 
   it('says where a batch stopped and that the rest wait again', () => {
-    render(<ApproveAll cards={FOUR} phase="stopped" stoppedAt={{ head: 'Team announcement', place: 2, reopened: 1 }} />);
-    expect(screen.getByText(/Stopped at “Team announcement”/)).toBeTruthy();
-    expect(screen.getByText(/nothing after it was tried\. 1 card is waiting for you again\./)).toBeTruthy();
+    render(<ApproveAll cards={FOUR} phase="stopped" count={{ held: 0, saved: 1, partly: 0, failed: 1, undone: 0, waiting: 1 }} stoppedAt={{ head: 'Team announcement', place: 2, reopened: 1 }} />);
+    expect(screen.getByText('Stopped at the second card')).toBeTruthy();
+    expect(document.querySelector('.ch-akc-all')!.textContent).toContain('1 saved, 1 still waiting');
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
 
 describe('approve all in option A (the design’s "Approve both")', () => {
   const two = [card('create_event'), card('create_team_announcement')];
-  const draw = (look: 'a' | undefined, cards: WaitingCard[], onApproveAll = vi.fn()) =>
+  const draw = (cards: WaitingCard[], onApproveAll = vi.fn()) =>
     render(
-      <AskLook.Provider value={look}>
         <ApproveAll cards={cards} onApproveAll={onApproveAll} />
-      </AskLook.Provider>,
+      ,
     );
 
   it('says "Approve both", one Undo for 8 seconds, and offers reading them one by one', () => {
     const onApproveAll = vi.fn();
-    const { container } = draw('a', two, onApproveAll);
+    const { container } = draw(two, onApproveAll);
     expect(screen.getByText('One Undo covers both for 8 seconds')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Review one by one' })).toBeTruthy();
     expect(container.querySelector('.ch-akc-all__list')).toBeNull();
@@ -92,7 +90,7 @@ describe('approve all in option A (the design’s "Approve both")', () => {
   });
 
   it('still lists what is left out, and keeps the long copy, when one card goes alone', () => {
-    const { container } = draw('a', [...two, card('lock_lineup')]);
+    const { container } = draw([...two, card('lock_lineup')]);
     expect(screen.queryByRole('button', { name: 'Review one by one' })).toBeNull();
     expect(container.querySelector('.ch-akc-all__list')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Approve these 2' })).toBeTruthy();
@@ -139,9 +137,8 @@ describe('approve all in option A (the design’s "Approve both")', () => {
   it('while the cards are sent both keys stay where they were, and neither takes a press', () => {
     const onApproveAll = vi.fn();
     const { container } = render(
-      <AskLook.Provider value="a">
         <ApproveAll cards={two} phase="confirming" onApproveAll={onApproveAll} />
-      </AskLook.Provider>,
+      ,
     );
     const [review, approve] = [...container.querySelectorAll<HTMLButtonElement>('.ch-akc-all__keys button')];
     expect(review!.disabled).toBe(true);
@@ -153,9 +150,7 @@ describe('approve all in option A (the design’s "Approve both")', () => {
   it('held: one ring and one Undo, which takes no press once the ring has ended', () => {
     const onUndoAll = vi.fn();
     const bar = (seconds: number) => (
-      <AskLook.Provider value="a">
         <ApproveAll cards={two} phase="held" until={new Date(Date.now() + 6000).toISOString()} seconds={seconds} onUndoAll={onUndoAll} />
-      </AskLook.Provider>
     );
     const { container, rerender } = render(bar(6));
     expect(container.querySelector('.cd .n')?.textContent).toBe('6');
@@ -165,11 +160,5 @@ describe('approve all in option A (the design’s "Approve both")', () => {
     expect(screen.getByText('Saving…')).toBeTruthy();
     expect(container.textContent).not.toContain('0');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo both' }).disabled).toBe(true);
-  });
-
-  it('today’s look keeps its own words', () => {
-    draw(undefined, two);
-    expect(screen.getByRole('button', { name: 'Approve all 2' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Review one by one' })).toBeNull();
   });
 });

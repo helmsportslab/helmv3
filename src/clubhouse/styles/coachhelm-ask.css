@@ -13,43 +13,6 @@
   color: var(--ch-text-primary);
 }
 
-/* The sub-tab strip: the team at the left, Board | Ask at the right. On the desktop its right edge is the Board's: the page
-   gutter plus the Board header's 4px inset (.ch-hl, .ch-hl-h in coachhelm.css), so the control keeps its x when the view
-   switches (measured in WebKit, 2026-10-29: it sat 25px right of the Board's at 1280 and 1440). Its height differs: the
-   Board draws it at the foot of its title header, the Ask at the top of the chat (see the P013 change of 2026-10-29). On the
-   phone the control spans the strip, as on the Board. */
-.ch-ask-top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px calc(var(--ch-page-gutter) + 4px) 8px 24px;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
-}
-.ch-ask-top .ch-ask-tabs {
-  order: 1;
-  margin-left: auto;
-}
-.ch-ask-team {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--ch-radius-md);
-  font: var(--ch-type-detail);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
-}
-.ch-ask-team i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ch-green-600);
-}
-
 /* The two panes: chats, the conversation, and the evidence when it is open */
 .ch-ask-body {
   display: grid;
@@ -136,14 +99,14 @@
   color: var(--ch-text-tertiary);
   text-align: center;
 }
-/* The new chat's line sits in the page under the question box (Ask.tsx), on the home column's measure (.ch-ak-home). */
+/* The new chat's line sits in the page under the question box (Ask.tsx), on the home column's measure. */
 .ch-ask-foot.is-home {
   max-width: 680px;
   margin-inline: auto;
   /* L-031: its own breathing room under the board line and above the frame's edge. */
   padding: var(--ch-space-3) 16px var(--ch-space-4);
 }
-/* Q2 A: on a desk the new chat's home fills the pane (coachhelm-ask-v2.css, .ch-ak-home), with this line under it. */
+/* Q2 A: on a desk the new chat's home fills the pane, with this line under it. */
 .ch-ask:not(.is-phone) .ch-ask-scroll.is-home {
   display: flex;
   flex-direction: column;
@@ -451,39 +414,6 @@
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-inset);
   color: var(--ch-text-secondary);
-}
-
-.ch-ask-nothing {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-page);
-}
-.ch-ask-nothing__ic {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--ch-bg-inset);
-  color: var(--ch-text-secondary);
-}
-.ch-ask-nothing__t {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
-.ch-ask-nothing__t b {
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
 }
 
 /* States that stand in for the thread: the page's one message, set where the welcome would be, centred in the column
@@ -919,12 +849,6 @@
 }
 
 /* Loading */
-.ch-ask-sk__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 12px 8px;
-}
 .ch-ask-sk__ph {
   display: none;
 }
@@ -1022,19 +946,10 @@ body.keyboard-open .ch-ask-hist.is-drawer {
     inset-inline: 0;
     height: calc(var(--ch-vv-h) - var(--ch-phone-topbar-h) - env(safe-area-inset-top));
   }
-  .ch-ask-top {
-    padding: 8px var(--ch-page-x-phone);
-  }
-  .ch-ask-top .ch-ask-tabs {
-    flex: 1;
-    margin-left: 0;
-  }
-  .ch-ask-top .ch-seg,
   .ch-ask-tabs .ch-seg {
     display: flex;
     flex: 1;
   }
-  .ch-ask-top .ch-seg__b,
   .ch-ask-tabs .ch-seg__b {
     flex: 1;
   }
@@ -1081,22 +996,9 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-ask-cmp.is-phone .ch-ask-pick__row {
     font-size: calc(16 * var(--ch-type-k));
   }
-  .ch-ask-nothing {
-    margin-top: 8px;
-    text-align: left;
-  }
   /* The questions: action rows between the Ledger's soft seams, the list's edge the opener's edge. The words take the
      accent, as an iPhone action row's do, so a row reads as something to ask, not a place to go: no chevron. The tap
      area runs 12px past the words on each side and a press tints it (CH-1606). */
-  .ch-ask-cards {
-    margin: 0 0 6px;
-    padding: 0;
-    list-style: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-ask-cards li + li {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
   .ch-ask-ph__title {
     min-width: 0;
     overflow: hidden;
@@ -1168,24 +1070,11 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-ask-ph__title {
     color: var(--ch-on-green-ink);
   }
-  .ch-ask-top {
-    padding: 8px var(--ch-page-x-phone);
-    border-bottom-color: var(--ch-ledger-rule-soft);
-  }
   .ch-ask-scroll {
     padding: 0 var(--ch-page-x-phone) 12px;
   }
   .ch-ask-plain {
     padding: 16px 20px;
-  }
-  .ch-ask-nothing {
-    padding: 16px 0 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-ask-nothing__ic {
-    background: var(--ch-ledger-row-hover);
   }
 }
 
@@ -1295,14 +1184,6 @@ html:not([data-fw-theme='dark']) .ch-ask {
   }
 }
 
-/* Who Ask's answers cover, under the openers (the findings block moved to the Board's header line, D4). */
-.ch-ask-cov {
-  max-width: 64ch;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
-}
-
 /* Dark green where the coach acts, the way the Board and Ask toggle and the app's primary keys are (owner, 2026-10-25:
    "do dark green, follow my app's UI/UX"): New chat and Send are the accent, a disabled Send is the accent dimmed, not
    grey. Chips and starter questions stay the app's quiet keys and take a green hairline on hover. */
@@ -1339,10 +1220,6 @@ html:not([data-fw-theme='dark']) .ch-ask {
 /* Ask's skeleton on desktop (AskSkeleton.tsx): drawn in the loaded page's own classes, so the strip is where the page puts it
    (the team at the left, Board | Ask at the right) and the greeting, composer, starters and capabilities land in place. Only
    what a placeholder needs beyond those classes is here (this sheet is the page's). On the phone it keeps its own shape. */
-.ch-ask-sk .ch-ask-team {
-  min-width: 148px;
-  box-sizing: border-box;
-}
 .ch-ask-sk .ch-ask-hist__new {
   pointer-events: none;
 }
