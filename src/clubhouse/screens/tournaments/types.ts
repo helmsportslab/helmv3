@@ -895,6 +895,8 @@ export interface ChTourLivePlayer {
   count: ChTourCount;
   lastPostAt: string | null;
   projection: { total: number; lo: number; hi: number; countOdds: number | null } | null;
+  /** The linked round's holes when they aren't the event's: no live score, and the lane says so. */
+  wrongHoles?: number;
 }
 
 /** What the live screen starts from (the snapshot RPC, 5L.8.2); `live-model.ts` derives the view from it. */

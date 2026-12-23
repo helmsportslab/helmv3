@@ -21,3 +21,5 @@ Held items: none
 - **Scores.** A link that already joins two lengths brings no total: the player's round reads "9 holes, not counted", and
   the team's score is made from the other cards. A total the coach typed still counts.
 - An open card counts once it holds every hole the event plays.
+- **Live round.** Such a round no longer reads as a player who is through 9 for good: its lane says "9 holes, not counted"
+  and the team's live score is made from the others.

@@ -21,7 +21,7 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
-import { tourDay } from './format';
+import { plural, tourDay } from './format';
 import { HoleSheet, type SheetHole } from './HoleSheet';
 import { ReasonSheet, SwapSheet } from './round-actions';
 import { emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
@@ -402,6 +402,7 @@ function Lanes({ lanes, nameOf, phone, onEnter, onHoles, editable }: { lanes: Ch
 function thruWords(l: ChTourLivePlayer, holes: number): string {
   if (l.status === 'wd') return 'WD';
   if (l.status === 'dq' || l.status === 'dq_pending') return 'DQ';
+  if (l.wrongHoles != null) return `${plural(l.wrongHoles, 'hole')}, not counted`;
   if (l.thru == null) return 'Not started';
   return l.thru >= holes ? 'F' : `Thru ${l.thru}`;
 }
