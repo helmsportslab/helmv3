@@ -3001,12 +3001,6 @@
         ]
       },
       {
-        "id": "baseball_legacy_backfill_manifest",
-        "definedIn": [
-          "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
-        ]
-      },
-      {
         "id": "baseball_lift_assignments",
         "definedIn": [
           "supabase/migrations/20260624000061_baseball_lifting_performance.sql"
@@ -3382,6 +3376,30 @@
         "id": "crm_coach_proposals",
         "definedIn": [
           "supabase/migrations/20261223030000_crm_coach_pages.sql"
+        ]
+      },
+      {
+        "id": "crm_competitors",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_answers",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_evidence",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
+        ]
+      },
+      {
+        "id": "crm_school_names",
+        "definedIn": [
+          "supabase/migrations/20261223040000_crm_competitors.sql"
         ]
       },
       {
@@ -4304,6 +4322,10 @@
         "definedIn": "supabase/migrations/20261223030000_crm_coach_pages.sql"
       },
       {
+        "id": "crm_school_key",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
+      },
+      {
         "id": "find_baseball_player_by_email_for_roster",
         "definedIn": "supabase/migrations/20260729000100_baseball_tenant_isolation_rls_a_additive.sql"
       },
@@ -4474,10 +4496,6 @@
       {
         "id": "golf_class_holds_live",
         "definedIn": "supabase/migrations/20261025070200_golf_push_holds.sql"
-      },
-      {
-        "id": "golf_class_holds_release_tick",
-        "definedIn": "supabase/migrations/20261025070400_golf_push_holds_pg_cron_variant.sql"
       },
       {
         "id": "golf_class_in_term",
@@ -5246,6 +5264,10 @@
       {
         "id": "helm_private",
         "definedIn": "supabase/migrations/20261202130000_golf_tournament_results_integrity.sql"
+      },
+      {
+        "id": "import_crm_competitor_research",
+        "definedIn": "supabase/migrations/20261223040000_crm_competitors.sql"
       },
       {
         "id": "ingest_external_round_atomic",
@@ -7590,6 +7612,16 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/supabase/server"
         },
@@ -8133,6 +8165,31 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitor-file"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/competitors"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/product-profile"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/require-crm-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "src/lib/crm/school-key"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/app/golf/actions/crm-dedup.ts",
           "anchor": "src/lib/crm/require-crm-admin"
         },
@@ -8145,6 +8202,11 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/crm-email-results.ts",
           "anchor": "src/lib/crm/email-results"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/crm-gmail-send.ts",
+          "anchor": "src/lib/crm/competitor-tag"
         },
         {
           "kind": "import_graph",
@@ -8659,6 +8721,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260704120000_helm_lifting_group_audit.sql"
+        }
+      ]
+    },
+    {
+      "source": "admin_platform",
+      "target": "import_crm_competitor_research",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/app/golf/actions/crm-competitors.ts",
+          "anchor": "import_crm_competitor_research"
         }
       ]
     },
@@ -12469,17 +12543,6 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
-        }
-      ]
-    },
-    {
-      "source": "baseball_core",
-      "target": "baseball_legacy_backfill_manifest",
-      "kind": "feature_table",
-      "evidence": [
-        {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
         }
       ]
     },
@@ -18063,6 +18126,17 @@
     },
     {
       "source": "crm_outreach",
+      "target": "crm_competitors",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
       "target": "crm_recruiting_pipeline",
       "kind": "feature_signal",
       "evidence": [
@@ -18070,6 +18144,39 @@
           "kind": "registry_declaration",
           "path": "memory/registry.yml",
           "pattern": "observability.feature_keys"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_answers",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_evidence",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
+        }
+      ]
+    },
+    {
+      "source": "crm_outreach",
+      "target": "crm_school_names",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261223040000_crm_competitors.sql"
         }
       ]
     },
@@ -27652,17 +27759,6 @@
           "kind": "import_graph",
           "path": "src/lib/cache/golf-stats-calculator.ts",
           "anchor": "src/lib/supabase/server"
-        }
-      ]
-    },
-    {
-      "source": "stats_analytics",
-      "target": "baseball_legacy_backfill_manifest",
-      "kind": "feature_table",
-      "evidence": [
-        {
-          "kind": "migration_schema",
-          "path": "supabase/migrations/20260715141727_baseball_legacy_stats_backfill.sql"
         }
       ]
     },

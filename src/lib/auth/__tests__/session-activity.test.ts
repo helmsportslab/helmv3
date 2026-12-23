@@ -153,7 +153,21 @@ describe('useSessionActivity — idle-timeout logout demo routing (#918)', () =>
     await restoreTabWithMarker(STALE());
 
     await waitFor(() => expect(replaceMock).toHaveBeenCalled());
-    expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired');
+    expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fdashboard');
+  });
+
+  it('signs out this browser only, so an idle laptop never signs the phone out', async () => {
+    setPath('/golf/admin/crm');
+    mockSignedIn({ id: 'real-admin-1', user_metadata: {} });
+
+    renderHook(() => useSessionActivity());
+    await settleMount();
+    await restoreTabWithMarker(STALE());
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fadmin%2Fcrm');
   });
 
   it('leaves the /admin idle-timeout path unchanged even for a demo-flagged user', async () => {
@@ -217,7 +231,7 @@ describe('useSessionActivity — idle-timeout logout demo routing (#918)', () =>
     await restoreTabWithMarker(STALE_FOR_STANDARD_ONLY());
 
     await waitFor(() => expect(replaceMock).toHaveBeenCalled());
-    expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired');
+    expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fdashboard');
   });
 
   it('never hangs the logout: a getUser() that hangs forever still completes the redirect', async () => {
@@ -242,7 +256,7 @@ describe('useSessionActivity — idle-timeout logout demo routing (#918)', () =>
         await vi.advanceTimersByTimeAsync(4100);
       });
 
-      expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired');
+      expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fdashboard');
     } finally {
       vi.useRealTimers();
     }

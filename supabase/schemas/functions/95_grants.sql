@@ -396,6 +396,12 @@ GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "aut
 
 GRANT ALL ON FUNCTION "public"."get_crm_time_to_open"("p_window" "text") TO "service_role";
 
+REVOKE ALL ON FUNCTION "public"."crm_school_key"("name" "text") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."crm_school_key"("name" "text") TO "authenticated";
+
+GRANT ALL ON FUNCTION "public"."crm_school_key"("name" "text") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."crm_contact_log_touch_coach"() TO "service_role";
@@ -917,6 +923,10 @@ GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "anon";
 GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "authenticated";
 
 GRANT ALL ON FUNCTION "public"."hypopg_reset"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."ingest_external_round_atomic"("p_round" "jsonb", "p_holes" "jsonb", "p_shots" "jsonb") FROM PUBLIC;
 

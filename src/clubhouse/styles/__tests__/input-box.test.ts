@@ -47,4 +47,22 @@ describe('a box a person types in', () => {
     expect(all).toContain('var(--ch-input-bg)');
     expect(all).toContain('var(--ch-input-ring)');
   });
+
+  // The rule lives in base.css because sign in loads that and not controls.css. An autofilled input is covered with the box's own fill (the browser's is pale). The edge is drawn inside the box, so
+  // the cover must stop short of it, or be drawn under it: over it, only the corners of the outline were left.
+  const autofilled = [...css('base.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.includes('-webkit-autofill') && m[2]!.includes('box-shadow'));
+  const covering = (sel: string) => autofilled.filter((m) => m[1]!.includes(sel)).map((m) => m[2]!);
+  it.each(['.ch-au-input', '.ch-ox-input'])('autofill keeps the outline of a box around an input: %s', (sel) => {
+    expect(covering(sel)).toHaveLength(1);
+    expect(covering(sel)[0]).toMatch(/clip-path: inset\(var\(--ch-space-1\)/);
+  });
+  it.each(['.ch-input', '.ch-setm-field__i', '.ch-ox-big input'])('autofill keeps the outline of an input that is the box: %s', (sel) => {
+    const all = covering(sel);
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    for (const body of all) expect(body).toMatch(/box-shadow: var\(--ch-input-ring(-focus|-invalid)?\), var\(--ch-input-autofill\)/);
+  });
+  it('the cover is the box\u2019s own fill, and no page draws another', () => {
+    expect(css('tokens.css')).toContain('--ch-input-autofill: inset 0 0 0 100px var(--ch-input-bg)');
+    for (const f of ['controls.css', 'auth.css', 'onboard.css', 'settings.css']) expect(css(f), f).not.toContain('-webkit-autofill');
+  });
 });

@@ -23,11 +23,12 @@ vi.mock('../lib/use-phone', () => ({ useChPhone: () => phoneState.on, CH_PHONE_Q
 // The conversation pieces are B's; here they are stand-ins that show what the frame hands them.
 const crash = vi.hoisted(() => ({ on: false }));
 vi.mock('../screens/coachhelm/chat/Thread', () => ({
-  AskThread: (p: { error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
+  AskThread: (p: { queued?: readonly string[]; error: unknown; offline: boolean; phone: boolean; messages: UIMessage[]; onRetry: () => void; onNewChat: () => void; onSend: (t: string) => void; onApprove: (id: string) => void; onOpenEvidence: (f: unknown) => void }) => {
     if (crash.on) throw new Error('the thread crashed');
     return (
     <div data-testid="thread">
       <pre data-testid="thread-props">{JSON.stringify({ error: p.error, offline: p.offline, phone: p.phone, count: p.messages.length })}</pre>
+      {p.queued?.map((q) => <p key={q} data-ch-queued="">{q}</p>)}
       <button type="button" onClick={p.onRetry}>
         stub retry
       </button>
@@ -70,6 +71,9 @@ import { ClubhouseMarker } from '../shell/context';
 import { ToastProvider } from '../ui/Toast';
 import { ASK_NOW, PREVIEW_ASK_DATA, PREVIEW_ASK_NOROUNDS } from '../preview/fixtures-ask';
 import { ASK_MSGS_ACTION, ASK_MSGS_ANSWER } from '../preview/fixtures-ask-thread';
+
+/** A chat's link by its title: the row also says when the chat was last used. */
+const chatNamed = (title: string) => new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 
@@ -114,7 +118,7 @@ const tree = (load: ChAskLoad, chat: Fake, initial?: Parameters<typeof Ask>[0]['
           <div className="ch-root" data-ui="clubhouse">
             <SlotHost />
             <Probe />
-            <Ask load={load} look={undefined} chat={chat.hook} initial={initial} />
+            <Ask load={load} chat={chat.hook} initial={initial} />
           </div>
         </ClubhouseMarker>
       </PhoneChromeProvider>
@@ -129,7 +133,7 @@ const showUnderSwitch = (load: ChAskLoad = ready(), chat: Fake = fakeChat()) =>
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
         <ClubhouseMarker role="coach">
           <div className="ch-root" data-ui="clubhouse">
-            {underSwitch('ask', <Ask load={load} look={undefined} chat={chat.hook} />, 'coach')}
+            {underSwitch('ask', <Ask load={load} chat={chat.hook} />, 'coach')}
           </div>
         </ClubhouseMarker>
       </ToastProvider>
@@ -232,20 +236,20 @@ describe('CH-13923 the sub-tab strip', () => {
     }
   });
 
-  it('is the route’s switch above the chat, with the team after it in the top bar (desktop) and without a team label on the phone (N13C-67)', () => {
+  it('is the route’s switch above the chat, and the top bar carries no team label (desktop); the phone has a back arrow (N13C-67)', () => {
     // The chat no longer draws a switch of its own: the route's one switch stands above every view in the same place.
     show();
     expect(code('CH-13923')).toBeNull();
     cleanup();
     showUnderSwitch();
     expect(code('CH-13923')).not.toBeNull();
-    expect(document.querySelector('.ch-topbar__dslot .ch-ask-team')).not.toBeNull();
-    expect(screen.getByText('Finley University', { selector: '.ch-ask-team' })).toBeInTheDocument();
+    expect(document.querySelector('.ch-topbar__dslot')?.textContent).not.toContain('Finley University');
     cleanup();
     phoneState.on = true;
     showUnderSwitch();
-    expect(code('CH-13923')).not.toBeNull();
-    expect(document.querySelector('.ch-ask-team')).toBeNull();
+    // On the phone the bar's back arrow is in the switch's place (owner, 22 Dec 2026).
+    expect(code('CH-13923')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to Team' })).toBeInTheDocument();
   });
 });
 
@@ -431,17 +435,20 @@ describe('the composer', () => {
     expect(chat.calls.send).toHaveBeenLastCalledWith('And now?');
   });
 
-  it('CH-13920 offline, Send is refused before anything is sent: the shell toast CH-1903, an error haptic, and the text stays', async () => {
+  it('offline, a question is held on the page, not sent and not lost; it goes when the connection is back', async () => {
     const { chat } = show();
     setOnline(false);
     await userEvent.type(box(), 'Brief me');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(chat.calls.send).not.toHaveBeenCalled();
-    await waitFor(() => expect(code('CH-1903')).not.toBeNull());
-    expect(code('CH-1903')!.textContent).toMatch(/Couldn’t send: you’re offline.*Reconnect, then try again\. Nothing was sent\./);
-    expect(hapticSpy).toHaveBeenCalledWith('warning');
-    expect(hapticSpy).not.toHaveBeenCalledWith('press');
-    expect(box().value).toBe('Brief me');
+    // From the new chat too: the thread opens with the question in it, where the home had nowhere to show it.
+    expect(document.querySelector('[data-ch-queued]')?.textContent).toBe('Brief me');
+    expect(document.querySelector('.ch-aka-home')).toBeNull();
+    expect(box().value).toBe('');
+    setOnline(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(chat.calls.send).toHaveBeenCalledTimes(1));
+    expect(chat.calls.send).toHaveBeenCalledWith('Brief me');
   });
 
   it('while an action card waits the composer stays open: a new question is sent (the server sets the card aside first), and the box says so', async () => {
@@ -585,10 +592,11 @@ describe('the new chat page (phone)', () => {
     phoneState.on = true;
   });
 
-  it('CH-13322 with no recorded round the greeting carries the nothing-to-report line, and the cards are only what the data supports', () => {
+  it('with no recorded round the page shows what is left to set up, and claims nothing about what stands out', () => {
     show(ready(PREVIEW_ASK_NOROUNDS));
-    expect(code('CH-13322')?.textContent).toBe('Nothing to report yetNo player has a recorded round yet. You can still ask about your roster and schedule.');
-    expect(document.querySelector('.ch-ask-cards')).toBeNull();
+    expect(screen.getByRole('progressbar', { name: 'Setup' })).toBeInTheDocument();
+    expect(document.querySelector('.ch-aka-cards')).toBeNull();
+    expect(document.querySelector('.ch-aka-home')!.textContent).not.toContain('Nothing stands out');
   });
 
   it('puts History, the title and New chat in the phone top bar, and hides the tab bar while a thread is open', async () => {
@@ -607,11 +615,11 @@ describe('History: the standing panel (desktop)', () => {
     show(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }), fakeChat());
     const panel = within(screen.getByRole('complementary', { name: 'Chats' }));
     expect(panel.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Today', 'This week', 'Earlier']);
-    const open = panel.getByRole('link', { name: 'Putting inside 6 feet' });
+    const open = panel.getByRole('link', { name: chatNamed('Putting inside 6 feet') });
     expect(open).toHaveAttribute('href', '/golf/dashboard/coachhelm?view=ask&c=c-putting');
     expect(open).toHaveAttribute('aria-current', 'page');
     expect(code('CH-13823')).toBe(open);
-    expect(panel.getByRole('link', { name: 'Weekly brief, Sept 29' })).not.toHaveAttribute('aria-current');
+    expect(panel.getByRole('link', { name: chatNamed('Weekly brief, Sept 29') })).not.toHaveAttribute('aria-current');
   });
 
   it('choosing a chat takes the selected look on the tap and dims the conversation until it lands; a click for a new tab is still just the link', async () => {
@@ -620,7 +628,7 @@ describe('History: the standing panel (desktop)', () => {
       show(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }), fakeChat());
       const panel = within(screen.getByRole('complementary', { name: 'Chats' }));
       const main = document.querySelector('main.ch-ask')!;
-      const other = panel.getByRole('link', { name: 'Weekly brief, Sept 29' });
+      const other = panel.getByRole('link', { name: chatNamed('Weekly brief, Sept 29') });
       // A modified click is the browser's (a new tab): nothing is switched.
       other.addEventListener('click', (e) => e.preventDefault(), { once: true });
       fireEvent.click(other, { ctrlKey: true });
@@ -632,7 +640,7 @@ describe('History: the standing panel (desktop)', () => {
       await waitFor(() => expect(main.getAttribute('aria-busy')).toBe('true'));
       expect(main.getAttribute('data-switch')).toBe('chat');
       expect(other).toHaveAttribute('aria-current', 'page');
-      expect(panel.getByRole('link', { name: 'Putting inside 6 feet' })).not.toHaveAttribute('aria-current');
+      expect(panel.getByRole('link', { name: chatNamed('Putting inside 6 feet') })).not.toHaveAttribute('aria-current');
     } finally {
       router.push.mockReset();
     }
@@ -642,7 +650,7 @@ describe('History: the standing panel (desktop)', () => {
     show();
     const panel = within(screen.getByRole('complementary', { name: 'Chats' }));
     await userEvent.type(panel.getByRole('searchbox', { name: 'Search chats' }), 'QUAL');
-    expect(panel.getAllByRole('link').map((l) => l.textContent)).toEqual(['Qualifier lineup for Oct 6']);
+    expect(panel.getAllByRole('link').map((l) => l.querySelector('.ch-aka-hist__t')!.textContent)).toEqual(['Qualifier lineup for Oct 6']);
     await userEvent.clear(panel.getByRole('searchbox', { name: 'Search chats' }));
     await userEvent.type(panel.getByRole('searchbox', { name: 'Search chats' }), 'zzz');
     expect(code('CH-13324')?.textContent).toBe('No chats match “zzz”.');
@@ -737,7 +745,7 @@ describe('History: the phone drawer', () => {
     await waitFor(() => expect(drawer().open).toBe(false));
 
     await userEvent.click(screen.getByRole('button', { name: 'Chats' }));
-    await userEvent.click(within(drawer()).getByRole('link', { name: 'Weekly brief, Sept 29' }));
+    await userEvent.click(within(drawer()).getByRole('link', { name: chatNamed('Weekly brief, Sept 29') }));
     await waitFor(() => expect(drawer().open).toBe(false));
   });
 
@@ -793,7 +801,7 @@ describe('the container', () => {
       chat.seen.options!.onConversationId?.('c-new');
       await Promise.resolve();
     });
-    const link = within(screen.getByRole('complementary', { name: 'Chats' })).getByRole('link', { name: 'Why are we missing so many short putts lately?' });
+    const link = within(screen.getByRole('complementary', { name: 'Chats' })).getByRole('link', { name: chatNamed('Why are we missing so many short putts lately?') });
     expect(link).toHaveAttribute('href', '/golf/dashboard/coachhelm?view=ask&c=c-new');
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(replaceState).toHaveBeenCalledWith(window.history.state, '', '/golf/dashboard/coachhelm?view=ask&c=c-new');
@@ -980,11 +988,11 @@ describe('C2 renaming and deleting a chat', () => {
     show();
     await userEvent.click(panel().getByRole('button', { name: 'Options for Weekly brief, Sept 29' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(panel().queryByRole('link', { name: 'Weekly brief, Sept 29' })).toBeNull();
+    expect(panel().queryByRole('link', { name: chatNamed('Weekly brief, Sept 29') })).toBeNull();
     await waitFor(() => expect(code('CH-13928')).not.toBeNull());
     expect(calls[0]).toMatchObject({ url: '/api/coachhelm/v3/chat/conversations/c-brief', method: 'DELETE' });
     await userEvent.click(within(code('CH-13928') as HTMLElement).getByRole('button', { name: 'Undo' }));
-    expect(panel().getByRole('link', { name: 'Weekly brief, Sept 29' })).toBeTruthy();
+    expect(panel().getByRole('link', { name: chatNamed('Weekly brief, Sept 29') })).toBeTruthy();
     await waitFor(() => expect(calls[1]).toMatchObject({ method: 'PATCH', body: { archived: false } }));
   });
 
@@ -994,7 +1002,7 @@ describe('C2 renaming and deleting a chat', () => {
     await userEvent.click(panel().getByRole('button', { name: 'Options for Weekly brief, Sept 29' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await waitFor(() => expect(code('CH-13927')).not.toBeNull());
-    expect(panel().getByRole('link', { name: 'Weekly brief, Sept 29' })).toBeTruthy();
+    expect(panel().getByRole('link', { name: chatNamed('Weekly brief, Sept 29') })).toBeTruthy();
   });
 
   it('Rename turns the row into its name; Enter saves the new one, Esc keeps the old', async () => {
@@ -1004,13 +1012,13 @@ describe('C2 renaming and deleting a chat', () => {
     const field = panel().getByRole('textbox', { name: 'Chat name' });
     await userEvent.clear(field);
     await userEvent.type(field, 'Cole, lag putting{Enter}');
-    expect(panel().getByRole('link', { name: 'Cole, lag putting' })).toBeTruthy();
+    expect(panel().getByRole('link', { name: chatNamed('Cole, lag putting') })).toBeTruthy();
     await waitFor(() => expect(calls[0]).toMatchObject({ url: '/api/coachhelm/v3/chat/conversations/c-brief', method: 'PATCH', body: { title: 'Cole, lag putting' } }));
 
     await userEvent.click(panel().getByRole('button', { name: 'Options for Cole, lag putting' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
     await userEvent.type(panel().getByRole('textbox', { name: 'Chat name' }), 'something else{Escape}');
-    expect(panel().getByRole('link', { name: 'Cole, lag putting' })).toBeTruthy();
+    expect(panel().getByRole('link', { name: chatNamed('Cole, lag putting') })).toBeTruthy();
     expect(calls).toHaveLength(1);
   });
 
@@ -1028,12 +1036,12 @@ describe('C2 renaming and deleting a chat', () => {
   it('after Delete, focus moves to the next chat in the list', async () => {
     show();
     const rows = () => panel().getAllByRole('link').filter((a) => a.classList.contains('ch-ask-hist__row'));
-    const names = rows().map((a) => a.textContent);
+    const names = rows().map((a) => a.querySelector('.ch-aka-hist__t')!.textContent);
     const at = names.indexOf('Weekly brief, Sept 29');
     const next = names[at + 1] ?? names[at - 1];
     await userEvent.click(panel().getByRole('button', { name: 'Options for Weekly brief, Sept 29' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(panel().getByRole('link', { name: next! })).toHaveFocus();
+    expect(panel().getByRole('link', { name: chatNamed(next!) })).toHaveFocus();
   });
 
   // Review of #2723, item 3: the chat that is answering cannot be deleted mid-reply, and its Delete says why instead of doing nothing.
@@ -1066,14 +1074,14 @@ describe('finding 4 a reopened cut-off turn', () => {
 });
 
 describe('CoachHelm Ask option A, step 1: the look reaches the page (docs/clubhouse/coachhelm-ask)', () => {
-  const lookTree = (load: ChAskLoad, look?: 'a') => (
+  const lookTree = (load: ChAskLoad) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <PhoneChromeProvider>
           {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
           <ClubhouseMarker role="coach">
             <div className="ch-root" data-ui="clubhouse">
-              <Ask load={load} chat={fakeChat().hook} look={look} />
+              <Ask load={load} chat={fakeChat().hook} />
             </div>
           </ClubhouseMarker>
         </PhoneChromeProvider>
@@ -1082,43 +1090,33 @@ describe('CoachHelm Ask option A, step 1: the look reaches the page (docs/clubho
   );
   const main = () => document.querySelector('main.ch-ask')!;
 
-  it('no look (flag off): the page carries no option A mark', () => {
+  it('the chat, a thread and the frame states all wear the one design', () => {
+    const view = render(lookTree(ready()));
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } })));
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree({ status: 'failed' }));
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+    view.rerender(lookTree({ status: 'noRoster', teamName: 'Finley University' }));
+    expect(main().classList.contains('ch-ask-a')).toBe(true);
+  });
+
+  it('keeps the composer and its home placeholder, “Ask about your team”', () => {
     render(lookTree(ready()));
-    expect(main().hasAttribute('data-ask-look')).toBe(false);
-    expect(main().classList.contains('ch-ask-a')).toBe(false);
-  });
-
-  it('look "a": the chat, a thread and the frame states all carry data-ask-look="a" and the ch-ask-a class', () => {
-    const view = render(lookTree(ready(), 'a'));
-    expect(main().getAttribute('data-ask-look')).toBe('a');
-    expect(main().classList.contains('ch-ask-a')).toBe(true);
-    view.rerender(lookTree(ready({ thread: { id: 'c-putting', title: 'Putting inside 6 feet', messages: ASK_MSGS_ANSWER } }), 'a'));
-    expect(main().getAttribute('data-ask-look')).toBe('a');
-    expect(main().classList.contains('ch-ask-a')).toBe(true);
-    view.rerender(lookTree({ status: 'failed' }, 'a'));
-    expect(main().getAttribute('data-ask-look')).toBe('a');
-    expect(main().classList.contains('ch-ask-a')).toBe(true);
-    view.rerender(lookTree({ status: 'noRoster', teamName: 'Finley University' }, 'a'));
-    expect(main().getAttribute('data-ask-look')).toBe('a');
-    expect(main().classList.contains('ch-ask-a')).toBe(true);
-  });
-
-  it('look "a" keeps the composer and its home placeholder, “Ask about your team”', () => {
-    render(lookTree(ready(), 'a'));
     expect(box().placeholder).toBe('Ask about your team');
     expect(main().querySelector('.ch-ask-cmp .ch-ask-cmp__send')).not.toBeNull();
   });
 });
 
 describe('CoachHelm Ask option A, step 2: the phone home', () => {
-  const homeTree = (load: ChAskLoad, fake: Fake, look?: 'a') => (
+  const homeTree = (load: ChAskLoad, fake: Fake) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <PhoneChromeProvider>
           {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
           <ClubhouseMarker role="coach">
             <div className="ch-root" data-ui="clubhouse">
-              <Ask load={load} chat={fake.hook} look={look} />
+              <Ask load={load} chat={fake.hook} />
             </div>
           </ClubhouseMarker>
         </PhoneChromeProvider>
@@ -1126,29 +1124,16 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     </LazyMotion>
   );
 
-  it('flag off: the phone keeps today’s home', () => {
-    phoneState.on = true;
+  it('on the desk (step 10): the page is option A’s, the composer in it, what changed three cards', () => {
     render(homeTree(ready(), fakeChat()));
-    expect(document.querySelector('.ch-aka-home')).toBeNull();
-    expect(document.querySelector('.ch-ak-home')).not.toBeNull();
-  });
-
-  it('look a on the desk (step 10): the page is option A’s, the composer in it, what changed three cards', () => {
-    render(homeTree(ready(), fakeChat(), 'a'));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
     expect(document.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
     expect(document.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
   });
 
-  it('flag off on the desk: today’s home', () => {
-    render(homeTree(ready(), fakeChat()));
-    expect(document.querySelector('.ch-aka-home')).toBeNull();
-    expect(document.querySelector('.ch-ak-home')).not.toBeNull();
-  });
-
   it('look a on the phone: the greeting is one line, what changed is open under it, and the questions are whole rows', () => {
     phoneState.on = true;
-    render(homeTree(ready({ firstName: 'Maya' }), fakeChat(), 'a'));
+    render(homeTree(ready({ firstName: 'Maya' }), fakeChat()));
     expect(document.querySelector('.ch-ak-home')).toBeNull();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\.$/);
     const found = screen.getByRole('region', { name: '3 things worth a look' });
@@ -1163,7 +1148,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
   it('a line of what changed leads with its figure in its tone and asks its own question', async () => {
     phoneState.on = true;
     const fake = fakeChat();
-    render(homeTree(ready(), fake, 'a'));
+    render(homeTree(ready(), fake));
     const lines = within(screen.getByRole('region', { name: '3 things worth a look' })).getAllByRole('button');
     expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
     expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
@@ -1174,7 +1159,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
   it('a starter card sends its question', async () => {
     phoneState.on = true;
     const fake = fakeChat();
-    render(homeTree(ready(), fake, 'a'));
+    render(homeTree(ready(), fake));
     const first = within(screen.getByRole('list', { name: 'Questions to start with' })).getAllByRole('button')[0]!;
     await userEvent.click(first);
     expect(fake.calls.send).toHaveBeenCalledWith(PREVIEW_ASK_DATA.suggestions[0]!.text);
@@ -1182,13 +1167,13 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
 
   it('no first name: the greeting says Coach', () => {
     phoneState.on = true;
-    render(homeTree(ready({ firstName: undefined }), fakeChat(), 'a'));
+    render(homeTree(ready({ firstName: undefined }), fakeChat()));
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Coach\.$/);
   });
 
   it('a pulse that did not load: nothing is listed, the greeting asks the question, and the page says why', () => {
     phoneState.on = true;
-    render(homeTree(ready({ pulse: null, firstName: 'Maya' }), fakeChat(), 'a'));
+    render(homeTree(ready({ pulse: null, firstName: 'Maya' }), fakeChat()));
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\. What should we look at\?$/);
     expect(document.querySelector('.ch-aka-home')!.textContent).toContain('I couldn’t check what’s new just now.');
@@ -1196,7 +1181,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
 
   it('first time: the setup card says what is done and what is left, with links that go somewhere, and starters that need no stats', () => {
     phoneState.on = true;
-    render(homeTree(ready({ ...PREVIEW_ASK_NOROUNDS, firstName: 'Maya' }), fakeChat(), 'a'));
+    render(homeTree(ready({ ...PREVIEW_ASK_NOROUNDS, firstName: 'Maya' }), fakeChat()));
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Hi Maya, I’m CoachHelm.');
     const meter = screen.getByRole('progressbar', { name: 'Setup' });
     expect(meter).toHaveAttribute('aria-valuenow', '1');
@@ -1213,7 +1198,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
   // the same look now, so what is pinned is what the old test protected: nothing of the team's is on it, whatever the read holds.
   it('a player gets option A’s home with none of the team’s things on it', () => {
     phoneState.on = true;
-    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat(), 'a'));
+    const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat()));
     const page = document.querySelector('.ch-aka-home')!;
     expect(page.textContent).toContain('Only you and your coaches see this.');
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();

@@ -27,6 +27,9 @@ role referenced by policies/grants that exists in production but was never
 captured by any migration — a local-dev-only fix for a real "applied but
 not recorded" gap.
 
+A function that a table needs to exist (a generated column or a check calls it,
+as `crm_school_key` is) goes in `shared/03_types.sql`, before the tables.
+
 ## Making a schema change
 
 1. Edit the relevant file(s) under `supabase/schemas/**`.
@@ -82,9 +85,7 @@ that reproduces the same DDL, and note the reconciliation in the PR.
   reconciled, or every PR fails on history this PR didn't create.
 - Squawk (`.github/workflows/ci.yml`, `supabase` job) lints only the
   migration files a PR adds — pinned `squawk-cli@1.5.1`, blocking, checks
-  for exclusive locks, missing `CONCURRENTLY`, and unsafe type changes. The
-  weekly CircleCI `squawk-migrations` job stays as a full-history advisory
-  sweep (`.circleci/README.md`).
+  for exclusive locks, missing `CONCURRENTLY`, and unsafe type changes.
 
 ## `supabase db diff --remote` is not a schema-file check
 
