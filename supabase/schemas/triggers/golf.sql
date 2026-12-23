@@ -301,3 +301,6 @@ CREATE OR REPLACE TRIGGER "golf_announcements_mark_edited" BEFORE UPDATE ON "pub
 CREATE OR REPLACE TRIGGER "golf_messages_sync_bell" AFTER UPDATE OF "content", "is_deleted" ON "public"."golf_messages" FOR EACH ROW WHEN ((("old"."content" IS DISTINCT FROM "new"."content") OR ("old"."is_deleted" IS DISTINCT FROM "new"."is_deleted"))) EXECUTE FUNCTION "helm_private"."golf_messages_sync_bell"();
 
 CREATE OR REPLACE TRIGGER "golf_participants_seat_start" BEFORE INSERT ON "public"."golf_conversation_participants" FOR EACH ROW EXECUTE FUNCTION "public"."golf_participants_seat_start"();
+
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();
