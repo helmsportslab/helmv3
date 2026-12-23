@@ -425,7 +425,7 @@
 .ch-rsu-off {
   margin: 0;
   padding: 0 4px;
-  font: var(--ch-type-14);
+  font: var(--ch-type-callout);
   color: var(--ch-warning-600);
   text-wrap: pretty;
 }
