@@ -56,17 +56,21 @@ export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' |
     const onScore = rows.filter((r) => r.state === 'qualified');
     const rest = [...free(rows).filter((r) => !onScore.includes(r)), ...unscored];
     const picks = Math.max(0, squad - topScore);
+    // Picks the coach has saved but not confirmed: counted here and marked on their cards.
+    const held = rest.filter((r) => r.saved).length;
     return [
       { id: 'score' as const, label: 'On score', caption: `${onScore.length} of ${plural(topScore, 'place')}`, rows: onScore },
       tied,
       picks > 0
-        ? { id: 'waiting' as const, label: 'Waiting on your picks', caption: `${plural(picks, 'pick')} to make`, rows: rest }
+        ? { id: 'waiting' as const, label: 'Waiting on your picks', caption: held ? `${held} of ${plural(picks, 'pick')} made, not confirmed` : `${plural(picks, 'pick')} to make`, rows: rest }
         : { id: 'outside' as const, label: 'Below the line', caption: playersWord(rest.length), rows: rest },
     ].filter((z) => z.rows.length > 0);
   }
   if (status === 'completed') {
-    const made = rows.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick');
-    const missed = [...rows.filter((r) => !made.includes(r)), ...unscored];
+    // A player with no round in can hold a place too (exempt, or the coach's pick), so both lists are read.
+    const field = [...rows, ...unscored];
+    const made = field.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick');
+    const missed = field.filter((r) => !made.includes(r));
     return [
       { id: 'made' as const, label: 'Made the team', caption: `${made.length} of ${squad}`, rows: made },
       { id: 'missed' as const, label: 'Missed', caption: playersWord(missed.length), rows: missed },

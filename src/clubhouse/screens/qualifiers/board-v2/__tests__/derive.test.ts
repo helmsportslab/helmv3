@@ -98,6 +98,21 @@ describe('zonesOf', () => {
     expect(z[2]!.caption).toBe('1 player');
   });
 
+  it('closed: a pick the coach saved is counted and marked, and is not on the team yet', () => {
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 5, picks: 1, status: 'completed', selectionState: 'closed', selections: null, saved: ['theo', 'sam'], numRounds: 2 });
+    // A place on score needs no mark; the pick with no round in does.
+    expect([...b.rows, ...b.unscored].filter((r) => r.saved).map((r) => r.playerId)).toEqual(['sam']);
+    expect(zonesOf(b, 'completed', 'closed').find((z) => z.id === 'waiting')!.caption).toBe('1 of 1 pick made, not confirmed');
+  });
+
+  it('confirmed: a player placed with no round in is on the team, not among those who missed it', () => {
+    const selections = [{ playerId: 'theo', type: 'top_score' as const, reasoning: null }, { playerId: 'sam', type: 'coach_pick' as const, reasoning: null }];
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 2, picks: 1, status: 'completed', selectionState: 'selected', selections, numRounds: 2 });
+    expect(b.unscored.map((r) => [r.playerId, r.state])).toEqual([['sam', 'pick']]);
+    const made = zonesOf(b, 'completed', 'selected').find((z) => z.rows.some((r) => r.playerId === 'theo'))!;
+    expect(made.rows.map((r) => r.playerId)).toEqual(['theo', 'sam']);
+  });
+
   it('a sixth scored player is outside the travel cut', () => {
     const z = zonesOf(board([...TWO_ROUNDS, round('sam', 1, 9)]), 'in_progress', 'open');
     expect(z.map((x) => x.id)).toEqual(['inside', 'bubble', 'outside']);

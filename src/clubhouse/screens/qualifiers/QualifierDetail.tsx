@@ -20,7 +20,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { chTrail } from '../../lib/track';
 import { formatFixed } from '../../lib/format';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
-import { boardCaption, dayLabel, endedLive, missingRounds, plural, positionLabel, sampleNote, shortRange, viewerSelection, yearOf, type ChQBoard, type ChQHole, type ChQRound, type ChQRow, type ChQStatus } from './model';
+import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, positionLabel, rankRuleShort, sampleNote, SAVED_LABEL, shortRange, viewerSelection, yearOf, type ChQBoard, type ChQHole, type ChQRound, type ChQRow, type ChQStatus } from './model';
 import { Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToPar, ToParPlate, ViewerLineCard, viewerStandingShare, MixedRounds } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import { useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
@@ -86,6 +86,7 @@ export function QualifierDetail({
   const { value: shown, stale } = useLastGood(fresh.id, whole, (w) => w.data.board !== null);
   const data = shown.data;
   const coach = data.role === 'coach';
+  const closed = closedNote(coach, data.selectionState);
   // The leaderboard row that is open (its scorecards), shared with the side column's rounds (owner, 2026-10-16). A small
   // store rather than state here: opening a row re-renders the board and the side panel, not the page (whose streamed
   // sections would otherwise start over).
@@ -160,7 +161,7 @@ export function QualifierDetail({
       width={460}
       icon={Lock}
       title="Close this qualifier?"
-      description={`${short.length ? `${short.join('. ')}. ` : ''}Players won’t be able to enter or submit rounds in ${data.name}, including rounds already started, until you reopen it. It moves to Concluded.`}
+      description={`${short.length ? `${short.join('. ')}. ` : ''}Players won’t be able to start a round in ${data.name} until you reopen it. Rounds already started can still be sent in. It moves to Concluded.`}
       footer={
         <>
           <Button data-ctl="CTL-P009-009" variant="ghost" onClick={() => setConfirmClose(false)}>
@@ -274,10 +275,8 @@ export function QualifierDetail({
           <div className="ch-qf-note" data-ch-code="CH-09901">
             <Icon icon={Lock} size={16} />
             <p>
-              <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b>
-              {coach
-                ? 'Players can’t enter or submit rounds in it, including rounds already started, until you reopen it.'
-                : 'Rounds can’t be entered or submitted in it. These are the final standings.'}
+              <b>{closed.lead}</b>
+              {closed.text}
             </p>
           </div>
         )}
@@ -441,7 +440,7 @@ function Leaderboard({
     <div className="ch-qf-panel__head">
       <div>
         <h2 id="ch-qf-lb">Leaderboard</h2>
-        {b && <p className="ch-num">Complete cards first, then total to par · {plural(b.submitted, 'round')} submitted</p>}
+        {b && <p className="ch-num">{rankRuleShort(b)} · {plural(b.submitted, 'round')} submitted</p>}
       </div>
       {status === 'in_progress' && b && <LiveChip view={feed} />}
     </div>
@@ -528,7 +527,7 @@ function Leaderboard({
             const isOpen = open === r.playerId;
             const me = r.playerId === data.viewerPlayerId;
             const openable = canOpen(r);
-            const note = sampleNote(r, b, data.numRounds);
+            const note = [r.saved ? SAVED_LABEL : null, sampleNote(r, b, data.numRounds)].filter(Boolean).join(' · ');
             const by = moved.get(r.playerId) ?? 0;
             // MO-5: a mover across a line says what it means; a player reads the words on their own row only.
             const crossing = by && (coach || me) ? lineCrossing({ index: i, by, topScore: b.topScore, squad: b.squad, state: r.state, confirmed: data.selectionState === 'selected' }) : null;
@@ -637,7 +636,7 @@ function Leaderboard({
                     {r.name}
                     {r.playerId === data.viewerPlayerId && <span className="ch-qf-you">You</span>}
                   </b>
-                  <small>No rounds yet</small>
+                  <small>{r.saved ? `${SAVED_LABEL} · No rounds yet` : 'No rounds yet'}</small>
                 </span>
               </span>
               <span role="cell" className="r ch-qf-num">
@@ -652,7 +651,9 @@ function Leaderboard({
               <span role="cell" className="r ch-qf-dash">
                 —
               </span>
-              <span role="cell" />
+              <span role="cell" className="r">
+                <StateBadge state={r.state} />
+              </span>
               <span role="cell" />
             </div>
           ))}
@@ -676,13 +677,13 @@ function Leaderboard({
                 {r.played}/{data.numRounds}
               </span>
               <span role="cell" className="r ch-qf-num">
+                {r.avg != null ? formatFixed(r.avg) : '—'}
+              </span>
+              <span role="cell" className="r ch-qf-num">
                 {r.total ?? '—'}
               </span>
-              <span role="cell" className="r ch-qf-dash">
-                —
-              </span>
-              <span role="cell" className="r ch-qf-dash">
-                —
+              <span role="cell" className="r">
+                <ToParPlate value={r.toPar} />
               </span>
               <span role="cell" />
               <span role="cell" />

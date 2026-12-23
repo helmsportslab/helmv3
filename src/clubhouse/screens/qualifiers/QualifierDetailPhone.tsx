@@ -18,7 +18,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref } from '../../shell/nav';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { boardCaption, dayLabel, plural, positionLabel, sampleNote, shortRange, viewerSelection, type ChQRound, type ChQRow, type ChQStatus } from './model';
+import { boardCaption, closedNote, dayLabel, plural, positionLabel, sampleNote, SAVED_LABEL, shortRange, viewerSelection, type ChQRound, type ChQRow, type ChQStatus } from './model';
 import { PrintHead } from './PrintHead';
 import { MixedRounds, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
@@ -97,6 +97,7 @@ export function QualifierDetailPhone({
   seenHint?: string | null;
 }) {
   const coach = data.role === 'coach';
+  const closed = closedNote(coach, data.selectionState);
   // The squad is the coach's to manage until it is confirmed.
   const manage = data.selectionState !== 'selected';
   // Past its last day and still open (the pill reads "Waiting on n rounds" or "Past last day"): closing it is now a job
@@ -179,8 +180,8 @@ export function QualifierDetailPhone({
         <div className="ch-qf-note" data-ch-code="CH-09901">
           <Icon icon={Lock} size={16} />
           <p>
-            <b>{coach ? 'Closed to new rounds.' : 'This qualifier is closed.'}</b>
-            {coach ? 'Players can’t enter or submit rounds in it, including rounds already started, until you reopen it.' : 'These are the final standings.'}
+            <b>{closed.lead}</b>
+            {closed.text}
           </p>
         </div>
       )}
@@ -506,7 +507,7 @@ function Board({
       <ol className="ch-qfm-lb">
         {b.rows.map((r, i) => {
           const me = r.playerId === data.viewerPlayerId;
-          const note = sampleNote(r, b, data.numRounds);
+          const note = [r.saved ? SAVED_LABEL : null, sampleNote(r, b, data.numRounds)].filter(Boolean).join(' · ') || null;
           const by = moved.get(r.playerId) ?? 0;
           // MO-5: a mover across a line says what it means; a player's phone says it on their own row only.
           const crossing = by && (coach || me) ? lineCrossing({ index: i, by, topScore: b.topScore, squad: b.squad, state: r.state, confirmed: data.selectionState === 'selected' }) : null;
@@ -597,7 +598,10 @@ function Board({
                 <b>
                   <span className="ch-qfm-lb__nm">{r.name}</span>
                 </b>
-                <span className="ch-qfm-lb__sub">No rounds submitted</span>
+                <span className="ch-qfm-lb__sub">
+                  <StateBadge state={r.state} />
+                  {r.saved ? `${SAVED_LABEL} · No rounds yet` : r.state ? null : 'No rounds yet'}
+                </span>
               </span>
               <span className="ch-qf-dash">—</span>
               <span className="ch-qfm-lb__thru ch-num">0/{data.numRounds}</span>

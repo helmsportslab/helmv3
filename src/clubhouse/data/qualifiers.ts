@@ -32,6 +32,7 @@ import {
   roundOfRow,
   roundPars,
   adjustRoundPars,
+  findViewer,
   type ChQBoard,
   type ChQEntrant,
   type ChQFormValues,
@@ -110,6 +111,8 @@ export interface ChQListItem {
     played: number;
     next?: { round: number; course: string | null } | null;
     squad?: boolean | null;
+    /** Withdrawn, disqualified or off the team: no place, and no next round. */
+    out?: EntryOut;
   } | null;
 }
 
@@ -499,7 +502,7 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
       tieRule: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).tieRule,
       countBest: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).countBest,
     });
-    const me = input.playerId ? [...board.rows, ...board.unscored].find((r) => r.playerId === input.playerId) : undefined;
+    const me = findViewer(board, input.playerId);
     return {
       id: q.id,
       name: q.name,
@@ -533,8 +536,9 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
               position: me?.position != null ? (me.tied ? 'T' : '') + me.position : null,
               toPar: me?.toPar ?? null,
               played: me?.played ?? 0,
-              next: me && status === 'in_progress' && !standingsError ? nextOf(me.rounds, q, nextCourses) : null,
+              next: me && !me.out && status === 'in_progress' && !standingsError ? nextOf(me.rounds, q, nextCourses) : null,
               squad: me && parseSelectionState(q.selection_state) === 'selected' && mySquad ? mySquad.has(q.id) : null,
+              ...(me?.out ? { out: me.out } : {}),
             }
           : null,
     };
@@ -650,10 +654,13 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
   const status = parseStatus(q.status);
   const selectionState = parseSelectionState(q.selection_state);
   const secondary = readDetailSecondary({ supabase, input, q, roundsRead, coursesRead });
+  // A saved pick, an exempt player and a settled tie are rows before the squad is confirmed: the coach's board marks them. A player
+  // is shown the selections only once confirmed.
+  const readPlaces = selectionState === 'selected' || (selectionState === 'closed' && input.role === 'coach');
   const [entries, rounds, selRes, reasonsRes, rulesRead] = await Promise.all([
     entriesRead,
     roundsRead,
-    selectionState === 'selected'
+    readPlaces
       ? supabase.from('golf_qualifier_selections').select('player_id, selection_type, selected_at').eq('qualifier_id', q.id)
       : Promise.resolve({ data: [], error: null }),
     // The pick reasoning is the coach's note (D-35): only a coach asks for it, through the coach-gated reader.
@@ -694,6 +701,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
           status,
           selectionState,
           selections,
+          saved: selectionState === 'closed' ? (selRes.data ?? []).map((s) => s.player_id) : undefined,
           numRounds: q.num_rounds,
           tieRule: rulesRead.rules.tieRule,
           countBest: rulesRead.rules.countBest,
@@ -701,7 +709,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
 
   // Q9: rounds posted since the squad was confirmed move the board, never the squad. The confirm time is the newest
   // selection's (confirm writes the places on score then); the coach is told how many came in since.
-  const confirmedAt = ((selRes.data ?? []) as Array<{ selected_at?: string | null }>).reduce<string | null>(
+  const confirmedAt = (selectionState !== 'selected' ? [] : (selRes.data ?? []) as Array<{ selected_at?: string | null }>).reduce<string | null>(
     (m, r) => (r.selected_at && (!m || r.selected_at > m) ? r.selected_at : m),
     null,
   );
@@ -732,7 +740,8 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
     entriesError: entries.error,
     roundsError: rounds.error,
     selections,
-    selectionsError: !!selRes.error,
+    // The page's squad notice is for a confirmed squad; before that a failed read only leaves the saved places unmarked (logged above).
+    selectionsError: selectionState === 'selected' && !!selRes.error,
     reasonsError: !!reasonsRes.error,
     today: endDayFor(now, tz),
     ...(lateRounds ? { lateRounds } : {}),

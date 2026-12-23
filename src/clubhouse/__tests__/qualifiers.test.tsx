@@ -577,6 +577,29 @@ describe('Qualifiers · the loader', () => {
     expect(asCoach.board!.rows.map((r) => r.state)).toEqual([null, 'pick']);
   });
 
+  it('a pick saved while selection is closed marks the coach’s board only: a player is never told, and never asks for it', async () => {
+    const read: string[] = [];
+    tables.gate = (t) => void read.push(t);
+    tables.current = {
+      golf_qualifiers: { data: { ...Q, status: 'completed', selection_state: 'closed' } },
+      golf_qualifier_entries: { data: entries },
+      golf_rounds: { data: rounds },
+      golf_qualifier_round_courses: { data: [] },
+      golf_qualifier_selections: { data: [{ player_id: 'p2', selection_type: 'coach_pick', selected_at: '2026-10-02T12:00:00Z' }] },
+      golf_holes: holesFor,
+    };
+    const asPlayer = (await loadQualifierDetail({ role: 'player', teamId: 't1', playerId: 'p2', qualifierId: 'q1' }))!;
+    expect([...asPlayer.board!.rows, ...asPlayer.board!.unscored].some((r) => r.saved)).toBe(false);
+    expect(asPlayer.selections).toBeNull();
+    expect(read).not.toContain('golf_qualifier_selections');
+    const asCoach = (await loadQualifierDetail({ role: 'coach', teamId: 't1', playerId: null, qualifierId: 'q1' }))!;
+    tables.gate = undefined;
+    expect([...asCoach.board!.rows, ...asCoach.board!.unscored].map((r) => [r.playerId, !!r.saved])).toEqual(expect.arrayContaining([['p2', asCoach.board!.rows.find((r) => r.playerId === 'p2')?.state !== 'qualified']]));
+    // Nothing is confirmed yet: no squad, and no "rounds since" count.
+    expect(asCoach.selections).toBeNull();
+    expect(asCoach.lateRounds).toBeUndefined();
+  });
+
   it('90805 a qualifier read that fails throws (the route error view retries); another team’s is not found', async () => {
     tables.current = { golf_qualifiers: { error: { message: 'boom' } } };
     await expect(loadQualifierDetail({ role: 'coach', teamId: 't1', playerId: null, qualifierId: 'q1' })).rejects.toThrow();
@@ -992,7 +1015,7 @@ describe('Qualifiers · one qualifier', () => {
     wrap(<QualifierDetail data={detail()} writes={writes} live={false} />);
     await user.click(screen.getByRole('button', { name: 'Close qualifier' }));
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
-    await expectCode('CH-09501', /including rounds already started/);
+    await expectCode('CH-09501', /Rounds already started can still be sent in/);
     await user.click(within(code('CH-09501') as HTMLElement).getByRole('button', { name: 'Close qualifier' }));
     await expectCode('CH-09003', /Couldn’t close Pinehurst qualifier/);
     expect(writes.setStatus).toHaveBeenCalledWith(detail().id, 'completed');
@@ -1008,7 +1031,7 @@ describe('Qualifiers · one qualifier', () => {
     await user.click(within(code('CH-09501') as HTMLElement).getByRole('button', { name: 'Close qualifier' }));
     await expectCode('CH-09405', /Closing…/);
     await act(async () => finish({ success: true }));
-    await expectCode('CH-09901', /Players can’t enter or submit rounds in it, including rounds already started, until you reopen it/);
+    await expectCode('CH-09901', /Players can’t start a round in it until you reopen it\. Rounds already started can still be sent in/);
     expect(router.refresh).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Reopen qualifier' })).toBeTruthy();
   });
@@ -1027,7 +1050,7 @@ describe('Qualifiers · one qualifier', () => {
 
   it('CH-09901 a player reads that the qualifier is closed, and gets no coach controls', () => {
     wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toMatch(/This qualifier is closed/);
+    expect(code('CH-09901')!.textContent).toMatch(/^Closed\./);
     expect(screen.queryByRole('button', { name: 'Reopen qualifier' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Edit qualifier' })).toBeNull();
     expect(screen.queryByText('Round-by-round scores')).toBeNull();
@@ -1084,7 +1107,7 @@ describe('Qualifiers · one qualifier', () => {
     expect(screen.getAllByText('You').length).toBeGreaterThan(0);
   });
 
-  it('CH-09906 wave 7: your next round in a live qualifier is a link to round setup on it; one tie for best is marked once; a coach and an ended qualifier get no link', () => {
+  it('CH-09906 wave 7: your next round in a live qualifier is a link to round setup on it; one tie for best is marked once; past its last day the link stays until the coach closes it; a coach gets none', () => {
     const { unmount } = wrap(<QualifierDetail data={detail('live', 'player')} writes={fakeWrites()} live={false} />);
     const rounds = screen.getByRole('region', { name: 'Your rounds' });
     // Round 3 is at Hope Valley, not the qualifier's Finley GC: the round's own course, from the streamed part.
@@ -1099,10 +1122,14 @@ describe('Qualifiers · one qualifier', () => {
     expect(rail().indexOf('ch-qf-courses')).toBeLessThan(rail().indexOf('ch-qf-prounds'));
     expect(rail()[0]).toBe('ch-qf-sel');
     asCoach.unmount();
-    // Past its last day it has ended: no way into a round.
+    // Past its last day it is still open: a round can be sent in until the coach closes it, and the page says so.
     const ended = wrap(<QualifierDetail data={detail('live', 'player', { today: '2026-10-09' })} writes={fakeWrites()} live={false} />);
-    expect(screen.queryByRole('link', { name: /Play round/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /^Play round 3/ })).toBeTruthy();
+    expect(screen.getByText('Past last day. You can still send in round 3.')).toBeTruthy();
     ended.unmount();
+    const closed = wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
+    expect(screen.queryByRole('link', { name: /Play round/ })).toBeNull();
+    closed.unmount();
     // Two rounds level on the best total: only the first is the best round.
     const d = detail('live', 'player');
     const tied = { ...d, board: { ...d.board!, rows: d.board!.rows.map((r) => (r.playerId === PLAYER_ID.jonah ? { ...r, rounds: r.rounds.map((rd) => ({ ...rd, total: 72 })) } : r)) } };
@@ -3056,10 +3083,10 @@ describe('Qualifiers · phone (docs/clubhouse/phone/qualifiers.md)', () => {
 
   it('CH-09901 the coach’s closed note on the phone carries the whole rule, as on desktop; a player’s says the qualifier is closed', () => {
     const coach = wrap(<QualifierDetail data={detail('completed')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toBe('Closed to new rounds.Players can’t enter or submit rounds in it, including rounds already started, until you reopen it.');
+    expect(code('CH-09901')!.textContent).toBe('Closed to new rounds.Players can’t start a round in it until you reopen it. Rounds already started can still be sent in.');
     coach.unmount();
     wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toMatch(/^This qualifier is closed\./);
+    expect(code('CH-09901')!.textContent).toMatch(/^Closed\.Rounds already started can still be sent in/);
   });
 
   it('board 05: a confirmed squad sits above the leaderboard', () => {

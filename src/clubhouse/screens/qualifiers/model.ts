@@ -128,6 +128,8 @@ export interface ChQRow extends ChQEntrant {
    */
   missed: boolean;
   state: ChQRowState;
+  /** A place the coach has saved while selection is closed, before the squad is confirmed. Coach only: a player's data never carries it. */
+  saved?: boolean;
   rounds: ChQRound[];
   /**
    * F-06: the rounds that count toward to par and strokes. Equal to `played` unless the qualifier counts each player's
@@ -356,6 +358,8 @@ export function buildBoard(input: {
   status: ChQStatus;
   selectionState: ChQSelectionState;
   selections: ChQSelection[] | null;
+  /** Players holding a saved place while selection is closed: the coach's board marks them "Picked, not confirmed". */
+  saved?: readonly string[];
   /**
    * The rounds scheduled. With it, a player is on the Bubble only with at least `bubbleMinRounds` rounds in (P009-C2).
    * Every Clubhouse caller passes it; a caller without it (an older test of the shared ranking) gets the ungated state.
@@ -389,16 +393,25 @@ export function buildBoard(input: {
   const level = (a: ChQRow, b: ChQRow) => a.position === b.position;
   const tieAtCut = !!cutRow && !!scored[topScore] && level(cutRow, scored[topScore]!);
   const tied = (row: ChQRow) => tieAtCut && level(row, cutRow!);
+  const placeOnSquad = (id: string): ChQRowState => (confirmed?.get(id) === 'coach_pick' ? 'pick' : confirmed?.has(id) ? 'selected' : null);
+  // The coach can place a player with no round in (an exempt one), so the confirmed squad reaches these rows too.
+  if (confirmed) for (const row of unscored) row.state = placeOnSquad(row.playerId);
   scored.forEach((row, i) => {
     // "Missed a round" only once the event is complete: during play a short card may still play the round (decision 10).
     row.missed = input.status === 'completed' && short(row);
-    if (confirmed) row.state = confirmed.get(row.playerId) === 'coach_pick' ? 'pick' : confirmed.has(row.playerId) ? 'selected' : null;
+    if (confirmed) row.state = placeOnSquad(row.playerId);
     else if (tied(row)) row.state = 'tie';
     else if (input.status === 'completed') row.state = i < topScore ? 'qualified' : null;
     // The Bubble is inside the squad: the places below the line on score, down to the travel cut (production's tiers
     // and DESIGN.md). The first player out was marked too until 2026-10-17, below the travel cut the board draws.
     else row.state = i < topScore ? 'qualifying' : i < squad && row.played >= minBubble ? 'bubble' : null;
   });
+
+  // A place on score needs no mark of its own; a pick, an exempt player and a settled tie do, until the squad is confirmed.
+  if (input.saved?.length && input.selectionState === 'closed') {
+    const held = new Set(input.saved);
+    for (const row of [...scored, ...unscored]) if (held.has(row.playerId) && row.state !== 'qualified') row.saved = true;
+  }
 
   const mixed = mixedLengthRounds(input.rounds);
   // Q4: the field's rounds still owed, best N when it counts; a player out of the field owes none.
@@ -462,6 +475,15 @@ export function viewerSelection(selectionState: ChQSelectionState, selections: r
 export type ChQViewerOutcome = 'selected' | 'pick' | 'not_selected';
 
 /**
+ * The viewer on the board, wherever they are: ranked, with no round in yet, or out of the field. One lookup, so a player with no
+ * place still finds their own card, line and list entry.
+ */
+export function findViewer(b: Pick<ChQBoard, 'rows'> & Partial<Pick<ChQBoard, 'unscored' | 'out'>>, viewerId: string | null | undefined): ChQRow | null {
+  if (!viewerId) return null;
+  return [...b.rows, ...(b.unscored ?? []), ...(b.out ?? [])].find((r) => r.playerId === viewerId) ?? null;
+}
+
+/**
  * The viewer against the board's lines (row 74): where the top-score line and the travel cut sit relative to their
  * row, and by how many strokes. Read from the board's own order and the indices it draws its lines at (the phone and
  * desktop boards draw the top-score line before row `topScore` and the travel cut before row `squad`), never a sort of
@@ -521,10 +543,15 @@ export function viewerOutcomeText(o: ChQViewerOutcome): { label: string; text: s
  * The one order, as `buildBoard` places it (`rankStandings` in lib/coachhelm/v3/qualifying/ranking.ts): complete cards first
  * (owner decision 10), each group by `compareStandings`. One sentence for desktop and the phone.
  */
-export const RANK_RULE = 'Complete cards rank first, by total to par, then total strokes, then more rounds played; a card a round short sits below them.';
+export const RANK_RULE = 'Complete cards rank first, by total to par, then total strokes; a card a round short sits below them.';
 
 /** Q3: the order while play is on, before the standings are final. */
-export const RANK_RULE_LIVE = 'While play is on, players are compared like with like: to par a round, then strokes a round, then more rounds played. Once the qualifier is closed, a card a round short sits below the complete ones.';
+export const RANK_RULE_LIVE = 'While play is on, players are compared like with like: to par a round, then strokes a round. Once the qualifier is closed, a card a round short sits below the complete ones.';
+
+/** The order in a few words, for the line under the board's title: the same rule as the caption, by the same state. */
+export function rankRuleShort(b: Pick<ChQBoard, 'final'>): string {
+  return b.final === false ? 'To par a round while play is on' : 'Complete cards first, then total to par';
+}
 
 /** The caption under a board, the same words on desktop and the phone (row 75, CONS-37): the order, who qualifies, the bubble. */
 export function boardCaption(b: Pick<ChQBoard, 'topScore' | 'tieRule' | 'countBest' | 'final'>, picks: number, numRounds: number, status: ChQStatus, coach = true): string {
@@ -617,12 +644,26 @@ export function missingRounds(
  * "Waiting on 3 rounds", or "Past last day" when nothing is outstanding or the count didn't load. The list files it under
  * Active, so "Ended" stays the word for a completed qualifier only: one state, one word (F-0068).
  *
- * That is the coach's label: the coach can chase the rounds and close it. A player sees "Closed · awaiting coach’s final" (prod audit
- * 2026-11-15, N13P-51): "Waiting on 7 rounds" 45 days after the last day told a player nothing about whether they made the squad.
+ * That is the coach's label: the coach can chase the rounds and close it. A player is told it waits on the coach (prod audit
+ * 2026-11-15, N13P-51: "Waiting on 7 rounds" 45 days after the last day said nothing about whether they made the squad), but never
+ * that it is closed: until the coach closes it, a round of theirs can still be played and sent in.
  */
 export function endedLabel(e: { outstanding: number | null }, viewer: 'coach' | 'player' = 'coach'): string {
-  if (viewer === 'player') return 'Closed · awaiting coach’s final';
+  if (viewer === 'player') return 'Past last day · awaiting coach’s final';
   return e.outstanding ? `Waiting on ${plural(e.outstanding, 'round')}` : 'Past last day';
+}
+
+/** A saved place before the squad is confirmed (`ChQRow.saved`), in words. */
+export const SAVED_LABEL = 'Picked, not confirmed';
+
+/**
+ * The note on a completed qualifier (CH-09901). Closing stops new rounds, but a round already started can still be sent in, so
+ * the order can still change: the standings are called final only once the coach has confirmed the squad.
+ */
+export function closedNote(coach: boolean, selectionState: ChQSelectionState): { lead: string; text: string } {
+  if (coach) return { lead: 'Closed to new rounds.', text: 'Players can’t start a round in it until you reopen it. Rounds already started can still be sent in.' };
+  if (selectionState === 'selected') return { lead: 'This qualifier is closed.', text: 'These are the final standings.' };
+  return { lead: 'Closed.', text: 'Rounds already started can still be sent in, and the coach has not confirmed the team.' };
 }
 
 export const STATE_LABEL: Record<Exclude<ChQRowState, null>, { tone: 'positive' | 'warning' | 'accent'; label: string }> = {
