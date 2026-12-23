@@ -149,14 +149,43 @@ button.ch-teamswitch {
     margin: 0 var(--ch-space-1) 0 var(--ch-space-1_5);
     background: var(--ch-border-hairline);
   }
-  /* The search field, centred on the canvas column (the bar spans it), as wide as the design's 528 of 1200. */
+  /* The search field: the middle of the row's three parts, as wide as the design's 528 of 1200. The crumbs before it and the keys after it
+     share what is left evenly (the keys start from the lead's own width, so the two sides match), which keeps it centred on the canvas.
+     It holds its place in the row, so nothing can stand under it: the crumbs shorten first, then the field (every-page-16). */
   .ch-topbar__find {
-    position: absolute;
     top: 50%;
     left: 50%;
     display: block;
+    flex: 0 1 min(44%, 560px);
+    /* For the pages that take it out of the row (below). */
     width: min(44%, 560px);
-    transform: translate(-50%, -50%);
+    min-width: 36px;
+    container: ch-find / inline-size;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs {
+    flex: 1 1 0;
+    white-space: nowrap;
+  }
+  .ch-topbar__find ~ .ch-topbar__actions {
+    flex: 1 1 calc(var(--ch-space-12) + var(--ch-space-0_5));
+    justify-content: flex-end;
+  }
+  /* A long name ends in an ellipsis; where it was reached from gives way before the page's own name does. */
+  .ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb {
+    flex: 0 3 auto;
+    min-width: 0;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb:last-child {
+    flex-shrink: 1;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb > :not(svg) {
+    min-width: 0;
+    /* Sideways only: a link's underline and a letter's tail stay whole. */
+    overflow-x: clip;
+    text-overflow: ellipsis;
+  }
+  .ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb > svg {
+    flex: none;
   }
   /* The whole trail stays at rest (SPEC 1: the last crumb is full ink, never faded), so the team and the page read
      together beside the field; without the Team switcher the page's own title still hides it (shell.css, D16). */
@@ -294,7 +323,7 @@ button.ch-teamswitch {
 }
 
 /* RD-001's call sheet on a desk (practice-builder-frame.css has the rest of its bar): the bar holds Saved, Print, Preview and Publish beside the
-   field, so while the builder is up the field joins the row after the crumbs and gives up width first. CoachHelm's pages do the same (below); the rest keep the centred field. */
+   field, so while the builder is up the field joins the row after the crumbs and gives up width first. CoachHelm's pages do the same (below); on the rest it is centred in the row. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__find {
     position: static;

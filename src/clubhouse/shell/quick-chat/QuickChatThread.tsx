@@ -330,7 +330,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
       <div className="qc__body" ref={setBody} onClickCapture={openLink}>
         <p className="ch-sr-only" role="status">
-          {landedLine}
+          {mic.failed ?? landedLine}
         </p>
         <div className="qc__inner" data-late={restored && late ? '' : undefined}>
           {fresh ? (
@@ -451,9 +451,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
             </div>
           )}
           {mic.failed && (
-            <p className="qc-offline" role="status">
-              {mic.failed}
-            </p>
+            <p className="qc-offline">{mic.failed}</p>
           )}
           <div className="cmp">
             <Menu

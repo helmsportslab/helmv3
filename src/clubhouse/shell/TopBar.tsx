@@ -116,7 +116,7 @@ export function TopBar({
                   {shown}
                 </Link>
               ) : (
-                shown
+                <span>{shown}</span>
               )}
             </span>
           );
