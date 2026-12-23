@@ -642,7 +642,9 @@ export function TripSheet({
       let tripId = savedRef.current;
       if (!tripId) {
         // The travelers are saved after the trip, so the notice is given the ones chosen here, not the event's as it was.
-        const chosen = events.rows.find((e) => e.id === i.trip.eventId)?.invited ? i.travelers : null;
+        // With no event it is the coach's own picks, unless the trip is for the whole team.
+        const event = events.rows.find((e) => e.id === i.trip.eventId);
+        const chosen = event?.invited || (!event && !i.whole) ? i.travelers : null;
         const res = await write(i.trip, i.tell ? { playerIds: chosen } : null);
         const landed = normalise(res);
         if (!landed.success) return res;
