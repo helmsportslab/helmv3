@@ -5573,7 +5573,7 @@ button.ch-h-tile__go {
     display: -webkit-box;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   [data-ui='clubhouse'] main[data-lit] .ch-h-rd__part:first-of-type {
     display: block;
   }
@@ -5918,7 +5918,7 @@ button.ch-h-tile__go {
 }
 
 /* ── Desktop: the greeting on the left of the green, the dial on its right. ── */
-@media (min-width: 821px) {
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-canvas:has(main[data-lit]) .ch-topbar {
     border-bottom-color: transparent;
     background: var(--ch-green-800);
@@ -5989,7 +5989,7 @@ button.ch-h-tile__go {
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   [data-ui='clubhouse'] main[data-lit] .ch-h-board > * {
     grid-column: 1 / -1;
   }
@@ -6141,7 +6141,8 @@ button.ch-h-tile__go {
   background: var(--ch-on-green-wash-16);
 }
 [data-ui='clubhouse'] main[data-lit][aria-busy] .ch-h-tile .ch-skel {
-  background: color-mix(in srgb, var(--ch-green-900) 9%, transparent);
+  background: var(--ch-skel-base);
+  filter: opacity(0.55); /* lighter on white, and it lets the mint and sand cards show through */
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-lead .ch-h-up.is-skeleton .ch-h-dial {
   margin-block: var(--ch-space-3) var(--ch-space-4);
@@ -6150,7 +6151,7 @@ button.ch-h-tile__go {
   margin-block: var(--ch-space-2) var(--ch-space-5);
 }
 /* As wide and tall as the loaded dial, so nothing moves when the event lands. */
-@media (min-width: 821px) {
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ui='clubhouse'] main[data-lit] > .ch-h-hero .ch-h-up.is-skeleton {
     inline-size: 402px;
     min-block-size: 320px;
@@ -6212,7 +6213,7 @@ button.ch-h-tile__go {
   position: relative;
   z-index: 1;
 }
-@media (min-width: 821px) {
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ui='clubhouse'] main[data-lit] .ch-h-lead {
     min-width: 260px;
   }
@@ -6242,7 +6243,7 @@ button.ch-h-tile__go {
     transform-origin: 0 50%;
     animation: ch-h-fill var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
   }
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
     @supports (animation-timeline: view()) {
       [data-ui='clubhouse'] main[data-lit] :is(.ch-h-scrub__plot, .ch-h-wk, .ch-h-kinds__bar) {
         view-timeline: --ch-h-card block;
