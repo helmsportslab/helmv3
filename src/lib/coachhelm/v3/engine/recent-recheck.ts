@@ -11,15 +11,19 @@
  *   window       the newest 15 countable rounds, or the last 90 days when
  *                that holds more attempts (`pickRecheckWindow`); test rounds
  *                never count (the loader filters `is_test = false` and the
- *                countable-round rule, `src/lib/golf/round-countable.ts`).
+ *                countable-round rule, `src/lib/golf/round-countable.ts`),
+ *                and neither does a round from before the read said what it
+ *                says (`roundsSinceClaim`): a read graded on the rounds it was
+ *                made from can only agree with itself.
  *   cleared      the recent point is at or past the read's benchmark AND the
  *                recent one-sided 90% bound is better than the read's own old
  *                point ("recent L90 > lifetime point").
  *   holds        the recent one-sided 90% bound on the other side is still
  *                worse than the benchmark ("recent U90 still worse").
  *   inconclusive anything else (both numbers are printed).
- *   thin         below the floor (20 putts in the band; 5 rounds for par
- *                scoring): says nothing.
+ *   thin         below the floor (20 putts in the band; 5 rounds and 20
+ *                holes for par scoring): says nothing, and the nightly step
+ *                saves no result.
  *
  * The PR ran this inside `BaseGenerator.run()` after every round. The design
  * runs it only at a checkpoint (`../lifecycle/checkpoint.ts`), from the
@@ -44,6 +48,8 @@ export const RECHECK_Z = 1.2816;
 export const RECHECK_MIN_PUTTS = 20;
 /** Countable rounds before a par-scoring recheck says anything. */
 export const RECHECK_MIN_PAR_ROUNDS = 5;
+/** Holes of the par type before a par-scoring recheck says anything (the same 20 as putts). */
+export const RECHECK_MIN_PAR_HOLES = 20;
 
 /** Provenance stamped on `metadata.resolved_by` when the recheck retires a row. */
 export const RECHECK_RESOLVED_BY = 'engine-recheck' as const;
@@ -67,16 +73,18 @@ export interface RecheckRecord {
   recent_unit: 'putts' | 'holes';
   recent_lower_90: number | null;
   recent_upper_90: number | null;
-  /** The read's own number when it was made (`evidence.your_value`). */
+  /** The read's own number when it was first seen (`FirstClaim.value`), never tonight's refreshed one. */
   old_value: number;
   old_n: number;
-  /** The read's benchmark (`evidence.comparison_value`). */
+  /** The read's benchmark when it was first seen (`FirstClaim.benchmark`). */
   benchmark: number;
   polarity: 'higher_better' | 'lower_better';
   outcome: RecheckOutcome;
   /** Floor in the gating unit (putts, or rounds for par scoring). */
   min_n: number;
   computed_at: string;
+  /** Only rounds after this moment were counted. A record without it predates the rule and graded a read on its own rounds. */
+  since?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -165,13 +173,13 @@ export interface RecentHole {
   score: number | null;
 }
 
-/** What the read said when it was made. */
+/** What the read said when it was first seen. */
 export interface RecheckTarget {
-  /** `evidence.comparison_value`. */
+  /** `evidence.comparison_value` then. */
   benchmark: number;
-  /** `evidence.your_value`. */
+  /** `evidence.your_value` then. */
   oldValue: number;
-  /** `evidence.sample_n`. */
+  /** `evidence.sample_n` then. */
   oldN: number;
 }
 
@@ -257,7 +265,7 @@ export function puttBandRecheck(
 
 /**
  * Recent scoring average on one par type against a lower-is-better read
- * (`comparison_value` is par itself on main). The floor is in ROUNDS.
+ * (`comparison_value` is par itself on main). The floor is in ROUNDS, and in holes.
  * cleared: mean ≤ benchmark and U90 < old point.
  * holds:   L90 > benchmark.
  */
@@ -268,6 +276,7 @@ export function parScoringRecheck(
   window: { window: RecheckWindow; rounds_n: number },
   computedAt: string,
   minRounds = RECHECK_MIN_PAR_ROUNDS,
+  minHoles = RECHECK_MIN_PAR_HOLES,
 ): RecheckRecord {
   const scores: number[] = [];
   const rounds = new Set<string>();
@@ -279,7 +288,7 @@ export function parScoringRecheck(
   const point = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
   const upper = meanUpperBound(scores);
   const lower = meanLowerBound(scores);
-  const thin = point === null || upper === null || lower === null || rounds.size < minRounds;
+  const thin = point === null || upper === null || lower === null || rounds.size < minRounds || scores.length < minHoles;
   const outcome: RecheckOutcome = thin
     ? 'thin'
     : point <= target.benchmark && upper < target.oldValue
@@ -309,6 +318,20 @@ export function parScoringRecheck(
 export interface RecheckRound {
   id: string;
   round_date: string;
+  created_at?: string | null;
+}
+
+/**
+ * The rounds a claim made at `claimedAt` can fairly be checked on: played on a later day, or the same day but logged after the claim.
+ * An older round logged late is left out, because it says nothing about what changed since. Order is kept.
+ */
+export function roundsSinceClaim<R extends RecheckRound>(rounds: readonly R[], claimedAt: string): R[] {
+  const day = claimedAt.slice(0, 10);
+  const at = Date.parse(claimedAt);
+  return rounds.filter((r) => {
+    const played = r.round_date.slice(0, 10);
+    return played > day || (played === day && !!r.created_at && Date.parse(r.created_at) > at);
+  });
 }
 
 /**

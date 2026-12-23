@@ -3,7 +3,7 @@ import { planPlayer, type PlayerPlanInput } from '../plan';
 import type { CheckpointDecision, PlayerCheckpointState } from '../checkpoint';
 import type { RecheckRecord } from '@/lib/coachhelm/v3/engine/recent-recheck';
 import { LIFECYCLE_META_KEY, type ReadLifecycleMeta } from '../types';
-import { NOW, read } from './fixtures';
+import { CLAIM, NOW, read } from './fixtures';
 
 const NEXT: PlayerCheckpointState = {
   last_checkpoint_round_id: 'r0',
@@ -31,6 +31,7 @@ function rec(outcome: RecheckRecord['outcome']): RecheckRecord {
     outcome,
     min_n: 20,
     computed_at: NOW,
+    since: CLAIM.at,
   };
 }
 
@@ -49,7 +50,7 @@ function input(partial: Partial<PlayerPlanInput>): PlayerPlanInput {
 }
 
 function metaWith(m: Partial<ReadLifecycleMeta>): Record<string, unknown> {
-  return { movement_count: 1, [LIFECYCLE_META_KEY]: { checkpoints_seen: 0, ...m } };
+  return { movement_count: 1, [LIFECYCLE_META_KEY]: { checkpoints_seen: 0, first_claim: CLAIM, ...m } };
 }
 
 function lifecycleOf(patchMeta: Record<string, unknown>): ReadLifecycleMeta {
@@ -104,6 +105,33 @@ describe('planPlayer: recheck and Cleared', () => {
     const a = read('a', { metadata: metaWith({ checkpoints_seen: 2, cleared_at_checkpoint: 1 }) });
     const plan = planPlayer(input({ reads: [a], decision: NONE, rechecks: new Map([['a', rec('cleared')]]) }));
     expect(plan.patches).toHaveLength(0);
+  });
+});
+
+describe('planPlayer: what a read first said', () => {
+  const claimed = { at: '2026-10-01T03:00:00.000Z', value: 58, n: 40, benchmark: 72 };
+
+  it('is saved once, on any night, and never overwritten when the number moves', () => {
+    const first = planPlayer(input({ decision: NONE, reads: [read('a', { metadata: {} })] })).patches[0]!;
+    expect(lifecycleOf(first.metadata).first_claim).toEqual({ at: NOW, value: 62, n: 95, benchmark: 72 });
+    const later = planPlayer(input({ reads: [read('a', { metadata: metaWith({ first_claim: claimed }) }, { your_value: 66, sample_n: 140 })] })).patches[0]!;
+    expect(lifecycleOf(later.metadata).first_claim).toEqual(claimed);
+  });
+
+  it('the first fair recheck starts the count again, without the results that were graded on the read’s own rounds', () => {
+    const { since: _, ...old } = rec('cleared');
+    const a = read('a', { metadata: metaWith({ checkpoints_seen: 4, checkpoints_held: 3, cleared_at_checkpoint: 4, cleared_at: '2026-10-02T00:00:00Z', recheck: old }) });
+    const fair = rec('holds');
+    const meta = lifecycleOf(planPlayer(input({ reads: [a], rechecks: new Map([['a', fair]]) })).patches[0]!.metadata);
+    expect(meta).toMatchObject({ checkpoints_held: 1, recheck: { outcome: 'holds', since: CLAIM.at } });
+    expect(meta).not.toHaveProperty('cleared_at');
+    expect(meta).not.toHaveProperty('reopened_at');
+  });
+
+  it('is not saved for a strength or for a family that is never rechecked', () => {
+    const strength = read('a', { metadata: {} }, { your_value: 80 });
+    const other = read('b', { metadata: {}, insight_type: 'approach_miss' }, { metric: 'approach_proximity' });
+    expect(planPlayer(input({ decision: NONE, reads: [strength, other] })).patches).toHaveLength(0);
   });
 });
 

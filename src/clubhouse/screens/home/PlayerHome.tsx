@@ -70,6 +70,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
     data.week.error && TILE_FAILED.week.part,
     !data.week.error && !upE && data.afterError && 'what’s up next',
     asks.failed && 'what your coach is waiting on',
+    data.openRoundError && 'a round you haven’t posted',
     data.changesError && 'recent schedule changes',
   ].filter((p): p is string => !!p);
   const reads = [planFailed, data.scoring.error, data.latest.error, upFailed, asks.failed].filter(Boolean).length;
@@ -95,8 +96,8 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const own =
     live && playerId ? (
       <SectionBoundary surface="home.live" label="Round in progress">
-        <div className={phone ? undefined : 'ch-lv-deskwrap'}>
-          <OwnLiveCard initial={live.snapshot} playerId={playerId} legs={live.legs} frozen={frozen !== undefined} now={stamp} />
+        <div className={phone ? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'}>
+          <OwnLiveCard initial={live.snapshot} playerId={playerId} legs={live.legs} openRound={data.openRound} held={data.heldRounds} today={data.clock?.day} frozen={frozen !== undefined} now={stamp} />
           <TeammatesLiveCard initial={live.snapshot} playerId={playerId} frozen={frozen !== undefined} now={stamp} />
         </div>
       </SectionBoundary>

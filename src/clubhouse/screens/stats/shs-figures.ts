@@ -1,4 +1,5 @@
 import { pluralWord } from '../../lib/plural';
+import type { ChInsightLine } from '../../data/stats-insight';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { isFiltered, basisWords, type ChFilter } from '../../data/stats-filter';
 import { changeTone as changeInk, formatFixed, formatSigned } from '../../lib/format';
@@ -213,13 +214,59 @@ export function changeBars(data: ChPlayerProfile, subject?: string): ShsCompareB
   return pair('Scoring avg', `Newest ${half}`, newest, `First ${half}`, first, changeTone(halves?.delta, halves?.se, true));
 }
 
-/** "Strongest: Off the tee. Biggest leak: Approach, 1.2 a round." */
-export function strongestAndLeak(rows: ReadonlyArray<{ label: string; value: number | null }>): { strongest: string; leak: { label: string; value: number } | null } | null {
-  const known = rows.filter((r): r is { label: string; value: number } => r.value != null);
-  if (!known.length) return null;
+/**
+ * "Strongest: Off the tee. Biggest leak: Approach, 1.2 a round." All the legs are ranked over the same rounds. Off the tee and
+ * approach show a bar from three rounds, around the green and putting from five, and ranking only the bars named approach the leak
+ * of a player losing three times as much on the greens. While a leg is still under its own floor the ranking is `early`, and the
+ * card says so. Null when no leg has a bar yet.
+ */
+export function strongestAndLeak(rows: ReadonlyArray<{ label: string; value: number | null; raw?: number | null }>): { strongest: string; leak: { label: string; value: number } | null; early?: true } | null {
+  if (!rows.some((r) => r.value != null)) return null;
+  const known = rows.flatMap((r) => {
+    const value = r.value ?? r.raw;
+    return value == null ? [] : [{ label: r.label, value, young: r.value == null }];
+  });
   const best = known.reduce((a, b) => (b.value > a.value ? b : a));
-  const losing = known.filter((r) => r.value < -0.05).sort((a, b) => a.value - b.value);
-  return { strongest: best.label, leak: losing[0] ?? null };
+  const worst = known.filter((r) => r.value < -0.05).sort((a, b) => a.value - b.value)[0];
+  return { strongest: best.label, leak: worst ? { label: worst.label, value: worst.value } : null, ...(known.some((r) => r.young) ? { early: true as const } : {}) };
+}
+
+type ChangeLine = Pick<ChInsightLine, 'subject' | 'figure' | 'tone' | 'words'>;
+
+export const measureName = (subject: string): string => (subject === 'Scoring avg' ? 'Scoring average' : subject);
+
+/** One change as words: "Putts per round are better, down 0.8". Up or down alone left the reader to know which way is good. */
+function changePart(l: ChangeLine, lead: boolean): string {
+  const said = measureName(l.subject);
+  const subject = lead ? said : said.charAt(0).toLowerCase() + said.slice(1);
+  const down = /^[−-]/.test(l.figure);
+  return `${subject} ${/^(Greens|Fairways|Putts)/.test(said) ? 'are' : 'is'} ${l.tone === 'is-gain' ? 'better' : 'worse'}, ${down ? 'down' : 'up'} ${l.figure.replace(/^[−+-]/, '')}`;
+}
+
+/** The card's headline is one measure, the one its bars draw: "Putts per round are better, down 0.8, against the previous 10." */
+export function changeSentence(lines: ReadonlyArray<ChangeLine>): string {
+  const lead = lines[0];
+  if (!lead) return '';
+  const against = /than (.*)$/.exec(lead.words)?.[1];
+  return `${changePart(lead, true)}${against ? `, against ${against}` : ''}.`;
+}
+
+/** What else moved past its error, said after the bars so it is never read as their subject. */
+export function alsoChanged(lines: ReadonlyArray<ChangeLine>): string | null {
+  const rest = lines.slice(1);
+  return rest.length ? `Also: ${rest.map((l) => changePart(l, false)).join('; ')}.` : null;
+}
+
+/**
+ * A window with none before it, its newer half against its older half: "Your scoring is steady: 72.0 in the newest 4, 71.5 in the
+ * first 4." The word is the marks' own tone, so the sentence never claims a change the color does not. Null without two marks.
+ */
+export function halvesSentence(data: ChPlayerProfile): string | null {
+  const [now, was] = changeBars(data);
+  if (!now || !was) return null;
+  const verdict = now.tone === 'gain' ? 'better' : now.tone === 'loss' ? 'worse' : 'steady';
+  const whose = data.viewer === 'coach' ? `${data.firstName}’s` : 'Your';
+  return `${whose} scoring is ${verdict}: ${formatFixed(now.value)} in the ${now.label.toLowerCase()}, ${formatFixed(was.value)} in the ${was.label.toLowerCase()}.`;
 }
 
 /** Rail and bar geometry for a diverging row: the bar's left and width in percent, from the centre zero. */

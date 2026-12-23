@@ -20,7 +20,7 @@ describe('player projection of read evidence (Slice 1b, finding 8)', () => {
     };
     const out = projectInsightForPlayer(insight);
     for (const k of PLAYER_HIDDEN_EVIDENCE_KEYS) expect(out.evidence).not.toHaveProperty(k);
-    expect(out.evidence).toEqual({ metric: 'putts_made_3_5ft_pct', your_value: 60, confidence: 0.8 });
+    expect(out.evidence).toEqual({ metric: 'putts_made_3_5ft_pct', your_value: 60, confidence: 0.8, read_state: 'firm' });
     expect(out.title).toBe('Short putts');
     // The input is not mutated (exposure still reads the full evidence).
     expect(insight.evidence.ladder).toBe('observed');

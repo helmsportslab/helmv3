@@ -110,6 +110,18 @@ describe('board-model: Waiting on you', () => {
     const none = coachQueueTile({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null });
     expect(none).toMatchObject({ total: 0, partial: false, failed: true });
   });
+
+  it('QUAL-C13: an ended qualifier is an item of its own, "Close Fall Qualifier", opening its page', () => {
+    const m = coachQueueTile({ ...QUEUE, endedQualifiers: [{ id: '4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a01', name: 'Fall Qualifier' }, { id: '4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a02', name: 'Pinehurst No. 2' }] });
+    expect(m.total).toBe(9);
+    expect(m.kinds.filter((k) => k.text.startsWith('Close ')).map((k) => [k.text, k.count, k.href])).toEqual([
+      ['Close Fall Qualifier', 1, '/golf/dashboard/qualifiers/4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a01'],
+      ['Close Pinehurst No. 2', 1, '/golf/dashboard/qualifiers/4c1f0a52-7d3e-4b90-9a61-2e8d5f7c1a02'],
+    ]);
+    expect(new Set(m.kinds.map((k) => k.key)).size).toBe(m.kinds.length);
+    expect(coachQueueTile({ ...QUEUE, endedQualifiers: null })).toMatchObject({ total: 7, partial: true, failed: false });
+    expect(coachQueueTile({ joinRequests: null, replies: null, overdueTasks: null, unackedPosts: null, endedQualifiers: null })).toMatchObject({ failed: true });
+  });
 });
 
 describe('board-model: Recent rounds', () => {

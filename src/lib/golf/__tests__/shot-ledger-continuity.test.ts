@@ -47,6 +47,15 @@ describe('findShotChainDiscontinuities', () => {
     ]);
   });
 
+  it('a water or unplayable drop may be in another lie than the shot finished in, but not at another distance', () => {
+    const errant = shot(1, { lie_before: 'tee', lie_after: 'rough', distance_to_hole_before: 420, distance_to_hole_after: 180 });
+    const drop = shot(2, { is_penalty: true, penalty_type: 'water', lie_before: 'fairway', lie_after: 'penalty', distance_to_hole_before: 180, distance_to_hole_after: 180 });
+    expect(findShotChainDiscontinuities([{ hole_number: 1, shots: [errant, drop] }])).toEqual([]);
+    expect(findShotChainDiscontinuities([{ hole_number: 1, shots: [errant, { ...drop, distance_to_hole_before: 120 }] }])).toEqual([
+      expect.objectContaining({ hole_number: 1, shot_number: 1 }),
+    ]);
+  });
+
   it('flags a distance gap between one shot and the next', () => {
     const out = findShotChainDiscontinuities([
       {

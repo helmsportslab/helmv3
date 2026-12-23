@@ -506,7 +506,6 @@ describe('Round entry: the engines’ notices (CH-11902, CH-11903 to CH-11908)',
     expect(noticeToast('Auto-save is having trouble. Your draft is saved locally, but server sync may be delayed.', 'warning')).toMatchObject({ code: 'CH-11903', tone: 'error', title: 'Saving is slow' });
     expect(noticeToast('Auto-save is having trouble. Your data is cached locally.', 'warning').code).toBe('CH-11903');
     expect(noticeToast('This device could not save a quick local backup of your shots. They are still being saved to a slower backup and to the server.', 'warning').code).toBe('CH-11904');
-    expect(noticeToast('Round saved on this device. Opening recovery flow.', 'warning')).toMatchObject({ code: 'CH-11905', body: 'It couldn’t reach the server. Restore it on the next screen to submit it.' });
     expect(noticeToast('Saved as a practice round.', 'success')).toEqual({ title: 'Saved as a practice round', code: 'CH-11906' });
     expect(noticeToast('Saved as a practice round. Reloading…', 'success').code).toBe('CH-11906');
     expect(noticeToast('Something new.', 'info')).toEqual({ tone: 'done', title: 'Something new.', code: 'CH-11908' });

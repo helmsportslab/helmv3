@@ -29,7 +29,7 @@ import { diffVersions, parsePlanBody, parseVersionBody, pathFor, validatePlan, t
 import { askTables } from './ask-db';
 import type { ActionProposal } from './action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo } from './card-types';
-import { CoachContextError, requireRosterPlayer, type CoachChatContext } from './context';
+import { CoachContextError, requireReadablePlayer, requireRosterPlayer, type CoachChatContext } from './context';
 
 type Sb = SupabaseClient<Database>;
 
@@ -299,7 +299,7 @@ export interface SeenRound {
 
 /** The round the note goes on, only if it is that roster player's own. */
 export async function seenRound(sb: Sb, ctx: CoachChatContext, roundId: string, playerId: string): Promise<SeenRound> {
-  const player = requireRosterPlayer(ctx, playerId);
+  const player = requireReadablePlayer(ctx, playerId);
   const { data, error } = await sb.from('golf_rounds').select('id, player_id, course_name, round_date, total_score').eq('id', roundId).maybeSingle();
   if (error) throw new CardReadError('That round could not be read just now, so nothing was prepared. Try again in a moment.');
   if (!data || data.player_id !== player.id) throw new CoachContextError(`That round is not one of ${player.name}’s. Find it with the rounds reader first.`, 403);
@@ -329,7 +329,8 @@ export interface SeenGoalBase {
  * The baseline `createGoal` will measure (the same two functions, the same window), read with the coach's own client.
  * A target on the wrong side of it is refused here with the action's own sentence, before a card exists.
  */
-export async function seenGoalBase(sb: Sb, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+export async function seenGoalBase(sb: Sb, ctx: CoachChatContext, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+  requireReadablePlayer(ctx, playerId);
   const cfg = getMetricRenderConfig(metricId);
   const direction = cfg?.direction ?? 'higher_better';
   const startedAt = new Date().toISOString();

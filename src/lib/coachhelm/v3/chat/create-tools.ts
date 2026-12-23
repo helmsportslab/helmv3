@@ -468,7 +468,7 @@ const goalFlow: FlowDef<GoalStored> = {
   input: goalInput,
   stored: goalInput.extend({ seen: GoalSeen.optional() }),
   // Where the player stands now is read the way the save will measure it; a target on the wrong side of it is refused here, before a card.
-  prepare: async (sb, ctx, i) => ({ ...i, seen: { people: await seenPlayers(sb, ctx, [i.player_id]), base: await seenGoalBase(sb, i.player_id, i.metric_id, i.target_value) } }),
+  prepare: async (sb, ctx, i) => ({ ...i, seen: { people: await seenPlayers(sb, ctx, [i.player_id]), base: await seenGoalBase(sb, ctx, i.player_id, i.metric_id, i.target_value) } }),
   stale: (sb, ctx, i) => peopleChanged(sb, ctx, seenOf(i.seen).people, 'Nothing was saved.'),
   plan: (ctx, i) => {
     const p = requireRosterPlayer(ctx, i.player_id);

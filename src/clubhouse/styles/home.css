@@ -4594,6 +4594,10 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   background: var(--ch-green-500);
   color: var(--ch-text-on-accent);
 }
+/* At night --ch-green-500 is a pale green, 2.1:1 under the ivory ink; the accent stays deep enough for it. */
+html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
+  background: var(--ch-accent);
+}
 /* On the desktop board the blocks are tall enough to say their minutes too (plan-a-desk). */
 @media (min-width: 1024px) {
   .ch-h-plan__seg {
@@ -4696,6 +4700,10 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 .ch-h-board.is-phone > :is([data-slot='upnext'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
   grid-column: 1 / -1;
 }
+/* A half tile with a sentence in it (an empty one) or a long event name needs the full width; its neighbour then takes a row too, so no gap is left. */
+.ch-h-board.is-phone:has(> :is([data-tile='week'], [data-tile='queue']):is(.is-empty, .is-long)) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ch-h-board > * {
   min-width: 0;
 }
@@ -4763,7 +4771,7 @@ button.ch-h-tile__go {
   gap: var(--ch-space-2);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-xl);
-  background: var(--ch-forest-800);
+  background: var(--ch-feature-bg);
   color: var(--ch-on-green-ink);
   text-decoration: none;
 }
@@ -4825,7 +4833,7 @@ button.ch-h-tile__go {
 .ch-h-up__coin {
   display: grid;
   border-radius: var(--ch-radius-full);
-  box-shadow: 0 0 0 2px var(--ch-forest-800);
+  box-shadow: 0 0 0 2px var(--ch-feature-bg);
 }
 .ch-h-up__coin + .ch-h-up__coin {
   margin-inline-start: calc(var(--ch-space-1) * -1);
@@ -4934,10 +4942,10 @@ button.ch-h-tile__go {
   color: var(--ch-text-secondary);
 }
 .ch-h-line {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
   flex: 1;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-2) var(--ch-space-3);
   margin: var(--ch-space-2) 0 0;
 }
 .ch-h-line__plot {
@@ -4945,7 +4953,6 @@ button.ch-h-tile__go {
   position: relative;
   flex: 1;
   min-height: 96px;
-  margin-inline-end: var(--ch-space-8);
 }
 .ch-h-line__plot svg {
   position: absolute;
@@ -4980,10 +4987,13 @@ button.ch-h-tile__go {
   height: 12px;
   box-shadow: 0 0 0 3px var(--ch-card-bg);
 }
+.ch-h-line__endcol {
+  display: grid;
+  margin-block-start: var(--ch-space-4);
+}
 .ch-h-line__end {
-  position: absolute;
-  inset-inline-start: calc(100% + var(--ch-space-3));
-  translate: 0 -50%;
+  grid-row: 2;
+  align-self: center;
   font: var(--ch-type-17-medium);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
@@ -4999,7 +5009,6 @@ button.ch-h-tile__go {
 .ch-h-line__axis {
   display: flex;
   justify-content: space-between;
-  margin-inline-end: var(--ch-space-8);
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
@@ -5131,6 +5140,9 @@ button.ch-h-tile__go {
   padding-inline: var(--ch-space-1_5);
   background: var(--ch-green-500);
   color: var(--ch-text-on-accent);
+}
+html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
+  background: var(--ch-accent);
 }
 .ch-h-wk.is-outline > li.is-today > span:first-child {
   background: none;
@@ -5301,21 +5313,17 @@ button.ch-h-tile__go {
 }
 .ch-h-sk.is-count {
   inline-size: calc(150 * var(--ch-type-k));
-  block-size: calc(56 * var(--ch-type-k));
+  block-size: calc(64 * var(--ch-type-k));
 }
 .ch-h-bskel .ch-h-sk.is-count {
-  block-size: calc(64 * var(--ch-type-k));
+  block-size: calc(53 * var(--ch-type-k));
 }
 .ch-h-sk.is-title {
   inline-size: calc(220 * var(--ch-type-k));
-  block-size: calc(26 * var(--ch-type-k));
+  block-size: calc(28 * var(--ch-type-k));
 }
 .ch-h-sk.is-when {
   inline-size: calc(130 * var(--ch-type-k));
-  block-size: calc(22 * var(--ch-type-k));
-}
-.ch-h-sk.is-chip {
-  inline-size: calc(90 * var(--ch-type-k));
   block-size: calc(22 * var(--ch-type-k));
 }
 .ch-h-sk.is-foot {
@@ -5327,6 +5335,32 @@ button.ch-h-tile__go {
   block-size: calc(44 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
 }
-.ch-h-bskel .ch-h-bhead {
-  gap: var(--ch-space-2);
+/* On a phone the foot is two lines, who is going over the key, as loaded. */
+.ch-h-bskel .ch-h-up.is-skeleton .ch-h-up__f {
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* The phone head in waiting: each bar centred in a box as tall as its loaded line, so the words land where the bars were. */
+.ch-h-skl {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-1);
+}
+.ch-h-skl.is-date {
+  block-size: calc(20 * var(--ch-type-k));
+}
+.ch-h-skl.is-greet {
+  block-size: calc(41 * var(--ch-type-k));
+}
+.ch-h-skl.is-brief {
+  block-size: calc(44 * var(--ch-type-k));
+  margin-block-start: var(--ch-space-1);
+}
+.ch-h-skl.is-keys {
+  margin-block-start: var(--ch-space-4);
+}
+/* The Live card keeps its place in the page with nobody live; empty, it takes no gap and no margin above Up next. */
+.ch-h-live:empty {
+  display: none;
 }

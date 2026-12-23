@@ -92,6 +92,11 @@ export type ToolResult = ToolEnvelope & {
    * the first measurement's sample ("10 rounds") when the read has one. Never a figure the answer should state.
    */
   progress_detail?: string;
+  /**
+   * The accounts, the signed-in coach's aside, whose own words, votes or names this read holds (`get_messages`). Kept with the stored
+   * turn and nowhere else: the model and the browser are never given it (`TURN_WORDS_FROM_PART`).
+   */
+  words_from?: readonly string[];
   /** A small drawing for the finished progress row, in the shape the thread's read pictures take (`practice-pictures.ts`). Not sent to the model. */
   progress_picture?: unknown;
 };
