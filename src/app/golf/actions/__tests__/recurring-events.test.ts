@@ -537,6 +537,24 @@ describe('deleteRecurringEvent — root promotion', () => {
     expect(events()).toHaveLength(3);
   });
 
+  // PRAC-C11: cancelling a whole series deletes its past dates, and players' drill scores went with them.
+  it.each([['all', 'ev-c2'], ['this', 'ev-root']] as const)("scope '%s' keeps a practice that holds players' scores, and changes nothing", async (scope, id) => {
+    tables.golf_practice_plans = [{ id: 'plan-1', event_id: 'ev-root' }];
+    tables.golf_practice_drill_results = [{ id: 's1', plan_id: 'plan-1' }, { id: 's2', plan_id: 'plan-1' }];
+    const before = events().map((row) => ({ ...row }));
+    const result = await deleteRecurringEvent(id, scope);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('2 drill scores');
+    expect(events()).toEqual(before);
+  });
+
+  it("'thisAndFuture' after the scored date still deletes", async () => {
+    tables.golf_practice_plans = [{ id: 'plan-1', event_id: 'ev-root' }];
+    tables.golf_practice_drill_results = [{ id: 's1', plan_id: 'plan-1' }];
+    expect((await deleteRecurringEvent('ev-c2', '2026-06-08', 'thisAndFuture')).success).toBe(true);
+    expect(eventById('ev-root')).toBeDefined();
+  });
+
   it('returns an error for an unknown event', async () => {
     const result = await deleteRecurringEvent('nope', 'this');
     expect(result).toEqual({ success: false, error: 'Event not found' });

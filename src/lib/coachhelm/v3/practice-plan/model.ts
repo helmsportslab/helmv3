@@ -205,15 +205,27 @@ export function extendedEnd(body: PlanBodyV2, eventStart: Date, eventEnd: Date |
   return new Date(Math.ceil(at / step) * step);
 }
 
+export interface OwnLineRow {
+  block_id: string;
+  player_id: string;
+  line: string;
+}
+
+/** A frozen body with its Own work lines back on their blocks. They are stored apart (`golf_practice_plan_lines`), one row a player. */
+export function fillOwnLines(live: PlanBodyV2, lines: readonly OwnLineRow[]): PlanBodyV2 {
+  const byBlock = new Map<string, Record<string, string>>();
+  // In the order the draft's jsonb keeps its keys, so an unchanged plan is equal as text too (the builder's Edited line).
+  for (const l of [...lines].sort((a, b) => (a.player_id < b.player_id ? -1 : 1))) byBlock.set(l.block_id, { ...(byBlock.get(l.block_id) ?? {}), [l.player_id]: l.line });
+  return { ...live, variants: { ...live.variants, main: { blocks: live.variants.main.blocks.map((b): PlanBlock => (b.kind === 'own' ? { ...b, lines: byBlock.get(b.id) ?? {} } : b)) } } };
+}
+
 /**
  * RULES R13, Discard edits: the draft set back to the live version. `live` is the version body as `parseVersionBody` reads it (Own
  * work lines empty), `lines` the version's lines for every player, put back on their blocks. The live layout goes where it was
  * published from (`activeVariant`); the other layout is the draft's, since a version holds only the one.
  */
-export function restoreLiveBody(draft: PlanBodyV2, live: PlanBodyV2, lines: ReadonlyArray<{ block_id: string; player_id: string; line: string }>, activeVariant: 'main' | 'rain' = 'main'): PlanBodyV2 {
-  const byBlock = new Map<string, Record<string, string>>();
-  for (const l of lines) byBlock.set(l.block_id, { ...(byBlock.get(l.block_id) ?? {}), [l.player_id]: l.line });
-  const layout: PlanLayout = { blocks: live.variants.main.blocks.map((b): PlanBlock => (b.kind === 'own' ? { ...b, lines: byBlock.get(b.id) ?? {} } : b)) };
+export function restoreLiveBody(draft: PlanBodyV2, live: PlanBodyV2, lines: readonly OwnLineRow[], activeVariant: 'main' | 'rain' = 'main'): PlanBodyV2 {
+  const layout = fillOwnLines(live, lines).variants.main;
   const variants = activeVariant === 'rain' ? { main: draft.variants.main, rain: layout } : { main: layout, rain: draft.variants.rain };
   return { ...live, variants };
 }
@@ -377,26 +389,104 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
 
 export interface PlanDiff {
   wordingOnly: boolean;
+  /** Players of the new plan whose own plan changed: the ones a republish tells. */
   affected: string[];
+  /** In reading order for each player. A player taken off the plan has a line here and is not in `affected`: the publish has nobody to tell. */
   changes: Array<{ player: string; line: string }>;
 }
 
-/** What changed for each player, between two frozen bodies. A title or note edit alone is wording only: nobody is told. */
-export function diffVersions(prev: PlanBodyV2, next: PlanBodyV2, eventStart: Date, zone: string): PlanDiff {
-  const players = [...new Set([...prev.players, ...next.players])];
-  const changes: PlanDiff['changes'] = [];
-  for (const p of players) {
-    const a = pathFor(prev, p, eventStart);
-    const b = pathFor(next, p, eventStart);
-    const before = new Map(a.map((s) => [s.blockId + s.place, s]));
-    for (const s of b) {
-      const old = before.get(s.blockId + s.place);
-      if (!old) changes.push({ player: p, line: `${s.place} is new at ${clock(s.start, zone)}` });
-      else if (old.start.getTime() !== s.start.getTime()) changes.push({ player: p, line: `${s.place} moved to ${clock(s.start, zone)}` });
+const drillKey = (d: DrillRef | null | undefined): string => (d ? `${d.src}:${d.id}` : '');
+
+/** What a player does at a stop, for the diff: the drill on the block, or on the station they are at. */
+function stopDrill(blocks: ReadonlyMap<string, PlanBlock>, s: PathStop): string {
+  const b = blocks.get(s.blockId);
+  if (b?.kind === 'team') return drillKey(b.drill);
+  if (b?.kind === 'stations') return drillKey(b.stations.find((x) => x.id === s.stationId)?.drill);
+  return '';
+}
+
+/**
+ * A stop's name across two versions. The station id says which stop of a rotation it is, since places repeat ("Green" three
+ * times); the count is for a rotation that comes back to the same station.
+ */
+function keyedStops(stops: readonly PathStop[]): Map<string, PathStop> {
+  const seen = new Map<string, number>();
+  return new Map(
+    stops.map((s) => {
+      const id = `${s.blockId}|${s.stationId ?? ''}`;
+      const n = seen.get(id) ?? 0;
+      seen.set(id, n + 1);
+      return [`${id}|${n}`, s];
+    }),
+  );
+}
+
+const bringWords = (bring: PlanBodyV2['bring']): string => bring.map((b) => (b.qty > 1 ? `${b.qty} ${b.item}` : b.item)).join(', ');
+const bringKey = (bring: PlanBodyV2['bring']): string => bring.map((b) => `${b.item.trim().toLowerCase()}|${b.qty}`).sort().join('\n');
+
+/** One player's lines between two versions. One line per stop: where to be comes before when, and when before what. */
+function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventStart: Date, zone: string, drills: { prev: ReadonlyMap<string, PlanBlock>; next: ReadonlyMap<string, PlanBlock> }): string[] {
+  const lines: string[] = [];
+  if (prev.arrivalBufferMin !== next.arrivalBufferMin) lines.push(`Be there at ${clock(new Date(eventStart.getTime() - next.arrivalBufferMin * 60_000), zone)}`);
+  const was = prev.groups.find((g) => g.players.includes(player));
+  const now = next.groups.find((g) => g.players.includes(player));
+  // A group remade with the same name, or renamed with the same players, is the same group to a player.
+  if (now && was && now.id !== was.id && now.name !== was.name) lines.push(`You’re in Group ${now.name} now`);
+  const before = keyedStops(pathFor(prev, player, eventStart));
+  const after = keyedStops(pathFor(next, player, eventStart));
+  for (const [key, s] of after) {
+    const old = before.get(key);
+    const at = s.place || s.title;
+    const start = clock(s.start, zone);
+    const own = drills.next.get(s.blockId)?.kind === 'own';
+    if (!old) lines.push(`${at} is new at ${start}`);
+    else if (old.place !== s.place) lines.push(`Go to ${at} at ${start}, not ${old.place || old.title}`);
+    else if (old.start.getTime() !== s.start.getTime()) lines.push(`${at} moved to ${start}`);
+    else if (old.end.getTime() !== s.end.getTime()) lines.push(`${at} now ends at ${clock(s.end, zone)}`);
+    else if (stopDrill(drills.prev, old) !== stopDrill(drills.next, s)) lines.push(`New drill at ${at}, ${start}`);
+    // Never the words of the line: `p_changes` is kept with the version for the whole team, and own work is one player's.
+    if (own && (old?.note ?? '') !== s.note) {
+      if (s.note) lines.push('You have new own work');
+      else if (old?.note) lines.push('Your own work was taken off the plan');
     }
-    for (const s of a) if (!b.some((x) => x.blockId === s.blockId && x.place === s.place)) changes.push({ player: p, line: `${s.place} is off the plan` });
   }
-  return { wordingOnly: changes.length === 0, affected: [...new Set(changes.map((c) => c.player))], changes };
+  for (const [key, s] of before) if (!after.has(key)) lines.push(`${s.place || s.title} is off the plan`);
+  if (bringKey(prev.bring) !== bringKey(next.bring)) lines.push(next.bring.length ? `Bring ${bringWords(next.bring)}` : 'Nothing to bring now');
+  return [...new Set(lines)];
+}
+
+/**
+ * What changed for each player, between two versions. Titles, focus and notes are wording: nobody is told. Both sides are read from
+ * the same start, so moving the whole practice is not a change here; players are told of that when the time is moved. `prev` needs
+ * its Own work lines (`fillOwnLines`): a frozen body has none.
+ */
+export function diffVersions(prev: PlanBodyV2, next: PlanBodyV2, eventStart: Date, zone: string): PlanDiff {
+  const drills = { prev: new Map(prev.variants.main.blocks.map((b) => [b.id, b])), next: new Map(next.variants.main.blocks.map((b) => [b.id, b])) };
+  const had = new Set(prev.players);
+  const has = new Set(next.players);
+  const changes: PlanDiff['changes'] = [];
+  for (const p of next.players) {
+    if (had.has(p)) for (const line of playerLines(prev, next, p, eventStart, zone, drills)) changes.push({ player: p, line });
+    else {
+      const first = pathFor(next, p, eventStart)[0];
+      changes.push({ player: p, line: first ? `You’re on the plan now. You start at ${first.place || first.title} at ${clock(first.start, zone)}` : 'You’re on the plan now' });
+    }
+  }
+  const affected = [...new Set(changes.map((c) => c.player))];
+  for (const p of prev.players) if (!has.has(p)) changes.push({ player: p, line: 'You’re off this plan' });
+  return { wordingOnly: changes.length === 0, affected, changes };
+}
+
+/**
+ * The line a republish sends one person: a player's own first change and how many more they have. null when their plan is the same,
+ * so they are not told. `player` is null for a coach, who gets how many players it changed for.
+ */
+export function republishLine(diff: PlanDiff, player: string | null): string | null {
+  if (player === null) return diff.affected.length ? `The plan changed for ${diff.affected.length} ${diff.affected.length === 1 ? 'player' : 'players'}` : null;
+  if (!diff.affected.includes(player)) return null;
+  const mine = diff.changes.filter((c) => c.player === player);
+  const more = mine.length - 1;
+  return more > 0 ? `${mine[0]!.line} · ${more} more ${more === 1 ? 'change' : 'changes'}` : (mine[0]?.line ?? null);
 }
 
 /** What `golf_practice_plan_publish` stores in `p_changes`: at most 30 distinct strings of 1 to 140 characters. Anything else is refused. */
