@@ -266,16 +266,16 @@ describe('cutLine and gapToLine', () => {
     expect(cutLine(b, 'completed', 'closed')).toEqual([{ text: 'Ava and Jonah', bold: true }, { text: ' hold the last spot by 3 shots' }]);
   });
 
-  it('completed: names the last one in by the shots to the first out', () => {
+  it('confirmed: no line, since the names say who is in, whatever the status', () => {
     const b = confirmedBoard();
-    expect(cutLine(b, 'completed', 'selected')).toEqual([{ text: 'Jonah', bold: true }, { text: ' made the last spot by 3 shots' }]);
+    expect(cutLine(b, 'completed', 'selected')).toBeNull();
+    expect(cutLine(b, 'in_progress', 'selected')).toBeNull();
+    expect(zonesOf(b, 'in_progress', 'selected').map((z) => z.label)).toEqual(['Made the team', 'Not selected']);
   });
 
-  it('completed, a tie at the cut the coach resolved: only the chosen player is named, and no margin is claimed', () => {
-    // jonah and mia finish level for the last place (+1 each); the coach confirmed jonah.
-    const rounds = [round('theo', 1, 0), round('eli', 1, 0), round('ava', 1, 0), round('jonah', 1, 1), round('mia', 1, 1), round('sam', 1, 3)];
-    const b = buildBoard({ entrants: FIELD, rounds, squad: 4, picks: 0, status: 'completed', selectionState: 'selected', selections: ['theo', 'eli', 'ava', 'jonah'].map((playerId) => ({ playerId, type: 'top_score' as const, reasoning: null })), numRounds: 1 });
-    expect(cutLine(b, 'completed', 'selected')).toEqual([{ text: 'Jonah', bold: true }, { text: ' took the last spot' }]);
+  it('confirmed but the squad did not load: one plain list, nobody told they made it or not', () => {
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 4, picks: 0, status: 'completed', selectionState: 'selected', selections: null, numRounds: 3 });
+    expect(zonesOf(b, 'completed', 'selected').map((z) => z.label)).toEqual(['Standings']);
   });
 
   it('level at the cut says Tied at the line; no row below the line has no line', () => {

@@ -67,6 +67,8 @@ export interface SelectionCandidate {
   inactive?: boolean;
   /** F-06: the rounds summed when the qualifier counts each player's best N and this player has more in. */
   rounds_counted?: number;
+  /** The holes in the rounds counted, set only when one of them was not 18: the order compares cards per 18 holes. */
+  holes_counted?: number;
   /** Strokes by qualifier round (index 0 for round 1) from the rounds that count, corrections included. Set by the loader. */
   rounds_by_slot?: Array<number | null>;
 }

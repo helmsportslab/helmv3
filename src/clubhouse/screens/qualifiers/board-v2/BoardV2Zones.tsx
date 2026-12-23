@@ -32,7 +32,7 @@ function Segments({ parts }: { parts: ChSegment[] }) {
 export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
   // Players level at the cut are their own zone, so its head says it and no line splits them from the rest.
   if (!below || above.id === 'tie' || below.id === 'tie') return null;
-  if (above.id === 'inside' || above.id === 'score' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, selectionState, 'score');
+  if (above.id === 'inside' || above.id === 'score') return below.id === 'yet' ? null : cutLine(board, status, selectionState, 'score');
   if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, selectionState, 'travel');
   return null;
 }
@@ -190,7 +190,7 @@ export function BoardV2Zones({
     const by = moved.get(r.playerId) ?? 0;
     const crossing = by && coach && index >= 0 ? lineCrossing({ index, by, topScore: board.topScore, squad: board.squad, state: r.state, confirmed }) : null;
     const dots = roundDots(r, data.numRounds, lane?.qualifierRound ?? null);
-    const gap = gapToLine(r, board, status);
+    const gap = confirmed ? null : gapToLine(r, board, status);
     const lead = r.position === 1 && r.played > 0;
     const under = r.toPar != null && r.toPar < 0;
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;

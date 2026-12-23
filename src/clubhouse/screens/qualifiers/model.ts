@@ -21,7 +21,7 @@
  * (docs/clubhouse/pages/P009-qualifiers/WIRING.md, "Standings parity").
  */
 
-import { boardOrder, countedRoundIndexes, rankStandings, roundsOwed, slottedRounds, standingsFinal, type QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
+import { boardOrder, cardHoles, countedRoundIndexes, rankStandings, roundHoles, roundsOwed, slottedRounds, standingsFinal, type QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
 import type { EntryOut } from '@/lib/golf/qualifier-adjustments';
 import { namesMatch } from '@/lib/golf/course-library';
 import { countBestSentence, tieRuleSentence } from '@/lib/golf/qualifier-rules';
@@ -127,6 +127,8 @@ export interface ChQRow extends ChQEntrant {
   avg: number | null;
   /** Rounds left out of the average because they weren't 18 holes. */
   shortRounds: number;
+  /** The holes in the counted rounds, set only when one of them was not 18 (nine-hole cards): pace is per 18 holes. */
+  holes?: number;
   /** Places gained (positive) or lost (negative) since the previous round; null when there is nothing to compare. */
   move: number | null;
   /**
@@ -218,6 +220,20 @@ export interface ChQOtherCourse {
 const sameCourse = (a: ChQCourseRef, b: ChQCourseRef) => (a.id && b.id ? a.id.toLowerCase() === b.id.toLowerCase() : namesMatch(a.name, b.name));
 
 /**
+ * The course a qualifier is on, for its head and facts: the one name when every round is there, "3 courses" when the rounds are
+ * set for different ones. A round with no course of its own is on the qualifier's.
+ */
+export function courseFact(main: string | null, numRounds: number, plan: ReadonlyMap<number, { name: string }>): string | null {
+  const names = new Map<string, string>();
+  for (let n = 1; n <= numRounds; n++) {
+    const name = (plan.get(n)?.name ?? main)?.trim();
+    if (name) names.set(name.toLowerCase(), name);
+  }
+  if (names.size > 1) return plural(names.size, 'course');
+  return [...names.values()][0] ?? main;
+}
+
+/**
  * The rounds whose cards come from the wrong course, in round order: a card from anywhere but the course the round is set for, or, with
  * no course set, cards from more than one course under one round number. A card with no course on it says nothing either way.
  */
@@ -273,9 +289,11 @@ export function parseSelectionState(s: string | null | undefined): ChQSelectionS
 /** Fewer rounds in than the most anyone on the board has: the group decision 10 ranks below the complete cards. */
 /** The rounds a row is ranked on: the counted ones (F-06 best N), else every scored round. */
 const countingOf = (r: Pick<ChQRow, 'played' | 'counting'>) => r.counting ?? r.played;
-/** Two totals can be measured in strokes only when both are known and the same number of rounds counts in each. */
-export const sameRounds = (a: Pick<ChQRow, 'toPar' | 'played' | 'counting'>, b: Pick<ChQRow, 'toPar' | 'played' | 'counting'>): boolean =>
-  a.toPar != null && b.toPar != null && countingOf(a) === countingOf(b);
+/** Two totals can be measured in strokes only when both are known and the same number of rounds, and holes, counts in each. */
+export const sameRounds = (a: Pick<ChQRow, 'toPar' | 'played' | 'counting' | 'holes'>, b: Pick<ChQRow, 'toPar' | 'played' | 'counting' | 'holes'>): boolean =>
+  a.toPar != null && b.toPar != null && countingOf(a) === countingOf(b) && holesOf(a) === holesOf(b);
+/** The holes a row's total is over. */
+export const holesOf = (r: Pick<ChQRow, 'played' | 'counting' | 'holes'>): number => cardHoles({ played: countingOf(r), holes: r.holes });
 const shortOf = (rows: ReadonlyArray<Pick<ChQRow, 'played' | 'counting'>>) => {
   const short = boardOrder(rows.map((r) => ({ played: countingOf(r) }))).short;
   return (r: Pick<ChQRow, 'played' | 'counting'>) => short({ played: countingOf(r) });
@@ -330,6 +348,7 @@ function rankRows(
     const keep = countedRoundIndexes(withScore.map((r) => ({ toPar: r.toPar as number, total: r.total as number })), countBest);
     const counts = keep.map((i) => withScore[i]!);
     const dropped = withScore.filter((_, i) => !keep.includes(i)).map((r) => r.id);
+    const holes = counts.reduce((s, r) => s + roundHoles(r.holesPlayed), 0);
     const sum = (k: 'total' | 'toPar') => counts.reduce((s, r) => s + (r[k] ?? 0), 0);
     return {
       ...e,
@@ -340,6 +359,7 @@ function rankRows(
       total: withScore.length ? sum('total') : null,
       avg: full.length ? full.reduce((s, r) => s + (r.total as number), 0) / full.length : null,
       shortRounds: withScore.length - full.length,
+      ...(holes !== counts.length * 18 ? { holes } : {}),
       move: null,
       missed: false,
       state: null,
@@ -368,7 +388,7 @@ function rankRows(
 }
 
 type RankedRow = ChQRow & { slotStrokes: Array<number | null> };
-const standingKey = (r: ChQRow) => ({ toPar: r.toPar as number, total: r.total as number, played: countingOf(r), name: r.name, rounds: (r as RankedRow).slotStrokes });
+const standingKey = (r: ChQRow) => ({ toPar: r.toPar as number, total: r.total as number, played: countingOf(r), holes: r.holes, name: r.name, rounds: (r as RankedRow).slotStrokes });
 
 /** A counted round: it has a total and a to-par (the rule `rankRows` applies). */
 const counted = (r: ChQRound) => r.total != null && r.toPar != null;
@@ -502,6 +522,8 @@ export interface ChQClosingMoves {
   tied: string[];
   /** Selection only: the exempt players who take a coach's pick as it closes. */
   exempt?: string[];
+  /** Players whose card is short of holes (a nine-hole round among 18s), so it goes below the full ones: the coach checks them first. */
+  nine?: string[];
 }
 
 /** The moves between the board as it stands and the same rounds ranked as closed. */
@@ -516,7 +538,8 @@ export function movesAtClose(now: ChQBoard, then: ChQBoard): ChQClosingMoves {
     else if (had && r.state === 'tie') moves.tied.push(r.name);
     else if (had && !has) moves.lose.push(r.name);
   }
-  return moves;
+  const nine = now.mixed ? now.rows.filter((r) => r.holes != null).map((r) => r.name) : [];
+  return nine.length ? { ...moves, nine } : moves;
 }
 
 /** "Ana", "Ana and Bea", "Ana, Bea and Cy". */
@@ -534,12 +557,13 @@ export function otherCourseText(o: ChQOtherCourse): string {
 /** What closing does to the places, one sentence a move; empty when every place stays where it is. */
 export function closingMovesText(moves: ChQClosingMoves | null | undefined): string[] {
   if (!moves) return [];
-  const { gain, lose, tied, exempt = [] } = moves;
+  const { gain, lose, tied, exempt = [], nine = [] } = moves;
   return [
     lose.length ? `${nameList(lose)} ${lose.length > 1 ? 'drop' : 'drops'} out of the places on score.` : '',
     gain.length ? `${nameList(gain)} ${gain.length > 1 ? 'move' : 'moves'} into the places on score.` : '',
     tied.length ? `${nameList(tied)} ${tied.length > 1 ? 'end level at the cut, so those places are' : 'ends level at the cut, so that place is'} yours to give.` : '',
     exempt.length ? `${nameList(exempt)} ${exempt.length > 1 ? 'are exempt, so each takes' : 'is exempt, so takes'} a coach’s pick.` : '',
+    nine.length ? `${nameList(nine)} ${nine.length > 1 ? 'have nine-hole cards' : 'has a nine-hole card'}, ranked below the full ones. Check ${nine.length > 1 ? 'those cards' : 'that card'} first.` : '',
   ].filter(Boolean);
 }
 
@@ -578,7 +602,7 @@ export interface ChQLineGap {
   /** The viewer is above the line. */
   inside: boolean;
   /**
-   * The viewer shares the board's "Tie at cut" at the top-score line (Q-114): level on to par and total strokes with the
+   * The viewer shares the board's "Tied at the line" at the top-score line (Q-114): level on to par and total strokes with the
    * last place on score and the next player, so neither side of the line is theirs until the coach chooses.
    */
   tie: boolean;
@@ -633,7 +657,7 @@ export function findViewer(b: Pick<ChQBoard, 'rows'> & Partial<Pick<ChQBoard, 'u
  * row, and by how many strokes. Read from the board's own order and the indices it draws its lines at (the phone and
  * desktop boards draw the top-score line before row `topScore` and the travel cut before row `squad`), never a sort of
  * its own, so it follows the board's ranking rule wherever that goes (decision 10, row 115). A viewer in the board's
- * "Tie at cut" is level at the top-score line, not inside or outside it (Q-114).
+ * "Tied at the line" is level at the top-score line, not inside or outside it (Q-114).
  *
  * Once the squad is confirmed the lines decide nothing: the card gives the outcome instead, and no line, so a picked
  * player is never "Outside" and an unpicked one never "Inside". Null when the viewer has no ranked row, when the squad
@@ -675,6 +699,8 @@ export function viewerVsLines(
  */
 function scoreNeeded(me: ChQRow, against: ChQRow, numRounds: number | undefined, countBest: number | undefined): ChQLineGap['need'] | null {
   if (numRounds == null || me.toPar == null || against.toPar == null) return null;
+  // A nine-hole card on either side: a score to par over whole rounds would set two lengths against each other.
+  if (me.holes != null || against.holes != null) return null;
   const left = numRounds - me.played;
   if (left <= 0 || against.played < numRounds) return null;
   if (countBest == null) return { toPar: against.toPar - me.toPar - 1, left };
@@ -687,7 +713,7 @@ function scoreNeeded(me: ChQRow, against: ChQRow, numRounds: number | undefined,
 /** A line gap in words: "Inside by 3 strokes. Eli is first below it." */
 export function lineGapText(g: ChQLineGap, me: Pick<ChQRow, 'played'>, numRounds: number, first: (name: string) => string): string {
   const who = first(g.against.name);
-  if (g.tie) return `Tie at cut, level with ${who} on to par and total strokes: your coach decides.`;
+  if (g.tie) return `Level with ${who} on to par and total strokes: your coach decides.`;
   if (g.picks) return 'In the coach’s pick places: your coach chooses who fills them.';
   const where = g.inside ? `${who} is first below it` : `${who} holds the last place above it`;
   if (g.need) {
@@ -696,6 +722,9 @@ export function lineGapText(g: ChQLineGap, me: Pick<ChQRow, 'played'>, numRounds
     return g.inside
       ? `Inside. ${who} is first below, finished at ${formatToPar(g.against.toPar)}: ${score} or better ${when} keeps you ahead.`
       : `Outside. Shoot ${score} or better ${when} to pass ${who}, who is finished at ${formatToPar(g.against.toPar)}.`;
+  }
+  if (g.strokes == null && g.against.played === me.played) {
+    return `${g.inside ? 'Inside' : 'Outside'}. Your rounds and ${who}’s cover different numbers of holes, so the gap isn’t comparable.`;
   }
   if (g.strokes == null) {
     return `${g.inside ? 'Inside' : 'Outside'}. ${who} has played ${g.against.played} of ${plural(numRounds, 'round')} to your ${me.played}, so the gap isn’t comparable yet.`;
@@ -714,20 +743,62 @@ export function viewerOutcomeText(o: ChQViewerOutcome): { label: string; text: s
  * The one order, as `buildBoard` places it (`rankStandings` in lib/coachhelm/v3/qualifying/ranking.ts): complete cards first
  * (owner decision 10), each group by `compareStandings`. One sentence for desktop and the phone.
  */
-export const RANK_RULE = 'Complete cards rank first, by total to par, then total strokes; a card a round short sits below them.';
+export const RANK_RULE = 'Complete cards rank first, by total to par, then total strokes; a card short of a round, or of nine holes, sits below them.';
 
 /** Q3: the order while play is on, before the standings are final. */
-export const RANK_RULE_LIVE = 'While play is on, players are compared like with like: to par a round, then strokes a round. Once the qualifier is closed, a card a round short sits below the complete ones.';
+export const RANK_RULE_LIVE = 'While play is on, players are compared like with like: to par per 18 holes, then strokes per 18. Once the qualifier is closed, a card short of a round, or of nine holes, sits below the complete ones.';
 
 /** The order in a few words, for the line under the board's title: the same rule as the caption, by the same state. */
 export function rankRuleShort(b: Pick<ChQBoard, 'final'>): string {
-  return b.final === false ? 'To par a round while play is on' : 'Complete cards first, then total to par';
+  return b.final === false ? 'To par per 18 holes while play is on' : 'Complete cards first, then total to par';
 }
 
 /** The caption under a board, the same words on desktop and the phone (row 75, CONS-37): the order, who qualifies, the bubble. */
 export function boardCaption(b: Pick<ChQBoard, 'topScore' | 'tieRule' | 'countBest' | 'final'>, picks: number, numRounds: number, status: ChQStatus, coach = true): string {
   const best = countBestSentence(b.countBest ?? null, numRounds);
-  return `${b.final === false ? RANK_RULE_LIVE : RANK_RULE}${best ? ` ${best}` : ''} ${tieRuleSentence(b.tieRule ?? 'coach', coach)} Top ${b.topScore} qualify on score${picks ? `; ${plural(picks, 'coach’s pick', 'coach’s picks')}` : ''}.${bubbleNote(numRounds, status)}`;
+  return `${b.final === false ? RANK_RULE_LIVE : RANK_RULE}${best ? ` ${best}` : ''} ${tieRuleSentence(b.tieRule ?? 'coach', coach)} ${placesSentence(b.topScore, picks)}${bubbleNote(numRounds, status)}`;
+}
+
+/**
+ * How the places are won, in one sentence: "Top 3 qualify on score; 2 coach’s picks." With every place a pick there is no
+ * score line to speak of, so it says whose places they are and never "Top 0".
+ */
+export function placesSentence(topScore: number, picks: number): string {
+  if (topScore <= 0) return picks <= 0 ? '' : picks === 1 ? 'The one place is the coach’s pick.' : `All ${picks} places are the coach’s picks.`;
+  return `Top ${topScore} qualify on score${picks ? `; ${plural(picks, 'coach’s pick', 'coach’s picks')}` : ''}.`;
+}
+
+/** The same split as a fact's second line: "3 on score · 2 picks", or "All coach’s picks". */
+export function placesSplit(topScore: number, picks: number): string {
+  if (topScore <= 0 && picks > 0) return picks === 1 ? 'Coach’s pick' : 'All coach’s picks';
+  return `${topScore} on score${picks ? ` · ${plural(picks, 'pick')}` : ''}`;
+}
+
+/** The words on the travel cut's line. Above it with every place a pick, nobody has made the trip by standing there. */
+export function travelCutText(topScore: number, squad: number, short = false): string {
+  if (topScore <= 0) return `Travel cut · ${plural(squad, 'place')}, coach’s ${pluralWord(squad, 'pick')}`;
+  return short ? `Travel cut · top ${squad}` : `Travel cut · top ${squad} make the trip`;
+}
+
+/**
+ * Rounds the field is due to play: those in plus those still owed, so a player who withdrew leaves nothing due and a best-of
+ * qualifier asks only for the rounds that can count. Every round of every entrant until the board says what is owed.
+ */
+export function roundsDue(b: { submitted: number; owed?: number | null } | null | undefined, entrants: number, numRounds: number): number {
+  return b?.owed != null ? b.submitted + b.owed : entrants * numRounds;
+}
+
+/** In the confirmed squad: on score, or as the coach's pick. ('qualified' is only the scores' word for a place, before the coach's.) */
+export const isMade = (r: Pick<ChQRow, 'state'>): boolean => r.state === 'selected' || r.state === 'pick';
+
+/**
+ * The board once the coach confirms the squad: who made it, then everyone else, each in the board's order. Read from the
+ * selections, never the lines, and a pick can have no round in, so the unplaced are grouped too. Null until then.
+ */
+export function squadGroups(b: Pick<ChQBoard, 'rows' | 'unscored'>, selection: ChQViewerSelection): { made: ChQRow[]; rest: ChQRow[] } | null {
+  if (selection !== 'confirmed') return null;
+  const field = [...b.rows, ...b.unscored];
+  return { made: field.filter(isMade), rest: field.filter((r) => !isMade(r)) };
 }
 
 export function bubbleNote(numRounds: number, status: ChQStatus): string {
@@ -738,9 +809,11 @@ export function bubbleNote(numRounds: number, status: ChQStatus): string {
 /**
  * The sample-size note (P009-C2): "1 of 3 rounds" on a ranked row with fewer rounds in than the most anyone has, so a total over one
  * round never reads as the same thing as a total over two; "Missed a round · 1 of 3 rounds" once the event is complete and the row
- * is flagged (`missed`, owner decision 10). Null when the row has kept pace.
+ * is flagged (`missed`, owner decision 10). "1 nine-hole round" when the
+ * rounds are all in but one was shorter than the field's. Null when the row has kept pace.
  */
-export function sampleNote(row: Pick<ChQRow, 'played' | 'missed'>, board: Pick<ChQBoard, 'rows'>, numRounds: number): string | null {
+export function sampleNote(row: Pick<ChQRow, 'played' | 'missed' | 'holes' | 'shortRounds'>, board: Pick<ChQBoard, 'rows' | 'mixed'>, numRounds: number): string | null {
+  if (row.played > 0 && !shortOf(board.rows)(row) && board.mixed && row.holes != null) return plural(row.shortRounds, 'nine-hole round');
   if (!(row.played > 0 && shortOf(board.rows)(row))) return null;
   const pace = `${row.played} of ${plural(numRounds, 'round')}`;
   return row.missed ? `Missed a round · ${pace}` : pace;
@@ -843,7 +916,7 @@ export const STATE_LABEL: Record<Exclude<ChQRowState, null>, { tone: 'positive' 
   qualified: { tone: 'positive', label: 'Qualified' },
   selected: { tone: 'positive', label: 'Selected' },
   pick: { tone: 'accent', label: 'Coach’s pick' },
-  tie: { tone: 'warning', label: 'Tie at cut' },
+  tie: { tone: 'warning', label: 'Tied at the line' },
 };
 
 export const STATUS_LABEL: Record<ChQStatus, { tone: 'accent' | 'warning' | 'neutral'; label: string }> = {
@@ -992,7 +1065,7 @@ export function stageNoteText(
   // At stage 1 the note counts down (wave-6 #11): `picks` is the picks still to make, `made` those made, `reasons` those made without one.
   const { topN, picks, made = 0, reasons = 0, picksReady = false, nobody = false, tie = 0 } = o;
   if (stage === 1 && tie > 0) return `Players are level at the last place on score. Give ${plural(tie, 'more place', 'more places')} to confirm the squad.`;
-  if (stage === 0) return `Start selecting when the standings are where you want them.${picks ? ` Then choose ${plural(picks, 'coach’s pick', 'coach’s picks')}, each with a reason.` : ''} The top ${topN} on score are set when you confirm.`;
+  if (stage === 0) return `Start selecting when the standings are where you want them.${picks ? ` Then choose ${plural(picks, 'coach’s pick', 'coach’s picks')}, each with a reason.` : ''}${topN > 0 ? ` The top ${topN} on score are set when you confirm.` : ''}`;
   if (stage === 1) {
     if (nobody) return 'Nobody has a score in and no pick is made yet, so there is no squad to confirm.';
     if (picksReady) return 'Every pick is made. Confirm the squad to tell the players.';

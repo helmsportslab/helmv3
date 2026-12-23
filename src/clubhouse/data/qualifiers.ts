@@ -35,6 +35,7 @@ import {
   adjustRoundPars,
   findViewer,
   movesAtClose,
+  courseFact,
   otherCourseRounds,
   type ChQBoard,
   type ChQClosingMoves,
@@ -682,7 +683,8 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
       : Promise.resolve({ reasons: new Map<string, string | null>(), error: null }),
     rulesStart,
     // The coach's board says when a card came from another course. A plan that didn't load leaves that unsaid (the streamed part logs it).
-    input.role === 'coach' ? coursesRead.catch(() => null) : null,
+    // Both roles: the head names the courses the rounds are on. It started beside the rounds, so it holds nothing up.
+    coursesRead.catch(() => null),
   ]);
   if (selRes.error) chLogServer('qualifiers', 'selections', selRes.error, 'qualifiers');
   if (rulesRead.error) chLogServer('qualifiers', 'rules', rulesRead.error, 'qualifiers');
@@ -744,7 +746,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
       : 0;
 
   const plan = new Map(((planned?.data ?? []) as PlannedCourse[]).flatMap((c) => (c.course_name ? [[c.round_number, { id: c.course_id ?? null, name: c.course_name }] as const] : [])));
-  const otherCourses = planned && !planned.error && !entries.error && !rounds.error ? otherCourseRounds(qRounds, plan, (id) => nameOf.get(id)) : [];
+  const otherCourses = input.role === 'coach' && planned && !planned.error && !entries.error && !rounds.error ? otherCourseRounds(qRounds, plan, (id) => nameOf.get(id)) : [];
 
   return {
     role: input.role,
@@ -757,7 +759,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
     startDate: q.start_date,
     endDate: q.end_date,
     deadline: q.entry_deadline,
-    course: q.course_name,
+    course: courseFact(q.course_name, q.num_rounds, plan),
     rules: q.rules,
     numRounds: q.num_rounds,
     squad: q.selection_slots_total,
@@ -1158,7 +1160,9 @@ function movesWhenSelecting(ws: QualifyingWorkspace, exemptions: QualifierExempt
     top_n: Math.max(0, ws.selection_slots_total - ws.selection_slots_coach_pick),
     exempt: new Set(exempt),
   });
-  return { gain: named(moves.gain), lose: named(moves.lose), tied: named(moves.tie), exempt: named(exempt) };
+  const field = ws.candidates.filter((c) => !c.out && c.rounds_completed > 0);
+  const nine = field.some((c) => c.holes_counted == null) ? named(field.filter((c) => c.holes_counted != null).map((c) => c.player_id)) : [];
+  return { gain: named(moves.gain), lose: named(moves.lose), tied: named(moves.tie), exempt: named(exempt), ...(nine.length ? { nine } : {}) };
 }
 
 /**

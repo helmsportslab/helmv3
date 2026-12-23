@@ -10,7 +10,7 @@ import { InlineNotice } from '../../ui/Notices';
 import type { ChClock } from '../../lib/clock-cookie';
 import { useChClock } from '../../lib/use-clock';
 import { useRefresh } from '../../lib/use-refresh';
-import { nextRoundPairings, plural, positionLabel, type ChQBoard, type ChQGroupSize, type ChQStatus } from './model';
+import { nextRoundPairings, placesSplit, plural, positionLabel, type ChQBoard, type ChQGroupSize, type ChQStatus } from './model';
 import { Segmented } from '../../ui/Segmented';
 import type { LiveFeedView } from './live';
 import { ToPar } from './parts';
@@ -99,7 +99,7 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
       <div>
         <h2 id="ch-qf-sel">{confirmed ? 'Squad' : 'Selections'}</h2>
         <p className="ch-num">
-          {data.squad}-player squad · {topScore} on score{data.picks ? ` · ${plural(data.picks, 'pick')}` : ''}
+          {data.squad}-player squad · {placesSplit(topScore, data.picks)}
         </p>
       </div>
     </div>
@@ -168,7 +168,7 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
         <p className="ch-qf-why">The squad fills in as rounds are submitted.</p>
       ) : (
         <>
-          <div className="ch-qf-list__k">{status === 'completed' ? 'Qualified on score' : 'Qualifying now'}</div>
+          <div className="ch-qf-list__k">{status === 'completed' ? 'On score' : 'Qualifying now'}</div>
           <ol className="ch-qf-list">
             {qualifying.map((r, i) => (
               <li key={r.playerId}>

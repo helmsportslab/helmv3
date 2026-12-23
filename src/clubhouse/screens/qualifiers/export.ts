@@ -5,7 +5,7 @@ import { SAVED_LABEL, STATE_LABEL, type ChQBoard, type ChQRow } from './model';
 /**
  * Launch readiness F-02: a qualifier's standings as one spreadsheet, in the board's order (`buildBoard`, the rule the page
  * states). One row a player: place ("T3" for a tie), name, class, each round's gross score, total, to par, the rounds in,
- * the 18-hole average, and where they stand (Qualifying, Bubble, Selected, Coach’s pick, Tie at cut, Missed a round).
+ * the 18-hole average, and where they stand (Qualifying, Bubble, Selected, Coach’s pick, Tied at the line, Missed a round).
  * Entrants with no round in follow, with no place, then those out of the field (WD, DQ, left the team). When the qualifier
  * counts each player's best N, the rounds dropped are named in their own column (qualifiers audit 2026-12-02, P3 14).
  */

@@ -19,7 +19,7 @@ import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { formatToPar } from '../../lib/format';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { ctaLabel, endedLive, listLede } from './model';
+import { ctaLabel, endedLive, listLede, roundsDue } from './model';
 import { Meta, Pos, StatusPill, ToParPlate, viewerStandingShare } from './parts';
 import { isPlainClick, noteOpenedFromList } from './return-state';
 import { playRoundHref } from './RoundsShowcase';
@@ -362,7 +362,7 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
             {/* This qualifier's standings, its top few (only the active qualifier shows a board). */}
             <span>Standings · top {item.leaders.length}</span>
             <span>
-              {item.submitted} of {item.entrants * item.numRounds} rounds in
+              {item.submitted} of {roundsDue(item, item.entrants, item.numRounds)} rounds in
             </span>
           </div>
           {item.leaders.map((r, i) => (

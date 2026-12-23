@@ -73,3 +73,24 @@ describe('rankStandings: a card a round short (owner decision 10)', () => {
     expect(rankStandings([], (x: StandingKey) => x)).toEqual([]);
   });
 });
+
+describe('rankStandings: nine-hole cards (QUAL-C8)', () => {
+  const nine = (name: string, total: number, toPar: number, played = 1, holes = 9): StandingKey => ({ ...k(name, played, total, toPar), holes });
+  const order = (keys: StandingKey[], final: boolean) => rankStandings(keys, (x) => x, 'coach', final).map((p) => p.item.name);
+
+  it('while play is on, pace is per 18 holes: +4 over nine ranks behind +9 over 36', () => {
+    expect(order([nine('a', 40, 4), k('b', 2, 153, 9)], false)).toEqual(['b', 'a']);
+  });
+
+  it('two cards at the same pace per 18 are level, whatever their length', () => {
+    expect(rankStandings([nine('a', 37, 1), k('b', 1, 74, 2)], (x) => x, 'coach', false).map((p) => p.position)).toEqual([1, 1]);
+  });
+
+  it('once final, a nine-hole card goes below the full ones', () => {
+    expect(order([nine('a', 35, -1), k('b', 1, 74, 2), k('c', 1, 75, 3)], true)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('a nine-hole round for everyone but one player pushes nobody down', () => {
+    expect(order([nine('a', 36, 0), nine('b', 37, 1), k('c', 1, 84, 12)], true)).toEqual(['a', 'b', 'c']);
+  });
+});

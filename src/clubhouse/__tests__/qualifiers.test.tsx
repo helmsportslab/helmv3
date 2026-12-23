@@ -245,15 +245,15 @@ describe('Qualifiers · the standings model', () => {
       expect(viewerSelection('selected', [])).toBe('confirmed');
       expect(viewerSelection('scoring', null)).toBe('open');
     });
-    it('Q-114: players level on to par and strokes at the top-score line read Tie at cut, on either side of it', () => {
+    it('Q-114: players level on to par and strokes at the top-score line read level, on either side of it', () => {
       const b = buildBoard({ entrants: field, rounds: [rnd('a', 70, -2), rnd('b', 72, 0), rnd('c', 72, 0), rnd('d', 76, 4)], squad: 3, picks: 1, status: 'in_progress', selectionState: 'scoring', selections: null, numRounds: 1 });
       expect(b.rows.map((x) => x.state)).toEqual(['qualifying', 'tie', 'tie', null]);
       const say = (id: string) => {
         const v = viewerVsLines(b, id, 'open')!;
         return v.gaps.map((g) => `${g.label}: ${lineGapText(g, v.me, 1, firstName)}`);
       };
-      expect(say('b')[0]).toBe('Top-score line: Tie at cut, level with Jonah on to par and total strokes: your coach decides.');
-      expect(say('c')[0]).toBe('Top-score line: Tie at cut, level with Eli on to par and total strokes: your coach decides.');
+      expect(say('b')[0]).toBe('Top-score line: Level with Jonah on to par and total strokes: your coach decides.');
+      expect(say('c')[0]).toBe('Top-score line: Level with Eli on to par and total strokes: your coach decides.');
       // Between the two lines before confirm, the places are the coach's picks: C is neither inside nor outside the travel cut.
       expect(say('c')[1]).toBe('Travel cut: In the coach’s pick places: your coach chooses who fills them.');
       expect(say('a')[1]).toBe('Travel cut: Inside by 6 strokes. Maya is first below it.');
@@ -1953,7 +1953,7 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
         </ToastProvider>
       </LazyMotion>
     );
-    const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+    const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
     const { rerender } = render(tree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true))));
     await user.click(screen.getByRole('button', { name: 'Give the place Cal' }));
     // The page is re-read and already carries the place before the write's own answer comes back.
@@ -1962,7 +1962,7 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
     await screen.findByText('Cal takes the place at the cut');
     // The next read the server changes: it is shown at once, not held back by an edit that was never needed.
     rerender(tree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true))));
-    expect(badge('Cal')).toBe('Tie at cut');
+    expect(badge('Cal')).toBe('Tied at the line');
   });
 
   it('CH-09408 a change the server already shows clears the older opposite edit for that player, so a take-back is not masked by the give before it', async () => {
@@ -1972,13 +1972,13 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
     const data: ChQSelectionData = { ...base, selectionState: 'closed', squad: 2, picks: 0, tie: { places: 1, chosen: 0 }, candidates: [cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)] };
     const writes = selWrites();
     wrap(<QualifierSelection data={data} writes={writes} />);
-    const badge = () => within(within(code('CH-09318') as HTMLElement).getByText('Cal', { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+    const badge = () => within(within(code('CH-09318') as HTMLElement).getByText('Cal', { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
     // The give lands and the page has not been re-read: the edit holds Cal's place on screen.
     await user.click(screen.getByRole('button', { name: 'Give the place Cal' }));
     await user.click(await screen.findByRole('button', { name: 'Take it back Cal' }));
     // The take-back lands. The server never showed the give, so it already agrees with the take-back: no edit is left holding the give.
     await waitFor(() => expect(writes.chooseTie).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(badge()).toBe('Tie at cut'));
+    await waitFor(() => expect(badge()).toBe('Tied at the line'));
     expect(screen.getByRole('button', { name: 'Give the place Cal' })).toBeTruthy();
   });
 
@@ -2352,7 +2352,7 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
       </ToastProvider>
     </LazyMotion>
   );
-  const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+  const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
 
   it('91301 a refresh that was started before a write landed cannot undo it on screen; once the server shows it the page follows the server again', async () => {
     const user = userEvent.setup();
@@ -2366,13 +2366,13 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
     // The late read: it was started before the write and has not seen it.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)), writes));
     expect(badge('Cal')).toBe('Given the place');
-    expect(badge('Ben')).toBe('Tie at cut');
+    expect(badge('Ben')).toBe('Tied at the line');
     // The read that has seen it: the same on screen, and the edit is let go.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, true, true)), writes));
     expect(badge('Cal')).toBe('Given the place');
     // Later the server changes (someone took it back): the page follows it, not the old edit.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)), writes));
-    expect(badge('Cal')).toBe('Tie at cut');
+    expect(badge('Cal')).toBe('Tied at the line');
   });
 
   it('91301 a pick that landed stays on screen over a stale read, until the server shows it', async () => {
@@ -2759,7 +2759,7 @@ describe('Qualifiers · Manage selections', () => {
     wrap(<QualifierSelection data={previewSelection('selected')} writes={selWrites()} />);
     expect(code('CH-09903')!.textContent).toMatch(/squad is confirmed/);
     expect(screen.queryByRole('button', { name: /Confirm squad|Start selecting|Choose a player|Remove/ })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Qualified on score' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'On score' })).toBeTruthy();
   });
 
   it('CH-09315 CH-09316 nobody to pick, and nobody on score yet', async () => {

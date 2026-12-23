@@ -3,7 +3,8 @@
  * tie order once, and both Clubhouse and Fairway use it").
  *
  * The rule is the Clubhouse board's (`boardOrder` below; owner decision 10 and decision A, "Match the board"):
- *   1. a card a round short (fewer rounds in than the most anyone ranked has) goes below every full card;
+ *   1. once the standings are final, a short card (fewer rounds in than the most anyone ranked has, or fewer holes than most) goes
+ *      below every full card; while play is on, cards are compared per 18 holes instead (`comparePace`);
  *   2. then total to par, then total strokes (`compareStandings`);
  *   3. then the qualifier's tie rule (launch readiness F-04, owner 2026-11-15): `last_round`, the default for a new
  *      qualifier, separates players level on to par and strokes by the lower last round, then the round before, and
@@ -25,6 +26,8 @@ export interface StandingKey {
   toPar: number;
   total: number;
   played: number;
+  /** The holes in the rounds counted. Left out, every round is 18: a nine-hole card is half a round on pace, not a whole one. */
+  holes?: number;
   name: string;
   /** Strokes by qualifier round, index 0 for round 1 (null: no score in that round). Read only by the `last_round` rule. */
   rounds?: ReadonlyArray<number | null>;
@@ -55,15 +58,21 @@ export function compareStandings(a: StandingKey, b: StandingKey, rule: Qualifier
   return a.toPar - b.toPar || a.total - b.total || tieBreak(rule, a, b) || b.played - a.played || a.name.localeCompare(b.name, 'en');
 }
 
+/** A round's length for the ranking: its holes, or 18 when the round carries none. */
+export const roundHoles = (holesPlayed: number | null | undefined): number => (holesPlayed != null && holesPlayed > 0 ? Math.min(18, holesPlayed) : 18);
+
+/** The holes a card is measured over. */
+export const cardHoles = (k: Pick<StandingKey, 'played' | 'holes'>): number => k.holes ?? k.played * 18;
+
 /**
  * Q3 (qualifiers audit 2026-12-02): while play is on, a card with fewer rounds in is compared like with like, on its
- * pace: to par a round, then strokes a round (cross-multiplied, so no rounding), then the tie rule, more rounds, name.
+ * pace per 18 holes: to par, then strokes (cross-multiplied, so no rounding), then the tie rule, more rounds, name.
  * With every card the same length this is the same order as `compareStandings`.
  */
 export function comparePace(a: StandingKey, b: StandingKey, rule: QualifierTieRule = 'coach'): number {
   return (
-    a.toPar * b.played - b.toPar * a.played ||
-    a.total * b.played - b.total * a.played ||
+    a.toPar * cardHoles(b) - b.toPar * cardHoles(a) ||
+    a.total * cardHoles(b) - b.total * cardHoles(a) ||
     tieBreak(rule, a, b) ||
     b.played - a.played ||
     a.name.localeCompare(b.name, 'en')
@@ -75,9 +84,9 @@ export function sameStanding(a: Pick<StandingKey, 'toPar' | 'total'>, b: Pick<St
   return a.toPar === b.toPar && a.total === b.total;
 }
 
-/** Level on pace (to par and strokes a round), the mid-play rule (Q3). */
-export function samePace(a: Pick<StandingKey, 'toPar' | 'total' | 'played'>, b: Pick<StandingKey, 'toPar' | 'total' | 'played'>): boolean {
-  return a.toPar * b.played === b.toPar * a.played && a.total * b.played === b.total * a.played;
+/** Level on pace (to par and strokes per 18 holes), the mid-play rule (Q3). */
+export function samePace(a: Pick<StandingKey, 'toPar' | 'total' | 'played' | 'holes'>, b: Pick<StandingKey, 'toPar' | 'total' | 'played' | 'holes'>): boolean {
+  return a.toPar * cardHoles(b) === b.toPar * cardHoles(a) && a.total * cardHoles(b) === b.total * cardHoles(a);
 }
 
 /**
@@ -100,18 +109,35 @@ export function standingsFinal(status: string | null | undefined, selectionState
 export interface BoardOrder {
   /** Fewer rounds in than the most anyone in the set has. */
   short: (k: Pick<StandingKey, 'played'>) => boolean;
-  /** Full cards first, then `compareStandings`. */
+  /** Once final, full cards first (every round, and as many holes as most cards), then `compareStandings`; before, on pace. */
   compare: (a: StandingKey, b: StandingKey) => number;
   /** In the same group, level on to par and strokes, and not separated by the tie rule. */
-  level: (a: Pick<StandingKey, 'played' | 'toPar' | 'total' | 'rounds'>, b: Pick<StandingKey, 'played' | 'toPar' | 'total' | 'rounds'>) => boolean;
+  level: (a: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>, b: Pick<StandingKey, 'played' | 'holes' | 'toPar' | 'total' | 'rounds'>) => boolean;
 }
 
-export function boardOrder(ranked: Iterable<Pick<StandingKey, 'played'>>, rule: QualifierTieRule = 'coach', final = true): BoardOrder {
-  let most = 0;
-  for (const k of ranked) most = Math.max(most, k.played);
+/**
+ * The length most cards with every round in have (the longer one on an even split). A card under it is short: one nine-hole
+ * card among 18s goes below them, while one player who played 18 in a nine-hole round does not push everyone else down.
+ */
+function usualHoles(cards: ReadonlyArray<Pick<StandingKey, 'played' | 'holes'>>): number {
+  const count = new Map<number, number>();
+  for (const k of cards) count.set(cardHoles(k), (count.get(cardHoles(k)) ?? 0) + 1);
+  let usual = 0;
+  for (const [holes, n] of count) {
+    const best = count.get(usual) ?? 0;
+    if (n > best || (n === best && holes > usual)) usual = holes;
+  }
+  return usual;
+}
+
+export function boardOrder(ranked: Iterable<Pick<StandingKey, 'played' | 'holes'>>, rule: QualifierTieRule = 'coach', final = true): BoardOrder {
+  const cards = [...ranked];
+  const most = cards.reduce((m, k) => Math.max(m, k.played), 0);
+  const usual = usualHoles(cards.filter((k) => k.played === most));
   const short = (k: Pick<StandingKey, 'played'>) => k.played < most;
   // Q3: a short card goes below the full ones only once the standings are final; before, every card is compared on pace.
-  const demoted = (k: Pick<StandingKey, 'played'>) => final && short(k);
+  // A nine-hole card among 18s is short too, though no round is missing (`usualHoles`).
+  const demoted = (k: Pick<StandingKey, 'played' | 'holes'>) => final && (short(k) || cardHoles(k) < usual);
   return {
     short,
     compare: (a, b) => Number(demoted(a)) - Number(demoted(b)) || (final ? compareStandings(a, b, rule) : comparePace(a, b, rule)),

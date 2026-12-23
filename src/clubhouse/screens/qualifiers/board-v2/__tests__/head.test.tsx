@@ -83,7 +83,7 @@ describe('the board v2 head', () => {
     const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
     expect(within(head).getByText('Final')).toBeTruthy();
     expect(head.querySelector('.ch-qv2-winner b')!.textContent).toBe(data.board!.rows[0]!.name);
-    expect(head.querySelector('.ch-qv2-made')!.textContent).toMatch(/Made the team\d+ of \d+/);
+    expect(head.querySelector('.ch-qv2-made')!.textContent).toContain(`Made the team${data.board!.rows.filter((r) => r.state === 'selected').length} of ${data.squad}`);
     expect(head.querySelector('.ch-qv2-lock')!.textContent).toContain('Closed to new rounds.');
     expect(screen.getByRole('button', { name: 'Reopen' })).toBeTruthy();
     // The old closed note is gone, not drawn twice.
@@ -98,7 +98,7 @@ describe('the board v2 head', () => {
     });
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
-    expect(head.querySelector('.ch-qv2-made')!.textContent).toMatch(/^On score2 of \d+ players$/);
+    expect(head.querySelector('.ch-qv2-made')!.textContent).toBe(`On score2 of ${data.squad - data.picks} places`);
     expect(head.textContent).not.toContain('Made the team');
   });
 
