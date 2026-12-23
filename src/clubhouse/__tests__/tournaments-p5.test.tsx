@@ -76,7 +76,7 @@ describe('P-5 desk: the tournament menu', () => {
     const dlg = await screen.findByRole('dialog', { name: 'Cancel Pinehurst Invitational?' });
     expect(code('CH-16551')).not.toBeNull();
     expect(dlg.textContent).toMatch(/All 3 rounds are struck through for players\. Nothing is deleted, so you can restore it\./);
-    fireEvent.change(within(dlg).getByLabelText('Reason · optional'), { target: { value: 'Frost' } });
+    fireEvent.change(within(dlg).getByLabelText('Reason (optional)'), { target: { value: 'Frost' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel tournament' }));
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     const toast = await waitFor(() => code('CH-16051') as HTMLElement);

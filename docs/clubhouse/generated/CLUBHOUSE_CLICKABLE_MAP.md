@@ -3093,9 +3093,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-153 215 `Button` "Insights and planned hours" (button, href)
 - CTL-P017-046 221 `Button` "Plan format" (button, href)
 - CTL-P017-047 222 `Button` "New plan" (button, onClick)
-- CTL-P017-048 248 `button` "Ask CoachHelm It draft…" (button, onClick) CH-13396
+- CTL-P017-048 248 `button` "Ask CoachHelm You keep…" (button, onClick) CH-13396
 - CTL-P017-049 257 `Link` "Start from a template Six sta…" (link, href) CH-13396
-- CTL-P017-050 266 `button` "Blank Add blocks yours…" (button, onClick) CH-13396
+- CTL-P017-050 266 `button` "Start blank Add blocks…" (button, onClick) CH-13396
 - CTL-P017-154 314 `Link` "{more} more {pluralWord} in t…" (link, href) CH-13204
 - CTL-P017-172 329 `Button` "Review and publish" (button, href) CH-13204
 - CTL-P017-173 334 `Button` "Publish edits" (button, href) CH-13204
@@ -3173,13 +3173,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/builder/Builder.tsx`
 
-- CTL-P017-096 372 `Button` "{Publish, add a block first|lab…" (button, onClick)
-- CTL-P017-259 425 `button` "Ask CoachHelm to change it" (button, onClick)
-- CTL-P017-092 518 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
-- CTL-P017-192 537 `button` "More" (button)
-- CTL-P017-093 559 `button` "Print" (button, onClick)
-- CTL-P017-095 560 `Button` "Preview as a player" (button, onClick)
-- CTL-P017-261 576 `button` "{{trim}|Plan details}" (button, onClick)
+- CTL-P017-096 373 `Button` "{Publish, add a block first|lab…" (button, onClick)
+- CTL-P017-259 426 `button` "Ask CoachHelm to change it" (button, onClick)
+- CTL-P017-092 519 `button` "{name} {kindLabel} · {…" (button, onClick) CH-13895
+- CTL-P017-192 538 `button` "More" (button)
+- CTL-P017-093 560 `button` "Print" (button, onClick)
+- CTL-P017-095 561 `Button` "Preview as a player" (button, onClick)
+- CTL-P017-261 577 `button` "{{trim}|Plan details}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/BuilderNotice.tsx`
 

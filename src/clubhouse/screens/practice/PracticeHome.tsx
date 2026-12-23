@@ -248,7 +248,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               <button data-ctl="CTL-P017-048" type="button" className="ch-prc-start" data-ch-press=".97" onClick={() => newPlan('ask')}>
                 <span>
                   <b>Ask CoachHelm</b>
-                  <span>It drafts from your team’s data. You keep what you like.</span>
+                  <span>You keep what you like.</span>
                 </span>
                 <Icon icon={ChevronRight} size={16} />
               </button>
@@ -265,7 +265,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
             <li>
               <button data-ctl="CTL-P017-050" type="button" className="ch-prc-start" data-ch-press=".97" onClick={() => newPlan('blank')}>
                 <span>
-                  <b>Blank</b>
+                  <b>Start blank</b>
                   <span>Add blocks yourself.</span>
                 </span>
                 <Icon icon={ChevronRight} size={16} />

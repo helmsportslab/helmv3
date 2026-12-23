@@ -185,7 +185,7 @@ describe('Practice home', () => {
     const starts = () => {
       const card = screen.getByText('Plan your first practice').closest('section')!;
       expect(within(card).getByRole('button', { name: /Ask CoachHelm/ })).toBeTruthy();
-      expect(within(card).getByRole('button', { name: /Blank/ })).toBeTruthy();
+      expect(within(card).getByRole('button', { name: /Start blank/ })).toBeTruthy();
       expect(within(card).getByRole('link', { name: /Start from a template/ }).getAttribute('href')).toBe('/golf/dashboard/practice/templates');
       return card;
     };
@@ -196,7 +196,7 @@ describe('Practice home', () => {
     const card = starts();
     expect(within(card).getByRole('link', { name: 'Open the calendar' }).className).toMatch(/ghost/);
     expect(screen.queryByRole('link', { name: 'Add a practice' })).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: /Blank/ }));
+    fireEvent.click(within(card).getByRole('button', { name: /Start blank/ }));
     // A new practice on the next weekday (RULES R1); Change asks when.
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
     expect(screen.getByRole('group', { name: 'When', hidden: true })).toBeTruthy();

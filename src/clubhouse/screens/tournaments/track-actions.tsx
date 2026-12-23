@@ -189,7 +189,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref }: { tourn
         }
       >
         <label className="ch-field">
-          <span className="ch-field__label">Reason · optional</span>
+          <span className="ch-field__label">Reason (optional)</span>
           <Input kind="text" enterKeyHint="done" className="ch-input" placeholder="Rain, frost, course closed" maxLength={120} value={reason} onChange={(ev) => setReason(ev.target.value)} />
         </label>
       </Modal>

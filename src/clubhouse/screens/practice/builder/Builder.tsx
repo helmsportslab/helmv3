@@ -8,6 +8,7 @@ import type { BlockKind, PlanBlock, PlanBodyV2, PlanWhy } from '@/lib/coachhelm/
 import { driftLine, type DrillDrift } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { publishAtLine } from '@/lib/golf/practice-schedule-time';
 import type { ChBankDrill, ChBuilderData } from '../../../data/practice-home-shape';
+import { friendlyReason } from '../../../lib/friendly-reason';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { readTypeK } from '../../../lib/type-k';
@@ -351,7 +352,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
       const res = await deletePracticePlan({ planId: data.planId });
       if (!res.success) {
         haptic('error');
-        toast({ title: 'Couldn’t delete the plan', tone: 'error', code: 'CH-13082' });
+        toast({ title: 'Couldn’t delete the plan', body: friendlyReason(res.error) ?? undefined, tone: 'error', code: 'CH-13082' });
         return;
       }
       haptic('warning');
@@ -510,7 +511,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {lose.ghosts > 0 && <p className="ch-prc-note">{lose.ghosts === 1 ? 'CoachHelm’s suggestion isn’t in the plan. If you leave now, it’s gone.' : `CoachHelm’s ${plural(lose.ghosts, 'suggestion')} aren’t in the plan. If you leave now, they’re gone.`}</p>}
       </PracticeSheet>
       <PracticeSheet open={askDelete} onClose={() => setAskDelete(false)} title="Delete this draft?" actionLabel="Delete" danger onAction={() => void doDelete()} busy={deleting} code="CH-13082">
-        <p className="ch-prc-note">Players never saw it. This can’t be undone.</p>
+        <p className="ch-prc-note">This can’t be undone. A plan with players’ scores is kept.</p>
       </PracticeSheet>
       <PracticeSheet open={!!helper.swap} onClose={() => helper.setSwap(null)} title="Swap drill" actionLabel="Done" onAction={() => helper.setSwap(null)} code="CH-13895">
         <div className="ch-prc-bank">

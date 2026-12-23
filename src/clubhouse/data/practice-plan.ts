@@ -288,7 +288,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,
-      documents: { label: 'Team Hub › Documents › Practice plans', href: '/golf/dashboard/team?tab=documents' },
+      documents: { label: 'Team Hub › Documents › Practice plans', href: '/golf/dashboard/team-hub?tab=docs' },
       planHref: `/golf/dashboard/practice/plan/${planId}?view=sheet`,
     },
   };

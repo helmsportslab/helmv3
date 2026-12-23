@@ -249,7 +249,8 @@ Status: DEFINED
 Rules from `RULES.md` (1 Dec 2026):
 
 - R16, a published plan is taken down before it is deleted. `deletePracticePlan` refuses a published plan ("This plan is
-  published. Take it down first, then delete it."), deletes only a draft, and fails when no row was removed. Take down tells
+  published. Take it down first, then delete it."), deletes only a draft, and fails when no row was removed.
+  A draft with drill scores (one taken down after practice) is refused too, because the scores would go with it. Take down tells
   players when "Tell players" is on (`takeDownPracticePlan` with `notify`).
 - R13, Discard edits: on a published plan with edits, the plan bar offers Discard edits. `discardPracticePlanEdits` saves the
   live version's body (with its Own work lines) and title over the draft, then republishes it with no changes and

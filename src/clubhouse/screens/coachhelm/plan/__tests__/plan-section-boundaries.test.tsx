@@ -103,7 +103,7 @@ const DATA = {
   focus: '',
   group: null,
   stops: [{ time: '2:00', place: 'Range', line: 'Warm-up', startsAt: null, endsAt: null, now: false, next: false }],
-  documents: { label: 'Thursday practice.pdf', href: '/golf/dashboard/team?tab=documents' },
+  documents: { label: 'Thursday practice.pdf', href: '/golf/dashboard/team-hub?tab=docs' },
   planHref: null,
 };
 function Broken(): ReactElement {

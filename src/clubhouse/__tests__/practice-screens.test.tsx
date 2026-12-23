@@ -460,13 +460,16 @@ describe('the builder', () => {
   });
 
   it('CH-13082 Delete draft asks first and stays put when refused; CH-13083 is the bank’s toast', async () => {
-    del.mockResolvedValue({ success: false, error: 'no' });
+    del.mockResolvedValue({ success: false, error: 'Players’ scores are saved in this plan (3 drill scores), so it can’t be deleted.' });
     const base = emptyBody('Lakeside', [], false);
     show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+    // A plan that was taken down is a draft too, and players did see it.
+    expect(screen.queryByText(/Players never saw it/)).toBeNull();
     expect(del).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
     await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+    expect(await screen.findByText(/3 drill scores/)).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
 });

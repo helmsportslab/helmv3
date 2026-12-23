@@ -50,6 +50,13 @@ export const scoredEventRefusal = (scores: number) => `Players’ scores are sav
 export const scoredSeriesRefusal = (scores: number) => `Practices in this series have players’ scores saved (${scoresWord(scores)}). Nothing was deleted. Choose “This and following” from a later date to keep them.`;
 const UNREAD = 'Couldn’t check for players’ practice scores. Nothing was deleted. Try again.';
 
+/** Why this plan may not be deleted, in words for the coach; null when it may. A plan taken down is a draft again and keeps its scores. */
+export async function refuseScoredPlanDelete(sb: Sb, planId: string): Promise<string | null> {
+  const { count, error } = await practiceTables(sb).from('golf_practice_drill_results').select('id', { count: 'exact', head: true }).eq('plan_id', planId);
+  if (error) return isPracticeMissing(error.code) ? null : UNREAD;
+  return count ? `Players’ scores are saved in this plan (${scoresWord(count)}), so it can’t be deleted.` : null;
+}
+
 /** Why these events may not be deleted, in words for the coach; null when they may. */
 export async function refuseScoredDelete(sb: Sb, eventIds: readonly string[], of: 'event' | 'series'): Promise<string | null> {
   const on = await readPracticeOnEvents(sb, eventIds);
