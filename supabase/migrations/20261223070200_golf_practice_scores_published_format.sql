@@ -27,9 +27,23 @@
 --   No stored version, plan or result is changed.
 -- WHO: (2) and (3) keep their grants, (4) is for authenticated and
 --   service_role, (1) can't be called.
--- APP: works in either order. Before this file the app reads the library's
---   format and orders by entry time, as today; the page itself keeps the keys
---   closed until the start.
+-- APP: the app half goes live FIRST; this file only after it, never before.
+--   The app half is the code in this stack: a publish freezes each card's
+--   scoreFormat and the plan's drift check reads it back
+--   (src/app/golf/actions/practice-publish.ts,
+--   src/lib/coachhelm/v3/practice-plan/lifecycle.ts), a refused early score
+--   reads "Scores open when practice starts." (scoreErrorOf in
+--   src/lib/golf/practice-scores.ts), and results are listed by their
+--   practice's date from golf_practice_drill_result_dates
+--   (src/clubhouse/data/practice-scores.ts).
+--   App first, file later is safe: the date read is optional, and before this
+--   file the app reads the library's format and orders by entry time, as
+--   today; the page itself keeps the keys closed until the start.
+--   File first, app later is NOT safe: main has no text for
+--   practice_score_early (git grep finds none under src/), so a player's early
+--   save would be refused with a message the app can't word, and a publish
+--   from an app without the freeze would still get scoreFormat from the
+--   trigger on cards its drift check does not know.
 -- ORDER: after 20261217200000 (golf_practice_plans.starts_at) and
 --   20261203090100.
 -- LOCKS: CREATE TRIGGER takes SHARE ROW EXCLUSIVE on
