@@ -5,7 +5,7 @@
 ```text
 Design package: docs/clubhouse/qualifier-leaderboard/SPEC.md
 PR/commit:      branch agent/qualifiers-majors
-Contract IDs:   CH-09901, CH-09908, CH-09015, CH-09507, CH-09501, CH-09503
+Contract IDs:   CH-09901, CH-09908, CH-09912, CH-09015, CH-09507, CH-09501, CH-09503
 Actions:        advanceSelectionState says how many exempt players got no pick;
                 chooseQualifierTiePlace takes an optional reason
 Data impact:    no schema change. A reason for a place at the cut is kept with that
@@ -44,13 +44,22 @@ Held items:     none
 - **Choosing a pick.** Each player shows their last three totals, season average
   and average at this qualifier's courses. Practice and 9-hole rounds are left
   out, as on the roster.
+- **The score a player needs.** When the player at the line has finished every
+  round, the card says it: "Shoot −4 or better in your last round to pass Eli, who
+  is finished at +4." With "best rounds count" it speaks only with one round left.
+- **A card from another course.** The coach reads which round number has a card
+  from a course it wasn't set for, and who played it. The standings still count
+  the cards as posted.
+- **The Helm admin page.** The stored place, which the app no longer fills, is
+  gone from a player's admin page.
 - **The coach's phone page.** Pairings, courses, scoring rules and the confirmed
   squad are back, under the leaderboard.
 
 ### Verification
 
 - `src/clubhouse/screens/qualifiers/__tests__/places-and-closing.test.tsx`,
-  `board-v2/__tests__/derive.test.ts`, `closed-for-players.test.tsx`,
+  `board-honesty.test.tsx`, `board-v2/__tests__/derive.test.ts`,
+  `closed-for-players.test.tsx`,
   `export.test.ts`, `src/clubhouse/__tests__/qualifiers.test.tsx`,
   `selection-order.test.tsx`, `selection-adjust.test.tsx`,
   `src/clubhouse/data/__tests__/qualifier-form.test.ts`,

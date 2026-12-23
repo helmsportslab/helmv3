@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1976 controls in 447 files; 21 forward their caller's id.
+1974 controls in 447 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1279,7 +1279,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P009 Qualifiers
 
-84 controls.
+82 controls.
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
@@ -1317,8 +1317,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-013 242 `Button` "Edit qualifier" (button, href)
 - CTL-P009-014 246 `Button` "Close qualifier" (button, onClick)
 - CTL-P009-015 258 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-016 546 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
-- CTL-P009-017 600 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
+- CTL-P009-016 547 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
+- CTL-P009-017 601 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
@@ -1328,10 +1328,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-021 305 `Button` "Edit details" (button, href)
 - CTL-P009-022 311 `Button` "Close qualifier" (button, onClick)
 - CTL-P009-023 322 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 566 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 664 `Button` "Message" (button, href)
-- CTL-P009-026 669 `Button` "Stats" (button, href)
-- CTL-P009-027 683 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-024 568 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 666 `Button` "Message" (button, href)
+- CTL-P009-026 671 `Button` "Stats" (button, href)
+- CTL-P009-027 685 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
@@ -1356,7 +1356,6 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-040 263 `Button` "Confirm squad" (button, onClick)
 - CTL-P009-041 277 `BackLink` "Qualifier" (link, href)
 - CTL-P009-069 290 `Button` "Reopen squad" (button, onClick)
-- CTL-P009-084 383 `PickButton` "(no label)" (button) CH-09219
 - CTL-P009-070 429 `Button` "Adjust a player" (button, onClick) CH-09219
 - CTL-P009-042 462 `Button` "{Change reason|Add a r…" (button, onClick) CH-09219
 - CTL-P009-043 466 `Button` "Remove {name}" (button, onClick) CH-09219
@@ -1373,7 +1372,6 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-081 671 `Button` "{Change reason|Add a reason} fo…" (button, onClick)
 - CTL-P009-082 708 `Button` "Cancel" (button, onClick) CH-09507
 - CTL-P009-083 711 `Button` "{Saving…|Save reason}" (button, onClick) CH-09507
-- CTL-P009-085 734 `PickButton` "(no label)" (button)
 - CTL-P009-052 742 `Button` "Pick {name}" (button, onClick)
 - CTL-P009-053 837 `Button` "Cancel" (button, onClick)
 - CTL-P009-054 840 `Button` "{Saving…|Save pick}" (button, onClick)
@@ -1753,13 +1751,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/setup/RoundSetup.tsx`
 
-- CTL-P011-112 280 `Link` "Rounds" (link, href)
-- CTL-P011-113 327 `button` "Change course" (button, onClick)
-- CTL-P011-114 341 `button` "Browse courses" (button, onClick)
-- CTL-P011-115 360 `button` "Open qualifier {name} {join} Pl…" (button, onClick)
-- CTL-P011-116 464 `button` "{name} {Round {nextRound} of {r…" (button, onClick)
-- CTL-P011-117 559 `button` "{Starting…|Start round}" (button, onClick)
-- CTL-P011-118 620 `Link` "See hole by hole" (link, href)
+- CTL-P011-112 327 `Link` "Rounds" (link, href)
+- CTL-P011-113 374 `button` "Change course" (button, onClick)
+- CTL-P011-114 388 `button` "Browse courses" (button, onClick)
+- CTL-P011-115 407 `button` "Open qualifier {name} {join} Pl…" (button, onClick)
+- CTL-P011-116 511 `button` "{name} {Round {chosenRound|roun…" (button, onClick)
+- CTL-P011-117 627 `button` "{Starting…|Start round}" (button, onClick)
+- CTL-P011-118 688 `Link` "See hole by hole" (link, href)
 
 ### `src/clubhouse/screens/rounds/track/CourseView.tsx`
 

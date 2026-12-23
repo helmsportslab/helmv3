@@ -380,7 +380,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                       <b>{c.name}</b>
                       {/* Out of the field (Q10, Q11): why, never "no round yet". */}
                       <span className="ch-qf-list__m">{c.out ? ENTRY_OUT_LABEL[c.out].label : c.exempt ? 'Exempt' : 'No round yet'}</span>
-                      {canPick && c.exempt && !c.out && <PickButton data-ctl="CTL-P009-084" name={c.name} onPick={() => setChoosing({ playerId: null, seed: c.playerId })} />}
+                      {canPick && c.exempt && !c.out && <PickPlayer name={c.name} onPick={() => setChoosing({ playerId: null, seed: c.playerId })} />}
                     </li>
                   ))}
                 </ol>
@@ -731,13 +731,13 @@ function Row({ c, onPick }: { c: ChQCandidate; onPick?: () => void }) {
       {c.pick && <Badge tone="accent">Pick</Badge>}
       <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
       <ToPar value={c.toPar} />
-      {onPick && <PickButton data-ctl="CTL-P009-085" name={c.name} onPick={onPick} />}
+      {onPick && <PickPlayer name={c.name} onPick={onPick} />}
     </li>
   );
 }
 
 /** Choose this player for a pick, from their row. */
-function PickButton({ name, onPick }: { name: string; onPick: () => void }) {
+function PickPlayer({ name, onPick }: { name: string; onPick: () => void }) {
   return (
     <Button data-ctl="CTL-P009-052" size="sm" variant="ghost" leftIcon={UserPlus} onClick={onPick}>
       Pick <span className="ch-sr-only">{name}</span>

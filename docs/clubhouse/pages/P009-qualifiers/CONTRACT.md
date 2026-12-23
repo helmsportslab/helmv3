@@ -273,6 +273,7 @@ category only because its kind (network and UX) defaults here.
 | 90708 | CH-09909 | `COACH_A_ROUND_NUMBERS_CARDS_MIX_9` | Coach: a round number's cards mix 9 and 18 holes |
 | 90709 | CH-09910 | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | Coach, concluded, board v2: the winner |
 | 90710 | CH-09911 | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | Coach, concluded, board v2: who made the team |
+| 90711 | CH-09912 | `COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE` | Coach: a round number has a card from another course |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
