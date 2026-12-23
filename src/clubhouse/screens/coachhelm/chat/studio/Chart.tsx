@@ -78,7 +78,7 @@ function Row({ row, panel, mark, groups, quiet, lit, shared, target, askUnit }: 
   const spread = dots && row.values.length > 1 ? [Math.min(...row.values.map((v) => at(panel.domain, v.value))), Math.max(...row.values.map((v) => at(panel.domain, v.value)))] : null;
   return (
     <li className="ch-aks-gc__row" data-open={row.href ? '' : undefined} data-on={row.on ? '' : undefined} data-quiet={quiet && !row.on ? '' : undefined}>
-      <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={askAboutWords(`${row.said ?? row.label}, ${askUnit} ${asked}`)}>
+      <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={askAboutWords(`${row.said ?? row.label}, ${[askUnit, asked].filter(Boolean).join(' ')}`)}>
         <span className="ch-aks-gc__label">
           <span>{row.label}</span>
           {(!shared || row.values[0]!.few) && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}

@@ -215,7 +215,8 @@ function figurePanels(block: ChartBlock, on: Set<string>, pins: Pins): { panels:
     return {
       key: pid,
       title,
-      said: block.split === 'metric' ? statInWords(first.metric_label) : undefined,
+      // A chart of one measure the model left untitled still names it in a row's question.
+      said: block.split === 'metric' || (block.by === 'player' && block.split === 'none' && metrics.length === 1 && !block.title) ? statInWords(first.metric_label) : undefined,
       href: block.split === 'player' && first.entity.kind === 'player' ? playerStatsHref(first.entity.id) : null,
       note: pid === 'all' ? null : pins.take(pid),
       unit: first.unit,
