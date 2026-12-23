@@ -14,6 +14,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { EmptyState } from '../../ui/States';
 import { stopsAt, type PlayerStop } from '../coachhelm/plan/player/PlayerPractice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
+import { SeeDrill } from './DrillSheet';
 import { wholeFacts } from './facts';
 import { PlanRows, WeekStrip } from './PracticeHome';
 
@@ -42,6 +43,7 @@ export function NowStop({ stop, now, zone, nextTime }: { stop: PlayerStop; now: 
       </p>
       <b className="ch-prc-plynow__big">{stop.drill?.name ?? stop.place}</b>
       {(stop.drill ? stop.place : stop.line) && <p className="ch-prc-plynow__l">{stop.drill ? stop.place : wholeFacts(stop.line)}</p>}
+      {stop.drill && <SeeDrill drill={stop.drill} />}
       <span className="ch-prc-run__bar" aria-hidden="true">
         <i style={{ transform: `scaleX(${Math.round(left * 1000) / 1000})`, transformOrigin: 'left' }} />
       </span>

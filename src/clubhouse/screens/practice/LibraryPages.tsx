@@ -17,6 +17,7 @@ import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
+import { DrillFacts, hasFacts } from './DrillFacts';
 import { Button, IconButton } from '../../ui/Button';
 import { PracticeSheet } from './PracticeSheet';
 import { Icon } from '../../ui/Icon';
@@ -75,51 +76,6 @@ function useRestoreDrill(preview: boolean) {
   };
   return { restore, restoring };
 }
-
-/** A drill's written fields, as a column at the reading measure. Nothing written draws nothing. */
-function DrillFacts({ drill }: { drill: ChDrillDetail }) {
-  return (
-    <dl className="ch-prc-dfacts">
-      {drill.setup && (
-        <div>
-          <dt>Set-up</dt>
-          <dd>{drill.setup}</dd>
-        </div>
-      )}
-      {drill.goal && (
-        <div>
-          <dt>Goal</dt>
-          <dd>{drill.goal}</dd>
-        </div>
-      )}
-      {drill.levels && (
-        <div>
-          <dt>Levels</dt>
-          <dd className="ch-num">{drill.levels}</dd>
-        </div>
-      )}
-      {drill.equipment.length > 0 && (
-        <div>
-          <dt>Bring</dt>
-          <dd className="ch-num">{drill.equipment.map((e) => `${e.item} (${e.qty})`).join(', ')}</dd>
-        </div>
-      )}
-      {drill.scoring.length > 0 && (
-        <div>
-          <dt>Scoring</dt>
-          <dd className="ch-num">{drill.scoring.map((s) => `${s.label}: ${s.points}`).join(' · ')}</dd>
-        </div>
-      )}
-      {drill.tags.length > 0 && (
-        <div>
-          <dt>Tags</dt>
-          <dd>{drill.tags.join(', ')}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-const hasFacts = (d: ChDrillDetail) => !!(d.setup || d.goal || d.levels || d.equipment.length || d.scoring.length || d.tags.length);
 
 /** The same head on every tab: the title, the tab's action, and the tabs. */
 function LibraryHead({ tab, title, actionLabel, onAction }: { tab: PracticeTab; title: string; actionLabel?: string; onAction?: () => void }) {

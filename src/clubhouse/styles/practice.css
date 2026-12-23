@@ -1434,6 +1434,27 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
   color: var(--ch-text-primary);
 }
 
+/* PRAC-C4: the drill a player opens from their stop. The set-up is the printed plan's drawing in the page's own ink, so it reads in dark. */
+.ch-prc-dsheet {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-prc-dsheet .ch-prt-dia {
+  padding-block: 0;
+  border: 0;
+  stroke: var(--ch-text-primary);
+}
+.ch-prc-dsheet .ch-prt-dia .s {
+  fill: var(--ch-well-bg-flat);
+  fill-opacity: 1;
+}
+.ch-prc-dsheet .ch-prt-dia .f {
+  fill: var(--ch-text-primary);
+}
+.ch-prc-dsheet__video {
+  justify-self: start;
+}
+
 /* The bank. */
 .ch-prc-bank {
   display: grid;
@@ -3265,6 +3286,9 @@ button.ch-prc-row {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
+}
+.ch-prc-plynow__drill {
+  justify-self: start;
 }
 .ch-prc-plynow__big {
   font: var(--ch-type-title);

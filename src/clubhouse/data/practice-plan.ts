@@ -10,6 +10,7 @@ import { readPlayerLive } from '@/lib/golf/practice-player-read';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { chLogServer } from '../lib/track-server';
+import { playerDrill } from './player-drill';
 import { loadTeamZone } from './season';
 import { sheetFormat, toSheetModel, type PlanSheetFormat, type PlanSheetModel } from '../screens/coachhelm/plan/sheet/plan-sheet-model';
 import type { PlayerPracticeData } from '../screens/coachhelm/plan/player/PlayerPractice';
@@ -295,7 +296,7 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
         const kind = stopKind(body, s.blockId);
         // R12: the drill as it was published, from the version's own freeze, never the bank as it is today.
         const card = frozen ? frozenDrillFor(body, s, frozen) : null;
-        return { startsAt: +s.start, endsAt: +s.end, time: clockOf(s.start), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, ...(card ? { drill: { name: card.name, goal: card.goal?.trim() || null } } : {}) };
+        return { startsAt: +s.start, endsAt: +s.end, time: clockOf(s.start), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, ...(card ? { drill: playerDrill(card) } : {}) };
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,

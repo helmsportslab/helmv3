@@ -13,6 +13,8 @@ import { LargeTitle } from '../../../../ui/LargeTitle';
 import { Segmented } from '../../../../ui/Segmented';
 import { EmptyState } from '../../../../ui/States';
 import { SectionBoundary } from '../../../../ui/SectionBoundary';
+import type { PlayerDrill } from '../../../../data/player-drill';
+import { StopDrill } from '../../../practice/DrillSheet';
 import { wholeFacts } from '../../../practice/facts';
 
 export interface PlayerStop {
@@ -27,7 +29,7 @@ export interface PlayerStop {
   /** Whose stop it is: the whole team's, the player's group's (a station), or their own work. */
   kind?: 'team' | 'group' | 'own' | 'course' | 'break';
   /** RULES R12: the drill as the coach published it (the version's frozen card), never the bank as it is today. */
-  drill?: { name: string; goal: string | null };
+  drill?: PlayerDrill;
 }
 export interface PlayerPracticeData {
   context: string;
@@ -134,12 +136,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, o
                 <div>
                   <div className="pl">{s.place}</div>
                   <div className="dr">{wholeFacts(s.line)}</div>
-                  {s.drill && (
-                    <div className="drl">
-                      <b>{s.drill.name}</b>
-                      {s.drill.goal && <span>{s.drill.goal}</span>}
-                    </div>
-                  )}
+                  {s.drill && <StopDrill drill={s.drill} />}
                   {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
                   {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
                 </div>

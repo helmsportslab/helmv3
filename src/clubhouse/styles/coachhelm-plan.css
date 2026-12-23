@@ -1511,6 +1511,30 @@ html[data-fw-theme='dark'] .ch-cpv-vz {
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
+/* PRAC-C4: a drill with more to read is a key: its words, then the chevron, in a full-height target. */
+.ch-cpv-ply .stop .drl.is-more {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.ch-cpv-ply .stop .drl.is-more[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-cpv-ply .stop .drl.is-more:hover {
+    background: var(--ch-sel);
+  }
+}
+.ch-cpv-ply .stop .drl__w {
+  display: grid;
+  gap: calc(var(--ch-space-1) / 2);
+  min-width: 0;
+}
 .ch-cpv-ply .stop .drl b {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);

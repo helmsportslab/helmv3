@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1985 controls in 449 files; 21 forward their caller's id.
+1988 controls in 450 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -2384,8 +2384,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/plan/player/PlayerPractice.tsx`
 
-- CTL-P013-219 159 `a` "In Documents {label}" (link, href)
-- CTL-P013-220 163 `Button` "Open the plan" (button, onClick)
+- CTL-P013-219 156 `a` "In Documents {label}" (link, href)
+- CTL-P013-220 160 `Button` "Open the plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/read/ReadPage.tsx`
 
@@ -2985,7 +2985,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P017 Practice
 
-174 controls.
+177 controls.
 
 ### `src/clubhouse/routes/practice.tsx`
 
@@ -3006,6 +3006,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-006 255 `Button` "Keep it up" (button, onClick)
 - CTL-P017-007 258 `Button` "Take down" (button, onClick)
 
+### `src/clubhouse/screens/practice/DrillSheet.tsx`
+
+- CTL-P017-269 27 `a` "Watch the video" (link, onClick, href)
+- CTL-P017-270 49 `button` "{words}" (button, onClick)
+- CTL-P017-271 64 `Button` "See the drill" (button, onClick)
+
 ### `src/clubhouse/screens/practice/InsightsPage.tsx`
 
 - CTL-P017-145 110 `Button` "Go to Practice" (button, href)
@@ -3016,37 +3022,37 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/LibraryPages.tsx`
 
-- CTL-P017-008 129 `PhoneIconAction` "{actionLabel}" (onClick)
-- CTL-P017-009 134 `Button` "{actionLabel}" (button, onClick)
-- CTL-P017-010 167 `button` "{inner}" (button, onClick)
-- CTL-P017-113 171 `Link` "{inner}" (link, href)
-- CTL-P017-147 200 `Button` "Restore" (button, onClick)
-- CTL-P017-148 204 `Button` "Open drill" (button, href)
-- CTL-P017-011 248 `button` "All" (button, onClick, onPointerDown)
-- CTL-P017-012 252 `button` "{label}" (button, onClick, onPointerDown)
-- CTL-P017-013 264 `Button` "New drill" (button, onClick)
-- CTL-P017-014 277 `DrillRowLink` "(no label)" (link) CH-13204
-- CTL-P017-015 285 `DrillRowLink` "(no label)" (link) CH-13204
-- CTL-P017-149 290 `summary` "Archived {length}" (button)
-- CTL-P017-106 294 `DrillRowLink` "Re-apply my changes (ledger)" (link)
-- CTL-P017-150 386 `Button` "Restore" (button, onClick)
-- CTL-P017-016 391 `Button` "Archive" (button, onClick)
-- CTL-P017-017 392 `Button` "Edit" (button, onClick)
-- CTL-P017-018 397 `Button` "Add to your drills" (button, onClick)
-- CTL-P017-019 456 `Button` "Keep" (button, onClick)
-- CTL-P017-020 459 `Button` "Archive" (button, onClick)
-- CTL-P017-021 543 `Button` "New group" (button, onClick)
-- CTL-P017-022 555 `button` "{name} {plural}" (button, onClick) CH-13204
-- CTL-P017-023 588 `input` "{name}" (type=checkbox)
-- CTL-P017-024 599 `Button` "Delete group" (button, onClick)
-- CTL-P017-025 613 `Button` "Keep" (button, onClick)
-- CTL-P017-026 616 `Button` "Delete" (button, onClick)
-- CTL-P017-027 714 `button` "{name} Session · {fmtM…" (button, onClick) CH-13204
-- CTL-P017-028 720 `IconButton` "{name}: more" (button) CH-13204
-- CTL-P017-029 741 `button` "{name} {Block|{Week|Se…" (button, onClick) CH-13204
-- CTL-P017-030 755 `IconButton` "{name}: more" (button) CH-13204
-- CTL-P017-031 797 `Button` "Keep" (button, onClick)
-- CTL-P017-032 800 `Button` "Delete" (button, onClick)
+- CTL-P017-008 85 `PhoneIconAction` "{actionLabel}" (onClick)
+- CTL-P017-009 90 `Button` "{actionLabel}" (button, onClick)
+- CTL-P017-010 123 `button` "{inner}" (button, onClick)
+- CTL-P017-113 127 `Link` "{inner}" (link, href)
+- CTL-P017-147 156 `Button` "Restore" (button, onClick)
+- CTL-P017-148 160 `Button` "Open drill" (button, href)
+- CTL-P017-011 204 `button` "All" (button, onClick, onPointerDown)
+- CTL-P017-012 208 `button` "{label}" (button, onClick, onPointerDown)
+- CTL-P017-013 220 `Button` "New drill" (button, onClick)
+- CTL-P017-014 233 `DrillRowLink` "(no label)" (link) CH-13204
+- CTL-P017-015 241 `DrillRowLink` "(no label)" (link) CH-13204
+- CTL-P017-149 246 `summary` "Archived {length}" (button)
+- CTL-P017-106 250 `DrillRowLink` "Re-apply my changes (ledger)" (link)
+- CTL-P017-150 342 `Button` "Restore" (button, onClick)
+- CTL-P017-016 347 `Button` "Archive" (button, onClick)
+- CTL-P017-017 348 `Button` "Edit" (button, onClick)
+- CTL-P017-018 353 `Button` "Add to your drills" (button, onClick)
+- CTL-P017-019 412 `Button` "Keep" (button, onClick)
+- CTL-P017-020 415 `Button` "Archive" (button, onClick)
+- CTL-P017-021 499 `Button` "New group" (button, onClick)
+- CTL-P017-022 511 `button` "{name} {plural}" (button, onClick) CH-13204
+- CTL-P017-023 544 `input` "{name}" (type=checkbox)
+- CTL-P017-024 555 `Button` "Delete group" (button, onClick)
+- CTL-P017-025 569 `Button` "Keep" (button, onClick)
+- CTL-P017-026 572 `Button` "Delete" (button, onClick)
+- CTL-P017-027 670 `button` "{name} Session · {fmtM…" (button, onClick) CH-13204
+- CTL-P017-028 676 `IconButton` "{name}: more" (button) CH-13204
+- CTL-P017-029 697 `button` "{name} {Block|{Week|Se…" (button, onClick) CH-13204
+- CTL-P017-030 711 `IconButton` "{name}: more" (button) CH-13204
+- CTL-P017-031 753 `Button` "Keep" (button, onClick)
+- CTL-P017-032 756 `Button` "Delete" (button, onClick)
 
 ### `src/clubhouse/screens/practice/MakeupCard.tsx`
 
@@ -3082,9 +3088,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/PlayerPracticeHome.tsx`
 
-- CTL-P017-039 144 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
-- CTL-P017-040 162 `Button` "See calendar" (button, href) CH-13397
-- CTL-P017-152 192 `Button` "Show more" (button, onClick)
+- CTL-P017-039 146 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
+- CTL-P017-040 164 `Button` "See calendar" (button, href) CH-13397
+- CTL-P017-152 194 `Button` "Show more" (button, onClick)
 
 ### `src/clubhouse/screens/practice/PracticeHome.tsx`
 
