@@ -5,7 +5,7 @@
 ```text
 Design package: none (root cause fixes, Dec 23 2026)
 PR/commit:      #3171
-Contract IDs:   CTL-P016-170 (new: More strokes, on the hole sheet); CTL-P016-158 and 159 also answer an unusual total
+Contract IDs:   CTL-P016-170 (new: More strokes, on the hole sheet); CTL-P016-011, 171, 172, 173 and 174 (new: Official results, Add event on the phone, Link rounds on Home, Link sure matches); CTL-P016-158 and 159 also answer an unusual total
 Actions:        none new; Undo uses linkTournamentRound, enterTournamentScore and markTournament
 Data impact:    none
 Held items:     the finished-round database file (waits for its own approval)
@@ -22,4 +22,10 @@ Held items:     the finished-round database file (waits for its own approval)
 - **Who counted.** Only a score left out reads NC. A tie for the last counting score says so.
 - **Edit event.** 8:00 PM in the East in summer stays a tee time. All day is read from the calendar entry.
 - **Player's event.** It names every course, uses two columns on a desktop, and says when final scores could not load, with Try again.
+- **Import results.** A file with one total for each player over several rounds is no longer saved as round 1: it asks which round the totals are for. Rows with no score, such as NC, are named instead of dropped quietly. One roster player can't be matched to two rows.
+- **Link rounds.** One press links every sure match (same day, same course, only one round it can be), with Undo. A saved score is never replaced, and unclear rounds stay for the coach.
+- **Official results.** Home, the event and the player's event link to the host's results page when the event has one. The desk's note that the host's number differs is gone, because the app never held those numbers.
+- **Finding things.** The phone has Add event in the bar, and Home has a row for rounds waiting to be linked.
+- **Player's past seasons.** A player can switch to earlier seasons under Played.
+- **Speed.** Opening one event reads that event, not the whole team's history.
 - **Words.** The button on New event reads Create event.

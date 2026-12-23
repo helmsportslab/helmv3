@@ -27,6 +27,23 @@ export function startingPick(c: ChTourLinkCandidate, events: ChTourLinksData['ev
   return event && round ? { eventId: event.id, roundEventId: round.roundEventId } : null;
 }
 
+/**
+ * The rows "Link 8 sure matches" takes: same day and course, only one round it can be, and not a row whose pick the
+ * coach has changed. Each with the event round it goes to; everything else stays for the coach.
+ */
+export function sureMatches(rows: readonly ChTourLinkCandidate[], events: ChTourLinksData['events'], changed: ReadonlySet<string>): ChSureLink[] {
+  return rows.flatMap((c) => {
+    const start = c.suggestion?.confidence === 'high' && !changed.has(c.roundId) ? startingPick(c, events) : null;
+    return start ? [{ roundId: c.roundId, playerId: c.playerId, roundEventId: start.roundEventId }] : [];
+  });
+}
+
+export interface ChSureLink {
+  roundId: string;
+  playerId: string;
+  roundEventId: string;
+}
+
 /** Says so when the picked event round is on another day than the logged round; null when the days match. */
 export function dayMismatch(c: Pick<ChTourLinkCandidate, 'date'>, round: { date: string } | undefined, day: (iso: string) => string): string | null {
   return round && round.date !== c.date ? `This round was played ${day(c.date)}, and that one is ${day(round.date)}.` : null;

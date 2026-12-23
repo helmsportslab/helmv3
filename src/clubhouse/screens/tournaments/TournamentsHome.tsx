@@ -107,26 +107,34 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
     </Section>
   );
   // One primary per screen: with no events at all the page's empty state carries Add event, so the head leaves it out.
-  const add = !empty && (
+  // On a phone it is the bar's plus (TourPhoneTop), so the next event starts under the switch.
+  const add = !phone && !empty && (
     <Button data-ctl="CTL-P016-108" leftIcon={Plus} href={paths.newEvent()}>
       Add event
     </Button>
   );
 
+  // Rounds waiting to be linked: a key in the desk's head, a row under the card on a phone.
+  const linkRow = phone && showsLinks && (
+    <LedgerList label="Rounds to link">
+      <LedgerRow data-ctl="CTL-P016-172" href={paths.links()} lead={<Icon icon={Link2} size={18} />} title="Link rounds" meta={data.links ? (data.links.candidates > 0 ? `${plural(data.links.candidates, 'round')} waiting` : 'Nothing waiting') : 'Match GolfHelm rounds to events'} />
+    </LedgerList>
+  );
+
   return (
     <TourMain view="home" phone={phone} labelledBy={TITLE_ID} className="ch-tour-home">
-      <TourPhoneTop phone={phone} title="Tournaments" />
+      <TourPhoneTop phone={phone} title="Tournaments" add={!empty} />
       <TourHead
         id={TITLE_ID}
         phone={phone}
         eyebrow={data.team.label}
         title="Tournaments"
-        line={LINE}
+        line={phone ? undefined : LINE}
         actions={
           <>
             <TourViewSwitch current="home" phone={phone} />
             {/* Link rounds (coach audit, 13 Nov 2026): the inbox existed and nothing opened it. Always here, with its count, 0 too. */}
-            {(data.links || data.errors.links) && (
+            {!phone && showsLinks && (
               <Button data-ctl="CTL-P016-109" leftIcon={Link2} href={paths.links()}>
                 {data.links ? `Link rounds (${data.links.candidates})` : 'Link rounds'}
               </Button>
@@ -136,10 +144,14 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
         }
       />
       {data.errors.events ? (
-        <InlineNotice code="CH-16210" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
+        <>
+          <InlineNotice code="CH-16210" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
+          {linkRow}
+        </>
       ) : empty ? (
         <>
           <FirstRun untracked={untracked} newEvent={paths.newEvent()} />
+          {linkRow}
           {setUp}
         </>
       ) : (
@@ -149,6 +161,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
             // are not on the board; they follow the card so none is unreachable.
             <>
               {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />}
+              {linkRow}
               {others.length > 0 && (
                 <Section id="ch-tour-home-more" title="Coming up">
                   <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} phone />

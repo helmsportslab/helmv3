@@ -127,6 +127,16 @@ describe('a correction changes only what the coach changed (tournaments-03)', ()
     expect(db.t.golf_tournament_player_rounds).toEqual([]);
     expect(db.t.golf_tournament_score_notes).toEqual([]);
   });
+
+  it('taking back a link leaves the note, and only while that same round is still the one linked (TRN-C67)', async () => {
+    saved({ round_id: CARD, link_source: 'coach' });
+    const notes = structuredClone(db.t.golf_tournament_score_notes);
+    await expect(enterTournamentScore(RE, P, {}, { clear: true, keepNote: true, seen: { total: null, status: 'ok', roundId: RE } })).resolves.toMatchObject({ success: false, code: 'score_changed' });
+    expect(score()).toMatchObject({ round_id: CARD });
+    await expect(enterTournamentScore(RE, P, {}, { clear: true, keepNote: true, seen: { total: null, status: 'ok', roundId: CARD } })).resolves.toMatchObject({ success: true });
+    expect(db.t.golf_tournament_player_rounds).toEqual([]);
+    expect(db.t.golf_tournament_score_notes).toEqual(notes);
+  });
 });
 
 describe('a logged round is only replaced by a total (review of #3171)', () => {

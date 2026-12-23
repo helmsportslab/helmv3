@@ -183,6 +183,7 @@ flags and its lane's rows.
 | 160636 | CH-16024 | `EVENT_DESK_SAVING_THE_FIELD_TYPED_BY` | Event desk: saving the field typed by hand fails or is refused (the results are official, more round totals than rounds, a team row that isn’t the event’s) |
 | 160637 | CH-16073 | `LIVE_ROUND_SWAPPING_A_PLAYER_AFTER_THE` | Live round: swapping a player after the lineup locked fails or is refused (the round has started, the player isn’t in its lineup or already is, substitutions off) |
 | 160638 | CH-16074 | `EVENT_DESK_MARKING_THE_RESULTS_OFFICIAL_OR` | Event desk: marking the results official, or reopening them, fails or is refused (a round that counts isn’t final, no reason given) |
+| 160639 | CH-16040 | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
 | 160680 | CH-16080 | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |
 | 160681 | CH-16081 | `ENTER_HOLES_SAVING_THE_GRID_FAILS_OR` | Enter holes: saving the grid fails or is refused |
 | 160682 | CH-16082 | `EXPORT_RESULTS_FAILS_THE_BROWSER_REFUSED_THE` | Export results fails: the browser refused the file (launch readiness F-02) |
@@ -238,12 +239,12 @@ the hole grid, the lineup); they are catalogued with their codes.
 
 Status: DEFINED
 
-The event desk tells the coach when the host's published number differs from our
-scorecard (CH-16920): shown with both numbers, never silently picked (D-82).
+The desk's note that the host's number differs from our scorecard (CH-16920) was
+retired on 2026-12-23: the app holds no host numbers. The desk, Home and the
+player's event link to the official results instead.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 161001 | CH-16920 | `EVENT_DESK_THE_HOSTS_PUBLISHED_NUMBER_DIFFERS` | Event desk: the host's published number differs from our scorecard (`officialTotal` set and unequal) |
 | 161002 | CH-16665 | `A_ROUNDS_SHARING_WAS_CHANGED_30_TIMES` | A round's sharing was changed 30 times (slice 2) |
 
 ## 11 — Destructive

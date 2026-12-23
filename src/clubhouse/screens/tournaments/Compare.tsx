@@ -245,19 +245,21 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
         </div>
       ) : (
         <TourMain view="compare" phone={phone} labelledBy={TITLE_ID} className="ch-tour-cmp">
-          <TourPhoneTop phone={phone} title="Tournaments" />
+          <TourPhoneTop phone={phone} title="Tournaments" add />
           <TourHead
             id={TITLE_ID}
             phone={phone}
             eyebrow={data.team.label}
             title="Tournaments"
-            line={LINE}
+            line={phone ? undefined : LINE}
             actions={
               <>
                 <TourViewSwitch current="compare" phone={phone} />
-                <Button data-ctl="CTL-P016-006" leftIcon={Plus} href={paths.newEvent()}>
-                  Add event
-                </Button>
+                {!phone && (
+                  <Button data-ctl="CTL-P016-006" leftIcon={Plus} href={paths.newEvent()}>
+                    Add event
+                  </Button>
+                )}
               </>
             }
           />

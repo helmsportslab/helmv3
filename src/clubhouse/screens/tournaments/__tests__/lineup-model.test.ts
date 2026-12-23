@@ -150,7 +150,7 @@ describe('count chance (D-93: a word, and only from six rounds)', () => {
 
 describe('candidateStats', () => {
   const round = (n: number, count: ChTourPlayerRound['count'], toPar: number): ChTourPlayerRound =>
-    ({ eventId: 'e1', roundEventId: `r${n}`, roundNumber: n, playerId: 'a', role: 'lineup', slot: 1, squad: 'A', total: 72 + toPar, toPar, status: 'ok', source: 'card', trust: 'official', roundId: null, holesKnown: false, shotData: false, officialTotal: null, count }) as ChTourPlayerRound;
+    ({ eventId: 'e1', roundEventId: `r${n}`, roundNumber: n, playerId: 'a', role: 'lineup', slot: 1, squad: 'A', total: 72 + toPar, toPar, status: 'ok', source: 'card', trust: 'official', roundId: null, holesKnown: false, shotData: false, count }) as ChTourPlayerRound;
   const event = (id: string, start: string, rounds: ChTourPlayerRound[], status: ChTourEvent['status'] = 'complete', courseIds = ['c1']): ChTourEvent =>
     ({ id, startDate: start, endDate: start, status, courseIds, playerRounds: rounds, rounds: rounds.map((r) => ({ roundEventId: r.roundEventId, number: r.roundNumber, date: start })) }) as unknown as ChTourEvent;
 

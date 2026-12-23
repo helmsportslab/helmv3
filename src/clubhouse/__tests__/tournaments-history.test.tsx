@@ -4,12 +4,19 @@ import { tourFixture } from '../preview/fixtures-tournaments';
 import { History } from '../screens/tournaments/History';
 import { trendNote, trendPoints, trendScale, trendX, trendY, seasonRuns } from '../screens/tournaments/history-model';
 import type { ChTourHistoryData, ChTourHistorySearch, ChTourLoad } from '../screens/tournaments/types';
+import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace }) }));
 
 beforeEach(() => replace.mockClear());
 afterEach(cleanup);
+
+/** The page inside the phone's chrome, with the bar's own slot, so what a view puts in the bar is drawn. */
+function BarSlot() {
+  const { setSlot } = usePhoneChromeState();
+  return <div ref={setSlot} />;
+}
 
 /**
  * History (P016, board `History`; phone `MHistory`): the team’s scoring against the course rating at every finished event,
@@ -99,12 +106,10 @@ describe('History, desktop', () => {
 });
 
 describe('History, phone', () => {
-  it('Add event is the head’s quiet key, as on Events and Compare: the same key under the same switch, never green on one view', () => {
-    const c = draw(data, search(), { phone: true });
-    const add = within(c as HTMLElement).getByRole('link', { name: 'Add event' });
-    expect(add.className).toContain('ch-btn--secondary');
-    expect(add.className).not.toContain('ch-btn--primary');
-    expect(add.getAttribute('href')).toContain('/tournaments/new');
+  it('Add event is the bar’s plus, as on Events and Compare: the same key in the same place, never green on one view', () => {
+    const c = render(<PhoneChromeProvider><BarSlot /><History data={data} search={search()} load="ready" phone /></PhoneChromeProvider>).container;
+    expect(within(c as HTMLElement).getByRole('button', { name: 'Add event' }).className).toBe('ch-pbar__icon');
+    expect(within(c as HTMLElement).queryByRole('link', { name: 'Add event' })).toBeNull();
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(0);
   });
 

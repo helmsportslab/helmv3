@@ -333,7 +333,6 @@ function buildEvent(def: EventDef, trust: ChTourTrust = 'official'): ChTourEvent
           roundId: `${rd.roundEventId}-${e.playerId}`,
           holesKnown: true,
           shotData: shotFlag(def, e.playerId, i, r),
-          officialTotal: null,
           count,
         });
       }
@@ -865,12 +864,6 @@ function events(state: ChTourPreviewState): ChTourEvent[] {
   // Thin: early in the season, Sedgefield is the only result so far.
   if (state === 'thin') defs = EVENT_DEFS.filter((d) => d.season !== '2026-27' || d.id === 'e31' || !d.scores);
   const out = defs.map((d) => buildEvent(d, state === 'provisional' && d.id === 'e33' ? 'final' : 'official'));
-  if (state === 'provisional') {
-    const e33 = out.find((e) => e.id === 'e33');
-    const sofia = e33?.playerRounds.find((p) => p.playerId === 'sofia' && p.roundNumber === 3);
-    // The imported leaderboard has Sofia at 73 in round 3; her card says 74 (the design's provisional scenario).
-    if (sofia) sofia.officialTotal = 73;
-  }
   if (state === 'live') {
     const e34 = out.find((e) => e.id === 'e34');
     if (e34) {

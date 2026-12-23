@@ -46,6 +46,21 @@ describe('PlayerEvent, the list', () => {
     expect(c.textContent).not.toMatch(/counted|dropped/i);
   });
 
+  it.each([true, false])('shows one season under Played, the newest first, and the picker opens last season’s (phone %s)', (phone) => {
+    const old = { ...played[0]!, eventId: 'old', name: 'Spring Classic', startDate: '2025-10-04', endDate: '2025-10-05' };
+    const c = draw({ ...fx.list, list: [...fx.list.list, old] }, { phone });
+    const sec = within(c.querySelector<HTMLElement>('[aria-labelledby="ch-tour-pl-played-t"]')!);
+    const pick = sec.getByRole('combobox', { name: 'Season' });
+    expect([...pick.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['2026–27', '2025–26']);
+    expect(sec.queryByText('Spring Classic')).toBeNull();
+    fireEvent.change(pick, { target: { value: '2025–26' } });
+    expect(sec.getByText('Spring Classic')).toBeTruthy();
+    expect(sec.queryByText(played[0]!.name)).toBeNull();
+    cleanup();
+    // One season needs no picker.
+    expect(within(draw(fx.list, { phone })).queryByRole('combobox', { name: 'Season' })).toBeNull();
+  });
+
   it('draws the next event as the one green card: where, when, how far off, and each day with its first tee', () => {
     const c = draw(fx.list);
     const next = coming[0]!;
@@ -192,6 +207,14 @@ describe('PlayerEvent, an event', () => {
       expect(c.querySelector('.ch-tour-pl-note')).not.toBeNull();
       cleanup();
     }
+  });
+
+  it('gives the player the host’s official results link when one is saved', () => {
+    const c = draw(oakmont);
+    expect(within(c).getByRole('link', { name: 'Official results' })).toHaveAttribute('href', oakmont.event!.event.resultsUrl);
+    cleanup();
+    const none = draw({ ...oakmont, event: { ...oakmont.event!, event: { ...oakmont.event!.event, resultsUrl: null } } });
+    expect(within(none).queryByRole('link', { name: 'Official results' })).toBeNull();
   });
 
   it('draws the reveal when it is open to the player, and a plain line when it is not', () => {

@@ -5,7 +5,7 @@ import type { ChTourEvent, ChTourPlayerRound, ChTourRound } from '../types';
 
 const round: ChTourRound = { roundEventId: 're1', eventId: 'e1', number: 1, date: '2026-11-07', courseId: 'c', startType: 'tee_times', firstTeeAt: '2026-11-07T08:00:00-05:00', status: 'live', par: 72, thirtySix: false };
 const pr = (playerId: string, role: 'lineup' | 'individual', slot: number | null, total: number | null, over: Partial<ChTourPlayerRound> = {}): ChTourPlayerRound =>
-  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, officialTotal: null, count: 'none', ...over }) as ChTourPlayerRound;
+  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, count: 'none', ...over }) as ChTourPlayerRound;
 const event = (playerRounds: ChTourPlayerRound[]): ChTourEvent =>
   ({ id: 'e1', format: { kind: '5c4', players: 5, counting: 4, holes: 18 }, rounds: [round], entries: [], playerRounds }) as unknown as ChTourEvent;
 const hole = (roundId: string, n: number, par: number, score: number | null): LiveHoleRow => ({ roundId, hole: n, par, score });

@@ -73,7 +73,7 @@ export type ChTourEntryRole = 'lineup' | 'alternate' | 'individual';
 /** D-92: only the A squad feeds team stats and the season record. */
 export type ChTourSquad = 'A' | 'B';
 /** The event desk's emphasis across the week (principle 3). */
-export type ChTourMood = 'prep' | 'live' | 'result' | 'review';
+export type ChTourMood = 'prep' | 'live' | 'result';
 
 /**
  * What the coach is told about a round or an event on the team's calendar day (coach audit, 13 Nov 2026). The stored
@@ -207,8 +207,6 @@ export interface ChTourPlayerRound {
   holesKnown: boolean;
   /** Strokes-gained data exists for this round (the design's shot dot). */
   shotData: boolean;
-  /** The host's official total when it differs from our card (D-82: shown, never silently picked). */
-  officialTotal: number | null;
   live?: { thru: number; toPar: number; holesLeft?: number };
   /** Precomputed from the round's TeamRoundResult. */
   count: ChTourCount;
@@ -1018,7 +1016,7 @@ export interface ChTourPlayerData {
   now: string;
   me: ChTourPlayer;
   team: ChTourTeam;
-  /** The list (`/tournaments` for a player): upcoming first, then past events with the player's own line. */
+  /** The list (`/tournaments` for a player): upcoming first, then the past events of every season with the player's own line. An event's page carries that event alone. */
   list: Array<{
     eventId: string;
     name: string;

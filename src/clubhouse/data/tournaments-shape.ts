@@ -414,7 +414,6 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
         ...(row?.round_id && linked ? { cardOpen: !linked.submitted } : {}),
         holesKnown: !!linked?.holes && row?.entered_total == null,
         shotData: !!linked?.shots && row?.entered_total == null,
-        officialTotal: null,
         count: countOf(s.role, s.playerId, result),
       });
     }

@@ -26,7 +26,10 @@ import type { ChTourCourse, ChTourEvent, ChTourHoleLedger, ChTourPlayer, ChTourR
 import { keyOf, listOf, type ChFilePlayer, type ChFileRound, type ChPlace, type ChResultsRead, type ChResultStatus } from './results';
 
 export type ChPlanAction = 'new' | 'same' | 'update' | 'differs' | 'skip';
-export type ChPlanSkip = 'not_playing' | 'no_round' | 'no_score';
+export type ChPlanSkip = 'not_playing' | 'no_round' | 'no_score' | 'many_rounds';
+
+/** `pickRound` when the file's lone totals add up more than one round: no round's score can be read from them. */
+export const MANY_ROUNDS = 0;
 
 export interface ChPlanCard {
   total: number | null;
@@ -90,8 +93,10 @@ export interface ChImportPlan {
   players: ChPlanPlayer[];
   /** File names on our team that match no one: listed so a typo is seen, never saved. */
   teams: ChPlanTeam[];
-  /** The round the file's unnamed round goes to, when it has one (`read.rounds` holds 0). */
+  /** The round the file's unnamed round goes to, when it has one (`read.rounds` holds 0); `MANY_ROUNDS` for totals over several. */
   pickRound: number | null;
+  /** Whether the unnamed round is a lone total a player, with no holes: the coach is asked how many rounds it covers. */
+  loneTotals: boolean;
   places: 'file' | 'ladder' | 'none';
   warnings: string[];
 }
@@ -234,6 +239,21 @@ export function defaultPickRound(event: ChTourEvent): number | null {
   return open?.number ?? event.rounds[event.rounds.length - 1]?.number ?? null;
 }
 
+/** Whether the file's unnamed round is only a total for each player. */
+export function hasLoneTotals(read: ChResultsRead): boolean {
+  const unnamed = read.players.flatMap((p) => (p.rounds[0] ? [p.rounds[0]] : []));
+  return unnamed.length > 0 && unnamed.every((r) => !r.holes);
+}
+
+/** Whether lone totals are too high for one round: the middle one is one and a half rounds' par or more (219 on a par 72). */
+function coverSeveral(read: ChResultsRead, ev: ChTourEvent): boolean {
+  if (!hasLoneTotals(read)) return false;
+  const totals = read.players.flatMap((p) => p.rounds[0]?.total ?? []).sort((a, b) => a - b);
+  const middle = totals[Math.floor(totals.length / 2)];
+  const par = ev.rounds[0]?.par || ev.format.holes * 4;
+  return middle != null && middle >= par * 1.5;
+}
+
 /** Hole pars for a round: the course's, cut to the event's holes per round; null when the course has none. */
 export function roundPars(round: ChTourRound | undefined, courses: Record<string, ChTourCourse>, holes: 9 | 18): number[] | null {
   const course = round ? courses[round.courseId] : undefined;
@@ -265,6 +285,7 @@ export function planRound(ctx: ChPlanContext, playerId: string | null, roundNumb
   const round = ctx.event.rounds.find((x) => x.number === roundNumber);
   const f = fileRound(r, ctx.event.format.holes);
   const base: ChPlanRound = { roundNumber, roundEventId: round?.roundEventId ?? null, ...f, card: null, action: 'skip', skip: null, differsOn: [], use: 'file' };
+  if (roundNumber === MANY_ROUNDS) return { ...base, skip: 'many_rounds' };
   if (!round) return { ...base, skip: 'no_round' };
   if (f.total == null && !f.holes && f.status === 'ok') return { ...base, skip: 'no_score' };
   if (!playerId) return base;
@@ -309,7 +330,7 @@ const resolveRound = (n: number, pick: number | null) => (n === 0 ? pick : n);
 
 /** What the coach chose on the check step, over what the file and the roster suggest. */
 export interface ChPlanChoices {
-  /** The event round the file's unnamed round is. */
+  /** The event round the file's unnamed round is, or `MANY_ROUNDS`. */
   pickRound?: number | null;
   /** A file player's roster match, by the file player's key: an id, or null for "not on our roster". */
   picks?: Record<string, string | null>;
@@ -328,7 +349,7 @@ export function fileTeams(read: ChResultsRead): Array<{ key: string; name: strin
 export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanChoices = {}): ChImportPlan {
   const ev = ctx.event;
   const warnings = [...read.warnings];
-  const pickRound = read.rounds.includes(0) ? (opts.pickRound ?? defaultPickRound(ev)) : null;
+  const pickRound = read.rounds.includes(0) ? (opts.pickRound ?? (coverSeveral(read, ev) ? MANY_ROUNDS : defaultPickRound(ev))) : null;
   const usKey = opts.team !== undefined && (opts.team === null || fileTeams(read).some((t) => t.key === opts.team)) ? opts.team : ourTeamKey(read, ctx);
   const ours = read.players.filter((p) => usKey == null || keyOf(p.team ?? '') === usKey);
   const matched = matchNames(
@@ -336,11 +357,16 @@ export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanC
     ctx.players,
   );
 
+  // One roster player per row: the coach's own pick holds a player over the file's match, and the first pick over a second.
+  const picks = opts.picks ?? {};
+  const holder = new Map<string, string>();
+  for (const p of ours) if (picks[p.key] && !holder.has(picks[p.key]!)) holder.set(picks[p.key]!, p.key);
   const players: ChPlanPlayer[] = ours.map((p, i) => {
     const m = matched[i]!;
-    const picked = opts.picks && p.key in opts.picks ? opts.picks[p.key]! : undefined;
-    const playerId = picked !== undefined ? picked : m.playerId;
-    const how: ChMatchHow = picked !== undefined ? (picked ? 'picked' : 'none') : m.how;
+    const picked = p.key in picks ? picks[p.key]! : undefined;
+    const claim = picked !== undefined ? picked : m.playerId;
+    const playerId = claim && (holder.get(claim) ?? p.key) === p.key ? claim : null;
+    const how: ChMatchHow = !playerId ? 'none' : picked !== undefined ? 'picked' : m.how;
     const rounds = Object.entries(p.rounds)
       .map(([n, r]) => ({ n: resolveRound(Number(n), pickRound), r }))
       .filter((x): x is { n: number; r: ChFileRound } => x.n != null)
@@ -351,6 +377,11 @@ export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanC
 
   const beyond = read.rounds.filter((n) => n > 0 && !ev.rounds.some((r) => r.number === n));
   if (beyond.length) warnings.push(`The file has ${listOf(beyond.map((n) => `round ${n}`))}, which this event doesn’t, so ${beyond.length === 1 ? 'it is' : 'they are'} left out.`);
+
+  if (pickRound === MANY_ROUNDS) warnings.push('The file has one total for each player over several rounds, so no round’s score can be saved from it. Use a file with a score for each round.');
+  // Rows with no score, our own team's first.
+  const left = [...read.skipped].sort((a, b) => Number(keyOf(b.team ?? '') === usKey) - Number(keyOf(a.team ?? '') === usKey));
+  if (left.length) warnings.push(`Left out, with no score to save: ${listOf(left.map((x) => `${x.name} (${x.said ?? 'blank'})`), 6)}.`);
 
   // Hole pars: the file's par row against the course's.
   const firstRound = ev.rounds[0];
@@ -379,7 +410,7 @@ export function buildPlan(read: ChResultsRead, ctx: ChPlanContext, opts: ChPlanC
   }
   const places = placesOf(read, ctx, teams, usKey, pickRound, benched);
   if (places.places !== 'none') for (const t of teams) t.place = places.byKey.get(t.key) ?? t.place;
-  return { players, teams, pickRound, places: places.places, warnings };
+  return { players, teams, pickRound, loneTotals: hasLoneTotals(read), places: places.places, warnings };
 }
 
 type Benched = (key: string, roundNumber: number) => boolean;

@@ -8,6 +8,7 @@ import { saveTournamentReflection } from '@/app/golf/actions/tournaments-player'
 import { TOUR_REFLECTION_MAX } from '@/lib/golf/tournaments-tables';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
+import { seasonLabelOf } from '../../lib/season-start';
 import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
 import { Button } from '../../ui/Button';
@@ -16,6 +17,7 @@ import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { NoData } from '../../ui/NoData';
 import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
+import { Select } from '../../ui/Select';
 import { SideScroll } from '../../ui/SideScroll';
 import { EmptyState, SkelLine, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
@@ -24,7 +26,7 @@ import { LiveStamp, useLiveRefresh } from './live-refresh';
 import { daysUntil, firstTeeLabel, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
 import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
-import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
+import { OfficialResults, TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
@@ -118,6 +120,11 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
   // TRN-C36: an event past its last day stands under Played with its scores pending, never as the next one.
   const { coming: upcoming, toClose } = openEvents(data.list, today);
   const played = [...toClose, ...data.list.filter((x) => x.status === 'complete')].sort((a, b) => b.startDate.localeCompare(a.startDate));
+  // One season at a time under Played, the newest played one first; the picker is there once there is a second season.
+  const [picked, setPicked] = useState<string | null>(null);
+  const seasons = [...new Set(played.map((x) => seasonLabelOf(x.startDate)))];
+  const season = picked && seasons.includes(picked) ? picked : seasons[0];
+  const shown = played.filter((x) => seasonLabelOf(x.startDate) === season);
   const next = upcoming[0];
   const later = upcoming.slice(1);
   // On a phone a single following event is the green card's foot, not a titled card of one row; two or more keep their card.
@@ -182,8 +189,25 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
             (onCalendar ? <div className="ch-tour-pl-col">{upNext}{onCalendar}</div> : upNext)
           )}
           {played.length > 0 && (
-            <Section id="ch-tour-pl-played" title="Played" meta={phone ? 'Your total, to par' : 'Your own scores, round by round'}>
-              {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={played} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={played} href={paths.player} />}
+            <Section
+              id="ch-tour-pl-played"
+              title="Played"
+              meta={phone ? 'Your total, to par' : 'Your own scores, round by round'}
+              actions={
+                seasons.length > 1 ? (
+                  <Select
+                    label="Season"
+                    value={season ?? ''}
+                    options={seasons.map((x) => ({ value: x, label: x }))}
+                    onChange={(v) => {
+                      haptic('select');
+                      setPicked(v);
+                    }}
+                  />
+                ) : undefined
+              }
+            >
+              {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
             </Section>
           )}
         </div>
@@ -495,6 +519,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           <div className="ch-tour-pl-meta">
             <TrustChip state={e.trust === 'live' ? 'live' : e.trust === 'suspended' ? 'suspended' : e.trust === 'final' ? 'final' : e.trust === 'official' ? 'official' : 'upcoming'} />
             {playing && <LiveStamp readAt={data.now} timezone={data.team.timezone} playing behind={behind} />}
+            {e.resultsUrl && <OfficialResults data-ctl="CTL-P016-173" href={e.resultsUrl} />}
           </div>
         }
       />

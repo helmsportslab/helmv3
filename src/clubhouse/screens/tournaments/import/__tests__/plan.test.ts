@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlan, fileTeams, importInput, matchNames, nameScore, planCounts, sameTeam, withChoices, type ChPlanContext } from '../plan';
+import { buildPlan, fileTeams, importInput, matchNames, nameScore, planCounts, sameTeam, withChoices, type ChPlanContext, MANY_ROUNDS } from '../plan';
 import { readResults } from '../results';
 import type { ChTourField, ChTourHoleLedger } from '../../types';
 import { COURSE, HOLES, PARS, ROSTER, card, ctx, player, pr, total } from './fixtures';
@@ -255,5 +255,44 @@ describe('results import: the coach’s choices', () => {
     expect(input.cards.some((x) => x.playerId === 'theo' && x.roundEventId === 'r1' && x.replace)).toBe(true);
     expect(input.teams.some((t) => !t.us)).toBe(false);
     expect(planCounts(chosen)).toMatchObject({ teams: 0, newTeams: 0 });
+  });
+});
+
+/** TRN-C50: odd files the import guessed at or stayed quiet about. */
+describe('results import: lone totals, rows with no score, one player twice', () => {
+  const lone = (rows: string[][]) => readResults([{ name: 'Leaderboard', rows: [['Player', 'Team', 'Total'], ...rows] }]);
+
+  it('a total too high for one round goes to no round until the coach says which, and nothing is saved from it', () => {
+    const read = lone([['Ava Lindqvist', 'Demo University', '219'], ['Theo Marchetti', 'Demo University', '222'], ['Kai Ito', 'Elon', '225']]);
+    const plan = buildPlan(read, ctx());
+    expect(plan).toMatchObject({ pickRound: MANY_ROUNDS, loneTotals: true });
+    expect(plan.players[0]!.rounds).toEqual([expect.objectContaining({ total: 219, action: 'skip', skip: 'many_rounds' })]);
+    expect(plan.teams.every((t) => t.rounds.every((v) => v == null))).toBe(true);
+    expect(importInput(plan, ctx()).cards).toEqual([]);
+    expect(plan.warnings.join(' ')).toContain('over several rounds');
+    // The coach's own answer wins.
+    expect(buildPlan(read, ctx(), { pickRound: 2 }).players[0]!.rounds[0]).toMatchObject({ roundNumber: 2, action: 'new' });
+  });
+
+  it('a one-round total still goes to the first round with no scores, and can be said to cover several', () => {
+    const read = lone([['Ava Lindqvist', 'Demo University', '71'], ['Theo Marchetti', 'Demo University', '88']]);
+    expect(buildPlan(read, ctx())).toMatchObject({ pickRound: 1, loneTotals: true });
+    expect(buildPlan(read, ctx(), { pickRound: MANY_ROUNDS }).players[0]!.rounds[0]).toMatchObject({ skip: 'many_rounds' });
+    // Holes with no round name are never totals over several.
+    const holes = readResults([{ name: 'Card', rows: [['Player', ...HOLES], ['Ava Lindqvist', ...card(0).map(String)]] }]);
+    expect(buildPlan(holes, ctx())).toMatchObject({ pickRound: 1, loneTotals: false });
+  });
+
+  it('names the rows it leaves out and why, ours first', () => {
+    const read = readResults([{ name: 'L', rows: [['Player', 'Team', 'R1', 'R2'], ['Kai Ito', 'Elon', '', ''], ['Ava Lindqvist', 'Demo University', '71', '70'], ['Eli Brandt', 'Demo University', 'NC', 'NC'], ['Demo University', '', '', '']] }]);
+    expect(read.skipped.map((x) => [x.name, x.said])).toEqual([['Kai Ito', null], ['Eli Brandt', 'NC']]);
+    expect(buildPlan(read, ctx()).warnings).toContain('Left out, with no score to save: Eli Brandt (NC) and Kai Ito (blank).');
+  });
+
+  it('never matches one roster player to two rows: the coach’s pick holds them', () => {
+    const read = readResults([{ name: 'L', rows: [['Player', 'Team', 'R1'], ['Ava Lindqvist', 'Demo University', '71'], ['A. L.', 'Demo University', '74']] }]);
+    const other = read.players[1]!.key;
+    expect(buildPlan(read, ctx(), { picks: { [other]: 'ava' } }).players.map((p) => [p.playerId, p.how])).toEqual([[null, 'none'], ['ava', 'picked']]);
+    expect(buildPlan(read, ctx(), { picks: { [read.players[0]!.key]: 'ava', [other]: 'ava' } }).players.map((p) => p.playerId)).toEqual(['ava', null]);
   });
 });

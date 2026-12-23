@@ -91,19 +91,19 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
 
   return (
     <TourMain view="history" phone={phone} labelledBy={TITLE_ID} className="ch-tour-rev-hist">
-      <TourPhoneTop phone={phone} title="Tournaments" />
+      <TourPhoneTop phone={phone} title="Tournaments" add={!empty} />
       <TourHead
         id={TITLE_ID}
         phone={phone}
         eyebrow={data.seasons[0] ? [data.teamName, data.seasons[0].label].filter(Boolean).join(' · ') : 'Tournaments'}
         title="Tournaments"
-        line={LINE}
+        line={phone ? undefined : LINE}
         actions={
           <>
             <TourViewSwitch current="history" phone={phone} />
-            {/* Add event is the head's quiet key on Events, Compare and History alike, on a phone and a desk (owner,
-                11 Nov 2026): the three are one page under one switch, so the key beside it never turns green on one view. */}
-            {!empty && (
+            {/* Add event is the head's quiet key on Events, Compare and History alike (owner, 11 Nov 2026): the three are one
+                page under one switch, so the key beside it never turns green on one view. A phone has it in the bar. */}
+            {!phone && !empty && (
               <Button data-ctl="CTL-P016-031" leftIcon={Plus} href={paths.newEvent()}>
                 Add event
               </Button>

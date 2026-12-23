@@ -11,7 +11,7 @@
  *  - hole by hole for one round, with no round anywhere (the check step asks which round);
  *  - a leaderboard of round scores (R1, R2, R3, Total, Pos), players or teams;
  *  - a team leaderboard (a team column and round scores, no player column).
- * WD, DQ, NC and DNF in a score cell mark the player's status for that round.
+ * WD, DQ and DNF in a score cell mark the player's status for that round. A named row with no score at all (NC, a blank) is listed as skipped.
  */
 
 import type { ChResultsSheet } from './sheets';
@@ -97,6 +97,8 @@ export interface ChResultsRead {
   holes: 9 | 18 | null;
   /** The file's par row, where it has one: hole pars to check against the course. */
   pars: Array<number | null> | null;
+  /** Rows with a name and no score this reads, in file order, with what the score cell says ("NC"); null when it is empty. */
+  skipped: Array<{ key: string; name: string; team: string | null; said: string | null }>;
   /** Things worth a look, in the coach's words. */
   warnings: string[];
 }
@@ -347,6 +349,7 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
   /** Names with a WD or DQ in the total and a score in every round. */
   const unplaced: string[] = [];
   const badHoles: string[] = [];
+  const unread: ChResultsRead['skipped'] = [];
 
   for (const layout of layouts) {
     if (layout.kind === 'none') continue;
@@ -425,6 +428,11 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
       const p = players.get(key) ?? { key, name: person.name, team, pos: null, rounds: {}, total: null };
       p.pos = pos ?? p.pos;
       if (individual) p.individual = true;
+      // A row with a name and no score is left out, never quietly. A name alone is a heading over its group, not a player.
+      const leaveOut = (scoreCols: ReadonlyArray<number | null>) => {
+        const said = [...scoreCols, c.status].map((col) => (col != null ? (row[col] ?? '').trim() : '')).find((x) => /[a-z]/i.test(x)) ?? null;
+        if (said != null || filled.length > 1) unread.push({ key, name: person.name, team, said });
+      };
 
       if (layout.kind === 'holes') {
         let rowStatus: ChResultStatus = statusCell ?? 'ok';
@@ -444,7 +452,10 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
         const totalCell = c.total != null ? (row[c.total] ?? '') : '';
         const st = statusOf(totalCell);
         if (st) rowStatus = st;
-        if (holes.every((h) => h == null) && rowStatus === 'ok' && intOf(totalCell) == null) continue;
+        if (holes.every((h) => h == null) && rowStatus === 'ok' && intOf(totalCell) == null) {
+          leaveOut([...c.holes, c.total]);
+          continue;
+        }
         longest = Math.max(longest, size);
         p.rounds[roundKey] = { holes, total: intOf(totalCell), status: rowStatus };
         roundsSeen.add(roundKey);
@@ -495,7 +506,10 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
             }
           }
         }
-        if (!any && p.total == null) continue;
+        if (!any && p.total == null) {
+          leaveOut([...c.rounds, c.total]);
+          continue;
+        }
       }
       players.set(key, p);
     }
@@ -522,6 +536,7 @@ export function readResults(sheets: readonly ChResultsSheet[], layouts: readonly
     rounds: [...roundsSeen].sort((a, b) => a - b),
     holes: longest === 18 ? 18 : longest === 9 ? 9 : null,
     pars,
+    skipped: unread.filter((x, i) => !players.has(x.key) && unread.findIndex((y) => y.key === x.key) === i),
     warnings,
   };
 }

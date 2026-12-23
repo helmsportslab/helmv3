@@ -544,11 +544,25 @@ async function readTrips(ctx: TourCtx, today: string): Promise<ChHomeTripRow[]> 
   );
 }
 
+/** The team's last event before this one on one of its courses. Names, days and courses only: no other event's scores. */
+async function readPrevious(ctx: TourCtx, event: ChTourEvent): Promise<ChTourDeskData['previous']> {
+  if (!event.courseIds.length) return null;
+  const earlier = await all<{ id: string; name: string; course_id: string | null }>('previousEvents', (from, to) =>
+    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
+  );
+  const rounds = await allIn<{ tournament_id: string; course_id: string | null }>('previousRounds', earlier.map((t) => t.id), (chunk, from, to) =>
+    tourTable(ctx.supabase, 'golf_tournament_rounds').select('tournament_id, course_id').in('tournament_id', chunk).order('round_event_id', { ascending: true }).range(from, to),
+  );
+  // A round with no course of its own is on the event's (`shapeEvent`).
+  const found = earlier.find((t) => rounds.some((r) => r.tournament_id === t.id && event.courseIds.includes(r.course_id ?? t.course_id ?? '')));
+  return found ? { eventId: found.id, name: found.name } : null;
+}
+
 export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourDeskData>> {
   return guard<ChTourDeskData>('desk', async () => {
     const info = await readTeam(ctx);
     const seasonEnd = Number(seasonIdOf(info.today).slice(0, 4)) + 1;
-    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone), readPlayers(ctx, seasonEnd)]);
+    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { ids: [eventId] }), readPlayers(ctx, seasonEnd)]);
     const event = read.events.find((e) => e.id === eventId);
     if (!event) return { kind: 'missing' };
     const linked = event.playerRounds.filter((p) => p.roundId && p.holesKnown).map((p) => p.roundId!);
@@ -584,9 +598,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
       return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
-    const previous = read.events
-      .filter((e) => e.id !== event.id && e.startDate < event.startDate && e.courseIds.some((c) => event.courseIds.includes(c)))
-      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+    const previous = await section('desk', 'previous', () => readPrevious(ctx, event));
     return {
       kind: 'ready',
       data: {
@@ -604,7 +616,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         review: review.ok ? review.value : null,
         travel: trips.ok ? tripFor(trips.value, event.rounds.map((r) => r.roundEventId)) : null,
         adviceGivers: givers.ok ? givers.value : [],
-        previous: previous ? { eventId: previous.id, name: previous.name } : null,
+        previous: previous.ok ? previous.value : null,
         errors: { ...(holes.ok ? {} : { holes: true as const }), ...(review.ok ? {} : { review: true as const }), ...(trips.ok ? {} : { travel: true as const }) },
         track: track.ok ? track.value : null,
         // A coach's "Link rounds (n)" for this event; a player has no inbox.
@@ -1337,7 +1349,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     if (!ctx.playerId) return { kind: 'missing' };
     const info = await readTeam(ctx);
     const seasonEnd = Number(seasonIdOf(info.today).slice(0, 4)) + 1;
-    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { own: ctx.playerId }), readPlayers(ctx, seasonEnd)]);
+    const [read, players] = await Promise.all([readEvents(ctx, info.team.timezone, { own: ctx.playerId, ...(eventId ? { ids: [eventId] } : {}) }), readPlayers(ctx, seasonEnd)]);
     const me = players.find((p) => p.id === ctx.playerId);
     if (!me) return { kind: 'missing' };
     const season = seasonIdOf(info.today);
@@ -1351,7 +1363,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         if (!r) return [];
         const linked = row.round_id ? raw.linked[row.round_id] : undefined;
         const total = row.entered_total ?? (linked?.completed ? linked.total : null);
-        return [{ eventId: e.id, roundEventId: r.roundEventId, roundNumber: r.number, playerId: ctx.playerId!, role: 'lineup', slot: null, squad: 'A', total, toPar: total != null ? total - r.par : null, status: row.status, source: row.entered_total != null ? 'coach' : 'card', trust: e.trust, roundId: row.round_id, holesKnown: false, shotData: false, officialTotal: null, count: 'none' }];
+        return [{ eventId: e.id, roundEventId: r.roundEventId, roundNumber: r.number, playerId: ctx.playerId!, role: 'lineup', slot: null, squad: 'A', total, toPar: total != null ? total - r.par : null, status: row.status, source: row.entered_total != null ? 'coach' : 'card', trust: e.trust, roundId: row.round_id, holesKnown: false, shotData: false, count: 'none' }];
       });
     };
     const mineOf = (e: ChTourEvent) => {
@@ -1365,8 +1377,9 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       });
       return { place: null, total: scored.reduce((s, p) => s + (p.total ?? 0), 0), toPar: scored.reduce((s, p) => s + (p.toPar ?? 0), 0), rounds: scored.length, scores };
     };
+    // Every season so far: the page shows one at a time under Played. On an event's own page this is that event alone.
     const list = read.events
-      .filter((e) => e.seasonId === season && !e.cancelled)
+      .filter((e) => e.seasonId <= season && !e.cancelled)
       .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
       .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
     // The calendar's tournaments their coach has not set up here yet (TRN-C35): on the list only.
