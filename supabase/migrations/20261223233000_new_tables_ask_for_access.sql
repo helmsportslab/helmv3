@@ -5,7 +5,8 @@
 --   Tables and views that a migration creates in `public` come up with every
 --   right for `authenticated`, because of a default set long ago. A new table
 --   then depends on row level security alone, and TRUNCATE is not covered by
---   row level security. `anon` lost the same default in 20261007102000.
+--   row level security. 20261007102000, held, does
+--   the same for `anon`; until it runs, `anon` keeps its default.
 --
 -- WHAT IT DOES
 --   Takes `authenticated` out of the default for tables and views that
