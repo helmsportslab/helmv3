@@ -244,7 +244,7 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
     private readonly table: string,
     private readonly op: 'insert' | 'update' | 'upsert' | 'delete',
     private readonly payload: unknown,
-    private readonly opts?: { onConflict?: string },
+    private readonly opts?: { onConflict?: string; ignoreDuplicates?: boolean },
     private readonly idFactory?: () => string,
   ) {}
 
@@ -311,6 +311,8 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
           const conflictCols = this.opts.onConflict.split(',').map((s) => s.trim());
           const existingIdx = list.findIndex((r) => conflictCols.every((c) => r[c] === row[c]));
           if (existingIdx >= 0) {
+            // ON CONFLICT DO NOTHING: the stored row stands and isn't returned.
+            if (this.opts.ignoreDuplicates) continue;
             list[existingIdx] = { ...list[existingIdx], ...row };
             result.push(list[existingIdx]);
             continue;
@@ -375,7 +377,7 @@ export function createFakeSupabase(opts: FakeOptions = {}) {
           ),
         insert: (payload: unknown) => new WriteBuilder(tables, table, 'insert', payload, undefined, idFactory),
         update: (payload: unknown) => new WriteBuilder(tables, table, 'update', payload, undefined, idFactory),
-        upsert: (payload: unknown, options?: { onConflict?: string }) =>
+        upsert: (payload: unknown, options?: { onConflict?: string; ignoreDuplicates?: boolean }) =>
           new WriteBuilder(tables, table, 'upsert', payload, options, idFactory),
         delete: () => new WriteBuilder(tables, table, 'delete', null, undefined, idFactory),
       };

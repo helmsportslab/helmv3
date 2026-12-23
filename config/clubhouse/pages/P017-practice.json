@@ -231,6 +231,32 @@
       ]
     },
     {
+      "id": "ACT-P017-PLAYER-STOP",
+      "label": "Choose a stop on the player's plan",
+      "component": "src/clubhouse/screens/coachhelm/plan/player/StopsDesk.tsx",
+      "handler": "StopsDesk's rows",
+      "service": null,
+      "data": [],
+      "tests": [
+        "src/clubhouse/screens/practice/__tests__/player-plan-desk.test.tsx"
+      ]
+    },
+    {
+      "id": "ACT-P017-RAIN-SWITCH",
+      "label": "Turn a plan over to its rain layout, or back",
+      "component": "src/clubhouse/screens/practice/RainSwitch.tsx",
+      "handler": "RainSwitch's confirm",
+      "service": "src/app/golf/actions/practice-publish.ts#switchPracticeVariant",
+      "data": [
+        "golf_practice_plans",
+        "golf_practice_plan_versions",
+        "golf_practice_plan_lines"
+      ],
+      "tests": [
+        "src/clubhouse/screens/practice/__tests__/rain-switch.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P017-TAKE-DOWN",
       "label": "Take a published plan down",
       "component": "src/clubhouse/screens/practice/CoachPlanBar.tsx",
@@ -352,13 +378,14 @@
       "id": "ACT-P017-SAVE-TEMPLATE",
       "label": "Save, rename or delete a template",
       "component": "src/clubhouse/screens/practice/LibraryPages.tsx",
-      "handler": "TemplatesPage's template menu",
+      "handler": "TemplatesPage's template menu; SaveTemplateSheet from the builder and the plan page",
       "service": "src/app/golf/actions/practice-library.ts#savePracticeTemplate",
       "data": [
         "golf_practice_templates"
       ],
       "tests": [
-        "src/clubhouse/screens/practice/__tests__/library-pages.test.tsx"
+        "src/clubhouse/screens/practice/__tests__/library-pages.test.tsx",
+        "src/clubhouse/screens/practice/builder/__tests__/save-template.test.tsx"
       ]
     },
     {

@@ -18,8 +18,6 @@ const WAITING = new Set([
   'screens/practice/NewPlanSheet.tsx',
   'screens/practice/PlanAlerts.tsx',
   'screens/practice/PlanRun.tsx',
-  'screens/practice/PlayerPracticeHome.tsx',
-  'screens/practice/builder/PlayerPreview.tsx',
   'screens/practice/builder/builder-model.ts',
   'screens/practice/builder/call-sheet-model.ts',
   'screens/practice/new-practice.ts',
@@ -27,7 +25,6 @@ const WAITING = new Set([
   'screens/rounds/TeamRounds.tsx',
   'screens/tournaments/HoleEntry.tsx',
   'screens/tournaments/LiveRound.tsx',
-  'screens/tournaments/PlayerEvent.tsx',
   'screens/tournaments/format.ts',
 ]);
 

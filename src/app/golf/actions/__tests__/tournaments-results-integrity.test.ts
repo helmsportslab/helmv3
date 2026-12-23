@@ -48,6 +48,10 @@ vi.mock('@/lib/supabase/server', () => ({
           state.calls.push(`upsert ${t}`);
           return { error: null };
         },
+        insert: async () => {
+          state.calls.push(`insert ${t}`);
+          return { error: null };
+        },
         update: () => {
           state.calls.push(`update ${t}`);
           return q;
@@ -58,6 +62,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { linkTournamentRound, publishTournamentLineup, saveTournamentField } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
@@ -85,8 +90,25 @@ describe('linkTournamentRound', () => {
 
   it('links the player’s own round', async () => {
     state.rows.golf_rounds = { player_id: P2 };
+    state.rows.golf_tournaments = { holes_per_round: 18 };
     await expect(linkTournamentRound(ID, P2, R3)).resolves.toEqual({ success: true, data: null });
-    expect(state.calls).toEqual(['upsert golf_tournament_player_rounds']);
+    expect(state.calls).toEqual(['insert golf_tournament_player_rounds']);
+  });
+
+  it('refuses a nine for an eighteen-hole event, and an eighteen for a nine-hole one, and writes nothing', async () => {
+    state.rows.golf_tournaments = { holes_per_round: 18 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 9 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toMatchObject({ success: false, code: 'wrong_holes' });
+    state.rows.golf_tournaments = { holes_per_round: 9 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 18 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toMatchObject({ success: false, code: 'wrong_holes' });
+    expect(state.calls).toEqual([]);
+  });
+
+  it('links a nine to a nine-hole event', async () => {
+    state.rows.golf_tournaments = { holes_per_round: 9 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 9 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toEqual({ success: true, data: null });
   });
 });
 
@@ -134,6 +156,11 @@ describe('publishTournamentLineup', () => {
     state.rpcError = { code: 'P0001', message: 'not_coach' };
     await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: false, code: 'not_coach' });
     expect(state.fanout).toEqual([]);
+  });
+
+  it('says which version it published over and which it left, so the open lineup can keep saving', async () => {
+    state.rows.golf_tournaments = (_asked: unknown, published: boolean) => ({ team_id: 'team-1', name: 'Fall Classic', lineup_published_at: null, lineup_published_entries: null, version: published ? 8 : 7 });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team', version: { was: 7, now: 8 } } });
   });
 
   it('who is told is read from the roster, never from the lineup', async () => {
@@ -204,6 +231,26 @@ describe('publishTournamentLineup', () => {
 });
 
 describe('saveTournamentField', () => {
+  const rot13 = (x: string) => x.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
+  const BLOCKED = rot13('lbh ner n snttbg');
+  const theirs = { id: R3, rounds: [288, 290], place: 1, tied: false };
+
+  it('refuses a team name with blocked words before anything is written: players see these names', async () => {
+    state.rows.golf_tournaments = { team_id: 'team-1', official_at: null, rounds_count: 2 };
+    state.rows.golf_tournament_field_teams = [{ id: R3, name: 'Duke', is_us: false }, { id: P2, name: 'Us', is_us: true }];
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: BLOCKED }] })).resolves.toEqual(said);
+    await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: 'Duke' }, { ...theirs, id: null, name: BLOCKED }] })).resolves.toEqual(said);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('a name that is already saved doesn’t stop a place or a total from being saved', async () => {
+    state.rows.golf_tournaments = { team_id: 'team-1', official_at: null, rounds_count: 2 };
+    state.rows.golf_tournament_field_teams = [{ id: R3, name: BLOCKED, is_us: false }, { id: P2, name: 'Us', is_us: true }];
+    const res = await saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: BLOCKED }] });
+    expect(res).not.toMatchObject({ code: 'language' });
+  });
+
   it('refuses once the results are official, writing nothing', async () => {
     state.rows.golf_tournaments = { team_id: 'team-1', official_at: '2026-11-03T00:00:00.000Z', rounds_count: 2 };
     await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ id: null, name: 'Duke', rounds: [288, 290], place: 1, tied: false }] })).resolves.toMatchObject({ success: false, code: 'official' });

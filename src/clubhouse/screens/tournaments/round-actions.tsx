@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
+import { useToast } from '../../ui/Toast';
 import type { ChTourEvent, ChTourFieldTeam, ChTourPlayer } from './types';
 import { Input, Textarea } from '../../ui/Input';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
@@ -308,6 +309,7 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
   const router = useRouter();
   const official = event.trust === 'official';
   const [reopening, setReopening] = useState(false);
+  const toast = useToast();
   const mark = useAction<['official' | 'reopened', string?], unknown>(
     'tournaments.official',
     async (state, why) => {
@@ -315,11 +317,18 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
       if (res.success) {
         setReopening(false);
         router.refresh();
+        // Marking official is one tap, so its message offers the way back; the record keeps both, with this as the reason.
+        if (state === 'official')
+          toast({
+            title: `${event.short}’s results are official`,
+            replace: `tour-official:${event.id}`,
+            action: { label: 'Undo', run: () => void mark.run('reopened', 'Undone right after it was marked official.') },
+          });
       }
       return res;
     },
     (state) => ({
-      done: state === 'official' ? `${event.short}’s results are official` : `${event.short}’s results are reopened`,
+      done: state === 'official' ? '' : `${event.short}’s results are reopened`,
       failed: state === 'official' ? 'Couldn’t mark the results official' : 'Couldn’t reopen the results',
       hint: 'Nothing was changed. Try again.',
       code: 'CH-16074',

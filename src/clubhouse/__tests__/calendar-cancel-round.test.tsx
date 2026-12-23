@@ -91,7 +91,7 @@ describe('P-5 cancel and restore', () => {
     t.cancel.mockResolvedValue({ success: true, data: { version: 5, changedEventIds: ['rd-2'] } });
     const dlg = await cancelFromInspector();
     expect(code('CH-6540')).not.toBeNull();
-    fireEvent.change(within(dlg).getByLabelText('Reason · optional'), { target: { value: 'Frost' } });
+    fireEvent.change(within(dlg).getByLabelText('Reason (optional)'), { target: { value: 'Frost' } });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }));
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     await waitFor(() => expect(document.querySelector('.ch-ev[data-ev-id="rd-2"]')?.classList.contains('is-cancelled')).toBe(true));

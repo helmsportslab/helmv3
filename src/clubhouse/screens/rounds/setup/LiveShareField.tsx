@@ -179,10 +179,12 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         if (!back.success) return back;
       }
       if (known) return { success: true };
-      const r = await ports.setNext(shown, false);
+      // The switch as it stands: a lost request may never have saved the default it asked for.
+      const r = await ports.setNext(shown, keep);
       if (!r.success) return { success: false, error: r.error };
       held.current = shown;
       heldAt.current = Date.now();
+      if (keep) replaced.current = true;
       good.current = shown;
       unsure.current = false;
       return { success: true };

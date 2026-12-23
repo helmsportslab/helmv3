@@ -223,6 +223,9 @@ export interface TourLinkCandidateRow {
   round_type: string | null;
 }
 
+/** The longest reflection `golf_tournament_reflections.body` holds (its check): the box, the action and the count share it. */
+export const TOUR_REFLECTION_MAX = 2000;
+
 /** Column lists, so a select names exactly what the row type above declares. */
 export const TOUR_COLUMNS = {
   golf_tournaments:
@@ -240,7 +243,8 @@ export const TOUR_COLUMNS = {
   golf_tournament_advice_givers: 'tournament_id, team_id, user_id',
   golf_team_seasons: 'team_id, season, division, conference, official_rank, official_rank_at',
   golf_tournament_link_dismissals: 'team_id, round_id, dismissed_at',
-} as const satisfies Partial<Record<TourTableName, string>>;
+  golf_tournament_score_notes: 'round_event_id, player_id, note',
+} as const satisfies Partial<Record<TourTableName | 'golf_tournament_score_notes', string>>;
 
 /** A row as the generated types spell one: a type alias (an interface has no index signature, so PostgREST's typing refuses it). */
 type Plain<T> = { [K in keyof T]: T[K] };

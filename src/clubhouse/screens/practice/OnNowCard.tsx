@@ -7,6 +7,7 @@ import { useChClock } from '../../lib/use-clock';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { currentBlockIndex, groupSentence, runLength, runPhase, runRows } from './PlanRun';
+import { RainSwitch } from './RainSwitch';
 import { runHref } from './up-next';
 
 /**
@@ -141,6 +142,7 @@ export function OnNowCard({ up, fallback }: { up: ChPracticeUpNext & { run: NonN
           <Button data-ctl="CTL-P017-171" variant="primary" href={href}>
             Open Run
           </Button>
+          {up.rain && <RainSwitch rain={up.rain} variant="ghost" />}
         </div>
       )}
     </section>

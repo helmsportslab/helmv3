@@ -85,7 +85,7 @@ export function DndMonth({
   const reduced = useChReducedMotion();
   const cells = monthCells(anchor);
   const weeks = useMemo(() => Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7)), [cells]);
-  const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy');
+  const team = events.filter((e) => e.type !== 'class' && (e.type !== 'busy' || !!e.prospect));
   const rowMark = useRowMark();
   const [focusDate, setFocusDate] = useState(() => (cells.some((c) => c.date === selDate) ? selDate : cells.find((c) => !c.out)!.date));
   const grid = useRef<HTMLDivElement | null>(null);

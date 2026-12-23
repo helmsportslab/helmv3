@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
 import { savePracticePlan } from '@/app/golf/actions/practice-plans';
 import { movePracticeStart } from '@/app/golf/actions/practice-schedule';
-import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, withActiveLayout, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { formatClock } from '../../lib/dates';
 import { chReport } from '../../lib/track';
 import { useChClock } from '../../lib/use-clock';
@@ -14,7 +14,7 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
-import { lateBody, lateKey, latePreview, LATE_STEPS, startPreview, startSteps, stepLabel } from './run-late';
+import { lateBody, lateKey, latePreview, LATE_STEPS, minutesInto, startPreview, startSteps, stepLabel } from './run-late';
 import '../../styles/practice-late.css';
 
 /**
@@ -34,6 +34,7 @@ export function RunningLate({
   version,
   body,
   draft,
+  variant,
   start,
   index,
   eventEnd,
@@ -50,6 +51,8 @@ export function RunningLate({
   body: PlanBodyV2;
   /** The stored draft: what a shift saves (with no edits pending it is the same plan, and only it keeps Own work lines). */
   draft?: PlanBodyV2;
+  /** The draft's layout that is on: the shift moves that one and leaves the other as it is. */
+  variant?: 'main' | 'rain';
   start: Date;
   /** The block under way when the sheet opened: a confirm a minute later moves that block. */
   index: number;
@@ -68,7 +71,8 @@ export function RunningLate({
   const reads = useChClock();
   const clock = (d: Date) => formatClock(d, zone, reads);
   const bare = (d: Date) => clock(d).replace(/\s?[AP]M$/, '');
-  const preview = mode === 'start' ? startPreview(body, start, by) : latePreview(body, start, index, by, eventEnd);
+  const into = minutesInto(body, start, index, now);
+  const preview = mode === 'start' ? startPreview(body, start, by) : latePreview(body, start, index, by, eventEnd, into);
   const newStart = preview.rows[0] ? clock(preview.rows[0].at) : undefined;
   const key = lateKey(mode, preview.moved, newStart);
 
@@ -76,7 +80,8 @@ export function RunningLate({
     if (!busy) onClose();
   };
   const moveRest = async () => {
-    const next = lateBody(draft ?? body, index, by);
+    const moved = lateBody(draft ? activeBody(draft, variant) : body, index, by, into);
+    const next = draft ? withActiveLayout(draft, variant, moved) : moved;
     const saved = await savePracticePlan({ planId, expectedVersion: version, title, step: 'blocks', body: next }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.run', action: 'practice.moveBlocks', severity: 'high' });
       return { success: false as const, error: 'That didn’t move.' };

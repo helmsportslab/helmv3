@@ -38,7 +38,7 @@ function from(table: string) {
 }
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from }) }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from, rpc: async () => ({ data: [], error: null }) }) }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/context', () => ({ loadActiveRosterResult: async () => roster.value }));
 vi.mock('../season', async (orig) => ({ ...(await orig<typeof import('../season')>()), loadTeamZone: async () => 'America/New_York', loadSeasonRounds: async () => rounds.value }));

@@ -252,7 +252,7 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     try {
       await expect(flush.current!()).resolves.toEqual({ success: true });
       expect(p.setNext).toHaveBeenCalledTimes(2);
-      expect(p.setNext).toHaveBeenLastCalledWith('team', false);
+      expect(p.setNext).toHaveBeenLastCalledWith('team', true);
     } finally {
       clock.mockRestore();
     }
@@ -292,11 +292,11 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     await waitFor(() => expect(setNext).toHaveBeenCalledExactlyOnceWith('off', true));
     // Still no connection: Start stops and says why.
     expect((await flush.current!()).success).toBe(false);
-    expect(setNext).toHaveBeenLastCalledWith('off', false);
+    expect(setNext).toHaveBeenLastCalledWith('off', true);
     // The connection is back: the level lands, and only then does Start go on.
     await expect(flush.current!()).resolves.toEqual({ success: true });
     expect(setNext).toHaveBeenCalledTimes(3);
-    expect(setNext).toHaveBeenLastCalledWith('off', false);
+    expect(setNext).toHaveBeenLastCalledWith('off', true);
     // Known again: nothing more to send.
     await flush.current!();
     expect(setNext).toHaveBeenCalledTimes(3);

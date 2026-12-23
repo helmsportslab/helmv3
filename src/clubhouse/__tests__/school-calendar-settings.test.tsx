@@ -55,7 +55,7 @@ describe.each(forms)('Settings, Team: School calendar on %s (CH-8321, CAL-C30)',
     await userEvent.click(screen.getByRole('button', { name: /Add a term/ }));
     const dialog = await screen.findByRole('dialog');
     expect((within(dialog).getByLabelText('Term name') as HTMLInputElement).value).toBe('Fall 2026');
-    expect(within(dialog).getByText(/Suggested from your school’s usual calendar/)).toBeTruthy();
+    expect(within(dialog).getByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeTruthy();
   });
 
   it('lists the terms still to come, soonest first, and opens the one that was tapped', async () => {
