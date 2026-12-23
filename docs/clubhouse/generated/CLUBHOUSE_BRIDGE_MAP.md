@@ -1616,7 +1616,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110727 | CH-11932 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | implemented | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
 | 110728 | CH-11933 | 07 Network / offline | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | implemented | The live card's second line and rows |
 | 110729 | CH-11934 | 07 Network / offline | `THE_LIVE_CARDS_FOOT` | implemented | The live card's foot |
-| 110730 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
+| 110735 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

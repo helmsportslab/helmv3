@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import type { ShotRecord } from '@/lib/types/golf';
-import { canInsertBefore, relinkAfterDelete, relinkAfterEdit, relinkAfterInsert } from '@/lib/golf/shot-chain-relink';
+import { canInsertBefore, relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { findShotChainDiscontinuities } from '@/lib/golf/shot-ledger-continuity';
 import { deriveLieAfter } from '@/lib/utils/shot-helpers';
 import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
+import { calculateStrokesGainedForShot, getStrokesGainedCategory, withNextShotStart, type RawShot } from '@/lib/utils/golf-stats-calculator-shots';
 
 function shot(n: number, o: Partial<ShotRecord> = {}): ShotRecord {
   return {
@@ -395,5 +396,163 @@ describe('relinkAfterInsert (RND-C13)', () => {
     expect(rows.map(canInsertBefore)).toEqual([false, true, false, true]);
     const teeReplay = [shot(1, { lieBefore: 'tee', result: 'other' }), penalty(2, 'ob', { lieBefore: 'tee' }), shot(3, { lieBefore: 'tee' })];
     expect(teeReplay.map(canInsertBefore)).toEqual([false, false, false]);
+  });
+});
+
+/** Strokes gained per group for a hole, worked out by the app from the stored columns. */
+function strokesGained(history: readonly ShotRecord[], par = 4) {
+  const rows = history.map((s): RawShot => ({
+    id: String(s.shotNumber),
+    round_id: 'round',
+    hole_number: 1,
+    shot_number: s.shotNumber,
+    shot_type: s.shotType,
+    club_type: s.clubType,
+    lie_before: s.lieBefore,
+    lie_after: deriveLieAfter(s),
+    distance_to_hole_before: s.distanceToHoleBefore,
+    distance_unit_before: s.distanceUnitBefore,
+    result: s.result,
+    distance_to_hole_after: s.distanceToHoleAfter,
+    distance_unit_after: s.distanceUnitAfter,
+    miss_direction: null,
+    putt_break: null,
+    is_penalty: s.isPenalty,
+  }));
+  const total: Record<string, number> = {};
+  for (const row of rows) {
+    const group = getStrokesGainedCategory(row, par);
+    total[group] = (total[group] ?? 0) + calculateStrokesGainedForShot(withNextShotStart(row, rows))!;
+  }
+  return total;
+}
+
+/**
+ * The figures below are worked out by hand, not copied from the app. A shot gains (strokes expected from where it was hit)
+ * minus 1 minus (strokes expected from where it finished), and it counts under Around the green when it was hit from inside
+ * 50 yards, under Approach from 50 or more. Strokes expected, from the strokes gained tables (Broadie, Table B.1):
+ *
+ *   fairway 160 yd 2.98, 140 yd 2.91, so 150 yd is halfway: 2.945
+ *   rough   60 yd 2.91, 30 yd 2.70, 20 yd 2.59
+ *   green   30 ft 1.98, 8 ft 1.50, 6 ft 1.34, 2 ft 1.01
+ */
+describe('strokes gained after a shot is changed or deleted', () => {
+  /** Tee shot to 150 in the fairway, a shot that finished in the rough `missed` yards out, a chip to `chipTo` feet, one putt. */
+  const missedGreen = (missed: number, chipTo: number): ShotRecord[] => [
+    shot(1, { shotType: 'tee', lieBefore: 'tee', distanceToHoleBefore: 400, result: 'fairway', distanceToHoleAfter: 150, distanceUnitAfter: 'yards', shotDistance: 250 }),
+    shot(2, { result: 'rough', distanceToHoleAfter: missed, distanceUnitAfter: 'yards', shotDistance: 150 - missed }),
+    shot(3, { shotType: missed < 50 ? 'around_green' : 'approach', lieBefore: 'rough', distanceToHoleBefore: missed, distanceToHoleAfter: chipTo }),
+    shot(4, { shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: chipTo, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, puttDistanceFeet: chipTo }),
+  ];
+  /** The player opens shot 2 and corrects how far out it finished. */
+  const correctMiss = (from: number, to: number, chipTo: number) => {
+    const before = missedGreen(from, chipTo);
+    const edited = { ...before[1]!, distanceToHoleAfter: to, shotDistance: 150 - to };
+    return relinkAfterEdit([before[0]!, edited, before[2]!, before[3]!], 1, before[1]!);
+  };
+
+  it.each([
+    // Approach: 2.945 - 1 - 2.70 = -0.755. Around the green: 2.70 - 1 - 1.34 = 0.36.
+    { from: 60, to: 30, chipTo: 6, approach: -0.755, around: 0.36 },
+    // Approach: the same -0.755. Around the green: 2.70 - 1 - 1.98 = -0.28.
+    { from: 60, to: 30, chipTo: 30, approach: -0.755, around: -0.28 },
+    // Approach: 2.945 - 1 - 2.59 = -0.645. Around the green: 2.59 - 1 - 1.01 = 0.58.
+    { from: 60, to: 20, chipTo: 2, approach: -0.645, around: 0.58 },
+  ])('counts the chip around the green when the miss moves from $from to $to yards ($chipTo ft putt left)', ({ from, to, chipTo, approach, around }) => {
+    const { history, changed } = correctMiss(from, to, chipTo);
+
+    expect(changed).toEqual([2]);
+    expect(history[2]!.shotType).toBe('around_green');
+    const gained = strokesGained(history);
+    expect(gained.approach).toBeCloseTo(approach, 3);
+    expect(gained.around_green).toBeCloseTo(around, 3);
+  });
+
+  it('counts it as an approach when the miss moves the other way, from 30 to 60 yards', () => {
+    const { history } = correctMiss(30, 60, 6);
+
+    expect(history[2]!.shotType).toBe('approach');
+    const gained = strokesGained(history);
+    // Shot 2: 2.945 - 1 - 2.91 = -0.965. Shot 3 from 60 in the rough: 2.91 - 1 - 1.34 = 0.57. Both are approaches: -0.395.
+    expect(gained.approach).toBeCloseTo(-0.395, 3);
+    expect(gained.around_green).toBeUndefined();
+  });
+
+  it('counts the shot left after a delete by where it now starts', () => {
+    const before = missedGreen(20, 8);
+    const remaining = [before[0]!, before[2]!, before[3]!].map((s, i) => ({ ...s, shotNumber: i + 1 }));
+
+    const { history } = relinkAfterDelete(remaining, 1);
+
+    // The one shot left before the putt: 150 in the fairway to 8 ft, 2.945 - 1 - 1.50 = 0.445, all of it approach.
+    expect(history[1]).toMatchObject({ shotType: 'approach', lieBefore: 'fairway', distanceToHoleBefore: 150 });
+    const gained = strokesGained(history);
+    expect(gained.approach).toBeCloseTo(0.445, 3);
+    expect(gained.around_green).toBeUndefined();
+  });
+
+  it('files a bunker shot near the green as one when the miss is corrected', () => {
+    const before = missedGreen(60, 6);
+    const bunker = { ...before[2]!, lieBefore: 'sand' as const };
+    const missed = { ...before[1]!, result: 'sand' as const };
+    const edited = { ...missed, distanceToHoleAfter: 15 };
+
+    expect(relinkAfterEdit([before[0]!, edited, bunker, before[3]!], 1, missed).history[2]).toMatchObject({ shotType: 'around_green', lieBefore: 'sand' });
+  });
+
+  it('leaves the next shot alone when its start did not move', () => {
+    const before = missedGreen(30, 6);
+    // An older round can hold a 30 yard shot as an approach; an edit elsewhere on the hole must not refile it.
+    const old = { ...before[2]!, shotType: 'approach' as const };
+    const edited = { ...before[1]!, clubType: 'driver' as const };
+
+    expect(relinkAfterEdit([before[0]!, edited, old, before[3]!], 1, before[1]!)).toMatchObject({ changed: [], history: [{}, {}, { shotType: 'approach' }, {}] });
+  });
+
+  const TEE_PENALTY = (par3: boolean, type: 'ob' | 'water'): ShotRecord[] => {
+    const teeType = par3 ? 'approach' : 'tee';
+    const replay = type === 'ob' ? { shotType: teeType, lieBefore: 'tee', distanceToHoleBefore: 180 } as const : { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 40 } as const;
+    return [
+      shot(1, { shotType: teeType, lieBefore: 'tee', distanceToHoleBefore: 180, result: 'rough', distanceToHoleAfter: 40, distanceUnitAfter: 'yards' }),
+      penalty(2, type, { lieBefore: replay.lieBefore, distanceToHoleBefore: replay.distanceToHoleBefore, distanceToHoleAfter: replay.distanceToHoleBefore, distanceUnitAfter: 'yards' }),
+      shot(3, replay),
+    ];
+  };
+
+  it.each([false, true])('files the next shot by its new spot when a tee penalty changes between OB and water (par 3: %s)', (par3) => {
+    const swap = (from: 'ob' | 'water', to: 'ob' | 'water') => {
+      const before = TEE_PENALTY(par3, from);
+      const target = TEE_PENALTY(par3, to)[1]!;
+      // The penalty's type was corrected first; the next change to the tee shot places the rows after it again.
+      return relinkAfterEdit([before[0]!, { ...before[1]!, penaltyType: target.penaltyType }, before[2]!], 0, before[0]!).history[2];
+    };
+
+    expect(swap('ob', 'water')).toMatchObject({ shotType: 'around_green', distanceToHoleBefore: 40 });
+    expect(swap('water', 'ob')).toMatchObject({ shotType: par3 ? 'approach' : 'tee', lieBefore: 'tee', distanceToHoleBefore: 180 });
+  });
+
+  describe('the changed shot itself', () => {
+    const chip = missedGreen(60, 6)[2]!;
+
+    it('is refiled when its own start crosses 50 yards', () => {
+      expect(typeAfterEdit({ ...chip, distanceToHoleBefore: 30 }, chip).shotType).toBe('around_green');
+      expect(typeAfterEdit({ ...chip, distanceToHoleBefore: 50 }, { ...chip, shotType: 'around_green', distanceToHoleBefore: 49 }).shotType).toBe('approach');
+    });
+
+    it('keeps its type when its start did not move, and when it is a par 3 tee shot or a penalty', () => {
+      expect(typeAfterEdit({ ...chip, distanceToHoleBefore: 30, result: 'rough' }, { ...chip, distanceToHoleBefore: 30 }).shotType).toBe('approach');
+      const teeShot = shot(1, { lieBefore: 'tee', distanceToHoleBefore: 160 });
+      expect(typeAfterEdit({ ...teeShot, distanceToHoleBefore: 45 }, teeShot).shotType).toBe('approach');
+      const drop = penalty(2, 'water', { distanceToHoleBefore: 60 });
+      expect(typeAfterEdit({ ...drop, distanceToHoleBefore: 30 }, drop).shotType).toBe('penalty');
+    });
+
+    it('becomes a putt when the player says it was on the green, and a chip when a putt was not', () => {
+      expect(typeAfterEdit({ ...chip, lieBefore: 'green', distanceToHoleBefore: 40, distanceUnitBefore: 'feet' }, chip)).toMatchObject({ shotType: 'putting', clubType: 'putter', puttDistanceFeet: 40 });
+      const putt = missedGreen(30, 6)[3]!;
+      const off = typeAfterEdit({ ...putt, lieBefore: 'rough', distanceToHoleBefore: 10, distanceUnitBefore: 'yards' }, putt);
+      expect(off).toMatchObject({ shotType: 'around_green', clubType: 'non_driver' });
+      expect(off.puttDistanceFeet).toBeUndefined();
+    });
   });
 });

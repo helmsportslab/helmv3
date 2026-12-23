@@ -5,7 +5,7 @@
 ```text
 Design package: none (root causes RND-C6, C8, C10, C12, C13 and the review notes on #3159)
 PR/commit:      agent/rounds-entry-majors
-Contract IDs:   CH-11940 (new, 110730); CH-11505, CH-11901, CH-11003, 111202 (what they say)
+Contract IDs:   CH-11940 (new, 110735); CH-11505, CH-11901, CH-11003, 111202 (what they say)
 Actions:        CTL-P011-201 (Sign in), CTL-P011-202 (Add a shot before this), both new
 Data impact:    none; no database change. A round's save now reports how many saves before it were lost
 Held items:     RND-C16 (not asking the miss on a lay-up) changes what shot tracking collects, so it is not built
@@ -23,10 +23,15 @@ Held items:     RND-C16 (not asking the miss on a lay-up) changes what shot trac
 - "Add a shot before this" on a recorded shot adds one that was forgotten. It
   starts where the ball lay and asks the result, the distance and the miss;
   later shots move up by one and the score follows.
-- The shot after an added one is counted by its new distance: around the green
-  inside 50 yards, an approach from farther. Before, a chip after an added shot
-  could still count as an approach in strokes gained. Changing or deleting a
-  shot keeps the old count, as `shot-entry-parity` records it.
+- After a shot is added, changed or deleted, every shot whose start moved is
+  counted by its new spot: around the green inside 50 yards, an approach from
+  farther, a putt on the green. Before, a 30 yard chip could still count as an
+  approach in strokes gained, which moved 0.2 to 0.6 strokes from one group to
+  the other (the total was right), and a bunker shot by the green could be
+  missed in sand saves. The right figures are worked out by hand from the
+  strokes gained tables in `shot-chain-relink`. The one recorded value in
+  `shot-entry-parity` that held the old count is corrected there, with why.
+- Rounds already saved keep the count they were saved with.
 - Saves lost to a dropped signal are counted and sent with the next one that
   lands, so they can be seen instead of guessed.
 - When a round turns out to be finished already, the copy waiting on the phone

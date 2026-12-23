@@ -589,6 +589,66 @@ describe('changing a saved shot with no signal', () => {
   });
 });
 
+describe('the kind of shot is saved with a changed start', () => {
+  const NEXT_ID = '22222222-2222-4222-8222-222222222222';
+  const PUTT_ID = '33333333-3333-4333-8333-333333333333';
+  const hole = (): ShotRecord[] => [
+    makeShot(),
+    { ...makeShot(), id: SHOT_ID.replace(/1/g, '4'), shotNumber: 2, shotType: 'approach', clubType: 'non_driver', lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'rough', distanceToHoleAfter: 60, shotDistance: 90 },
+    { ...makeShot(), id: NEXT_ID, shotNumber: 3, shotType: 'approach', clubType: 'non_driver', lieBefore: 'rough', distanceToHoleBefore: 60, result: 'green', distanceToHoleAfter: 6, distanceUnitAfter: 'feet', shotDistance: 58 },
+    { ...makeShot(), id: PUTT_ID, shotNumber: 4, shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, distanceUnitAfter: 'feet', shotDistance: 2, puttDistanceFeet: 6 },
+  ];
+
+  /** Opens `shotNumber` in the edit sheet with `change` typed in, saves it, and returns what was sent and kept. */
+  async function save(shotNumber: number, change: Record<string, unknown>) {
+    actionMocks.updateShot.mockReset();
+    actionMocks.updateShot.mockResolvedValue({ success: true, data: undefined });
+    const shotHistory = hole();
+    const shot = shotHistory[shotNumber - 1]!;
+    const state = {
+      shotHistory,
+      editingShot: shot,
+      editFormData: {
+        clubType: shot.clubType, lieBefore: shot.lieBefore, result: shot.result,
+        distanceToHoleBefore: String(shot.distanceToHoleBefore), distanceUnitBefore: shot.distanceUnitBefore,
+        distanceToHoleAfter: String(shot.distanceToHoleAfter), distanceUnitAfter: shot.distanceUnitAfter,
+        missDirection: null, puttBreak: null, puttSlope: null, isPenalty: false, penaltyType: null, puttMissTags: [],
+        approachMissDirection: null, approachMissLieType: undefined, ...change,
+      },
+    } as unknown as ShotTrackingState;
+    const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+    const { result } = renderHook(() => useEditSaveHandler(state, dispatch));
+    await act(async () => { await result.current(); });
+    const sent = Object.fromEntries(actionMocks.updateShot.mock.calls.map(([id, data]) => [id, data]));
+    const done = dispatch.mock.calls.map(([a]) => a).find((a) => a.type === 'EDIT_SAVE_COMPLETE');
+    return { sent, kept: (done as { payload: { updatedHistory: ShotRecord[] } }).payload.updatedHistory };
+  }
+
+  it('sends the next shot as around the green when the shot before it is corrected to finish inside 50 yards', async () => {
+    const { sent, kept } = await save(2, { distanceToHoleAfter: '30' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'around_green', distance_to_hole_before: 30 });
+    expect(kept[2]).toMatchObject({ shotType: 'around_green', distanceToHoleBefore: 30 });
+  });
+
+  it('sends the changed shot itself as around the green when its own start is corrected to inside 50 yards', async () => {
+    const { sent, kept } = await save(3, { distanceToHoleBefore: '30' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'around_green', distance_to_hole_before: 30 });
+    expect(kept[2]).toMatchObject({ shotType: 'around_green' });
+  });
+
+  it('sends a putt that was really a chip as one, without its putt details', async () => {
+    const { sent, kept } = await save(4, { lieBefore: 'rough', distanceToHoleBefore: '10', distanceUnitBefore: 'yards', puttBreak: 'straight' });
+    expect(sent[PUTT_ID]).toMatchObject({ shot_type: 'around_green', club_type: 'non_driver', putt_distance_feet: null, putt_made: null, putt_break: null, putt_miss_tags: null });
+    expect(kept[3]).toMatchObject({ shotType: 'around_green' });
+  });
+
+  it('sends the same kind of shot when only its finish changed', async () => {
+    const { sent } = await save(3, { distanceToHoleAfter: '8' });
+    expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'approach' });
+    expect(sent[PUTT_ID]).toMatchObject({ shot_type: 'putting', putt_distance_feet: 8 });
+  });
+});
+
 describe('undo of a Penalty tap that wrote an errant stroke', () => {
   const PENALTY_ID = '22222222-2222-4222-8222-222222222222';
   const ERRANT_ID = '33333333-3333-4333-8333-333333333333';

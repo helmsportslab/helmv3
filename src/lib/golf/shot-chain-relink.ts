@@ -19,7 +19,11 @@
  *   ends there. A penalty row stops the walk back: it restarts the chain by
  *   rule, so only the row itself is moved.
  *
- * The edited shot is the player's latest word, so it is never changed here.
+ * A shot that starts somewhere new also takes its type from there, so strokes
+ * gained files it in the right group (typedByStart).
+ *
+ * The edited shot is the player's latest word, so a relink never changes it;
+ * typeAfterEdit gives it the type its own new start calls for.
  */
 import type { ShotRecord } from '@/lib/types/golf';
 import { liesChain } from '@/lib/golf/shot-ledger-continuity';
@@ -169,6 +173,36 @@ function endShotAt(shot: ShotRecord, spot: Spot): ShotRecord {
   return withShotDistance(moved);
 }
 
+/**
+ * A shot that now starts somewhere new, typed the way live entry would have typed it there (getShotTypeFromState), so its
+ * strokes gained count in the right group: around the green inside 50 yards, an approach from farther. Back on the tee it is
+ * the same kind of shot as the hole's first (`teeType`: a par 3 tee shot is an approach at any length). A shot whose start
+ * did not move keeps the type it was recorded with.
+ */
+function typedByStart(row: ShotRecord, before: ShotRecord, teeType: ShotRecord['shotType']): ShotRecord {
+  if (isPenaltyRow(row) || row.shotType === 'putting' || sameSpot(startOf(row), startOf(before))) return row;
+  const shotType = row.lieBefore === 'tee' ? teeType : typeFromDistance(startOf(row));
+  return shotType === row.shotType ? row : { ...row, shotType };
+}
+
+/** Types every relinked row that moved. `beforeAt` finds the row as it was before the relink. */
+function retypeMoved(history: ShotRecord[], changed: ReadonlySet<number>, beforeAt: (index: number) => ShotRecord): void {
+  const teeType = history[0]?.shotType ?? 'tee';
+  for (const i of changed) {
+    // The hole's first shot is its tee shot, whatever its distance.
+    if (i > 0) history[i] = typedByStart(history[i]!, beforeAt(i), teeType);
+  }
+}
+
+/**
+ * The edited shot itself, typed by its own new start. On or off the green it also turns into a putt or stops being one.
+ * Unchanged when its start did not move, and for a penalty or the hole's first shot.
+ */
+export function typeAfterEdit(edited: ShotRecord, original: ShotRecord, teeType: ShotRecord['shotType'] = 'tee'): ShotRecord {
+  if (edited.shotNumber <= 1 || isPenaltyRow(edited) || sameSpot(startOf(edited), startOf(original))) return edited;
+  return typedByStart(startShotAt(edited, startOf(edited), null), original, teeType);
+}
+
 /** A stroke whose recorded end is its own start: the errant stroke of an OB / lost pair. */
 function endsWhereItBegan(shot: ShotRecord): boolean {
   return shot.distanceToHoleAfter === shot.distanceToHoleBefore && shot.distanceUnitAfter === shot.distanceUnitBefore;
@@ -263,6 +297,7 @@ export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: num
   if (!edited) return { history: next, changed: [] };
   if (!sameSpot(startOf(edited), startOf(original))) relinkBackward(next, editedIndex, changed);
   if (edited.result !== 'hole') relinkForward(next, editedIndex, changed, original.result === 'other' && edited.result === 'other');
+  retypeMoved(next, changed, (i) => history[i]!);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
 
@@ -284,6 +319,7 @@ export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: 
   if (before >= 0 && before < next.length - 1 && next[before]!.result !== 'hole') {
     relinkForward(next, before, changed);
   }
+  retypeMoved(next, changed, (i) => history[i]!);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
 
@@ -298,19 +334,11 @@ export function canInsertBefore(shot: ShotRecord): boolean {
 /**
  * Put a forgotten shot in at `index` (RND-C13): every later shot's number goes up by one, and the shot that follows now
  * starts where the new one ended. The new shot starts where the one before it ended, so nothing before it moves.
- *
- * An approach or a shot around the green that starts somewhere new takes its type from the new distance, as live entry
- * would have typed it, so strokes gained files it in the right group. A par 3 tee shot stays an approach at any length.
  */
 export function relinkAfterInsert(history: readonly ShotRecord[], index: number, inserted: ShotRecord): RelinkResult {
   const next = [...history.slice(0, index), inserted, ...history.slice(index)].map((s, i) => ({ ...s, shotNumber: i + 1 }));
   const changed = new Set<number>();
   if (inserted.result !== 'hole') relinkForward(next, index, changed);
-  for (const i of changed) {
-    const row = next[i]!;
-    if (row.shotType !== 'approach' && row.shotType !== 'around_green') continue;
-    if (row.lieBefore === 'tee' || sameSpot(startOf(row), startOf(history[i - 1]!))) continue;
-    next[i] = { ...row, shotType: typeFromDistance(startOf(row)) };
-  }
+  retypeMoved(next, changed, (i) => history[i - 1]!);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }

@@ -4,13 +4,15 @@ import { updateShot, deleteShot, type ShotUpdateData } from '@/app/golf/actions/
 import { deriveLieAfter, calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
 import { AROUND_GREEN_THRESHOLD_YARDS } from '@/lib/utils/golf-stats-calculator-shots';
-import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert } from '@/lib/golf/shot-chain-relink';
+import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { recordHelmBreadcrumb } from '@/lib/observability/client-breadcrumbs';
 import type { ShotTrackingState, ShotAction, EditFormData } from './use-shot-state-machine';
 
-/** The position fields a relink can change, as a point update. */
+/** The fields a relink can change, as a point update: where the shot sits, and the type that follows from it. */
 function relinkUpdateData(shot: ShotRecord): ShotUpdateData {
   const data: ShotUpdateData = {
+    shot_type: shot.shotType,
+    club_type: shot.clubType,
     lie_before: shot.lieBefore,
     distance_to_hole_before: shot.distanceToHoleBefore,
     distance_unit_before: shot.distanceUnitBefore,
@@ -215,7 +217,7 @@ export function useEditShotModal({
         ? Math.min(500, Math.max(0, editFormData.distanceUnitBefore === 'yards' ? parsedBefore * 3 : parsedBefore))
         : undefined;
 
-      const updatedShot: ShotRecord = {
+      const editedShot: ShotRecord = {
         ...editingShot,
         clubType: editFormData.clubType,
         lieBefore: editFormData.lieBefore,
@@ -236,6 +238,9 @@ export function useEditShotModal({
         approachMissLieType: isApproachType ? editFormData.approachMissLieType : undefined,
       };
 
+      // A start moved across 50 yards, or on or off the green, is a different kind of shot (strokes gained and putts follow).
+      const updatedShot = typeAfterEdit(editedShot, editingShot, stateRef.current.shotHistory[0]?.shotType);
+
       if (insertingShot) {
         // The miss is filed on the shot the way live entry files it (handleNextShot).
         const missDirection = (isPuttingShot ? updatedShot.puttMissTags?.join('_') : updatedShot.approachMissDirection) || undefined;
@@ -254,26 +259,29 @@ export function useEditShotModal({
 
       // Update in database if shot has an ID
       if (editingShot.id) {
+        const isPutt = updatedShot.shotType === 'putting';
+        const hasGreenMiss = updatedShot.shotType === 'approach' || updatedShot.shotType === 'around_green';
         const updateData: ShotUpdateData = {
-          club_type: editFormData.clubType,
+          shot_type: updatedShot.shotType,
+          club_type: updatedShot.clubType,
           lie_before: editFormData.lieBefore,
           result: editFormData.result,
           distance_to_hole_before: parsedBefore,
           distance_unit_before: editFormData.distanceUnitBefore,
           distance_to_hole_after: parsedAfter,
           distance_unit_after: editFormData.distanceUnitAfter,
-          shot_distance: newShotDistance,
-          miss_direction: editFormData.missDirection,
-          putt_break: editFormData.puttBreak,
-          putt_slope: editFormData.puttSlope,
-          putt_distance_feet: isPuttingShot ? puttDistanceFeet ?? null : null,
-          putt_made: isPuttingShot ? editFormData.result === 'hole' : null,
+          shot_distance: updatedShot.shotDistance,
+          miss_direction: updatedShot.missDirection ?? null,
+          putt_break: updatedShot.puttBreak ?? null,
+          putt_slope: updatedShot.puttSlope ?? null,
+          putt_distance_feet: isPutt ? updatedShot.puttDistanceFeet ?? null : null,
+          putt_made: isPutt ? editFormData.result === 'hole' : null,
           lie_after: deriveLieAfter(updatedShot),
           is_penalty: editFormData.isPenalty,
           penalty_type: editFormData.isPenalty ? editFormData.penaltyType : null,
-          putt_miss_tags: isPuttingShot ? editFormData.puttMissTags : null,
-          approach_miss_direction: isApproachType ? editFormData.approachMissDirection : null,
-          approach_miss_lie_type: isApproachType ? editFormData.approachMissLieType ?? null : null,
+          putt_miss_tags: isPutt ? updatedShot.puttMissTags ?? [] : null,
+          approach_miss_direction: hasGreenMiss ? updatedShot.approachMissDirection ?? null : null,
+          approach_miss_lie_type: hasGreenMiss ? updatedShot.approachMissLieType ?? null : null,
         };
 
         const { id } = editingShot;
