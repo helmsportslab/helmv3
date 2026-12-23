@@ -3,7 +3,7 @@
 /**
  * Server actions powering the CRM coach activity timeline.
  *
- * `getCoachTimeline` performs a UNION-ALL across 10 sources:
+ * `getCoachTimeline` performs a UNION-ALL across 11 sources:
  *   1. crm_contact_log     -> source='contact_log'
  *   2. email_events        -> source='email_event' (joined via contact_log)
  *   3. crm_events          -> source='crm_event'
@@ -15,6 +15,7 @@
  *                             uses it; the outreach in that table is already in 1)
  *   9. demo_requests       -> source='demo_request' (asked for one on the website)
  *  10. crm_booking_opens   -> source='booking_open' (opened the page to book a time)
+ *  11. crm_demo_opens      -> source='demo_open' (opened their own link to the live demo)
  *
  * 2026-07-29: crm_replies was the missing sixth. Every other source is outbound
  * activity (what we sent, scheduled, or logged) or internal record-keeping — so a
@@ -240,6 +241,7 @@ const SOURCE_LABELS: Record<string, string> = {
   email_events: 'opens and deliveries',
   crm_events: 'meetings',
   crm_booking_opens: 'looks at your times',
+  crm_demo_opens: 'opens of the demo link',
   crm_notes: 'notes',
   crm_tasks: 'tasks',
   crm_replies: 'replies',
@@ -273,6 +275,7 @@ async function loadHistory(
     crmTasksRes,
     crmRepliesRes,
     bookingOpensRes,
+    demoOpensRes,
     coachEmailRes,
   ] = await Promise.all([
     // 1. Contact log entries (email/call/demo/meeting/note actions)
@@ -340,6 +343,17 @@ async function loadHistory(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('crm_booking_opens')
+      .select('id, coach_id, opened_at')
+      .in('coach_id', idChunk)
+      .neq('traffic_quality', 'automated')
+      .gte('opened_at', since)
+      .order('opened_at', { ascending: false })
+      .limit(limit),
+
+    // Opens of the link to the live demo, the same way.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from('crm_demo_opens')
       .select('id, coach_id, opened_at')
       .in('coach_id', idChunk)
       .neq('traffic_quality', 'automated')
@@ -431,6 +445,7 @@ async function loadHistory(
     ['crm_tasks', crmTasksRes],
     ['crm_replies', crmRepliesRes],
     ['crm_booking_opens', bookingOpensRes],
+    ['crm_demo_opens', demoOpensRes],
     ['crm_coaches_email_lookup', coachEmailRes],
     ['golf_demo_sessions', demoSessionsRes],
     ['demo_requests', demoRequestsRes],
@@ -503,19 +518,11 @@ async function loadHistory(
     });
   }
 
-  // ---- booking_open ----------------------------------------------------------
-  for (const r of (bookingOpensRes.error ? [] : bookingOpensRes.data ?? []) as Array<{ id: string; coach_id: string; opened_at: string }>) {
-    items.push({
-      id: `booking_open-${r.id}`,
-      source: 'booking_open',
-      type: 'opened',
-      occurred_at: r.opened_at,
-      title: 'Looked at your times',
-      body: null,
-      actor_id: null,
-      coach_id: r.coach_id,
-      metadata: {},
-    });
+  // ---- booking_open, demo_open -------------------------------------------------
+  for (const [source, title, res] of [['booking_open', 'Looked at your times', bookingOpensRes], ['demo_open', 'Opened the demo link', demoOpensRes]] as const) {
+    for (const r of (res.error ? [] : res.data ?? []) as Array<{ id: string; coach_id: string; opened_at: string }>) {
+      items.push({ id: `${source}-${r.id}`, source, type: 'opened', occurred_at: r.opened_at, title, body: null, actor_id: null, coach_id: r.coach_id, metadata: {} });
+    }
   }
 
   // ---- demo_session ----------------------------------------------------------

@@ -1,23 +1,23 @@
 /**
- * Daily demo login restore — GET /api/cron/golf-demo-refresh.
+ * Daily demo login restore and demo team refresh — GET /api/cron/golf-demo-refresh.
  *
- * The shared demo login is the same for every visitor, so one visitor who
+ * Login restore. The shared demo login is the same for every visitor, so one visitor who
  * changes its password or email (Settings, or the browser console) would lock
  * the demo for everyone. Every run puts both back to the configured values
  * (DEMO_COACH_EMAIL / DEMO_COACH_PASSWORD).
- *
- * The route keeps its old address and job name (golf-demo-refresh) so the
- * jobs board's history carries on. It no longer regenerates the demo team:
- * that daily write sat behind `golf_demo_refresh_v1`, which was never on in
- * production and was removed with the other flags (2026-12-10). The generator
- * itself stays in `src/lib/golf/demo` for the manual scripts
- * (`npm run golf:demo:refresh`, `npm run golf:demo:verify`).
  *
  * It first signs in with the configured values. When that works nothing was changed and nothing is written: a restore
  * that rewrites the same password still runs Supabase's password rule, and a configured password older than the rule
  * (lower, upper, digit and symbol) failed every night (2026-12-10 and 2026-12-11) although the login was intact. Only a
  * login that no longer signs in is rewritten, and a configured password the rule refuses is then reported by name, with
  * the email still restored on its own.
+ *
+ * Team refresh, after the restore. Regenerates the demo team (DEMO_TEAM_ID, nothing else) for today in the team's zone and
+ * writes the difference (`src/lib/golf/demo/refresh.ts`), so the demo looks alive on any day. A row the generator did not
+ * write is never touched. The switch is the first run: while the generator's ledger is empty (nobody has run
+ * `npm run golf:demo:refresh -- --apply` against this database yet) the run reads the ledger, writes nothing and answers ok
+ * with `skipped`. A refresh that throws, or a team that fails the coverage check afterwards, is logged and answers 500 so
+ * the jobs board shows it; the login restore has already happened by then.
  *
  * Auth: Vercel Cron sends `Authorization: Bearer ${CRON_SECRET}`.
  * Schedule: `35 9 * * *` (vercel.json).
@@ -27,13 +27,14 @@ import { createClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { recordJobRun } from '@/lib/admin/job-log';
 import { requireCronAuth } from '@/lib/cron/auth';
-import { logServerError } from '@/lib/server-error-logger';
+import { logServerError, logServerEvent } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { getDemoCoachCredentials } from '@/lib/demo/config.server';
+import { demoTeamHasBeenWritten, refreshDemoTeam } from '@/lib/golf/demo/refresh';
 import { tryGetPublishableKey } from '@/lib/supabase/keys.mjs';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
@@ -42,8 +43,46 @@ export async function GET(req: NextRequest) {
 
   return recordJobRun('golf-demo-refresh', async () => {
     await restoreDemoLogin();
-    return NextResponse.json({ ok: true });
+    return refreshTeam();
   });
+}
+
+async function refreshTeam(): Promise<NextResponse> {
+  try {
+    const client = createAdminClient();
+    if (!(await demoTeamHasBeenWritten(client))) return NextResponse.json({ ok: true, skipped: 'waiting for the first run' });
+
+    const lines: string[] = [];
+    const report = await refreshDemoTeam(client, {
+      apply: true,
+      demoCoachEmail: process.env.DEMO_COACH_EMAIL ?? null,
+      log: (line) => lines.push(line),
+    });
+    const tables = report.result?.tables ?? [];
+    const summary = {
+      today: report.today,
+      upserted: tables.reduce((n, t) => n + t.upserted, 0),
+      removed: tables.reduce((n, t) => n + t.removed, 0),
+      skipped_not_generated: tables.reduce((n, t) => n + t.skipped.length, 0),
+      rounds_finished: report.result?.roundsFinished ?? 0,
+      check_errors: report.written?.errors ?? 0,
+      check_warnings: report.written?.warnings ?? 0,
+    };
+    const failing = (report.written?.checks ?? []).filter((c) => !c.ok).map((c) => `${c.id}: ${c.detail}`);
+    const context = { action: 'cron.golf-demo-refresh', source: 'cron' as const, metadata: { ...summary, log: lines.slice(0, 40), failing: failing.slice(0, 20) } };
+
+    if (summary.check_errors > 0) {
+      const error = `The demo team fails ${summary.check_errors} coverage checks after the refresh: ${failing.slice(0, 5).join('; ')}`;
+      await logServerError(`[golf-demo-refresh] ${error}`, context);
+      return NextResponse.json({ ok: false, error, ...summary }, { status: 500 });
+    }
+    await logServerEvent(`Demo team refreshed for ${report.today}`, { ...context, skipSentry: true }, 'info');
+    return NextResponse.json({ ok: true, ...summary });
+  } catch (err) {
+    const error = `Demo team refresh failed: ${describeError(err)}`;
+    await logServerError(`[golf-demo-refresh] ${error}`, { action: 'cron.golf-demo-refresh' });
+    return NextResponse.json({ ok: false, error }, { status: 500 });
+  }
 }
 
 async function restoreDemoLogin(): Promise<void> {

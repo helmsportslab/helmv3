@@ -21,6 +21,13 @@ describe('what an email led to', () => {
     expect(led.has(late!.id)).toBe(false);
   });
 
+  it('is opening the demo link only until they go in', () => {
+    const mine = email(10);
+    const looks = [item('demo_open', 9), item('demo_open', 8)];
+    expect(whatItLedTo([mine, ...looks]).get(mine.id)?.words).toBe('Opened the demo link the next day');
+    expect(whatItLedTo([mine, ...looks, item('demo_session', 7), item('reply', 6)]).get(mine.id)?.words).toBe('Toured the demo 3 days later');
+  });
+
   it('is never another coach’s answer, or an automatic one', () => {
     const mine = email(10);
     expect(whatItLedTo([mine, item('reply', 9, { coach_id: 'b' }), item('reply', 9, { metadata: { subject: 'Automatic reply: Golf stats' } })]).size).toBe(0);
