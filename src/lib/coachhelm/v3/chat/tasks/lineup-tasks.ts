@@ -137,6 +137,8 @@ export const publishLineupTool: TaskTool<PublishInput, StoredProposal> = {
       if (reach.first !== s.first || reach.ids.length !== s.seen_people.length) return failed(name, `What players can see of the lineup for ${s.tournament} changed after this card was made, so who is told and the words are no longer the ones on it. ${nothing} Ask again.`, false, 'card_out_of_date');
     }
     const told = s.seen_people.filter((p) => p.account);
+    // What the publish itself answered: the receipt says that, not what the card expected.
+    let nobody = false;
     const receipt = await settle({
       action: name,
       nothing,
@@ -147,9 +149,14 @@ export const publishLineupTool: TaskTool<PublishInput, StoredProposal> = {
       },
       write: async () => {
         const r = await publishTournamentLineup(s.tournament_id);
+        nobody = r.success && r.data?.told === 'unchanged';
         return { success: r.success, error: r.success ? undefined : r.error };
       },
-      receipt: () => done(name, `The lineup for ${s.tournament} is published${told.length ? `, and ${plural(told.length, 'player is', 'players are')} told` : ''}.`, [{ kind: 'lineup', count: 1, href: tournamentHref(s.tournament_id), label: s.tournament }], told.length ? (['push', 'in_app'] as const).map((channel) => ({ channel, recipients: told.length, status: 'queued' as const, to: told.map((p) => p.name) })) : []),
+      receipt: () => {
+        const heard = nobody ? [] : told;
+        const said = heard.length ? `, and ${plural(heard.length, 'player is', 'players are')} told` : ', and nobody is told';
+        return done(name, `The lineup for ${s.tournament} is published${said}.`, [{ kind: 'lineup', count: 1, href: tournamentHref(s.tournament_id), label: s.tournament }], heard.length ? (['push', 'in_app'] as const).map((channel) => ({ channel, recipients: heard.length, status: 'queued' as const, to: heard.map((p) => p.name) })) : []);
+      },
     });
     return receipt;
   },

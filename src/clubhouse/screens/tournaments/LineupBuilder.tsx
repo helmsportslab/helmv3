@@ -51,7 +51,6 @@ const PUBLISHED: Record<LineupTold, string> = {
   changed: 'Lineup published. Players whose place changed are told',
   unchanged: 'Lineup published. No place changed, so nobody is told',
   later: 'Lineup published',
-  failed: 'Lineup published, but players couldn’t be told',
 };
 
 /**

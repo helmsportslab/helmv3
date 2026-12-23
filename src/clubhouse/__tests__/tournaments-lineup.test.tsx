@@ -105,7 +105,6 @@ describe('LineupBuilder', () => {
     ['team', 'Lineup published. The team is told'],
     ['changed', 'Lineup published. Players whose place changed are told'],
     ['unchanged', 'Lineup published. No place changed, so nobody is told'],
-    ['failed', 'Lineup published, but players couldn’t be told'],
   ])('says who the publish told: %s', async (told, title) => {
     setEntries.mockResolvedValue({ success: true, data: { version: 9 } });
     publish.mockResolvedValue({ success: true, data: { publishedAt: '2026-11-07T12:00:00Z', told } });

@@ -272,7 +272,19 @@ describe('publish_lineup', () => {
     expect(fact(p, 'What they get')).toBeUndefined();
     expect(p.notifications).toEqual(['Nobody is told: no player’s place changed since it was last published.']);
     a.publish.mockImplementation(async () => ((tables.golf_tournaments!.rows![0]!.lineup_published_at = new Date().toISOString()), { success: true }));
-    expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published.' });
+    expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published, and nobody is told.' });
+  });
+
+  it('the receipt says what the publish answered: nobody told when it told nobody, and nothing published when it could not read the roster', async () => {
+    const { sb, tables } = db();
+    const p = stored(await publishLineupTool.plan(toolCtx(sb, coachWho()), { tournament_id: T }));
+    a.publish.mockResolvedValueOnce({ success: false, error: 'The roster couldn’t be read. Try again.', code: 'failed' });
+    expect(await publishLineupTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'failed', retryable: true, summary: expect.stringMatching(/Nothing was published and nobody was told\.$/) });
+    // The same card, run again: it still goes to everyone on it.
+    a.publish.mockImplementation(async () => ((tables.golf_tournaments!.rows![0]!.lineup_published_at = new Date().toISOString()), { success: true, data: { publishedAt: '', told: 'unchanged' } }));
+    const receipt = await publishLineupTool.commit(toolCtx(sb, coachWho()), p);
+    expect(receipt).toMatchObject({ status: 'completed', summary: 'The lineup for Sandhills Invitational is published, and nobody is told.' });
+    expect(JSON.stringify(receipt)).not.toContain('queued');
   });
 
   it('is not run when the spots moved after the card, or when someone else published in between', async () => {

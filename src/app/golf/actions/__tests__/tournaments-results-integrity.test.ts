@@ -177,10 +177,29 @@ describe('publishTournamentLineup', () => {
     expect(state.fanout).toEqual([]);
   });
 
-  it('a roster that could not be read tells nobody and says so; the lineup is still published', async () => {
-    state.failing.add('golf_team_members');
-    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'failed' } });
+  it.each(['golf_team_members', 'golf_players', 'golf_tournament_entries'])('when %s can’t be read nothing is published, and publishing again tells everyone it should', async (table) => {
+    state.failing.add(table);
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: false, code: 'failed', error: 'The roster couldn’t be read. Try again.' });
+    expect(state.calls).toEqual([]);
     expect(state.fanout).toEqual([]);
+    state.failing.clear();
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team' } });
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', true]]);
+  });
+
+  it('the lineup the publish stored decides who changed; if it can’t be read back, the one read just before does', async () => {
+    state.rows.golf_tournament_entries = [seat(P2, 1), seat(R3, 2)];
+    event({ at: PUBLISHED, was: [seat(P2, 1)], now: [seat(P2, 2), seat(R3, 1)] });
+    await publishTournamentLineup(ID);
+    state.calls = [];
+    event({ at: PUBLISHED, was: [seat(P2, 1)], now: 'unreadable' });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'changed' } });
+    expect(state.fanout.map((f) => f[1])).toEqual([['user-2', 'user-3'], ['user-3']]);
+  });
+
+  it('a reveal for later needs no roster, so an unreadable one does not stop it', async () => {
+    state.failing.add('golf_team_members');
+    await expect(publishTournamentLineup(ID, '2099-01-01T00:00:00.000Z')).resolves.toMatchObject({ success: true, data: { told: 'later' } });
   });
 });
 
