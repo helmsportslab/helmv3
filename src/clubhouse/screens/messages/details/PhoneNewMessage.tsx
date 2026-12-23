@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChMessagesApi } from '../api/types';
-import type { FirstMessage } from './phone-types';
+import type { FirstMessage, GroupDraft } from './phone-types';
 import { useState, useRef, useEffect } from 'react';
 import { useAddAttachments, useAutosize, AttachChips, AttachButton, CharsLeft } from '../thread/composer-parts';
 import { useComposerInset } from '../composer-inset';
@@ -33,6 +33,8 @@ export function PhoneNewMessage({
   onFirstMessage,
   draft: kept,
   onDraft,
+  group: keptGroup = null,
+  onGroup,
 }: {
   api: ChMessagesApi;
   teamSeed?: boolean;
@@ -43,14 +45,17 @@ export function PhoneNewMessage({
   /** The first message as last left, held by MessagesPhone so Cancel doesn't lose it. */
   draft: FirstMessage;
   onDraft: (draft: FirstMessage) => void;
+  /** The group as last left, held by MessagesPhone as the draft is; a prefill or "Message the team" starts from its own. */
+  group?: GroupDraft | null;
+  onGroup?: (group: GroupDraft | null) => void;
 }) {
   const coach = api.viewer.role === "coach";
   // A prefilled message (prefill.ts) arrives with its people and its group name. Its draft is quoted here and lands in
   // the new thread's composer (not this screen's first message, which Next sends): the coach presses Send there.
   const [seed] = useState(() => api.prefill ?? null);
-  const [to, setTo] = useState<string[]>(() => (seed ? (coach ? seed.to : seed.to.slice(0, 1)) : teamSeed ? api.directory.map((p) => p.userId) : []));
+  const [to, setTo] = useState<string[]>(() => (seed ? (coach ? seed.to : seed.to.slice(0, 1)) : teamSeed ? api.directory.map((p) => p.userId) : (keptGroup?.to ?? []).filter((id) => !api.safety?.isBlocked(id))));
   const [q, setQ] = useState("");
-  const [name, setName] = useState(seed?.title ?? (teamSeed ? (api.teamName ?? "") : ""));
+  const [name, setName] = useState(seed?.title ?? (teamSeed ? (api.teamName ?? "") : (keptGroup?.name ?? "")));
   const draft = kept.text;
   const files = kept.files;
   const setDraft = (text: string) => onDraft({ text, files });
@@ -81,6 +86,8 @@ export function PhoneNewMessage({
   const players = offered.filter((p) => p.role === "player");
   const coaches = offered.filter((p) => p.role === "coach");
   const seniors = players.filter((p) => p.subtitle === "Senior");
+  // A person alone is one tap to pick again; a group is work, so it is kept as it is put together.
+  const keepGroup = (ids: string[], groupName: string) => onGroup?.(coach && ids.length > 1 ? { to: ids, name: groupName } : null);
   const toggle = (id: string) => {
     haptic("select");
     // Redesign, a player: the token shows, then the conversation opens (MSG-NEW-03). A coach may pick several for a group, so Next stays.
@@ -94,12 +101,15 @@ export function PhoneNewMessage({
       return;
     }
     // Players start direct threads only (D-15): a second pick replaces the first.
-    setTo((cur) => (!coach ? (cur[0] === id ? [] : [id]) : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    const next = !coach ? (to[0] === id ? [] : [id]) : to.includes(id) ? to.filter((x) => x !== id) : [...to, id];
+    setTo(next);
+    keepGroup(next, name);
   };
   const pick = (ids: string[], groupName: string) => {
     haptic("select");
     setTo(ids);
     setName(groupName);
+    keepGroup(ids, groupName);
     setQ("");
   };
   const go = async () => {
@@ -120,7 +130,10 @@ export function PhoneNewMessage({
     setBusy(false);
     if (!ok) onFirstMessage(null);
     // The thread has it now; a failure leaves it here.
-    else onDraft({ text: "", files: [] });
+    else {
+      onDraft({ text: "", files: [] });
+      onGroup?.(null);
+    }
   };
   // A hardware keyboard's Esc is Cancel (audit A-28): the same pop, history step and focus return as the button. A
   // dialog or menu open over the screen takes its own Esc first, and a screen already leaving (after Next) ignores it,
@@ -239,7 +252,10 @@ export function PhoneNewMessage({
             ref={nameInput}
             className="ch-msp-to__in"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              keepGroup(to, e.target.value);
+            }}
             placeholder="Group name"
             maxLength={80}
             aria-invalid={touched && needsName}

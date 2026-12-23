@@ -17,7 +17,6 @@ vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), c
 import { answerNeverCame, buildAssistantTurn, stoppedTurnOf } from '../../../../data/coachhelm-chat-thread';
 import { ASK_EV_JONAH } from '../../../../preview/fixtures-ask-thread';
 import { ToastProvider } from '../../../../ui/Toast';
-import { AskLook } from '../look';
 import { AskThread, type AskThreadProps } from '../Thread';
 import { rejoiningWords, TURN_TIMING } from '../turn-timing';
 
@@ -37,9 +36,7 @@ const thread = (over: Partial<AskThreadProps>) => (
   <LazyMotion features={domAnimation}>
     <ToastProvider>
       <div className="ch-root" data-ui="clubhouse">
-        <AskLook.Provider value="a">
           <AskThread messages={[]} busy={false} error={null} offline={false} phone={false} players={[]} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} onStop={vi.fn()} onRetry={vi.fn()} onNewChat={vi.fn()} evidenceFocus={null} onOpenEvidence={vi.fn()} {...over} />
-        </AskLook.Provider>
       </div>
     </ToastProvider>
   </LazyMotion>

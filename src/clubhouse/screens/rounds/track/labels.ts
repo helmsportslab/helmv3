@@ -69,8 +69,8 @@ export const APPROACH_GRID: Array<[ApproachMissDirection | null, string]> = [
 
 export const PENALTY_OPTIONS: Array<[NonNullable<ShotRecord['penaltyType']>, string, string]> = [
   ['ob', 'Out of bounds', 'Stroke and distance: +1, and you play again from where that shot was hit.'],
-  ['water', 'Water hazard', '+1 stroke. Play on from where you said the ball finished.'],
-  ['unplayable', 'Unplayable lie', '+1 stroke. Play on from where you said the ball finished.'],
+  ['water', 'Water hazard', '+1 stroke, and you play on from where you drop.'],
+  ['unplayable', 'Unplayable lie', '+1 stroke, and you play on from where you drop.'],
   ['lost', 'Lost ball', 'Stroke and distance: +1, and you play again from where that shot was hit.'],
 ];
 export const PENALTY_LABEL: Record<NonNullable<ShotRecord['penaltyType']>, string> = {

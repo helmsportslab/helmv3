@@ -1,4 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
+import { openWorkspace } from './hub-board-helpers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,9 +199,10 @@ describe('Team Hub · Travel · CH-10504 CH-10009 Delete a trip (D2)', () => {
     await user.click(within(await screen.findByRole('alertdialog', { name: /^Delete “.+”\?$/ })).getByRole('button', { name: 'Delete trip' }));
     await waitFor(() => expect(screen.queryByText(CFI)).toBeNull());
     expect(shownTrip()).toBe(SEA);
-    // Home's focal card counts down to the one after it now.
-    await user.click(screen.getByRole('tab', { name: 'Home' }));
-    await waitFor(() => expect(shownTrip()).toBe(SEA));
+    // The board's pass counts down to the one after it now.
+    await openWorkspace(user, 'Home');
+    const pass = () => document.querySelector<HTMLElement>('[data-slips-tab="travel"] .ch-sl-open')?.textContent ?? null;
+    await waitFor(() => expect(pass()).toBe(SEA));
     expect(screen.queryByText(CFI)).toBeNull();
   });
 });
@@ -264,6 +266,31 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     fireDate(leaveAt, '13:30');
     await user.click(d.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.editTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'cfi', departDate: '2026-11-04', departTime: '13:30', returnDate: '2026-11-05', returnTime: '17:00' })));
+  });
+
+  it('CH-8509 I-79 closing Edit trip with changes asks first: Keep editing brings them back, Discard puts the trip back as saved', async () => {
+    const { user, w } = show();
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await openEdit(user, SEA);
+    let d = await editSheet();
+    await user.click(d.getByRole('button', { name: 'Cancel' }));
+    // The Travel workspace is itself an open dialog on a desk: only the sheet's closing is asked about.
+    await waitFor(() => expect(document.querySelector('dialog[open]:not(.ch-sl-ws)')).toBeNull());
+
+    await openEdit(user, SEA);
+    d = await editSheet();
+    const saved = (d.getByLabelText('Trip') as HTMLInputElement).value;
+    await user.type(d.getByLabelText('Trip'), ' 2026');
+    await user.click(d.getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+    d = await editSheet();
+    expect((d.getByLabelText('Trip') as HTMLInputElement).value).toBe(`${saved} 2026`);
+    await user.click(d.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]:not(.ch-sl-ws)')).toBeNull());
+    expect(w.editTrip).not.toHaveBeenCalled();
+    await openEdit(user, SEA);
+    expect(((await editSheet()).getByLabelText('Trip') as HTMLInputElement).value).toBe(saved);
   });
 
   it('CH-10013 a refused save shows the reason, keeps the sheet with what was typed, and Retry sends it again', async () => {

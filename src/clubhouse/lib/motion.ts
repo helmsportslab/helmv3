@@ -430,6 +430,30 @@ export const CH_HUB_NEXT = {
 } as const;
 
 /**
+ * Named exception (Nick's pick of 17 Dec 2026, "make sure motion is well thought out and widgets of opening and creating
+ * stuff"; docs/clubhouse/team-hub/MOTION.md, RD-003): Team Hub's board of score slips. Only the delays and steps are named
+ * here; every duration is a CH_DUR_MS beat and every curve CH_EASE_IOS or CH_EASE_OUT.
+ *   First view of the hub in a session (lib/motion-glide.ts firstView('team-hub')): the tiles, and the greens, meters and
+ *   papers in them, are on screen from the first frame (src/clubhouse/AGENTS.md, no first-paint stagger; Nick, 23 Dec 2026).
+ *   Only the counts run: a tile's figure starts tileStartMs + i x tileStepMs + countStartMs after mount (tiles past
+ *   tileMaxSteps count with the last), over the reveal beat.
+ *   Opening a tile: the workspace grows from the tile's rect to its place over the reveal beat; its title, line and rows
+ *   rise stepRisePx from stepStartMs, stepGapMs apart (at most stepMaxSteps), over the base beat. Back is CH_POP_BACK_MS.
+ * Reduce Motion: every one of these is a single CH_FADE_MS crossfade in place. Animations off: the final frame.
+ * scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx (useHubCountUp's slips argument) alone.
+ */
+export const CH_HUB_SLIPS = {
+  tileStartMs: 150,
+  tileStepMs: 35,
+  tileMaxSteps: 6,
+  countStartMs: 120,
+  stepStartMs: 120,
+  stepGapMs: 40,
+  stepMaxSteps: 8,
+  stepRisePx: 10,
+} as const;
+
+/**
  * Named exception (owner's choice 2026-12-13, signed off 2026-12-14; docs/clubhouse/team-stats-ledger/MOTION.md): the team
  * Strokes ledger's first view in a session (flag clubhouse_team_stats_ledger). Cards rise (card i at 60 + i x 40 ms, over
  * 460 ms, 10px), its figures count from 0 (at 120 ms, over 520 ms), the trend line draws (180 / 520) and its event pins fade
@@ -447,8 +471,6 @@ export const CH_STATS_LEDGER = {
   figureMs: 520,
   lineStartMs: 180,
   lineMs: 520,
-  ringStartMs: 300,
-  ringMs: 360,
   barStartMs: 200,
   barStepMs: 40,
   barMs: 360,

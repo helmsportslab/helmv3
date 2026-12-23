@@ -45,6 +45,14 @@ describe('Shell · quiet refresh (A17)', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('hidden for 90s then shown with no network: no refresh, which would lose the app (every-page-01)', () => {
+    const net = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderHook(() => useQuietRefresh('/golf/dashboard'));
+    awayFor(90_000);
+    expect(refresh).not.toHaveBeenCalled();
+    net.mockRestore();
+  });
+
   it('back online: one refresh, after the connection has held 2s', () => {
     renderHook(() => useQuietRefresh('/golf/dashboard'));
     act(() => void window.dispatchEvent(new Event('online')));

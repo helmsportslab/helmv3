@@ -139,7 +139,7 @@ export function Leaderboard({ data, covered = false, rounds }: { data: ChCoachHo
           <h2 id="ch-lb-title">Leaderboard</h2>
           {!data.error && data.scorecards > 0 && (
             <span>
-              {data.span === 'all' ? 'All-time scoring average' : 'Season scoring average'} &middot; 18-hole rounds &middot; <span className="ch-num">{data.scorecards}</span>{' '}
+              Season scoring average &middot; 18-hole rounds &middot; <span className="ch-num">{data.scorecards}</span>{' '}
               {pluralWord(data.scorecards, 'scorecard')}
             </span>
           )}
@@ -179,7 +179,7 @@ export function Leaderboard({ data, covered = false, rounds }: { data: ChCoachHo
           <EmptyState
             code="CH-2305"
             shape="people"
-            title={data.span === 'all' ? 'No 18-hole rounds posted yet.' : 'No 18-hole rounds posted yet this season.'}
+            title="No 18-hole rounds posted yet this season."
             body={`${plural(data.rosterSize, 'player is', 'players are')} on the roster. The leaderboard fills in as rounds are posted.`}
           />
         </div>
@@ -201,7 +201,7 @@ export function Leaderboard({ data, covered = false, rounds }: { data: ChCoachHo
             </span>
           </div>
           {(() => {
-            const places = leaderPlaces(data.rows, data.span !== 'all');
+            const places = leaderPlaces(data.rows);
             // B5: the board's form lines share one range, so the same height is the same score in every row.
             return <FormRange trends={data.rows.map((p) => p.trend)}>{data.rows.map((p, i) => <Row key={p.playerId} p={p} pos={places[i]!} rounds={rounds} />)}</FormRange>;
           })()}

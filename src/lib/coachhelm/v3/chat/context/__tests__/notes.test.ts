@@ -7,7 +7,7 @@ vi.mock('@/app/golf/actions/coachhelm-ask', () => actions);
 
 import { modelToolFor } from '../../engine/model';
 import { NOTE_MAX_COUNT, firstTurnNotes, noteRefusal, noteTools, readStandingNotes, removeNote, saveNote, toneSentence } from '../notes';
-import { COACH_ID, OTHER_TEAM, TEAM, coachWho, fakeSb, playerWho, toolCtx } from './fake-sb';
+import { BLAKE, COACH_ID, OTHER_TEAM, TEAM, coachWho, fakeSb, playerWho, toolCtx } from './fake-sb';
 
 const FACTS = 'golf_coachhelm_coach_facts';
 const row = (id: string, text: string, over: Record<string, unknown> = {}) => ({ id, coach_id: COACH_ID, team_id: TEAM, text, created_at: `2026-11-0${id.slice(-1)}T10:00:00Z`, ...over });
@@ -51,7 +51,7 @@ describe('reading the coach’s notes', () => {
 
   it('a first-turn message lists them in the coach’s words, one line each, with no id', async () => {
     const { sb } = db([['n1', 'Qualifying is 54 holes\nand the low four count.'], ['n2', 'Lead with the number.']]);
-    const text = firstTurnNotes(await readStandingNotes(sb, coachWho() as never, null))!;
+    const text = firstTurnNotes(await readStandingNotes(sb, coachWho() as never, null), coachWho() as never)!;
     expect(text.split('\n')).toEqual([expect.stringMatching(/^The coach’s standing notes, in their own words\./), '1. Qualifying is 54 holes and the low four count.', '2. Lead with the number.']);
     expect(text).not.toMatch(/n1|n2|[0-9a-f]{8}-/);
     expect(text).toMatch(/never repeat them to a player/);
@@ -60,7 +60,7 @@ describe('reading the coach’s notes', () => {
   it('no notes means no message, and the tone still has its sentence', async () => {
     const { sb } = db([]);
     const knows = await readStandingNotes(sb, coachWho() as never, 'conv-1');
-    expect(firstTurnNotes(knows)).toBeNull();
+    expect(firstTurnNotes(knows, coachWho() as never)).toBeNull();
     expect(toneSentence(knows)).toMatch(/^Tone: detailed\./);
   });
 
@@ -71,7 +71,7 @@ describe('reading the coach’s notes', () => {
     const { sb } = fakeSb({ [FACTS]: { error } });
     const knows = await readStandingNotes(sb, coachWho() as never, 'conv-1');
     expect(knows).toBeNull();
-    expect(firstTurnNotes(knows)).toBeNull();
+    expect(firstTurnNotes(knows, coachWho() as never)).toBeNull();
     expect(toneSentence(knows)).toBeNull();
   });
 
@@ -176,6 +176,54 @@ describe('remove_note', () => {
     expect((await removeNote.run(toolCtx(sb, coachWho()), { note: 'Another coach’s private note' })).summary).toMatch(/^No note matches that/);
     expect((await removeNote.run(toolCtx(sb, coachWho()), { note: 'My note for my other team' })).summary).toMatch(/^No note matches that/);
     expect(actions.deleteCoachFact).not.toHaveBeenCalled();
+  });
+});
+
+// A note can hold a player's figures in the coach's words, so one that names a player who said no is the coach's own to read, not the AI's.
+describe('a note that names a player who said no to AI', () => {
+  const NOTES: Array<[string, string]> = [['n1', 'Qualifying is 54 holes.'], ['n2', 'Blake’s scoring average is 71.4.'], ['n3', 'ortiz putts better on slow greens.']];
+  const who = () => ({ ...coachWho(), ai_left_out: [{ id: BLAKE, name: 'Blake Ortiz' }] });
+  const HIDDEN = '2 notes aren’t listed: they name a player whose data CoachHelm’s AI doesn’t use. The coach still has them.';
+
+  it('is not sent with the first turn; the others are, and how many are missing is said', async () => {
+    const { sb } = db(NOTES);
+    const knows = await readStandingNotes(sb, who() as never, null);
+    const text = firstTurnNotes(knows, who() as never)!;
+    expect(text).toContain('1. Qualifying is 54 holes.');
+    expect(text).toContain(HIDDEN);
+    expect(text).not.toMatch(/71\.4|slow greens|blake|ortiz/i);
+    // With nobody left out they all go.
+    expect(firstTurnNotes(knows, coachWho() as never)).toContain('71.4');
+  });
+
+  it('nothing is sent when every note names one', async () => {
+    const { sb } = db([['n2', 'Blake’s scoring average is 71.4.']]);
+    expect(firstTurnNotes(await readStandingNotes(sb, who() as never, null), who() as never)).toBeNull();
+  });
+
+  it('is not in the list a save or a miss answers with', async () => {
+    const { sb, tables } = db(NOTES);
+    actionsOn(tables);
+    for (const out of [await saveNote.run(toolCtx(sb, who()), { text: 'Keep answers short.' }), await removeNote.run(toolCtx(sb, who()), { note: 'tee times' })]) {
+      expect(JSON.stringify(out)).toContain(HIDDEN);
+      expect(JSON.stringify(out)).not.toMatch(/71\.4|slow greens/);
+    }
+  });
+
+  it('can still be removed, without its words going back to the model', async () => {
+    const { sb, tables } = db(NOTES);
+    actionsOn(tables);
+    const out = await removeNote.run(toolCtx(sb, who()), { note: 'Blake scoring' });
+    expect(actions.deleteCoachFact).toHaveBeenCalledExactlyOnceWith('n2');
+    expect(`${out.summary} ${(out as { model_text?: string }).model_text}`).not.toMatch(/71\.4/);
+    // The chip is the coach's own screen.
+    expect(out.parts).toMatchObject([{ data: { op: 'removed', text: 'Blake’s scoring average is 71.4.' } }]);
+  });
+
+  it('a teammate’s note stays, and an ordinary word is not a name', async () => {
+    const { sb } = db([['n1', 'Avery will play first.']]);
+    const will = { ...coachWho(), roster: [...coachWho().roster, { id: 'w', name: 'Will Hart', first_name: 'Will', last_name: 'Hart', graduation_year: null }], ai_left_out: [{ id: 'w', name: 'Will Hart' }] };
+    expect(firstTurnNotes(await readStandingNotes(sb, will as never, null), will as never)).toContain('Avery will play first.');
   });
 });
 

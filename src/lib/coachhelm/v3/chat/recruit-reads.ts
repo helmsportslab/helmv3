@@ -14,6 +14,7 @@ import 'server-only';
 import { z } from 'zod';
 import { isPlayerContext, type ReadTool, type ToolResult } from './engine/tool';
 import { hideOwnName, hideProspects, prospectLabel } from './prospect-names';
+import { freeWriting, isLeftOutPlayer } from './ai-left-out';
 import { nowIso } from './provenance';
 import { failed, notice } from './reader-kit';
 import { UI_ONLY_KEY } from './ui-only';
@@ -47,20 +48,28 @@ export const getRecruits: ReadTool<z.infer<typeof Input>> = {
     const asked = input.name?.toLowerCase().split(/\s+/);
     const found = (data ?? []).filter((r) => !asked || asked.every((word) => fullName(r).toLowerCase().includes(word)));
     const more = found.length > input.limit;
-    const capped = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to 40).` : null;
+    const writing = freeWriting(ctx.who);
+    const limited = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to 40).` : null;
     const listed = found.slice(0, input.limit);
     const names = new Map(listed.filter(fullName).map((r) => [prospectLabel(r.id), fullName(r)]));
-    // The coach's own words can name a prospect too. Clipped last, so a name is never cut in half and missed.
-    const unnamed = (r: (typeof listed)[number], words: string | null) => (words ? hideProspects(hideOwnName(words, prospectLabel(r.id), [r.first_name, r.last_name]), names) : null);
-    const rows = listed.map((r) => ({
-      recruit_id: r.id,
-      name: prospectLabel(r.id),
-      class_of: r.hs_class,
-      stage: STAGE_WORDS[r.status] ?? r.status,
-      from: [r.hometown, r.state].filter(Boolean).join(', ') || null,
-      next_step: r.next_step_label ? `${unnamed(r, r.next_step_label)}${r.next_step_date ? ` by ${r.next_step_date}` : ''}` : null,
-      notes: clip(unnamed(r, r.notes)),
-    }));
+    // What a player who said no must not have sent is dropped first, matched on real names. A prospect's name left in the
+    // coach's own words then becomes their label. Clipped last, so a name is never cut in half and missed.
+    const rows = listed.map((r) => {
+      const aboutThem = isLeftOutPlayer(ctx.who, fullName(r));
+      const label = prospectLabel(r.id);
+      const unnamed = (words: string | null) => (words ? hideProspects(hideOwnName(words, label, [r.first_name, r.last_name]), names) : null);
+      const nextStep = unnamed(writing.said(r.next_step_label, aboutThem));
+      return {
+        recruit_id: r.id,
+        name: label,
+        class_of: r.hs_class,
+        stage: STAGE_WORDS[r.status] ?? r.status,
+        from: [r.hometown, r.state].filter(Boolean).join(', ') || null,
+        next_step: nextStep ? `${nextStep}${r.next_step_date ? ` by ${r.next_step_date}` : ''}` : null,
+        notes: clip(unnamed(writing.said(r.notes, aboutThem))),
+      };
+    });
+    const capped = [limited, writing.note()].filter(Boolean).join(' ') || null;
     if (!rows.length) return notice(input.name ? 'No recruit on the list has that name. Read the list without a name to see who is on it.' : input.stage ? `No recruit is at the ${STAGE_WORDS[input.stage]} stage.` : 'No recruits are on your list yet.');
     return {
       summary: `${rows.length} recruits.`,

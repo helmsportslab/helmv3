@@ -23,6 +23,7 @@ import {
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { DraftOffer } from '../../ui/DraftOffer';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { RecFormSheet } from './RecSheet';
@@ -69,7 +70,8 @@ interface Held {
  * the form open with what was typed (CH-14910). An edit sends only the fields that changed; one that somebody else changed
  * meanwhile comes back as a question at the top of the form (CH-14918), with what was typed still in it. The form closes from the save's own action once it has landed. Enter in a
  * field saves (CH-14913), and Esc closes the dialog. Cancel, Esc or the backdrop keeps what was typed in Add for the
- * next Add (wave 5 #7, as Team Hub's compose); an Add that lands ends it.
+ * next Add (wave 5 #7, as Team Hub's compose); an Add that lands ends it. An edit is not kept, so closing one with changes
+ * asks first (CH-8509).
  */
 export function ProspectForm({
   form,
@@ -152,6 +154,8 @@ export function ProspectForm({
   };
 
   const adding = form?.mode === 'add';
+  const dirty = !!form && !adding && held.key === key && JSON.stringify(draft) !== JSON.stringify(draftOf(form.prospect));
+  const guard = useDiscardGuard({ open: !!form && !phone, dirty, busy: saving, onClose: close });
   const fields = (
     <>
       {held.clash && held.asking && (
@@ -253,22 +257,24 @@ export function ProspectForm({
 
   if (phone) {
     return (
-      <RecFormSheet open={!!form} onClose={close} title={adding ? 'New prospect' : 'Prospect'} actionLabel={adding ? 'Add' : 'Save'} onAction={submit} busy={saving}>
+      <RecFormSheet open={!!form} onClose={close} title={adding ? 'New prospect' : 'Prospect'} actionLabel={adding ? 'Add' : 'Save'} onAction={submit} busy={saving} dirty={dirty}>
         {form && body}
       </RecFormSheet>
     );
   }
   return (
+    <>
     <Modal
-      open={!!form}
-      onClose={() => !saving && close()}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={saving}
       width={600}
       icon={adding ? UserPlus : UserRoundPen}
       title={adding ? 'New prospect' : 'Edit prospect'}
       description={adding ? 'Only a first name is required. Everything else can wait.' : form?.prospect ? `Update what you know about ${form.prospect.firstName}.` : undefined}
       footer={
         <>
-          <Button data-ctl="CTL-P014-015" variant="ghost" disabled={saving} onClick={close}>
+          <Button data-ctl="CTL-P014-015" variant="ghost" disabled={saving} onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P014-016" variant="primary" busy={saving} onClick={submit}>
@@ -279,6 +285,8 @@ export function ProspectForm({
     >
       {form && body}
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 

@@ -4,6 +4,8 @@ ALTER TABLE ONLY "public"."billing_customers" FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY "public"."billing_invoices" FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."account_deletion_requests" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."admin_allowlist" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."admin_analytics_events" ENABLE ROW LEVEL SECURITY;
@@ -230,6 +232,8 @@ ALTER TABLE "public"."crm_email_templates" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_booking_opens" ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."crm_demo_opens" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."crm_events" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
@@ -237,6 +241,14 @@ ALTER TABLE "public"."crm_google_calendar_tokens" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."crm_notes" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_replies" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_competitors" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_answers" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_evidence" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."crm_school_names" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."crm_school_pages" ENABLE ROW LEVEL SECURITY;
 
@@ -661,3 +673,5 @@ ALTER TABLE "public"."golf_coachhelm_chat_feedback" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."golf_content_reports" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_user_blocks" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."golf_trip_travelers" ENABLE ROW LEVEL SECURITY;

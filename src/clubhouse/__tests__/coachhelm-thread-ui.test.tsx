@@ -147,18 +147,20 @@ describe('CH-13850 what CoachHelm is doing', () => {
     // It comes after the question, inside the turn, and is open while nothing is under it.
     expect(document.querySelector('.ch-th-user')!.compareDocumentPosition(island()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(island().classList.contains('is-open')).toBe(true);
-    expect([...island().querySelectorAll('.st')].map((li) => li.className.match(/is-(done|active|waiting)/)?.[1])).toEqual(['done', 'active']);
+    // The line names the step that is running; the rows are the ones that are finished, never the same step twice.
+    expect(island().querySelector('.hd .t')?.textContent).toBe('Reading his last 7 rounds');
+    expect([...island().querySelectorAll('.st')].map((li) => li.className.match(/is-(done|active|waiting)/)?.[1])).toEqual(['done']);
     expect(island().querySelector('.ch-th-mark, [class*="sparkle"]')).toBeNull();
     // The first words of the answer: it folds to one line, and the words are under it.
     update({ messages: working([r1, { ...r2, data: { ...r2.data, state: 'done' } }, { type: 'text', text: 'Jonah is trending the right way.' }]), busy: true });
     expect(island().classList.contains('is-open')).toBe(false);
     expect(island().querySelector('.steps')).toBeNull();
-    expect(island().nextElementSibling?.matches('.ch-ak-say, .ch-ak-leaf')).toBe(true);
+    expect(island().nextElementSibling?.matches('.ch-ak-say')).toBe(true);
     // The work is over: the line says what it came to, and a tap opens the steps again.
     update({ messages: working([r1, { ...r2, data: { ...r2.data, state: 'done' } }, { type: 'text', text: 'Jonah is trending the right way.' }]), busy: false });
     const key = within(island() as HTMLElement).getByRole('button');
     expect(key.getAttribute('aria-expanded')).toBe('false');
-    expect(key.textContent).toMatch(/2 steps/);
+    expect(key.getAttribute('aria-label')).toMatch(/2 steps/);
     fireEvent.click(key);
     expect(key.getAttribute('aria-expanded')).toBe('true');
     expect(island().querySelectorAll('.st.is-done')).toHaveLength(2);
@@ -168,22 +170,21 @@ describe('CH-13850 what CoachHelm is doing', () => {
     show({ messages: ASK_MSGS_WORKING, busy: true, phone: true });
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
   });
-  it('before the server answers there are no words, only the ball, thinking; its line speaks at 1.2 s and says only what is known', () => {
+  it('before the server answers there are no words, only the turning ring; its line speaks at 1.2 s and says only what is known', () => {
     vi.useFakeTimers();
     try {
       show({ messages: ASK_MSGS_THINKING, busy: true });
-      // The turn arrives after its question (150 ms), with the chat's mark thinking and nothing said: no ring, no wheel.
+      // The turn arrives after its question (150 ms), with one turning ring and nothing said.
       expect(screen.queryByRole('article', { name: 'CoachHelm answer' })).toBeNull();
       act(() => { vi.advanceTimersByTime(200); });
       const turn = screen.getByRole('article', { name: 'CoachHelm answer' });
-      expect(turn.querySelector('.ch-ak-isl.is-live .hd .ch-ball.is-thinking')).not.toBeNull();
-      expect(turn.querySelector('.ch-ak-isl .hd .mk')).toBeNull();
-      expect(turn.querySelector('.ch-ak-isl .hd')?.textContent).toBe('');
+      expect(turn.querySelector('.ch-ak-isl.is-live .hd')).not.toBeNull();
+      expect(turn.querySelector('.ch-ak-isl .hd .t')).toBeNull();
       // Nothing has come back from the server: it is still being sent, and that is all that is claimed.
       act(() => { vi.advanceTimersByTime(1100); });
-      expect(turn.querySelector('.ch-ak-isl .hd')?.textContent).toBe('Sending');
+      expect(turn.querySelector('.ch-ak-isl .hd .t')?.textContent).toBe('Sending');
       act(() => { vi.advanceTimersByTime(5000); });
-      expect(turn.querySelector('.ch-ak-isl .hd')?.textContent).toBe('Still sending. This is taking longer than usual.');
+      expect(turn.querySelector('.ch-ak-isl .hd .t')?.textContent).toBe('Still sending. This is taking longer than usual.');
       expect(document.body.textContent).not.toMatch(/get_[a-z_]+/);
     } finally {
       vi.useRealTimers();
@@ -205,7 +206,7 @@ describe('CH-13852 the figures without a Table key', () => {
       ['Downhill', '58%', 'loss'],
     ]);
     // No bar on a track: the figure is type.
-    expect(document.querySelector('.ch-ak-leaf [class*="track"]')).toBeNull();
+    expect(document.querySelector('.ch-ak-say [class*="track"]')).toBeNull();
     expect(screen.queryByRole('table', { name: /by slope/ })).toBeNull();
   });
   it('the rows carry the sample beside each and the source line under them', () => {
@@ -234,11 +235,12 @@ describe('CH-13250 a read tool failed, CH-13350 nothing recorded', () => {
 });
 
 describe('a verified answer', () => {
-  it('carries a Verified mark in the leaf head, before the window, naming the page to a screen reader', () => {
+  it('carries a Verified mark on its card, naming the page to a screen reader', () => {
     show({ messages: ASK_MSGS_VERIFIED });
     const mark = document.querySelector('[data-ch-verified="team_putting"]');
     expect(mark?.textContent).toBe('Verified: the same figures as the Team Stats page');
-    expect(mark?.closest('.ch-ak-leaf__head')?.textContent).toContain('last 10 rounds');
+    expect(mark?.closest('.ch-ak-vis')).not.toBeNull();
+    expect(document.querySelectorAll('[data-ch-verified]')).toHaveLength(1);
   });
   it('no mark when the turn also read something else: the answer is not the saved one alone', () => {
     const [question, answer] = ASK_MSGS_VERIFIED as [UIMessage, UIMessage];
@@ -398,9 +400,9 @@ describe('the evidence panel', () => {
     const view = render(wrap(<AskEvidencePanel focus={ASK_FOCUS_JONAH} messages={ASK_MSGS_ACTION} phone={false} onClose={onClose} {...over} />));
     return { onClose, ...view };
   };
-  it('is a complementary landmark named Evidence, with the tiles, the team figure, the rounds and the small-sample line', () => {
+  it('is a complementary landmark named What I read, with the tiles, the team figure, the rounds and the small-sample line', () => {
     panel();
-    const aside = screen.getByRole('complementary', { name: 'Evidence' });
+    const aside = screen.getByRole('complementary', { name: 'What I read' });
     expect(within(aside).getByText('Jonah Okafor, downhill putts, 4 to 6 feet')).toBeTruthy();
     // The figures are ruled rows drawn by the studio (the figure, its name, its sample), not tiles.
     const figures = Array.from(aside.querySelectorAll('.ch-aks-fig__cell')).map((t) => [t.querySelector('.ch-aks-fig__label')?.textContent, t.querySelector('.ch-aks-fig__value')?.textContent, t.querySelector('.ch-aks-fig__sub')?.textContent]);
@@ -423,7 +425,7 @@ describe('the evidence panel', () => {
     document.body.appendChild(opener);
     opener.focus();
     const { onClose, unmount } = panel();
-    const aside = screen.getByRole('complementary', { name: 'Evidence' });
+    const aside = screen.getByRole('complementary', { name: 'What I read' });
     expect(document.activeElement).toBe(aside);
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -440,7 +442,7 @@ describe('the evidence panel', () => {
   it('on a phone it is a sheet, with the same figures', async () => {
     const { onClose } = panel({ phone: true });
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Evidence' })).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: 'What I read' })).toBeTruthy();
     expect(within(dialog).getByText('Small sample: 9 attempts. Treat it as a direction, not a verdict.')).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();

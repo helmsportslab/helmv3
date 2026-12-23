@@ -161,7 +161,7 @@ describe('Coach Home’s Team scoring card', () => {
     gir: { pct: 60, delta: null }, putts: { avg: 31, delta: null },
   };
   // RD-002: the tile says the window once. The desk carries the switch in the title row (its lit window is the figure's window, F-0002);
-  // the phone has no switch and says the window as the tile's meta. The verdict line says the same window in words.
+  // the phone carries the same switch above the figure. The verdict line says the same window in words.
   const verdict = () => document.querySelector('.ch-h-verdict')!.textContent;
   const meta = () => document.querySelector('.ch-h-tile__meta')?.textContent ?? null;
   const tile = (f: ChTeamForm, phone: boolean) => shell(<TeamScoringTile form={f} win={f.window ?? 'last10'} fail={false} phone={phone} />);
@@ -174,31 +174,31 @@ describe('Coach Home’s Team scoring card', () => {
     expect(radio('Last 10')!.getAttribute('aria-checked')).toBe('true');
     cleanup();
     render(tile({ ...form, window: 'season' }, false));
-    expect(verdict()).toBe('Team average this season');
+    expect(verdict()).toBe('This season, practice left out');
     expect(radio('Season')!.getAttribute('aria-checked')).toBe('true');
     cleanup();
     render(tile({ ...form, window: 'all' }, false));
-    expect(verdict()).toBe('Team average, every round');
+    expect(verdict()).toBe('All time, every round type');
     expect(radio('All time')!.getAttribute('aria-checked')).toBe('true');
   });
 
-  it('phone: no switch, the window is the title row’s meta and the verdict says the same window', () => {
+  it('phone: the same switch above the figure, one of it, and the verdict says the same window (HOME-C31)', () => {
+    const lit = () => screen.getAllByRole('radiogroup', { name: 'Rounds shown' }).map((g) => g.querySelector('[aria-checked="true"]')?.textContent);
     render(tile(form, true));
-    expect(screen.queryByRole('radiogroup', { name: 'Rounds shown' })).toBeNull();
-    expect(meta()).toBe('Last 10');
+    expect(lit()).toEqual(['Last 10']);
+    expect(meta()).toBeNull();
     cleanup();
     render(tile({ ...form, window: 'season' }, true));
-    expect(meta()).toBe('Season');
-    expect(verdict()).toBe('Team average this season');
+    expect(lit()).toEqual(['Season']);
+    expect(verdict()).toBe('This season, practice left out');
     cleanup();
     render(tile({ ...form, window: 'all' }, true));
-    expect(meta()).toBe('All time');
-    expect(verdict()).toBe('Team average, every round');
+    expect(lit()).toEqual(['All time']);
+    expect(verdict()).toBe('All time, every round type');
   });
 
-  it('on Last 10 with fewer than ten rounds the meta says how many it has, and the verdict stays the window in words', () => {
+  it('on Last 10 with fewer than ten rounds the verdict says how many it has', () => {
     render(tile({ ...form, basis: { ...form.basis, rounds: 6 } }, true));
-    expect(meta()).toBe('Last 6');
-    expect(verdict()).toBe('Team average, each player’s last rounds');
+    expect(verdict()).toBe('Team average over 6 rounds');
   });
 });

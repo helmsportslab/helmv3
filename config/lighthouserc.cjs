@@ -1,7 +1,7 @@
 /**
  * Lighthouse CI configuration — helmv3.
  *
- * No CI job runs it (the CircleCI `lighthouse-preview` job was never built).
+ * No CI job runs it.
  * Reports are written to ~/helm-audit-runs/<date>-lighthouse/ and never
  * uploaded: LHCI's `temporary-public-storage` would publish every report at a
  * public URL.

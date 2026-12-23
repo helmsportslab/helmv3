@@ -83,6 +83,8 @@ const slice = remaining.slice(0, SIZE);
 if (!slice.length) { console.error('Nothing left to send — all sendable coaches have received this campaign.'); process.exit(0); }
 
 console.log(`${cli.apply ? 'Sending' : '[dry-run] Would send'} next ${slice.length} (${alreadySent.size} already sent, ${remaining.length} unsent remaining)...\n`);
+// This script fills in its own tags, and can't look up what a school uses.
+if (/\{competitor[|}]/.test(`${tpl.subject}\n${tpl.body}`)) { console.error('The template uses {competitor}, which this script can’t fill in. Send it from the CRM.'); process.exit(1); }
 const sub = (str, c) => {
   const parts = (c.name || '').trim().split(/\s+/);
   return str

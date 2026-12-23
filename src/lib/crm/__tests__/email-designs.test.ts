@@ -9,7 +9,7 @@ import { NO_SETTINGS } from '../settings';
 import { lintTemplate } from '../spam-compliance';
 
 const me = { signOff: 'Sam', bookingUrl: 'https://book.example.edu/sam', postalAddress: '12 Main Street, Springfield, NC 27000' };
-const DEMO = 'https://helmsportslabs.com/golf/demo?ref={email}';
+const DEMO = 'https://helmsportslabs.com/demo';
 const each = DESIGNS.map((d) => [d.name, d] as const);
 const wordsIn = (html: string) => partsOf(html).filter((p) => p.kind !== 'preview' && !p.inside).map((p) => p.text).join(' ');
 
@@ -23,22 +23,31 @@ const ratio = (a: string, b: string) => {
   return (bright! + 0.05) / (dark! + 0.05);
 };
 
-/** Mail programs draw a picture at the size it is given, so a wrong pair squashes it. */
-const logoIsSquashed = (html: string) => {
-  const png = readFileSync('public/helm-golf-logo-transparent.png');
-  const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
-  const drawn = html.match(/helm-golf-logo-transparent\.png"[^>]*?width="(\d+)" height="(\d+)"/);
-  expect(drawn, 'the logo is there, with its size').not.toBeNull();
-  return Math.abs(Number(drawn![1]) / Number(drawn![2]) / (width / height) - 1) > 0.03;
+/** Every picture in it: the file has to be ours and there, drawn in its own shape (or it is squashed), and said in words. */
+const checkPictures = (html: string) => {
+  const drawn = [...html.matchAll(/<img src="https:\/\/helmsportslabs\.com\/([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/g)];
+  expect(drawn.length).toBe(html.split('<img').length - 1);
+  for (const [, file, alt, width, height] of drawn) {
+    const bytes = readFileSync(`public/${file}`);
+    const [w, h] = file!.endsWith('.png') ? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)] : jpegSize(bytes);
+    expect(Math.abs(Number(width) / Number(height) / (w / h) - 1), `${file} keeps its shape`).toBeLessThan(0.01);
+    expect(bytes.length, `${file} is quick to load`).toBeLessThan(200_000);
+    expect(alt, `${file} is said in words`).not.toBe('');
+  }
+  return drawn.map(([, file]) => file);
+};
+const jpegSize = (bytes: Buffer): [number, number] => {
+  for (let at = 2; at < bytes.length; at += 2 + bytes.readUInt16BE(at + 2)) if (bytes[at + 1]! >= 0xc0 && bytes[at + 1]! <= 0xc2) return [bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)];
+  throw new Error('no size in it');
 };
 
 describe('starting designs', () => {
-  it.each(each)('%s keeps the shape of the logo', (_name, design) => {
-    expect(logoIsSquashed(design.html(me))).toBe(false);
+  it.each(each)('%s carries the Clubhouse wheel, and its pictures are whole', (_name, design) => {
+    expect(checkPictures(design.html(me)).join(' ')).toMatch(/email\/golfhelm(-mark)?\.png/);
   });
-  it('the letter around a plain email keeps it too', () => {
+  it('the letter around a plain email carries it too', () => {
     const { html } = composeEmail({ subject: 'Hello', body: 'Hi', format: 'plain' }, { id: 'c', email: 'a@example.edu', name: 'Sam' }, { unsubscribeUrl: 'https://example.edu/u' });
-    expect(logoIsSquashed(html!)).toBe(false);
+    expect(checkPictures(html!)).toEqual(['email/golfhelm-mark.png']);
   });
   it.each(each)('%s has nothing to fix', (_name, design) => {
     const { checks } = lintTemplate({ subject: design.subject, body: design.html(me), format: 'html', postalAddress: me.postalAddress });
@@ -55,11 +64,13 @@ describe('starting designs', () => {
     const { subject, text } = composeEmail({ subject: design.subject, body: design.html(NO_SETTINGS), format: 'html' }, { id: 'c', email: 'a@example.edu', name: '' }, { unsubscribeUrl: 'https://x.example.edu/u' });
     expect(`${subject}\n${text}`).not.toMatch(/[{}]| ,|undefined|null/);
     expect(text).toContain('Hi Coach,');
-    expect(text).toContain('https://helmsportslabs.com/golf/demo?ref=a@example.edu');
+    expect(text).toContain('https://helmsportslabs.com/demo?c=c');
   });
-  it.each(each)('%s has one button, to the demo, and a way out', (_name, design) => {
+  it.each(each)('%s has one way in, to the demo, and a way out', (_name, design) => {
     const parts = partsOf(design.html(me));
-    expect(parts.filter((p) => p.kind === 'button').map((p) => p.href)).toEqual([DEMO]);
+    expect(parts.filter((p) => p.href === DEMO)).toHaveLength(1);
+    // A letter has a link, as a person would write it. Everything else has one button.
+    expect(parts.filter((p) => p.kind === 'button').map((p) => p.href)).toEqual(design.id === 'letter' ? [] : [DEMO]);
     expect(parts.find((p) => p.text === 'Unsubscribe')?.href).toBe('{unsubscribe_url}');
     expect(parts[0]?.kind).toBe('preview');
     expect(parts.find((p) => p.text === 'Pick a time that suits you')?.href).toBe(BOOK_IN_EMAIL);
@@ -79,7 +90,7 @@ describe('starting designs', () => {
     expect(html).not.toContain('javascript:');
   });
   it('can be read on its own colours', () => {
-    const pairs = [[COLORS.onGreen, COLORS.green], [COLORS.green, COLORS.card], [COLORS.text, COLORS.card], [COLORS.text, COLORS.wash], [COLORS.ink, COLORS.card], [COLORS.quiet, COLORS.page]] as const;
+    const pairs = [[COLORS.onGreen, COLORS.green], ...[COLORS.ink, COLORS.text, COLORS.quiet, COLORS.green].map((ink) => [ink, COLORS.paper])] as const;
     for (const [ink, paper] of pairs) expect(ratio(ink, paper), `${ink} on ${paper}`).toBeGreaterThanOrEqual(4.5);
   });
 });

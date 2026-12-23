@@ -38,14 +38,18 @@ describe('the privacy policy', () => {
     expect(ai).not.toMatch(/summaries and insights for coaches/);
   });
 
-  it("says a coach's permission covers the team data their CoachHelm reads, a player's included", () => {
+  it("says a coach's permission covers the team data their CoachHelm reads, and what a player's no leaves out", () => {
     render(<PrivacyPage />);
     const ai = document.getElementById('ai')!.textContent ?? '';
     expect(ai).toMatch(/A coach's permission covers the team data their CoachHelm reads/);
-    expect(ai).toMatch(/whether or not that player has allowed it/);
+    expect(ai).toMatch(/players who have not made a choice yet/);
+    expect(ai).toMatch(/their rounds, stats and direct messages are left out of their\s+coach's CoachHelm/);
+    expect(ai).toMatch(/one-to-one chat only when both people have allowed it/);
+    expect(ai).not.toMatch(/whether or not that player has allowed it/);
     const anthropic = [...document.querySelectorAll('li')].map((li) => li.textContent ?? '').find((li) => li.startsWith('Anthropic'))!;
     expect(anthropic).toMatch(/only after the person using the feature allows it/);
     expect(anthropic).toMatch(/a coach's permission covers the team data their CoachHelm reads/);
+    expect(anthropic).toMatch(/except the rounds, stats and direct messages of a player who says no/);
     expect(anthropic).not.toMatch(/person concerned/);
   });
 

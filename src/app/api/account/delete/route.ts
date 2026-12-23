@@ -39,6 +39,14 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 // visitor of the public demo gates signs into the same account, so one visitor
 // deleting it would end the demo for everyone.
 //
+// BEFORE THE DELETE, the files this person sent in GolfHelm chats. Only the
+// attachment rows say whose they are, and those rows go with the account, so
+// the files go first. A file the rows don't prove is theirs stays. If one can't
+// be removed the delete stops there and says so: the account is whole and the
+// person can try again. A reported message's files go too, on purpose: the
+// report's own link to the message is cleared by the same delete. Team documents and
+// recruiting files belong to the team and stay.
+//
 // AFTER THE DELETE, clean-ups that cannot strand an account (it is already
 // gone), reported as `warnings` if they fail:
 //   - baseball_player_engagement_events this person recorded as a coach. The
@@ -55,6 +63,8 @@ import { isSharedDemoAccount } from '@/lib/demo/shared-demo-account';
 
 const DEMO_ACCOUNT_MESSAGE = "The demo account can't be deleted.";
 const DELETE_FAILED_MESSAGE = "We couldn't delete your account. Nothing was removed. Please try again.";
+/** Said once chat files may have gone, when "Nothing was removed" would no longer be true. */
+const DELETE_FAILED_FILES_GONE_MESSAGE = "We couldn't delete your account. Some files you sent in chats may already be gone. Please try again.";
 
 /** The only strings `warnings` may hold: labels, never a raw error message. */
 const WARNING_LABELS = {
@@ -65,6 +75,76 @@ const WARNING_LABELS = {
   avatarFiles: 'avatar_files',
 } as const;
 type WarningLabel = (typeof WARNING_LABELS)[keyof typeof WARNING_LABELS];
+
+const CHAT_FILES_BUCKET = 'golf-attachments';
+
+/** Storage holds no file under a longer path, so a row with one names nothing. */
+const LONGEST_STORAGE_PATH = 1024;
+/** How much of one read's web address the paths may take. The whole address fails at about 22.8 KB. */
+const PATHS_PER_ADDRESS = 8_000;
+
+/**
+ * Paths in lists that each fit in one web address. `chunkIds` counts items and is sized for 36-character ids; a chat
+ * file's path is three times that and more, so 200 of them would not fit.
+ */
+function pathBatches(paths: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  let left = 0;
+  for (const path of paths) {
+    // The quotes and the comma around it, written out for an address, take up to 9 more.
+    const size = encodeURIComponent(path).length + 9;
+    if (!batches.length || size > left) {
+      batches.push([]);
+      left = PATHS_PER_ADDRESS;
+    }
+    batches[batches.length - 1]!.push(path);
+    left -= size;
+  }
+  return batches;
+}
+
+/** Whether a path goes nowhere but down: a name may hold two dots in a row, a folder may not be them. */
+const staysInFolder = (path: string): boolean => path.length <= LONGEST_STORAGE_PATH && !path.split('/').some((part) => part === '..' || part === '.');
+
+type ChatFileRow = { id: string; storage_path: string; golf_messages: { sender_id: string | null; conversation_id: string } };
+type ChatFiles = { paths: string[]; kept: number; error: unknown };
+
+/**
+ * The files this person sent in GolfHelm chats, and only the ones that are safe to remove.
+ *
+ * The sender's own browser writes a file's path on the row, so the row proves who sent the message, not whose file it
+ * is. A path outside the message's own chat folder, or one that somebody else's message also names, is left alone.
+ * `kept` counts those; the account still goes.
+ */
+async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<ChatFiles> {
+  const rows = () =>
+    admin.from('golf_message_attachments').select('id, storage_path, golf_messages!inner(sender_id, conversation_id)');
+
+  const mine = await fetchAllRowsResult<ChatFileRow>((from, to) =>
+    rows().eq('golf_messages.sender_id', userId).order('id', { ascending: true }).range(from, to),
+  );
+  if (mine.error) return { paths: [], kept: 0, error: mine.error };
+
+  const named = new Set((mine.data ?? []).map((row) => row.storage_path));
+  const own = new Set(
+    (mine.data ?? [])
+      .filter((row) => row.storage_path.split('/')[1] === row.golf_messages.conversation_id && staysInFolder(row.storage_path))
+      .map((row) => row.storage_path),
+  );
+
+  const paths = new Set(own);
+  for (const batch of pathBatches([...own])) {
+    const naming = await fetchAllRowsResult<ChatFileRow>((from, to) =>
+      rows().in('storage_path', batch).order('id', { ascending: true }).range(from, to),
+    );
+    if (naming.error) return { paths: [], kept: 0, error: naming.error };
+    // Compared here, not with `.neq`: a message whose sender has left holds no sender, and `.neq` would skip it.
+    for (const row of naming.data ?? []) {
+      if (row.golf_messages.sender_id !== userId) paths.delete(row.storage_path);
+    }
+  }
+  return { paths: [...paths], kept: named.size - paths.size, error: null };
+}
 
 export async function DELETE() {
   try {
@@ -127,6 +207,39 @@ export async function DELETE() {
       for (const row of engagementRows ?? []) engagementEventIds.push(row.id);
     }
 
+    const chatFiles = await chatFilesSentBy(admin, user.id);
+    if (chatFiles.error) {
+      await logServerError(
+        `Account deletion stopped: chat files could not be listed: ${describeError(chatFiles.error)}`,
+        { action: 'route.DELETE', userId: user.id },
+      );
+      return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
+    }
+    if (chatFiles.kept > 0) {
+      await logServerError(
+        `Account deletion left ${chatFiles.kept} chat file(s) in place: not provably this person's`,
+        { action: 'route.DELETE', userId: user.id },
+      );
+    }
+    for (const batch of chunkIds(chatFiles.paths)) {
+      const { error: chatFileError } = await admin.storage.from(CHAT_FILES_BUCKET).remove(batch);
+      observeStorageResult({
+        error: chatFileError,
+        operation: 'delete',
+        feature: 'account_deletion',
+        action: 'delete_chat_files',
+        bucketClass: 'golf-attachments/message_file',
+        accessDeniedOnOwnPath: true,
+      });
+      if (chatFileError) {
+        await logServerError(
+          `Account deletion stopped: ${batch.length} chat file(s) could not be removed: ${describeError(chatFileError)}`,
+          { action: 'route.DELETE', userId: user.id },
+        );
+        return NextResponse.json({ error: DELETE_FAILED_FILES_GONE_MESSAGE }, { status: 500 });
+      }
+    }
+
     // The one destructive statement. Atomic: either the whole account goes
     // (auth.users -> public.users -> profiles and everything below them), or
     // nothing does.
@@ -148,7 +261,10 @@ export async function DELETE() {
         `Account deletion failed: auth delete refused (status=${authDeleteError.status ?? 'none'} code=${authDeleteError.code ?? 'none'})`,
         { action: 'route.DELETE', userId: user.id },
       );
-      return NextResponse.json({ error: DELETE_FAILED_MESSAGE }, { status: 500 });
+      return NextResponse.json(
+        { error: chatFiles.paths.length > 0 ? DELETE_FAILED_FILES_GONE_MESSAGE : DELETE_FAILED_MESSAGE },
+        { status: 500 },
+      );
     }
 
     // The account is gone. Everything from here is clean-up that can no longer

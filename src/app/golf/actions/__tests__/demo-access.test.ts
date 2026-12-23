@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   adminFrom: vi.fn(),
   insert: vi.fn(async () => ({ data: null, error: null })),
   coachInsert: vi.fn(),
+  admin: false,
+  known: null as null | { id: string; name: string; email: string; school: string; status: string; last_contacted_at: string | null },
   logLogin: vi.fn(async () => ({})),
   checkRateLimit: vi.fn(async (_key: string) => ({ allowed: true, remaining: 4, resetAt: Date.now() + 60_000 })),
   formatTimeRemaining: vi.fn(() => '15 minutes'),
@@ -45,7 +47,10 @@ function mockAdminTable(table: string) {
   if (table === 'crm_coaches') {
     return {
       select: vi.fn(() => ({
-        eq: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: null, error: null })) })),
+        eq: vi.fn((_column: string, id: string) => {
+          const row = mocks.known?.id === id ? mocks.known : null;
+          return { maybeSingle: async () => ({ data: row, error: null }), order: () => ({ limit: async () => ({ data: row ? [row] : [], error: null }) }) };
+        }),
         ilike: vi.fn(() => ({ limit: vi.fn(async () => ({ data: [], error: null })) })),
       })),
       insert: mocks.coachInsert,
@@ -83,6 +88,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({ from: mocks.adminFrom })),
 }));
 
+vi.mock('@/lib/crm/require-crm-admin', () => ({ requireAdmin: async () => { if (!mocks.admin) throw new Error('Forbidden'); return { userId: 'me' }; } }));
 vi.mock('next/server', () => ({ after: (work: () => Promise<void>) => { mocks.afterwards.push(work); } }));
 vi.mock('@/lib/admin/digest/transport', () => ({ sendOpsAlert: mocks.alert }));
 
@@ -114,6 +120,8 @@ const VALID_INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.known = null;
+  mocks.admin = false;
   mocks.adminFrom.mockImplementation(mockAdminTable);
   mocks.insert.mockResolvedValue({ data: null, error: null });
   mocks.coachInsert.mockImplementation(() => ({
@@ -196,6 +204,46 @@ describe('enterDemo — lead-row capture', () => {
     await expect(
       enterDemo({ ...VALID_INPUT, destination: 'coachhelm' }),
     ).rejects.toThrow('REDIRECT:/golf/dashboard/intelligence?demo=1');
+  });
+});
+
+describe('enterDemo — a coach’s own link', () => {
+  const PAT = { id: '3f0c9a52-6d1e-4b7a-9c55-0a1b2c3d4e5f', name: 'Pat Rivera', email: 'Pat@Example.edu', school: 'Example University', status: 'contacted', last_contacted_at: null as string | null };
+  const saved = () => mocks.insert.mock.calls.at(-1)?.at(0 as never) as unknown as Record<string, unknown>;
+
+  it('lets them in with what we know, on their own record, and adds no lead', async () => {
+    mocks.known = PAT;
+    await expect(enterDemo({ guest: PAT.id })).rejects.toThrow('REDIRECT:/golf/dashboard?demo=1');
+    expect(saved()).toMatchObject({ name: 'Pat Rivera', email: 'pat@example.edu', school: 'Example University', crm_coach_id: PAT.id });
+    expect(mocks.coachInsert).not.toHaveBeenCalled();
+  });
+
+  it('keeps a coach who goes in within a minute of the email: somebody had to press', async () => {
+    mocks.known = { ...PAT, last_contacted_at: new Date(Date.now() - 40_000).toISOString() };
+    await expect(enterDemo({ guest: PAT.id })).rejects.toThrow('REDIRECT:');
+    expect(saved()).toMatchObject({ traffic_quality: 'unknown', crm_coach_id: PAT.id });
+  });
+
+  it('lets one of us in through a coach’s link without counting it as theirs', async () => {
+    mocks.known = PAT;
+    mocks.admin = true;
+    await expect(enterDemo({ guest: PAT.id })).rejects.toThrow('REDIRECT:/golf/dashboard?demo=1');
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.logLogin).not.toHaveBeenCalled();
+  });
+
+  it('looks nobody up for a caller over the limit', async () => {
+    mocks.known = PAT;
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, remaining: 0, resetAt: Date.now() + 60_000 });
+    expect(await enterDemo({ guest: PAT.id })).toEqual({ success: false, error: expect.stringContaining('Too many demo attempts') });
+    expect(mocks.adminFrom).not.toHaveBeenCalled();
+  });
+
+  it('asks who they are when the link names nobody, and signs nobody in', async () => {
+    for (const guest of ['4f0c9a52-6d1e-4b7a-9c55-0a1b2c3d4e5f', 'nonsense', '']) {
+      expect(await enterDemo({ guest })).toEqual({ success: false, error: expect.stringContaining('Tell us who you are') });
+    }
+    expect(mocks.signInWithPassword).not.toHaveBeenCalled();
   });
 });
 

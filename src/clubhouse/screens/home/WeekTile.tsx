@@ -1,16 +1,25 @@
 'use client';
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ChAgendaRow, ChHomeDay } from '../../data/home';
 import { useChClock } from '../../lib/use-clock';
 import { rebuiltHref } from '../../shell/nav';
 import { HomeTile } from './HomeTile';
 import { EMPTY_COPY } from '../../ui/empty-copy';
+import { weekdayMonthDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
-import { TILE_FAILED, weekDots, weekIsEmpty, weekLine } from './board-model';
+import { TILE_FAILED, weekDots, weekIsEmpty, weekLine, type WeekDot } from './board-model';
 import type { Fail } from './board-fail';
 import { agendaDetail, agendaTime } from './agenda-clock';
 import { CALENDAR } from './event-links';
+
+/** The desk card lists at most this many events. */
+const AGENDA_ROWS = 3;
+
+/** "Wednesday, Dec 23, today: 2 events": a day in words, for its link into the calendar. */
+const dayWords = (d: WeekDot) =>
+  `${d.name}, ${weekdayMonthDay(d.date).split(', ')[1]}${d.today ? ', today' : ''}: ${d.events === 0 ? 'no events' : plural(d.events, 'event')}${d.ring ? ', a competition or trip' : ''}`;
 
 const OUTLINE_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -28,13 +37,13 @@ function OutlineWeek({ todayAt }: { todayAt: number }) {
   );
 }
 
-/** Today's events as a short list, for the desk's wider card: the time, the title and where. */
+/** Today's events, then the competitions later this week, as a short list for the desk's wider card: the time or day, the title and where. */
 function Agenda({ rows }: { rows: ChAgendaRow[] }) {
   const clock = useChClock();
   if (!rows.length) return null;
   return (
     <ul className="ch-h-agenda">
-      {rows.slice(0, 3).map((r) => (
+      {rows.map((r) => (
         <li key={r.id}>
           <span className="ch-h-agenda__t ch-num">{agendaTime(r, clock)}</span>
           <span className="ch-h-agenda__b">
@@ -49,7 +58,8 @@ function Agenda({ rows }: { rows: ChAgendaRow[] }) {
 
 /**
  * This week: day letters M to S with no dates under them, today as a pill, a dot per event, a ring for a qualifier,
- * tournament or trip, and one line for the next notable event. The desk adds today's agenda. Empty when no event and no trip.
+ * tournament or trip, and one line for the next notable event. Each day opens the calendar on that day. The desk lists today's
+ * events and the week's competitions, and then leaves out the line, which would name one of them twice. Empty when no event and no trip.
  */
 export function WeekTile({
   days,
@@ -88,9 +98,10 @@ export function WeekTile({
   }
   const dots = weekDots(days);
   const line = weekLine(note);
-  const today = agenda?.filter((r) => r.when === 'today') ?? [];
+  const listed = desk ? (agenda ?? []).slice(0, AGENDA_ROWS) : [];
+  const calendar = rebuiltHref(CALENDAR, who);
   return (
-    <HomeTile data-ctl="CTL-P002-105" {...base} href={rebuiltHref(CALENDAR, who)} linkLabel="Open the calendar" ctl="CTL-P002-082">
+    <HomeTile data-ctl="CTL-P002-105" {...base} href={calendar} linkLabel="Open the calendar" ctl="CTL-P002-082">
       <ol className="ch-h-wk">
         {dots.map((d) => (
           <li key={d.date} className={d.today ? 'is-today' : undefined} aria-current={d.today ? 'date' : undefined}>
@@ -102,12 +113,16 @@ export function WeekTile({
                 Array.from({ length: Math.max(1, d.dots) }, (_, i) => <i key={i} className={'ch-h-wk__dot' + (d.ring && i === 0 ? ' is-ring' : '')} />)
               )}
             </span>
-            <span className="ch-sr-only">{`${d.name}${d.today ? ', today' : ''}: ${d.events === 0 ? 'no events' : plural(d.events, 'event')}${d.ring ? ', a competition or trip' : ''}`}</span>
+            {calendar ? (
+              <Link data-ctl="CTL-P002-106" prefetch={false} href={`${calendar}?date=${d.date}`} className="ch-h-wk__go" aria-label={dayWords(d)} />
+            ) : (
+              <span className="ch-sr-only">{dayWords(d)}</span>
+            )}
           </li>
         ))}
       </ol>
-      {line && <p className="ch-h-wk__line">{line}</p>}
-      {desk && <Agenda rows={today} />}
+      {line && !listed.some((r) => r.when === 'later') && <p className="ch-h-wk__line">{line}</p>}
+      <Agenda rows={listed} />
     </HomeTile>
   );
 }

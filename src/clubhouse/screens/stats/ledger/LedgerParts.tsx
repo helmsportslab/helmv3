@@ -4,13 +4,12 @@ import { Icon } from '../../../ui/Icon';
 import type { changeChip } from './ledger-model';
 
 /**
- * The Strokes ledger's small marks (SPEC 3): the change chip, a leg dot, a sparkline and the gap ring. Marks are hidden from
+ * The Strokes ledger's small marks (SPEC 3): the change chip, a leg dot and a sparkline. Marks are hidden from
  * assistive tech; the figure or words beside each carry its meaning.
  */
 
 /** Path and dash geometry, rounded so the markup stays short (not display rounding, CONS-15). */
 const tenth = (v: number) => Math.round(v * 10) / 10;
-const hundredth = (v: number) => Math.round(v * 100) / 100;
 
 export function LedgerChip({ chip, short = false }: { chip: NonNullable<ReturnType<typeof changeChip>>; short?: boolean }) {
   const words = `${chip.dir === 'up' ? 'Up' : chip.dir === 'down' ? 'Down' : 'No change'} ${chip.text} ${chip.words}`;
@@ -60,31 +59,5 @@ export function LedgerSpark({ values, token, zero = false, width = 76, height = 
       <path className="ch-stl-spark__line" d={d} />
       {lastIdx >= 0 && <circle className="ch-stl-spark__end" cx={x(lastIdx)} cy={y(values[lastIdx]!)} r={2.5} />}
     </svg>
-  );
-}
-
-/** The gap ring: how much of the first week's gap is closed, 0 to 100 drawn. */
-export function LedgerRing({ pct, size }: { pct: number; size: number }) {
-  const stroke = 7;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const share = Math.max(0, Math.min(100, pct)) / 100;
-  return (
-    <span className="ch-stl-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
-        <circle className="ch-stl-ring__track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
-        <circle
-          className="ch-stl-ring__value"
-          data-ch-ledger-ring=""
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          strokeWidth={stroke}
-          strokeDasharray={`${hundredth(c * share)} ${hundredth(c)}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </svg>
-      <span className="ch-stl-ring__v ch-num">{Math.max(0, pct)}%</span>
-    </span>
   );
 }

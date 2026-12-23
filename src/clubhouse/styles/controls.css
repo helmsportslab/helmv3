@@ -713,7 +713,7 @@
      rise's). Only the lift rides: the height cap and the bottom padding change at once, since a transition of either
      would lay the sheet out on every frame (clubhouse/no-layout-motion). The panel, not the dialog: menus and tooltips portal into the dialog at fixed coordinates. */
   .ch-modal__panel {
-    transition: translate var(--ch-dur-reveal) var(--ch-ease-ios);
+    transition: translate var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard);
   }
   body.keyboard-open .ch-modal {
     max-height: calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top) - 8px);
@@ -1710,7 +1710,7 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
 }
 /* OVL-02: as the sheet above, the form sheet's panel rides up with the keys on their beat rather than jumping. */
 .ch-fsheet {
-  transition: translate var(--ch-dur-reveal) var(--ch-ease-ios);
+  transition: translate var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard);
 }
 body.keyboard-open .ch-fsheet {
   translate: 0 calc(-1 * var(--keyboard-height, 0px));

@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../../shell/quick-chat/qc-seam';
-import { AskLook } from '../../look';
 import { TaskCard } from '../TaskCard';
 
 const view = (): AskProposalView => ({
@@ -26,12 +25,10 @@ const view = (): AskProposalView => ({
   status: 'live',
   receipt: null,
 });
-const show = (look?: 'a') =>
+const show = () =>
   render(
     <QcSeam.Provider value={{ week: { days: [] } as never }}>
-      <AskLook.Provider value={look}>
         <TaskCard view={view()} onApprove={vi.fn()} onDeny={vi.fn()} onEdit={vi.fn()} />
-      </AskLook.Provider>
     </QcSeam.Provider>,
   );
 
@@ -39,7 +36,7 @@ afterEach(cleanup);
 
 describe('the event card as four facts in option A', () => {
   it('lists When, Where and Who, with Edit on the rows that can change', () => {
-    show('a');
+    show();
     const rows = [...document.querySelectorAll('.ch-akc-panel__row dt')].map((d) => d.textContent);
     expect(rows).toEqual(['When', 'Where', 'Who']);
     expect(screen.getByRole('button', { name: 'Edit when' })).toBeTruthy();
@@ -48,13 +45,8 @@ describe('the event card as four facts in option A', () => {
   });
 
   it('opens the edit form from Where, and leaves the panel', () => {
-    show('a');
+    show();
     fireEvent.click(screen.getByRole('button', { name: 'Edit where' }));
-    expect(document.querySelector('.ch-akc-panel')).toBeNull();
-  });
-
-  it('keeps the old rows with the flag off', () => {
-    show(undefined);
     expect(document.querySelector('.ch-akc-panel')).toBeNull();
   });
 });

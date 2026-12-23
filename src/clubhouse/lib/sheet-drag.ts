@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { haptic } from './haptics';
 import { hapticPrepare } from './haptic-prepare';
+import { chDialogSaving } from './dialog-saving';
 import { CH_DUR, CH_EASE_IOS_CSS, chSpringCurve } from './motion';
 import { CH_SHEET_FLICK_MIN_PX, CH_SHEET_FLICK_PX_PER_MS, CH_SHEET_MEDIUM_DIM, CH_SHEET_MEDIUM_MIN_PX, CH_SHEET_MEDIUM_SHARE, sheetDragCloses } from './gesture-rules';
 
@@ -100,6 +101,25 @@ function offsetNow(el: HTMLElement, direction: ChSheetDirection): number {
 }
 
 /**
+ * How far a sheet still is from open while it rises, and the rise stopped there: the finger that lands on it takes it from
+ * where it is. The rise is on the sheet itself or on the panel in it, by its own `transform`; 0 once it is up.
+ */
+function catchRise(el: HTMLElement, direction: ChSheetDirection): number {
+  let out = 0;
+  for (const n of [el, el.firstElementChild]) {
+    if (!(n instanceof HTMLElement) || !n.getAnimations) continue;
+    const shift = transformAlong(getComputedStyle(n).transform ?? '', direction === 'left' ? 'x' : 'y');
+    if (!shift) continue;
+    // A `translate` on its way (a settle, the keyboard's lift) is not the rise: only what moves `transform` stops here.
+    const rising = n.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect | null)?.getKeyframes?.().some((k) => 'transform' in k));
+    if (!rising.length) continue;
+    for (const a of rising) a.finish();
+    out += direction === 'down' ? shift : -shift;
+  }
+  return out;
+}
+
+/**
  * The y of a computed `translate` value, in px. A browser drops a zero y when it serializes (`translate: 0 0px`
  * reads back `0px`), so one value means y = 0, and `none` is no offset. NaN only when there is no value at all.
  */
@@ -111,16 +131,24 @@ export function chTranslateY(translate: string | null | undefined): number {
   return parts.length > 1 ? parseFloat(parts[1]!) : 0;
 }
 
-/** The vertical offset in a computed `transform` (a matrix in a browser; the authored string in a test DOM), in px. */
-function transformY(transform: string): number {
+/** The offset along `axis` in a computed `transform` (a matrix in a browser; the authored string in a test DOM), in px. */
+function transformAlong(transform: string, axis: 'x' | 'y'): number {
   const t = transform.trim();
   if (!t || t === 'none') return 0;
-  const nums = (s: string) => s.split(',').map((n) => parseFloat(n));
-  const fn = /^(matrix3d|matrix|translate3d|translateY|translate)\(([^)]*)\)/.exec(t);
+  const fn = /^(matrix3d|matrix|translate3d|translateX|translateY|translate)\(([^)]*)\)/.exec(t);
   if (!fn) return 0;
-  const args = nums(fn[2] ?? '');
-  const y = fn[1] === 'matrix3d' ? args[13] : fn[1] === 'matrix' ? args[5] : fn[1] === 'translateY' ? args[0] : args[1];
-  return Number.isFinite(y) ? (y as number) : 0;
+  const args = (fn[2] ?? '').split(',').map((n) => parseFloat(n));
+  const y = axis === 'y';
+  const at: Record<string, number | undefined> = {
+    matrix3d: args[y ? 13 : 12],
+    matrix: args[y ? 5 : 4],
+    translate3d: args[y ? 1 : 0],
+    translate: args[y ? 1 : 0],
+    translateX: y ? 0 : args[0],
+    translateY: y ? args[0] : 0,
+  };
+  const v = at[fn[1]!];
+  return Number.isFinite(v) ? (v as number) : 0;
 }
 
 /**
@@ -133,7 +161,15 @@ export function chLiveY(el: Element | null | undefined): number {
   const cs = getComputedStyle(el);
   const parts = cs.translate && cs.translate !== 'none' ? cs.translate.split(' ') : [];
   const t = parts.length > 1 ? parseFloat(parts[1]!) : 0;
-  return transformY(cs.transform ?? '') + (Number.isFinite(t) ? t : 0);
+  return transformAlong(cs.transform ?? '', 'y') + (Number.isFinite(t) ? t : 0);
+}
+
+/** Where `el` stands sideways right now, in px, as `chLiveY` reads it up and down: what a drag that catches a card on its way home starts from. */
+export function chLiveX(el: Element | null | undefined): number {
+  if (!el) return 0;
+  const cs = getComputedStyle(el);
+  const t = cs.translate && cs.translate !== 'none' ? parseFloat(cs.translate.split(' ')[0]!) : 0;
+  return transformAlong(cs.transform ?? '', 'x') + (Number.isFinite(t) ? t : 0);
 }
 
 /** How far a drag has carried `el` toward closing, from its inline `translate` (what an exit starts from). */
@@ -386,9 +422,9 @@ export function useSheetDrag(
     (el: HTMLElement, pointerId: number, at: number, timeStamp: number, capture: Element | null) => {
       const coordinate = (event: { clientX: number; clientY: number }) => (direction === 'left' ? -event.clientX : direction === 'up' ? -event.clientY : event.clientY);
       flings.delete(el);
-      // From where it is: mid spring-back, or resting at medium (CB-2), not from full height.
+      // From where it is: mid rise, mid spring-back, or resting at medium (CB-2), not from full height.
       const rested = detents.get(el);
-      const shown = settling.current ? offsetNow(el, direction) : (rested?.rest ?? 0);
+      const shown = (settling.current ? offsetNow(el, direction) : (rested?.rest ?? 0)) + catchRise(el, direction);
       settling.current?.();
       held.add(el);
       // Mid spring-back above its open position, the finger takes it from where the band had it.
@@ -419,7 +455,7 @@ export function useSheetDrag(
       if (pin) pin.style.transition = 'none';
       // The landing's generator wakes as the drag starts, so the settle is not late.
       hapticPrepare('settle');
-      // Caught mid spring-back, it stays under the finger (dropping its transition would jump it to rest).
+      // Caught mid rise or mid spring-back, it stays under the finger (dropping its transition would jump it to rest).
       if (shown) put(shown);
       let dy = shown;
       const start = shown;
@@ -454,25 +490,24 @@ export function useSheetDrag(
         const d = detents.get(el);
         // A cancel (the browser taking the touch) never closes it; a release past a quarter of the height (a third for
         // Messages) or a flick does (lib/gesture-rules.ts). With a medium (CB-2) it lands on a detent or closes
-        // (sheetDetentLands); a cancel goes back to the detent it was on.
-        const lands: ChSheetDetent | null = ev.type !== 'pointerup' ? null : d ? sheetDetentLands({ offset: dy, size, medium: d.medium, speed, from: start }) : sheetDragCloses({ offset: dy, size, speed, fraction: messages ? MS_CLOSE_FRACTION : undefined }) ? 'close' : null;
+        // (sheetDetentLands); a cancel goes back to the detent it was on, and so does a sheet whose key is saving.
+        const lands: ChSheetDetent | null = ev.type !== 'pointerup' || chDialogSaving(dialog) ? null : d ? sheetDetentLands({ offset: dy, size, medium: d.medium, speed, from: start }) : sheetDragCloses({ offset: dy, size, speed, fraction: messages ? MS_CLOSE_FRACTION : undefined }) ? 'close' : null;
         if (lands === 'close') {
           if (floored) el.style.boxShadow = '';
           flings.set(el, { speed: Math.max(0, speed), at: performance.now() });
           sheetSettleHaptic();
           close.current();
-          // A close the sheet's owner refuses (unsaved changes: it asks first) leaves it open: it goes back to the detent
-          // it was on rather than hanging where the finger let go (CB-2).
-          if (d) {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
-                if (!el.isConnected || el.closest('[data-closing]') || dialog?.open === false || stop.current || held.has(el)) return;
-                flings.delete(el);
-                dy = sheetDragOffset(el, direction);
-                springBack(0, d.rest);
-              }),
-            );
-          }
+          // A close the sheet's owner refuses (unsaved changes: it asks first; a save in flight) leaves it open: it goes back
+          // to where it was, full height or the detent it was on (CB-2), with its dim, rather than hanging where the finger
+          // let go. Only a <dialog> can say it is still open: a drop or a viewer that closes some other way is left alone.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (!dialog?.open || !el.isConnected || el.closest('[data-closing]') || stop.current || held.has(el)) return;
+              flings.delete(el);
+              dy = sheetDragOffset(el, direction);
+              springBack(0);
+            }),
+          );
           return;
         }
         if (d && lands) {

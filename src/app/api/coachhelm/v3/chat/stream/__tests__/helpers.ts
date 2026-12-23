@@ -2,6 +2,7 @@
  * Test doubles for the chat route suite: an in-memory Supabase client small enough to read, and a scripted model.
  * The route, the engine, the store, the ledger and the hold all run for real against them.
  */
+import { AI_CONSENT_VERSION } from '@/lib/coachhelm/ai-consent';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import type { ModelClient, ModelRequest, ModelResponse, ModelStream, ModelStreamEvent } from '@/lib/coachhelm/v3/chat/engine/model';
@@ -38,7 +39,7 @@ const nextId = () => `00000000-0000-4000-8000-${String((seq += 1)).padStart(12, 
 
 /** A PostgREST-shaped query builder over arrays. Only what the chat code calls. */
 /** The account metadata of a person who allowed CoachHelm to send to Anthropic, under the current disclosure. */
-export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: 1 } };
+export const CONSENTED_METADATA = { coachhelm_ai_consent: { status: 'granted', at: '2026-12-13T12:00:00.000Z', version: AI_CONSENT_VERSION } };
 
 export function fakeDb(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; chatTasks?: boolean; ledgerMeasure?: boolean } = {}): FakeDb {
   const db: FakeDb = { tables: {}, modelColumns: opts.modelColumns ?? true, holdColumn: opts.holdColumn ?? true, surfaceColumn: opts.surfaceColumn ?? true, chatTasks: opts.chatTasks ?? true, ledgerMeasure: opts.ledgerMeasure ?? true, client: null };

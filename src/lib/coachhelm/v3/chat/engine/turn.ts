@@ -23,9 +23,9 @@ import { codeOutputsOf, defaultGroundingCheck, type GroundingCheck } from './gro
 import { runModelLoop, toolResultsMessage, type LoopState, type LoopStop, type PendingDecision } from './loop';
 import { holdTurn, type Stoppable } from './running';
 import { emptyUsage, fallbackModelOf, profileFor, turnCostUsd, TURN_DEADLINE_MS, type ChatFeatures, type FeatureGroup, type ModelClient, type ModelMessage, type ModelProfile, type SystemPrompt, type ToolResultBlock, type UsageTotals } from './model';
-import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, receiptPart, textOfParts, TURN_INCOMPLETE_PART, TURN_MEASURE_PART, TURN_META_PART, TURN_STOPPED_NOTE, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
+import { applyChatEvent, CARD_REVISION_PART, CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, receiptPart, textOfParts, TURN_INCOMPLETE_PART, TURN_LEFT_OUT_PART, TURN_MEASURE_PART, TURN_WORDS_FROM_PART, TURN_META_PART, TURN_STOPPED_NOTE, turnLeftOutOf, turnWordsFrom, turnMeasureOf, turnMetaOf, type ChatCardRevision, type ChatErrorAction, type ChatErrorKind, type ChatEvent, type ChatScreenEcho, type ChatTurnMeasure, type ChatTurnMeta, type ChatTurnStatus, type ChatUIMessage, type ChatUIPart, type WireDataPart } from './protocol';
 import { suggestFor } from './suggestions';
-import { buildHistory, collectReads, findOpenDecision, saveCardState, saveResumeToLedger, saveTurn, type LoadedConversation, type OpenDecision } from './store';
+import { buildHistory, collectReads, findOpenDecision, leftOutNow, replayable, saveCardState, saveResumeToLedger, saveTurn, type LoadedConversation, type OpenDecision } from './store';
 import { lastRowNumberOf, lastSeqOf, workOf } from './steps';
 import { declineTask, reviseTask, settleAbandonedTask, startConfirm, startConfirmAll, type DecisionOutcome, type TaskDeps } from './tasks';
 import { TITLE_ROW_ID } from './titles';
@@ -132,6 +132,8 @@ const REFUSAL_NOTE = 'I can’t help with that one. Try asking it another way, o
 const TRUNCATED_NOTE = 'That answer ran too long to finish. Ask for a smaller piece of it.';
 /** What the model is told after the words of an answer the coach stopped. */
 const STOPPED_APP_NOTE = 'The person pressed Stop here, so your answer above was cut off and they saw no more of it.';
+/** What the model is told when earlier turns were not sent again (`replayable`). It says that something is missing, never who it was about. */
+const LEFT_OUT_TURNS_NOTE = 'Earlier messages in this chat are left out here, because a choice about what CoachHelm’s AI may use has changed since. The coach still sees them. If this message leans on one of them, say you can’t see it any more and read what you need again or ask; never guess what was said.';
 const CARD_GONE_NOTE = 'This card can no longer be confirmed. Ask CoachHelm to prepare it again.';
 const CARD_RETRY_NOTE = 'That could not be confirmed just now. Try again, or ask CoachHelm to prepare it again.';
 const NOT_SAVED_NOTE = 'That answer could not be saved, so it may be gone after a reload. Please ask again.';
@@ -379,6 +381,12 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     // Folded into the stored parts and not sent: the browser never holds it.
     measured = measureNow(stop);
     ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_MEASURE_PART, id: 'turn-measure', data: measured } });
+    // Who this turn sent nothing about. A turn carried on by a Confirm keeps only those left out of every request that worked on it.
+    const ids = leftOutBefore ? leftOutBefore.filter((id) => leftOut?.includes(id)) : (leftOut ?? []);
+    if (ids.length > 0 || leftOutBefore?.length) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_LEFT_OUT_PART, id: 'turn-left-out', data: { ids } } });
+    // Whose messages it read, every request's together. One that read a thread before this was kept still can't say, so it isn't made to.
+    const words = [...new Set([...(wordsBefore ?? []), ...(state.wordsFrom ?? [])])];
+    if (wordsBefore !== null && (state.wordsFrom || words.length > 0)) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_WORDS_FROM_PART, id: 'turn-words-from', data: { ids: words } } });
     const finished = (p: ChatUIPart) => ['done', 'failed'].includes(String((p.data as { state?: unknown } | undefined)?.state));
     const reads = ui.parts.filter((p) => p.type === 'data-progress' && readNames.has(String((p.data as { tool?: unknown } | undefined)?.tool)) && finished(p)).length;
     // The steps are the turn's own rows, earlier requests' included, so these two need no adding up.
@@ -388,7 +396,16 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   };
 
   const open = deps.store ? await findOpenDecision(sb, loaded, coachId).catch(() => null) : null;
-  const { reads, nextRef } = collectReads(loaded);
+  // What a player who has said no may not be sent about: a turn that holds it is not sent again, and its reads can't be cited or tapped.
+  // The numbering still counts them, so a new read never takes the name of one on the coach's screen.
+  const leftOut = leftOutNow(deps.toolContext.who, loaded);
+  const shown = replayable(loaded, leftOut);
+  const { reads: storedReads, nextRef } = collectReads(loaded);
+  const reads = shown === loaded ? storedReads : collectReads(shown).reads;
+  /** A continued turn's own list, from the requests before this one. Null for a new turn. */
+  let leftOutBefore: string[] | null = null;
+  /** Whose messages the requests before this one read. Null when one of them read a thread and did not say. */
+  let wordsBefore: string[] | null = [];
   const profile = deps.profile ?? profileFor('ask');
   // Once the API has refused a per-message effort in this conversation, no later turn sends one (nor replays the stored ones):
   // the refused request is paid once. What is stored is not changed.
@@ -431,7 +448,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       return;
     }
     const tool = deps.tools.find((t): t is TaskTool<unknown> => t.kind === 'task' && t.name === task.tool);
-    const result = await reviseTask(deps.tasks, tool, { ...toolContext, reads }, key, input.edits, input.revision);
+    const result = await reviseTask(deps.tasks, tool, { ...toolContext, reads: storedReads }, key, input.edits, input.revision);
     const current = result.proposal ?? shown?.data;
     if (result.ok) {
       // The stored card is replaced in place, and the turn goes on waiting. If this save fails the ledger still holds the new plan:
@@ -467,6 +484,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     ui = { id: open.row.id, role: 'assistant', parts: before };
     earlier = turnMetaOf(before);
     earlierMeasure = turnMeasureOf(before);
+    leftOutBefore = turnLeftOutOf(before);
+    wordsBefore = turnWordsFrom(before);
     // This request's steps are numbered on from the turn's stored ones, and never take a stored step's id (which would replace it).
     state.seq = lastSeqOf(before);
     state.nextProgress = lastRowNumberOf(before);
@@ -474,7 +493,8 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
 
     const toolFor = (name: string) => deps.tools.find((t): t is TaskTool<unknown> => t.kind === 'task' && t.name === name);
     const tool = toolFor(task.tool);
-    const ctx: ToolContext = { ...toolContext, reads };
+    // The card is written from its stored plan and no model sees this, so it has every read it was planned from.
+    const ctx: ToolContext = { ...toolContext, reads: storedReads };
     // Whatever happens to the closing words, a turn whose card the coach has answered is stored as complete.
     const store = async (appended: ModelMessage[], stillPending: PendingDecision | null, stop: string) => {
       stamp(stop);
@@ -570,7 +590,14 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     }
 
     const answer = toolResultsMessage(next);
-    state.messages = [...buildHistory(loaded, { before: open.row }), ...open.appended, answer];
+    if (!shown.rows.includes(open.row)) {
+      // The turn that asked holds what a player has since said no to. The card is settled and says so itself; the model is not asked
+      // for closing words, because it would be sent that turn.
+      await store([...open.appended, answer], null, 'none');
+      await finish('complete', 'none', null, { grounded: true, unmatched: [] }, before);
+      return;
+    }
+    state.messages = [...buildHistory(shown, { before: open.row, who: deps.toolContext.who }), ...open.appended, answer];
     state.appended = [...open.appended, answer];
     state.steps = pending.steps;
     state.container = pending.container ?? null;
@@ -634,7 +661,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       void logServerError(`chat/stream: declined card not stored: ${err instanceof Error ? err.message : 'unknown'}`, { action: 'v3.chat.stream.persist' }, 'warning');
     });
     // Only where the asking tool call is itself in the replayed history does it need its results; a text replay has no call to answer.
-    if (loaded.mode === 'columns' && open.pending && open.row.model_messages) {
+    if (loaded.mode === 'columns' && open.pending && open.row.model_messages && shown.rows.includes(open.row)) {
       const answer = toolResultsMessage({ order: open.pending.order, results });
       declined.push(...(answer.content as ToolResultBlock[]));
     }
@@ -663,9 +690,11 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     if (!said) return [bareQuestion];
     return [bareQuestion, { role: 'assistant', content: [{ type: 'text', text: said }] }, { role: 'user', content: [{ type: 'text', text: appNote(STOPPED_APP_NOTE) }] }];
   };
-  const note = [deps.turnNote?.trim(), tapped?.line].filter(Boolean).join('\n');
+  // The turn being tried again is never replayed, so it is not something missing.
+  const missing = loaded.rows.some((r) => r.client_turn_id !== deps.clientTurnId && !shown.rows.includes(r));
+  const note = [deps.turnNote?.trim(), tapped?.line, missing ? LEFT_OUT_TURNS_NOTE : null].filter(Boolean).join('\n');
   const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
-  const history = buildHistory(loaded, { withoutTurn: deps.clientTurnId });
+  const history = buildHistory(shown, { withoutTurn: deps.clientTurnId, who: deps.toolContext.who });
   // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.
   sentEffort = turnEffortFor({ why: isWhyQuestion(input.text), profile, features: state.features, history });
