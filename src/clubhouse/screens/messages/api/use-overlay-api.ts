@@ -126,6 +126,6 @@ export function useOverlayApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'edit' |
         );
       },
       // P-1 Seen by: the open conversation's read map, from the thread's hook.
-      receipts: msgs.readMarks ? { status: msgs.readMarks.status, marks: msgs.readMarks.byUser, retry: () => void msgs.refetchReadMarks?.() } : undefined
+      receipts: msgs.readMarks ? { status: msgs.readMarks.status, marks: msgs.readMarks.byUser, starts: msgs.readMarks.startByUser, retry: () => void msgs.refetchReadMarks?.() } : undefined
   };
 }

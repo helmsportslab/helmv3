@@ -13,11 +13,14 @@ paths:
   migration is merged and reviewed, apply it yourself: rehearse it with its
   pgTAP checks on staging in one transaction ending in ROLLBACK, then run
   `node scripts/db/apply.mjs <file> --apply` from a clean main
-  (`docs/operations/APPLY_PATH.md`).
+  (`docs/operations/APPLY_PATH.md`). Deleting or overwriting stored data needs
+  Nick's yes first, and no other database change does (`AGENTS.md` "Invariants").
+- A migration that creates a `public` table or view names who may use it, with a `GRANT` or `REVOKE` in the same
+  file (`src/test/schema/new-tables-name-their-access.test.ts` checks it).
 - `supabase/migrations/HELD.md` lists migrations deliberately not applied: read its row before touching one.
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.
 - Supabase: the claude.ai connector with all its current tools (SQL, migrations, branches, logs, advisors, edge
   functions, notebooks); `project_id` picks production (`qmnssrrolpinvwjjnufo`) or staging (`ybmwektreyrwjscxlogv`).
-  Nothing blocks a tool or a destructive statement: check the target first. Guidance: the `supabase` and
+  Nothing blocks a tool or a destructive statement (`apply_migration` only asks first): check the target. Guidance: the `supabase` and
   `supabase-postgres-best-practices` skills (Supabase's official agent skills), plus `helm-supabase` for this repo's
   traps. What is enforced: `docs/CONTROL_PLANE_ENFORCEMENT.md`.

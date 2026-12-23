@@ -52,6 +52,20 @@ describe('judgeMotion', () => {
     expect(judgeMotion([row({ duration: 155, name: 'background-color', props: ['background-color'] })], { reduced: false, tokens, phase: 'interaction' })).toEqual([]);
     expect(out.some((b) => /^first-paint: li\.ch-row animates .*stagger/.test(b))).toBe(true);
   });
+  it('fails a flex-grow glide, which lays the row out again on every frame (ALL-C21)', () => {
+    const out = judgeMotion([row({ name: 'flex-grow', props: ['flex-grow'], duration: 260, target: 'div.ch-zfw__seg' })], { reduced: false, tokens, phase: 'interaction' });
+    expect(out).toEqual(['layout: div.ch-zfw__seg flex-grow animates flex-grow']);
+  });
+  it('fails a filter, a backdrop or a clip that animates, except on the approved designs (ALL-C13)', () => {
+    const run = (prop: string, target: string, duration = 180) =>
+      judgeMotion([row({ name: prop, props: [prop], duration, target })], { reduced: false, tokens, phase: 'interaction' });
+    for (const prop of ['filter', 'backdrop-filter', 'clip-path']) expect(run(prop, 'div.ch-x'), prop).toEqual([`paint: div.ch-x ${prop} animates ${prop}`]);
+    expect(run('clip-path', 'div.ch-bf-x__panel')).toEqual([]);
+    expect(run('filter', 'div.ch-frame-route')).toEqual([]);
+    // Approved for its own property only, and an instant swap is not motion.
+    expect(run('filter', 'div.ch-bf-x__panel')).toHaveLength(1);
+    expect(run('filter', 'div.ch-x', 0)).toEqual([]);
+  });
   it('fails anything that runs under Reduce Motion, loops included', () => {
     const out = judgeMotion([row({ at: 2000 }), row({ iterations: 'infinite', duration: 1900, name: 'ch-shimmer' })], { reduced: true, tokens });
     expect(out).toHaveLength(2);

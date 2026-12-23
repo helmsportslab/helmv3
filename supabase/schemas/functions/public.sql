@@ -4438,17 +4438,25 @@ BEGIN
     c.created_by,
     (SELECT m.content FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT m.created_at FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT m.sender_id FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT COUNT(*) FROM public.golf_messages m
       WHERE m.conversation_id = c.id
         AND m.sender_id <> v_uid
         AND NOT COALESCE(m.is_deleted, FALSE)
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
         AND CASE
               WHEN cp.last_read_at IS NOT NULL THEN m.created_at > cp.last_read_at
               WHEN COALESCE(c.is_team_chat, FALSE) THEN TRUE
@@ -4486,6 +4494,8 @@ BEGIN
         WHERE hm.conversation_id = c.id
           AND hm.is_deleted = FALSE
           AND hm.created_at > cp.hidden_at
+          AND NOT public.hidden_from_me(hm)
+          AND (cp.sees_from IS NULL OR hm.created_at >= cp.sees_from)
       )
     )
   ORDER BY c.is_team_channel DESC NULLS LAST, c.updated_at DESC;
@@ -4512,6 +4522,7 @@ CREATE OR REPLACE FUNCTION "public"."get_golf_message_attachments"("p_message_id
         ON cp.conversation_id = m.conversation_id
       WHERE m.id = p_message_id
         AND cp.user_id = auth.uid()
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
     ) THEN
       RAISE EXCEPTION 'not a participant in this conversation'
         USING ERRCODE = '42501';
@@ -5896,6 +5907,32 @@ $$;
 ALTER FUNCTION "public"."golf_normalize_name"("p" "text") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_normalize_name"("p" "text") IS 'Normalizes a course/tee name for dedup (lower, trim, drop No./No/#/Number tokens, collapse spaces). Anchored on word boundaries so it cannot strip "No" out of words like "Northwood". IMMUTABLE.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_org_id IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM public.golf_coaches c
+      WHERE c.user_id = (SELECT auth.uid())
+        AND c.organization_id = p_org_id
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.golf_team_members m
+      JOIN public.golf_players p ON p.id = m.player_id
+      JOIN public.golf_teams t ON t.id = m.team_id
+      WHERE p.user_id = (SELECT auth.uid())
+        AND t.organization_id = p_org_id
+        AND m.status IS DISTINCT FROM 'removed'::public.team_member_status
+    )
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") IS 'True when the caller coaches in this organization, or has a membership in one of its teams that is not removed.';
 
 CREATE OR REPLACE FUNCTION "public"."golf_player_anonymize_on_unlink"() RETURNS "trigger"
     LANGUAGE "plpgsql"
@@ -19255,7 +19292,7 @@ ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "pos
 COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
 
 -- App Store 1.2 reports and blocks (HELD 20261216120000).
-CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19271,7 +19308,7 @@ ALTER FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") OWNER
 
 COMMENT ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") IS 'True when p_a and p_b have blocked each other in either direction. service_role only: the server refuses a new one-to-one thread with it.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19417,11 +19454,11 @@ begin
 end
 $$;
 
-ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") OWNER TO "postgres";
+ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
+COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19594,3 +19631,111 @@ CREATE OR REPLACE FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid
 $$;
 
 ALTER FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(
+    auth.uid() IS NOT NULL
+    AND p_message.sender_id IS DISTINCT FROM auth.uid()
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.golf_content_reports r
+        WHERE r.reporter_id = auth.uid() AND r.message_id = p_message.id
+      )
+      OR (
+        EXISTS (
+          SELECT 1 FROM public.golf_user_blocks b
+          WHERE b.blocker_id = auth.uid() AND b.blocked_id = p_message.sender_id
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.golf_conversations c
+          JOIN public.golf_team_coach_staff s ON s.team_id = c.team_id
+          JOIN public.golf_coaches gc ON gc.id = s.coach_id
+          WHERE c.id = p_message.conversation_id
+            AND c.is_team_channel
+            AND gc.user_id = p_message.sender_id
+        )
+      )
+    ),
+    FALSE
+  );
+$$;
+
+ALTER FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") IS 'Whether the signed-in caller hid this message: they reported it, or blocked its sender. A coach''s post in their own Team Channel stays (the app covers it). Read as a column of golf_messages.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_participants_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_adder_from timestamptz;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.golf_messages m
+    WHERE m.conversation_id = NEW.conversation_id
+  ) THEN
+    NEW.sees_from := NULL;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.sees_from IS NULL OR NEW.user_id = v_uid THEN
+    NEW.sees_from := now();
+    RETURN NEW;
+  END IF;
+
+  NEW.sees_from := LEAST(NEW.sees_from, now());
+  IF v_uid IS NOT NULL THEN
+    -- Nobody shares more than they can read themselves.
+    SELECT COALESCE(p.sees_from, '-infinity'::timestamptz) INTO v_adder_from
+    FROM public.golf_conversation_participants p
+    WHERE p.conversation_id = NEW.conversation_id AND p.user_id = v_uid;
+    NEW.sees_from := GREATEST(NEW.sees_from, COALESCE(v_adder_from, now()));
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_participants_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_participants_seat_start"() IS 'Before insert on golf_conversation_participants: a seat in a conversation that already has messages starts now, or at the start the person adding chose, never earlier than their own.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_my_seat_starts"() RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(jsonb_object_agg(p.conversation_id, p.sees_from), '{}'::jsonb)
+  FROM public.golf_conversation_participants p
+  WHERE p.user_id = auth.uid() AND p.sees_from IS NOT NULL;
+$$;
+
+ALTER FUNCTION "public"."golf_my_seat_starts"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_my_seat_starts"() IS 'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(p_owner = auth.uid(), FALSE) OR EXISTS (
+    SELECT 1
+    FROM public.golf_message_attachments a
+    JOIN public.golf_messages m ON m.id = a.message_id
+    JOIN public.golf_conversation_participants cp
+      ON cp.conversation_id = m.conversation_id AND cp.user_id = auth.uid()
+    WHERE a.storage_path = p_name
+      AND m.conversation_id::text = split_part(p_name, '/', 2)
+      AND (p_owner IS NULL OR m.sender_id = p_owner)
+      AND m.is_deleted IS NOT TRUE
+      AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") IS 'Whether the signed-in person may open a file in golf-attachments: they uploaded it, or they can read a message, not deleted, that carries it and was sent by its uploader.';

@@ -46,8 +46,8 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
   return (
     <Tile index={5} tab="docs" title="Documents" aside={<span className="ch-sl-desk-only">{filesWord(files.length)}</span>} open={open} className="ch-sl-docs">
       <div className="ch-sl-stack" aria-hidden="true">
-        <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[0]}deg)` }} data-slips-paper={FAN[0]} />
-        <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[1]}deg)` }} data-slips-paper={FAN[1]} />
+        <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[0]}deg)` }} />
+        <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[1]}deg)` }} />
         <span className="ch-sl-paper is-top">
           <b className="ch-sl-badge">{fileBadge(top)}</b>
           <span className="ch-sl-paper__t">{top.title}</span>

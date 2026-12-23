@@ -27,14 +27,14 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Per-COMMIT groups on main (playwright.yml's old pattern): two merges landing
-  # seconds apart used to cancel the first commit's suite mid-flight, and the
-  # always()-running aggregate then FAILED on its cancelled needs — every
-  # stacked merge painted a red X on a superseded main commit (owner report
-  # 2026-08-20 22:15). On PR branches the old behavior stands: a new push
-  # supersedes the previous run.
-  group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # One group per ref, main included (2026-12-23): a newer merge cancels the
+  # older main run, because the newer run tests the same tree and more, and
+  # the queue for runners was holding up PR checks. The aggregate below
+  # excuses a superseded main run so the cancel does not paint it failed
+  # (owner report 2026-08-20). A manual run on main keeps its own group and
+  # is never cancelled by a merge.
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -1014,6 +1014,11 @@ jobs:
           kill "$sampler" 2>/dev/null || true
           exit "$rc"
 
+      # Each Clubhouse page's first download, held to the size recorded for it, which only goes down (ALL-C10).
+      - name: First download per Clubhouse page
+        if: steps.gate.outputs.run == 'true'
+        run: node scripts/clubhouse/route-js-budget.mjs --ceilings config/clubhouse/route-js-ceilings.json
+
       # One line of evidence for the cache entry's size (Turbopack vs the old
       # webpack entry), so a cache that outgrows its keep is visible in the log.
       - name: Next cache size
@@ -1331,7 +1336,8 @@ jobs:
       # suite (concurrency above), and this always() job used to turn that
       # cancellation into a red X on the old commit — noise on every
       # force-push or quick follow-up. A cancelled or skipped result is now
-      # excused ONLY when the PR's live head is no longer this run's commit;
+      # excused ONLY when the PR's live head (on a push, main's) is no longer
+      # this run's commit;
       # a cancellation on the current head (manual cancel, job timeout) and
       # any real failure still fail. Fail closed: if the live head cannot be
       # read, nothing is excused.
@@ -1369,6 +1375,13 @@ jobs:
             live="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .head.sha 2>/dev/null || true)"
             if [ -n "$live" ] && [ "$live" != "$RUN_HEAD" ]; then
               echo "::notice::Superseded: PR head is now ${live:0:12}, this run was for ${RUN_HEAD:0:12}. Cancelled jobs here are not a result."
+              exit 0
+            fi
+          fi
+          if [ "$EVENT_NAME" = "push" ]; then
+            live="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
+            if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ]; then
+              echo "::notice::Superseded: main is now ${live:0:12}, this run was for ${GITHUB_SHA:0:12}. Cancelled jobs here are not a result."
               exit 0
             fi
           fi

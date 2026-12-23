@@ -117,9 +117,9 @@ release_line_from() {
   if [ "${unreleased:-0}" -gt 0 ] 2>/dev/null; then
     CTX="${CTX}
 - UNRELEASED: ${unreleased} commit(s) are merged to origin/main but NOT in
-  production (production ${label}). Merging does not ship —
-  vercel.json disables git deploys; deploy with the Vercel CLI from the
-  linked checkout. Confirm with: npm run release:status"
+  production (production ${label}). Merging does not ship.
+  Do not deploy: a release needs Nick's yes by name (AGENTS.md Invariants).
+  Confirm with: npm run release:status"
   else
     CTX="${CTX}
 - production: $(printf '%s' "$sha" | cut -c1-9) — serving origin/main (${label})"
