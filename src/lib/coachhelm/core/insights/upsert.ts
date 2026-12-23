@@ -421,6 +421,8 @@ async function updateExisting(
       break;
     case 'matured':
       updatePayload.lifecycle_state = decision.next;
+      // When it happened: `updated_at` moves on every later run, so What's new dates the event by this.
+      mergedMetadata.matured_at = nowIso;
       break;
     case 'resurrected':
       // RESURRECTION (to-95 audit P2): fresh evidence landing on an archived

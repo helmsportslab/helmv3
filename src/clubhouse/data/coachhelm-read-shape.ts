@@ -16,7 +16,7 @@ import { formatFixed } from '../lib/format';
  *
  * Voice: the lines are written in the player's second person and every piece goes through `say` (`coachhelm-voice.ts speak`), so a
  * coach's rendering of the same read has the same numbers about the player by first name. No line says "because" or "caused".
- * Only the cause differs by role: a player never sees an inferred cause (Why reads "Not traced yet"); a coach sees it marked.
+ * Only the cause differs by role: a player never sees an inferred cause (Why reads "The rounds don’t show why yet."); a coach sees it marked.
  */
 
 /** The cause, in one of two states the record supports today, or not traced. */
@@ -84,7 +84,7 @@ export interface ChReadInputs {
   windowEnd: string | null;
   /**
    * Whose read it is (`ChViewer.role`, the same viewer the Board's card and `say` were made for). A player never sees an inferred
-   * cause (supercharge open question 3, decided "hide"): their Why line is not traced yet; a coach sees it marked Likely, not measured.
+   * cause (supercharge open question 3, decided "hide"): their Why line says the rounds don’t show why yet; a coach sees it marked Likely, not measured.
    */
   role: ChViewer['role'];
 }
@@ -95,7 +95,7 @@ const ESTIMATED: ReadonlySet<string> = new Set(['sg_baseline', 'peer_delta']);
 /** The nouns a rate's sample is counted in, where "18 of 31" is the rate's own numerator. Rounds and holes are not: a rate of holes over rounds is not a count of rounds. */
 const ATTEMPT_NOUN = /^(putts?|approach(?:es)?|tee shots?|attempts?|shots?)$/;
 
-const NOT_TRACED = 'Not traced yet: the record does not say why.';
+const NOT_TRACED = 'The rounds don’t show why yet.';
 const NO_DRILL = 'No drill assigned.';
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);

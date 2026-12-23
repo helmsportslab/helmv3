@@ -18,7 +18,7 @@ function safeDecode(s: string): string {
 }
 
 export const metadata = {
-  title: 'Join Team',
+  title: 'Join a team',
   description: 'Join a golf team',
 };
 

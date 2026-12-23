@@ -8,7 +8,7 @@
  */
 import type { ChHubAnnouncement, ChHubTask } from '../../../data/hub';
 import type { HubNextProps } from '../next/types';
-import { BoardArrivalContext, useBoardArrivalRun, useBoardFirstView } from './arrival';
+import { BoardArrivalContext, useBoardFirstView } from './arrival';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { DocsTile } from './tiles/DocsTile';
 import { NoticeTile } from './tiles/NoticeTile';
@@ -20,14 +20,13 @@ import { WeekTile } from './tiles/WeekTile';
 
 export function HubBoard({ p, open, onPlanTrip, onAddFiles, onFocusTrip }: { p: HubNextProps; open: OpenTile; onPlanTrip?: () => void; onAddFiles?: () => void; onFocusTrip?: (id: string) => void }) {
   const first = useBoardFirstView();
-  const { ref } = useBoardArrivalRun(first);
   const { data } = p;
   const lateCount = p.tasks.rows.filter((t: ChHubTask) => !p.taskDone(t) && t.status === 'overdue').length;
   const openCount = p.tasks.rows.filter((t: ChHubTask) => !p.taskDone(t)).length;
   const names = data.players.map((x) => x.name);
   return (
     <BoardArrivalContext.Provider value={{ first }}>
-      <div className="ch-sl-board" ref={ref} data-role={data.role}>
+      <div className="ch-sl-board" data-role={data.role}>
         <SectionBoundary surface="hub.rounds" label="Recent rounds" code="CH-10205">
           <RoundsTile rounds={data.rounds} role={data.role} covered={p.covered} open={open} />
         </SectionBoundary>

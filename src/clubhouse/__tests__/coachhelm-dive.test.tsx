@@ -174,7 +174,7 @@ describe('the deep dive as the page draws it', () => {
     it('W-READ-1: the player’s serialized row holds no drivers, no cause sentence and no reason', () => {
       const { shaped } = asRole('player');
       expect(shaped.diagnosis).toBeNull();
-      expect(shaped.read.why).toMatchObject({ level: null, text: 'Not traced yet: the record does not say why.' });
+      expect(shaped.read.why).toMatchObject({ level: null, text: 'The rounds don’t show why yet.' });
       const payload = JSON.stringify(shaped);
       for (const held of ['drivers', 'pace-control', 'Downhill make rate, 4-6 ft', 'Level make rate, 4-6 ft', 'Both groups have enough putts']) expect(payload).not.toContain(held);
     });
@@ -688,7 +688,7 @@ describe('the Deep dive screen', () => {
     expect([...lines.querySelectorAll('dt')].map((t) => t.textContent)).toEqual(['What', 'Why', 'Next', 'When']);
     expect(line('What').textContent).toBe('Make rate, downhill vs level, same distance: 23 pts gap (75 putts). Compared with no downhill penalty (your level putts 81%, downhill 58%). Solid read.');
     // An inferred cause is never the player's (supercharge open question 3, "hide").
-    expect(line('Why').textContent).toBe('Not traced yet: the record does not say why.');
+    expect(line('Why').textContent).toBe('The rounds don’t show why yet.');
     expect(line('Next').textContent).toMatch(/^Downhill ladder · 12 min · intermediate Rehearse a downhill-only ladder: start 2\sft below the hole/);
     expect(line('When').textContent).toBe('Through Sep 28.');
     // The generator's first sentence is not said twice: the What line says it in numbers, and the write-up keeps it whole.
@@ -698,7 +698,7 @@ describe('the Deep dive screen', () => {
 
   it('Why: a read that states no cause is not traced yet, and Next says no drill is assigned rather than drawing the placeholder', async () => {
     show(diveLoad(PREVIEW_DIVE), 'in-brk');
-    expect(line('Why').textContent).toBe('Not traced yet: the record does not say why.');
+    expect(line('Why').textContent).toBe('The rounds don’t show why yet.');
     expect(line('Why').querySelector('[data-ch-code="CH-13982"]')).toBeNull();
     expect(line('Next').textContent).toBe('No drill assigned.');
     expect(line('When').textContent).toBe('—');
@@ -791,7 +791,7 @@ describe('the Deep dive screen', () => {
     // The owner's decided default (supercharge open question 3, "hide"): the player's Why line is not traced yet.
     expect(code('CH-13982')).toBeNull();
     expect(article().textContent).not.toContain('Likely, not measured');
-    expect(line('Why').textContent).toBe('Not traced yet: the record does not say why.');
+    expect(line('Why').textContent).toBe('The rounds don’t show why yet.');
     expect(part.textContent).not.toContain('pace-control pattern rather than a green-reading one: the gap shows up inside 6 ft and not beyond it, where line matters more than speed (');
     // Nor in the full write-up: the generator's own sentence guessing that cause is left out for the player.
     expect(article().textContent).not.toMatch(/pace-control/);
