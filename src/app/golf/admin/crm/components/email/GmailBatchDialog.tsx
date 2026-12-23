@@ -4,7 +4,7 @@
  * Sends one email to each of several coaches from Gmail, one at a time with a pause, the way a person would. The browser
  * runs it, so it can be watched and stopped, and the server checks each coach again before it sends.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sendCoachViaGmail, type GmailResult } from '@/app/golf/actions/crm-gmail-send';
 import { setNextFollowUp } from '@/app/golf/actions/crm-signals';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,6 @@ import { tagsIn } from '@/lib/crm/merge-tags';
 import { cn } from '@/lib/utils';
 import type { Coach } from '../../crm-config';
 import { CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../../page-contracts';
-import { errorText } from '../error-text';
 import { count } from '../results/numbers';
 import { CrmDialog } from '../shell/CrmDialog';
 import { CrmNotice } from '../shell/CrmNotice';
@@ -26,14 +25,11 @@ import { useEmailKit } from './email-kit';
 import { FirstEmailSelect } from './FirstEmailSelect';
 import { recipientOf } from './recipients';
 import { SendReportList } from './SendReportList';
-import type { SendReport } from './send-mail';
+import { sendOneByOne, type SendReport } from './send-mail';
 import { readyId, startWith, wordsFor } from './what-to-write';
 import { morningIn } from '../today/today-plan';
 
 export const GMAIL_BATCH = 10;
-/** Two to six seconds. A burst of identical emails looks like a machine to Gmail. */
-const pause = () => new Promise((resolve) => setTimeout(resolve, 2_000 + Math.random() * 4_000));
-const NOTHING_YET: SendReport = { sent: 0, skipped: 0, failed: 0, details: [], problem: null, unlogged: 0 };
 
 /** Details the email uses that this coach doesn't have: theirs would have a hole in it. */
 export function missingFor(words: Words, coach: Coach): string[] {
@@ -127,6 +123,8 @@ export function SendBatchDialog({ people, wordsTo, subjectOf, send, templateFor,
   const [report, setReport] = useState<SendReport | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const stop = useRef(false);
+  // Leaving the page takes the Stop button with it, so it stops too.
+  useEffect(() => () => { stop.current = true; }, []);
 
   const holes = new Map(people.map((c) => [c.id, missingFor(wordsTo(c), c)] as const));
   const going = people.filter((c) => !without.has(c.id) && holes.get(c.id)!.length === 0);
@@ -139,21 +137,15 @@ export function SendBatchDialog({ people, wordsTo, subjectOf, send, templateFor,
   const run = async () => {
     stop.current = false;
     setRunning(true);
-    const so: SendReport = { ...(report ?? NOTHING_YET), failed: 0, problem: null, details: (report?.details ?? []).filter((d) => d.status !== 'failed') };
-    for (const [i, coach] of left.entries()) {
-      if (i > 0) await pause();
-      if (stop.current) break;
-      const result = await send(coach)
-        .catch((err: unknown) => ({ status: 'failed' as const, reason: errorText(err) }));
-      so[result.status] += 1;
-      so.details = [...so.details, { name: coach.name, email: coach.email!, ...result }];
-      if (result.status === 'sent') onSent?.(coach.id);
-      if (result.status === 'skipped') onSkipped?.(coach.id);
-      // Whatever stopped this one would stop the rest.
-      if (result.status === 'failed') so.problem = result.reason;
-      setReport({ ...so });
-      if (so.problem) break;
-    }
+    await sendOneByOne(left, send, {
+      before: report ?? undefined,
+      stopped: () => stop.current,
+      onStep: (now, coach, { status }) => {
+        if (status === 'sent') onSent?.(coach.id);
+        if (status === 'skipped') onSkipped?.(coach.id);
+        setReport(now);
+      },
+    });
     setRunning(false);
     gmail.reload();
   };

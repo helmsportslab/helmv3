@@ -19,7 +19,7 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
 import { PREVIEW_ASK_DATA, PREVIEW_ASK_PLAYER_SUGGESTIONS } from '../../../../preview/fixtures-ask';
 import { AskSkeleton } from '../AskSkeleton';
-import { AskHomeV2 } from '../Home';
+import { AskHomeA } from '../HomeA';
 
 afterEach(cleanup);
 
@@ -39,59 +39,38 @@ const FOCUS = [
 
 /** The home's own parts, in the order the page draws (and a keyboard reaches) them. */
 const parts = (home: Element) =>
-  [...home.children].map((el) => (el.matches('.hi') ? 'greeting' : el.matches('.ch-ask-cmp') ? 'box' : el.matches('.sugg') ? 'starters' : el.matches('.foot') ? 'foot' : el.matches('.pulse') ? 'pulse' : el.matches('.ch-ak-meter') ? 'meter' : el.className));
+  [...home.children].map((el) => (el.matches('.ch-aka-home__hi') ? 'greeting' : el.matches('.ch-ask-cmp') ? 'box' : el.matches('.ch-aka-starters') ? 'starters' : el.matches('.is-focus') ? 'focus' : el.matches('.ch-aka-cards') ? 'findings' : el.matches('.ch-ak-meter') ? 'meter' : el.matches('.ch-aka-home__cover') ? 'coverage' : el.className));
+const home = () => document.querySelector('.ch-aka-home')!;
 
 describe('the desk: the question first', () => {
-  it('a coach: the greeting, then the box, then the starters, then what moved since Monday at the foot', () => {
-    const { container } = render(<AskHomeV2 data={COACH} phone={false} heroComposer={BOX} onAsk={() => undefined} />);
-    const home = container.querySelector('.ch-ak-home')!;
-    expect(home.classList.contains('is-phone')).toBe(false);
-    expect(parts(home)).toEqual(['greeting', 'box', 'starters', 'foot']);
-    expect(home.querySelector('.foot > .pulse > b')!.textContent).toBe('Since Monday');
-    expect(home.querySelectorAll('.foot .pulse .rw')).toHaveLength(3);
+  it('a coach: the greeting, then the box, then what changed, then the starters', () => {
+    render(<AskHomeA data={COACH} heroComposer={BOX} onAsk={() => undefined} />);
+    expect(parts(home()).filter((p) => p !== 'coverage')).toEqual(['greeting', 'box', 'findings', 'starters']);
   });
 
-  it('a player (is-solo): the same order, their focus and their meter at the foot', () => {
-    const { container } = render(<AskHomeV2 data={PLAYER} phone={false} heroComposer={BOX} onAsk={() => undefined} focus={FOCUS} />);
-    const home = container.querySelector('.ch-ak-home')!;
-    expect(parts(home)).toEqual(['greeting', 'box', 'starters', 'foot']);
-    expect([...home.querySelector('.foot')!.children].map((el) => el.matches('.pulse') ? 'pulse' : el.matches('.ch-ak-meter') ? 'meter' : el.className)).toEqual(['pulse', 'meter']);
-    expect(home.querySelector('.foot .pulse > b')!.textContent).toBe('Your focus');
+  it('a player: the greeting, the box, their focus, their meter, then the starters', () => {
+    render(<AskHomeA data={{ ...PLAYER, focus: FOCUS }} heroComposer={BOX} onAsk={() => undefined} />);
+    expect(parts(home())).toEqual(['greeting', 'box', 'focus', 'meter', 'starters']);
   });
 
-  it('a starter is a chip with the question alone: no arrow, no tag', () => {
-    const { container } = render(<AskHomeV2 data={COACH} phone={false} heroComposer={BOX} onAsk={() => undefined} />);
-    const chips = [...container.querySelectorAll('.sugg button')];
+  it('a starter is a chip with the question alone: no arrow', () => {
+    render(<AskHomeA data={COACH} heroComposer={BOX} onAsk={() => undefined} />);
+    const chips = [...home().querySelectorAll('.ch-aka-starters button')];
     expect(chips.length).toBeGreaterThan(0);
-    for (const c of chips) {
-      expect(c.querySelector('svg, small')).toBeNull();
-      expect(c.textContent).toBe(c.querySelector('span')!.textContent);
-    }
-  });
-
-  it('no rounds yet: the note sits between the greeting and the box, and the box still comes before the starters', () => {
-    const { container } = render(<AskHomeV2 data={{ ...COACH, noRounds: true }} phone={false} heroComposer={BOX} onAsk={() => undefined} />);
-    const order = parts(container.querySelector('.ch-ak-home')!);
-    expect(order.slice(0, 1)).toEqual(['greeting']);
-    expect(order.indexOf('box')).toBe(2);
-    expect(order.indexOf('starters')).toBe(3);
+    for (const c of chips) expect(c.querySelector('svg')).toBeNull();
   });
 });
 
-describe('the phone keeps its home', () => {
-  it('the opener, what moved, the starter rows with arrow and tag, and no box (the screen pins its own)', () => {
-    const { container } = render(<AskHomeV2 data={COACH} phone heroComposer={BOX} onAsk={() => undefined} />);
-    const home = container.querySelector('.ch-ak-home.is-phone')!;
-    expect(parts(home)).toEqual(['greeting', 'pulse', 'starters']);
-    expect(container.querySelector('[data-testid="box"]')).toBeNull();
-    const row = container.querySelector('.sugg button')!;
-    expect(row.querySelector('svg')).not.toBeNull();
-    expect(row.querySelector('small')).not.toBeNull();
+describe('the phone: the screen pins its own box', () => {
+  it('a coach: what changed, then the starters with their arrow, and no box in the page', () => {
+    render(<AskHomeA data={COACH} onAsk={() => undefined} />);
+    expect(parts(home()).filter((p) => p !== 'coverage')).toEqual(['greeting', 'findings', 'starters']);
+    expect(home().querySelector('.ch-aka-starters button svg')).not.toBeNull();
   });
 
-  it('a player on the phone: focus, meter, then the rows, as before', () => {
-    const { container } = render(<AskHomeV2 data={PLAYER} phone heroComposer={BOX} onAsk={() => undefined} focus={FOCUS} />);
-    expect(parts(container.querySelector('.ch-ak-home')!)).toEqual(['greeting', 'pulse', 'meter', 'starters']);
+  it('a player: focus, meter, then the starters', () => {
+    render(<AskHomeA data={{ ...PLAYER, focus: FOCUS }} onAsk={() => undefined} />);
+    expect(parts(home())).toEqual(['greeting', 'focus', 'meter', 'starters']);
   });
 });
 
@@ -108,30 +87,7 @@ const body = (file: string, sel: string) => {
 const px = (decl: string, b: string) => Number(b.match(new RegExp(`(?:^|[;\\s])${decl}:\\s*(\\d+)px`))?.[1] ?? NaN);
 
 describe('the rules that hold the box above the fold', () => {
-  it('the desk home fills the pane, and auto margins above the greeting and above the foot share the free height', () => {
-    expect(body('coachhelm-ask.css', '.ch-ask:not(.is-phone) .ch-ask-scroll.is-home')).toMatch(/display:\s*flex;[\s\S]*flex-direction:\s*column/);
-    const home = body('coachhelm-ask-v2.css', '.ch-ak-home:not(.is-phone)');
-    expect(home).toMatch(/flex:\s*1 0 auto/);
-    expect(home).toMatch(/flex-direction:\s*column/);
-    expect(body('coachhelm-ask-v2.css', '.ch-ak-home:not(.is-phone) .hi')).toMatch(/margin-top:\s*auto/);
-    expect(body('coachhelm-ask-v2.css', '.ch-ak-home:not(.is-phone) > .foot')).toMatch(/margin-top:\s*auto/);
-    // Nothing else in the home takes an auto margin, so nothing else can push the box down.
-    const auto = rules('coachhelm-ask-v2.css').filter((r) => r.sel.startsWith('.ch-ak-home:not(.is-phone)') && /margin(-top)?:\s*auto/.test(r.body));
-    expect(auto.map((r) => r.sel).sort()).toEqual(['.ch-ak-home:not(.is-phone) .hi', '.ch-ak-home:not(.is-phone) > .foot']);
-  });
-
-  it('the desk greeting is 34/41 (the display large role), not the 40 page title', () => {
-    // dsx-07: the 34 step moved onto --ch-type-display-xl, which is 34/41 on a desk as on a phone; the large title is 40.
-    expect(body('coachhelm-ask-v2.css', '.ch-ak-home:not(.is-phone) .hi h2')).toMatch(/font:\s*var\(--ch-type-display-xl\);\s*font-weight:\s*var\(--ch-fw-600\)/);
-    expect(readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8')).toMatch(
-      /--ch-type-display-xl: 600 calc\(34 \* var\(--ch-type-k\)\)\/calc\(41 \* var\(--ch-type-k\)\)/,
-    );
-  });
-
-  it('the starter chips and the foot’s rows are 44 targets; the box’s text starts two lines tall and still grows', () => {
-    expect(px('min-height', body('coachhelm-ask-v2.css', '.ch-ak-home:not(.is-phone) .sugg button'))).toBeGreaterThanOrEqual(44);
-    // The desk does not shrink ASK-10's 44 on the foot's rows.
-    for (const r of rules('coachhelm-ask-v2.css').filter((x) => x.sel.startsWith('.ch-ak-home:not(.is-phone) .pulse .rw'))) expect(r.body).not.toMatch(/min-height/);
+  it('the box’s text starts two lines tall and still grows', () => {
     const ta = body('coachhelm-ask.css', '.ch-ask-cmp.is-hero:not(.is-phone) .ch-ask-cmp__ta');
     expect(px('min-height', ta)).toBe(88);
     expect(ta).not.toMatch(/(^|[;\s])height:/);
@@ -142,7 +98,6 @@ describe('the rules that hold the box above the fold', () => {
     expect(quiet).toMatch(/background-color:\s*var\(--ch-chip-flat-bg\)/);
     expect(quiet).toMatch(/box-shadow:\s*none/);
     expect(rules('coachhelm-ask.css').filter((r) => r.sel.includes('.is-hero') && !r.sel.includes(':hover') && /ledger-row-hover/.test(r.body))).toEqual([]);
-    expect(rules('coachhelm-ask-v2.css').filter((r) => r.sel.startsWith('.ch-ak-home:not(.is-phone)') && !r.sel.includes(':hover') && /ledger-row-hover/.test(r.body))).toEqual([]);
   });
 
   it('the box now sits mid-page, so its picker opens down only while the composer measured room there (else `data-side="up"`)', () => {

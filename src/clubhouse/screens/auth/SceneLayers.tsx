@@ -519,12 +519,15 @@ export const FxLayer = memo(function FxLayer({ hour, crop, uid, ball, shadow }: 
         </path>
       </g>
       <g transform={`translate(${PIN.x + 1} ${PIN.y - 104})`}>
-        <path fill={u('flag')} d={restOf(FLAG_WAVE)}>
-          <animate attributeName="d" dur="1.9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values={FLAG_WAVE} />
-        </path>
-        <path fill="#FFFFFF" opacity=".16" d={restOf(FLAG_FOLD)}>
-          <animate attributeName="d" dur="1.9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values={FLAG_FOLD} />
-        </path>
+        {/* Sign in's glass keeps the cloth out of sight until the pane has left (auth.css): behind it, it is a red smudge by a label. */}
+        <g className="ch-au-pinflag">
+          <path fill={u('flag')} d={restOf(FLAG_WAVE)}>
+            <animate attributeName="d" dur="1.9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values={FLAG_WAVE} />
+          </path>
+          <path fill="#FFFFFF" opacity=".16" d={restOf(FLAG_FOLD)}>
+            <animate attributeName="d" dur="1.9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values={FLAG_FOLD} />
+          </path>
+        </g>
       </g>
       <ellipse ref={shadow} fill="#1B331D" style={{ opacity: 0 }} />
       <circle ref={ball} fill="#FFFFFF" stroke="#C9C2B0" strokeWidth=".6" style={{ opacity: 0 }} />

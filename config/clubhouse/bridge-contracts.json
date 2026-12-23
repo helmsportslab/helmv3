@@ -483,6 +483,17 @@
     "page": "P001",
     "category": 7,
     "item": 9,
+    "name": "A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE",
+    "chCode": "CH-1915",
+    "meaning": "A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
+    "id": 10710,
+    "page": "P001",
+    "category": 7,
+    "item": 10,
     "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
     "chCode": "CH-1914",
     "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
@@ -22384,6 +22395,17 @@
     "name": "MESSAGE_DEMO_SESSION_EXPIRED",
     "chCode": "CH-15972",
     "meaning": "`?message=demo_session_expired`",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150731,
+    "page": "P015",
+    "category": 7,
+    "item": 31,
+    "name": "GOLF_DEMO_C_NAMES_A_COACH_IN",
+    "chCode": "CH-15973",
+    "meaning": "`/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

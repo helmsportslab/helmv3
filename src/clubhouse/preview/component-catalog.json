@@ -195,7 +195,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
@@ -682,83 +681,6 @@
       "fixture": "Contextual module"
     },
     {
-      "file": "src/clubhouse/preview/ask-look/AskLook.tsx",
-      "group": "preview",
-      "exports": [
-        "PreviewAskLook"
-      ],
-      "styles": [
-        "src/clubhouse/styles/coachhelm-ask-look.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
-      "file": "src/clubhouse/preview/ask-look/a/TurnA.tsx",
-      "group": "preview",
-      "exports": [
-        "TurnA"
-      ],
-      "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/class-awareness.css",
-        "src/clubhouse/styles/coachhelm-ask-look.css",
-        "src/clubhouse/styles/goals.css",
-        "src/clubhouse/styles/hub.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-inbox.css",
-        "src/clubhouse/styles/messages.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/stats-ledger.css",
-        "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/tournaments-desk.css",
-        "src/clubhouse/styles/ui.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
-      "file": "src/clubhouse/preview/ask-look/parts.tsx",
-      "group": "preview",
-      "exports": [
-        "BallMark",
-        "Composer",
-        "HoldRing",
-        "Island",
-        "IslandDone",
-        "Question",
-        "StepGlyph"
-      ],
-      "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/class-awareness.css",
-        "src/clubhouse/styles/coachhelm-ask-a.css",
-        "src/clubhouse/styles/coachhelm-ask-look.css",
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/controls.css",
-        "src/clubhouse/styles/goals.css",
-        "src/clubhouse/styles/hub.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-inbox.css",
-        "src/clubhouse/styles/messages.css",
-        "src/clubhouse/styles/practice-scores.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/shell.css",
-        "src/clubhouse/styles/stats-ledger.css",
-        "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/tournaments-desk.css",
-        "src/clubhouse/styles/ui.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
       "file": "src/clubhouse/routes/auth.tsx",
       "group": "routes",
       "exports": [
@@ -1104,7 +1026,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -1750,7 +1671,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -1855,7 +1775,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -2869,18 +2788,35 @@
       "file": "src/clubhouse/screens/coachhelm/chat/Ask.tsx",
       "group": "screens",
       "exports": [
-        "Ask",
-        "ChAskLook"
+        "Ask"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/section-menu.css",
         "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/coachhelm/chat/AskBack.tsx",
+      "group": "screens",
+      "exports": [
+        "AskBackTo",
+        "AskLoadingTop"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
+        "src/clubhouse/styles/coachhelm-ask.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/roster.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -2896,7 +2832,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/shell.css"
       ],
@@ -2910,7 +2845,6 @@
         "BallMark"
       ],
       "styles": [
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ball.css"
       ],
       "examples": [],
@@ -3067,19 +3001,6 @@
       ],
       "styles": [
         "src/clubhouse/styles/coachhelm-ask-a.css"
-      ],
-      "examples": [],
-      "fixture": "Contextual module"
-    },
-    {
-      "file": "src/clubhouse/screens/coachhelm/chat/Home.tsx",
-      "group": "screens",
-      "exports": [
-        "AskHomeV2"
-      ],
-      "styles": [
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/coachhelm-ask.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -3574,25 +3495,7 @@
       "exports": [
         "TurnIsland"
       ],
-      "styles": [
-        "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/class-awareness.css",
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
-        "src/clubhouse/styles/goals.css",
-        "src/clubhouse/styles/hub.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-inbox.css",
-        "src/clubhouse/styles/messages.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/shell.css",
-        "src/clubhouse/styles/stats-ledger.css",
-        "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/tournaments-desk.css",
-        "src/clubhouse/styles/ui.css"
-      ],
+      "styles": [],
       "examples": [],
       "fixture": "Contextual module"
     },
@@ -3659,24 +3562,11 @@
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-thread.css",
-        "src/clubhouse/styles/goals.css",
-        "src/clubhouse/styles/hub.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages-inbox.css",
-        "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/qualifiers.css",
-        "src/clubhouse/styles/shell.css",
-        "src/clubhouse/styles/stats-ledger.css",
-        "src/clubhouse/styles/stats-redesign.css",
-        "src/clubhouse/styles/stats.css",
-        "src/clubhouse/styles/tournaments-desk.css",
-        "src/clubhouse/styles/ui.css"
+        "src/clubhouse/styles/shell.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -4026,6 +3916,7 @@
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
+        "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -4033,6 +3924,7 @@
         "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
         "src/clubhouse/styles/stats-ledger.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
@@ -4337,7 +4229,6 @@
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-studio.css",
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -4366,7 +4257,6 @@
         "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-studio.css",
-        "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -4645,7 +4535,6 @@
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
         "src/clubhouse/styles/coachhelm-plan.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -6881,7 +6770,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -7121,7 +7009,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -7378,7 +7265,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -7444,7 +7330,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -7596,7 +7481,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -12201,7 +12085,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -12913,6 +12796,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -14803,7 +14687,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -14843,7 +14726,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -14941,7 +14823,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15007,6 +14888,7 @@
         "MenuButton"
       ],
       "styles": [
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/practice-builder-frame.css",
         "src/clubhouse/styles/section-menu.css",
         "src/clubhouse/styles/shell.css",
@@ -15106,7 +14988,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15149,7 +15030,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15227,7 +15107,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15287,6 +15166,7 @@
         "src/clubhouse/styles/base.css",
         "src/clubhouse/styles/calendar.css",
         "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/goals.css",
         "src/clubhouse/styles/hub.css",
         "src/clubhouse/styles/messages-details.css",
@@ -15338,7 +15218,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15421,7 +15300,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -15761,7 +15639,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/component-playground.css",
         "src/clubhouse/styles/controls.css",
@@ -15845,7 +15722,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -16095,7 +15971,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -16660,7 +16535,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -16751,6 +16625,18 @@
         "Modal"
       ],
       "fixture": "Shared gallery example"
+    },
+    {
+      "file": "src/clubhouse/ui/NativeGlass.tsx",
+      "group": "ui",
+      "exports": [
+        "NativeGlass"
+      ],
+      "styles": [
+        "src/clubhouse/styles/coachhelm-ask-a.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
     },
     {
       "file": "src/clubhouse/ui/Nine.tsx",
@@ -16897,7 +16783,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -16969,7 +16854,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -17317,7 +17201,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -17597,7 +17480,6 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
-        "src/clubhouse/styles/coachhelm.css",
         "src/clubhouse/styles/command.css",
         "src/clubhouse/styles/controls.css",
         "src/clubhouse/styles/glass.css",
@@ -19738,6 +19620,7 @@
         "ch-aka-cards__gap",
         "ch-aka-cards__t",
         "ch-aka-day",
+        "ch-aka-figs",
         "ch-aka-foot",
         "ch-aka-hist__mark",
         "ch-aka-hist__t",
@@ -19853,6 +19736,7 @@
         "ch-ask-cmp",
         "ch-ask-cmp__bar",
         "ch-ask-cmp__box",
+        "ch-ask-cmp__round",
         "ch-ask-cmp__send",
         "ch-ask-cmp__ta",
         "ch-ask-dock",
@@ -19863,6 +19747,7 @@
         "ch-ask-hist__more",
         "ch-ask-hist__new",
         "ch-ask-hist__row",
+        "ch-ask-main",
         "ch-ask-scroll",
         "ch-btn",
         "ch-btn--ghost",
@@ -19870,6 +19755,9 @@
         "ch-btn--secondary",
         "ch-canvas",
         "ch-iconbtn",
+        "ch-menubtn",
+        "ch-nglass",
+        "ch-pbar__back",
         "ch-pbar__icon",
         "ch-root",
         "ch-th-col",
@@ -20134,6 +20022,21 @@
           "scope": ".ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *"
         },
         {
+          "name": "--ch-arrive-t",
+          "value": "translateY(var(--ch-space-2))",
+          "scope": ".ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": ".ch-ask.ch-ask-a .ch-aka-figs.is-arriving ~ .ch-aka-foot"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-quick)",
+          "scope": ".ch-ask.ch-ask-a .ch-aka-figs.is-arriving ~ .ch-aka-foot"
+        },
+        {
           "name": "--ch-arrive-o",
           "value": "1",
           "scope": ".ch-ask.ch-ask-a .ch-akc-glow"
@@ -20191,12 +20094,12 @@
         {
           "name": "--ch-arrive-t",
           "value": "none",
-          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
         },
         {
           "name": "--ch-rm-animation",
           "value": "var(--ch-dur-quick)",
-          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask.ch-ask-a .ch-aka-home__hi > *,\n  .ch-ask.ch-ask-a .ch-aka-cards li,\n  .ch-ask.ch-ask-a .ch-aka-starters li,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,\n  .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,\n  .ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk,\n  .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing"
         },
         {
           "name": "--ch-arrive-o",
@@ -20287,8 +20190,6 @@
         "ch-akc-people__gap",
         "ch-akc-people__line",
         "ch-akc-people__names",
-        "ch-akc-plan",
-        "ch-akc-plan__why",
         "ch-akc-poll",
         "ch-akc-quote",
         "ch-akc-roll",
@@ -20356,128 +20257,6 @@
           "name": "--ch-drain",
           "value": "81.68",
           "scope": ".ch-akg-ring[data-run] .drn"
-        }
-      ]
-    },
-    {
-      "file": "src/clubhouse/styles/coachhelm-ask-look.css",
-      "classes": [
-        "ch-look",
-        "ch-look--a",
-        "ch-look-a-fig",
-        "ch-look-a-fig__c",
-        "ch-look-a-fig__l",
-        "ch-look-a-fig__n",
-        "ch-look-a-hole",
-        "ch-look-a-hole__base",
-        "ch-look-a-hole__cup",
-        "ch-look-a-hole__end",
-        "ch-look-a-hole__fairway",
-        "ch-look-a-hole__flag",
-        "ch-look-a-hole__fringe",
-        "ch-look-a-hole__green",
-        "ch-look-a-hole__lead",
-        "ch-look-a-hole__line",
-        "ch-look-a-hole__name",
-        "ch-look-a-hole__part",
-        "ch-look-a-hole__pole",
-        "ch-look-a-hole__rough",
-        "ch-look-a-hole__sand",
-        "ch-look-a-hole__station",
-        "ch-look-a-hole__stem",
-        "ch-look-a-hole__tee",
-        "ch-look-a-hole__tree",
-        "ch-look-a-hole__value",
-        "ch-look-a-hole__zero",
-        "ch-look-a-lead",
-        "ch-look-a-mark",
-        "ch-look-a-note",
-        "ch-look-a-pin",
-        "ch-look-a-pin__arrow",
-        "ch-look-a-pin__ball",
-        "ch-look-a-pin__band",
-        "ch-look-a-pin__cup",
-        "ch-look-a-pin__fall",
-        "ch-look-a-pin__flag",
-        "ch-look-a-pin__green",
-        "ch-look-a-pin__pole",
-        "ch-look-a-pin__putt",
-        "ch-look-a-rank",
-        "ch-look-a-rank__m",
-        "ch-look-a-rank__n",
-        "ch-look-a-rank__t",
-        "ch-look-a-rank__v",
-        "ch-look-a-sec",
-        "ch-look-a-sec__h",
-        "ch-look-a-src",
-        "ch-look-a-src__h",
-        "ch-look-a-src__n",
-        "ch-look-a-src__row",
-        "ch-look-a-src__t",
-        "ch-look-a-task",
-        "ch-look-a-task__foot",
-        "ch-look-a-task__goal",
-        "ch-look-a-task__t",
-        "ch-look-a-task__thing",
-        "ch-look-a-task__told",
-        "ch-look-a-task__top",
-        "ch-look-a-task__when",
-        "ch-look-a-task__who",
-        "ch-look-a-trend",
-        "ch-look-a-trend__axis",
-        "ch-look-a-trend__first",
-        "ch-look-a-trend__grid",
-        "ch-look-a-trend__last",
-        "ch-look-a-trend__path",
-        "ch-look-a-trend__pt",
-        "ch-look-ball",
-        "ch-look-ball__dot",
-        "ch-look-ball__shell",
-        "ch-look-cmp",
-        "ch-look-col",
-        "ch-look-dock",
-        "ch-look-foot",
-        "ch-look-hold",
-        "ch-look-hold__arc",
-        "ch-look-hold__track",
-        "ch-look-isl",
-        "ch-look-isl__chev",
-        "ch-look-isl__head",
-        "ch-look-isl__meta",
-        "ch-look-isl__row",
-        "ch-look-isl__rows",
-        "ch-look-isl__title",
-        "ch-look-leaf",
-        "ch-look-leaf__head",
-        "ch-look-leaf__page",
-        "ch-look-leaf__pages",
-        "ch-look-q",
-        "ch-look-say",
-        "ch-look-scroll",
-        "ch-look-step",
-        "ch-look-step__arc",
-        "ch-look-step__disc",
-        "ch-look-step__ring",
-        "ch-look-step__tick",
-        "ch-look-step__track",
-        "ch-look-top",
-        "ch-look-top__seg"
-      ],
-      "tokens": [
-        {
-          "name": "--ch-look-measure",
-          "value": "760px",
-          "scope": ".ch-look"
-        },
-        {
-          "name": "--ch-type-look-figure-a",
-          "value": "600 calc(64 * var(--ch-type-k))/0.8 var(--ch-font-sans)",
-          "scope": ".ch-look"
-        },
-        {
-          "name": "--ch-look-measure",
-          "value": "880px",
-          "scope": ".ch-look--a"
         }
       ]
     },
@@ -20862,7 +20641,6 @@
         "ch-ak-evlink",
         "ch-ak-goal",
         "ch-ak-handoff",
-        "ch-ak-home",
         "ch-ak-hs",
         "ch-ak-isl",
         "ch-ak-islhost",
@@ -20871,9 +20649,6 @@
         "ch-ak-keep",
         "ch-ak-knows",
         "ch-ak-knows__err",
-        "ch-ak-leaf",
-        "ch-ak-leaf__head",
-        "ch-ak-leaf__meta",
         "ch-ak-live",
         "ch-ak-lock",
         "ch-ak-lu",
@@ -20907,16 +20682,12 @@
         "ch-ak-task__body",
         "ch-ak-th",
         "ch-ak-tk",
-        "ch-ak-top",
         "ch-ak-turn",
-        "ch-ak-verified",
         "ch-ak-vis",
         "ch-ak-wk",
         "ch-ak-wl",
         "ch-ak-wlrow",
         "ch-ak-worked",
-        "ch-aks-cv",
-        "ch-aks-cv__head",
         "ch-ask",
         "ch-ask-cmp",
         "ch-ask-cmp__box",
@@ -20924,9 +20695,7 @@
         "ch-ask-dock",
         "ch-ask-head",
         "ch-ask-main",
-        "ch-ask-nothing",
         "ch-badge--warning",
-        "ch-ball",
         "ch-btn",
         "ch-btn--primary",
         "ch-btn--sm",
@@ -20938,8 +20707,6 @@
         "ch-th--phone",
         "ch-th-at",
         "ch-th-col",
-        "ch-th-p",
-        "ch-th-prose",
         "ch-th-user"
       ],
       "tokens": [
@@ -21102,7 +20869,6 @@
         "ch-aka-home",
         "ch-ask",
         "ch-ask-body",
-        "ch-ask-cards",
         "ch-ask-cmp",
         "ch-ask-cmp__bar",
         "ch-ask-cmp__box",
@@ -21113,7 +20879,6 @@
         "ch-ask-cmp__round",
         "ch-ask-cmp__send",
         "ch-ask-cmp__ta",
-        "ch-ask-cov",
         "ch-ask-dock",
         "ch-ask-drawer",
         "ch-ask-earlier",
@@ -21137,9 +20902,6 @@
         "ch-ask-hist__scroll",
         "ch-ask-hist__search",
         "ch-ask-main",
-        "ch-ask-nothing",
-        "ch-ask-nothing__ic",
-        "ch-ask-nothing__t",
         "ch-ask-ph__title",
         "ch-ask-pick",
         "ch-ask-pick__list",
@@ -21161,14 +20923,11 @@
         "ch-ask-sk__phrows",
         "ch-ask-sk__pills",
         "ch-ask-sk__q",
-        "ch-ask-sk__rows",
         "ch-ask-sk__thread",
         "ch-ask-state",
         "ch-ask-state__alt",
         "ch-ask-state__link",
         "ch-ask-tabs",
-        "ch-ask-team",
-        "ch-ask-top",
         "ch-canvas",
         "ch-cpv-full",
         "ch-empty-page",
@@ -22472,7 +22231,7 @@
         },
         {
           "name": "--ch-htb-rail",
-          "value": "clamp(320px,30%,440px)",
+          "value": "clamp(320px,31.5%,440px)",
           "scope": ".ch-htb .dgrid"
         },
         {
@@ -22685,7 +22444,6 @@
     {
       "file": "src/clubhouse/styles/coachhelm.css",
       "classes": [
-        "ch-ask",
         "ch-btn",
         "ch-chd",
         "ch-chd__scope",
@@ -22764,7 +22522,6 @@
         "ch-hv-tabs",
         "ch-large-title",
         "ch-notice",
-        "ch-root",
         "ch-scoreboard",
         "ch-seg",
         "ch-seg__b",
@@ -33458,6 +33215,41 @@
           "scope": "[data-ui='clubhouse']"
         },
         {
+          "name": "--ch-lg-filter",
+          "value": "blur(12px) saturate(190%) brightness(1.03)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.3) 48%, rgb(255 255 255 / 0.46))",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "linear-gradient(90deg, rgb(16 36 24 / 0.42), rgb(16 36 24 / 0.13) 9%, rgb(16 36 24 / 0.13) 91%, rgb(16 36 24 / 0.42))",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "inset 0 1.5px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.7), inset 0 0 12px 1px rgb(255 255 255 / 0.55),\n    inset 0 -10px 16px -10px rgb(16 36 24 / 0.1)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-shadow",
+          "value": "0 1px 2px rgb(16 36 24 / 0.05), 0 6px 20px -2px rgb(16 36 24 / 0.13)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-shadow-focus",
+          "value": "0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-key",
+          "value": "rgb(16 36 24 / 0.05)",
+          "scope": "[data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-glass-blur",
           "value": "20px",
           "scope": "[data-ui='clubhouse']"
@@ -35398,6 +35190,41 @@
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-lg-filter",
+          "value": "blur(14px) saturate(180%) brightness(1.12)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "linear-gradient(180deg, rgb(74 86 78 / 0.5), rgb(38 47 41 / 0.42) 48%, rgb(54 64 57 / 0.5))",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "linear-gradient(90deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2) 9%, rgb(255 255 255 / 0.2) 91%, rgb(255 255 255 / 0.5))",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "inset 0 1px 1px rgb(255 255 255 / 0.22), inset 0 0 12px 1px rgb(255 255 255 / 0.06), inset 0 -10px 16px -10px rgb(0 0 0 / 0.4)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-shadow",
+          "value": "0 2px 4px rgb(0 0 0 / 0.3), 0 14px 36px -8px rgb(0 0 0 / 0.6)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-shadow-focus",
+          "value": "0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-key",
+          "value": "rgb(255 255 255 / 0.1)",
+          "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-typing-dot",
           "value": "#827d71",
           "scope": "html[data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -37028,6 +36855,26 @@
           "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-lg-filter",
+          "value": "none",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "var(--ch-input-bg)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "var(--ch-input-edge)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "0 0 0 0 transparent",
+          "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-glass-blur",
           "value": "0px",
           "scope": "@media (prefers-reduced-transparency: reduce) → [data-ui='clubhouse']"
@@ -37078,6 +36925,26 @@
           "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
+          "name": "--ch-lg-filter",
+          "value": "none",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "var(--ch-input-bg)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "var(--ch-input-edge)",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "0 0 0 0 transparent",
+          "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
           "name": "--ch-glass-blur",
           "value": "0px",
           "scope": "@media (prefers-reduced-transparency: reduce) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
@@ -37125,6 +36992,26 @@
         {
           "name": "--ch-glass-bg",
           "value": "var(--ch-bg-page)",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-filter",
+          "value": "none",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "var(--ch-input-bg)",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "var(--ch-input-edge)",
+          "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "0 0 0 0 transparent",
           "scope": ":root[data-reduce-transparency] [data-ui='clubhouse'],\n:root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -37200,6 +37087,26 @@
         {
           "name": "--ch-glass-bg",
           "value": "var(--ch-bg-page)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-filter",
+          "value": "none",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "var(--ch-input-bg)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "var(--ch-input-edge)",
+          "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "0 0 0 0 transparent",
           "scope": "@media (prefers-contrast: more) → [data-ui='clubhouse']"
         },
         {
@@ -37330,6 +37237,26 @@
         {
           "name": "--ch-glass-bg",
           "value": "var(--ch-bg-page)",
+          "scope": "@media (prefers-contrast: more) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-filter",
+          "value": "none",
+          "scope": "@media (prefers-contrast: more) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-fill",
+          "value": "var(--ch-input-bg)",
+          "scope": "@media (prefers-contrast: more) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-rim",
+          "value": "var(--ch-input-edge)",
+          "scope": "@media (prefers-contrast: more) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-lg-inner",
+          "value": "0 0 0 0 transparent",
           "scope": "@media (prefers-contrast: more) → html[data-fw-theme='dark'] [data-ui='clubhouse']"
         },
         {
@@ -40855,10 +40782,6 @@
     {
       "name": "coachhelm-ask-v2",
       "href": "/clubhouse-preview/coachhelm-ask-v2"
-    },
-    {
-      "name": "coachhelm-ask-look",
-      "href": "/clubhouse-preview/coachhelm-ask-look"
     },
     {
       "name": "coachhelm-views",
