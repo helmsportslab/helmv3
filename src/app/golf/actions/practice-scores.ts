@@ -8,9 +8,10 @@
  */
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
+import { keptAtOnServerClock, notWriterWords } from '@/lib/golf/kept-clock';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
-import { checkScoreFormat, scoreErrorOf, toStoredFormat, type ScoreFormat } from '@/lib/golf/practice-scores';
+import { checkScoreFormat, parseScoreFormat, sameFormat, scoreErrorOf, toStoredFormat, type ScoreFormat } from '@/lib/golf/practice-scores';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isUuid } from '@/lib/utils/uuid';
@@ -28,18 +29,20 @@ async function who() {
 
 /** A score kept on a phone that reaches the server after someone entered a newer one for the same player and drill. */
 const NEWER_SCORE = 'A newer score was saved for this player.';
+/** A kept score that couldn't be checked: CH-17006, so the phone keeps it and sends it again. */
+const UNREAD = { success: false, error: 'Couldn’t save the score. Try again.', code: 'CH-17006' } as const;
 
 /**
  * A score kept on a phone (PRAC-5) carries `keptAt`, when it was kept. If the saved score for that player and drill was
  * entered after it (another coach, or this coach on another phone), the kept one is older news and writes nothing. A
- * read that fails leaves the save as it always was; the record function still decides who may write. `keptAt` is read on
- * the phone's clock and `entered_at` on the database's, so the caller moves `keptAt` onto the server clock first.
+ * read that fails is 'unread', and the kept score waits for the next try. `keptAt` is read on the phone's clock and
+ * `entered_at` on the database's, so the caller moves `keptAt` onto the server clock first.
  * A newer row with the same value from the same person is this kept score, saved by a send whose answer never came back:
  * its id is answered, so the phone reads it as saved.
  */
-async function newerScoreSaved(sb: Awaited<ReturnType<typeof createClient>>, input: { planId: string; blockId: string; drillId: string; playerId: string; value: number }, keptAt: number, userId: string): Promise<'none' | 'newer' | { landed: string }> {
+async function newerScoreSaved(sb: Awaited<ReturnType<typeof createClient>>, input: { planId: string; blockId: string; drillId: string; playerId: string; value: number }, keptAt: number, userId: string): Promise<'none' | 'newer' | 'unread' | { landed: string }> {
   const { data, error } = await practiceTables(sb).from('golf_practice_drill_results').select('id, entered_at, entered_by, value').eq('plan_id', input.planId).eq('block_id', input.blockId).eq('drill_id', input.drillId).eq('player_id', input.playerId);
-  if (error || !Array.isArray(data)) return 'none';
+  if (error || !Array.isArray(data)) return 'unread';
   const newer = data.find((row: { entered_at?: string | null }) => {
     const at = row.entered_at ? Date.parse(row.entered_at) : Number.NaN;
     return Number.isFinite(at) && at > keptAt;
@@ -48,28 +51,39 @@ async function newerScoreSaved(sb: Awaited<ReturnType<typeof createClient>>, inp
   return newer.id && newer.entered_by === userId && newer.value === input.value ? { landed: newer.id } : 'newer';
 }
 
+/** The scoring a kept score was entered under: 7 means one thing out of 10 and another out of 20. */
+type KeptFormat = { type: ScoreFormat['type']; attempts: number | null };
+
 /**
- * The phone's `sentAt` is its clock at the moment it sends, so `now - sentAt` is how far the phone's clock is from the
- * server's. Moving `keptAt` by that much puts it on the server clock: a phone five minutes slow can't lose a newer edit.
- * Without `sentAt` (an older app), `keptAt` is used as it is.
+ * Whether the drill is still scored the way a kept score was entered. A drill the live plan doesn't list answers 'same':
+ * the record function says what is wrong with it, in its own words.
  */
-function keptAtOnServerClock(keptAt: number, sentAt: number | undefined, now: number): number {
-  return sentAt === undefined ? keptAt : keptAt + (now - sentAt);
+async function scoredAs(sb: Awaited<ReturnType<typeof createClient>>, input: { planId: string; blockId: string; drillId: string }, format: KeptFormat): Promise<'same' | 'changed' | 'unread'> {
+  const { data, error } = await practiceRpc(sb, 'golf_practice_plan_scored_drills', { p_plan: input.planId });
+  if (error || !Array.isArray(data)) return 'unread';
+  const row = (data as Array<{ block_id: string; drill_id: string; score_format: unknown }>).find((r) => r.block_id === input.blockId && r.drill_id === input.drillId);
+  if (!row) return 'same';
+  const live = parseScoreFormat(row.score_format);
+  return live && sameFormat({ format: format.type, attempts: format.attempts }, live) ? 'same' : 'changed';
 }
 
-async function recordDrillScoreImpl(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string }): Promise<PracticeResult<{ id: string }> & { notWriter?: true }> {
+async function recordDrillScoreImpl(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string; format?: KeptFormat }): Promise<PracticeResult<{ id: string }> & { notWriter?: true }> {
   if (!isUuid(input.planId) || !isUuid(input.drillId) || !isUuid(input.playerId) || !BLOCK_RE.test(input.blockId)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   if (!Number.isInteger(input.value)) return { success: false, error: 'Enter a whole number.', code: 'CH-17112' };
   if (input.keptAt !== undefined && !Number.isFinite(input.keptAt)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   if (input.sentAt !== undefined && !Number.isFinite(input.sentAt)) return { success: false, error: 'Couldn’t save the score.', code: 'CH-17112' };
   const { sb, userId } = await who();
-  // A kept score is sent as the person who entered it. Anyone else signed in by now, or nobody, writes nothing.
-  if (input.writerId !== undefined && input.writerId !== userId) return { success: false, error: 'Not signed in as the person who entered this score.', notWriter: true };
+  // A score goes as the person who entered it. Anyone else signed in by now, or nobody, writes nothing.
+  if (input.writerId !== undefined && input.writerId !== userId) return { success: false, error: notWriterWords(userId), notWriter: true };
   if (!userId) return { success: false, error: 'Not signed in.' };
   if (input.keptAt !== undefined) {
     const since = await newerScoreSaved(sb, input, keptAtOnServerClock(input.keptAt, input.sentAt, Date.now()), userId);
     if (since === 'newer') return { success: false, error: NEWER_SCORE, code: 'CH-17112' };
+    if (since === 'unread') return UNREAD;
     if (since !== 'none') return { success: true, id: since.landed };
+    const scoring = input.format ? await scoredAs(sb, input, input.format) : 'same';
+    if (scoring === 'unread') return UNREAD;
+    if (scoring === 'changed') return { success: false, error: 'The drill is scored differently now. Enter it again.', code: 'CH-17112' };
   }
   const { data, error } = await practiceRpc(sb, 'golf_practice_drill_result_record', { p_plan: input.planId, p_block: input.blockId, p_drill: input.drillId, p_player: input.playerId, p_value: input.value });
   if (error) {
@@ -109,7 +123,7 @@ const observedRecord = withAdminObserved('recordDrillScore', { sport: 'golf', fe
 const observedClear = withAdminObserved('clearDrillScore', { sport: 'golf', feature: 'practice_plans' }, clearDrillScoreImpl);
 const observedFormat = withAdminObserved('setDrillScoreFormat', { sport: 'golf', feature: 'practice_plans' }, setDrillScoreFormatImpl);
 
-export async function recordDrillScore(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string }) {
+export async function recordDrillScore(input: { planId: string; blockId: string; drillId: string; playerId: string; value: number; keptAt?: number; sentAt?: number; writerId?: string; format?: KeptFormat }) {
   return observedRecord(input);
 }
 export async function clearDrillScore(input: { resultId: string }) {

@@ -126,6 +126,53 @@ describe('recordDrillScore', () => {
     await expect(recordDrillScore({ ...score(), keptAt: Number.NaN })).resolves.toMatchObject({ success: false });
     expect(rpc).toHaveBeenCalledTimes(1);
   });
+  it('waits when the saved score can’t be read, rather than save over one it couldn’t see', async () => {
+    tableAnswer = { data: null, error: { message: 'timeout' } };
+    const r = await recordDrillScore({ ...score(), keptAt: Date.parse('2026-12-08T15:00:00Z') });
+    // CH-17006 is the code a phone keeps the score for and sends again on.
+    expect(r).toMatchObject({ success: false, code: 'CH-17006', error: 'Couldn’t save the score. Try again.' });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it('says who has to be signed in, in words the person holding the phone can act on', async () => {
+    user = { id: 'u2' };
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ error: 'Someone else is signed in now. Reload the page to go on.' });
+    user = null;
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ error: 'Not signed in.', notWriter: true });
+  });
+  describe('a kept score whose drill is scored differently now', () => {
+    const kept = { ...score(), keptAt: Date.parse('2026-12-08T15:00:00Z'), format: { type: 'makes' as const, attempts: 10 } };
+    const live = (answer: Result) => {
+      tableAnswer = { data: [], error: null };
+      rpc.mockImplementation((fn: string) => Promise.resolve(fn === 'golf_practice_plan_scored_drills' ? answer : { data: 'r1', error: null }));
+    };
+    const row = (score_format: unknown, over: object = {}) => ({ team_id: TEAM, block_id: 'b-1', drill_id: DRILL, name: 'Ladder', score_format, scoring: null, ...over });
+    const recorded = () => rpc.mock.calls.filter(([fn]) => fn === 'golf_practice_drill_result_record').length;
+    it.each([
+      ['out of another number', { type: 'makes', attempts: 20 }],
+      ['as points', { type: 'points' }],
+      ['not at all', null],
+    ])('%s: is refused, never saved as something it wasn’t', async (_now, format) => {
+      live({ data: [row(format)], error: null });
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, code: 'CH-17112', error: 'The drill is scored differently now. Enter it again.' });
+      expect(recorded()).toBe(0);
+    });
+    it('is saved when the scoring is the same, or the drill isn’t listed (the record function decides)', async () => {
+      live({ data: [row({ type: 'makes', attempts: 10, best: '9' })], error: null });
+      await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r1' });
+      live({ data: [row({ type: 'points' }, { block_id: 'b-2' })], error: null });
+      await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r1' });
+    });
+    it('waits when the scoring can’t be read', async () => {
+      live({ data: null, error: { message: 'timeout' } });
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, code: 'CH-17006' });
+      expect(recorded()).toBe(0);
+    });
+    it('one kept by an older app, with no scoring written down, is sent as before', async () => {
+      live({ data: [row({ type: 'points' })], error: null });
+      await expect(recordDrillScore({ ...score(), keptAt: kept.keptAt })).resolves.toEqual({ success: true, id: 'r1' });
+      expect(rpc).toHaveBeenCalledTimes(1);
+    });
+  });
   it('marks a database without scoring as unavailable', async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
     await expect(recordDrillScore(score())).resolves.toMatchObject({ success: false, unavailable: true, code: 'CH-17006' });

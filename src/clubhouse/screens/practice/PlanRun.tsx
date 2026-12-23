@@ -366,7 +366,7 @@ export function PlanRun({ planId, title, version, body, draft, start, zone, serv
             </p>
           </Swap>
         )}
-        {phase === 'live' && scores && <RunScores planId={planId} blockId={blocks[index]?.id} drills={scores.drills} results={scores.results} players={body.players.flatMap((id) => (scores.names[id] ? [{ id, name: scores.names[id]! }] : []))} preview={planId === 'preview'} endsAt={end.getTime()} keptKey={keptKey} />}
+        {phase === 'live' && scores && <RunScores planId={planId} blockId={blocks[index]?.id} drills={scores.drills} results={scores.results} players={body.players.flatMap((id) => (scores.names[id] ? [{ id, name: scores.names[id]! }] : []))} userId={userId} preview={planId === 'preview'} endsAt={end.getTime()} keptKey={keptKey} />}
         {/* PRAC-2: one key that opens Running late. Live, it moves the rest (held while edits are unpublished, R13); before the
             start it moves the start, which saves no plan and so is never held. */}
         {shiftable === 'rest' && (

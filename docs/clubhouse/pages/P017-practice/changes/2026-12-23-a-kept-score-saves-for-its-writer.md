@@ -26,7 +26,8 @@ Held items:     none
 - A kept score that was saved but whose answer was lost read as refused when it
   was sent again. The same score from the same person now reads as saved.
 - Clearing a player's score in Run also takes away an old refusal for it.
-- Two open tabs no longer send the same kept scores at once.
+- Two open tabs no longer send the same kept scores at once. A browser that refuses
+  the lock itself sends without it.
 
 ### Verification
 

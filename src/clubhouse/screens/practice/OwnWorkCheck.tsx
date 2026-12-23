@@ -6,7 +6,7 @@ import type { ChOwnWorkItem } from '../../data/practice-followup';
 import { Checkbox } from '../../ui/Checkbox';
 import { useToast } from '../../ui/Toast';
 import { isNoSignal } from '../../lib/kept-scores';
-import { dropTick, keepTick, tickKey, useKeptTicks } from '../../lib/kept-ticks';
+import { dropTick, keepTick, restoreTick, tickDone, tickKey, useKeptTicks } from '../../lib/kept-ticks';
 import { chReport } from '../../lib/track';
 import { KeptLine } from './KeptSender';
 import '../../styles/practice-followup.css';
@@ -19,31 +19,30 @@ export function OwnWorkCheck({ planId, items, userId = null, preview = false }: 
   const toast = useToast();
   const key = tickKey(userId);
   const ticks = useKeptTicks(key);
-  const mine = (t: { kind: string; planId: string }) => t.kind === 'own' && t.planId === planId;
-  const kept = ticks.kept.filter(mine);
-  const refused = ticks.refused.filter(mine);
-  // What was marked here since the page opened, over what the server said. A kept tick is one too, so once it is sent it stays.
-  const [marked, setMarked] = useState<Record<string, boolean>>({});
-  const news = kept.filter((k) => marked[k.blockId ?? ''] !== k.done);
-  if (news.length) setMarked((m) => ({ ...m, ...Object.fromEntries(news.map((k) => [k.blockId, k.done])) }));
-  const isDone = (i: ChOwnWorkItem) => (refused.some((r) => r.blockId === i.blockId) ? i.done : (marked[i.blockId] ?? i.done));
-  const [busy, setBusy] = useState<string | null>(null);
+  const kept = ticks.kept.filter((t) => t.kind === 'own' && t.planId === planId);
+  const [opened] = useState(() => Date.now());
+  // The tap being saved now, and what taps here have saved: over what the page read.
+  const [pending, setPending] = useState<{ blockId: string; done: boolean } | null>(null);
+  const [marked, setMarked] = useState<Record<string, { done: boolean; at: number }>>({});
+  const isDone = (i: ChOwnWorkItem) => (pending?.blockId === i.blockId ? pending.done : tickDone(ticks, { kind: 'own', planId, blockId: i.blockId }, marked[i.blockId], opened, i.done));
   if (!items.length) return null;
   const count = items.filter(isDone).length;
-  const mark = async (blockId: string, next: boolean) => {
+  const mark = async ({ blockId, line }: ChOwnWorkItem, next: boolean) => {
     const tick = { kind: 'own' as const, planId, blockId };
-    dropTick(key, tick);
-    setMarked((m) => ({ ...m, [blockId]: next }));
-    if (preview) return;
-    setBusy(blockId);
-    const r = await setOwnWorkDone({ planId, blockId, done: next }).catch((err: unknown) => {
-      if (isNoSignal(err) && keepTick(key, { ...tick, done: next })) return null;
+    const saved = () => setMarked((m) => ({ ...m, [blockId]: { done: next, at: Date.now() } }));
+    if (preview) return saved();
+    setPending({ blockId, done: next });
+    // Off the phone while this one is out, so an older tick can't be sent over it.
+    const before = dropTick(key, tick);
+    const r = await setOwnWorkDone({ planId, blockId, done: next, writerId: userId ?? undefined }).catch((err: unknown) => {
+      if (isNoSignal(err) && keepTick(key, { ...tick, done: next, label: line })) return null;
       chReport(err, { surface: 'practice.ownwork', action: 'practice.ownWorkDone', severity: 'medium' });
       return { success: false as const, error: 'Couldn’t mark it done. Try again.' };
     });
-    setBusy(null);
+    setPending(null);
+    if (r?.success) saved();
     if (r && !r.success) {
-      setMarked((m) => ({ ...m, [blockId]: !next }));
+      restoreTick(key, before);
       toast({ tone: 'error', code: 'CH-17010', title: r.error ?? 'Couldn’t mark it done. Try again.' });
     }
   };
@@ -58,7 +57,7 @@ export function OwnWorkCheck({ planId, items, userId = null, preview = false }: 
       <ul className="ch-prc-own__list">
         {items.map((i) => (
           <li key={i.blockId} data-done={isDone(i) ? 'true' : undefined}>
-            <Checkbox checked={isDone(i)} disabled={busy === i.blockId} onChange={(next) => void mark(i.blockId, next)}>
+            <Checkbox checked={isDone(i)} disabled={pending?.blockId === i.blockId} onChange={(next) => void mark(i, next)}>
               {i.line}
             </Checkbox>
           </li>

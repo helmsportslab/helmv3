@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Practice follow-up actions (RULES F3, F4): each refuses before touching the database when nobody is signed in, when the
@@ -196,5 +196,99 @@ describe('a tick kept on a phone', () => {
     const refused = await completePracticeMakeup({ planId: 'mk', done: true });
     expect(refused).toMatchObject({ success: false, error: 'You can’t mark this make-up.' });
     expect(refused).not.toHaveProperty('retry');
+  });
+
+  it('says who has to be signed in, in words the person holding the phone can act on', async () => {
+    user = { id: 'u2' };
+    await expect(completePracticeMakeup({ planId: 'mk', done: true, writerId: 'u1' })).resolves.toMatchObject({ error: 'Someone else is signed in now. Reload the page to go on.' });
+    user = null;
+    await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', done: true, writerId: 'u1' })).resolves.toMatchObject({ error: 'Not signed in.', notWriter: true });
+  });
+
+  describe('that takes a mark off', () => {
+    const at = (t: string) => Date.parse(`2026-12-22T${t}:00Z`);
+    const ownWork = (doneAt: Result) => {
+      set('golf_players', { data: { id: 'p1' }, error: null });
+      set('golf_practice_plan_lines', { data: { block_id: 'o' }, error: null });
+      set('golf_practice_plan_line_done', doneAt);
+    };
+    const makeups = (rows: Result) =>
+      rpc.mockImplementation((fn: string) => Promise.resolve(fn === 'golf_practice_my_makeups' ? rows : { data: null, error: null }));
+    const wrote = () => rpc.mock.calls.filter(([fn]) => fn !== 'golf_practice_my_makeups').map(([fn]) => fn as string);
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(at('16:00'));
+      rpc.mockResolvedValue({ data: null, error: null });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const off = { done: false, writerId: 'u1', keptAt: at('15:00'), sentAt: at('16:00') };
+
+    it('never undoes own work marked done since', async () => {
+      ownWork({ data: { done_at: '2026-12-22T15:30:00Z' }, error: null });
+      const r = await setOwnWorkDone({ planId: 'pl', blockId: 'o', ...off });
+      expect(r).toMatchObject({ success: false, code: 'CH-17010', error: 'This was marked done since, so it stays done.' });
+      expect(r).not.toHaveProperty('retry');
+      expect(wrote()).toEqual([]);
+    });
+
+    it('goes when the work was marked done before it, or isn’t done at all', async () => {
+      ownWork({ data: { done_at: '2026-12-22T14:30:00Z' }, error: null });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...off })).resolves.toMatchObject({ success: true });
+      ownWork({ data: null, error: null });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...off })).resolves.toMatchObject({ success: true });
+      expect(wrote()).toHaveLength(2);
+    });
+
+    it('is read on the server’s clock: a phone five minutes slow can still take a mark off', async () => {
+      const slow = 5 * 60_000;
+      const kept = { ...off, keptAt: at('15:01') - slow, sentAt: at('16:00') - slow };
+      ownWork({ data: { done_at: '2026-12-22T15:00:00Z' }, error: null });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...kept })).resolves.toMatchObject({ success: true });
+      ownWork({ data: { done_at: '2026-12-22T15:00:00Z' }, error: null });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...kept, keptAt: at('14:59') - slow })).resolves.toMatchObject({ success: false });
+    });
+
+    it('waits on the phone when what is saved can’t be read', async () => {
+      ownWork({ data: null, error: { message: 'timeout' } });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...off })).resolves.toMatchObject({ success: false, retry: true });
+      set('golf_players', { data: { id: 'p1' }, error: null });
+      set('golf_team_members', { data: null, error: { message: 'timeout' } });
+      await expect(completePracticeMakeup({ planId: 'mk', ...off })).resolves.toMatchObject({ success: false, retry: true });
+      set('golf_players', { data: { id: 'p1' }, error: null });
+      set('golf_team_members', { data: [{ team_id: 't1' }], error: null });
+      makeups({ data: null, error: { message: 'timeout' } });
+      await expect(completePracticeMakeup({ planId: 'mk', ...off })).resolves.toMatchObject({ success: false, retry: true });
+      expect(wrote()).toEqual([]);
+    });
+
+    it('never undoes a make-up marked done since, and takes off one marked before', async () => {
+      const member = () => {
+        set('golf_players', { data: { id: 'p1' }, error: null });
+        set('golf_team_members', { data: [{ team_id: 't1' }], error: null });
+      };
+      member();
+      makeups({ data: [{ plan_id: 'other', completed_at: null }, { plan_id: 'mk', completed_at: '2026-12-22T15:30:00Z' }], error: null });
+      await expect(completePracticeMakeup({ planId: 'mk', ...off })).resolves.toMatchObject({ success: false, error: 'This was marked done since, so it stays done.' });
+      expect(wrote()).toEqual([]);
+      member();
+      makeups({ data: [{ plan_id: 'mk', completed_at: '2026-12-22T14:30:00Z' }], error: null });
+      await expect(completePracticeMakeup({ planId: 'mk', ...off })).resolves.toMatchObject({ success: true });
+      expect(wrote()).toEqual(['golf_practice_makeup_complete']);
+    });
+
+    it('a tap made now, or a kept done, reads nothing first', async () => {
+      await completePracticeMakeup({ planId: 'mk', done: false, writerId: 'u1' });
+      await completePracticeMakeup({ planId: 'mk', ...off, done: true });
+      expect(calls).toEqual([]);
+      expect(wrote()).toHaveLength(2);
+    });
+
+    it('is refused when its time isn’t one', async () => {
+      await expect(completePracticeMakeup({ planId: 'mk', ...off, keptAt: Number.NaN })).resolves.toMatchObject({ success: false });
+      await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', ...off, sentAt: Number.NaN })).resolves.toMatchObject({ success: false });
+      expect(rpc).not.toHaveBeenCalled();
+    });
   });
 });

@@ -37,6 +37,8 @@ export interface KeptScore {
   keptAt: number;
   /** What it reads as away from its drill's row: the drill, the score in words, and whose it is when a coach entered it. */
   label?: { drill: string; score: string; player?: string };
+  /** The scoring it was entered under: the server saves it only while the drill is still scored that way. */
+  format?: { type: 'makes' | 'points'; attempts: number | null };
 }
 
 /** A kept score the server refused when it was sent: the row says so with the server's words. */
@@ -196,6 +198,22 @@ export function clearRefused(key: string | null, score: Pick<KeptScore, 'blockId
   if (list.some(gone)) writeKept(key, list.filter((k) => !gone(k)));
 }
 
+/** A kept score that was saved while the app is open: what its row reads as until the page is read again. */
+export interface SentScore extends KeptScore {
+  sentAt: number;
+}
+const NO_SENT: SentScore[] = [];
+const sentByKey = new Map<string, SentScore[]>();
+
+/** A plan's scores sent from this phone while the app is open, the last one for each player and drill. */
+export function useSentScores(key: string | null): SentScore[] {
+  return useSyncExternalStore(
+    subscribe,
+    () => (key ? (sentByKey.get(key) ?? NO_SENT) : NO_SENT),
+    () => NO_SENT,
+  );
+}
+
 let sending = new Set<string>();
 
 /**
@@ -244,7 +262,10 @@ async function sendOne(key: string, score: KeptScore, send: (score: KeptScore) =
   if (r.status === 'offline' || r.status === 'later') return r;
   // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
   const unchanged = readAll(key).some((k) => !isRefused(k) && same(k, score) && k.keptAt === score.keptAt);
-  if (unchanged && r.status === 'sent') dropKept(key, score);
+  if (unchanged && r.status === 'sent') {
+    sentByKey.set(key, [...(sentByKey.get(key) ?? []).filter((k) => !same(k, score)), { ...score, sentAt: Date.now() }]);
+    dropKept(key, score);
+  }
   if (unchanged && r.status === 'refused') writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
   return r;
 }

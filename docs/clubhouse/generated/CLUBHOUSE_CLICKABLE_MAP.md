@@ -3047,8 +3047,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/MakeupCard.tsx`
 
-- CTL-P017-109 111 `Button` "Not done yet" (button, onClick)
-- CTL-P017-110 115 `Button` "Mark done" (button, onClick)
+- CTL-P017-109 110 `Button` "Not done yet" (button, onClick)
+- CTL-P017-110 114 `Button` "Mark done" (button, onClick)
 
 ### `src/clubhouse/screens/practice/NewPlanSheet.tsx`
 
@@ -3135,13 +3135,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/ScoreEntry.tsx`
 
-- CTL-P017-159 58 `IconButton` "One less" (button, onClick)
-- CTL-P017-160 61 `IconButton` "One more" (button, onClick)
-- CTL-P017-161 66 `Button` "{label} {+|}{points}" (button, onClick)
-- CTL-P017-162 239 `button` "{chips}{· {scoreText}|{· {score…" (button, onClick)
-- CTL-P017-163 251 `Button` "Clear" (button, onClick)
-- CTL-P017-114 256 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
-- CTL-P017-115 353 `Button` "{Update|Save}" (button, onClick)
+- CTL-P017-159 60 `IconButton` "One less" (button, onClick)
+- CTL-P017-160 63 `IconButton` "One more" (button, onClick)
+- CTL-P017-161 68 `Button` "{label} {+|}{points}" (button, onClick)
+- CTL-P017-162 242 `button` "{chips}{· {score}|{· {scoreText…" (button, onClick)
+- CTL-P017-163 254 `Button` "Clear" (button, onClick)
+- CTL-P017-114 259 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
+- CTL-P017-115 357 `Button` "{Update|Save}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScoreFormatField.tsx`
 
@@ -3149,8 +3149,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/WaitingScores.tsx`
 
-- CTL-P017-264 60 `Button` "Delete {says}" (button, onClick)
-- CTL-P017-265 63 `Button` "Send {says}" (button, onClick)
+- CTL-P017-264 108 `Button` "Delete {says}" (button, onClick)
+- CTL-P017-265 111 `Button` "Send {says}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/AddBlock.tsx`
 

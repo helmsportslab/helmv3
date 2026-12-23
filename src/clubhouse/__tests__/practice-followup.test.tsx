@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMyMakeups, loadPlanFollowUp, type ChPlanFollowUp } from '../data/practice-followup';
 import { CH_KEPT_MAX_AGE_MS, clearAllKeptScores, keepScore, keptKey, readKept, staleScores } from '../lib/kept-scores';
-import { keepTick, readTicks, tickKey } from '../lib/kept-ticks';
+import { keepTick, readTicks, staleTicks, tickKey } from '../lib/kept-ticks';
 import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
@@ -371,9 +371,9 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     render(<><KeptSender userId="u1" />{page}</>);
     await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
     expect(done).toHaveBeenCalledTimes(1);
-    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1' });
+    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1', keptAt: expect.any(Number), sentAt: expect.any(Number) });
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' });
+    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1', keptAt: expect.any(Number), sentAt: expect.any(Number) });
     expect(screen.getByText('1 of 1 done')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not done yet' })).toBeTruthy();
   });
@@ -385,7 +385,9 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     await screen.findByText(KEPT);
     done.mockReset().mockResolvedValue({ success: false, error: 'That isn’t on your plan any more.' });
     fireEvent(window, new Event('online'));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'That isn’t on your plan any more.' })));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '“Lag putts, done” wasn’t saved. That isn’t on your plan any more.' })));
+    // The page is behind: it is read again.
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByText('0 of 1 done')).toBeTruthy();
   });
 
@@ -408,12 +410,140 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     await waitFor(() => expect(readTicks(key)).toEqual([]));
   });
 
-  it('a tick kept for more than a week is still sent, never dropped unsaid', async () => {
-    keepTick(tickKey('u1'), { kind: 'makeup', planId: 'mk', blockId: null, done: true }, Date.now() - CH_KEPT_MAX_AGE_MS - 1000);
+  it('names every tick the server refused, even after the player has moved on', async () => {
+    const key = tickKey('u1');
+    keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o1', done: false, label: 'Lag putts' }, Date.now() - 2000);
+    keepTick(key, { kind: 'makeup', planId: 'mk', blockId: null, done: true }, Date.now() - 1000);
+    let answer: (r: unknown) => void = () => {};
+    done.mockReturnValue(new Promise((r) => (answer = r)));
+    complete.mockResolvedValue({ success: false, error: 'This make-up was taken back.' });
+    const page = render(<KeptSender userId="u1" />);
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+    page.unmount();
+    await act(async () => answer({ success: false, error: 'This was marked done since, so it stays done.' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(toast.mock.calls[0]![0]).toMatchObject({ code: 'CH-17010', title: '“Lag putts, not done” wasn’t saved. This was marked done since, so it stays done. “A make-up, done” wasn’t saved. This make-up was taken back.' });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('a tap that is sent straight away says who it is for', async () => {
+    done.mockResolvedValue({ success: true, doneAt: 'x' });
     complete.mockResolvedValue({ success: true });
-    render(<KeptSender userId="u1" />);
-    await waitFor(() => expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' }));
-    await waitFor(() => expect(readTicks(tickKey('u1'))).toEqual([]));
+    record.mockResolvedValue({ success: true, id: 'r1' });
+    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
+    render(<><OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" /><MakeupCards items={makeup} userId="u1" />{scores}</>);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(record).toHaveBeenCalledWith(expect.objectContaining({ value: 8, writerId: 'u1' })));
+    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1' });
+    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' });
+  });
+
+  it('a kept tick stays when marking that line again fails', async () => {
+    const key = tickKey('u1');
+    keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o2', done: true, label: 'Lag putts' }, Date.now() - 5000);
+    const [kept] = readTicks(key);
+    done.mockResolvedValue({ success: false, error: 'Couldn’t mark it done. Try again.' });
+    render(<OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(readTicks(key)).toEqual([kept]);
+    expect(screen.getByText('1 of 1 done')).toBeTruthy();
+    expect(screen.getByText(KEPT)).toBeTruthy();
+  });
+
+  describe('a mark that waited more than a week (WaitingScores)', () => {
+    const key = tickKey('u1');
+    const ago = () => Date.now() - CH_KEPT_MAX_AGE_MS - 60_000;
+    const old = () => keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o2', done: true, label: 'Lag putts' }, ago());
+    const items = [{ blockId: 'o2', line: 'Lag putts', done: false }];
+
+    it('is not sent by itself and never reads done; the player is told, and sends it', async () => {
+      old();
+      done.mockResolvedValue({ success: true, doneAt: 'x' });
+      render(<><KeptSender userId="u1" planId="pl" /><WaitingScores userId="u1" planId="pl" /><OwnWorkCheck planId="pl" items={items} userId="u1" /></>);
+      const box = await screen.findByRole('region', { name: 'Something you marked was never sent' });
+      await act(async () => {});
+      expect(done).not.toHaveBeenCalled();
+      expect(screen.getByText('0 of 1 done')).toBeTruthy();
+      expect(within(box).getByText(/^Marked /)).toBeTruthy();
+      fireEvent.click(within(box).getByRole('button', { name: 'Send Lag putts, done' }));
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Something you marked was never sent' })).toBeNull());
+      expect(done).toHaveBeenCalledWith(expect.objectContaining({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1', keptAt: expect.any(Number) }));
+      expect(screen.getByText('1 of 1 done')).toBeTruthy();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays when it can’t be sent, and says why when it was refused', async () => {
+      old();
+      done.mockImplementation(noSignal);
+      render(<WaitingScores userId="u1" />);
+      const send = await screen.findByRole('button', { name: 'Send Lag putts, done' });
+      fireEvent.click(send);
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '“Lag putts, done” wasn’t sent. It’s still on this phone.' })));
+      expect(staleTicks(key)).toHaveLength(1);
+      done.mockReset().mockResolvedValue({ success: false, error: 'That isn’t on your plan any more.' });
+      fireEvent.click(send);
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '“Lag putts, done” wasn’t saved. That isn’t on your plan any more.' })));
+      expect(screen.queryByRole('region')).toBeNull();
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('is deleted only when the player says so, with a way back', async () => {
+      old();
+      const kept = staleTicks(key);
+      render(<WaitingScores userId="u1" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete Lag putts, done' }));
+      expect(staleTicks(key)).toEqual([]);
+      act(() => (toast.mock.calls[0]![0] as { action: { run: () => void } }).action.run());
+      expect(staleTicks(key)).toEqual(kept);
+      expect(done).not.toHaveBeenCalled();
+    });
+
+    it('shares one list with old scores, and a plan’s page shows only its own', async () => {
+      old();
+      keepTick(key, { kind: 'makeup', planId: 'mk', blockId: null, done: false }, ago());
+      keepScore(keptKey('u1', 'pl'), { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 }, ago());
+      const home = render(<WaitingScores userId="u1" />);
+      expect(await screen.findByRole('region', { name: '3 things were never sent' })).toBeTruthy();
+      expect(screen.getByText('A make-up, not done')).toBeTruthy();
+      home.unmount();
+      render(<WaitingScores userId="u1" planId="mk" />);
+      expect(await screen.findByRole('region', { name: 'Something you marked was never sent' })).toBeTruthy();
+    });
+  });
+
+  it('a score kept past a week never reads Saved', async () => {
+    record.mockImplementation(noSignal);
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now');
+    try {
+      render(<><WaitingScores userId="u1" planId="pl" />{scores}</>);
+      fireEvent.change(field(), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await screen.findByText(KEPT);
+      clock.mockReturnValue(start + CH_KEPT_MAX_AGE_MS + 60_000);
+      fireEvent(window, new StorageEvent('storage', { key: null }));
+      expect(await screen.findByRole('region', { name: 'A score was never sent' })).toBeTruthy();
+      expect(screen.queryByText('Saved')).toBeNull();
+      expect(field().value).toBe('');
+      expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('a kept score goes with the scoring it was entered under', async () => {
+    record.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(KEPT);
+    record.mockReset().mockResolvedValue({ success: true, id: 'r1' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(record).toHaveBeenCalledWith(expect.objectContaining({ value: 8, format: { type: 'makes', attempts: 10 } })));
   });
 
   describe('a score that waited more than a week (WaitingScores)', () => {

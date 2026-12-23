@@ -11,7 +11,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { isNoSignal } from '../../lib/kept-scores';
-import { dropTick, keepTick, sameTick, tickKey, useKeptTicks } from '../../lib/kept-ticks';
+import { dropTick, keepTick, restoreTick, sameTick, tickDone, tickKey, useKeptTicks } from '../../lib/kept-ticks';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { useRefresh } from '../../lib/use-refresh';
@@ -54,20 +54,18 @@ function MakeupCard({ item, userId, preview }: { item: ChMyMakeup; userId: strin
   const tick = { kind: 'makeup' as const, planId: item.id, blockId: null };
   const ticks = useKeptTicks(key);
   const kept = ticks.kept.find((t) => sameTick(t, tick));
-  // What was marked here since the page opened. A kept tick is one too (PRAC-C6), so once it is sent the card stays as it reads.
-  const [marked, setDone] = useState<boolean | null>(null);
-  if (kept && marked !== kept.done) setDone(kept.done);
-  // Refused, so it isn't saved: forgotten here, or marking it again and failing again would read as done.
-  const refused = ticks.refused.some((t) => sameTick(t, tick));
-  if (refused && !kept && marked !== null) setDone(null);
-  const done = refused ? item.done : (marked ?? item.done);
+  const [opened] = useState(() => Date.now());
+  // What a tap here has saved: over what the page read.
+  const [saved, setSaved] = useState<{ done: boolean; at: number } | null>(null);
+  const done = tickDone(ticks, tick, saved, opened, item.done);
   const [busy, setBusy] = useState(false);
   const mark = async (next: boolean) => {
-    if (preview) return setDone(next);
-    dropTick(key, tick);
+    if (preview) return setSaved({ done: next, at: Date.now() });
     setBusy(true);
-    const r = await completePracticeMakeup({ planId: item.id, done: next }).catch((err: unknown) => {
-      if (isNoSignal(err) && keepTick(key, { ...tick, done: next })) return null;
+    // Off the phone while this one is out, so an older tick can't be sent over it.
+    const before = dropTick(key, tick);
+    const r = await completePracticeMakeup({ planId: item.id, done: next, writerId: userId ?? undefined }).catch((err: unknown) => {
+      if (isNoSignal(err) && keepTick(key, { ...tick, done: next, label: item.title })) return null;
       chReport(err, { surface: 'practice.makeups', action: 'practice.makeupDone', severity: 'medium' });
       return { success: false as const, error: 'Couldn’t mark the make-up done. Try again.' };
     });
@@ -75,12 +73,13 @@ function MakeupCard({ item, userId, preview }: { item: ChMyMakeup; userId: strin
     // Kept on this phone: the card reads as marked and says so. No haptic, because nothing is saved yet.
     if (!r) return;
     if (!r.success) {
+      restoreTick(key, before);
       haptic('error');
       return toast({ tone: 'error', code: 'CH-17010', title: r.error ?? 'Couldn’t mark the make-up done. Try again.' });
     }
     // The write landed: its outcome is the key's one haptic, so the key itself stays silent (no feel).
     haptic('success');
-    setDone(next);
+    setSaved({ done: next, at: Date.now() });
     router.refresh();
   };
   return (

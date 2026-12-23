@@ -1,13 +1,14 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
+import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
 
 /**
  * A player's practice ticks kept on this phone (PRAC-C6): their own work marked done, or a make-up, with no signal. The same
  * promise as `kept-scores.ts`: kept under the signed-in person, replaced by a newer tick for the same line, sent when the
- * connection is back however long that takes (work done stays done), and a refusal comes back as one instead of vanishing. The key sits under the kept scores' prefix, so
- * the sweep every sign-out runs (`clearAllKeptScores`) takes these with it.
+ * connection is back, and a refusal comes back as one instead of vanishing. One that waited more than a week no longer sends
+ * by itself, and it is never dropped unsaid: it stays until that person sends or deletes it (`stale`, the WaitingScores card)
+ * or marks the line again. The key sits under the kept scores' prefix, so a sweep of those (`clearAllKeptScores`) takes these too.
  */
 
 /** Own work names its block; a make-up is a plan of its own, so its block is null. */
@@ -19,8 +20,10 @@ export interface TickOf {
 
 export interface KeptTick extends TickOf {
   done: boolean;
-  /** When it was kept (epoch ms): the order they are sent in. */
+  /** When it was kept (epoch ms): the order they are sent in, and how the server tells it from a newer mark. */
   keptAt: number;
+  /** What it was for, to say away from its own line. */
+  label?: string;
 }
 
 export interface RefusedTick extends KeptTick {
@@ -41,7 +44,8 @@ function valid(t: unknown): t is KeptTick {
   return !!k && (k.kind === 'own' || k.kind === 'makeup') && typeof k.planId === 'string' && (k.blockId === null || typeof k.blockId === 'string') && typeof k.done === 'boolean' && typeof k.keptAt === 'number';
 }
 
-export function readTicks(key: string | null): KeptTick[] {
+/** Everything a key holds, oldest first, whatever its age. */
+function readAll(key: string | null): KeptTick[] {
   if (!key || typeof window === 'undefined') return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(key) ?? '[]') as unknown;
@@ -52,8 +56,19 @@ export function readTicks(key: string | null): KeptTick[] {
   }
 }
 
+const isStale = (t: KeptTick, now: number) => now - t.keptAt > CH_KEPT_MAX_AGE_MS;
+
+/** The ticks waiting to be sent. */
+export function readTicks(key: string | null, now: number = Date.now()): KeptTick[] {
+  return readAll(key).filter((t) => !isStale(t, now));
+}
+
+/** The ticks that waited more than a week: still here, sent only when the person who marked them says so. */
+export function staleTicks(key: string | null, now: number = Date.now()): KeptTick[] {
+  return readAll(key).filter((t) => isStale(t, now));
+}
+
 const listeners = new Set<() => void>();
-const refusedByKey = new Map<string, RefusedTick[]>();
 const changed = () => {
   for (const l of listeners) l();
 };
@@ -73,17 +88,40 @@ function write(key: string, list: KeptTick[]): boolean {
 /** Keeps a tick to send later, replacing a kept one for the same line. False when nothing could be kept. */
 export function keepTick(key: string | null, tick: Omit<KeptTick, 'keptAt'>, now: number = Date.now()): boolean {
   if (!key) return false;
-  return write(key, [...readTicks(key).filter((k) => !sameTick(k, tick)), { ...tick, keptAt: now }]);
+  return write(key, [...readAll(key).filter((k) => !sameTick(k, tick)), { ...tick, keptAt: now }]);
 }
 
-/** Forgets a line's kept tick and any refusal: it was sent, or marked again since. */
-export function dropTick(key: string | null, tick: TickOf): void {
-  if (!key) return;
-  const refused = refusedByKey.get(key) ?? [];
-  refusedByKey.set(key, refused.filter((r) => !sameTick(r, tick)));
-  const list = readTicks(key);
-  if (list.some((k) => sameTick(k, tick))) write(key, list.filter((k) => !sameTick(k, tick)));
-  else if (refused.length) changed();
+/** Forgets a line's kept tick, however old, and answers it: it was sent or deleted, or the line is being marked again. */
+export function dropTick(key: string | null, tick: TickOf): KeptTick | null {
+  if (!key) return null;
+  const list = readAll(key);
+  const had = list.find((k) => sameTick(k, tick)) ?? null;
+  if (had) write(key, list.filter((k) => !sameTick(k, tick)));
+  return had;
+}
+
+/** Puts back a tick that was just dropped, as it was, unless that line was marked again since. */
+export function restoreTick(key: string | null, tick: KeptTick | null): void {
+  if (!key || !tick) return;
+  const list = readAll(key);
+  if (!list.some((k) => sameTick(k, tick))) write(key, [...list, tick]);
+}
+
+/** A kept tick that was saved while the app is open: what its line reads as until the page is read again. */
+export interface SentTick extends KeptTick {
+  sentAt: number;
+}
+const sentByKey = new Map<string, SentTick[]>();
+
+/** Sends one kept tick and settles it: sent or refused forgets it (the caller says a refusal), anything else leaves it waiting. */
+async function sendOne(key: string, tick: KeptTick, send: (tick: KeptTick) => Promise<TickSend>): Promise<TickSend> {
+  const r = await send(tick).catch((err: unknown): TickSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t mark it done. Try again.' }));
+  if (r.status === 'offline' || r.status === 'later') return r;
+  // Marked again while this one was out: the newer tick stands and goes next time.
+  if (readAll(key).find((k) => sameTick(k, tick))?.keptAt !== tick.keptAt) return r.status === 'sent' ? r : { status: 'later' };
+  if (r.status === 'sent') sentByKey.set(key, [...(sentByKey.get(key) ?? []).filter((k) => !sameTick(k, tick)), { ...tick, sentAt: Date.now() }]);
+  dropTick(key, tick);
+  return r;
 }
 
 const sending = new Set<string>();
@@ -95,20 +133,10 @@ export async function sendKeptTicks(key: string | null, send: (tick: KeptTick) =
   sending.add(key);
   try {
     for (const tick of readTicks(key)) {
-      const r = await send(tick).catch((err: unknown): TickSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t mark it done. Try again.' }));
+      const r = await sendOne(key, tick, send);
       if (r.status === 'offline') break;
-      if (r.status === 'later') continue;
-      // Marked again while this one was out: the newer tick stands and goes next time.
-      const now = readTicks(key).find((k) => sameTick(k, tick));
       if (r.status === 'sent') out.sent += 1;
-      else if (now?.keptAt === tick.keptAt) out.refused.push({ ...tick, error: r.error });
-      if (now?.keptAt === tick.keptAt) {
-        dropTick(key, tick);
-        if (r.status === 'refused') {
-          refusedByKey.set(key, [...(refusedByKey.get(key) ?? []), { ...tick, error: r.error }]);
-          changed();
-        }
-      }
+      if (r.status === 'refused') out.refused.push({ ...tick, error: r.error });
     }
   } finally {
     sending.delete(key);
@@ -116,22 +144,44 @@ export async function sendKeptTicks(key: string | null, send: (tick: KeptTick) =
   return out;
 }
 
-export interface TickState {
-  kept: KeptTick[];
-  refused: RefusedTick[];
+/** Sends one tick that waited more than a week, because the person who marked it asked. */
+export function sendStaleTick(key: string, tick: KeptTick, send: (tick: KeptTick) => Promise<TickSend>): Promise<TickSend> {
+  return sendOne(key, tick, send);
 }
-const EMPTY: TickState = { kept: [], refused: [] };
+
+export interface TickState {
+  /** Waiting to be sent. */
+  kept: KeptTick[];
+  /** Waited more than a week: they no longer send by themselves. */
+  stale: KeptTick[];
+  /** Saved from this phone while the app is open, the last one a line. */
+  sent: SentTick[];
+}
+const EMPTY: TickState = { kept: [], stale: [], sent: [] };
 const snapshots = new Map<string, { raw: string; state: TickState }>();
 
 function snapshot(key: string | null): TickState {
   if (!key) return EMPTY;
-  const state = { kept: readTicks(key), refused: refusedByKey.get(key) ?? [] };
-  if (!state.kept.length && !state.refused.length) return EMPTY;
+  const state = { kept: readTicks(key), stale: staleTicks(key), sent: sentByKey.get(key) ?? [] };
+  if (!state.kept.length && !state.stale.length && !state.sent.length) return EMPTY;
   const raw = JSON.stringify(state);
   const last = snapshots.get(key);
   if (last?.raw === raw) return last.state;
   snapshots.set(key, { raw, state });
   return state;
+}
+
+/**
+ * Whether a line reads as done: what is kept on this phone, then the last thing saved from here since the page opened (a tap,
+ * or a kept tick that was sent), then what the page read. Only something saved counts as saved: a tick that waited too long
+ * or was refused leaves the line as the page read it.
+ */
+export function tickDone(state: TickState, tick: TickOf, saved: { done: boolean; at: number } | null | undefined, since: number, read: boolean): boolean {
+  const kept = state.kept.find((t) => sameTick(t, tick));
+  if (kept) return kept.done;
+  const sent = state.sent.find((t) => sameTick(t, tick) && t.sentAt >= since);
+  if (sent && (!saved || sent.sentAt >= saved.at)) return sent.done;
+  return saved ? saved.done : read;
 }
 
 function subscribe(fn: () => void): () => void {
@@ -146,7 +196,7 @@ function subscribe(fn: () => void): () => void {
   };
 }
 
-/** A person's kept and refused ticks, kept current. Empty on the server and while hydrating. */
+/** A person's kept ticks, and the ones sent since, kept current. Empty on the server and while hydrating. */
 export function useKeptTicks(key: string | null): TickState {
   return useSyncExternalStore(
     subscribe,
