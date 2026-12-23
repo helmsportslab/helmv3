@@ -571,10 +571,10 @@ export function DayTimeline({
   const clash = clashSummary(e, drag.clashes, events, people).line;
   const nowVisible = day === now.date && now.hour >= from && now.hour <= to;
   return (
-    <section className={'ch-tl' + (adjusting ? ' is-adjust' : '')} aria-label={`${dowOf(day)} ${dayNum(day)} ${monthName(day)}, by the hour`} style={{ '--ch-tl-rail': `${rail}px` } as CSSProperties}>
+    <section className={'ch-tl' + (adjusting ? ' is-adjust' : '')} aria-label={`${dowOf(day)}, ${monthName(day)} ${dayNum(day)}, by the hour`} style={{ '--ch-tl-rail': `${rail}px` } as CSSProperties}>
       <div className="ch-calm-dayk">
         <h3>
-          {dowOf(day)} {dayNum(day)} {monthName(day)}
+          {dowOf(day)}, {monthName(day)} {dayNum(day)}
         </h3>
       </div>
       <div ref={engine.grid} className="ch-tl__grid" style={{ height: (to - from) * PHONE_HH }}>

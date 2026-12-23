@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -220,7 +220,7 @@ describe('Calendar parity · a timed event over several days is on every day it 
     expect((screen.getByLabelText('Date') as HTMLInputElement).value).toBe(fieldDate('2026-10-16'));
     expect((screen.getByLabelText('Start time') as HTMLInputElement).value).toBe('7:00 AM');
     expect((screen.getByLabelText('End time') as HTMLInputElement).value).toBe('4:30 PM');
-    expect(screen.getByText('Ends Sun 18 Oct')).toBeTruthy();
+    expect(screen.getByText('Ends Sun, Oct 18')).toBeTruthy();
     // Not "This event ran past midnight. Pick an end time": the run's end is known.
     expect(screen.queryByText(/Pick an end time/)).toBeNull();
     await user.clear(box);
@@ -293,11 +293,25 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
   const player = { role: 'player' as const, viewerPlayerId: 'sofia' };
   const reply = () => screen.queryByRole('button', { name: 'Accept' });
 
-  it('an all-day event stays open to replies through its day (the server gives it 24 hours from UTC midnight)', async () => {
+  it('an all-day event stays open to replies through its day (the server takes them until midnight in the team’s zone)', async () => {
     freezeClock();
     wrap(cal([ev({ id: 'ad', title: 'Media day', allDay: true, start: null, end: null, startIso: '2026-10-14T00:00:00+00:00', people: ['sofia'] })], player), 'ad');
     await screen.findByRole('heading', { name: 'Media day' });
     expect(reply()).not.toBeNull();
+  });
+
+  it('an all-day event is still open at 11 PM on its last day, and closed the next day (team-hub-42)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const days = { id: 'ad', title: 'Media days', allDay: true, start: null, end: null, startIso: '2026-10-13T00:00:00+00:00', span: { from: '2026-10-13', to: '2026-10-14' }, date: '2026-10-14', people: ['sofia'] };
+    vi.setSystemTime(new Date('2026-10-15T03:00:00Z'));
+    wrap(cal([ev(days)], player), 'ad');
+    await screen.findByRole('heading', { name: 'Media days' });
+    expect(reply()).not.toBeNull();
+    cleanup();
+    vi.setSystemTime(new Date('2026-10-15T04:01:00Z'));
+    wrap(cal([ev(days)], { ...player, today: '2026-10-15' }), 'ad');
+    await screen.findByRole('heading', { name: 'Media days' });
+    expect(reply()).toBeNull();
   });
 
   it('a later day of a run that has already started is closed, as the run is', async () => {

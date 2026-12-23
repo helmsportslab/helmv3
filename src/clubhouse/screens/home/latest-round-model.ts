@@ -45,28 +45,17 @@ export function toParWords(toPar: number | null): string | null {
 
 /**
  * HOME-9 (owner pick A, 3 Dec 2026): what the round pager's one live region says after a page, so VoiceOver hears which
- * round is showing, not only "2 of 3": "Sofia Alvarez, 70, 2 under par, Oakmont CC, Monday 12 October. Round 2 of 3."
+ * round is showing, not only "2 of 3": "Sofia Alvarez, 70, 2 under par, Oakmont CC, Monday, October 12. Round 2 of 3."
  * The player's name only on a coach's card; the day in full (no abbreviations); no tees, to keep it one sentence.
  */
-/** "Monday 12 October": a round's day in full, for a screen reader (no abbreviations). */
+/** "Monday, October 12": a round's day in full, for a screen reader (no abbreviations). */
 export function fullDay(date: string): string {
   const p = Object.fromEntries(partsWith(new Date(`${date.slice(0, 10)}T12:00:00Z`), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).map((x) => [x.type, x.value]));
-  return `${p.weekday} ${p.day} ${p.month}`;
+  return `${p.weekday}, ${p.month} ${p.day}`;
 }
 
 export function roundSaid(r: Pick<ChLatestRound, 'playerName' | 'score' | 'toPar' | 'course' | 'date'>, at: number, count: number, name: boolean): string {
   const day = r.date ? fullDay(r.date) : null;
   const parts = [name ? r.playerName : null, String(r.score), toParWords(r.toPar), r.course ?? null, day].filter((p): p is string => !!p);
   return `${parts.join(', ')}. Round ${at + 1} of ${count}.`;
-}
-
-/**
- * HOME-8: how many more of the team's rounds were posted this week than the card pages through. `roundsThisWeek` is This
- * week's own count (HOME-P-14); the card's rounds dated inside the week are taken off it. Zero or less, or no count: null.
- */
-export function moreThisWeek(roundsThisWeek: number | null | undefined, shown: ReadonlyArray<Pick<ChLatestRound, 'date'>>, week: { from: string; to: string } | null): number | null {
-  if (roundsThisWeek == null || !week) return null;
-  const inWeek = shown.filter((r) => !!r.date && r.date.slice(0, 10) >= week.from && r.date.slice(0, 10) <= week.to).length;
-  const more = roundsThisWeek - inWeek;
-  return more > 0 ? more : null;
 }

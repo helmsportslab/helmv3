@@ -55,6 +55,8 @@ describe('elevation tokens (B4)', () => {
     for (const file of walk(join(ROOT, 'styles'), /\.css$/)) {
       // Declarations only: an @supports condition names the property too.
       for (const m of css(basename(file)).matchAll(/^\s*(?:-webkit-)?backdrop-filter:\s*([^;]+);/gm)) {
+        // Ask's message bar and its Latest key (Nick, 22 Dec 2026) and sign in's panel (Nick, 23 Dec 2026) are Liquid Glass, a recipe of their own, in those files only.
+        if (['coachhelm-ask-a.css', 'auth.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-lg-filter)') continue;
         // The bar material's recipe (--ch-glass-filter, Mat1) is built from --ch-glass-blur in tokens.css.
         if (m[1]!.trim() !== 'none' && !m[1]!.includes('var(--ch-glass-blur)') && m[1]!.trim() !== 'var(--ch-glass-filter)') raw.push(`${basename(file)}: ${m[1]}`);
       }
@@ -130,12 +132,11 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/home.css': 5,
   'styles/hub.css': 3,
   'styles/messages.css': 7,
-  'styles/onboard.css': 17,
+  'styles/onboard.css': 15,
   'styles/qualifiers.css': 7,
-  'styles/recruiting.css': 1,
   'styles/roster.css': 2,
-  'styles/rounds-setup.css': 13,
-  'styles/rounds-track.css': 14,
+  'styles/rounds-setup.css': 10,
+  'styles/rounds-track.css': 12,
   'styles/rounds.css': 18,
   'styles/settings.css': 3,
   'styles/shell.css': 9,

@@ -139,12 +139,19 @@ describe('a card that sends to players always shows who and the words', () => {
   it.each(sending.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     const { container } = draw(c);
     const body = container.querySelector<HTMLElement>('[data-ch-card-body][data-reach="sends"]')!;
+    // A calendar event and a published plan lead with a panel that says who before anything is opened; the notice itself, word for
+    // word, is one tap away behind Details.
+    const panel = body.querySelector('.ch-akc-pubA, .ch-akc-panel');
+    if (panel) {
+      expect(panel.textContent, `${c.id}: the panel says who`).toMatch(/Who|player|coach/);
+      fireEvent.click(within(body).getByRole('button', { name: /^Details/ }));
+    }
     expect(body, `${c.id}: the body knows it sends`).toBeTruthy();
     // Who is told is one quiet line under the foot's rule (owner, 11 Nov): never a chip, never a bold sentence at the top.
     const told = body.querySelector('.ch-akc-foot > .ch-akc-told')!.textContent!;
     expect(told.length, `${c.id}: the told line`).toBeGreaterThan(8);
     expect(body.querySelector('.ch-badge'), `${c.id}: no chip`).toBeNull();
-    expect(body.firstElementChild!.classList.contains('ch-akc-who'), `${c.id}: who it is for comes first`).toBe(true);
+    expect(body.firstElementChild === panel || body.firstElementChild!.classList.contains('ch-akc-who'), `${c.id}: who it is for comes first`).toBe(true);
     // Who: people by name, or the plain statement that the plan does not name them. Never neither.
     const who = body.querySelector('.ch-akc-who')!;
     const named = c.proposal.affects.filter((a) => a.kind === 'player').map((a) => a.label);
@@ -323,6 +330,15 @@ describe('a plan the server built is drawn as the plan says, and an older card s
   it('names every recipient from the plan, anyone it will not reach, and the notification word for word', () => {
     const c = of('create_event');
     const { container } = draw(c);
+    // Before anything is opened: when, where, who, and that they are told.
+    expect([...container.querySelectorAll('.ch-akc-panel dt')].map((d) => d.textContent)).toEqual(['When', 'Where', 'Who', 'Tells them']);
+    const key = screen.getByRole('button', { name: 'Details · 1 assumed' });
+    expect(key.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(/After the 8 seconds:/)).toBeNull();
+    expect(screen.queryByText(/The email is the same invitation/)).toBeNull();
+    expect(container.querySelector('.ch-akc-rows')).toBeNull();
+    fireEvent.click(key);
+    expect(key.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.ch-akc-told')!.textContent).toBe('6 players get a push, a notice in the app and an email.');
     expect(container.querySelector('.ch-akc-notice')!.textContent).toBe('You’re invited: Short-game practiceThu, Nov 12, 3:00 PM at Short-game area, Ridgeline GC. Tap to reply.');
     expect(container.querySelector('.ch-akc-nowords')).toBeNull();
@@ -331,21 +347,14 @@ describe('a plan the server built is drawn as the plan says, and an older card s
     expect(container.querySelector('.ch-akc-notice')!.textContent).toContain('New event: Short-game practice');
     // Under the rule: who is told, then only what cannot be taken back. The rest waits behind Details, which says what was assumed.
     expect([...container.querySelectorAll('.ch-akc-foot > p')].map((x) => x.textContent)).toEqual(['6 players get a push, a notice in the app and an email.', 'An invitation that has gone out stays sent.']);
-    expect(screen.queryByText(/After the 8 seconds:/)).toBeNull();
-    expect(screen.queryByText(/The email is the same invitation/)).toBeNull();
-    expect(container.querySelector('.ch-akc-rows')).toBeNull();
     // "Replies: Asked for" is said in the event's own quiet line.
     expect(container.querySelector('.ch-akc-thing > .ch-akc-meta')!.textContent).toBe('Practice · Replies asked');
-    const key = screen.getByRole('button', { name: 'Details · 1 assumed' });
-    expect(key.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(key);
-    expect(key.getAttribute('aria-expanded')).toBe('true');
     const more = container.querySelector('.ch-akc-more')!.textContent!;
     expect(more).toContain('After the 8 seconds: Change or cancel it on the Calendar.');
     expect(more).not.toContain('stays sent');
     expect(more).toContain('The email is the same invitation');
     expect(more).toContain('Length2.5 hoursAssumed. The usual practice.');
-    expect(more).not.toContain('Replies');
+    expect(container.querySelector('.ch-akc-more .ch-akc-rows')!.textContent).not.toContain('Replies');
     fireEvent.click(key);
     expect(container.querySelector('.ch-akc-more')).toBeNull();
   });
@@ -407,6 +416,7 @@ describe('a plan the server built is drawn as the plan says, and an older card s
 
   it('shows each person their own words when a plan gives them', () => {
     const { container } = draw(of('publish_practice_plan'));
+    fireEvent.click(screen.getByRole('button', { name: /^Details/ }));
     expect(container.querySelector('.ch-akc-told')!.textContent).toBe('8 players and 2 coaches get a push and a notice in the app.');
     expect(container.querySelector('.ch-akc-notice')!.textContent).toContain('You start at Station 1, putting green.');
     fireEvent.change(screen.getByLabelText('Whose words'), { target: { value: 'p-jonah-okafor' } });
@@ -657,17 +667,17 @@ describe('the tournament cards', () => {
 
   it('says every round’s start, and a one-day event’s day once', () => {
     const { container } = draw(caseOf('create_tournament'));
-    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat 14 Nov, 8:00 AM shotgun', 'Round 2: Sun 15 Nov, 8:00 AM shotgun', 'Round 3: Mon 16 Nov, no time yet']);
+    expect([...container.querySelectorAll('.ch-akc-rounds li')].map((li) => li.textContent)).toEqual(['Round 1: Sat, Nov 14, 8:00 AM shotgun', 'Round 2: Sun, Nov 15, 8:00 AM shotgun', 'Round 3: Mon, Nov 16, no time yet']);
     expect(container.querySelector('.ch-akc-lineup ol')!.children).toHaveLength(5);
     cleanup();
     const one = draw(caseOf('create_tournament (bare)')).container;
     expect(one.querySelector('.ch-akc-rounds')).toBeNull();
-    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('21 Nov').length - 1).toBe(1);
+    expect(one.querySelector('.ch-akc-thing')!.textContent!.split('Nov 21').length - 1).toBe(1);
   });
 
   it('says under its title only what the title leaves out, and what a cancellation does', () => {
     const change = draw(caseOf('update_tournament')).container;
-    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat 14 to Mon 16 Nov 2026');
+    expect(change.querySelector('.ch-akc-subject')!.textContent).toBe('Sat, Nov 14 to Mon 16, 2026');
     cleanup();
     const cancel = draw(caseOf('cancel_tournament')).container;
     expect(cancel.querySelector('.ch-akc-subject')).toBeNull();

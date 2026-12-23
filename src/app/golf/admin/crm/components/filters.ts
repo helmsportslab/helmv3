@@ -18,6 +18,7 @@ export interface Filters {
   noContact30Days: boolean;
   primaryOnly?: boolean;
   hasPhone?: boolean;
+  hasCell?: boolean;
   // Outreach-queue state (from sequence enrollment): queued = not emailed yet,
   // sent = in sequence, done = sequence complete.
   queueStatus?: 'all' | 'queued' | 'sent' | 'done';
@@ -28,11 +29,15 @@ export interface Filters {
   /** `interested`: asked for a demo, wrote back or toured it. `opened`: opened or clicked an email and did none of those. */
   interest?: 'all' | 'interested' | 'opened';
   neverContacted?: boolean;
+  /** What their school uses: a product's id, `app` for any golf app, or 'all'. Confirmed and likely count. */
+  uses?: string;
+  /** Count the unsure ones too. */
+  usesUnsure?: boolean;
 }
 
 export const DEFAULT_FILTERS: Filters = {
   status: 'all', division: 'all', conference: 'all', program: 'all', priority: 'all', search: '',
   followUpDue: false, starred: false, hasNotes: false, noContact30Days: false,
-  primaryOnly: false, hasPhone: false, queueStatus: 'all', overdueFollowUp: false, noNextStep: false,
-  interest: 'all', neverContacted: false,
+  primaryOnly: false, hasPhone: false, hasCell: false, queueStatus: 'all', overdueFollowUp: false, noNextStep: false,
+  interest: 'all', neverContacted: false, uses: 'all', usesUnsure: false,
 };

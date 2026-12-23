@@ -34,7 +34,11 @@ const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, c
 
 const log = (what: string, err: unknown) => chLogServer('rounds.team', what, err, 'teams');
 
-export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamRounds> {
+export async function loadTeamRounds(input: {
+  teamId: string;
+  /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
+  excludePlayerIds?: readonly string[];
+}): Promise<ChTeamRounds> {
   const supabase = await createClient();
   const now = new Date();
   const [teamRes, membersRes, tz] = await Promise.all([
@@ -50,7 +54,7 @@ export async function loadTeamRounds(input: { teamId: string }): Promise<ChTeamR
   type P = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null };
   const roster = ((membersRes.data ?? []) as Array<{ player: P | null }>)
     .map((m) => m.player)
-    .filter((p): p is P => !!p)
+    .filter((p): p is P => !!p && !input.excludePlayerIds?.includes(p.id))
     .map((p) => ({ id: p.id, name: fullName(p), graduationYear: p.graduation_year ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const names = new Map(roster.map((p) => [p.id, p.name]));

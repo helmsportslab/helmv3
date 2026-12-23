@@ -181,16 +181,16 @@ function rangeText(a: Zoned, b: Zoned | null): string {
   return half(a) === half(b) ? `${start.replace(/ [AP]M$/, '')} to ${clockText(b)}` : `${start} to ${clockText(b)}`;
 }
 
-/** "Wed 15 April". */
+/** "Wed, April 15". */
 export function longDateLabel(date: string): string {
   return longDate(date);
 }
 function longDate(date: string): string {
   const [, m, d] = date.split('-').map(Number);
-  return `${DOW[new Date(`${date}T12:00:00Z`).getUTCDay()]} ${d} ${MONTH[m! - 1]}`;
+  return `${DOW[new Date(`${date}T12:00:00Z`).getUTCDay()]}, ${MONTH[m! - 1]} ${d}`;
 }
 
-/** "today", "tomorrow", a weekday within the next 6 days, else "Thu 23 April"; a past date is "Thu 16 April". */
+/** "today", "tomorrow", a weekday within the next 6 days, else "Thu, April 23"; a past date is "Thu, April 16". */
 function dayPhrase(date: string, today: string): string {
   const n = dayDiff(date, today);
   if (n === 0) return 'today';
@@ -385,7 +385,7 @@ export function clockLabel(s: Pick<ChangeSnapshot, 'start_time' | 'all_day'>, ti
   return s.all_day ? null : clockText(startOf(s, timeZone));
 }
 
-/** On the day an event left: "Moved to Thu at 4:00 PM" ("Moved to tomorrow", "Moved to Thu 23 April at 4:00 PM"). */
+/** On the day an event left: "Moved to Thu at 4:00 PM" ("Moved to tomorrow", "Moved to Thu, April 23 at 4:00 PM"). */
 export function movedToPhrase(after: ChangeSnapshot, timeZone: string, nowIso: string): string {
   const today = zonedParts(Date.parse(nowIso), timeZone).date;
   const z = startOf(after, timeZone);
@@ -393,13 +393,13 @@ export function movedToPhrase(after: ChangeSnapshot, timeZone: string, nowIso: s
   return after.all_day ? `Moved to ${day}` : `Moved to ${day} at ${clockText(z)}`;
 }
 
-/** What a reader hears for the row on the day an event left: "Practice, moved to Thursday 16 April at 4:00 PM. Was 3:00 PM today." */
+/** What a reader hears for the row on the day an event left: "Practice, moved to Thursday, April 16 at 4:00 PM. Was 3:00 PM today." */
 export function movedAwayAria(before: ChangeSnapshot, after: ChangeSnapshot, timeZone: string, nowIso: string): string {
   const today = zonedParts(Date.parse(nowIso), timeZone).date;
   const to = startOf(after, timeZone);
   const from = startOf(before, timeZone);
   const [, m, d] = to.date.split('-').map(Number);
-  const when = `${DOW_LONG[to.dow]} ${d} ${MONTH[m! - 1]}${after.all_day ? '' : ` at ${clockText(to)}`}`;
+  const when = `${DOW_LONG[to.dow]}, ${MONTH[m! - 1]} ${d}${after.all_day ? '' : ` at ${clockText(to)}`}`;
   const was = before.all_day ? 'All day' : clockText(from);
   return `${eventName(before.title)}, moved to ${when}. Was ${was} ${whenOn(from.date, today, null)}.`;
 }
@@ -428,7 +428,7 @@ function byPhrase(names: string[], byMe: boolean | undefined): { who: string | n
   return { who: `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` };
 }
 
-/** When the edit happened: "9:14 PM" today, "Yesterday 9:14 PM", "Tue 9:14 PM" within 6 days, else "21 October 9:14 PM". */
+/** When the edit happened: "9:14 PM" today, "Yesterday 9:14 PM", "Tue 9:14 PM" within 6 days, else "October 21, 9:14 PM". */
 export function whenPhrase(atIso: string, nowIso: string, timeZone: string): string {
   const at = zonedParts(Date.parse(atIso), timeZone);
   const now = zonedParts(Date.parse(nowIso), timeZone);
@@ -438,7 +438,7 @@ export function whenPhrase(atIso: string, nowIso: string, timeZone: string): str
   if (n === 1) return `Yesterday ${time}`;
   if (n <= 6) return `${DOW[at.dow]} ${time}`;
   const [, m, d] = at.date.split('-').map(Number);
-  return `${d} ${MONTH[m! - 1]} ${time}`;
+  return `${MONTH[m! - 1]} ${d}, ${time}`;
 }
 
 interface Single {
@@ -678,7 +678,7 @@ export function composeChangeCopy(input: ChangeCopyInput): ChangeCopy {
   const liveText = paren > 0 ? `${base.title.slice(0, paren)}. It was ${base.title.slice(paren + 6).replace(/\)$/, '')}.` : `${base.title}.`;
   const [, m, d] = zonedParts(Date.parse(input.at), input.timeZone).date.split('-').map(Number);
   const atZ = zonedParts(Date.parse(input.at), input.timeZone);
-  const onDate = `${DOW[atZ.dow]} ${d} ${MONTH[m! - 1]}`;
+  const onDate = `${DOW[atZ.dow]}, ${MONTH[m! - 1]} ${d}`;
   const feedLine = `${base.panelLine1}${who && who !== 'you' ? ` by ${who}` : ''} on ${onDate}.`;
   return { ...base, panelLine2, liveText, feedLine };
 }

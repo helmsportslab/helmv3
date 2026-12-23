@@ -85,8 +85,8 @@ function setTime(dlg: HTMLElement, label: string, value: string) {
 
 describe('P-5 round mode', () => {
   it('CH-6041: the toast says where the round went, or that it has no tee time; other edits are the calendar’s Saved', () => {
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri 6 Nov, 8:30 AM' });
-    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 5 }).title).toBe('R2 moved to Fri 6 Nov, 8:30 AM. Tee times moved with it.');
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 moved to Fri, Nov 6, 8:30 AM' });
+    expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: true, teeTimesShifted: 5 }).title).toBe('R2 moved to Fri, Nov 6, 8:30 AM. Tee times moved with it.');
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: null, moved: true, teeTimesShifted: 0 })).toEqual({ code: 'CH-6041', title: 'R2 has no tee time now' });
     expect(roundSavedToast({ label: 'R2', date: '2026-11-06', tee: '08:30', moved: false, teeTimesShifted: 0 })).toEqual({ code: 'CH-6001', title: 'Saved · R2' });
   });

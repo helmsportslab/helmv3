@@ -156,15 +156,15 @@ export function shiftInstant(iso: string, days: number, timeZone = TIME_ZONE): s
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DAY_LABEL_RE = /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday) (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g;
+const DAY_LABEL_RE = /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g;
 
 /**
- * Rewrite "Monday 29 Mar" style labels (calendar.ts dayLabel) for the shifted calendar. The year is the one, near the
+ * Rewrite "Monday, Mar 29" style labels (calendar.ts dayLabel) for the shifted calendar. The year is the one, near the
  * virtual today, on which that day falls on that weekday.
  */
 export function relabelDays(text: string, days: number, virtualToday: string): string {
   const y = Number(virtualToday.slice(0, 4));
-  return text.replace(DAY_LABEL_RE, (whole, wd: string, dd: string, mon: string) => {
+  return text.replace(DAY_LABEL_RE, (whole, wd: string, mon: string, dd: string) => {
     const candidates = [y - 1, y, y + 1]
       .map((yy) => `${yy}-${String(MONTHS.indexOf(mon) + 1).padStart(2, '0')}-${dd.padStart(2, '0')}`)
       .filter((iso) => WEEKDAYS[weekday(iso)] === wd)

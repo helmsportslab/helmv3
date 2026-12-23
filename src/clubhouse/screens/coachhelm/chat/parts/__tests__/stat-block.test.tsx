@@ -21,7 +21,7 @@ describe('the stat block', () => {
 
   it('draws the figure, the Verified mark, the tag of the band that fell and a bar with its tick per band', () => {
     const shape = statShapeOf(ASK_EV_VERIFIED)!;
-    const { container } = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified="team_putting" />);
+    const { container } = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified={{ id: 'team_putting', basis: 'Team Stats page' }} />);
     expect(container.querySelector('.ch-aka-stat__num')?.textContent).toContain('+0.31');
     expect(container.querySelector('.is-verified')?.textContent).toContain('Verified');
     expect(container.querySelector('.is-loss')?.textContent).toBe('3\u20136 ft \u22129%');
@@ -33,7 +33,7 @@ describe('the stat block', () => {
 
   it('opens the Team Stats page from a verified answer, and from no other', () => {
     const shape = statShapeOf(ASK_EV_VERIFIED)!;
-    const on = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified="team_putting" />);
+    const on = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified={{ id: 'team_putting', basis: 'Team Stats page' }} />);
     expect(on.container.querySelector('a.ch-aka-stat__open')?.textContent).toBe('Open');
     cleanup();
     const off = render(<StatBlock shape={shape} envelope={ASK_EV_VERIFIED} verified={null} />);

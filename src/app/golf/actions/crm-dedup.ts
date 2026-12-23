@@ -30,6 +30,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
 import { logServerException } from '@/lib/server-error-logger';
+import { mergeNoteFor } from '@/lib/crm/merged-into';
 
 // ============================================================================
 // Internal helpers
@@ -55,6 +56,8 @@ const COACH_CHILD_TABLES = [
   // Demos and calls on the calendar.
   'crm_events',
 ] as const;
+// Left out on purpose: crm_coach_proposals and crm_coach_page_checks. They are what a school's page said about that one
+// record. “Not on the page” for a misspelt duplicate must not become the kept coach's, whose own come with the next read.
 
 // What else points at a coach, under other column names. Row security lets no signed-in admin change most of these
 // (an update there moves nothing and reports no error), so they go through the service role, after the admin check.
@@ -66,6 +69,7 @@ const COACH_LINKS = [
   { table: 'crm_unmatched_inbound', column: 'promoted_coach_id' },
   { table: 'email_events', column: 'coach_id' },
   { table: 'crm_booking_opens', column: 'coach_id' },
+  { table: 'crm_demo_opens', column: 'coach_id' },
   // crm_stage_transitions was MISSING until 2026-07-29, so merging a duplicate
   // stranded its pipeline history: the rows kept pointing at the merged coach,
   // who is then soft-archived and therefore invisible, so the surviving record
@@ -82,6 +86,7 @@ const COACH_LINKS = [
   // An admin can read these rows but not change them, so they belong here and
   // not in the list above, where the update moved nothing and said it had.
   { table: 'crm_stage_transitions', column: 'coach_id' },
+  { table: 'crm_school_answers', column: 'coach_id' },
 ] as const;
 
 // Supabase typed client can't always narrow dynamic `.from(table)` calls; cast
@@ -447,7 +452,7 @@ export async function mergeCoaches(input: {
       // so 'internal' is the right one of the four.
       kind: 'internal',
       body:
-        `Merged duplicate coach record ${merge_id} into this one. Contact log, ` +
+        `${mergeNoteFor(merge_id)}. Contact log, ` +
         `sequence enrollments, replies, notes, tasks, events, demo requests, demo visits, ` +
         `email events and stage transitions were re-pointed here; the duplicate was archived.` +
         (collidingEnrollmentIds.length > 0

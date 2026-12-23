@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
+  "buildCommand": "NODE_OPTIONS=--max-old-space-size=12288 npm run build",
   "installCommand": "npm ci",
   "framework": "nextjs",
   "git": {
@@ -126,6 +126,10 @@
     },
     {
       "path": "/api/cron/crm-bookings",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/refresh-coach-pages",
       "schedule": "*/15 * * * *"
     },
     {

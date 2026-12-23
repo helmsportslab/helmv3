@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateDemoTeam } from '../../../../src/lib/golf/demo/generate';
-import { weekday } from '../../../../src/lib/golf/demo/calendar';
+import { dayLabel, weekday } from '../../../../src/lib/golf/demo/calendar';
 import {
   REVIEW_SEED,
   TIME_ZONE,
@@ -92,7 +92,9 @@ describe('time shift', () => {
   });
 
   it('relabels day names for the shifted calendar', () => {
-    expect(relabelDays('Lineup for Monday 29 Mar: five players.', -84, '2027-03-10')).toBe('Lineup for Monday 4 Jan: five players.');
+    expect(relabelDays('Lineup for Monday, Mar 29: five players.', -84, '2027-03-10')).toBe('Lineup for Monday, Jan 4: five players.');
+    // The script finds a day by the shape dayLabel writes: change one without the other and the dates stop moving.
+    expect(relabelDays(`Vans leave ${dayLabel('2027-03-29')} at 11:00.`, -84, '2027-03-10')).toBe(`Vans leave ${dayLabel('2027-01-04')} at 11:00.`);
     expect(relabelDays('No day here.', -84, '2027-03-10')).toBe('No day here.');
   });
 

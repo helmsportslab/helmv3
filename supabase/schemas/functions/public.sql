@@ -939,6 +939,74 @@ ALTER FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revisio
 
 COMMENT ON FUNCTION "public"."claim_round_recap_lock"("p_round_id" "uuid", "p_revision" integer, "p_kind" "text", "p_ttl_seconds" integer) IS 'Atomic conditional claim for golf_round_recap_locks: claims iff no row exists for (round_id, revision, kind) or the existing row is expired. Returns zero rows when a live, unexpired lease is already held by someone else. service_role only — called by round-recap.ts''s and the round-review narrative''s admin clients, each passing their own kind.';
 
+CREATE OR REPLACE FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    SET "statement_timeout" TO '60s'
+    AS $_$
+declare
+  v_user text;
+  v_email text;
+  v_asked timestamptz;
+  v_pattern text;
+  v_rows integer;
+  v_cleared integer;
+begin
+  select r.user_id::text, r.email, r.requested_at
+  into v_user, v_email, v_asked
+  from public.account_deletion_requests as r
+  where r.id = p_request and r.company = 'own_logs' and r.done_at is null
+  for update;
+  if not found then
+    return 0;
+  end if;
+  v_pattern := helm_private.email_pattern(v_email);
+
+  update public.admin_events as e
+  set
+    user_id = null,
+    user_email = null,
+    browser_info = null,
+    session_id = null,
+    url = regexp_replace(e.url, '[?#].*$', ''),
+    title = helm_private.without_email(e.title, v_pattern),
+    message = helm_private.without_email(e.message, v_pattern),
+    stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
+  where (e.user_id is null or e.created_at <= v_asked)
+    and (lower(e.user_email) = v_email
+      or helm_private.log_details_hold(e.metadata, 'email', v_email)
+      or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
+      or (e.user_id is null
+        and helm_private.log_details_hold(e.metadata, 'userId', v_user)));
+  get diagnostics v_cleared = row_count;
+
+  update public.error_logs as l
+  set
+    user_id = null,
+    user_agent = null,
+    ip = null,
+    url = regexp_replace(l.url, '[?#].*$', ''),
+    message = helm_private.without_email(l.message, v_pattern),
+    stack = helm_private.without_email(l.stack, v_pattern),
+    context = helm_private.log_details_without_person(l.context, v_pattern)
+  where (l.user_id is null or l.created_at <= v_asked)
+    and (helm_private.log_details_hold(l.context, 'email', v_email)
+      or helm_private.log_details_hold(l.context, 'userEmail', v_email)
+      or (l.user_id is null
+        and helm_private.log_details_hold(l.context, 'userId', v_user)));
+  get diagnostics v_rows = row_count;
+  v_cleared := v_cleared + v_rows;
+
+  perform public.finish_account_deletion_request(
+    p_request, format('%s log rows cleared', v_cleared)
+  );
+  return v_cleared;
+end;
+$_$;
+
+ALTER FUNCTION "public"."clear_deleted_person_from_logs"("p_request" "uuid") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."coach_id_for_team"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS "uuid"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -1095,6 +1163,17 @@ END;
 $$;
 
 ALTER FUNCTION "public"."find_baseball_player_by_email_for_roster"("p_team_id" "uuid", "p_email" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") RETURNS "void"
+    LANGUAGE "sql"
+    SET "search_path" TO ''
+    AS $$
+  update public.account_deletion_requests
+  set done_at = now(), answer = p_answer, user_id = null, email = null
+  where id = p_id and done_at is null;
+$$;
+
+ALTER FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") OWNER TO "postgres";
 
 CREATE OR REPLACE FUNCTION "public"."get_active_sessions"("p_user_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
@@ -3367,7 +3446,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_events_in_range"("p_start" timestamp with time zone, "p_end" timestamp with time zone) OWNER TO "postgres";
 
-CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone)
+CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach_id" "uuid", "asked_at" timestamp with time zone, "replied_at" timestamp with time zone, "toured_at" timestamp with time zone, "opened_at" timestamp with time zone, "times_at" timestamp with time zone, "booked_at" timestamp with time zone, "meeting_at" timestamp with time zone, "demo_at" timestamp with time zone)
     LANGUAGE "sql" STABLE
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3378,7 +3457,8 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     max(s.at) FILTER (WHERE s.kind = 'open'),
     max(s.at) FILTER (WHERE s.kind = 'times'),
     max(s.at) FILTER (WHERE s.kind = 'booked'),
-    min(s.at) FILTER (WHERE s.kind = 'meeting')
+    min(s.at) FILTER (WHERE s.kind = 'meeting'),
+    max(s.at) FILTER (WHERE s.kind = 'demo')
   FROM (
     SELECT a.coach_id, a.kind, a.answered_at AS at FROM v_crm_answers a
     UNION ALL
@@ -3386,6 +3466,10 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_coach_signs"() RETURNS TABLE("coach
     SELECT cl.coach_id, 'open', p.occurred_at
     FROM v_crm_people_events p
     JOIN crm_contact_log cl ON cl.id = p.contact_log_id
+    UNION ALL
+    SELECT o.coach_id, 'demo', o.opened_at
+    FROM crm_demo_opens o
+    WHERE o.traffic_quality <> 'automated'
     UNION ALL
     -- Not finished yet. After two weeks nobody is asked how it went any more.
     SELECT e.coach_id, 'meeting', e.start_time
@@ -3400,7 +3484,7 @@ $$;
 
 ALTER FUNCTION "public"."get_crm_coach_signs"() OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
+COMMENT ON FUNCTION "public"."get_crm_coach_signs"() IS 'When each coach last asked for a demo, wrote back, toured it, opened its link, opened the booking page, booked, or opened or clicked an outreach email, and when their first unfinished meeting or call starts. Coaches with none of these have no row.';
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_email_results"("p_since" timestamp with time zone DEFAULT NULL::timestamp with time zone) RETURNS TABLE("template_id" "uuid", "template_name" "text", "subject" "text", "sent" integer, "tracked" integer, "delivered" integer, "bounced" integer, "opens_reported" boolean, "opened" integer, "clicked" integer, "visited" integer, "answered" integer, "last_sent_at" timestamp with time zone, "booked" integer)
     LANGUAGE "sql" STABLE
@@ -3483,6 +3567,13 @@ CREATE OR REPLACE FUNCTION "public"."get_crm_meeting_path"("p_since" timestamp w
   FROM (
     SELECT 'contacted' AS step, l.coach_id, l.contact_date AS at
     FROM crm_contact_log l WHERE l.contact_type IN ('email', 'call')
+    UNION ALL
+    -- Whoever went in had the door open, also from a link without their name.
+    SELECT 'looked', o.coach_id, o.opened_at
+    FROM crm_demo_opens o WHERE o.traffic_quality <> 'automated'
+    UNION ALL
+    SELECT 'looked', a.coach_id, a.answered_at
+    FROM v_crm_answers a WHERE a.kind = 'visit'
     UNION ALL
     SELECT CASE a.kind
         WHEN 'visit' THEN 'toured'
@@ -3691,6 +3782,264 @@ $$;
 
 
 ALTER FUNCTION "public"."crm_contact_log_touch_coach"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) RETURNS TABLE("proposal_id" "uuid", "outcome" "text")
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  p public.crm_coach_proposals%ROWTYPE;
+  -- What the job trims, so both sides see the same value.
+  v_space CONSTANT text := E' \t\n\r\u000B\f\u00A0\uFEFF';
+  v_done boolean;
+BEGIN
+  FOR p IN
+    SELECT * FROM public.crm_coach_proposals
+    WHERE id = ANY (p_ids) AND status = 'open'
+    ORDER BY id
+    FOR UPDATE
+  LOOP
+    v_done := TRUE;
+    IF p_approve AND p.coach_id IS NOT NULL THEN
+      -- Still in the CRM, still at the school whose page this was.
+      PERFORM 1 FROM public.crm_coaches
+      WHERE
+        id = p.coach_id
+        AND is_archived IS NOT TRUE
+        AND lower(btrim(school, v_space)) = p.school_key
+        AND (p.kind <> 'not_listed' OR btrim(name, v_space) = p.old_value)
+      FOR UPDATE;
+      v_done := FOUND;
+    END IF;
+    -- Somebody else's, at another school.
+    IF p_approve AND p.person ? 'heldBy' THEN
+      v_done := FALSE;
+    END IF;
+    IF p_approve AND v_done THEN
+      IF p.kind = 'phone' THEN
+        UPDATE public.crm_coaches SET phone = p.new_value
+        WHERE id = p.coach_id AND nullif(btrim(phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'cell' THEN
+        UPDATE public.crm_coaches SET cell_phone = p.new_value
+        WHERE id = p.coach_id AND nullif(btrim(cell_phone, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'title' THEN
+        UPDATE public.crm_coaches
+        SET title = p.new_value, role_level = coalesce(p.person ->> 'role', role_level)
+        WHERE id = p.coach_id AND nullif(btrim(title, v_space), '') IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'program' THEN
+        UPDATE public.crm_coaches SET program = p.new_value::public.program_type
+        WHERE id = p.coach_id AND program::text IS NOT DISTINCT FROM p.old_value;
+      ELSIF p.kind = 'email' THEN
+        -- A bounce was the old address's. Asking not to be emailed is theirs, and stays.
+        UPDATE public.crm_coaches
+        SET
+          email = p.new_value,
+          email_status = CASE WHEN email_status = 'bounced' THEN 'valid'::public.email_status ELSE email_status END
+        WHERE
+          id = p.coach_id
+          AND nullif(btrim(email, v_space), '') IS NOT DISTINCT FROM p.old_value
+          AND NOT EXISTS (
+            SELECT 1 FROM public.crm_coaches AS other
+            WHERE lower(btrim(other.email, v_space)) = lower(p.new_value) AND other.id <> p.coach_id
+          );
+      ELSIF p.kind = 'not_listed' THEN
+        UPDATE public.crm_coaches
+        SET is_archived = TRUE, archived_at = now(), archived_by = (SELECT auth.uid())
+        WHERE id = p.coach_id AND is_archived IS NOT TRUE;
+      ELSE
+        -- At a school the CRM has: spelled and filed as its other coaches are. At
+        -- one it doesn't have: as the NCAA lists it.
+        INSERT INTO public.crm_coaches
+          (name, title, email, phone, cell_phone, school, conference, division, program, role_level, source, athletics_url, created_by)
+        SELECT
+          p.person ->> 'name', p.person ->> 'title', p.person ->> 'email',
+          p.person ->> 'phone', p.person ->> 'cell',
+          coalesce(near.school, p.school), coalesce(near.conference, p.person ->> 'conference'),
+          coalesce(near.division, (p.person ->> 'division')::public.ncaa_division),
+          coalesce(p.person ->> 'program', 'both')::public.program_type, p.person ->> 'role',
+          'staff_page', p.page_url, (SELECT auth.uid())
+        FROM (SELECT p.school_key AS school_key) AS wanted
+        LEFT JOIN LATERAL (
+          SELECT c.school, c.conference, c.division
+          FROM public.crm_coaches AS c
+          WHERE
+            lower(btrim(c.school, v_space)) = wanted.school_key
+            -- Typed into a form on the website, by anybody.
+            AND coalesce(c.source, '') NOT IN ('website', 'demo_gate')
+          ORDER BY c.is_archived, (c.conference IS NULL), c.created_at
+          LIMIT 1
+        ) AS near ON TRUE
+        WHERE
+          (near.school IS NOT NULL OR p.person ->> 'newSchool' = 'true')
+          AND NOT EXISTS (
+            SELECT 1 FROM public.crm_coaches AS other
+            WHERE
+              lower(btrim(other.email, v_space)) = lower(p.person ->> 'email')
+              OR (
+                lower(btrim(other.school, v_space)) = p.school_key
+                AND lower(btrim(other.name, v_space)) = lower(p.person ->> 'name')
+                -- Two people can share a name. Two addresses say they do.
+                AND (nullif(btrim(other.email, v_space), '') IS NULL OR p.person ->> 'email' IS NULL)
+              )
+          );
+      END IF;
+      v_done := FOUND;
+
+      -- Somebody who asked not to be emailed asked it of us, not of one address.
+      IF v_done AND p.kind = 'email' THEN
+        INSERT INTO public.crm_email_suppressions (email, reason, source, metadata)
+        SELECT lower(p.new_value), s.reason, 'system', jsonb_build_object('via', 'address_change', 'from', s.id)
+        FROM public.crm_email_suppressions AS s
+        WHERE
+          lower(btrim(s.email::text, v_space)) = lower(p.old_value)
+          AND s.reason IN ('unsubscribed', 'complained', 'manual')
+        ON CONFLICT (email, reason) DO NOTHING;
+      END IF;
+    END IF;
+
+    IF v_done THEN
+      UPDATE public.crm_coach_proposals
+      SET
+        status = CASE WHEN p_approve THEN 'approved' ELSE 'skipped' END,
+        decided_at = now(),
+        decided_by = (SELECT auth.uid())
+      WHERE id = p.id;
+    ELSE
+      -- The CRM has moved on. The next read compares again.
+      DELETE FROM public.crm_coach_proposals WHERE id = p.id;
+    END IF;
+    proposal_id := p.id;
+    outcome := CASE WHEN NOT v_done THEN 'changed' WHEN p_approve THEN 'approved' ELSE 'skipped' END;
+    RETURN NEXT;
+  END LOOP;
+END;
+$$;
+
+ALTER FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."crm_decide_coach_proposals"("p_ids" "uuid"[], "p_approve" boolean) IS 'Approves or skips suggestions. "changed": the CRM no longer holds the value it was made against, so nothing was written.';
+
+CREATE OR REPLACE FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") RETURNS integer
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_key text := p_read ->> 'key';
+  -- False when some of the school's pages couldn't be read.
+  v_complete boolean := coalesce((p_read ->> 'complete')::boolean, TRUE);
+  v_started timestamptz := coalesce((p_read ->> 'started_at')::timestamptz, now());
+  v_open integer;
+BEGIN
+  INSERT INTO public.crm_school_pages AS saved
+    (school_key, site, site_from, page_url, result, tried_at, read_at, due_at)
+  VALUES (
+    v_key, p_read ->> 'site', p_read ->> 'site_from', p_read ->> 'page',
+    p_read ->> 'result', now(),
+    CASE WHEN p_read ->> 'result' = 'read' THEN now() END,
+    (p_read ->> 'due_at')::timestamptz
+  )
+  ON CONFLICT (school_key) DO UPDATE SET
+    -- One typed in stays until it is typed over. One that was found stays while
+    -- it works, and through a bad day.
+    site = CASE
+      WHEN saved.site_from = 'person' THEN saved.site
+      WHEN excluded.result IN ('robots', 'refused', 'unreachable', 'no_time')
+        THEN coalesce(excluded.site, saved.site)
+      ELSE excluded.site END,
+    site_from = CASE
+      WHEN saved.site_from = 'person' THEN saved.site_from
+      WHEN excluded.result IN ('robots', 'refused', 'unreachable', 'no_time')
+        THEN coalesce(excluded.site_from, saved.site_from)
+      ELSE excluded.site_from END,
+    page_url = coalesce(excluded.page_url, saved.page_url),
+    result = excluded.result,
+    tried_at = excluded.tried_at,
+    read_at = coalesce(excluded.read_at, saved.read_at),
+    -- A site typed in while the job was reading the old one is still due.
+    due_at = CASE
+      WHEN saved.site_from = 'person' AND saved.due_at > v_started AND saved.due_at <= now() THEN saved.due_at
+      ELSE excluded.due_at END;
+
+  -- A page that could not be read says nothing about anybody.
+  IF p_read ->> 'result' IS DISTINCT FROM 'read' THEN
+    RETURN 0;
+  END IF;
+
+  INSERT INTO public.crm_coach_page_checks AS saved
+    (coach_id, listed, page_url, checked_at, last_listed_at)
+  SELECT
+    c.coach_id, c.listed, c.page, now(), CASE WHEN c.listed THEN now() END
+  FROM jsonb_to_recordset(p_read -> 'checks')
+    AS c (coach_id uuid, listed boolean, page text)
+  INNER JOIN public.crm_coaches ON crm_coaches.id = c.coach_id
+  ON CONFLICT (coach_id) DO UPDATE SET
+    listed = excluded.listed,
+    page_url = excluded.page_url,
+    checked_at = excluded.checked_at,
+    last_listed_at = coalesce(excluded.last_listed_at, saved.last_listed_at);
+
+  -- What the page no longer says, or the CRM has since put right. The coaches'
+  -- own too: their school may have been renamed since.
+  DELETE FROM public.crm_coach_proposals
+  WHERE
+    v_complete
+    AND (
+      school_key = v_key
+      OR coach_id IN (SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid))
+    )
+    AND status = 'open'
+    AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
+
+  -- Listed again: an old answer about their leaving says nothing about the next time.
+  DELETE FROM public.crm_coach_proposals
+  WHERE
+    kind = 'not_listed'
+    AND status <> 'open'
+    AND coach_id IN (
+      SELECT c.coach_id FROM jsonb_to_recordset(p_read -> 'checks') AS c (coach_id uuid, listed boolean)
+      WHERE c.listed
+    )
+    AND NOT (p_read -> 'changes') @> jsonb_build_array(jsonb_build_object('key', dedupe_key));
+
+  INSERT INTO public.crm_coach_proposals AS saved
+    (dedupe_key, school_key, school, kind, coach_id, old_value, new_value, person, page_url)
+  SELECT DISTINCT ON (c.key)
+    c.key, v_key, p_read ->> 'school', c.kind, c.coach_id, c.old_value, c.new_value, c.person, c.page
+  FROM jsonb_to_recordset(p_read -> 'changes')
+    AS c (key text, kind text, coach_id uuid, old_value text, new_value text, person jsonb, page text)
+  WHERE
+    c.coach_id IS NULL
+    OR EXISTS (SELECT 1 FROM public.crm_coaches WHERE crm_coaches.id = c.coach_id)
+  ORDER BY c.key
+  ON CONFLICT (dedupe_key) DO UPDATE SET
+    -- Another suggestion now: a yes from a screen that still shows the old one
+    -- must not count for it.
+    id = CASE
+      WHEN
+        (saved.old_value, saved.new_value, saved.person)
+        IS DISTINCT FROM (excluded.old_value, excluded.new_value, excluded.person)
+        THEN gen_random_uuid()
+      ELSE saved.id END,
+    school_key = excluded.school_key,
+    school = excluded.school,
+    old_value = excluded.old_value,
+    new_value = excluded.new_value,
+    person = excluded.person,
+    page_url = excluded.page_url,
+    seen_at = now()
+  WHERE saved.status = 'open';
+
+  SELECT count(*) INTO v_open
+  FROM public.crm_coach_proposals
+  WHERE school_key = v_key AND status = 'open';
+  RETURN v_open;
+END;
+$$;
+
+ALTER FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."crm_save_school_read"("p_read" "jsonb") IS 'Writes one school''s read: its page, who it lists, and what differs. Returns how many suggestions the school has open.';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."get_crm_weekly_kpis"("p_weeks" integer DEFAULT 8) RETURNS "jsonb"
@@ -4089,17 +4438,25 @@ BEGIN
     c.created_by,
     (SELECT m.content FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT m.created_at FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT m.sender_id FROM public.golf_messages m
       WHERE m.conversation_id = c.id AND m.is_deleted = FALSE
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
       ORDER BY m.created_at DESC LIMIT 1),
     (SELECT COUNT(*) FROM public.golf_messages m
       WHERE m.conversation_id = c.id
         AND m.sender_id <> v_uid
         AND NOT COALESCE(m.is_deleted, FALSE)
+        AND NOT public.hidden_from_me(m)
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
         AND CASE
               WHEN cp.last_read_at IS NOT NULL THEN m.created_at > cp.last_read_at
               WHEN COALESCE(c.is_team_chat, FALSE) THEN TRUE
@@ -4137,6 +4494,8 @@ BEGIN
         WHERE hm.conversation_id = c.id
           AND hm.is_deleted = FALSE
           AND hm.created_at > cp.hidden_at
+          AND NOT public.hidden_from_me(hm)
+          AND (cp.sees_from IS NULL OR hm.created_at >= cp.sees_from)
       )
     )
   ORDER BY c.is_team_channel DESC NULLS LAST, c.updated_at DESC;
@@ -4163,6 +4522,7 @@ CREATE OR REPLACE FUNCTION "public"."get_golf_message_attachments"("p_message_id
         ON cp.conversation_id = m.conversation_id
       WHERE m.id = p_message_id
         AND cp.user_id = auth.uid()
+        AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
     ) THEN
       RAISE EXCEPTION 'not a participant in this conversation'
         USING ERRCODE = '42501';
@@ -5564,6 +5924,8 @@ begin
         new.high_school_name := null;
         new.graduation_year := null;
         new.gpa := null;
+        new.handicap := null;
+        new.handicap_index := null;
         new.anonymized_at := now();
     end if;
     return new;
@@ -7691,6 +8053,157 @@ CREATE OR REPLACE FUNCTION "public"."hypopg_reset"() RETURNS "void"
 $$;
 
 ALTER FUNCTION "public"."hypopg_reset"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) RETURNS "jsonb"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    result jsonb;
+BEGIN
+    IF jsonb_array_length(p_products) = 0 OR jsonb_array_length(p_proofs) = 0 THEN
+        RAISE EXCEPTION 'The research file is empty';
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('import_crm_competitor_research'));
+
+    CREATE TEMP TABLE new_products ON COMMIT DROP AS
+    SELECT * FROM jsonb_to_recordset(p_products) AS x (
+        id text, name text, short_name text, company text, kind text,
+        closeness bigint, price_line text, profile jsonb
+    );
+
+    -- The same school, team, product, page and summary is the same proof.
+    CREATE TEMP TABLE new_proofs ON COMMIT DROP AS
+    SELECT DISTINCT ON (y.natural_key) y.*
+    FROM (
+        SELECT
+            encode(sha256(convert_to(concat_ws(
+                E'\x1f', public.crm_school_key(x.school_name), x.program,
+                x.competitor_id, x.source_url, x.summary
+            ), 'UTF8')), 'hex') AS natural_key,
+            x.*
+        FROM ROWS FROM (
+            jsonb_to_recordset(p_proofs) AS (
+                competitor_id text, school_name text, division text,
+                program text, summary text, evidence_type text,
+                evidence_on date, evidence_exact text,
+                evidence_date_text text, status text, confidence text,
+                source_url text, page_opened boolean
+            )
+        ) WITH ORDINALITY AS x
+    ) AS y
+    ORDER BY y.natural_key, y.ordinality;
+
+    SELECT jsonb_build_object(
+        'products_new', (
+            SELECT count(*) FROM pg_temp.new_products AS n
+            WHERE NOT EXISTS (
+                SELECT 1 FROM public.crm_competitors AS c WHERE c.id = n.id
+            )
+        ),
+        'products_gone', (
+            SELECT count(*) FROM public.crm_competitors AS c
+            WHERE c.source = 'research' AND c.in_latest AND NOT EXISTS (
+                SELECT 1 FROM pg_temp.new_products AS n WHERE n.id = c.id
+            )
+        ),
+        'proofs_in_file', (SELECT count(*) FROM pg_temp.new_proofs),
+        'proofs_new', (
+            SELECT count(*) FROM pg_temp.new_proofs AS n
+            WHERE NOT EXISTS (
+                SELECT 1 FROM public.crm_school_evidence AS e
+                WHERE e.natural_key = n.natural_key
+            )
+        ),
+        'proofs_changed', (
+            SELECT count(*)
+            FROM pg_temp.new_proofs AS n
+            INNER JOIN public.crm_school_evidence AS e USING (natural_key)
+            WHERE (
+                e.division, e.evidence_type, e.evidence_on, e.evidence_exact,
+                substring(e.evidence_date_text, 'live [-0-9]+'),
+                e.status, e.confidence, e.page_opened
+            ) IS DISTINCT FROM (
+                n.division, n.evidence_type, n.evidence_on, n.evidence_exact,
+                substring(n.evidence_date_text, 'live [-0-9]+'),
+                n.status, n.confidence, n.page_opened
+            )
+        ),
+        'proofs_gone', (
+            SELECT count(*) FROM public.crm_school_evidence AS e
+            WHERE e.in_latest AND NOT EXISTS (
+                SELECT 1 FROM pg_temp.new_proofs AS n
+                WHERE n.natural_key = e.natural_key
+            )
+        )
+    ) INTO result;
+
+    IF p_apply THEN
+        INSERT INTO public.crm_competitors AS c (
+            id, name, short_name, company, kind, closeness, price_line, profile
+        )
+        SELECT
+            n.id, n.name, n.short_name, n.company, n.kind,
+            coalesce(n.closeness, 0), n.price_line, coalesce(n.profile, '{}')
+        FROM pg_temp.new_products AS n
+        ON CONFLICT (id) DO UPDATE SET
+            name = excluded.name,
+            short_name = excluded.short_name,
+            company = excluded.company,
+            kind = excluded.kind,
+            closeness = excluded.closeness,
+            price_line = excluded.price_line,
+            profile = excluded.profile,
+            in_latest = true,
+            last_seen_at = now()
+        WHERE c.source = 'research';
+
+        UPDATE public.crm_competitors AS c SET in_latest = false
+        WHERE c.source = 'research' AND c.in_latest AND NOT EXISTS (
+            SELECT 1 FROM pg_temp.new_products AS n WHERE n.id = c.id
+        );
+
+        INSERT INTO public.crm_school_evidence AS e (
+            natural_key, competitor_id, school_name, division, program, summary,
+            evidence_type, evidence_on, evidence_exact, evidence_date_text,
+            status, confidence, source_url, page_opened
+        )
+        SELECT
+            n.natural_key, n.competitor_id, n.school_name, n.division,
+            n.program, n.summary, n.evidence_type, n.evidence_on,
+            n.evidence_exact, n.evidence_date_text, n.status, n.confidence,
+            n.source_url, n.page_opened
+        FROM pg_temp.new_proofs AS n
+        ON CONFLICT (natural_key) DO UPDATE SET
+            school_name = excluded.school_name,
+            division = excluded.division,
+            evidence_type = excluded.evidence_type,
+            evidence_on = excluded.evidence_on,
+            evidence_exact = excluded.evidence_exact,
+            evidence_date_text = excluded.evidence_date_text,
+            status = excluded.status,
+            first_seen_at = CASE e.status WHEN excluded.status
+                THEN e.first_seen_at ELSE now() END,
+            confidence = excluded.confidence,
+            page_opened = excluded.page_opened,
+            in_latest = true,
+            last_seen_at = now();
+
+        UPDATE public.crm_school_evidence AS e SET in_latest = false
+        WHERE e.in_latest AND NOT EXISTS (
+            SELECT 1 FROM pg_temp.new_proofs AS n
+            WHERE n.natural_key = e.natural_key
+        );
+    END IF;
+
+    DROP TABLE pg_temp.new_products, pg_temp.new_proofs;
+    RETURN result;
+END;
+$$;
+
+ALTER FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."import_crm_competitor_research"("p_products" "jsonb", "p_proofs" "jsonb", "p_apply" boolean) IS 'Takes a research file, all or nothing, and says what is new. With p_apply false it only counts. Never touches answers, names or coaches.';
 
 CREATE OR REPLACE FUNCTION "public"."ingest_external_round_atomic"("p_round" "jsonb", "p_holes" "jsonb", "p_shots" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -19009,3 +19522,194 @@ $$;
 ALTER FUNCTION "public"."golf_messages_removed_guard"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_messages_removed_guard"() IS 'Client sessions cannot un-delete or rewrite a removed golf message (App Store 1.2: a coach''s removal sticks).';
+
+CREATE OR REPLACE FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) RETURNS "void"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  -- Whole team keeps no list: one kept beside it would go stale.
+  v_ids uuid[] := CASE WHEN p_whole_team THEN '{}'::uuid[] ELSE coalesce(p_player_ids, '{}'::uuid[]) END;
+BEGIN
+  IF p_whole_team IS NULL THEN
+    RAISE EXCEPTION 'whole team or a list of players is required' USING ERRCODE = '22004';
+  END IF;
+
+  UPDATE public.golf_travel_itineraries SET whole_team = p_whole_team WHERE id = p_trip_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'not a trip you can change' USING ERRCODE = '42501';
+  END IF;
+
+  DELETE FROM public.golf_trip_travelers WHERE trip_id = p_trip_id AND NOT (player_id = ANY (v_ids));
+  INSERT INTO public.golf_trip_travelers (trip_id, player_id)
+  SELECT p_trip_id, x FROM unnest(v_ids) AS x
+  ON CONFLICT DO NOTHING;
+END;
+$$;
+
+ALTER FUNCTION "public"."set_golf_trip_travelers"("p_trip_id" "uuid", "p_whole_team" boolean, "p_player_ids" "uuid"[]) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.golf_task_assignments a
+    JOIN public.golf_players p ON p.id = a.player_id
+    WHERE a.task_id = p_task_id AND p.user_id = (SELECT auth.uid())
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_task_assigned_to_me"("p_task_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.golf_travel_itineraries t
+    JOIN public.golf_team_members m ON m.team_id = t.team_id
+    JOIN public.golf_players p ON p.id = m.player_id
+    WHERE t.id = p_trip_id
+      AND p.user_id = (SELECT auth.uid())
+      AND CASE
+        WHEN t.whole_team THEN true
+        WHEN t.whole_team IS FALSE THEN EXISTS (
+          SELECT 1 FROM public.golf_trip_travelers x
+          WHERE x.trip_id = t.id AND x.player_id = p.id
+        )
+        WHEN t.event_id IS NULL THEN true
+        ELSE EXISTS (
+          SELECT 1 FROM public.golf_event_attendance e
+          WHERE e.event_id = t.event_id AND e.player_id = p.id
+        )
+      END
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_trip_has_me"("p_trip_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") RETURNS TABLE("id" "uuid", "event_id" "uuid", "event_name" "text", "destination" "text", "departure_date" "date", "return_date" "date")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+  SELECT t.id, t.event_id, t.event_name::text, t.destination::text, t.departure_date, t.return_date
+  FROM public.golf_travel_itineraries t
+  WHERE t.team_id = p_team_id
+    AND t.is_test IS NOT TRUE
+    AND public.is_golf_team_player(p_team_id)
+    AND NOT public.golf_trip_has_me(t.id)
+  ORDER BY t.departure_date, t.id;
+$$;
+
+ALTER FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(
+    auth.uid() IS NOT NULL
+    AND p_message.sender_id IS DISTINCT FROM auth.uid()
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.golf_content_reports r
+        WHERE r.reporter_id = auth.uid() AND r.message_id = p_message.id
+      )
+      OR (
+        EXISTS (
+          SELECT 1 FROM public.golf_user_blocks b
+          WHERE b.blocker_id = auth.uid() AND b.blocked_id = p_message.sender_id
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.golf_conversations c
+          JOIN public.golf_team_coach_staff s ON s.team_id = c.team_id
+          JOIN public.golf_coaches gc ON gc.id = s.coach_id
+          WHERE c.id = p_message.conversation_id
+            AND c.is_team_channel
+            AND gc.user_id = p_message.sender_id
+        )
+      )
+    ),
+    FALSE
+  );
+$$;
+
+ALTER FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") IS 'Whether the signed-in caller hid this message: they reported it, or blocked its sender. A coach''s post in their own Team Channel stays (the app covers it). Read as a column of golf_messages.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_participants_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_adder_from timestamptz;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.golf_messages m
+    WHERE m.conversation_id = NEW.conversation_id
+  ) THEN
+    NEW.sees_from := NULL;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.sees_from IS NULL OR NEW.user_id = v_uid THEN
+    NEW.sees_from := now();
+    RETURN NEW;
+  END IF;
+
+  NEW.sees_from := LEAST(NEW.sees_from, now());
+  IF v_uid IS NOT NULL THEN
+    -- Nobody shares more than they can read themselves.
+    SELECT COALESCE(p.sees_from, '-infinity'::timestamptz) INTO v_adder_from
+    FROM public.golf_conversation_participants p
+    WHERE p.conversation_id = NEW.conversation_id AND p.user_id = v_uid;
+    NEW.sees_from := GREATEST(NEW.sees_from, COALESCE(v_adder_from, now()));
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_participants_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_participants_seat_start"() IS 'Before insert on golf_conversation_participants: a seat in a conversation that already has messages starts now, or at the start the person adding chose, never earlier than their own.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_my_seat_starts"() RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(jsonb_object_agg(p.conversation_id, p.sees_from), '{}'::jsonb)
+  FROM public.golf_conversation_participants p
+  WHERE p.user_id = auth.uid() AND p.sees_from IS NOT NULL;
+$$;
+
+ALTER FUNCTION "public"."golf_my_seat_starts"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_my_seat_starts"() IS 'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
+
+CREATE OR REPLACE FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT COALESCE(p_owner = auth.uid(), FALSE) OR EXISTS (
+    SELECT 1
+    FROM public.golf_message_attachments a
+    JOIN public.golf_messages m ON m.id = a.message_id
+    JOIN public.golf_conversation_participants cp
+      ON cp.conversation_id = m.conversation_id AND cp.user_id = auth.uid()
+    WHERE a.storage_path = p_name
+      AND m.conversation_id::text = split_part(p_name, '/', 2)
+      AND (p_owner IS NULL OR m.sender_id = p_owner)
+      AND m.is_deleted IS NOT TRUE
+      AND (cp.sees_from IS NULL OR m.created_at >= cp.sees_from)
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") IS 'Whether the signed-in person may open a file in golf-attachments: they uploaded it, or they can read a message, not deleted, that carries it and was sent by its uploader.';

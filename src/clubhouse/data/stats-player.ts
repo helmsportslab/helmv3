@@ -1,4 +1,5 @@
 import 'server-only';
+import { readTeamForRequest, readTeamStaffForRequest } from '@/lib/golf/dashboard-request-cache';
 import { createClient } from '@/lib/supabase/server';
 import { getDetailedStats } from '@/app/golf/actions/stats-data';
 import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
@@ -27,7 +28,6 @@ import {
   seasonOnly,
   sgChange,
   teamTour,
-  TEAM_TOUR_COLUMNS,
   type ChPuttBand,
   type ChRoundCache,
   type ChSgChange,
@@ -348,6 +348,8 @@ export async function loadPlayerProfile(input: {
    * Omitted: the membership is read here, as before.
    */
   ownMembership?: { status: 'active' | 'inactive' };
+  /** Teammates to leave out of the team's averages: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
+  excludePlayerIds?: readonly string[];
 }): Promise<ChPlayerProfile | null> {
   const f = input.filter ?? filterFor(input.window);
   // With the redesign on, the figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
@@ -363,7 +365,7 @@ export async function loadPlayerProfile(input: {
   //     (focus areas, goals), and the viewer's identity and access for the shot-level actions;
   //   at once after the player's own rounds: the shot-level reads and the player's own round cache (nothing else is needed for them);
   //   as the team list answers (a coach): the teammates' rounds, then their cache, which only the comparisons read.
-  const teamRead = Promise.resolve(supabase.from('golf_teams').select(TEAM_TOUR_COLUMNS).eq('id', input.teamId).maybeSingle());
+  const teamRead = readTeamForRequest(supabase, input.teamId);
   const playerRead = Promise.resolve(
     supabase.from('golf_players').select('id, first_name, last_name, graduation_year, hometown, state, handicap, handicap_index').eq('id', input.playerId).maybeSingle(),
   );
@@ -428,7 +430,7 @@ export async function loadPlayerProfile(input: {
   const teamIdsRead = (teamMembersRead ?? Promise.resolve(null)).then((res) => {
     if (!res) return { ids: [input.playerId], error: false };
     if (res.error) chLogServer('stats', 'teamMembers', res.error, 'teams');
-    return { ids: [...new Set([input.playerId, ...(res.data ?? []).map((m) => m.player_id)])], error: !!res.error };
+    return { ids: [...new Set([input.playerId, ...(res.data ?? []).map((m) => m.player_id).filter((id) => !input.excludePlayerIds?.includes(id))])], error: !!res.error };
   });
   const othersRoundsRead = withSgPolicy(
     teamIdsRead.then(({ ids }) => {
@@ -868,7 +870,7 @@ export async function loadPlayerProfile(input: {
 /** The team's primary coach's name (else any coach on its staff), or null; never throws. */
 async function attestingCoachName(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<string | null> {
   try {
-    const staff = await supabase.from('golf_team_coach_staff').select('coach_id, is_primary').eq('team_id', teamId).limit(10);
+    const staff = await readTeamStaffForRequest(supabase, teamId);
     // A failed read draws no attesting coach's name: reported, then the same null as "no coach".
     if (staff.error) chLogServer('stats', 'attestingCoach', staff.error, 'teams');
     if (staff.error || !staff.data?.length) return null;

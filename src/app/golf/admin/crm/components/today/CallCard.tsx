@@ -13,7 +13,7 @@ import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../../page-co
 import { errorText } from '../error-text';
 import { logContact, newDraft } from '../coach/log-contact';
 import { CrmAvatar, CrmCard } from '../shell/parts';
-import { dialable, workday, type CallRow } from './call-list';
+import { dialable, numberFor, workday, type CallRow } from './call-list';
 
 interface CallCardProps {
   rows: readonly CallRow[];
@@ -86,10 +86,10 @@ export function CallCard({ rows, loading, failed = false, onRetry, onOpenCoach, 
                     <span className="crm-row-line">{coach.school}</span>
                     <span className="crm-row-line whitespace-normal!">{why}</span>
                   </span>
-                  <span className="crm-row-when self-center! tabular-nums max-md:hidden">{coach.phone}</span>
+                  <span className="crm-row-when self-center! tabular-nums max-md:hidden">{numberFor(coach)}</span>
                 </Button>
                 <Button asChild variant="ghost" className={cn(CRM_SECONDARY_ACTION_CLASS, 'shrink-0 px-3')}>
-                  <a href={`tel:+1${dialable(coach.phone)}`} aria-label={`Call ${coach.name} on ${coach.phone}`} onClick={() => setRang(coach.id)}>Call</a>
+                  <a href={`tel:+1${dialable(numberFor(coach))}`} aria-label={`Call ${coach.name} on ${numberFor(coach)}`} onClick={() => setRang(coach.id)}>Call</a>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

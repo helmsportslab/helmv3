@@ -117,7 +117,7 @@ describe('P-4 held moves', () => {
   it('CH-6805 a completed move is said once, with its day; the notice says who will be told', () => {
     wrap(cal());
     nudge();
-    expect(code('CH-6805')!.textContent).toMatch(/^Travel briefing moved to 1:45 PM, Thursday 15 October\. Undo with (Command|Control) Z\.$/);
+    expect(code('CH-6805')!.textContent).toMatch(/^Travel briefing moved to 1:45 PM, Thursday, October 15\. Undo with (Command|Control) Z\.$/);
     expect(screen.getByText('6 players will be told.')).toBeTruthy();
   });
 

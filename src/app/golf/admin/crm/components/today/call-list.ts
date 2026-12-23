@@ -29,6 +29,9 @@ export function dialable(phone: string | null | undefined): string | null {
   return digits.length === 10 ? digits : null;
 }
 
+/** A cell reaches the coach, an office line often the department. */
+export const numberFor = (coach: Coach) => (dialable(coach.cell_phone) ? coach.cell_phone : coach.phone);
+
 export function callList({ coaches, signs, enrollments, exclude, now = Date.now() }: {
   coaches: readonly Coach[];
   signs: SignsByCoach | null | undefined;
@@ -42,10 +45,10 @@ export function callList({ coaches, signs, enrollments, exclude, now = Date.now(
 
   /** They have a next step, just heard from us, or are listed higher up. */
   const spokenFor = (coach: Coach) => exclude?.has(coach.id) || Date.parse(coach.next_follow_up_at ?? '') > now || Date.parse(coach.last_contacted_at ?? '') > now - REST;
-  const same = (coach: Coach) => [`school ${key(coach.school) || coach.id}`, ...(dialable(coach.phone) ? [`phone ${dialable(coach.phone)}`] : [])];
+  const same = (coach: Coach) => [`school ${key(coach.school) || coach.id}`, ...[coach.phone, coach.cell_phone].flatMap((phone) => (dialable(phone) ? [`phone ${dialable(phone)}`] : []))];
 
   const rows = coaches.flatMap((coach) => {
-    if (!dialable(coach.phone) || coach.is_archived || CLOSED.has(coach.status) || LEAVE.has(coach.email_status) || !decides(coach)) return [];
+    if (!dialable(numberFor(coach)) || coach.is_archived || CLOSED.has(coach.status) || LEAVE.has(coach.email_status) || !decides(coach)) return [];
     if (customers.has(key(coach.school))) return [];
     if (spokenFor(coach)) return [];
     const did = signs?.[coach.id];

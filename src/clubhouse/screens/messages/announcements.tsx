@@ -135,13 +135,13 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
   );
 }
 
-/** The letterhead's date: "Wednesday 14 October", in the team's zone, the year only when it isn't this one. */
+/** The letterhead's date: "Wednesday, October 14", in the team's zone, the year only when it isn't this one. */
 export function letterDate(iso: string, timeZone: string): string {
   const d = new Date(iso);
-  const year = zoneFormat('en-GB', timeZone, 'year', { year: 'numeric' });
+  const year = zoneFormat('en-US', timeZone, 'year', { year: 'numeric' });
   const sameYear = year.format(d) === year.format(new Date());
-  const fmt = sameYear ? zoneFormat('en-GB', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-GB', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return fmt.format(d).replace(',', '');
+  const fmt = sameYear ? zoneFormat('en-US', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-US', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return fmt.format(d);
 }
 
 export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: ChAnnouncement; onBack: () => void }) {

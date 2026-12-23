@@ -21,7 +21,7 @@ const proposal = (kind: Kind): ActionProposal => {
       visual: { kind: 'cal', date: '2026-11-06', start: '15:00', end: '17:00', title: 'Team practice', where: 'Lonnie Poole range', who: 'All 11 active', rsvp: false },
       action: 'Add to calendar',
       summary: 'Team practice',
-      facts: [{ label: 'When', value: 'Thu 6 Nov, 3:00 to 5:00 PM' }],
+      facts: [{ label: 'When', value: 'Thu, Nov 6, 3:00 to 5:00 PM' }],
       notifications: ['11 players see it on their calendar. No RSVP asked.'],
     };
   if (kind === 'msg')
@@ -38,13 +38,13 @@ const proposal = (kind: Kind): ActionProposal => {
     visual: { kind: 'qual', title: 'Fall qualifier', rounds: 3, start: '2026-11-10', total: 5, picks: 1, field: 11, deadline: null },
     action: 'Set qualifier',
     summary: 'Fall qualifier',
-    facts: [{ label: 'Starts', value: 'Mon 10 Nov' }],
+    facts: [{ label: 'Starts', value: 'Mon, Nov 10' }],
     notifications: ['11 players get a push and an email once Undo closes.'],
   };
 };
 const ASK: Record<Kind, string> = { cal: 'Add a team practice Thursday 3 to 5 at the range, everyone', msg: 'Tell the travel squad the bus leaves at 6:15 Friday, bags on by 6, lunch is covered', qual: 'Set up the fall qualifier: three rounds next week at Lonnie Poole, top 5 travel' };
 const SAY: Record<Kind, string> = { cal: 'Thursday’s lift ends at 2:45, so 3:00 is clear. Here’s the practice.', msg: 'Here’s the draft for the Travel squad.', qual: 'Here’s the qualifier.' };
-const DONE: Record<Kind, string> = { cal: 'Thu 6 Nov, 3:00 to 5:00 PM', msg: 'Delivered to 6 players', qual: 'Fall qualifier · starts Mon 10 Nov' };
+const DONE: Record<Kind, string> = { cal: 'Thu, Nov 6, 3:00 to 5:00 PM', msg: 'Delivered to 6 players', qual: 'Fall qualifier · starts Mon, Nov 10' };
 const TOOL: Record<Kind, string> = { cal: 'create_event', msg: 'send_message', qual: 'create_qualifier' };
 
 const user = (id: string, text: string) => ({ id, role: 'user', parts: [{ type: 'text', text }] }) as unknown as UIMessage;
@@ -134,7 +134,7 @@ const TASK_PROPOSAL = {
   facts: [
     { label: 'Task', value: 'Putting ladder: 3, 6 and 9 ft, three in a row' },
     { label: 'For', value: 'Eli Brandt' },
-    { label: 'Due', value: 'Fri 14 Nov' },
+    { label: 'Due', value: 'Fri, Nov 14' },
   ],
   notifications: ['Eli gets a push once Undo closes.'],
 } as unknown as ActionProposal;
@@ -143,7 +143,7 @@ export const taskReceipt = (status: 'held' | 'completed' | 'failed', holdMs = 80
     status,
     ...(status === 'held' ? { held_until: new Date(Date.now() + holdMs).toISOString() } : {}),
     action: TASK_PROPOSAL.action,
-    summary: status === 'failed' ? 'Tasks didn’t answer. Nothing was saved.' : 'Putting ladder for Eli · due Fri 14 Nov',
+    summary: status === 'failed' ? 'Tasks didn’t answer. Nothing was saved.' : 'Putting ladder for Eli · due Fri, Nov 14',
     created: status === 'completed' ? [{ kind: 'task', count: 1, href: '/golf/dashboard/team-hub?tab=tasks', label: TASK_PROPOSAL.summary }] : [],
     notifications: status === 'completed' ? [{ channel: 'push', recipients: 1, status: 'sent' as const }] : [],
     partial_failures: [],

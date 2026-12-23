@@ -122,6 +122,7 @@ const OTHERWISE: Partial<Record<MergeToken, string>> = {
   division: 'your division',
   program: 'golf',
   current_software: 'what you use now',
+  competitor: 'what you use now',
 };
 
 /** Gives each of these details words to use where there is none: `{conference}` becomes `{conference|your conference}`. */

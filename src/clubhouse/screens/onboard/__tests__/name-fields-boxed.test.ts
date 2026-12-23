@@ -12,14 +12,14 @@ describe('G19 the name fields are boxes', () => {
     const big = rule('.ch-ox-big input');
     const box = rule('.ch-ox-input');
     expect(big).not.toContain('border-bottom');
-    for (const part of ['border-radius: var(--ch-radius-md)', 'background: var(--ch-bg-surface)', 'box-shadow: inset 0 0 0 1px var(--ch-border-control)']) {
+    for (const part of ['border-radius: var(--ch-radius-md)', 'background: var(--ch-input-bg)', 'box-shadow: var(--ch-input-ring)']) {
       expect(big).toContain(part);
       expect(box).toContain(part);
     }
   });
 
   it('focus and error draw as the box does', () => {
-    expect(rule('.ch-ox-big input:focus')).toContain('var(--ch-focus-halo)');
+    expect(rule('.ch-ox-big input:focus')).toContain('var(--ch-input-ring-focus)');
     expect(rule('.ch-ox-big[data-invalid] input')).toContain('var(--ch-danger-600)');
   });
 

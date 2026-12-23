@@ -6,13 +6,28 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 (Claude Code, Codex, CI). `docs/agents/README.md` explains how the agent layer is organized.
 
 ## Invariants
-- Never deploy, preview included, and never merge a PR unless Nick asks in that conversation.
-  Open PRs from `agent/*` branches; pushing those is fine.
+- Go ahead without asking: read, build, test, branch, commit, push an
+  `agent/*` branch, open a PR.
+- Squash-merge without asking once every check is green: a finished redesign
+  that matches the picked design, with no feature flag, or a fix batch. Anything
+  touching scores, saved work, private data or database rules also needs a
+  second agent's review.
+- Ask once, by name: deploy (preview included), release, TestFlight upload, a
+  migration or data change that deletes or overwrites stored data, deleting work
+  that isn't yours. Ask every time before an email. Never repeat a question that
+  is answered or still open.
 - Production database changes: write a forward-only migration. Once it is
   merged to main and reviewed, apply it yourself: run it plus its pgTAP checks
   on staging (`ybmwektreyrwjscxlogv`) in one transaction ending in ROLLBACK,
   then `node scripts/db/apply.mjs <file> --apply` from a clean main, and report
   its VERIFY result. Never apply an unmerged or unreviewed migration.
+- The only database changes that need Nick's yes are ones that delete or
+  overwrite stored data: dropping a table or column, removing rows, replacing
+  values (Nick, Dec 23). That covers doing it through `execute_sql` or a script,
+  and a function, trigger or job that will do it later. Adding tables, columns,
+  indexes, access policies or rows, and replacing a function, policy or index,
+  delete no data. A migration held in `supabase/migrations/HELD.md` stays held
+  until the reason in its row is settled.
 - One Supabase project is production for all three apps
   (`qmnssrrolpinvwjjnufo`); the other (`ybmwektreyrwjscxlogv`) is staging for
   local and preview: `.env.local` is staging (`npm run env:staging`),
@@ -45,9 +60,8 @@ Clubhouse (`src/clubhouse/**`) is GolfHelm's only coach and player UI. This file
 
 ## Usage
 
-Default model is Sonnet 5.5 at high effort; mechanical work and reviews run
-on Haiku or Sonnet at medium. One session is one job: `/clear` with a 5-line
-handoff when it changes. Run the narrowest check first, never paste whole
+Default model is Sonnet 5.6 at high effort, subagents included. One session is
+one job: `/clear` with a 5-line handoff when it changes. Run the narrowest check first, never paste whole
 files or logs, and spawn a subagent only for parallel work. Full rules:
 `docs/agents/USAGE.md`.
 

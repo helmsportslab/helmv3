@@ -45,7 +45,7 @@ import { roundLabel, RoundTitle } from './round-label';
 import type { ChDragKind } from './use-time-drag';
 
 const DOW_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
-const longDay = (d: string) => `${DOW_LONG[new Date(`${d}T12:00:00Z`).getUTCDay()]} ${dayNum(d)} ${monthName(d)}`;
+const longDay = (d: string) => `${DOW_LONG[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${monthName(d)} ${dayNum(d)}`;
 const LANE_PX = 24;
 
 /** CH-6806: what the month says while a chip is carried by keyboard or pointer. */
@@ -177,7 +177,7 @@ export function DndMonth({
                         data-print-visible
                         className="ch-mo__n"
                         tabIndex={date === focusDate ? 0 : -1}
-                        aria-label={`${dowOf(date)} ${dayNum(date)} ${monthName(date)}: ${evs.length + spanned ? plural(evs.length + spanned, 'event') : 'no events'}${changed ? `, ${changed} changed` : ''}`}
+                        aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}: ${evs.length + spanned ? plural(evs.length + spanned, 'event') : 'no events'}${changed ? `, ${changed} changed` : ''}`}
                         aria-pressed={date === selDate}
                         onFocus={() => setFocusDate(date)}
                         onClick={() => {

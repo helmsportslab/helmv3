@@ -19,10 +19,10 @@ export function whole(n: number): string {
   return String(Object.is(v, -0) ? 0 : v);
 }
 
-/** "13 Oct" from YYYY-MM-DD (a calendar day; no zone arithmetic). */
+/** "Oct 13" from YYYY-MM-DD (a calendar day; no zone arithmetic). */
 export function dayText(ymd: string): string {
   const [, m, d] = ymd.slice(0, 10).split('-').map(Number);
-  return `${d} ${MONTHS[(m ?? 1) - 1]}`;
+  return `${MONTHS[(m ?? 1) - 1]} ${d}`;
 }
 
 /** Whole days from one YYYY-MM-DD to another. */

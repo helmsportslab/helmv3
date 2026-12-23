@@ -70,22 +70,29 @@ export interface SortedOut {
   blocked: Coach[];
   /** Assistants, when only main contacts are wanted. */
   notMain: Coach[];
+  /** A second record of an address that already gets it. */
+  twice: Coach[];
 }
 
 /** Who gets the email, and why each of the others doesn't. */
 export function sortOut(coaches: readonly Coach[], { blocked, mainOnly }: { blocked: (coach: Coach) => boolean; mainOnly: boolean }): SortedOut {
-  const out: SortedOut = { to: [], noEmail: [], blocked: [], notMain: [] };
+  const out: SortedOut = { to: [], noEmail: [], blocked: [], notMain: [], twice: [] };
+  const seen = new Set<string>();
   for (const coach of coaches) {
     if (!coach.email) out.noEmail.push(coach);
     else if (mainOnly && !coach.is_primary_contact) out.notMain.push(coach);
     else if (blocked(coach)) out.blocked.push(coach);
-    else out.to.push(coach);
+    else if (seen.has(coach.email.toLowerCase())) out.twice.push(coach);
+    else {
+      seen.add(coach.email.toLowerCase());
+      out.to.push(coach);
+    }
   }
   return out;
 }
 
 /** Their details, as every sender and preview fills them in. */
 export function recipientOf(c: Coach): Recipient {
-  const { id, name, title, school, conference, division, program, team_size, current_software } = c;
-  return { id, email: c.email ?? '', name, title, school, conference, division, program, team_size, current_software };
+  const { id, name, title, school, conference, division, program, team_size, current_software, competitor } = c;
+  return { id, email: c.email ?? '', name, title, school, conference, division, program, team_size, current_software, competitor };
 }

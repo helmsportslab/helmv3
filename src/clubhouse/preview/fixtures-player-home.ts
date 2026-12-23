@@ -4,7 +4,7 @@ import { PREVIEW_HOME } from './fixtures';
 
 /**
  * Player Home sample data: Theo, as design/handoff/Player - Home.html draws
- * him (Wednesday 14 October 2026, a qualifier on Friday). The week is the
+ * him (Wednesday, October 14 2026, a qualifier on Friday). The week is the
  * coach preview's, without who else is invited, and without the meetings he
  * isn't invited to (Decision B): every weekday here is the date's own.
  */
@@ -61,7 +61,7 @@ void _ids;
 
 export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
   greeting: 'Good afternoon, Theo',
-  todayLabel: 'Wednesday 14 October',
+  todayLabel: 'Wednesday, October 14',
   brief: 'Your last three rounds average 69.7. Off the tee is gaining you 0.8 strokes a round.',
   coachUserId: 'coach-maya',
   week: {
@@ -96,9 +96,9 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon 12 Oct · Member tees', score: total(oak), toPar: total(oak) - 72, holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun 11 Oct · Back tees', score: total(pine), toPar: total(pine) - 72, holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
-      { id: 'p3', playerId: 'theo', playerName: 'Theo', meta: 'Finley GC · Sun 4 Oct · Blue tees', score: 71, toPar: -1, holes: null, gir: '12/18', putts: 29, sg: 1.2 },
+      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(oak), toPar: total(oak) - 72, holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(pine), toPar: total(pine) - 72, holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
+      { id: 'p3', playerId: 'theo', playerName: 'Theo', meta: 'Finley GC · Sun, Oct 4 · Blue tees', score: 71, toPar: -1, holes: null, gir: '12/18', putts: 29, sg: 1.2 },
     ],
   },
   scoring: { error: false, points: SCORES.map(([label, score], i) => ({ id: `s${i}`, label, score, par: 72 })) },
@@ -134,6 +134,7 @@ export const PREVIEW_PLAYER_HOME_FAILED: ChPlayerHome = {
 export const PREVIEW_PLAYER_HOME_EMPTY: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
   brief: null,
+  newHere: true,
   week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
   next: null,
   today: [],

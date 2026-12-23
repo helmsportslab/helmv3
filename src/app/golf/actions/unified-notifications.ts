@@ -38,7 +38,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
 import {
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
@@ -90,21 +90,6 @@ export interface UnifiedNotificationsResult {
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
-const INSIGHT_ID_CHUNK = 100;
-
-async function visibleInsightIds(supabase: ServerClient, ids: readonly string[]): Promise<Set<string> | null> {
-  const visible = new Set<string>();
-  for (let i = 0; i < ids.length; i += INSIGHT_ID_CHUNK) {
-    const chunk = ids.slice(i, i + INSIGHT_ID_CHUNK);
-    const { data, error } = await applyInsightVisibility(
-      supabase.from('golf_coach_insights').select('id').in('id', chunk),
-    );
-    if (error) return null;
-    for (const row of data ?? []) visible.add(row.id);
-  }
-  return visible;
-}
-
 /** Ids of the user's CoachHelm receipts whose insight is no longer visible,
  *  and how many of those are unread. */
 async function expiredReceipts(
@@ -127,7 +112,7 @@ async function expiredReceipts(
     const insightIds = [...new Set(rows.map((r) => insightIdOfReceipt(r.data)).filter((id): id is string => !!id))];
     if (insightIds.length === 0) return none;
 
-    const visible = await visibleInsightIds(supabase, insightIds);
+    const visible = await visibleReadIds(supabase, userId, insightIds);
     if (!visible) return none;
     return partitionExpiredReceipts(rows, visible);
   } catch {
@@ -419,7 +404,13 @@ export async function markNotificationRead(id: string, source: NotificationSourc
 // MARK ALL READ (both sources, own rows only)
 // ============================================================================
 
-async function markAllNotificationsReadImpl(): Promise<ActionResult> {
+/** A timestamp as Postgres hands it back, kept whole: its microseconds decide what counts as already there. */
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)$/;
+
+async function markAllNotificationsReadImpl(upTo?: string): Promise<ActionResult> {
+  if (upTo !== undefined && (typeof upTo !== 'string' || !TIMESTAMP.test(upTo))) {
+    return { success: false, error: 'Failed to mark all notifications read' };
+  }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -428,18 +419,21 @@ async function markAllNotificationsReadImpl(): Promise<ActionResult> {
 
   try {
     const readAt = new Date().toISOString();
-    const [notificationsUpdate, calendarUpdate] = await Promise.all([
-      supabase
-        .from('notifications')
-        .update({ read: true, read_at: readAt })
-        .eq('user_id', user.id)
-        .is('read_at', null),
-      supabase
-        .from('golf_calendar_notifications')
-        .update({ read_at: readAt })
-        .eq('user_id', user.id)
-        .is('read_at', null),
-    ]);
+    let notificationsWrite = supabase
+      .from('notifications')
+      .update({ read: true, read_at: readAt })
+      .eq('user_id', user.id)
+      .is('read_at', null);
+    let calendarWrite = supabase
+      .from('golf_calendar_notifications')
+      .update({ read_at: readAt })
+      .eq('user_id', user.id)
+      .is('read_at', null);
+    if (upTo) {
+      notificationsWrite = notificationsWrite.lte('created_at', upTo);
+      calendarWrite = calendarWrite.lte('created_at', upTo);
+    }
+    const [notificationsUpdate, calendarUpdate] = await Promise.all([notificationsWrite, calendarWrite]);
 
     if (notificationsUpdate.error) throw notificationsUpdate.error;
     if (calendarUpdate.error) throw calendarUpdate.error;
@@ -461,6 +455,10 @@ const observedMarkAllNotificationsRead = withAdminObserved(
   markAllNotificationsReadImpl,
 );
 
-export async function markAllNotificationsRead(): Promise<ActionResult> {
-  return observedMarkAllNotificationsRead();
+/**
+ * Marks every unread notification read. `upTo` is the newest one the person could see: the bell writes this once its
+ * Undo has passed, and one that arrived in between is still theirs to read.
+ */
+export async function markAllNotificationsRead(upTo?: string): Promise<ActionResult> {
+  return observedMarkAllNotificationsRead(upTo);
 }

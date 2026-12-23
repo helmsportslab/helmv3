@@ -767,7 +767,7 @@ export async function markRoundSynced(offlineId: string, serverId?: string): Pro
 /**
  * Mark a round as failed
  */
-export async function markRoundFailed(offlineId: string, errorMessage: string): Promise<void> {
+export async function markRoundFailed(offlineId: string, errorMessage: string, refused = true): Promise<void> {
   const db = await openShotDatabase();
 
   return new Promise((resolve, reject) => {
@@ -784,7 +784,8 @@ export async function markRoundFailed(offlineId: string, errorMessage: string): 
 
       round._sync_status = 'failed';
       round._error_message = errorMessage;
-      round._retry_count = (round._retry_count || 0) + 1;
+      // Only a refusal uses up the tries: no signal says nothing about the round (rounds-06).
+      round._retry_count = (round._retry_count || 0) + (refused ? 1 : 0);
       round._last_retry = new Date().toISOString();
 
       store.put(round);

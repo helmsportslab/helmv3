@@ -1,0 +1,4 @@
+{
+  "about": "Gzipped first-load JavaScript per Clubhouse route, in KB. Written by scripts/clubhouse/route-js-budget.mjs --ceilings <this file> --record on a finished build; it only goes down.",
+  "routes": {}
+}

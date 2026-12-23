@@ -397,7 +397,7 @@ describe('the change panel for several fields', () => {
     expect(within(note).getByText('Changed')).toBeTruthy();
     expect([...note.querySelectorAll('dl > div')].map((d) => d.textContent)).toEqual([
       'Time4:00 to 6:00 PM was 1:00 to 1:45 PM',
-      'DayFri 16 October was Thu 15 October',
+      'DayFri, October 16 was Thu, October 15',
       'PlacePractice range was Team room',
     ]);
   });
@@ -530,7 +530,7 @@ describe('on the desktop', () => {
 
   it('the month shows a small glyph after a changed title and counts it in the cell’s name', () => {
     wrap(withMarks([recRow()], { anchor: '2026-10-17', view: 'month' }));
-    const cell = screen.getByRole('button', { name: /^Sat 17 October: .*, 1 changed$/ });
+    const cell = screen.getByRole('button', { name: /^Sat, October 17: .*, 1 changed$/ });
     // The chips are their own buttons beside the day number, so the glyph sits in the cell, not in the day button.
     const box = cell.closest('.ch-mo__cell')!;
     expect(box.querySelector('.ch-mo__chg')).not.toBeNull();
@@ -554,13 +554,13 @@ describe('on the desktop', () => {
     const user = userEvent.setup();
     const moved = recRow({ start_time: '2026-10-17T19:30:00Z', end_time: '2026-10-17T21:00:00Z', change: stored({ from: { ...recFrom, start_time: '2026-10-16T19:00:00Z', end_time: '2026-10-16T20:30:00Z' } }) });
     wrap(withMarks([moved], { anchor: '2026-10-14', view: 'agenda' }));
-    const away = screen.getByRole('button', { name: 'Recovery nine, moved to Saturday 17 October at 3:30 PM. Was 3:00 PM on Fri.' });
+    const away = screen.getByRole('button', { name: 'Recovery nine, moved to Saturday, October 17 at 3:30 PM. Was 3:00 PM on Fri.' });
     expect(away.closest('section')!.getAttribute('aria-label')).toBe('Fri 16');
     expect(away.textContent).toContain('Moved to Sat at 3:30 PM');
     expect(away.querySelector('s.ch-was')!.textContent).toBe('was 3:00 PM');
     await user.click(away);
     expect(await screen.findByRole('note', { name: 'What changed' })).toBeTruthy();
-    expect(screen.getByText('Moved from Fri 16 October at 3:00 PM')).toBeTruthy();
+    expect(screen.getByText('Moved from Fri, October 16 at 3:00 PM')).toBeTruthy();
   });
 
   it('a cancelled event stays on its day: no moved-away row is made for it', () => {

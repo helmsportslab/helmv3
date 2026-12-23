@@ -39,6 +39,6 @@ export async function homeClock(
   } catch {
     /* unknown zone: the time-neutral phrase is never wrong */
   }
-  const todayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+  const todayLabel = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   return { tz, greeting, todayLabel, day: ymd(now, tz) };
 }

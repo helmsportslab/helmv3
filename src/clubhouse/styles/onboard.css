@@ -694,21 +694,21 @@
   place-items: center;
   height: 72px;
   border-radius: var(--ch-radius-md);
-  background: rgb(255 255 255 / 0.3);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: 600 34px/1 var(--ch-font-sans);
   font-variation-settings: 'wdth' 88;
   color: var(--ch-text-primary);
   transition: background-color var(--ch-ox-t-quick), box-shadow var(--ch-ox-t-quick), color var(--ch-ox-t-quick);
 }
 .ch-ox-slot[data-filled] {
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-elevation-flat);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   animation: chOxKey var(--ch-ox-t-key) var(--ch-ox-ease);
 }
 .ch-ox-code[data-focus] .ch-ox-slot[data-cur] {
-  background: rgb(255 255 255 / 0.7);
-  box-shadow: inset 0 0 0 1.5px rgb(28 25 18 / 0.5);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-slot[data-cur]::after {
   content: '';
@@ -834,8 +834,8 @@
   color: var(--ch-text-primary);
   /* G19 (preview grade): the names were underlines while every other onboarding field is a box; they take the box. */
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   transition: box-shadow var(--ch-ox-t-quick);
 }
 .ch-ox-big input::placeholder {
@@ -843,11 +843,11 @@
 }
 @media (hover: hover) {
   .ch-ox-big input:hover {
-    box-shadow: inset 0 0 0 1px var(--ch-border-strong);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-ox-big input:focus {
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-big[data-invalid] input {
   box-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
@@ -954,17 +954,17 @@
   align-items: center;
   min-height: 48px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   transition: box-shadow var(--ch-ox-t-quick);
 }
 @media (hover: hover) {
   .ch-ox-input:hover {
-    box-shadow: inset 0 0 0 1px var(--ch-border-strong);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-ox-input:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-input[data-invalid] {
   box-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
@@ -2287,18 +2287,6 @@ html[data-fw-theme='dark'] .ch-ox-enter kbd {
 }
 html[data-fw-theme='dark'] .ch-ox-slots > b {
   background: rgb(237 231 216 / 0.3);
-}
-html[data-fw-theme='dark'] .ch-ox-slot {
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-html[data-fw-theme='dark'] .ch-ox-slot[data-filled] {
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-elevation-flat);
-}
-html[data-fw-theme='dark'] .ch-ox-code[data-focus] .ch-ox-slot[data-cur] {
-  background: rgb(255 255 255 / 0.07);
-  box-shadow: inset 0 0 0 1.5px rgb(237 231 216 / 0.5);
 }
 html[data-fw-theme='dark'] .ch-ox-code[data-st='ok'] .ch-ox-slot {
   background: linear-gradient(180deg, var(--ch-green-100), var(--ch-green-50));

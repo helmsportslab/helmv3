@@ -22,7 +22,7 @@ import { QueueTile } from '../QueueTile';
 import { RoundsTile } from '../RoundsTile';
 import { ScoreLine } from '../ScoreLine';
 import { PlayerScoringTile } from '../ScoringTile';
-import { playerAsksTile, playerScoring, queueDots, roundsTile } from '../board-model';
+import { playerAsksTile, playerScoring, queueDots } from '../board-model';
 
 afterEach(cleanup);
 
@@ -49,14 +49,14 @@ const BETTER = scores([71, 72, 70, 71, 72, 71, 70, 72, 71, 71]).map((p, i) => ({
 const scoring = (points: ChScoringPoint[], avg: number | null = null) => ({ scoring: { points, error: false }, scoringLast10: avg == null ? null : { avg, n: Math.min(10, points.length) } });
 
 describe('PlayerScoringTile', () => {
-  it('fewer than two 18-hole rounds is the empty card: an outline of ten hollow markers, a title line, one sentence, nothing to press', () => {
-    for (const points of [[], scores([75])]) {
-      show(<PlayerScoringTile fail={false} phone={false} data={scoring(points)} />);
+  it('no 18-hole round is the empty card: an outline of ten hollow markers, a title line, one sentence, nothing to press', () => {
+    {
+      show(<PlayerScoringTile fail={false} phone={false} data={scoring([])} />);
       const t = tile('scoring');
       expect(t.getAttribute('data-ch-mode')).toBe('empty');
       expect(t.querySelectorAll('.ch-h-oline i')).toHaveLength(10);
       expect(t.querySelector('.ch-h-tile__empty-line')!.textContent).toBe('No scoring line yet');
-      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Your scoring line starts with your second 18-hole round.');
+      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Your average and scoring line start with your first 18-hole round.');
       // No chevron, no button: the title row carries nothing a player can press, and no data is drawn.
       expect(within(t).queryAllByRole('link')).toHaveLength(0);
       expect(within(t).queryAllByRole('button')).toHaveLength(0);
@@ -143,9 +143,13 @@ describe('playerScoring and ScoreLine', () => {
     expect(container.querySelector('figure')!.getAttribute('aria-label')).toBe('Line');
   });
 
-  it('draws nothing for fewer than two points, and no par label without par', () => {
-    const one = render(<ScoreLine points={[{ value: 70 }]} format={(v) => String(v)} label="x" />);
-    expect(one.container.innerHTML).toBe('');
+  it('draws nothing with no points, one dot for one, and no par label without par', () => {
+    expect(render(<ScoreLine points={[]} format={(v) => String(v)} label="x" />).container.innerHTML).toBe('');
+    cleanup();
+    const one = render(<ScoreLine points={[{ value: 70, label: 'Sep 2' }]} format={(v) => String(v)} label="x" />);
+    expect(one.container.querySelectorAll('.ch-h-line__dot')).toHaveLength(1);
+    // The day is said once, not at both ends.
+    expect(one.container.querySelector('.ch-h-line__axis')!.textContent).toBe('Sep 2');
     cleanup();
     const two = render(<ScoreLine points={[{ value: 70 }, { value: 71 }]} format={(v) => String(v)} label="x" />);
     expect(two.container.querySelector('.ch-h-line__par')).toBeNull();
@@ -156,7 +160,7 @@ describe('playerScoring and ScoreLine', () => {
 const round = (i: number, over: Partial<ChLatestRound> = {}): ChLatestRound => ({
   ...PREVIEW_PLAYER_HOME.latest.rounds[0]!,
   id: `p${i}`,
-  meta: `Course ${i} · Mon ${i} Oct · Member tees`,
+  meta: `Course ${i} · Mon, Oct ${i} · Member tees`,
   score: 70 + i,
   toPar: i - 2,
   ...over,
@@ -170,28 +174,24 @@ describe('RoundsTile as the player’s Your rounds', () => {
     expect(t.getAttribute('data-ch-mode')).toBe('empty');
     expect(within(t).getByRole('heading', { level: 2, name: 'Your rounds' })).toBeTruthy();
     expect(t.querySelector('.ch-h-tile__empty-line')!.textContent).toBe('No rounds posted yet this season');
-    expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Your newest 18-hole round appears here, hole by hole, as soon as you post it.');
+    expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Your newest round appears here as soon as you post it, hole by hole when it’s 18.');
     expect(t.querySelectorAll('.ch-h-strip.is-empty .ch-h-strip__m')).toHaveLength(18);
     expect(within(t).queryAllByRole('link')).toHaveLength(0);
     expect(within(t).queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('the newest round in full, two compact rows named by their course and day, "N more" in the title row', () => {
+  it('the newest round in full, two compact rows named by their course and day, and a link to Rounds', () => {
     show(<RoundsTile who="player" rounds={[round(1), round(2), round(3), round(4), round(5)]} fail={false} />);
     const t = tile('rounds');
-    expect(t.querySelector('.ch-h-tile__meta')!.textContent).toBe('2 more');
+    expect(t.querySelector('.ch-h-tile__meta')).toBeNull();
     expect(t.querySelectorAll('.ch-h-rd.is-newest')).toHaveLength(1);
     expect(t.querySelector('.ch-h-rd.is-newest')!.textContent).toContain('Course 1');
     const compact = [...t.querySelectorAll('.ch-h-rd__row.is-compact')];
     // A player's rows are their own: the course and day, not a first name.
-    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Course 2 · Mon 2 Oct · Member tees', 'Course 3 · Mon 3 Oct · Member tees']);
+    expect(compact.map((r) => r.querySelector('.ch-h-rd__name')!.textContent)).toEqual(['Course 2 · Mon, Oct 2 · Member tees', 'Course 3 · Mon, Oct 3 · Member tees']);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['72', '73']);
     expect(t.querySelectorAll('.ch-h-strip')).toHaveLength(1);
-    expect(within(t).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
-    // Three or fewer rounds: no "more".
-    cleanup();
-    show(<RoundsTile who="player" rounds={[round(1), round(2), round(3)]} fail={false} />);
-    expect(tile('rounds').querySelector('.ch-h-tile__meta')).toBeNull();
+    expect(within(t).getByRole('link', { name: 'Open your rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
   });
 
   it('a round with a real id opens its recap for the player; a round with only some holes has no strip and says how many', () => {
@@ -206,12 +206,6 @@ describe('RoundsTile as the player’s Your rounds', () => {
     show(<RoundsTile who="player" rounds={[round(1, { holes: null })]} fail={false} holesError />);
     expect(document.querySelector('[data-ch-code="CH-2203"]')!.textContent).toContain('Hole-by-hole scores didn’t load for this round. The total is right.');
     expect(tile('rounds').querySelector('.ch-h-rd__score b')!.textContent).toBe('71');
-  });
-
-  it('"more" counts the week’s rounds the page did not hold', () => {
-    expect(roundsTile([round(1), round(2), round(3)], 14).more).toBe(11);
-    expect(roundsTile([round(1), round(2), round(3), round(4), round(5), round(6)], null).more).toBe(3);
-    expect(roundsTile([], 0).newest).toBeNull();
   });
 
   it('a failed read is its own card named Your rounds: loud with Try again, quiet with only "Didn’t load"', () => {
@@ -237,7 +231,7 @@ const asksOf = (items: ChAskItem[]): ChPlayerAsks => ({
 });
 
 describe('QueueTile as the player’s From your coach', () => {
-  it('the total, one dot per ask with the largest kind in the lead, and one line; a tap opens the sheet that lists the asks', async () => {
+  it('the total, one dot per ask with the largest kind in the lead, and the ask to answer first by name; a tap opens the sheet that lists the asks', async () => {
     const user = userEvent.setup();
     // Four asks, three drawn (ASKS_SHOWN): the rest are a See all in Team Hub away.
     const asks = asksOf([ev('a'), ack('c'), task('d'), ev('b')]);
@@ -247,7 +241,7 @@ describe('QueueTile as the player’s From your coach', () => {
     expect(t.querySelector('.ch-h-total')!.textContent).toBe('4');
     expect(t.querySelectorAll('.ch-h-dots i')).toHaveLength(4);
     expect(t.querySelectorAll('.ch-h-dots i.is-lead')).toHaveLength(2);
-    expect(t.querySelector('.ch-h-qline')!.textContent).toBe('2 to accept');
+    expect([...t.querySelectorAll('.ch-h-qline')].map((x) => x.textContent)).toEqual(['Event a', expect.stringMatching(/^To accept · .+ · and 3 more$/)]);
     // The sheet is closed until the chevron is tapped, and it is a button (the card opens a sheet, not a page).
     expect(document.querySelector('dialog')!.textContent).toBe('');
     await user.click(within(t).getByRole('button', { name: 'From your coach: 4. Open the list' }));
@@ -280,7 +274,7 @@ describe('QueueTile as the player’s From your coach', () => {
       const t = tile('queue');
       expect(t.getAttribute('data-ch-mode')).toBe('empty');
       expect(t.querySelector('.ch-h-tile__empty-line')!.textContent).toBe('Nothing from your coach');
-      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Forms and requests from your coach land here.');
+      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Events to accept, posts to acknowledge and tasks due land here.');
       expect(within(t).queryAllByRole('button')).toHaveLength(0);
       expect(within(t).queryAllByRole('link')).toHaveLength(0);
       cleanup();

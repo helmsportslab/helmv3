@@ -26,13 +26,14 @@ describe('coach Home, totals-only rounds read as deliberate', () => {
     expect(container.textContent).not.toMatch(/Totals only so far|Too few rounds|Needs \d rounds/);
   });
 
-  it('one round day has no line to draw, and says when it starts', () => {
+  it('one round day shows its average, one dot and how many rounds it rests on', () => {
     const { container } = render(<CoachHome data={PREVIEW_HOME_ONE_DAY} now={NOW} />);
     const tile = container.querySelector('[data-tile="scoring"]')!;
-    expect(tile.getAttribute('data-ch-mode')).toBe('empty');
-    expect(tile.querySelector('.ch-h-line')).toBeNull();
-    expect(screen.getByText('No scoring line yet')).toBeTruthy();
-    expect(screen.getByText('The team line starts once players post 18-hole rounds. Each dot is a round.')).toBeTruthy();
+    expect(tile.getAttribute('data-ch-mode')).toBe('ready');
+    expect(tile.querySelector('.ch-h-avg b')!.textContent).not.toBe('—');
+    expect(tile.querySelectorAll('.ch-h-line__dot')).toHaveLength(1);
+    expect(tile.querySelector('.ch-h-verdict')!.textContent).toMatch(/^\d+ rounds? so far$/);
+    expect(screen.queryByText('No scoring line yet')).toBeNull();
   });
 
   it('a team with every figure keeps its line, with no empty card', () => {

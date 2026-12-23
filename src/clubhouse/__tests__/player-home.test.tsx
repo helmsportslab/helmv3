@@ -155,8 +155,8 @@ describe('Player Home · desktop (the Tile board)', () => {
     expect(compact.map((r) => r.textContent)).toEqual([expect.stringContaining('Pine Needles'), expect.stringContaining('Finley GC')]);
     expect(rounds.querySelectorAll('.ch-h-strip')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull();
-    // The title row is the way to the player's own stats, as Scoring's is.
-    expect(within(rounds).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    // The title row opens their rounds, where the ones past the card are; Scoring's opens their stats.
+    expect(within(rounds).getByRole('link', { name: 'Open your rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
     expect(within(tile('scoring')!).getByRole('link', { name: 'Open your stats' }).getAttribute('href')).toBe('/golf/dashboard/stats');
   });
 
@@ -193,11 +193,11 @@ describe('Player Home · desktop (the Tile board)', () => {
     expect(isPlayerFirstRun(nines)).toBe(false);
     show(nines);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Good afternoon, Theo');
-    // Scoring and Your rounds both want an 18-hole round, and say so as their own empty cards (no failure, no zero).
+    // With none this season, both are their own empty cards (no failure, no zero).
     expect(mode('scoring')).toBe('empty');
     expect(mode('rounds')).toBe('empty');
     expect(tile('scoring')!.textContent).toContain('18-hole round');
-    expect(tile('rounds')!.textContent).toContain('18-hole round');
+    expect(tile('rounds')!.textContent).toContain('No rounds posted yet this season');
     expect(code('CH-2302')).toBeNull();
   });
 
@@ -274,7 +274,7 @@ describe('Player Home · phone (the one-column board)', () => {
   it('F-0001 a trip with no event is Up next, counting down to when it leaves, and opens on Team Hub', () => {
     const trip = {
       ...PREVIEW_PLAYER_HOME.next!,
-      id: 'trip-t1', title: 'Fall Invitational', type: 'travel' as const, date: '2026-10-15', allDay: true, startLabel: 'All day', rangeLabel: 'Thu 15 – Sat 17 Oct',
+      id: 'trip-t1', title: 'Fall Invitational', type: 'travel' as const, date: '2026-10-15', allDay: true, startLabel: 'All day', rangeLabel: 'Thu, Oct 15 – Sat 17',
       startIso: '2026-10-15T00:00:00Z', endIso: '2026-10-17T00:00:00Z', location: 'Pinehurst', invitees: null, going: null, mine: null,
       trip: { id: 't1', leaves: '2026-10-15T11:30:00.000Z', back: '2026-10-17' },
     };
@@ -331,7 +331,7 @@ describe('Player Home · the loader', () => {
     expect(data.legs).toBeNull();
   });
 
-  it('CH-2317 a player with only nines has posted: hasRounds, though no 18-hole round is listed', async () => {
+  it('CH-2317 a player with only nines has posted: hasRounds, and the nine is listed, though it draws no scoring line', async () => {
     tables.current = {
       golf_team_settings: { data: { timezone: 'America/New_York' } },
       golf_events: { data: [] },
@@ -339,7 +339,7 @@ describe('Player Home · the loader', () => {
     };
     const data = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Theo' });
     expect(data.hasRounds).toBe(true);
-    expect(data.latest.rounds).toEqual([]);
+    expect(data.latest.rounds.map((r) => [r.id, r.holesPlayed, r.score])).toEqual([['r0', 9, 36]]);
     expect(data.scoring.points).toEqual([]);
     expect(noRoundsYet(data)).toBe(false);
     // No round at all is the other answer; a failed read is neither.
@@ -608,7 +608,7 @@ describe('Player Home · what the coach is waiting on, and the player’s own re
   });
 
   it('item 22a: the preview week’s weekdays are their dates’ own (14 October 2026 is a Wednesday)', () => {
-    const long = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+    const long = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
     expect(PREVIEW_PLAYER_HOME.todayLabel).toBe(long.format(new Date('2026-10-14T12:00:00Z')));
     const short = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
     for (const d of PREVIEW_PLAYER_HOME.week.days) expect(d.weekday, d.date).toBe(short.format(new Date(`${d.date}T12:00:00Z`)));
@@ -617,10 +617,10 @@ describe('Player Home · what the coach is waiting on, and the player’s own re
 });
 
 describe('Player Home · the Scoring card on the redesign', () => {
-  it('CH-2310 fewer than two 18-hole rounds: Scoring is its empty card and says when the line starts', () => {
+  it('CH-2310 one 18-hole round is Scoring’s first figure, called one round; with none it is its empty card', () => {
     show(home({ scoring: { points: PREVIEW_PLAYER_HOME.scoring.points.slice(0, 1), error: false } }));
-    expect(mode('scoring')).toBe('empty');
-    expect(tile('scoring')!.textContent).toContain('Your scoring line starts with your second 18-hole round.');
+    expect(mode('scoring')).toBe('ready');
+    expect(tile('scoring')!.textContent).toContain('One round');
     cleanup();
     show(home({ scoring: { points: [], error: false } }));
     expect(mode('scoring')).toBe('empty');
@@ -688,14 +688,15 @@ describe('Player Home · what the loader reads, on the redesign', () => {
   }
   // golf_announcements and golf_announcement_acknowledgements: the Asks count's posts (owed-acks.ts), on Home's own client;
   // RLS shows a player only the posts addressed to them and only their own acknowledgements.
-  const READ_BUT_SHOTS = ['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'];
+  const READ_BUT_SHOTS = ['golf_announcement_acknowledgements', 'golf_announcements', 'golf_coaches', 'golf_event_attendance', 'golf_events', 'golf_holes', 'golf_pga_standards', 'golf_players', 'golf_rounds', 'golf_task_assignments', 'golf_team_members', 'golf_team_settings', 'golf_teams', 'golf_travel_itineraries', 'rpc:get_player_hub_events'];
 
   it('20803 the tables read are exactly the player’s own and the team’s calendar: no roster, and every round id is theirs', async () => {
     const { seen, read } = await tablesRead('function');
     // rpc:golf_round_tracked_holes: which of their own rounds were shot-tracked, for the one strokes gained estimate policy
     // (S2, stats audit 2026-12-02), in one call; golf_shots is not read when the function answers.
     expect(read).toEqual([...READ_BUT_SHOTS, 'rpc:golf_round_tracked_holes'].sort());
-    expect(read).not.toContain('golf_team_members');
+    // Their own membership row only (when they joined), never the roster.
+    expect(seen.filter((s) => s.table === 'golf_team_members').map((s) => s.filters)).toEqual([[['select', ['joined_at']], ['eq', ['team_id', player.teamId]], ['eq', ['player_id', 'p1']]]]);
     const asked = seen.filter((s) => s.table === 'rpc:golf_round_tracked_holes').flatMap((s) => s.filters.map(([, [args]]) => (args as { p_round_ids: string[] }).p_round_ids));
     expect(asked.length).toBeGreaterThan(0);
     for (const ids of asked) expect(ids.every((id) => id === 'r0' || id === 'r1')).toBe(true);
@@ -717,7 +718,8 @@ describe('Player Home · what the loader reads, on the redesign', () => {
     const { seen, read } = await tablesRead('missing');
     // golf_shots: which of their own rounds were shot-tracked, read as before the function (its PGRST202 is the fallback's cue).
     expect(read).toEqual([...READ_BUT_SHOTS, 'golf_shots', 'rpc:golf_round_tracked_holes'].sort());
-    expect(read).not.toContain('golf_team_members');
+    // Their own membership row only (when they joined), never the roster.
+    expect(seen.filter((s) => s.table === 'golf_team_members').map((s) => s.filters)).toEqual([[['select', ['joined_at']], ['eq', ['team_id', player.teamId]], ['eq', ['player_id', 'p1']]]]);
     const shotRounds = seen.filter((s) => s.table === 'golf_shots').flatMap((s) => s.filters.filter(([op, [col]]) => op === 'in' && col === 'round_id').map(([, [, ids]]) => ids as string[]));
     expect(shotRounds.length).toBeGreaterThan(0);
     for (const ids of shotRounds) expect(ids.every((id) => id === 'r0' || id === 'r1')).toBe(true);

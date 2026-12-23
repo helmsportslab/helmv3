@@ -73,8 +73,8 @@
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box {
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring), var(--ch-elevation-card);
 }
 .ch-ask.ch-ask-a .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-elevation-floating-focus);
@@ -96,6 +96,119 @@
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock {
   padding: 0 var(--ch-space-3) calc(var(--ch-space-5) + var(--ch-space-px) * 2);
+}
+/* The phone's message bar is glass (owner, 22 Dec 2026): the page runs on behind it to the foot of the screen, and the bar floats
+   over it. `--ch-ask-dock-h` is the dock's own height (chat/use-dock-height.ts), so the page still ends clear above the bar.
+   Reduce Transparency and Increase Contrast make it solid (tokens.css). */
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock {
+  position: absolute;
+  z-index: calc(var(--ch-z-sticky) + 1);
+  inset: auto 0 0;
+  background: transparent;
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock > * {
+  pointer-events: auto;
+}
+/* Only the foot under the bar fades to paper, so words never run into the home indicator. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ask-dock::before {
+  content: '';
+  inset: 50% 0 0;
+  z-index: -1;
+  height: auto;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main:has(> .ch-ask-dock) > .ch-ask-scroll {
+  padding-bottom: calc(var(--ch-ask-dock-h, 84px) + var(--ch-space-3));
+  scroll-padding-bottom: calc(var(--ch-ask-dock-h, 84px) + var(--ch-space-3));
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw {
+  bottom: var(--ch-ask-dock-h, 84px);
+  background: none;
+}
+/* The body and the rim are layers of their own under the words, so the @ list that opens inside the box keeps its own backdrop. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box {
+  isolation: isolate;
+  padding: var(--ch-space-1_5);
+  background: none;
+  box-shadow: var(--ch-lg-shadow);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box::before,
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ch-lg-fill);
+  -webkit-backdrop-filter: var(--ch-lg-filter);
+  backdrop-filter: var(--ch-lg-filter);
+  box-shadow: var(--ch-lg-inner);
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box::after,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  padding: var(--ch-hairline-w);
+  border-radius: inherit;
+  background: var(--ch-lg-rim);
+  -webkit-mask: linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink)) content-box exclude, linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink));
+  mask: linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink)) content-box exclude, linear-gradient(var(--ch-ask-a-ink), var(--ch-ask-a-ink));
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box:focus-within {
+  box-shadow: var(--ch-lg-shadow-focus);
+}
+.ch-ask.ch-ask-a .ch-nglass {
+  display: none;
+}
+/* In the iOS app the glass is Apple's own (ui/NativeGlass.tsx): a native view in this layer. Once it is drawn, the CSS body and rim
+   step aside; the shadow under it stays, because the layer clips the glass's own. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp__box > .ch-nglass,
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump > .ch-nglass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  overflow: scroll;
+  border-radius: inherit;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.ch-ask.ch-ask-a .ch-nglass > span {
+  display: block;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]:focus-within {
+  box-shadow: var(--ch-lg-shadow);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]::before,
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]::after,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump[data-glass-native]::before,
+.ch-ask.ch-ask-a.is-phone .ch-ask-main > .ch-ak-jumpw > .ch-ak-jump[data-glass-native]::after {
+  content: none;
+}
+/* Its keys are quiet rounds in the glass, one size, sharing the bar's curve. Send turns green when there is something to send. */
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__round,
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send:disabled {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-lg-key);
+  color: var(--ch-ask-a-ink);
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send {
+  width: 44px;
+  height: 44px;
+}
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__send:disabled {
+  color: var(--ch-ask-a-ink3);
+}
+/* The Latest key is the same glass. */
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump {
+  isolation: isolate;
+  background: none;
+  box-shadow: var(--ch-lg-shadow);
+  outline: 0;
 }
 .ch-ask.ch-ask-a .ch-ask-cmp textarea {
   font: var(--ch-type-ask-message);
@@ -196,6 +309,14 @@
     inline-size: var(--ch-hairline-w);
     background: var(--ch-ask-a-line);
     content: '';
+  }
+  /* The left is the way back to the CoachHelm page, whose bar has the menu (owner, 22 Dec 2026): one 44px round on the pill's fill. */
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-menubtn {
+    display: none;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-pbar__back {
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-ask-a-sf2);
   }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar [class~='ch-topbar__group--trail'] {
@@ -813,12 +934,6 @@
   --ch-arrive-t: none;
   --ch-rm-animation: var(--ch-dur-quick);
   animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
-}
-
-/* The words take the height the folded list had, less the one gap the list's box no longer adds, so the figures under them
-   stand still as the answer starts. A restored answer has no room to keep. */
-.ch-ask.ch-ask-a .msg-a > .ch-ak-say {
-  min-block-size: calc(var(--ch-aka-room, 0px) - var(--ch-space-4));
 }
 
 /* ───────── Step 4: the answer (SPEC "Conversation" and "Blocks") ─────────
@@ -1643,6 +1758,11 @@
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
 }
+/* A first question kept for the connection is alone on the page, and the shell's offline strip lies over the top of it: it starts
+   below the strip's two lines. */
+.ch-ask.ch-ask-a.is-phone .ch-ak-th .ch-aka-queued:not(.ch-ak-page ~ *) {
+  margin-top: var(--ch-space-12);
+}
 /* An error is a card in the conversation, never a toast: what stopped, what is still true, and the one way forward. Amber, not red. */
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice {
   box-sizing: border-box;
@@ -2292,6 +2412,19 @@
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(2) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip)); }
 .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > :nth-child(3) { animation-delay: calc(var(--ch-dur-reveal) + var(--ch-ask-step-chip) * 2); }
 
+/* The answer's figures come once the last word is in (AnswerCard), each a rise and a fade into a place it keeps; the sources and
+   keys follow the first by a beat, and the follow-ups come after (above). Only in a turn this visit watched. */
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-ios) backwards;
+}
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving > :nth-child(2) { animation-delay: var(--ch-ask-step-chip); }
+.ch-ask.ch-ask-a .ch-aka-figs.is-arriving ~ .ch-aka-foot {
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-ask-step-chip) * 2) backwards;
+}
+
 /* A card whose time changed glows once: a green ring that fades over 1.6 s (not the card's own box). */
 .ch-ask.ch-ask-a .ch-akc {
   position: relative;
@@ -2352,6 +2485,7 @@
   .ch-ask.ch-ask-a .ch-aka-starters li,
   .ch-ask.ch-ask-a .ch-ak-page.is-last .ch-th-user,
   .ch-ask.ch-ask-a .ch-ak-page.is-last .chips > *,
+  .ch-ask.ch-ask-a .ch-aka-figs.is-arriving > .ch-aka-blk,
   .ch-ask.ch-ask-a .ch-ak-wk .slot.is-landing {
     --ch-arrive-t: none;
     --ch-rm-animation: var(--ch-dur-quick);

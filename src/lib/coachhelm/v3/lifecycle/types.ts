@@ -46,12 +46,28 @@ export interface UnderReviewRecord {
   alternative_cause_label?: string | null;
 }
 
+/**
+ * What a read said the first night the lifecycle step saw it. Written once and never overwritten: `evidence` is refreshed after every
+ * round, so it can't be the thing a recheck compares with.
+ */
+export interface FirstClaim {
+  /** When this was saved (ISO). Only rounds after it can check the read. */
+  at: string;
+  /** `evidence.your_value` that night. */
+  value: number;
+  /** `evidence.sample_n` that night. */
+  n: number;
+  /** `evidence.comparison_value` that night. */
+  benchmark: number;
+}
+
 /** `metadata.coachhelm_lifecycle`: the authoritative per-read block. */
 export interface ReadLifecycleMeta {
   /** Checkpoints that covered this read (player checkpoints + its family's). */
   checkpoints_seen: number;
   /** When `checkpoints_seen` last moved. */
   last_checkpoint_at?: string | null;
+  first_claim?: FirstClaim | null;
   recheck?: RecheckRecord | null;
   /** Checkpoints at which the recheck said `holds`. */
   checkpoints_held?: number;

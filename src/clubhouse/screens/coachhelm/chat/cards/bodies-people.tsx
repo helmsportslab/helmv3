@@ -4,7 +4,6 @@ import { Lock } from 'lucide-react';
 import { Avatar } from '../../../../ui/Avatar';
 import { CoachMark } from '../CoachMark';
 import { Icon } from '../../../../ui/Icon';
-import { useAskLook } from '../look';
 import { missingRows, unsetOf, type BodyProps } from './bodies-schedule';
 import { count, dayWords, factOf, peopleOf, plural, restOf, valueOf } from './facts';
 import { Body, Bubble, Change, Clamp, Delivery, Diff, Meta, Notice, People, Quote, Thing, Warning, Who, sentence, tense } from './kit';
@@ -228,14 +227,13 @@ export function DrillBody(props: BodyProps) {
 
 export function PublishPlanBody(props: BodyProps) {
   const { proposal: p, phase, density, roster } = props;
-  const lookA = useAskLook() === 'a';
   const pub = p.publish;
   const tells = pub?.tellsLine ?? valueOf(p, 'Tells') ?? '';
   const everyone = pub?.people;
   const people = everyone ? everyone.map((x) => ({ id: x.id ?? x.name, name: x.name })) : (pub?.coins ?? []).map((c) => who(roster, c.name));
   const lede = tense(phase, { will: `Sends to ${tells}`, did: `Sent to ${tells}`, not: `Not sent. It would have gone to ${tells}.` });
   const lead =
-    lookA && pub ? (
+    pub ? (
       <div className="ch-akc-pubA">
         <div className="ch-akc-pubA__who">
           <span className="ch-akc-pubA__avs" aria-hidden="true">

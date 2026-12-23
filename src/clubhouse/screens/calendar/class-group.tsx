@@ -189,7 +189,7 @@ export function ClassGroupBlock({
                 ref={card}
                 id={id}
                 role="dialog"
-                aria-label={`Class, ${dowOf(g.date)} ${dayNum(g.date)} ${monthName(g.date)}`}
+                aria-label={`Class, ${dowOf(g.date)}, ${monthName(g.date)} ${dayNum(g.date)}`}
                 className="ch-cg"
                 data-ui="clubhouse"
                 style={{ left: pos?.left ?? -9999, top: pos?.top, maxHeight: pos?.maxHeight, width: W, transformOrigin: pos?.origin }}
@@ -206,7 +206,7 @@ export function ClassGroupBlock({
                   <span className="ch-cg__title">
                     <b>Class</b>
                     <span className="ch-num">
-                      {dowOf(g.date)} {dayNum(g.date)} {monthName(g.date)} · {fmtHour(g.start, true, clock)} – {fmtHour(g.until, true, clock)}
+                      {dowOf(g.date)}, {monthName(g.date)} {dayNum(g.date)} · {fmtHour(g.start, true, clock)} – {fmtHour(g.until, true, clock)}
                     </span>
                   </span>
                   <span className="ch-cg__count ch-num">{names.length}</span>

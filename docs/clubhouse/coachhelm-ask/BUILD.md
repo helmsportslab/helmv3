@@ -25,6 +25,6 @@ Then check on a real iPhone and in Safari on a Mac.
 ## Shots (2026-12-17)
 
 `shots/` holds the built Ask in WebKit from the preview route
-(`/clubhouse-preview/coachhelm-ask?look=a&state=…`): twelve states at 390 x 844,
+(`/clubhouse-preview/coachhelm-ask?state=…`): twelve states at 390 x 844,
 light and dark, four at 1440 x 900, and two design-against-built pairs (left is
 the design, right is built). Known gaps against the design are listed in the PR.

@@ -3,8 +3,10 @@
  * build it here. Each used to build its own: an HTML template left one of them as raw code, and Gmail sent a Helm
  * letter without its greeting or signature.
  */
+import { LOGO_MARK } from './email-logo';
 import type { TemplateFormat } from '@/app/golf/actions/crm-templates';
 import { withOurBookingLink } from './booking-link';
+import { withOurDemoLink } from './demo-link';
 import { htmlToText } from './html-to-text';
 import { escapeHtml, knownName, mergeTags, personName, type Recipient } from './merge-tags';
 
@@ -44,8 +46,8 @@ export function composeEmail(words: Words, to: Recipient, options: Options = {})
   // A subject is one line: a line break in a detail would end the header.
   const subject = mergeTags(words.subject, to, { keepMissing }).replace(/\s*[\r\n]+\s*/g, ' ').trim();
   const optOut = unsubscribeUrl ?? 'reply STOP';
-  // Google can't tell us who opened its booking page. Our own link can.
-  const written = withOurBookingLink(words.body, to.id);
+  // Google can't tell us who opened its booking page, and the demo only knows who went in. Our own links know who looked.
+  const written = withOurDemoLink(withOurBookingLink(words.body, to.id), to.id);
 
   if (isHtmlBody(words)) {
     const html = mergeTags(written, to, { html: true, keepMissing });
@@ -63,7 +65,6 @@ export function composeEmail(words: Words, to: Recipient, options: Options = {})
 // ── The Helm letter: the words between a greeting and Helm's signature. ──
 
 const brand = () => ({
-  logo: process.env.HELM_LOGO_URL ?? 'https://helmsportslabs.com/helm-golf-logo-transparent.png',
   founders: process.env.HELM_FOUNDER_LINE ?? 'Leah Potter & Nick Rini',
   role: 'Co-Founders, Helm Sports Labs',
   domain: process.env.HELM_DOMAIN ?? 'helmsportslabs.com',
@@ -81,52 +82,41 @@ function letterText(body: string, to: Recipient, { unsubscribeUrl, postalAddress
 }
 
 function letterHtml(body: string, to: Recipient, { unsubscribeUrl, postalAddress }: Options): string {
-  const { logo, founders, role, domain } = brand();
+  const { founders, role, domain } = brand();
   const site = escapeHtml(domain);
   const lines = body
     .split('\n')
-    .map((line) => (line.trim() === '' ? '<br/>' : `<p style="margin:0 0 12px 0;line-height:1.6;color:#44403c;font-size:15px;">${escapeHtml(line)}</p>`))
+    .map((line) => (line.trim() === '' ? '<br/>' : `<p style="margin:0 0 12px 0;font-size:16px;line-height:25px;color:#3a3833;">${escapeHtml(line)}</p>`))
     .join('');
   const optOut = unsubscribeUrl
-    ? `<a href="${escapeHtml(unsubscribeUrl)}" style="color:#78716c;text-decoration:underline;">Unsubscribe</a>`
+    ? `<a href="${escapeHtml(unsubscribeUrl)}" style="color:#5f5b52;text-decoration:underline;">Unsubscribe</a>`
     : 'Don’t want these emails? Reply STOP.';
 
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background-color:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f5f4;padding:32px 16px;">
-    <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
-        <tr><td style="padding:32px 32px 0 32px;">
-          <p style="margin:0 0 16px 0;font-size:15px;color:#1c1917;font-weight:600;">${escapeHtml(greeting(to))}</p>
-        </td></tr>
-        <tr><td style="padding:0 32px 32px 32px;">
+<body style="margin:0;padding:0;background-color:#fffefb;font-family:'Instrument Sans','Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fffefb;">
+    <tr><td align="center" style="padding:28px 24px 32px 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+        <tr><td align="left">
+          <p style="margin:0 0 16px 0;font-size:16px;line-height:25px;color:#1c1b18;">${escapeHtml(greeting(to))}</p>
           ${lines}
         </td></tr>
-        <tr><td style="padding:0 32px 32px 32px;">
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td style="border-top:1px solid #e7e5e4;padding-top:20px;">
-              <table cellpadding="0" cellspacing="0"><tr>
-                <td style="vertical-align:top;padding-right:14px;">
-                  <img src="${escapeHtml(logo)}" alt="GolfHelm" width="44" height="36" style="display:block;border:0;" />
-                </td>
-                <td style="vertical-align:top;">
-                  <p style="margin:0 0 2px 0;font-size:15px;color:#44403c;line-height:1.5;">Best,</p>
-                  <p style="margin:0 0 2px 0;font-size:15px;color:#1c1917;font-weight:600;line-height:1.5;">${escapeHtml(founders)}</p>
-                  <p style="margin:0 0 4px 0;font-size:13px;color:#78716c;line-height:1.5;">${role}</p>
-                  <p style="margin:0;font-size:13px;line-height:1.5;">
-                    <a href="https://${site}" style="color:#16A34A;text-decoration:none;font-weight:500;">${site}</a>
-                    <span style="color:#d6d3d1;margin:0 6px;">|</span>
-                    <a href="mailto:admin@${site}" style="color:#78716c;text-decoration:none;">admin@${site}</a>
-                  </p>
-                </td>
-              </tr></table>
-            </td></tr>
-          </table>
+        <tr><td align="left" style="padding:16px 0 24px 0;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            <td valign="top" style="padding:3px 14px 0 0;"><img src="${LOGO_MARK}" alt="GolfHelm" width="48" height="48" style="display:block;border:0;" /></td>
+            <td valign="top">
+              <p style="margin:0;font-size:16px;line-height:23px;color:#1c1b18;font-weight:600;">${escapeHtml(founders)}</p>
+              <p style="margin:0;font-size:14px;line-height:21px;color:#5f5b52;">${role}</p>
+              <p style="margin:0;font-size:14px;line-height:21px;"><a href="https://${site}" style="color:#0b3a25;text-decoration:underline;">${site}</a></p>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td align="left" style="border-top:1px solid #d8d2c2;padding:14px 0 0 0;">
+          <p style="margin:0;font-size:13px;line-height:20px;color:#5f5b52;">${[postalAddress && escapeHtml(postalAddress), optOut].filter(Boolean).join('<br/>')}</p>
         </td></tr>
       </table>
-      <p style="margin:16px 0 0 0;font-size:12px;line-height:1.5;color:#78716c;">${[postalAddress && escapeHtml(postalAddress), optOut].filter(Boolean).join('<br/>')}</p>
     </td></tr>
   </table>
 </body>

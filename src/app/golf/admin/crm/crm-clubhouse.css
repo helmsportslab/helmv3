@@ -592,6 +592,21 @@ html:has([data-crm]) .font-fw-sans {
   font-weight: 600;
   line-height: 1;
 }
+/* A suggestion or a check: what it says, and its buttons beside it, or under it on a phone. */
+.crm-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+.crm-update > :first-child {
+  flex-basis: 290px;
+}
+.crm-update__name.crm-update__name {
+  color: var(--fw-color-text-primary);
+  font: 600 15px/22px var(--fw-font-sans);
+}
 .crm-person-row {
   display: flex;
   align-items: center;
@@ -1392,7 +1407,7 @@ html:has([data-crm]) select.crm-select.crm-select {
 :is(.crm-panel__top, .crm-facts, .crm-details) .crm-plain::after {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -13px 0;
 }
 .crm-panel__star.crm-panel__star {
   margin: -2px 34px 0 0;
@@ -2319,4 +2334,66 @@ html:has([data-crm]) [data-sonner-toast] [data-close-button] {
 .crm-star {
   color: #b98a2f;
   fill: currentColor;
+}
+
+/* ── What a school uses: a product to a row, its proof on linen under it. ── */
+.crm-uses__group {
+  padding: 10px 16px 2px;
+  color: var(--fw-color-text-tertiary);
+  font: 600 13px/18px var(--fw-font-sans);
+}
+.crm-use > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.crm-use > summary::-webkit-details-marker {
+  display: none;
+}
+.crm-use > summary:focus-visible {
+  outline-offset: -2px;
+}
+.crm-use[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.crm-use__proof {
+  margin: 0 16px 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fw-color-surface-tint);
+}
+.crm-uses:last-child .crm-use__proof {
+  margin-bottom: 16px;
+}
+.crm-proof {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fw-color-border-subtle);
+}
+.crm-proof__site.crm-proof__site {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--fw-color-accent-700);
+  font: 600 13px/18px var(--fw-font-sans);
+  overflow-wrap: anywhere;
+}
+.crm-proof__more.crm-proof__more {
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 6px 0 -8px;
+  padding: 0;
+  background: transparent;
+  color: var(--fw-color-accent-700);
+  font: 600 14px/20px var(--fw-font-sans);
+}
+.crm-product.crm-product {
+  max-width: 840px;
+}
+.crm-table--schools.crm-table--schools tbody td {
+  height: 54px;
+  padding-block: 8px;
 }

@@ -10,7 +10,7 @@ import { homeClock, ymd } from './home-clock';
 import { classYearKey, type ChYearKey } from '../lib/class-year';
 import { playerStrokesGained, pooledRate, roundCount, roundRate, roundsForFigures } from './figure-window';
 import { classYearLabel, fullName, groupByPlayer, isFull18, lastTenFloor, loadSeasonRounds, mean, MIN_SG_ROUNDS, roundsForSpan, seasonStartDate, summarizePlayer, type ChForm, type ChRound } from './season';
-import { spanFloorsLeaderboard, spanSince, spanStart, type ChFormWindow, type ChSpan } from './span';
+import { spanSince, type ChFormWindow, type ChSpan } from './span';
 import { LEGS, sgLegs, teamGrid, type ChLeg } from './stats-team';
 import { teamStrokesGained } from './stats-team-sg';
 import { legRows } from './leg-rows';
@@ -95,13 +95,17 @@ export interface ChLatestRound {
   meta: string;
   /** The day it was played, YYYY-MM-DD. */
   date?: string;
-  /** The course's name and the day's short label ("Wed 21 Oct"), so a run of one event's rounds can be told as one row (W4). */
+  /** The course's name and the day's short label ("Wed, Oct 21"), so a run of one event's rounds can be told as one row (W4). */
   course?: string | null;
   day?: string;
   /** Tournament and qualifier rounds of one event fold into one row on the desk; practice rounds never do (W4). */
   kind?: 'practice' | 'tournament' | 'qualifier';
   score: number;
   toPar: number | null;
+  /** The holes it was played over, when not 18 ("44, 9 holes"). Absent is 18. */
+  holesPlayed?: number;
+  /** The coach's short name for the player, told apart from everyone on the roster ("Sam M." with two Sams). Absent: the page works it out. */
+  shortName?: string;
   /** Null when the round was posted as a total, without hole-by-hole detail. */
   holes: ChHoleScore[] | null;
   /** With no card (`holes` null): how many of the 18 holes were scored hole by hole, when some (1 to 17) were. */
@@ -297,19 +301,16 @@ export interface ChCoachHome {
   week: { days: ChHomeDay[]; agenda: ChAgendaRow[]; error: boolean };
   /** holesError: the rounds loaded but their hole-by-hole detail didn't. */
   /** `recent`: the newest rounds without holes (up to RECENT_ROUNDS), for the desk's list, which folds one event's rounds into a row (W4). */
-  latestRounds: { rounds: ChLatestRound[]; recent?: ChLatestRound[]; error: boolean; holesError: boolean };
+  /** `newestDay`: every round posted for the newest day, past the three shown (HOME-C8). */
+  latestRounds: { rounds: ChLatestRound[]; recent?: ChLatestRound[]; newestDay?: ChNewestDay | null; error: boolean; holesError: boolean };
   leaderboard: {
     rows: ChLeaderRow[];
     scorecards: number;
     rosterSize: number;
     error: boolean;
-    /** The basis the rows are read on (span.ts). Absent is the season. */
-    span?: ChSpan;
     /** S10: the read that tells measured strokes gained from estimated failed, so the column's basis is unknown. Absent: known. */
     sgBasisUnknown?: true;
   };
-  /** The basis Home's team figures are read on (`?range=all` is All time). Absent is the default: the figures' own windows. */
-  span?: ChSpan;
   /** Behind the lane's flag: each rostered player's class year, for the coins. */
   yearById?: Record<string, ChYearKey>;
   /** The phone Home's extra reads (docs/clubhouse/phone/home.md). Each follows its source's error flag. */
@@ -389,7 +390,7 @@ export async function loadCoachHome(input: {
   coachId?: string | null;
   /** The device's seen and cleared change marks (phone-hint.ts `marksHint`). */
   marks?: MarkEntries;
-  /** `all`: the team's scoring on Fairway's rules, every round ever posted (span.ts). Absent: as before. */
+  /** `all`: Team scoring's own card on Fairway's rules, every round ever posted (span.ts). Nothing else on Home follows it (HOME-C6). */
   span?: ChSpan;
   /** Which rounds Team scoring reads (span.ts `ChFormWindow`); absent follows `span` (All time, else Last 10). */
   formWindow?: ChFormWindow;
@@ -436,10 +437,15 @@ export async function loadCoachHome(input: {
   // The season turns on 1 August in the team's zone (owner decision 9), the clock's.
   const startRead = clockRead.then((c) => seasonStartDate(now, c.tz));
   const latestRead = Promise.all([rawRead, playerById, startRead]).then(([res, byId, start]) =>
-    latestWithHoles(supabase, seasonOnly(res.rounds.filter(isFull18), start), (id) => {
-      const p = byId.get(id);
-      return p ? nameOf(p) : 'Former player';
-    }),
+    latestWithHoles(
+      supabase,
+      seasonOnly(res.rounds.filter(isPosted), start),
+      (id) => {
+        const p = byId.get(id);
+        return p ? nameOf(p) : 'Former player';
+      },
+      { onePerPlayer: true },
+    ),
   );
   // The four parts: the team's tour (its gender, as Player Home reads it) and the Tour's marks; the up-and-down figures of
   // the form's own Last 10 rounds with their holes.
@@ -498,30 +504,33 @@ export async function loadCoachHome(input: {
   // ── Season rounds ──
   const { rounds: readRounds, error: roundsError, sgUnknown } = seasonRead;
   // Behind the lane's flag, practice rounds stay out of every scoring figure below (DECISIONS); Latest rounds is read apart and lists them.
-  // All time (span.ts) is Fairway's basis instead: every round type, and no round posted as a total only.
-  const rounds = roundsForSpan(readRounds, input.span);
+  // Team scoring's switch changes its own card only (HOME-C6): under All time the read reaches further back, so everything but the card's
+  // figures is cut back to the year Home reads by default. It used to move the brief, the leaderboard's order and each player's peek too.
+  const homeRounds = input.span === 'all' ? readRounds.filter((r) => r.round_date.slice(0, 10) >= lastTenFloor(now, tz)) : readRounds;
+  const rounds = roundsForSpan(homeRounds);
   const full = rounds.filter(isFull18);
-  const start = spanStart(input.span, seasonStartDate(now, tz));
+  const start = seasonStartDate(now, tz);
   const seasonRounds = seasonOnly(rounds, start);
   const seasonFull = seasonOnly(full, start);
 
   // ── Latest rounds with hole-by-hole (read above, as soon as the rounds were in) ──
   const { holesError } = latest;
-  const latestRounds = sgAsCounted(latest.rounds, readRounds, seasonRead.sgEarly);
+  // Two players who share a first name are told apart as everywhere else (names.ts), against the whole roster.
+  const short = new Map(chipNames(roster.map(nameOf)).map((name, i) => [roster[i]!.id, name]));
+  const latestRounds = sgAsCounted(latest.rounds, readRounds, seasonRead.sgEarly).map((r) => ({ ...r, shortName: short.get(r.playerId) ?? r.playerName }));
   const recentRounds = latest.recent ? sgAsCounted(latest.recent, readRounds, seasonRead.sgEarly) : latest.recent;
 
   // ── Leaderboard ──
   const byPlayer = groupByPlayer(seasonFull);
   // Strokes gained: the one source, each player's last ten (QA-1).
-  const wideByPlayer = groupByPlayer(readRounds);
+  const wideByPlayer = groupByPlayer(homeRounds);
   // Recency counts any countable round, nine holes included, on Roster's rounds and Roster's day count, whatever the span (prod audit
   // 2026-11-15, HOME-P-01: Home, Roster and Ask gave three different "days since a round"): the counted rounds (`roundsForFigures`),
   // the newest of them, and `quietOf`. The read reaches a year back, so a player whose last round was before the season has a count
   // too, and a player with none is quiet since the season started or they joined (DF-C-04: both were never named).
   const lastPlayed = new Map<string, string>();
-  const seasonStart = seasonStartDate(now, tz);
-  const quiet = (id: string) => quietOf(lastPlayed.get(id) ?? null, { seasonStart, joined: joinedById.get(id) ?? null }, today);
-  for (const r of roundsForFigures(readRounds)) {
+  const quiet = (id: string) => quietOf(lastPlayed.get(id) ?? null, { seasonStart: start, joined: joinedById.get(id) ?? null }, today);
+  for (const r of roundsForFigures(homeRounds)) {
     const d = r.round_date.slice(0, 10);
     if (!lastPlayed.has(r.player_id) || d > lastPlayed.get(r.player_id)!) lastPlayed.set(r.player_id, d);
   }
@@ -553,13 +562,12 @@ export async function loadCoachHome(input: {
   }
   // C-24(d): an early read (fewer than three 18-hole rounds) never outranks a player with a sample; ties go to more rounds, then the name.
   // Ties are read at the printed precision, as Fairway's Top performers does (compareLeaderRows).
-  const floor = spanFloorsLeaderboard(input.span);
-  rows.sort((a, b) => compareLeaderRows(a, b, floor));
+  rows.sort((a, b) => compareLeaderRows(a, b));
 
   // ── Phone: the team's form ──
   const week = rounds.filter((r) => r.round_date.slice(0, 10) >= weekStart && r.round_date.slice(0, 10) <= weekEnd).length;
   const formWindow: ChFormWindow = input.formWindow ?? (input.span === 'all' ? 'all' : 'last10');
-  const form = roundsError ? null : teamForm(full, cache.byRound, week, formWindow, seasonStartDate(now, tz));
+  const form = roundsError ? null : teamForm(roundsForSpan(readRounds, input.span).filter(isFull18), cache.byRound, week, formWindow, start);
   // ── The team's four parts, on the form's rounds ──
   // The parts are each player's last ten (Stats' Last 10, across seasons within the read's year) whichever basis the average is on: All time reads
   // further back and keeps practice, so the parts are cut back to the rounds and the year they are read on by default.
@@ -584,9 +592,8 @@ export async function loadCoachHome(input: {
     todayLabel,
     clock: { tz, day },
     week: { ...wk.week, agenda: withWas(wk.week.agenda, changes.byEvent) },
-    latestRounds: { rounds: latestRounds, recent: recentRounds, error: roundsError, holesError },
-    leaderboard: { rows, scorecards: seasonFull.length, rosterSize: roster.length, error: roundsError, ...(input.span === 'all' ? { span: input.span } : {}), ...(sgUnknown ? { sgBasisUnknown: true as const } : {}) },
-    ...(input.span === 'all' ? { span: input.span } : {}),
+    latestRounds: { rounds: latestRounds, recent: recentRounds, newestDay: latest.newestDay, error: roundsError, holesError },
+    leaderboard: { rows, scorecards: seasonFull.length, rosterSize: roster.length, error: roundsError, ...(sgUnknown ? { sgBasisUnknown: true as const } : {}) },
     phone: { next: withChange(wk.next, changes.byEvent), today: wk.todayEvents.map((e) => withChange(e, changes.byEvent)), form, weekNote: wk.weekNote, after: wk.after, ...(wk.afterError ? { afterError: true as const } : {}) },
     legs,
     yearById: Object.fromEntries(roster.flatMap((p) => { const y = classYearKey(p.graduation_year, now, tz); return y ? [[p.id, y]] : []; })),
@@ -600,17 +607,31 @@ export async function loadCoachHome(input: {
 /** The desk's Latest rounds reads this many, so four rows remain after an event's rounds fold into one (W4). */
 const RECENT_ROUNDS = 12;
 
+/** The newest day's rounds, all of them: "7 on Tue, Dec 15" over three rows (HOME-C8). */
+export interface ChNewestDay {
+  /** YYYY-MM-DD. */
+  date: string;
+  count: number;
+}
+
+/** A round with a score to show, any length: the rounds card lists nines too, with their hole count (HOME-C4). Averages stay 18 holes. */
+export const isPosted = (r: ChRound): boolean => r.total_score != null;
+
 /**
- * The newest three 18-hole rounds with their hole-by-hole card (null for a
- * round posted as a total). `holesError`: the rounds loaded but the cards
- * didn't, so each shows its totals only.
+ * The newest three posted rounds with their hole-by-hole card (null for a
+ * round posted as a total, and for a nine: the card is 18 holes). `holesError`: the rounds loaded but the cards
+ * didn't, so each shows its totals only. `onePerPlayer` (the coach's card): each player's newest round only, so one
+ * player's busy day never fills all three rows.
  */
 export async function latestWithHoles(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  full: ChRound[],
+  posted: ChRound[],
   nameFor: (playerId: string) => string,
-): Promise<{ rounds: ChLatestRound[]; recent: ChLatestRound[]; holesError: boolean }> {
-  const latest = full.slice(0, 3);
+  { onePerPlayer = false }: { onePerPlayer?: boolean } = {},
+): Promise<{ rounds: ChLatestRound[]; recent: ChLatestRound[]; newestDay: ChNewestDay | null; holesError: boolean }> {
+  const latest = (onePerPlayer ? posted.filter((r, i) => posted.findIndex((x) => x.player_id === r.player_id) === i) : posted).slice(0, 3);
+  const newest = posted[0]?.round_date.slice(0, 10);
+  const newestDay = newest ? { date: newest, count: posted.filter((r) => r.round_date.slice(0, 10) === newest).length } : null;
   const holesByRound = new Map<string, ChHoleScore[]>();
   let holesError = false;
   for (const ids of latest.length ? chunkIds(latest.map((r) => r.id)) : []) {
@@ -626,9 +647,10 @@ export async function latestWithHoles(
       holesByRound.set(h.round_id, list);
     }
   }
-  const dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+  const dateFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   const toRow = (r: ChRound): ChLatestRound => {
-    const holes = holesByRound.get(r.id);
+    const eighteen = (r.holes_played ?? 18) === 18;
+    const holes = eighteen ? holesByRound.get(r.id) : undefined;
     const day = dateFmt.format(new Date(`${r.round_date.slice(0, 10)}T12:00:00Z`));
     return {
       id: r.id,
@@ -642,6 +664,7 @@ export async function latestWithHoles(
       kind: roundKindOf(r) ?? undefined,
       score: r.total_score ?? 0,
       toPar: r.score_to_par,
+      ...(eighteen ? {} : { holesPlayed: r.holes_played as number }),
       holes: holes && holes.length === 18 ? holes : null,
       // Some holes scored but not all 18: the card is not drawn, and the line says how many were (not "weren't recorded").
       ...(holes && holes.length > 0 && holes.length < 18
@@ -653,7 +676,7 @@ export async function latestWithHoles(
       sg: r.strokes_gained_total,
     };
   };
-  return { rounds: latest.map(toRow), recent: full.slice(0, RECENT_ROUNDS).map(toRow), holesError };
+  return { rounds: latest.map(toRow), recent: posted.slice(0, RECENT_ROUNDS).map(toRow), newestDay, holesError };
 }
 
 
@@ -1031,7 +1054,7 @@ export async function loadHomeWeek(
   const mineOf = (e: WeekRow): ChHomeEvent['mine'] => {
     if (!own || e.requires_rsvp !== true) return null;
     const open = attendanceError ? null : countsByEvent ? (countsByEvent.get(e.id)?.coachInvited ?? 0) === 0 : (coachInvited.get(e.id) ?? 0) === 0;
-    return playerMine(own.get(e.id), replyClosedAt(e, now.getTime()), open);
+    return playerMine(own.get(e.id), replyClosedAt(e, now.getTime(), tz), open);
   };
   const toPhone = (e: WeekRow): ChHomeEvent => {
     if (e.trip) return unasked(e);
@@ -1066,7 +1089,7 @@ export async function loadHomeWeek(
       inviteeIds: ids,
       invitedCount,
       // The coach's: whether the event still takes a reply (the server's rule), for the desktop Next row's Nudge.
-      ...(input.viewer !== 'player' ? { replyOpen: asks && !replyClosedAt(e, now.getTime()) } : {}),
+      ...(input.viewer !== 'player' ? { replyOpen: asks && !replyClosedAt(e, now.getTime(), tz) } : {}),
       ...(playerId ? { mine: mineOf(e) } : {}),
       conflict: runsOn(e, today) && overlaps(e),
     };

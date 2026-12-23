@@ -982,13 +982,13 @@
   margin: 0 auto;
   padding: var(--ch-ms-px-5);
   border-radius: 24px;
-  background: var(--ch-glass-strong);
+  background: color-mix(in oklab, var(--ch-input-bg) 92%, transparent);
   -webkit-backdrop-filter: var(--ch-glass-filter);
   backdrop-filter: var(--ch-glass-filter);
-  box-shadow: var(--ch-field-ring);
+  box-shadow: var(--ch-input-ring);
 }
 .ch-ms-comp__field:focus-within {
-  box-shadow: var(--ch-ms-comp-ring);
+  box-shadow: var(--ch-input-ring-focus);
 }
 /* The field (MSG-303): 16k at 1.32 like the bubble it becomes, 36 high at one line and 132 at six, then it scrolls. Its
    height changes without animating. It draws no ring of its own: the pill carries it (the shell's :focus-visible outline
@@ -3658,7 +3658,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   min-height: 44px;
   padding: 8px 12px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-well-bg-flat);
+  background: var(--ch-input-bg);
 }
 .ch-msv-pollnew {
   border-radius: var(--ch-radius-xl);
@@ -4029,8 +4029,8 @@ body:has([data-ch-ms-v2]) .ch-toast {
   margin: 12px var(--ch-page-x-phone) 0;
   padding: 12px 16px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
 }
 [data-ch-ms-v2] .ch-msp-new .ch-msp-to__k {
   font: var(--ch-type-16-medium);
@@ -4084,8 +4084,8 @@ body:has([data-ch-ms-v2]) .ch-toast {
   min-height: 52px;
   padding: 8px 16px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: var(--ch-type-16-medium);
   color: var(--ch-text-secondary); letter-spacing: var(--ch-track-16); }
 .ch-msv-tocard input {
@@ -4171,9 +4171,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
 .ch-msv-sheet .ch-seen-row__meta {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);
-}
-.ch-msv-votes .ch-modal__panel {
-  max-height: 82%;
 }
 /* The poll tick and face (M-MSG-15a, b, d). */
 /* The toast pill (MSG-TOAST-01), while the redesigned page is up. */

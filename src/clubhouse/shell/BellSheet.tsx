@@ -7,6 +7,7 @@ import { haptic } from '../lib/haptics';
 import { CH_DUR, CH_EASE_IOS, chFade } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
 import { useToast } from '../ui/Toast';
+import { useVScroll } from '../ui/use-hscroll';
 import { BellBriefing } from './BellBriefing';
 import { BellFocus } from './BellFocus';
 import { KEPT_STORAGE_KEY, keepUntilTomorrow, liveKept, parseKept, pruneKept, type KeptMap } from './bell-briefing';
@@ -118,6 +119,7 @@ export function BellSheet({
     setChosen(next);
   };
 
+  const foot = useVScroll<HTMLDivElement>();
   // List and Focus swap in one step: the one going fades, the one coming rises 8px and fades in over the base beat
   // (MOTION: List to Focus). The first view of an open arrives with the sheet, so it stands still.
   const enter = switched ? (mode === 'full' ? { opacity: 0, transform: 'translateY(8px)' } : { opacity: 0 }) : false;
@@ -130,7 +132,7 @@ export function BellSheet({
           <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
         </m.div>
       ) : (
-        <m.div key="list" className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>
+        <m.div key="list" ref={foot} className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>
           <BellBriefing
             items={items}
             failed={failed}
