@@ -1504,6 +1504,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-paper-is-light-and-a-held-swipe-goes-home.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-quick-chat-composer-token-root.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-quick-chat-plus-menu.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-23-search-opens-after-a-failed-load.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-shared-times-follow-the-clock.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-side-tabs-and-missing-pages.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-23-slow-pages-offline-line-and-the-bell.md` | current | - | - | - | - |

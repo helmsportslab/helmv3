@@ -316,8 +316,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/WeekTile.tsx`
 
-- CTL-P002-105 104 `HomeTile` "{map} {{line}|}" (href)
-- CTL-P002-106 117 `Link` "{dayWords}" (link, href)
+- CTL-P002-105 105 `HomeTile` "{map} {{line}|}" (href)
+- CTL-P002-106 118 `Link` "{dayWords}" (link, href)
 
 ## P003 Roster
 
