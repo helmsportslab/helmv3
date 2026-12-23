@@ -18,7 +18,9 @@ Held items:     the roster keeps no leave date, so a player who left is marked w
 - **Practices repeat on several days** of the week. A series edit can change the type and
   the players on coming dates; replies already given stay. Dates already played keep
   their players and attendance, also the one a coach opened for "This and following".
-  A date open to the whole team stays open when one player is added across a series.
+  A date open to the whole team stays open when one player is added across a series,
+  also when the coach starts from an open date already played. When every date to come is
+  open, the coach is told no one was added instead of seeing a plain save.
 - **Trips** show on travel days outside their event. A trip with no event asks once "Is
   this the trip for this event?" when exactly one tournament is on its days (CH-6062).
 - **Practice hours** ask once what an untimed practice counts as, show a player which

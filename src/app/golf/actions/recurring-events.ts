@@ -316,6 +316,9 @@ function firstCancelledStart(asked: string | null, fromStart: string, rows: Read
 const ALL_STARTED_DELETE = 'Every date in this series has already started, so there is nothing left to cancel.';
 const ALL_STARTED_EDIT = 'Every date in this series has already started. Open one date to change it by itself.';
 const PLAYERS_ALL_STARTED = 'These dates have already started, so their players stay as they are. Pick This event to change one date by itself.';
+/** Every date to come is open to the whole team (or, for a meeting, is the coach's own), so an added player went on none of them. */
+const noneAddedWords = (meeting: boolean, saved: boolean) =>
+  `${saved ? 'The changes were saved, but no one' : 'No one'} was added: ${meeting ? 'the meetings to come have no players yet. Open the next one and add them there.' : 'the dates to come are already open to the whole team.'}`;
 const PLAYERS_ALL_STARTED_SAVED = 'The changes were saved, but the players stay as they are: every date here has already started.';
 
 /** The dates still to come, soonest first, by their stored start. Only these take a series' player changes: the attendance of a date that has started is the record. */
@@ -1260,15 +1263,17 @@ async function datesWithList(supabase: Awaited<ReturnType<typeof createClient>>,
 /**
  * Adds players to, and takes players off, the dates given (CAL-C12): for a series, only those still to come. Only the
  * team's active players are added, and one already on a date keeps the reply they gave there. A date open to the whole
- * team stays open, since a list of one would shut everyone else out, unless the coach started the list from an open date
- * (`openedId`). The Bell row goes once for the series, and only when it asks for replies (`notice`).
+ * team stays open, since a list of one would shut everyone else out, unless the coach starts the list from an open date
+ * still to come (`openedId`; a played one takes no players, so no list starts there). `noneAdded`: there was no date to add them to.
+ * The Bell row goes once for the series, and only when it asks for replies (`notice`).
  */
 async function syncSeriesPlayers(
   supabase: Awaited<ReturnType<typeof createClient>>,
   opts: { teamId: string | null; openedId: string; eventIds: string[]; addIds: string[]; removeIds: string[]; notice: { title: string } | null },
-): Promise<{ invitationsError?: string; removeFailed?: boolean }> {
+): Promise<{ invitationsError?: string; removeFailed?: boolean; noneAdded?: boolean }> {
   const { teamId, openedId, eventIds, addIds, removeIds, notice } = opts;
   let invitationsError: string | undefined;
+  let noneAdded = false;
   const inviteFailed = async (error: unknown) => {
     invitationsError = SERIES_EDIT_INVITATIONS_FAILED;
     await logServerError(`[editRecurringEvent invitations Error]: ${describeError(error)}`, {
@@ -1286,7 +1291,8 @@ async function syncSeriesPlayers(
     const listed = rosterError ? null : await datesWithList(supabase, [...new Set([openedId, ...eventIds])]);
     if (!rosterError && !listed) await inviteFailed('the invite lists could not be read');
     const players = listed ? addIds.filter((id) => onTeam.has(id)) : [];
-    const dates = listed?.has(openedId) ? eventIds.filter((id) => listed.has(id)) : eventIds;
+    const dates = listed?.has(openedId) || !eventIds.includes(openedId) ? eventIds.filter((id) => listed?.has(id)) : eventIds;
+    noneAdded = players.length > 0 && !dates.length;
     const firstDate = dates[0];
     const notifiedAt = new Date().toISOString();
     const rows = dates.flatMap((eventId) => players.map((playerId) => ({ event_id: eventId, player_id: playerId, status: 'pending' as const, notified_at: notifiedAt })));
@@ -1321,7 +1327,7 @@ async function syncSeriesPlayers(
       }
     }
   }
-  return { invitationsError };
+  return { invitationsError, noneAdded };
 }
 
 async function editRecurringEventImpl(
@@ -1777,6 +1783,12 @@ async function editRecurringEventImpl(
       });
       if (players.removeFailed) return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
       invitationsError = players.invitationsError;
+      if (players.noneAdded) {
+        const saved = startChanged || endChanged || removeIds.length > 0 || Object.keys(literalUpdates).length > 0 || input.updates.recurrenceRule !== undefined;
+        const words = noneAddedWords((literalUpdates.event_type ?? targetEvent.event_type) === 'meeting', saved);
+        if (!saved) return { success: false, error: words };
+        invitationsError = words;
+      }
     } else if (changesPlayers) {
       invitationsError = PLAYERS_ALL_STARTED_SAVED;
     }

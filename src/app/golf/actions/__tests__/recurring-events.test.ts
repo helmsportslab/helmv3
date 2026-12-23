@@ -1500,6 +1500,35 @@ describe('editRecurringEvent — type and players for the coming dates (CAL-C12)
       expect(who()).toEqual(['n1 pl-1 pending', 'n1 pl-3 pending', 'n2 pl-1 pending', 'n2 pl-3 pending', 'p1 pl-1 attended']);
     });
 
+    describe('opened from a played date', () => {
+      const fromPlayed = (updates: Record<string, unknown>) =>
+        editRecurringEvent({ eventId: 'p1', originalStartDate: '2026-06-01T14:00:00+00:00', scope: 'thisAndFuture', timezoneOffset: 0, updates }) as Promise<{ success: boolean; error?: string; data?: { invitationsError?: string } }>;
+      const pl3 = () => who().filter((r) => r.includes('pl-3'));
+
+      it('stays open when the played date was open too, and the listed date still takes the player', async () => {
+        tables.golf_event_attendance = [mark('m1', 'p1', 'pl-1', 'attended', null), mark('m2', 'n1', 'pl-1', 'accepted')];
+        expect(await fromPlayed({ addAttendeeIds: ['pl-3'] })).toEqual({ success: true });
+        expect(pl3()).toEqual(['n1 pl-3 pending']);
+      });
+
+      it('says no one was added when every date to come is open, and only claims a save when there was one', async () => {
+        tables.golf_event_attendance = [mark('m1', 'p1', 'pl-1', 'attended')];
+        expect(await fromPlayed({ addAttendeeIds: ['pl-3'] })).toEqual({ success: false, error: 'No one was added: the dates to come are already open to the whole team.' });
+        const saved = await fromPlayed({ location: 'Back nine', addAttendeeIds: ['pl-3'] });
+        expect(saved.success).toBe(true);
+        expect(saved.data?.invitationsError).toBe('The changes were saved, but no one was added: the dates to come are already open to the whole team.');
+        expect(eventById('n1')?.location).toBe('Back nine');
+        expect(pl3()).toEqual([]);
+      });
+
+      it('says it differently for a meeting, which only its players see', async () => {
+        for (const row of events()) row.event_type = 'meeting';
+        tables.golf_event_attendance = [mark('m1', 'p1', 'pl-1', 'attended')];
+        expect(await fromPlayed({ addAttendeeIds: ['pl-3'] })).toEqual({ success: false, error: 'No one was added: the meetings to come have no players yet. Open the next one and add them there.' });
+        expect(pl3()).toEqual([]);
+      });
+    });
+
     it('invites no one, and says so, when the lists can’t be read', async () => {
       const origFrom = fake.from.bind(fake);
       fake.from = ((table: string) => {
