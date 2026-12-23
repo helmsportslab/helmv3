@@ -228,8 +228,8 @@ function benchmarkFor(
 /**
  * The side the row claims (blocker 1 and finding 3). Generators that declare
  * their own framing do it from fields this reader can see again:
- *   - putt_bias "balanced" (no directional bias, `putt-bias.ts`): the only
- *     branch that writes `detail.testable_cells`; neutral;
+ *   - putt_bias "balanced" (no directional bias; written before CH-C32, never
+ *     since): the only rows with `detail.testable_cells`; neutral;
  *   - tee_strategy: only the "laggy" pattern carries a strokes estimate
  *     (`laggyDiagnosticStrokesImpact`, > 0 whenever laggy fires); "sharp" and
  *     "inconclusive" make no cost claim, neutral;

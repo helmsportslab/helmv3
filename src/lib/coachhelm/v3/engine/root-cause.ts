@@ -94,6 +94,15 @@ import type {
  *  tee-strategy's "sharp" variant), else derived from the values. */
 export type InsightFraming = 'leak' | 'strength' | 'neutral';
 
+/** Which way is better for this read's number, or null when nothing trustworthy says. */
+export function resolveInsightDirection(
+  evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity'>,
+): 'higher_better' | 'lower_better' | null {
+  if (evidence.polarity) return evidence.polarity;
+  const cfg = getMetricRenderConfig(evidence.metric);
+  return cfg && cfg.unit === evidence.unit ? cfg.direction : null;
+}
+
 /**
  * Resolve the framing. A generator-declared framing wins outright — values
  * alone mislead (the "Driver is performing" row sits 0.6pp under its own
@@ -111,11 +120,7 @@ export function resolveInsightFraming(
   evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity' | 'your_value' | 'comparison_value'>,
 ): InsightFraming {
   if (declared) return declared;
-  let direction: 'higher_better' | 'lower_better' | null = evidence.polarity ?? null;
-  if (!direction) {
-    const cfg = getMetricRenderConfig(evidence.metric);
-    if (cfg && cfg.unit === evidence.unit) direction = cfg.direction;
-  }
+  const direction = resolveInsightDirection(evidence);
   if (!direction) return 'leak';
   const you = Number(evidence.your_value);
   const ref = Number(evidence.comparison_value);

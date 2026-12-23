@@ -162,11 +162,11 @@ const SPECS: Record<AngleFamilyId, RowSpec> = {
     strokes: 0.4,
     gap: { kind: 'proportion', k: 20, n: 60, benchmark: 0.65, polarity: 'higher_better' },
   },
-  // 30 of 40 side-tagged breaking-putt misses low vs an even split; unsized.
+  // 30 of 40 side-tagged breaking-putt misses low vs the team pool's 50%; unsized.
   under_reading: {
     yourValue: 75,
     comparisonValue: 50,
-    comparisonSource: 'your_baseline',
+    comparisonSource: 'team_avg',
     sampleN: 40,
     roundsN: 10,
     strokes: 0,

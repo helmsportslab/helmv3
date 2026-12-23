@@ -241,9 +241,8 @@ const ANGLE_DEFS: readonly MatchedDef[] = [
     sidePickedFromData: true,
     shrinkByArms: true,
   }),
-  // Slice 5b counted families: one-sample reads against the team pool (or,
-  // for under-reading, an even split of low and high misses); the weak side
-  // is declared, never picked from the data.
+  // Slice 5b counted families: one-sample reads against the team pool;
+  // the weak side is declared, never picked from the data.
   angleDef('par3_tee'),
   angleDef('approach_sg_50_125'),
   angleDef('approach_sg_125_175'),

@@ -48,9 +48,10 @@ describe('PuttSlopeBiasGenerator.composeContent — quality contracts', () => {
     expect(c.title.toLowerCase()).not.toContain('pace-control');
   });
 
-  it('never invents a nonzero strokes_impact (no counterfactual model exists for this comparison)', () => {
+  it('costs the gap: downhill putts a round × the gap to level putts × one stroke a miss (CH-C32)', () => {
+    // 20 downhill putts over 12 rounds = 1.67 a round × 25 points = 0.42 strokes.
     const c = gen.composeContent(agg({ band: '4-6 ft', downhill_pct: 40, level_pct: 65, gap_pp: 25, downhill_n: 20, level_n: 18 }));
-    expect(c.evidence.strokes_impact).toBe(0);
+    expect(c.evidence.strokes_impact).toBeCloseTo(0.42, 2);
   });
 
   it('always compares against LEVEL putts, never uphill or severe', () => {

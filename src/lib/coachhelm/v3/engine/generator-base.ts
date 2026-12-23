@@ -48,6 +48,7 @@ import {
   type RootCauseContext,
 } from './root-cause';
 import { loadRootCauseContext } from './root-cause-context';
+import { isWorthSaving } from './weakness-gate';
 import { attachTeamPool } from '@/lib/coachhelm/v3/team-pool/attach';
 
 import type { Diagnosis, DiagnosisDriver, InsightCause, InsightCoachCopy, InsightEvidence } from '@/lib/coachhelm/core/insights/types';
@@ -798,6 +799,13 @@ export abstract class BaseGenerator<A extends GeneratorAggregate = GeneratorAggr
         effectivePriority,
         evidence.confidence,
       );
+
+      // CH-C32: a weakness has to cost strokes, or be worse than the Tour or
+      // the teammates. Anything else is not written, and the old row closes.
+      if (!isWorthSaving(composed.framing, evidence)) {
+        const retracted = await this.retractStaleInScope(null);
+        return { id: null, gated: false, status: 'no_data', retracted };
+      }
 
       // Slice 2 root cause: the cause state decides the diagnosis; a
       // strength/neutral row ships neither.

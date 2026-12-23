@@ -2054,7 +2054,11 @@ Per generator (attempts per round; gap; strokes per event; notes):
 - `putt_bias`
   - Attempts: weak-side putts in the winning cut / rounds.
   - Gap: strong-side minus weak-side make % (player vs self).
-  - Strokes per event: 1. Directional rows only; balanced rows are 0.
+  - Strokes per event: 1. Directional rows only.
+- `putt_slope_bias`
+  - Attempts: downhill putts in the winning band / rounds.
+  - Gap: level minus downhill make % (player vs self).
+  - Strokes per event: 1.
 - `warmup_hole`
   - Attempts: 1 opener per round.
   - Gap: opener delta minus Tour 0.1.
@@ -2079,9 +2083,16 @@ Other contract changes in the same pass:
   The evidence fields are unchanged.
 - **`putt_bias`.** No row when no distance-and-slope cut has 15 putts per
   side (the test never ran; a stale row retracts). Cut p-values are
-  Holm-adjusted over the cuts tested. A balanced row carries the pooled make %
-  and n per side (`your_value` = left-to-right, `comparison_value` =
-  right-to-left), never 0 vs 0.
+  Holm-adjusted over the cuts tested. When no cut survives, there is no row
+  and the old one retracts (CH-C32); before that, a "balanced" row was kept.
+- **A weakness has to cost something (CH-C32).** `isWorthSaving`
+  (`engine/weakness-gate.ts`) runs before every generator and composite save.
+  A strength is saved. A weakness is saved when it costs strokes, or when its
+  value is worse than the Tour's or the teammates' at the precision the page
+  prints. A neutral verdict, a level comparison, or a comparison with the
+  player's own numbers or a fixed target at no cost writes nothing, and the
+  old row in scope closes. `feed_exempt` rows (scoring by par, opening hole)
+  are descriptive and skip the check.
 - **Confidence calibration is a documented no-op.** The calibration table holds
   prediction types only, so the ranker uses the generator's raw support score
   and never reads `golf_confidence_calibration`.
@@ -2563,8 +2574,8 @@ Each family's contract (`ANGLE_FAMILIES`):
   rounds, proportion gap, `rough_estimate` impact, team pool, capped at
   likely.
 - `under_reading` writes `putt_break_low_side_miss_pct`: putts, floor 20
-  over 3+ rounds, proportion gap, `unsized` impact, an even split (50%) as
-  the benchmark, capped at observed.
+  over 3+ rounds, proportion gap, `unsized` impact, team pool, capped at
+  observed. The misses must also be clearly more low than high.
 
 - **Per-attempt SG.** A shot's SG (the `shotSgForRound` port) plus the
   penalty rows that follow it, and for a par-3 tee shot any re-tee. A

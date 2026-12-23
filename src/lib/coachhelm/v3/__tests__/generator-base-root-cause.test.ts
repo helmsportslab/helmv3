@@ -303,7 +303,7 @@ class SequenceClaimGenerator extends BaseGenerator<Agg> {
         window_days: 90,
         window_start: '',
         window_end: '',
-        strokes_impact: 0,
+        strokes_impact: 1.7,
         strokes_impact_method: 'peer_delta',
         confidence: 0,
         confidence_factors: { sample_adequacy: 1, recency: 1, variance: 0.5 },
