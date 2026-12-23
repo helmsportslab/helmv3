@@ -313,7 +313,7 @@ revoke execute on function public.golf_player_anonymize_on_unlink()
 from public, anon;
 
 create or replace function
-    helm_private.prevent_team_member_active_round_stranding()
+helm_private.prevent_team_member_active_round_stranding()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
