@@ -1438,35 +1438,35 @@ button.ch-ak-src__row[data-ch-pressed] {
 /* RD-010, "Thinking": the two loops Nick picked for Ask's thinking line, both on transform and opacity. The highlight's
    window and its copy run one keyframe, the copy backwards, so the letters hold still. Gone under Reduce Motion, Animations
    off and forced colours: the words stand still. */
-.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl {
+.ch-ak-isl .hd .t .hl {
   animation: ch-ask-think var(--ch-ask-dur-think) linear infinite;
 }
-.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before {
+.ch-ak-isl .hd .t .hl::before {
   animation: ch-ask-think var(--ch-ask-dur-think) linear infinite reverse;
 }
-.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
+.ch-ak-isl .hd[data-working] > .mk::after {
   animation: ch-ask-ping var(--ch-ask-dur-ping) var(--ch-ease-out) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl,
-  .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before,
-  .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
+  .ch-ak-isl .hd .t .hl,
+  .ch-ak-isl .hd .t .hl::before,
+  .ch-ak-isl .hd[data-working] > .mk::after {
     display: none;
     animation: none;
   }
 }
-[data-ui='clubhouse'][data-motion='off'] .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl,
-[data-motion='off'] [data-ui='clubhouse'] .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl,
-[data-ui='clubhouse'][data-motion='off'] .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before,
-[data-motion='off'] [data-ui='clubhouse'] .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before,
-[data-ui='clubhouse'][data-motion='off'] .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after,
-[data-motion='off'] [data-ui='clubhouse'] .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl,
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl::before,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl::before,
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd[data-working] > .mk::after,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd[data-working] > .mk::after {
   display: none;
   animation: none;
 }
 @media (forced-colors: active) {
-  .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl,
-  .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
+  .ch-ak-isl .hd .t .hl,
+  .ch-ak-isl .hd[data-working] > .mk::after {
     display: none;
   }
 }

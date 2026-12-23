@@ -997,7 +997,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-cards__t small {
   font-size: calc(13.5 * var(--ch-type-k-read));
-  line-height: var(--ch-lead-snug, 1.35);
+  line-height: 1.35;
   color: var(--ch-ask-a-ink2);
 }
 .ch-ask.ch-ask-a .ch-aka-cards__gap {

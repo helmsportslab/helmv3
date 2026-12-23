@@ -926,7 +926,7 @@ describe('Recruiting · desktop', () => {
     expect(town(await openIt()).value).toBe('Charlotte');
   });
 
-  it('CH-14906 Edit opens the form on the prospect as they are; Save sends everything, updates the row, the panel and the list, and says so', async () => {
+  it('CH-14906 Edit opens the form on the prospect as they are; Save sends only what changed and what it was, updates the row, the panel and the list, and says so', async () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(PREVIEW_RECRUITING, w);
@@ -945,17 +945,8 @@ describe('Recruiting · desktop', () => {
     await user.clear(form.getByRole('textbox', { name: 'Phone' }));
     await user.click(form.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.update).toHaveBeenCalledTimes(1));
-    expect(w.update).toHaveBeenCalledWith('p-mason', {
-      first_name: 'Mason',
-      last_name: 'Reilly',
-      hs_class: 2027,
-      email: 'mason.reilly@example.com',
-      phone: '',
-      hometown: 'Raleigh',
-      state: 'NC',
-      notes: expect.stringContaining('Carolinas Junior'),
-      status: 'offered',
-    });
+    // Nothing the coach left alone is sent, so another coach's newer change to it can't be put back.
+    expect(w.update).toHaveBeenCalledWith('p-mason', { phone: '', hometown: 'Raleigh' }, { phone: PREVIEW_PROSPECTS.find((p) => p.id === 'p-mason')!.phone, hometown: 'Charlotte' });
     await expectCode('CH-14906', /Mason Reilly saved/);
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
     const p = panel('Mason Reilly');
@@ -985,6 +976,50 @@ describe('Recruiting · desktop', () => {
     await user.click(within(code('CH-14002') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
     expect(within(panel('Mason Reilly')).getByText('Class of 2027 · Raleigh, NC')).toBeTruthy();
+  });
+
+  /** Mason as another coach left him while this form was open: a new hometown and new notes. */
+  const masonNow = { id: 'p-mason', team_id: 't', first_name: 'Mason', last_name: 'Reilly', hs_class: 2027, email: 'mason.reilly@example.com', phone: null, hometown: 'Durham', state: 'NC', notes: 'Shot 68 on Saturday', status: 'offered', created_at: '2026-09-01T12:00:00Z', updated_at: '2026-09-27T12:00:00Z' };
+  const clashes = () => Promise.resolve({ success: false as const, error: 'This prospect changed since you opened them', data: { recruit: masonNow, clash: ['hometown'] } });
+
+  it('CH-14918 a field another coach changed meanwhile is a question in the form, with what was typed kept; Keep mine saves over it', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    w.update.mockImplementation(clashes as never);
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
+    await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
+    await expectCode('CH-14918', /Mason changed while you were editing.*Hometown is now Durham/);
+    expect(code('CH-14002')).toBeNull();
+    const form = within(dlg());
+    expect((form.getByRole('textbox', { name: 'Hometown' }) as HTMLInputElement).value).toBe('Raleigh');
+    // A field this coach never touched takes the newer value, so the next save can't put the old one back.
+    expect((form.getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement).value).toBe('Shot 68 on Saturday');
+    w.update.mockImplementation(() => ok());
+    await user.click(form.getByRole('button', { name: 'Keep mine' }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { hometown: 'Raleigh' }, { hometown: 'Durham' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    expect(within(panel('Mason Reilly')).getByText('Class of 2027 · Raleigh, NC')).toBeTruthy();
+    expect(within(panel('Mason Reilly')).getByText('Shot 68 on Saturday')).toBeTruthy();
+  });
+
+  it('CH-14918 Use theirs puts the newer value in the field and drops the question; a save with nothing left to change sends nothing', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    w.update.mockImplementation(clashes as never);
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
+    await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
+    await expectCode('CH-14918');
+    await user.click(within(dlg()).getByRole('button', { name: 'Use theirs' }));
+    expect(code('CH-14918')).toBeNull();
+    expect((within(dlg()).getByRole('textbox', { name: 'Hometown' }) as HTMLInputElement).value).toBe('Durham');
+    await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    expect(w.update).toHaveBeenCalledTimes(1);
+    expect(within(panel('Mason Reilly')).getByText('Class of 2027 · Durham, NC')).toBeTruthy();
   });
 
   // ── Documents ──────────────────────────────────────────────────────────────
@@ -1311,7 +1346,7 @@ describe('Recruiting · phone', () => {
     await user.clear(hometown);
     await user.type(hometown, 'Raleigh');
     await user.click(sheet.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-mason', expect.objectContaining({ hometown: 'Raleigh', status: 'offered' })));
+    await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-mason', { hometown: 'Raleigh' }, { hometown: 'Charlotte' }));
     await waitFor(() => expect(within(detail()!).getByText('Class of 2027 · Raleigh, NC')).toBeTruthy());
     // Delete: an action sheet, red choice, Cancel apart; nothing is sent until it is chosen.
     await user.click(within(detail()!).getByRole('button', { name: 'Edit' }));
@@ -1422,6 +1457,7 @@ describe('Recruiting · next step (C1)', () => {
     expect(screen.queryByText(/visits? this month|decisions? due/)).toBeNull();
     await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Edit' }));
     expect(within(dlg()).queryByRole('textbox', { name: 'Next step' })).toBeNull();
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
     await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.update).toHaveBeenCalled());
     const sent = (w.update.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
@@ -1440,6 +1476,7 @@ describe('Recruiting · next step (C1)', () => {
     expect(code('CH-14307')).toBeNull();
     await user.click(within(panel('Hannah Duarte')).getByRole('button', { name: 'Edit' }));
     expect(within(dlg()).queryByRole('combobox', { name: 'Next step' })).toBeNull();
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
     await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.update).toHaveBeenCalled());
     expect(Object.keys((w.update.mock.calls[0] as unknown[])[1] as object)).not.toContain('next_step_label');
@@ -1448,6 +1485,7 @@ describe('Recruiting · next step (C1)', () => {
     // A save that didn't send the step keeps the one the prospect had.
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: /^Mason Reilly/ }));
     await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(dlg()).getByRole('textbox', { name: 'Hometown' }), { target: { value: 'Raleigh' } });
     await user.click(within(dlg()).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-14906');
     expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
@@ -1480,7 +1518,7 @@ describe('Recruiting · next step (C1)', () => {
     await user.type(form.getByRole('combobox', { name: 'Next step' }), 'Unofficial visit');
     fireEvent.change(form.getByLabelText('Due'), { target: { value: '2026-10-03' } });
     await user.click(form.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-hannah', expect.objectContaining({ next_step_label: 'Unofficial visit', next_step_date: '2026-10-03' })));
+    await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-hannah', { next_step_label: 'Unofficial visit', next_step_date: '2026-10-03' }, { next_step_label: null, next_step_date: null }));
     await waitFor(() => expect(within(panel('Hannah Duarte')).getByRole('region', { name: 'Next step' }).textContent).toContain('Unofficial visit · Oct 3'));
   });
 

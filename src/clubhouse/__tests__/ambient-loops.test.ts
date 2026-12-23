@@ -39,9 +39,9 @@ describe('ambient loops (production audit 2026-11-15)', () => {
     const loops = rules(ask).filter((r) => /\binfinite\b/.test(r.body));
     expect(loops.map((r) => r.sel)).toEqual([
       ':is(.ch-isl, .ch-ak-isl) .mk .arc',
-      '.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl',
-      '.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before',
-      '.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after',
+      '.ch-ak-isl .hd .t .hl',
+      '.ch-ak-isl .hd .t .hl::before',
+      '.ch-ak-isl .hd[data-working] > .mk::after',
     ]);
     expect(loops[0]!.body).toMatch(/animation: ch-spinner-turn /);
     // A finished or stopped step's ring stands still.
