@@ -82,7 +82,7 @@ refuses it as well (60806).
 
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
-| ACT-P006-PUBLISH-EVENT* | New event › Publish event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
+| ACT-P006-PUBLISH-EVENT* | New event › Add event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
 | ACT-P006-EDIT-EVENT* | Edit event / Review new time › Save changes or Move event | `submit` › `save` | `updateGolfEvent`, or `editRecurringEvent` for a series scope | golf_events, golf_event_attendance | as above · discard 61201 · overlap 61002 |
 | ACT-P006-CANCEL-EVENT* | Event actions › Cancel event › Cancel event | `cancel` (`calendar.cancelEvent`) | `deleteGolfEvent` (a soft cancel), or `deleteRecurringEvent` for a series scope (it deletes the events; the question says so) | golf_events | confirm 61101 · fails 60602 · lands 60901 · retry 61401 |
 | ACT-P006-RESTORE-EVENT* | Event actions › Restore event (a cancelled event) | `restore` (`calendar.restoreEvent`) in `Calendar` | `updateGolfEvent` with `status: 'confirmed'` (clears the cancellation, notifies no one) | golf_events | fails 60629 · lands 60901 · retry 61401 |
@@ -98,7 +98,7 @@ refuses it as well (60806).
 | ACT-P006-ATTACH-FILE* | Attach › a document › Attach | `attach` (`calendar.attachFile`) | `attachDocumentToEvent` | golf_event_documents | fails 60607 · lands 60901 · retry 61401 |
 | ACT-P006-REMOVE-FILE* | ✕ beside a file | `detach` | `detachDocumentFromEvent` | golf_event_documents | at once 61302 · fails 60608 · offline 60701 |
 | ACT-P006-UNDO-REMOVE-FILE* | Undo in the Removed toast | the toast action in `detach` | `attachDocumentToEvent` | golf_event_documents | fails 60609 · offline 60701 |
-| ACT-P006-LIST-CALENDAR-LINKS | More › Add to calendar app | effect on `SubscribeSheet` | `getCalendarFeeds` | golf_calendar_feeds | loading 60202 · fails 60618 |
+| ACT-P006-LIST-CALENDAR-LINKS | More › Subscribe in your calendar app | effect on `SubscribeSheet` | `getCalendarFeeds` | golf_calendar_feeds | loading 60202 · fails 60618 |
 | ACT-P006-CREATE-CALENDAR-LINK | Create link (the team link is a coach's) | `create` (`calendar.createFeed`) | `createCalendarFeed` | golf_calendar_feeds | player 60804 · fails 60603 · lands 60901 · retry 61401 |
 | ACT-P006-COPY-CALENDAR-LINK | Copy link | `copy` | the clipboard | — | fails 60604 |
 | ACT-P006-COPY-EVENT-LINK | Event actions › Copy link | `copyLink` | the clipboard | — | fails 60612 |

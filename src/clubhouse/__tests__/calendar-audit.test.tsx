@@ -182,7 +182,7 @@ describe('Calendar · swap audit §8 edits', () => {
     wrap(cal(tour), 'tour');
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
-    await user.click(await screen.findByRole('button', { name: 'Publish event' }));
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalled());
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ allDay: true, startDate: '2026-10-16', endDate: '2026-10-18' });
   });

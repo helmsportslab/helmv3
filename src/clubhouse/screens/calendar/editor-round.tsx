@@ -337,7 +337,7 @@ export function RoundEditor({
                     />
                   </div>
                   <label className="ch-field">
-                    <span className="ch-field__label">Notes · optional</span>
+                    <span className="ch-field__label">Notes (optional)</span>
                     <Textarea kind="notes" className="ch-textarea" rows={3} value={d.notes} onChange={(ev) => set({ notes: ev.target.value })} maxLength={5000} />
                   </label>
                 </>

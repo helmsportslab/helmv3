@@ -95,7 +95,7 @@ export function CalendarPhone({
   onOpen: (id: string, date: string) => void;
   onNew: (date: string) => void;
   onSubscribe: () => void;
-  /** The coach's More (row 81): desktop's items without Print (Add to calendar app, Add busy time, Overlaps). */
+  /** The coach's More (row 81): desktop's items without Print (Subscribe in your calendar app, Add busy time, Overlaps). */
   more?: MenuItem[];
   /** P-4 4.7: a coach's held move from the phone Day (Calendar's `useHeldMoves`); players get none. */
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: 'move' | 'resize') => void;
@@ -128,7 +128,7 @@ export function CalendarPhone({
       {coach ? (
         <PhoneTop start title="Calendar" action={<PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />} />
       ) : (
-        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Add to calendar app" onClick={onSubscribe} />} />
+        <PhoneTop title="Calendar" start action={<PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />} />
       )}
       {/* The page's opening (the Ledger kit's PageIntro, as an h2: the bar holds the page's h1): the team's timezone engraved
           over the month and its year (L-069: month then year, as the desk reads), and the view switch beside it. */}
@@ -225,7 +225,7 @@ export function CalendarPhone({
                             code="CH-6301"
                       icon={CalendarDays}
                       title="Nothing coming up"
-                      body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                      body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                       action={
                         coach ? (
                           <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
@@ -237,7 +237,7 @@ export function CalendarPhone({
                   }
                 />
               ) : (
-                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
+                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
               ))}
           </Swap>
         </SectionBoundary>

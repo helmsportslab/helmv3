@@ -229,7 +229,7 @@ export function LimitsSheet({
         </Field>
 
         <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Fall season · optional</legend>
+          <legend className="ch-field__label">Fall season (optional)</legend>
           <div className="ch-hrs-form__row">
             <DateField
               label="Fall season first day"
@@ -256,7 +256,7 @@ export function LimitsSheet({
         </fieldset>
 
         <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Spring season · optional</legend>
+          <legend className="ch-field__label">Spring season (optional)</legend>
           <div className="ch-hrs-form__row">
             <DateField
               label="Spring season first day"

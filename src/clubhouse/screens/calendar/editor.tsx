@@ -451,7 +451,7 @@ export function EventEditor({
   const tourState: ChTourState = { ...tour, name: title };
   const tourErrors: ChTourErrors = tracked ? validate(tourState) : {};
   const orphanRound = tracked && legacyTour ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
-  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Publish event' : moved ? 'Move event' : 'Save changes';
+  const primary = tracked ? (base ? 'Set up tournament' : 'Create tournament') : !base ? 'Add event' : moved ? 'Move event' : 'Save changes';
   const invalidTitle = !tracked && !title.trim();
   // An end past the day's last minute can't be sent as a time of day (F4). An overnight event left as it was keeps its
   // stored end and sends none (keepEnd), and one moved to another day already asks for a new end (needsEnd).
@@ -640,7 +640,7 @@ export function EventEditor({
           haptic('error');
           toast({
             tone: 'error',
-            title: `${!base ? 'Published' : 'Saved'} · ${title.trim()} · invitations didn’t go out`,
+            title: `${!base ? 'Added' : 'Saved'} · ${title.trim()} · invitations didn’t go out`,
             body: `${note} Open the event and invite them again.`,
           });
         }
@@ -649,8 +649,8 @@ export function EventEditor({
     },
     () => ({
       // Only an event that asks for replies notifies anyone (owner, 2026-10-08).
-      done: !base ? `Published · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : moved ? `Moved · ${title.trim()}` : `Saved · ${title.trim()}`,
-      failed: !base ? `Couldn’t publish ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
+      done: !base ? `Added · ${title.trim()}${invited.length && rsvp ? ' · players notified' : ''}` : moved ? `Moved · ${title.trim()}` : `Saved · ${title.trim()}`,
+      failed: !base ? `Couldn’t add ${title.trim() || 'the event'}` : `Couldn’t save ${title.trim() || 'the event'}`,
       hint: 'Your changes are still in the editor. Try again.',
       code: 'CH-6001',
     }),
@@ -833,7 +833,7 @@ export function EventEditor({
               Cancel
             </Button>
             <Button data-ctl="CTL-P006-071" variant="primary" busy={save.pending} onClick={() => void submit()}>
-              {save.pending ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Publishing…') : primary}
+              {save.pending ? (tracked ? (base ? 'Setting up…' : 'Creating…') : base ? 'Saving…' : 'Adding…') : primary}
             </Button>
 
     </>
@@ -1059,10 +1059,10 @@ export function EventEditor({
             </label>
           )}
           <label className="ch-field">
-            <span className="ch-field__label">Notes · optional</span>
+            <span className="ch-field__label">Notes (optional)</span>
             <Textarea kind="notes" className="ch-textarea" rows={3} placeholder="What to bring, what you’ll work on" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
           </label>
-          <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you publish</DraftKept>
+          <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
         </div>
 
         <div className="ch-ed__col">
@@ -1173,7 +1173,7 @@ export function EventEditor({
       width={420}
       icon={CircleX}
       title={base ? 'Discard your changes?' : 'Discard this event?'}
-      description={`${base ? 'Your edits to this event are lost. The event stays as it was.' : 'Nothing has been published yet. What you entered is lost.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
+      description={`${base ? 'Your edits to this event are lost. The event stays as it was.' : 'Nothing has been added yet. What you entered is lost.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
       footer={
         <>
           <Button data-ctl="CTL-P006-077" variant="ghost" onClick={() => setDiscarding(false)}>
@@ -1447,7 +1447,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     { type: 'personal', name: 'My schedule', desc: role === 'coach' ? 'Events you run and your busy time' : 'Events you’re invited to and your classes' },
   ];
   return (
-    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Add to your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Subscribe in your calendar app" description="One-way: changes in Helm appear in Apple, Google or Outlook within an hour. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
       {failed ? (
         <InlineNotice code="CH-6206" title="Your calendar links didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !feeds ? (

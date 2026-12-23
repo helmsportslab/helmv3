@@ -1104,7 +1104,7 @@ function CalendarBody({
   const hoursItem = { label: coach ? 'Practice hours' : 'Your practice hours', icon: Timer, onSelect: () => void pushOnce('/golf/dashboard/calendar/hours') };
   const moreItems = [
     hoursItem,
-    { label: 'Add to calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
+    { label: 'Subscribe in your calendar app', icon: CalendarSync, onSelect: () => setSubs(true) },
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     // Not in the iOS app, whose web view has no print (window.print() does nothing there): a key that does nothing is not offered.
     ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
@@ -1506,7 +1506,7 @@ function CalendarBody({
                             code="CH-6301"
                             icon={CalendarDays}
                             title="Nothing coming up"
-                            body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                            body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                             action={
                               coach ? (
                                 <Button data-ctl="CTL-P006-179" variant="primary" leftIcon={Plus} onClick={() => setEditor({ event: null })}>
@@ -1523,7 +1523,7 @@ function CalendarBody({
                           code="CH-6301"
                           icon={CalendarDays}
                           title={sel.length ? `${EMPTY_COPY.noEvents('in this range')} for these players` : EMPTY_COPY.noEvents('in this range')}
-                          body={coach ? 'Events you publish show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
+                          body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
                         />
                       </div>
                     ))}

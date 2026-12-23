@@ -28,7 +28,7 @@ same way.
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-6001 | Publishing or saving an event fails | "Couldn't publish Short game" / "Couldn't save Short game" + "Your changes are still in the editor. Try again in a moment." Retry; the editor stays open. Done: "Published · Short game · players notified" / "Moved · …" / "Saved · …" | `EventEditor`, `useAction('calendar.saveEvent')` | calendar.test › CH-6001 |
+| CH-6001 | Publishing or saving an event fails | "Couldn't add Short game" / "Couldn't save Short game" + "Your changes are still in the editor. Try again in a moment." Retry; the editor stays open. Done: "Added · Short game · players notified" / "Moved · …" / "Saved · …" | `EventEditor`, `useAction('calendar.saveEvent')` | calendar.test › CH-6001 |
 | CH-6002 | Cancelling an event fails | "Couldn't cancel Travel briefing". Done: "Cancelled · Travel briefing · attendees notified" | `CancelEvent` | calendar.test › CH-6002 |
 | CH-6003 | Creating a calendar-app link fails | "Couldn’t create the calendar link". Done: "Team schedule link ready" | `SubscribeSheet` | calendar.test › CH-6003 |
 | CH-6004 | Copying a calendar-app link fails | "Couldn’t copy the link" + "Your browser blocked the clipboard. Select the link and copy it." Done: "Link copied · Team schedule" | `SubscribeSheet` | calendar.test › CH-6004 |
@@ -154,7 +154,7 @@ same way.
 | CH-6403 | An event's files are loading | A skeleton row | `EventFiles` | calendar.test › CH-6403 |
 | CH-6404 | Documents are loading (attach) | Two skeleton rows | `FilePicker` | calendar.test › CH-6404 |
 | CH-6405 | Attendance is loading | A skeleton row per player (up to five) | `Attendance` | calendar.test › CH-6405 |
-| CH-6406 | Changing view or week, or a save in flight | The page is marked busy while the new range loads; buttons read "Publishing…", "Saving…", "Cancelling…", "Removing…", "Attaching…" and can't be pressed twice | `useTransition`, `useAction.pending` | preview |
+| CH-6406 | Changing view or week, or a save in flight | The page is marked busy while the new range loads; buttons read "Adding…", "Saving…", "Cancelling…", "Removing…", "Attaching…" and can't be pressed twice | `useTransition`, `useAction.pending` | preview |
 | CH-6480 | Practice hours is loading | The head, the week's line, the week (the table with a row a player on a desk, a card a player on the phone, switched in CSS), then What counted with its first days' events, in the page's own classes | `HoursSkeleton` (route `loading.tsx`) | hours-skeleton.test › CH-6480 |
 
 ## 65xx Confirm
@@ -163,7 +163,7 @@ same way.
 | --- | --- | --- | --- | --- |
 | CH-6501 | Cancel event (event menu) | "Cancel Travel briefing?" + "Everyone invited is notified. Replies and attendance are kept, and the event stays on the calendar marked cancelled." For a series, which events; This and following and All upcoming delete the dates still to come and leave the played ones, and the question says so: "…Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance." Keep event / Cancel event | `CancelEvent` | calendar.test › CH-6501 |
 | CH-6502 | Remove busy time | "Remove Recruiting call?" + "This block is removed from your calendar." (or every repeat) | `BusyDetail` | calendar.test › CH-6502 |
-| CH-6503 | Closing the event editor with changes | "Discard this event?" + "Nothing has been published yet. What you entered is lost." (editing: "Discard your changes?") Keep editing / Discard. Closing untouched just closes | `EventEditor` | calendar.test › CH-6503 |
+| CH-6503 | Closing the event editor with changes | "Discard this event?" + "Nothing has been added yet. What you entered is lost." (editing: "Discard your changes?") Keep editing / Discard. Closing untouched just closes | `EventEditor` | calendar.test › CH-6503 |
 | CH-6504 | New link (a calendar-app link) | "Make a new Team schedule link?" + "The current link stops working right away. Anyone who added it to a calendar app stops getting updates until they add the new link." Keep link / Make a new link. Warning haptic as it opens; focus starts on Keep link, so Enter never confirms. Asked in the link's own row, not a second dialog over the sheet | `SubscribeSheet` | calendar-feed-manage.test › CH-6504 |
 | CH-6505 | Remove (a calendar-app link) | "Remove the Team schedule link?" + "The link stops working right away, so calendar apps that use it stop getting updates. You can create a new link any time." Keep link / Remove link (red). Same row, same haptic and focus | `SubscribeSheet` | calendar-feed-manage.test › CH-6505 |
 | CH-6506 | Delete permanently (a cancelled event's menu, coach) | "Delete Travel briefing permanently?" + "Every reply and attendance record for it is erased. This can’t be undone." With a trip linked to it, before the last sentence: "The trip “Seahawk” stays on Travel without its calendar event. Check who’s on it." Keep event / Delete permanently (red, the warning haptic, D-70) | `DeleteEvent` | calendar.test › CH-6506 |

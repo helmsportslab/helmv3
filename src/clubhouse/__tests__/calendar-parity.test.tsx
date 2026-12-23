@@ -264,7 +264,7 @@ describe('Calendar parity · a timed event over several days is on every day it 
     await screen.findByRole('heading', { name: 'Autumn Classic' });
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
-    await user.click(await screen.findByRole('button', { name: 'Publish event' }));
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ startDate: '2026-10-31', startTime: '07:00', endDate: '2026-11-02', endTime: '17:30', timezoneOffset: 240 });
   });
@@ -283,7 +283,7 @@ describe('Calendar parity · a timed event over several days is on every day it 
     await screen.findByRole('heading', { name: 'Fall Invitational' });
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
-    await user.click(await screen.findByRole('button', { name: 'Publish event' }));
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(1));
     expect(a.createGolfEvent.mock.calls[0]![0]).toMatchObject({ startDate: '2026-10-16', startTime: '07:00', endDate: '2026-10-18', endTime: '16:30', allDay: false });
   });
