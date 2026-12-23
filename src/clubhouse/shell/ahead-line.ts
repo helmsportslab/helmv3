@@ -76,6 +76,8 @@ function look(): void {
 
 function step(idle = false): void {
   stop = null;
+  // No one left in line: no timer runs for nobody. `coming` stays, so whoever joins next still waits for that page.
+  if (!line.length) return;
   if (coming) {
     if (!pageHeld(coming.href) && Date.now() - coming.since < CH_AHEAD_WAIT_MS) return look();
     coming = null;
@@ -113,7 +115,7 @@ export function joinAheadLine(who: InLine): () => void {
   return () => {
     const i = line.indexOf(at);
     if (i >= 0) line.splice(i, 1);
-    if (!line.length && !coming) {
+    if (!line.length) {
       stop?.();
       stop = null;
     }

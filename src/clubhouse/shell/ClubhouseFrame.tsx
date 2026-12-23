@@ -64,6 +64,7 @@ import '../styles/section-menu.css';
 import '../styles/bell-focus.css';
 import '../styles/top-bar.css';
 import '../styles/glass.css';
+import { usePrintLight } from './use-print-light';
 import { useCanvasSmoothScroll, useSmoothWheelEverywhere } from '../lib/smooth-scroll';
 
 /** Set under ChMotionFeatures, so a frame rendered inside it doesn't render a second one. */
@@ -183,6 +184,7 @@ export function ClubhouseFrame({
     if (!demo) endDemoTour();
   }, [demo]);
   useReloadFromBackForwardCache();
+  usePrintLight();
   // A stored link to the screen already open, naming another item (the bell's `?conversation=` on Messages): the screen
   // mounts again for it, as it would arriving from elsewhere (relink.ts).
   const relink = useRelinkEpoch(pathname, search);
