@@ -62,7 +62,7 @@ export function SearchKey() {
   const phone = useChPhone();
   if (useClubhouseRole() !== 'coach' || !phone) return null;
   return (
-    <button data-ctl="CTL-P001-092" type="button" className="ch-topbar__searchkey" aria-label="Search Clubhouse" aria-haspopup="dialog" data-ch-press="" onClick={press}>
+    <button data-ctl="CTL-P001-099" type="button" className="ch-topbar__searchkey" aria-label="Search Clubhouse" aria-haspopup="dialog" data-ch-press="" onClick={press}>
       <Icon icon={Search} size={16} />
     </button>
   );

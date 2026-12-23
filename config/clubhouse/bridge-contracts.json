@@ -13399,7 +13399,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13554,6 +13554,17 @@
     "name": "PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS",
     "chCode": "CH-10110",
     "meaning": "Plan a trip: a chosen traveler has a class during the trip",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100511,
+    "page": "P010",
+    "category": 5,
+    "item": 11,
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
+    "chCode": "CH-10111",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13829,6 +13840,17 @@
     "name": "SAVING_AN_EDIT_TO_A_TRIP_FAILS",
     "chCode": "CH-10013",
     "meaning": "Saving an edit to a trip fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100626,
+    "page": "P010",
+    "category": 6,
+    "item": 26,
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
+    "chCode": "CH-10014",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },

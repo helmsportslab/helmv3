@@ -76,7 +76,7 @@ export function StallLine({
     <div className="ch-stall" data-ch-code="CH-1916">
       <p role="status">{offline ? OFFLINE_LINE : 'Still loading. This is taking longer than usual.'}</p>
       {stage === 'stuck' && (
-        <Button data-ctl="CTL-P001-090" leftIcon={RotateCw} onClick={retry} busy={asking}>
+        <Button data-ctl="CTL-P001-097" leftIcon={RotateCw} onClick={retry} busy={asking}>
           {asking ? 'Trying again…' : 'Try again'}
         </Button>
       )}

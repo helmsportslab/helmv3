@@ -671,3 +671,5 @@ ALTER TABLE "public"."golf_coachhelm_chat_feedback" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."golf_content_reports" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_user_blocks" ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE "public"."golf_trip_travelers" ENABLE ROW LEVEL SECURITY;

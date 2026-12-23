@@ -84,7 +84,7 @@ export function OfflineBanner({ pathname, loaded }: {
             <m.button
               type="button"
               className="ch-offline"
-              data-ctl="CTL-P001-091"
+              data-ctl="CTL-P001-098"
               data-ch-code="CH-1901"
               onClick={() => toast({ tone: 'error', title: 'You’re offline', body: rest, code: 'CH-1901', reported: true, replace: 'offline' })}
               initial={{ opacity: 0 }}
