@@ -530,7 +530,7 @@ export function useDetailsColumn(open: boolean): boolean {
 export const DETAILS_LEAVING = 'is-leaving';
 const DETAILS_MOTION_ID = 'ch-msd-details';
 /** What the reader can see of the thread that the column's arrival moves: rows and day markers, the composer pill, the bar's keys, the jump key, the date pill. */
-const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
+const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-new, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
 
 /**
  * FLIP the thread across the track change: read each visible piece with the old track, read it again with the new one, and let
