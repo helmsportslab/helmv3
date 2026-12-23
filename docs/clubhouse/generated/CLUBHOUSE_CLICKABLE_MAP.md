@@ -845,20 +845,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/MessagesFirstRun.tsx`
 
-- CTL-P007-007 23 `Button` "Start a conversation" (button, onClick) CH-7309
-- CTL-P007-008 29 `Button` "Message the team" (button, onClick) CH-7309
+- CTL-P007-007 26 `Button` "Start a conversation" (button, onClick) CH-7309
+- CTL-P007-008 32 `Button` "Message the team" (button, onClick) CH-7309
 
 ### `src/clubhouse/screens/messages/MessagesView.tsx`
 
-- CTL-P007-009 118 `Button` "New message" (button, onClick) CH-7305
+- CTL-P007-009 120 `Button` "New message" (button, onClick) CH-7305
 
 ### `src/clubhouse/screens/messages/NewMessagePane.tsx`
 
 - CTL-P007-010 66 `button` "Cancel" (button, onClick)
 - CTL-P007-011 74 `button` "Remove {name}" (button, onClick)
-- CTL-P007-012 91 `button` "{name} {subtitle}" (button, onClick)
-- CTL-P007-013 104 `button` "New group" (button, onClick)
-- CTL-P007-014 112 `button` "Announcement" (button, onClick)
+- CTL-P007-012 90 `button` "{name} {subtitle}" (button, onClick)
+- CTL-P007-013 103 `button` "New group" (button, onClick)
+- CTL-P007-014 111 `button` "Announcement" (button, onClick)
 
 ### `src/clubhouse/screens/messages/NotifyAnyway.tsx`
 
@@ -902,10 +902,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P007-041 123 `Button` "Cancel" (button, onClick)
 - CTL-P007-042 126 `Button` "{{Posting…|Starting…}|{Post ann…" (button, onClick)
-- CTL-P007-043 196 `input` "Urgent" (type=checkbox)
-- CTL-P007-044 208 `input` "Ask players to acknowledge" (type=checkbox)
-- CTL-P007-045 260 `button` "Remove {name}" (button, onClick)
-- CTL-P007-046 290 `button` "{name} {subtitle}" (button, onClick, role=option)
+- CTL-P007-043 198 `input` "Urgent" (type=checkbox)
+- CTL-P007-044 210 `input` "Ask players to acknowledge" (type=checkbox)
+- CTL-P007-045 262 `button` "Remove {name}" (button, onClick)
+- CTL-P007-046 292 `button` "{name} {subtitle}" (button, onClick, role=option)
 
 ### `src/clubhouse/screens/messages/details/PhoneAnnouncementForm.tsx`
 
@@ -917,15 +917,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details/PhoneNewMessage.tsx`
 
-- CTL-P007-049 165 `button` "Announcement Everyone on {teamN…" (button, onClick)
-- CTL-P007-050 176 `button` "Whole team {Opens the Team Chan…" (button, onClick)
-- CTL-P007-051 199 `button` "Seniors {join}" (button, onClick)
-- CTL-P007-052 222 `PhoneTextAction` "{Starting…|{Create group|Next}}" (onClick)
-- CTL-P007-053 234 `button` "Remove {name}" (button, onClick)
-- CTL-P007-054 304 `button` "{name} {subtitle}" (button, onClick, role=option)
-- CTL-P007-055 329 `div` "Send" (onClick)
-- CTL-P007-056 330 `AttachButton` "Attach a file (ledger)" (button)
-- CTL-P007-057 344 `button` "Send" (button, onClick)
+- CTL-P007-049 164 `button` "Announcement Everyone on {teamN…" (button, onClick)
+- CTL-P007-050 175 `button` "Whole team {Opens the Team Chan…" (button, onClick)
+- CTL-P007-051 198 `button` "Seniors {join}" (button, onClick)
+- CTL-P007-052 221 `PhoneTextAction` "{Starting…|{Create group|Next}}" (onClick)
+- CTL-P007-053 233 `button` "Remove {name}" (button, onClick)
+- CTL-P007-054 302 `button` "{name} {subtitle}" (button, onClick, role=option)
+- CTL-P007-055 327 `div` "Send" (onClick)
+- CTL-P007-056 328 `AttachButton` "Attach a file (ledger)" (button)
+- CTL-P007-057 342 `button` "Send" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/group-modals.tsx`
 
