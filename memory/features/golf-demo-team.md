@@ -4,19 +4,23 @@
 <!-- The last five are a migration file name, an error DETAIL, a flag and two settings, not database objects. -->
 
 The shared demo team (Demo University Golf, `DEMO_TEAM_ID` in
-`src/lib/demo/config.ts`) is fully synthetic and regenerated around today.
+`src/lib/demo/config.ts`) is fully synthetic and regenerated around today, on
+any day of the year: prospects are sent the demo link in the breaks too.
 Launch readiness DD-01 to DD-18 (15 Nov 2026), except DD-14.
 
 ## Status
 
-- Code: on `main` once PR #2540 lands.
 - Database: migrations `20261115211000_golf_demo_generator.sql`,
   `20261115211100_golf_demo_write_guard.sql` and
-  `20261115211200_golf_messages_events_is_test.sql` are **held**
-  (`supabase/migrations/HELD.md`). The functions named in this doc are not
-  live until the owner applies them; `src/lib/types/database.ts` does not list
-  them.
-- Daily cron: flag `golf_demo_refresh_v1`, off everywhere.
+  `20261115211200_golf_messages_events_is_test.sql` are **applied in
+  production** (16 Nov 2026, `supabase/migrations/HELD.md`).
+- Daily cron: restores the demo login, then refreshes the team. The flag
+  `golf_demo_refresh_v1` is gone; **the switch is the first run**. While the
+  generator's ledger is empty the cron writes nothing to the team and answers
+  `skipped: waiting for the first run`. The first production run is the owner's
+  step (dry run, then `-- --apply`). From then on the cron answers 500 while the
+  coverage check fails, and old rows the generator did not write can fail it
+  until `scripts/sql/golf-demo-cleanup.sql` has dealt with them.
 
 ## How it works
 
@@ -24,7 +28,8 @@ Launch readiness DD-01 to DD-18 (15 Nov 2026), except DD-14.
    takes today in the team's zone and a seed, and returns every row for 26
    tables (`DEMO_TABLES`, insert order). The roster and stories are in
    `story.ts`; the season calendar (fall qualifiers and tournaments, spring
-   opener, breaks) in `calendar.ts`; hole-by-hole play with shots in
+   opener, breaks) in `calendar.ts`; the break messages, announcements and
+   tasks in `offseason.ts`; hole-by-hole play with shots in
    `round-sim.ts`. Ids are stable (`stableUuid`), and each round draws from its
    own random stream, so a past round is identical on every later day (DD-04).
    No real name appears anywhere. The simulation is calibrated against the
@@ -55,10 +60,23 @@ Launch readiness DD-01 to DD-18 (15 Nov 2026), except DD-14.
    sums, one shot per stroke, no shared scorecards, and believable putting
    (within the real teams' range: 31.2 to 34.4 per 18, three-putts 4.3%
    to 14.2%). They also cover seed tags,
-   weekdays in copy, upcoming events (relaxed in the last ten days of a
-   term, when the calendar runs out on purpose), tournaments and lineups, qualifiers
-   closed and scored, practice plans, attendance, and the season row
+   weekdays in copy, fresh rounds and upcoming events (required all year;
+   three events in two weeks in a term, one in a break or as a term winds
+   down), tournaments and lineups, qualifiers
+   closed and scored, practice plans (the last eight sessions and the first one back at least, breaks included), attendance, and the season row
    (DATA-04).
+
+### Between the terms
+
+`calendar.ts` `offSeason` covers late summer, winter and summer of each
+academic year. About two days a week (never 24, 25, 31 Dec, 1 Jan, 4 Jul or
+Thanksgiving) players log a practice round at their `breakVenue`; a player who
+has not played for ten days always goes. There is a weekly team video call,
+an optional range session and lift the week before "Players report back",
+and coach messages, announcements and tasks. None of it takes attendance, and
+a task past its due date is completed. In a term, a player two weeks without a
+round goes out on a Saturday. These own rounds have their own shot-detail
+sequence, so adding them never changes a scheduled round.
 
 `refresh.ts` (`refreshDemoTeam`) runs all four steps: it loads the team zone,
 the coach to write as (`DEMO_COACH_EMAIL` if that coach is on staff, else the
@@ -69,7 +87,7 @@ with pruning off.
 
 | What | Where | Writes |
 |---|---|---|
-| Daily cron, 09:35 UTC | `src/app/api/cron/golf-demo-refresh/route.ts` | only with `golf_demo_refresh_v1` on; 500 when the check fails |
+| Daily cron, 09:35 UTC | `src/app/api/cron/golf-demo-refresh/route.ts` | only after a first run by hand (ledger not empty); 500 when the refresh or the check fails |
 | By hand | `npm run golf:demo:refresh` (dry run), `-- --apply`, `-- --full`, `-- --no-db --today YYYY-MM-DD` | with `--apply` |
 | Read-only check | `npm run golf:demo:verify` | never |
 | Owner SQL | `scripts/sql/strip-demo-seed-tags.sql`, `scripts/sql/golf-demo-cleanup.sql` (part A any time, part B after the first run, part C optional: player logins off the demo roster) | when the owner flips ROLLBACK to COMMIT |
@@ -90,6 +108,15 @@ recognises both the app and the database refusal.
 
 ## Traps
 
+- A trigger of migration 20261202130000 adds an "our team" field row to every
+  new tournament. The writer deletes that stand-in (a direct service-role
+  delete, demo tournaments only) before it writes its own.
+- The same migration freezes scores of an official tournament or a final round.
+  The writer holds such a tournament open (not official, rounds upcoming) while
+  it writes, then closes it; tournaments are removed before their children, and
+  a tournament leaves the window before any of its rounds does. A new freeze or
+  trigger on these tables can break the run: try `-- --apply --full` on staging.
+
 - The round lifecycle guard keeps completed rounds. Under the owner mark
   (`helm.golf_lifecycle_write = 'atomic'`) it returns NEW, which a DELETE does
   not have, so **the delete is skipped without an error**. `golf_demo_remove`
@@ -109,8 +136,9 @@ recognises both the app and the database refusal.
 
 ## Tests
 
-- `src/lib/golf/demo/__tests__/`: generator, coverage, writer (fake port,
-  day by day, foreign rows), refresh (fake Supabase client).
+- `src/lib/golf/demo/__tests__/`: generator, coverage, days across the year
+  (`year-round.test.ts`), writer (fake port, day by day, foreign rows, frozen
+  scores), refresh (fake Supabase client with the stand-in row and freeze).
 - `src/app/api/cron/golf-demo-refresh/__tests__/route.test.ts`.
 - pgTAP: `supabase/tests/rls/golf_demo_generator.sql`,
   `supabase/tests/rls/golf_demo_write_guard.sql`.
