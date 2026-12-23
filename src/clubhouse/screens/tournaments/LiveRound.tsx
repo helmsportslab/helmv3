@@ -33,13 +33,12 @@ import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStat
 import { useChangedWash } from './use-changed-wash';
 import { RankChip } from '../qualifiers/RankChip';
 import { useMoverGlide, useRankMovers } from '../qualifiers/rank-slide';
+import { LiveStamp, useLiveRefresh } from './live-refresh';
 import '../../styles/tournaments-live.css';
 import { Input } from '../../ui/Input';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 
 const TITLE_ID = 'ch-tour-live-title';
-/** How often the screen re-reads while a round is in play: the tournament tables are not in the realtime publication. */
-export const LIVE_REFRESH_MS = 30_000;
 
 const COUNT_WORDS: Record<ChTourCount, string> = { counted: 'Counting', dropped: 'Not counting', tie: 'Tied at the line', individual: 'Individual', none: '' };
 const STATE_OF: Record<ChTourRoundStatus, TrustState> = { upcoming: 'upcoming', live: 'live', suspended: 'suspended', final: 'final', official: 'official' };
@@ -67,23 +66,6 @@ export function LiveRound({ data, load, phone: forced }: LiveRoundProps) {
   });
 }
 
-/** Re-reads the page on a timer while `active`, and when the tab comes back (a hidden tab does not poll). */
-export function useLiveRefresh(active: boolean, ms: number = LIVE_REFRESH_MS): void {
-  const router = useRouter();
-  useEffect(() => {
-    if (!active) return;
-    const tick = () => {
-      if (document.visibilityState === 'visible') router.refresh();
-    };
-    const t = window.setInterval(tick, ms);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      window.clearInterval(t);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [active, ms, router]);
-}
-
 function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean }) {
   const paths = useTourPaths();
   const router = useRouter();
@@ -99,7 +81,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
     setPickedRound(r.number);
   }
   const playing = r.status === 'live' || r.status === 'suspended';
-  useLiveRefresh(playing);
+  const behind = useLiveRefresh(playing, data.now);
   const [entering, setEntering] = useState<ChTourLivePlayer | null>(null);
   const [byHole, setByHole] = useState<ChTourLivePlayer | null>(null);
   // The course's holes for this round's length: hole-by-hole scoring needs each hole's par, so it is offered only with them.
@@ -235,10 +217,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         meta={
           <div className="ch-tour-live-meta">
             <TrustChip state={STATE_OF[r.status]} />
-            <span className="ch-tour-live-muted" data-ch-live-asof="">
-              As of <span className="ch-num">{formatClock(data.now)}</span>
-              {playing ? ' · updates every 30 seconds' : ''}
-            </span>
+            <LiveStamp readAt={data.now} timezone={data.timezone} playing={playing} behind={behind} />
           </div>
         }
         actions={actions}

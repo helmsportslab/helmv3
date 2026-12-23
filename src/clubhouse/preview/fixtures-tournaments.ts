@@ -734,6 +734,7 @@ function emptyLiveSnapshot(now: string, e34: ChTourEvent): ChTourLiveSnapshot {
   const built = buildLive(event, round);
   return {
     now,
+    timezone: TEAM.timezone,
     seq: 0,
     event,
     round,
@@ -812,6 +813,7 @@ function liveSnapshot(e34: ChTourEvent): ChTourLiveSnapshot {
   });
   return {
     now: TOUR_NOW_LIVE,
+    timezone: TEAM.timezone,
     seq: 214,
     event: {
       ...e34,

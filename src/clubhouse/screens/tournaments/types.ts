@@ -918,6 +918,8 @@ export interface ChTourScoreSheet {
 
 export interface ChTourLiveSnapshot {
   now: string;
+  /** The team's time zone: the page's times are the team's, named. */
+  timezone: string;
   seq: number;
   event: ChTourEvent;
   round: ChTourRound;
@@ -1023,11 +1025,13 @@ export interface ChTourPlayerData {
      */
     mine: { place: string | null; total: number | null; toPar: number | null; rounds: number; scores: Array<{ number: number; total: number | null; toPar: number | null }> } | null;
   }>;
+  /** The list's calendar tournaments that the coach has not set up here yet (TRN-C35); absent is none. */
+  calendar?: import('./setup-groups').ChTourSetupGroup[];
   /** The open event; null on the list. */
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

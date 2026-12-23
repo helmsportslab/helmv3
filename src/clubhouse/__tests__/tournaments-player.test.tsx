@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { PlayerEvent } from '../screens/tournaments/PlayerEvent';
+import { LIVE_REFRESH_MS } from '../screens/tournaments/live-refresh';
 import { formatToPar, inDays, teamToday } from '../screens/tournaments/format';
 import type { ChTourLoad, ChTourPlayerData } from '../screens/tournaments/types';
 
@@ -117,6 +118,37 @@ describe('PlayerEvent, the list', () => {
     const c = draw({ ...fx.list, list: played });
     expect(c.querySelector('.ch-tour-pl-body--list')?.classList.contains('is-two')).toBe(false);
     expect(c.querySelector('.ch-feat')).toBeNull();
+  });
+
+  it('an event past its last day that nobody closed waits under Played with its scores pending (TRN-C36)', () => {
+    const next = coming[0]!;
+    const old = { ...next, eventId: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, mine: null };
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx.list, list: [old, ...fx.list.list] }, { phone });
+      expect(c.querySelector('.ch-tour-pl-next')?.textContent).toContain(next.name);
+      const group = within(c).getByRole('region', { name: 'Played' });
+      expect(within(group).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
+      expect(group.textContent).toContain('Scores pending');
+      cleanup();
+    }
+  });
+
+  it('shows the calendar’s tournaments the coach has not set up yet, never "No tournaments yet" (TRN-C35)', () => {
+    const calendar = [
+      { eventIds: ['c1', 'c2'], title: 'Fall Classic', first: '2026-10-26', last: '2026-10-27' },
+      { eventIds: ['c3'], title: 'Winter Links', first: '2026-11-09', last: '2026-11-09' },
+    ];
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx.list, list: [], calendar }, { phone });
+      expect(c.textContent).not.toContain('No tournaments yet');
+      const group = within(c).getByRole('region', { name: 'On the calendar' });
+      expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/calendar?event=c1', '/golf/dashboard/calendar?event=c3']);
+      expect(group.textContent).toContain('Lineup and scores come when your coach sets it up.');
+      cleanup();
+    }
+    const failed = draw({ ...fx.list, list: [], calendar: [], errors: { calendar: true } });
+    expect(failed.querySelector('[data-ch-code="CH-16253"]')).not.toBeNull();
+    expect(failed.textContent).not.toContain('No tournaments yet');
   });
 
   it('says there are no tournaments yet (CH-16390), never a failure', () => {
@@ -261,6 +293,25 @@ describe('PlayerEvent, the reflection', () => {
     draw(oakmont);
     expect(screen.getByLabelText(/What went well/)).toHaveValue(oakmont.event!.reflection!.body);
     expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled();
+  });
+
+  it('re-reads while their round is being played, says when it can’t, and is quiet otherwise (TRN-C10)', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<PlayerEvent data={oakmont} load="ready" phone={false} />);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 2));
+      expect(nav.refresh).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-ch-live-asof]')).toBeNull();
+      const ev = oakmont.event!;
+      const playing = { ...ev.event, rounds: ev.event.rounds.map((r, i) => (i === 0 ? { ...r, status: 'live' as const } : r)) };
+      rerender(<PlayerEvent data={{ ...oakmont, event: { ...ev, event: playing } }} load="ready" phone={false} />);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS + 1));
+      expect(nav.refresh).toHaveBeenCalledTimes(1);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 3));
+      expect(document.querySelector('[data-ch-live-asof]')?.textContent).toContain('Can’t update, retrying');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('saves the typed text for this event through saveTournamentReflection, then re-reads', async () => {

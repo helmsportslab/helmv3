@@ -55,7 +55,8 @@ import { cardOf, revealOf, type FinalScore, type MyLineupRow } from '../screens/
 import { roundToStart } from '../screens/tournaments/format';
 import { scoreCounts } from '../screens/tournaments/scoring';
 import { buildLive, type LiveHoleRow } from '../screens/tournaments/live-model';
-import { calendarEntryOf, setupGroups } from '../screens/tournaments/setup-groups';
+import { openEvents } from '../screens/tournaments/event-order';
+import { calendarEntryOf, setupGroups, type ChTourSetupGroup } from '../screens/tournaments/setup-groups';
 import type {
   ChTourCompareData,
   ChTourCompareRound,
@@ -419,6 +420,32 @@ function eventRoundsOf(events: readonly ChTourEvent[]): LinkEventRound[] {
   return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null })));
 }
 
+/**
+ * P-5 4.11.3: this season's tournament events on the calendar with no tournament row yet: the coach's Set up from
+ * calendar, and the player's On the calendar (TRN-C35). Series and cancelled events can't become tournaments, so they
+ * aren't offered.
+ */
+async function readUntracked(ctx: TourCtx, info: { today: string; team: ChTourTeam }, events: readonly ChTourEvent[]): Promise<ChTourSetupGroup[]> {
+  const tracked = new Set(events.flatMap((e) => e.rounds.map((r) => r.roundEventId)));
+  const from = `${seasonIdOf(info.today).slice(0, 4)}-08-01T00:00:00Z`;
+  const rows = await all<{ id: string; title: string; start_time: string; end_time: string | null; all_day: boolean | null }>('untracked', (a, b) =>
+    ctx.supabase
+      .from('golf_events')
+      .select('id, title, start_time, end_time, all_day')
+      .eq('team_id', ctx.teamId)
+      .eq('event_type', 'tournament')
+      .neq('status', 'cancelled')
+      .is('recurrence_rule', null)
+      .is('parent_event_id', null)
+      .gte('start_time', from)
+      .order('start_time', { ascending: true })
+      .order('id', { ascending: true })
+      .range(a, b),
+  );
+  // F-0025: each entry with its own last day, so one entry for a three-day event reads its three days (calendarEntryOf).
+  return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)), info.today);
+}
+
 export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTourHomeData>> {
   return guard<ChTourHomeData>('home', async () => {
     const info = await readTeam(ctx);
@@ -428,32 +455,12 @@ export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTour
     const events = read.ok ? read.value.events : [];
     const seasons = seasonsFor(events.map((e) => e.startDate), info.today, info.gender, profiles);
     const season = seasons.find((s) => s.id === seasonIdOf(info.today)) ?? seasons[0]!;
-    const upcoming = events.filter((e) => e.status !== 'complete' && !e.cancelled).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    // The one on now or next to come leads; with nothing to come, the latest one nobody closed (TRN-C36).
+    const { coming, toClose } = openEvents(events.filter((e) => !e.cancelled), info.today);
+    const lead = coming[0] ?? toClose[0];
     const links = await section('home', 'links', () => linkTeaser(ctx, events));
-    // P-5 4.11.3: tournament events on the calendar this season with no tournament row yet (a coach's Set up from
-    // calendar). Series and cancelled events can't become tournaments, so they aren't offered.
-    const tracked = new Set(events.flatMap((e) => e.rounds.map((r) => r.roundEventId)));
-    const untracked = ctx.role === 'coach'
-      ? await section('home', 'untracked', async () => {
-          const from = `${seasonIdOf(info.today).slice(0, 4)}-08-01T00:00:00Z`;
-          const rows = await all<{ id: string; title: string; start_time: string; end_time: string | null; all_day: boolean | null }>('untracked', (a, b) =>
-            ctx.supabase
-              .from('golf_events')
-              .select('id, title, start_time, end_time, all_day')
-              .eq('team_id', ctx.teamId)
-              .eq('event_type', 'tournament')
-              .neq('status', 'cancelled')
-              .is('recurrence_rule', null)
-              .is('parent_event_id', null)
-              .gte('start_time', from)
-              .order('start_time', { ascending: true })
-              .order('id', { ascending: true })
-              .range(a, b),
-          );
-          // F-0025: each entry with its own last day, so one entry for a three-day event reads its three days (calendarEntryOf).
-          return setupGroups(rows.filter((r) => !tracked.has(r.id)).map((r) => calendarEntryOf(r, info.team.timezone)), info.today);
-        })
-      : null;
+    // P-5 4.11.3: a coach's Set up from calendar.
+    const untracked = ctx.role === 'coach' ? await section('home', 'untracked', () => readUntracked(ctx, info, events)) : null;
     return {
       kind: 'ready',
       data: {
@@ -464,7 +471,7 @@ export async function loadTournamentsHome(ctx: TourCtx): Promise<TourLoad<ChTour
         players,
         courses: read.ok ? read.value.courses : {},
         events,
-        next: upcoming[0] ? nextUp(upcoming[0], read.ok ? read.value.courses : {}) : null,
+        next: lead ? nextUp(lead, read.ok ? read.value.courses : {}) : null,
         // The season path needs the division's rules verified (D-91), the ladder and heat map their own engines' loaders:
         // not built in this pass, so their sections stay empty rather than invented.
         path: null,
@@ -1233,6 +1240,7 @@ export async function loadTournamentLive(ctx: TourCtx, eventId: string, roundNum
       kind: 'ready',
       data: {
         now: ctx.now,
+        timezone: info.team.timezone,
         seq: 0,
         event,
         round,
@@ -1295,6 +1303,8 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       .filter((e) => e.seasonId === season && !e.cancelled)
       .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
       .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: read.courses[e.courseIds[0] ?? '']?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: mineOf(e) }));
+    // The calendar's tournaments their coach has not set up here yet (TRN-C35): on the list only.
+    const calendar = eventId ? null : await section('player', 'calendar', () => readUntracked(ctx, info, read.events));
     const open = eventId ? read.events.find((e) => e.id === eventId) : null;
     if (eventId && !open) return { kind: 'missing' };
     // Their reflection and the notes their coach shared with them (the policies return only those).
@@ -1386,6 +1396,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         me,
         team: info.team,
         list,
+        calendar: calendar?.ok ? calendar.value : [],
         event: open
           ? {
               // The player's copy of the event carries no lineup, no receipt and no teammates' scores (D-85).
@@ -1405,7 +1416,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}) },
       },
     };
   });

@@ -14,11 +14,13 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { NoData } from '../../ui/NoData';
-import { InlineNotice } from '../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Section } from '../../ui/Section';
 import { SideScroll } from '../../ui/SideScroll';
 import { EmptyState, SkelLine, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
+import { openEvents } from './event-order';
+import { LiveStamp, useLiveRefresh } from './live-refresh';
 import { daysUntil, firstTeeLabel, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
 import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
@@ -111,9 +113,10 @@ function Bits({ items }: { items: ReadonlyArray<string | null | false | undefine
 function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
   const paths = useTourPaths();
   const { refresh, refreshing } = useRefresh();
-  const upcoming = data.list.filter((x) => x.status !== 'complete');
-  const played = data.list.filter((x) => x.status === 'complete');
   const today = teamToday(data.now, data.team.timezone);
+  // TRN-C36: an event past its last day stands under Played with its scores pending, never as the next one.
+  const { coming: upcoming, toClose } = openEvents(data.list, today);
+  const played = [...toClose, ...data.list.filter((x) => x.status === 'complete')].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const next = upcoming[0];
   const later = upcoming.slice(1);
   // On a phone a single following event is the green card's foot, not a titled card of one row; two or more keep their card.
@@ -122,6 +125,22 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
     <NextCard data-ctl="CTL-P016-090" row={next} today={today} timezone={data.team.timezone} href={paths.player(next.eventId)} phone={phone} then={then && { row: then, href: paths.player(then.eventId) }} />
   );
   const rest = later.length > 0 && !then && <LaterRows data-ctl="CTL-P016-091" rows={later} today={today} href={paths.player} />;
+  const calendar = data.calendar ?? [];
+  const onCalendar = (calendar.length > 0 || data.errors.calendar) && (
+    <Section id="ch-tour-pl-cal" title="On the calendar">
+      {data.errors.calendar ? (
+        <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
+      ) : (
+        <CalendarRows rows={calendar} />
+      )}
+    </Section>
+  );
+  const upNext = upcoming.length > 0 && (
+    <Section id="ch-tour-pl-up" title="Up next" meta={`${plural(upcoming.length, 'event')} on the calendar`}>
+      {card}
+      {rest}
+    </Section>
+  );
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
       <TourPhoneTop phone={phone} title="Tournaments" />
@@ -129,7 +148,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
       <TourHead tightAlways id={TITLE_ID} phone={phone} eyebrow={data.team.label} title="Tournaments" />
       {data.errors.events ? (
         <InlineNotice code="CH-16290" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
-      ) : data.list.length === 0 ? (
+      ) : data.list.length === 0 && !onCalendar ? (
         // The page card the coach sees here (#2853): a player cannot add events, so the one step is the calendar, where tournaments start.
         <EmptyState
           size="page"
@@ -145,7 +164,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
           }
         />
       ) : (
-        <div className={'ch-tour-pl-body ch-tour-pl-body--list' + (upcoming.length > 0 && played.length > 0 ? ' is-two' : '')}>
+        <div className={'ch-tour-pl-body ch-tour-pl-body--list' + ((upcoming.length > 0 || onCalendar) && played.length > 0 ? ' is-two' : '')}>
           {phone ? (
             // The phone's order (the coach's phone home): the card on the canvas, then each group in its own card.
             <>
@@ -155,14 +174,11 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
                   {rest}
                 </Section>
               )}
+              {onCalendar}
             </>
           ) : (
-            upcoming.length > 0 && (
-              <Section id="ch-tour-pl-up" title="Up next" meta={`${plural(upcoming.length, 'event')} on the calendar`}>
-                {card}
-                {rest}
-              </Section>
-            )
+            // One column on the left: the section by itself, or the two stacked when the calendar holds more.
+            (onCalendar ? <div className="ch-tour-pl-col">{upNext}{onCalendar}</div> : upNext)
           )}
           {played.length > 0 && (
             <Section id="ch-tour-pl-played" title="Played" meta={phone ? 'Your total, to par' : 'Your own scores, round by round'}>
@@ -255,10 +271,35 @@ function LaterRows({ rows, today, href }: { rows: ChTourPlayerData['list']; toda
           }
           title={x.name}
           meta={<Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status === 'upcoming' && inDays(today, x.startDate)]} />}
-          trail={x.status === 'live' ? <TrustChip state="live" /> : undefined}
+          trail={x.show === 'live' ? <TrustChip state="live" /> : undefined}
         />
       ))}
     </LedgerList>
+  );
+}
+
+/** The calendar's tournaments that are not set up here yet (TRN-C35): the player sees they are coming, and what is still to come here. */
+function CalendarRows({ rows }: { rows: NonNullable<ChTourPlayerData['calendar']> }) {
+  return (
+    <>
+      <p className="ch-tour-pl-muted">Lineup and scores come when your coach sets it up.</p>
+      <LedgerList label="Tournaments on the calendar" className="ch-tour-pl-later">
+        {rows.map((g) => (
+          <LedgerRow data-ctl="CTL-P016-163"
+            key={g.eventIds[0]}
+            href={`/golf/dashboard/calendar?event=${g.eventIds[0]}`}
+            lead={
+              <span className="ch-tour-pl-date" aria-hidden="true">
+                <b className="ch-num">{tourDay(g.first, { day: 'numeric' })}</b>
+                <span>{tourDay(g.first, { month: 'short' })}</span>
+              </span>
+            }
+            title={g.title}
+            meta={tourRange(g.first, g.last)}
+          />
+        ))}
+      </LedgerList>
+    </>
   );
 }
 
@@ -281,7 +322,7 @@ function PlayedRows({ rows, href }: { rows: ChTourPlayerData['list']; href: (id:
           <Link data-ctl="CTL-P016-098" href={href(x.eventId)} className="ch-tour-pl-row">
             <span className="ch-tour-pl-row__t">
               <b>{x.name}</b>
-              <Bits items={[tourRange(x.startDate, x.endDate), x.courseName]} />
+              <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Scores pending']} />
             </span>
             <span className="ch-tour-pl-row__r">
               <b>
@@ -329,7 +370,7 @@ function PlayedTable({ rows, href }: { rows: ChTourPlayerData['list']; href: (id
             <Link data-ctl="CTL-P016-099" href={href(x.eventId)} className="ch-tour-pl-res__open">
               {x.name}
             </Link>
-            <Bits items={[tourRange(x.startDate, x.endDate), x.courseName]} />
+            <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Scores pending']} />
           </span>
           {cols.map((n) => {
             const score = x.mine?.scores.find((r) => r.number === n)?.total;
@@ -360,6 +401,8 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const e = ev.event;
   const courseNames = [...new Set(data.list.filter((x) => x.eventId === e.id).map((x) => x.courseName).filter(Boolean))];
   const started = e.rounds.some((r) => r.status !== 'upcoming');
+  const playing = e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
+  const behind = useLiveRefresh(playing, data.now);
   // A reflection is about golf they played: open with a score (or to change one already saved), promised to a player who
   // may still get one, and not asked of the alternate, of a player who stayed home, or after an event they have no score in.
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
@@ -379,6 +422,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         meta={
           <div className="ch-tour-pl-meta">
             <TrustChip state={e.trust === 'live' ? 'live' : e.trust === 'suspended' ? 'suspended' : e.trust === 'final' ? 'final' : e.trust === 'official' ? 'official' : 'upcoming'} />
+            {playing && <LiveStamp readAt={data.now} timezone={data.team.timezone} playing behind={behind} />}
           </div>
         }
       />
