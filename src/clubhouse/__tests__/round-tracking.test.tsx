@@ -302,6 +302,36 @@ describe('Round tracking: undo, penalty, moving between holes', () => {
       expect(onSaveShot.mock.calls.map(([s]) => [s.shotNumber, s.isPenalty, s.distanceToHoleAfter])).toEqual([[2, true, 150]]);
     });
 
+    const undo = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: 'Undo last shot' }));
+      await user.click(within(code('CH-11502') as HTMLElement).getByRole('button', { name: 'Undo' }));
+      await waitFor(() => expect(code('CH-11502')).toBeNull());
+    };
+
+    it.each(['Rough', 'Other'])('one Undo takes back the shot added with its penalty (drop: %s), so the hole starts again from the tee', async (lie) => {
+      const onSaveShot = vi.fn((_shot: ShotRecord) => true);
+      const { user } = setup({ onSaveShot });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('radio', { name: 'Driver' }));
+      await user.click(sheet.getByRole('radio', { name: lie }));
+      await user.type(sheet.getByLabelText('Distance left after the drop'), '180');
+      await user.click(sheet.getByRole('button', { name: 'Add shot and penalty' }));
+      await sheetGone();
+      await undo(user);
+      expect(code('CH-11308')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Undo last shot' })).toBeDisabled();
+    });
+
+    it('Undo after water on a shot the player entered keeps that shot', async () => {
+      const { user } = setup({ initialShots: [{ ...TEE, result: 'other' as const }], initialShotNumber: 2 });
+      const sheet = await openPenalty(user, /Water hazard/);
+      await user.click(sheet.getByRole('button', { name: 'Add 1 stroke' }));
+      await sheetGone();
+      await undo(user);
+      expect(code('CH-11308')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Undo last shot' })).toBeEnabled();
+    });
+
     it('a drop on the green is stored in feet, and meters are converted', async () => {
       localStorage.setItem('golf_distance_unit_pref', 'meters');
       const onSaveShot = vi.fn((_shot: ShotRecord) => true);

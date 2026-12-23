@@ -80,6 +80,7 @@ export function buildPenaltyShot(
     shotDistance: 0,
     isPenalty: true,
     penaltyType,
+    ...(drop && { strokeAdded: true as const }),
   };
 }
 
@@ -134,33 +135,45 @@ export function buildDroppedStroke(state: ShotTrackingState, currentHole: RoundH
 }
 
 /**
- * Does the card end in an errant stroke written by `buildErrantStroke` plus
- * its stroke-and-distance penalty? The two rows are ONE gesture (a single
- * Penalty tap), so Undo must lift both — leaving the auto-written "other"
- * stroke behind would strand a shot the player never entered and restore an
- * `other` lie from it. Recognised by shape, since the rows are plain
- * golf_shots and survive a reload: a 0-yard "other" stroke that ends where
- * it began, immediately followed by an OB / lost penalty that replays from
- * that same spot. A player-entered "other" shot carries the distance the
- * ball actually travelled, so it does not match.
+ * Does the card end in a stroke the Penalty tap wrote itself, plus its
+ * penalty? The two rows are ONE gesture, so Undo must lift both: leaving the
+ * auto-written "other" stroke behind would strand a shot the player never
+ * entered and restore a position from it.
+ *
+ * The rows are plain golf_shots, so after a reload they are recognised by
+ * shape. OB / lost (`buildErrantStroke`): a 0-yard "other" stroke that ends
+ * where it began, then a penalty that replays from that same spot. A
+ * player-entered "other" shot carries the distance the ball actually
+ * travelled, so it does not match. Water / unplayable (`buildDroppedStroke`):
+ * see `endsWithDroppedStroke`.
  */
 export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): boolean {
   const penalty = shotHistory[shotHistory.length - 1];
   const errant = shotHistory[shotHistory.length - 2];
-  if (!penalty || !errant) return false;
-  if (!penalty.isPenalty || !penalty.penaltyType || !STROKE_AND_DISTANCE_PENALTIES.has(penalty.penaltyType)) {
-    return false;
-  }
+  if (!penalty?.isPenalty || !penalty.penaltyType || !errant) return false;
+  if (errant.isPenalty || errant.result !== 'other') return false;
+  if (isDropPenalty(penalty.penaltyType)) return endsWithDroppedStroke(errant, penalty);
   return (
-    !errant.isPenalty &&
-    errant.result === 'other' &&
-    errant.shotDistance === 0 &&
-    errant.distanceToHoleAfter === errant.distanceToHoleBefore &&
-    errant.distanceUnitAfter === errant.distanceUnitBefore &&
+    endsWhereItBegan(errant) &&
     penalty.lieBefore === errant.lieBefore &&
     penalty.distanceToHoleAfter === errant.distanceToHoleBefore &&
     penalty.distanceUnitAfter === errant.distanceUnitBefore
   );
+}
+
+function endsWhereItBegan(shot: ShotRecord): boolean {
+  return shot.shotDistance === 0 && shot.distanceToHoleAfter === shot.distanceToHoleBefore && shot.distanceUnitAfter === shot.distanceUnitBefore;
+}
+
+/**
+ * `strokeAdded` says so until the round is reloaded. After that, a penalty on
+ * an entered "other" shot always copies that shot's `other` lie, so a drop in
+ * any named lie (or a stroke that went nowhere) was written by the tap. A
+ * reloaded drop in an "other" lie looks the same as an entered shot: Undo
+ * then lifts the penalty alone, and never a shot the player may have entered.
+ */
+function endsWithDroppedStroke(errant: ShotRecord, penalty: ShotRecord): boolean {
+  return penalty.strokeAdded === true || penalty.lieBefore !== 'other' || endsWhereItBegan(errant);
 }
 
 interface UsePenaltyHandlerParams {
