@@ -146,9 +146,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
-- CTL-P001-040 115 `Link` "{shown}" (link, href)
-- CTL-P001-063 135 `MenuButton` "Menu (ledger)" (button)
-- CTL-P001-041 153 `Link` "{label}" (link, href)
+- CTL-P001-040 116 `Link` "{shown}" (link, href)
+- CTL-P001-063 136 `MenuButton` "Menu (ledger)" (button)
+- CTL-P001-041 154 `Link` "{label}" (link, href)
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
@@ -2617,10 +2617,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/recruiting/ProspectForm.tsx`
 
-- CTL-P014-013 182 `button` "Delete prospect" (button, onClick)
-- CTL-P014-014 202 `button` "Save prospect (Enter) (ledger)" (button)
-- CTL-P014-015 225 `Button` "Cancel" (button, onClick)
-- CTL-P014-016 228 `Button` "{Saving…|{Add|Save changes}}" (button, onClick)
+- CTL-P014-013 234 `button` "Delete prospect" (button, onClick)
+- CTL-P014-014 254 `button` "Save prospect (Enter) (ledger)" (button)
+- CTL-P014-015 277 `Button` "Cancel" (button, onClick)
+- CTL-P014-016 280 `Button` "{Saving…|{Add|Save changes}}" (button, onClick)
 
 ### `src/clubhouse/screens/recruiting/RecruitingDesktop.tsx`
 
@@ -2646,8 +2646,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/recruiting/RecruitingView.tsx`
 
-- CTL-P014-033 391 `Button` "Keep them" (button, onClick) CH-14501
-- CTL-P014-034 394 `Button` "{Deleting…|Delete pros…" (button, onClick) CH-14501
+- CTL-P014-033 408 `Button` "Keep them" (button, onClick) CH-14501
+- CTL-P014-034 411 `Button` "{Deleting…|Delete pros…" (button, onClick) CH-14501
 
 ### `src/clubhouse/screens/recruiting/parts.tsx`
 
@@ -3432,7 +3432,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/NoTeam.tsx`
 
-- CTL-P000-026 33 `Button` "Open team settings" (button, href)
+- CTL-P000-026 34 `Button` "Open team settings" (button, href)
 
 ### `src/clubhouse/ui/Notices.tsx`
 

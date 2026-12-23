@@ -175,7 +175,7 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
       patch.next_step_date = input.next_step_date;
       facts.push({ label: 'Next step date', value: `${r.next_step_date ?? 'None'} to ${input.next_step_date ?? 'None'}` });
     }
-    if (facts.length === 1) throw new Error(`Nothing would change for ${name}: that is how the recruit is set already.`);
+    if (facts.length === 1) throw new Error('Nothing would change: that is how this recruit is set already.');
     return {
       action: 'Update the recruit',
       summary: `Update ${name}.`,
@@ -210,7 +210,8 @@ export const updateRecruitStageTool: TaskTool<StageInput, StoredProposal> = {
         return Object.entries(s.patch).every(([k, v]) => (row[k] ?? null) === v);
       },
       write: () => updateRecruit(s.recruit_id, { ...(s.patch.status ? { status: s.patch.status as (typeof STAGES)[number] } : {}), ...('next_step_label' in s.patch ? { next_step_label: s.patch.next_step_label } : {}), ...('next_step_date' in s.patch ? { next_step_date: s.patch.next_step_date } : {}) }),
-      receipt: () => done(name, `${s.name} is updated in Recruiting.`, [{ kind: 'recruit', count: 1, href: '/golf/dashboard/recruiting', label: s.name }]),
+      // The model reads this line too, so the name is on the card and the link and not in it (prospect-names.ts).
+      receipt: () => done(name, 'The recruit is updated.', [{ kind: 'recruit', count: 1, href: '/golf/dashboard/recruiting', label: s.name }]),
     });
   },
 };

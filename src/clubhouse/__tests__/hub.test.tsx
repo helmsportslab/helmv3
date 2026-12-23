@@ -2281,6 +2281,8 @@ describe('Team Hub · phone', () => {
     show(PREVIEW_HUB_COACH);
     const chooser = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await create(user, 'Add files');
+    // The menu runs a picked action once its own Back entry is off the stack, so the click lands a moment later.
+    await waitFor(() => expect(chooser).toHaveBeenCalled());
     expect(chooser).toHaveBeenCalledTimes(1);
     chooser.mockRestore();
     cleanup();

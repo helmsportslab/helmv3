@@ -499,7 +499,7 @@ export default async function ClubhousePreview({
         state === 'loading' ? (
           <RosterSkeleton />
         ) : state === 'noteam' ? (
-          <RosterNoTeam viewer="player" />
+          <RosterNoTeam viewer="player" reason="waiting" />
         ) : (
           <TeamRoster data={state === 'empty' ? PREVIEW_PLAYER_ROSTER_EMPTY : state === 'failed' ? PREVIEW_PLAYER_ROSTER_FAILED : PREVIEW_PLAYER_ROSTER} />
         ),
