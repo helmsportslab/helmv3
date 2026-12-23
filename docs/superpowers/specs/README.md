@@ -25,4 +25,5 @@ records it.
 `npm run knowledge:check` fails if that changes.
 
 Per-file categories and lifecycle: `npm run docs:refs`. The committed
-`docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md` lists only files with something to flag.
+`docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md` lists only files with
+something to flag.
