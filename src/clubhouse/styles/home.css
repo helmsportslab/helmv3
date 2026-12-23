@@ -5340,7 +5340,7 @@ button.ch-h-tile__go {
   --ch-hc-page: var(--ch-ivory-200);
   --ch-hc-paper: var(--ch-bg-surface);
   --ch-hc-rule: color-mix(in srgb, var(--ch-green-900) 13%, transparent);
-  --ch-hc-lift: 0 1px 1px rgb(38 33 20 / 0.05), 0 10px 24px -12px rgb(38 33 20 / 0.22);
+  --ch-hc-lift: 0 1px 1px color-mix(in srgb, var(--ch-forest-900) 5%, transparent), 0 10px 24px -12px color-mix(in srgb, var(--ch-forest-900) 22%, transparent);
   --ch-section-ink: var(--ch-text-primary);
   background: var(--ch-hc-page);
 }
@@ -5436,11 +5436,6 @@ button.ch-h-tile__go {
   stroke: var(--ch-stage-line);
   stroke-width: 4;
 }
-@keyframes ch-h-tick {
-  from {
-    opacity: 0.26;
-  }
-}
 [data-ui='clubhouse'] main[data-lit] .ch-h-dial .ch-h-cd {
   display: flex;
   align-items: baseline;
@@ -5499,13 +5494,13 @@ button.ch-h-tile__go {
   min-height: 44px;
   margin: 0;
   background: var(--ch-on-green-ink);
-  color: var(--ch-green-800);
+  color: var(--ch-forest-800);
 }
 
 /* ── Cards: a material each. ── */
 [data-ui='clubhouse'] main[data-lit] .ch-h-tile {
   overflow: hidden;
-  border-radius: var(--ch-radius-tile);
+  border-radius: var(--ch-radius-xl);
   background: var(--ch-hc-paper);
   box-shadow: var(--ch-hc-lift);
 }
@@ -5528,17 +5523,17 @@ button.ch-h-tile__go {
 [data-ui='clubhouse'] main[data-lit] .ch-h-plan__seg {
   min-height: 76px;
   padding: 0 0 var(--ch-space-3);
-  border-radius: 6px;
+  border-radius: var(--ch-radius-xs);
   background: var(--ch-green-100);
-  color: var(--ch-green-900);
+  color: var(--ch-forest-900);
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-plan__seg:first-child {
-  border-start-start-radius: 16px;
-  border-end-start-radius: 16px;
+  border-start-start-radius: var(--ch-radius-lg);
+  border-end-start-radius: var(--ch-radius-lg);
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-plan__seg:last-child {
-  border-start-end-radius: 16px;
-  border-end-end-radius: 16px;
+  border-start-end-radius: var(--ch-radius-lg);
+  border-end-end-radius: var(--ch-radius-lg);
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-plan__seg small {
   display: none;
@@ -5597,7 +5592,7 @@ button.ch-h-tile__go {
   background: var(--ch-green-200);
 }
 [data-ui='clubhouse'] main[data-lit] [data-tile='scoring'] :is(.ch-h-tile__meta, .ch-h-verdict, .ch-h-avg span) {
-  color: var(--ch-green-900);
+  color: var(--ch-forest-900);
 }
 .ch-h-scrub {
   display: flex;
@@ -5619,7 +5614,7 @@ button.ch-h-tile__go {
 [data-ui='clubhouse'] main[data-lit] .ch-h-scrub .ch-h-avg b {
   font: var(--ch-type-home-figure);
   letter-spacing: var(--ch-track-home-figure);
-  color: var(--ch-green-900);
+  color: var(--ch-forest-900);
 }
 .ch-h-scrub__plot {
   position: relative;
@@ -5674,7 +5669,8 @@ button.ch-h-tile__go {
   position: absolute;
   top: calc(var(--ch-space-3) * -1);
   bottom: -40px;
-  width: 1px;
+  width: 2px;
+  margin-left: -1px;
   background: var(--ch-green-800);
 }
 .ch-h-scrub__axis {
@@ -5719,7 +5715,7 @@ button.ch-h-tile__go {
   background: var(--ch-green-100);
   font: var(--ch-type-footnote);
   min-height: 22px;
-  color: var(--ch-green-900);
+  color: var(--ch-forest-900);
 }
 .ch-h-card__r.is-score {
   min-height: 40px;
@@ -5748,7 +5744,7 @@ button.ch-h-tile__go {
 }
 .ch-h-card i:is([data-mark='bogey'], [data-mark='double']) {
   border: 1.5px solid var(--ch-text-tertiary);
-  border-radius: 3px;
+  border-radius: var(--ch-radius-xs);
 }
 .ch-h-card i[data-mark='double'] {
   box-shadow: inset 0 0 0 2px var(--ch-hc-paper), inset 0 0 0 3.5px var(--ch-text-tertiary);
@@ -5774,7 +5770,7 @@ button.ch-h-tile__go {
   gap: var(--ch-space-2);
   min-height: 112px;
   padding: var(--ch-space-3) var(--ch-space-1) var(--ch-space-1_5);
-  border-radius: 14px;
+  border-radius: var(--ch-radius-lg);
   background: var(--ch-hc-paper);
   box-shadow: var(--ch-hc-lift);
 }
@@ -5797,11 +5793,11 @@ button.ch-h-tile__go {
   width: 100%;
   height: 18px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--ch-radius-xs);
   background: var(--ch-green-200);
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-wk__dot:last-child {
-  border-radius: 5px 5px 9px 9px;
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sm) var(--ch-radius-sm);
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-wk > li.is-today .ch-h-wk__dot {
   background: var(--ch-on-green-ink);
@@ -5842,18 +5838,18 @@ button.ch-h-tile__go {
   background: var(--ch-hc-kind);
 }
 .ch-h-kinds__bar i:first-child {
-  border-radius: 10px 3px 3px 10px;
+  border-radius: var(--ch-radius-sm) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sm);
 }
 .ch-h-kinds__bar i {
-  border-radius: 3px;
+  border-radius: var(--ch-radius-xs);
 }
 .ch-h-kinds__bar i:last-child {
-  border-radius: 3px 10px 10px 3px;
+  border-radius: var(--ch-radius-xs) var(--ch-radius-sm) var(--ch-radius-sm) var(--ch-radius-xs);
 }
 .ch-h-kinds__key {
   width: 12px;
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--ch-radius-xs);
   background: var(--ch-hc-kind);
 }
 [data-ui='clubhouse'] main[data-lit] [data-kind='0'] {
@@ -5982,7 +5978,7 @@ button.ch-h-tile__go {
     border-color: transparent;
     background: var(--ch-on-green-ink);
     box-shadow: none;
-    color: var(--ch-green-800);
+    color: var(--ch-forest-800);
   }
   [data-ui='clubhouse'] main[data-lit] .ch-h-scrub__plot {
     min-height: 220px;
@@ -5999,17 +5995,6 @@ button.ch-h-tile__go {
 }
 
 /* One flat pill on the tint: today's sunk ivory well is a second material on a card that already has one. */
-[data-ui='clubhouse'] main[data-lit] .ch-h-sc .ch-seg.ch-well,
-[data-ui='clubhouse'] main[data-lit] .ch-seg.ch-well {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--ch-green-800) 10%, transparent);
-  box-shadow: none;
-}
-[data-ui='clubhouse'] main[data-lit] .ch-seg__pill {
-  border-color: transparent;
-  background: var(--ch-green-800);
-  box-shadow: none;
-}
 [data-ui='clubhouse'] main[data-lit] .ch-h-head__actions .ch-btn {
   text-shadow: none;
 }
@@ -6017,12 +6002,12 @@ button.ch-h-tile__go {
   border-color: color-mix(in srgb, var(--ch-green-800) 28%, transparent);
   background: transparent;
   box-shadow: none;
-  color: var(--ch-green-800);
+  color: var(--ch-forest-800);
   text-shadow: none;
 }
 [data-ui='clubhouse'] main[data-lit] :is(.ch-h-hero, .ch-h-tile, .ch-h-rd) .ch-avatar {
   background: var(--ch-green-100);
-  color: var(--ch-green-800);
+  color: var(--ch-forest-800);
 }
 
 /* A short block shows its number alone, on one line. */
@@ -6114,7 +6099,7 @@ button.ch-h-tile__go {
   border-color: transparent;
   background: var(--ch-on-green-ink);
   box-shadow: none;
-  color: var(--ch-green-800);
+  color: var(--ch-forest-800);
   text-shadow: none;
 }
 
@@ -6224,16 +6209,6 @@ button.ch-h-tile__go {
 
 /* Motion. Every number and word is on the first frame; only the marks move: the hill rises, the week stacks, the bars fill.
    On a phone the marks follow the scroll as their card comes up, so they are seen moving. Reduce Motion: they stand still. */
-@keyframes ch-h-rise {
-  from {
-    transform: scaleY(0.35);
-  }
-}
-@keyframes ch-h-fill {
-  from {
-    transform: scaleX(0.2);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   [data-ui='clubhouse'] main[data-lit] :is(.ch-h-scrub__hill, .ch-h-scrub__line, .ch-h-wk__dots) {
     transform-origin: 50% 100%;
@@ -6275,8 +6250,7 @@ button.ch-h-tile__go {
   }
 }
 [data-ui='clubhouse'] main[data-lit] .ch-h-dial .ch-h-cd.is-clock i {
-  color: var(--ch-on-green-ink);
-  opacity: 0.6;
+  color: color-mix(in srgb, var(--ch-on-green-ink) 60%, transparent);
 }
 /* The event's name is a link: its tap area reaches 44px though the line stays tight. */
 [data-ui='clubhouse'] main[data-lit] .ch-h-up__t a {

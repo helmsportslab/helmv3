@@ -702,7 +702,6 @@
   --ch-radius-md: 12px;
   --ch-radius-lg: 16px;
   --ch-radius-xl: 20px;
-  --ch-radius-tile: 26px;
   --ch-radius-full: 999px;
   /* The Practice style's thumb sits 3px inside its well (MOTION-AND-VISUAL 4.2): the control's own geometry, not spacing. */
   --ch-seg-inset: 3px;
