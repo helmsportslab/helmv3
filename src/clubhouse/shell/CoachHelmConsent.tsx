@@ -94,10 +94,15 @@ export function CoachHelmConsentSheet({ open, viewer, saving, failed, onAllow, o
   );
 }
 
-/** Save the choice to the person's own account (`user_metadata`, lib/coachhelm/ai-consent.ts). False when it did not save. */
-async function saveChoice(status: AiConsentStatus): Promise<boolean> {
+/**
+ * Save the choice to the person's own account (`user_metadata`, lib/coachhelm/ai-consent.ts). False when it did not save. The signed pass
+ * is then renewed, because a page reads the choice from it: a renewal that fails loses nothing, the pass renews itself within the hour.
+ */
+export async function saveChoice(status: AiConsentStatus): Promise<boolean> {
   try {
-    const { error } = await createClient().auth.updateUser({ data: aiConsentPatch(status) });
+    const { auth } = createClient();
+    const { error } = await auth.updateUser({ data: aiConsentPatch(status) });
+    if (!error) void auth.refreshSession().catch(() => undefined);
     return !error;
   } catch {
     return false;
