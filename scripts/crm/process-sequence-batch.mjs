@@ -103,6 +103,7 @@ if (suppErr || !supp || supp.length >= 1000) { console.error('Could not read the
 const suppressed = new Set(supp.map(s => (s.email || '').toLowerCase().trim()));
 // The same email the app would send (src/lib/crm/compose-email.ts), with the postal address from CRM Settings.
 const { composeEmail } = await tsImport('../../src/lib/crm/compose-email.ts', import.meta.url);
+const { lacksCompetitor, withCompetitor } = await tsImport('../../src/lib/crm/competitor-tag.ts', import.meta.url);
 const { data: sender, error: senderErr } = await supa.from('crm_settings').select('postal_address').maybeSingle();
 if (senderErr) { console.error('Could not read your sender details:', senderErr.message); process.exit(1); }
 
@@ -156,7 +157,7 @@ const ranked = dueEnr.map(en => {
   return { en, c, score, reasons, conference: c?.conference || '', enrolledAt: en.enrolled_at };
 }).sort(byPriority);
 
-let sent = 0, stopped = 0, completed = 0, freqSkipped = 0; const failures = []; const sentTiers = {};
+let sent = 0, stopped = 0, completed = 0, freqSkipped = 0, unnamed = 0; const failures = []; const sentTiers = {};
 console.log(`${cli.apply ? '' : '[dry-run] '}Sequence "${SEQUENCE_NAME}" — ${dueEnr.length} due, ${cli.apply ? 'sending' : 'would send'} up to ${N} FRESH leads (≤1/coach/week)...\n`);
 
 for (const item of ranked) {
@@ -196,9 +197,13 @@ for (const item of ranked) {
     completed++; continue;
   }
   const tpl = step.template_id ? tplById.get(step.template_id) : null;
+  const words = { subject: step.subject_override || tpl?.subject || '', body: step.body_override || tpl?.body || '', format: tpl?.format || 'text' };
+  // Read only when the words name the app they use. When it can't be read, nothing more goes out.
+  const [filled] = await withCompetitor(supa, words, [c]);
+  if (lacksCompetitor(words, filled)) { unnamed++; continue; }
   const email = composeEmail(
-    { subject: step.subject_override || tpl?.subject || '', body: step.body_override || tpl?.body || '', format: tpl?.format || 'text' },
-    c,
+    words,
+    filled,
     { unsubscribeUrl: unsubUrl(c.id), postalAddress: sender?.postal_address },
   );
   const { subject } = email;
@@ -274,7 +279,7 @@ for (const item of ranked) {
 const { count: remaining } = await supa.from('crm_sequence_enrollments')
   .select('id', { count: 'exact', head: true }).eq('sequence_id', seq.id).eq('status', 'active');
 if (!cli.apply) console.log('\n[dry-run] nothing was sent and nothing was written (stops and completions above are what --apply would record). Re-run with --apply to send.');
-console.log(`\nDone: ${sent} ${cli.apply ? 'sent' : 'would send'}, ${stopped} stopped, ${freqSkipped} skipped (emailed <7d ago), ${completed} auto-completed, ${failures.length} failed.`);
+console.log(`\nDone: ${sent} ${cli.apply ? 'sent' : 'would send'}, ${stopped} stopped, ${freqSkipped} skipped (emailed <7d ago), ${unnamed} skipped (the email names their app and none is confirmed), ${completed} auto-completed, ${failures.length} failed.`);
 if (sent) console.log(`Tiers sent: ${Object.entries(sentTiers).sort().map(([t, n]) => `${t}=${n}`).join(', ')}`);
 console.log(`Active enrollments still in the sequence: ${remaining ?? '?'}.`);
 if (failures.length) console.log('Failures left active — they will retry on the next run.');

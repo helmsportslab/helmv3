@@ -1,4 +1,4 @@
--- Undo 20261223040000_deleted_player_leaves_only_rounds.sql.
+-- Undo 20261223043000_deleted_player_leaves_only_rounds.sql.
 --
 -- Rules only. What a deletion cleared while it was live is not brought back.
 begin;

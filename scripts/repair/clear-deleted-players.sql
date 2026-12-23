@@ -1,4 +1,4 @@
--- Players who deleted their account before 20261223040000 was applied.
+-- Players who deleted their account before 20261223043000 was applied.
 --
 -- That migration clears a player's classes, goals, chats and notes when their
 -- sign-in is deleted. It does nothing for accounts deleted earlier. This does
