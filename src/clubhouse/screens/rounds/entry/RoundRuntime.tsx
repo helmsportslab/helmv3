@@ -437,6 +437,7 @@ export function RoundRuntime({
         heading={session.heading}
         holes={summaryHoles(session.holes, session.pendingFinalStats ?? [])}
         backHole={current}
+        practice={session.round.type === 'practice'}
         notice={nudge ? <CourseNudge nudge={nudge} ports={SETUP_READ_PORTS} sheet /> : undefined}
         onBack={() => s.current.setShowFinishConfirm(false)}
         onSubmit={() => {

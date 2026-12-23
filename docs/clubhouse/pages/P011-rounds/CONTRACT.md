@@ -367,6 +367,11 @@ load, with Try again (CH-11208 to CH-11210).
 | 110727 | CH-11932 | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
 | 110728 | CH-11933 | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | The live card's second line and rows |
 | 110729 | CH-11934 | `THE_LIVE_CARDS_FOOT` | The live card's foot |
+| 110730 | CH-11935 | `TEAM_ROUNDS_A_PLAYER_STARTED_A_QUALIFIER` | Team rounds: a player started a qualifier or tournament round and has not posted it |
+| 110731 | CH-11936 | `THE_READ_OF_ROUNDS_NOT_SENT_IN` | The read of rounds not sent in failed |
+| 110732 | CH-11937 | `TEAM_ROUNDS_EVENTS_TAB_THREE_OR_MORE` | Team rounds, Events tab: three or more players on the roster posted tournament rounds at one course on the same or back to back days this season, none linked to a tournament and no tournament on those days |
+| 110733 | CH-11938 | `MAKE_THE_EVENT_FAILED` | Make the event failed |
+| 110734 | CH-11939 | `MAKE_THE_EVENT_WORKED` | Make the event worked |
 | 110735 | CH-11940 | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | A save is refused because the player is signed out mid-round |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |

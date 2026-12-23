@@ -142,9 +142,9 @@ describe('loadRoundReview carries the type change for both viewers', () => {
     const r = await loadRoundReview(row.id, { role: 'player', playerId: row.player_id });
     expect(r.kind).toBe('ok');
     if (r.kind !== 'ok') return;
-    expect(r.typeEdit.viewer).toBe('player');
-    expect(r.typeEdit.current).toEqual({ type: 'qualifier', qualifierId: 'q1', roundNumber: 2 });
-    expect(r.typeEdit.options.qualifiers.map((q) => q.id)).toEqual(['q1']);
+    expect(r.typeEdit?.viewer).toBe('player');
+    expect(r.typeEdit?.current).toEqual({ type: 'qualifier', qualifierId: 'q1', roundNumber: 2 });
+    expect(r.typeEdit?.options.qualifiers.map((q) => q.id)).toEqual(['q1']);
   });
 
   it('a coach of the player’s team: the team’s qualifiers are read by the round’s team', async () => {
@@ -159,8 +159,8 @@ describe('loadRoundReview carries the type change for both viewers', () => {
       golf_shots: { data: [] },
     };
     const r = await loadRoundReview(row.id, { role: 'coach', teamId: 'team1' });
-    expect(r.kind === 'ok' && r.typeEdit.viewer).toBe('coach');
-    expect(r.kind === 'ok' && r.typeEdit.options.qualifiers).toEqual([{ id: 'q5', name: 'Fall', numRounds: 3, takenRoundNumbers: [], isCompleted: false, playerEntered: false }]);
+    expect(r.kind === 'ok' && r.typeEdit?.viewer).toBe('coach');
+    expect(r.kind === 'ok' && r.typeEdit?.options.qualifiers).toEqual([{ id: 'q5', name: 'Fall', numRounds: 3, takenRoundNumbers: [], isCompleted: false, playerEntered: false }]);
     expect(has(teamFilters, 'eq', 'team_id', 'team1')).toBe(true);
   });
 

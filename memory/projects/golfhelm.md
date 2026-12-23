@@ -789,6 +789,7 @@ src/lib/coachhelm/
 - `src/app/golf/actions/tournaments-holes.ts`
 - `src/app/golf/actions/tournaments-import.ts`
 - `src/app/golf/actions/tournaments-player.ts`
+- `src/app/golf/actions/tournaments-suggest.ts`
 - `src/app/golf/actions/tournaments.ts`
 - `src/app/golf/actions/travel.ts`
 - `src/app/golf/actions/unified-notifications-model.ts`

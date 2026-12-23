@@ -108,6 +108,25 @@ describe('Team rounds · the Practice tab', () => {
     expect(boards().length).toBe(0);
   });
 
+  it('RND-C39 a day on two courses says so and opens to its rounds; a day of one round is that round', () => {
+    const base = previewTeamRounds('loaded');
+    const p = base.rounds.list.find((r) => r.type === 'practice')!;
+    const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    const r = (n: number, player: string, over = {}) => ({ ...p, id: uuid(n), playerId: `p${n}`, player, date: '2026-10-20', course: 'Finley GC', holes: 18 as const, ...over });
+    const list = [r(1, 'Cole Reed'), r(2, 'Theo Park', { course: 'Lonnie Poole' }), r(3, 'Owen Hall', { holes: 9 }), r(4, 'Dylan Fox', { date: '2026-10-18' })];
+    show({ ...base, rounds: { ...base.rounds, list } }, { view: 'practice' });
+    const day = screen.getByRole('button', { name: /3 players, 2 courses/ });
+    expect(day.textContent).toContain('Cole, Theo, Owen · 9 and 18 holes');
+    expect(day.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(day);
+    expect(day.getAttribute('aria-expanded')).toBe('true');
+    const rounds = within(document.getElementById(day.getAttribute('aria-controls')!)!).getAllByRole('link');
+    expect(rounds.map((a) => a.getAttribute('href'))).toEqual([1, 2, 3].map((n) => `/golf/dashboard/rounds/${uuid(n)}?from=rounds`));
+    expect(rounds[1]!.textContent).toContain('Lonnie Poole · 18 holes');
+    // One round that day: the row goes straight to it.
+    expect(screen.getByRole('link', { name: /1 player · Finley GC/ }).getAttribute('href')).toContain(uuid(4));
+  });
+
   it('CH-11325 says so when the picked player has no practice round', () => {
     show(previewTeamRounds('pnone'), { view: 'practice', player: 'sam' });
     expect(screen.getByText(/^No practice rounds for /)).toBeTruthy();

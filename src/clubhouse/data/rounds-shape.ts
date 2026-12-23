@@ -92,6 +92,10 @@ export interface ChRoundsSeason {
   girPct: number | null;
   /** Greens hit per 18. */
   girPer18: number | null;
+  /** Every round of the season listed, whatever its type or length: over `rounds`, the card says how many of them count (RND-C20). */
+  listed?: number;
+  /** The score of every round in `rounds`: the range bar beside Best reads the whole season, as Best does (RND-C20). */
+  scores?: Array<{ id: string; score: number }>;
   /** Oldest to newest, at most RIBBON_MAX. */
   ribbon: Array<{ id: string; date: string; score: number; toPar: number; type: ChRoundType | null }>;
 }
@@ -223,6 +227,8 @@ export function seasonFrom(list: ChLibraryRound[], since: string): ChRoundsSeaso
     putts: mean(nums((r) => (r.totalOnly ? null : r.putts))),
     girPct: of ? (hit / of) * 100 : null,
     girPer18: of ? (hit / of) * 18 : null,
+    listed: list.filter((r) => r.date >= since).length,
+    scores: s.map((r) => ({ id: r.id, score: r.score })),
     ribbon: withPar
       .slice(0, RIBBON_MAX)
       .reverse()
