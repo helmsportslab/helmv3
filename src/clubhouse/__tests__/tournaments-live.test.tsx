@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
-import { LIVE_REFRESH_MS, LiveRound } from '../screens/tournaments/LiveRound';
+import { LiveRound } from '../screens/tournaments/LiveRound';
+import { LIVE_REFRESH_MS } from '../screens/tournaments/live-refresh';
 import type { ChTourLiveSnapshot, ChTourLoad, ChTourRoundStatus } from '../screens/tournaments/types';
 import './dialog-polyfill';
 
@@ -39,7 +40,7 @@ describe('LiveRound', () => {
     expect(c.querySelector('[data-ch-tour-view="live"] h1')?.textContent).toBe(`Round ${fx.round.number}`);
     expect(c.querySelector('[data-ch-live-team]')).toHaveAttribute('data-ch-live-team', fx.team.kind);
     expect(c.querySelectorAll('[data-ch-lane]')).toHaveLength(fx.lanes.length);
-    expect(c.querySelector('[data-ch-live-asof]')?.textContent).toMatch(/As of/);
+    expect(c.querySelector('[data-ch-live-asof]')?.textContent).toMatch(/^Updated \d{1,2}:\d{2} [AP]M ET · every 30 seconds$/);
     // The status is a word, not only a colour.
     expect(c.querySelector('[data-ch-trust="live"]')).not.toBeNull();
   });
@@ -177,6 +178,29 @@ describe('LiveRound', () => {
       vi.advanceTimersByTime(LIVE_REFRESH_MS * 3);
     });
     expect(nav.refresh).not.toHaveBeenCalled();
+  });
+
+  it('says it can’t update once three re-reads brought nothing back, and clears when one lands (TRN-C10)', () => {
+    vi.useFakeTimers();
+    const live = withStatus('live');
+    const { container, rerender } = render(<LiveRound data={live} load="ready" phone={false} />);
+    const stamp = () => container.querySelector('[data-ch-live-asof]')?.textContent;
+    act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 3 + 1));
+    expect(stamp()).not.toContain('Can’t update');
+    act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS));
+    expect(stamp()).toMatch(/^Updated .* · Can’t update, retrying$/);
+    rerender(<LiveRound data={{ ...live, now: '2026-10-20T18:30:00.000Z' }} load="ready" phone={false} />);
+    expect(stamp()).toBe('Updated 2:30 PM ET · every 30 seconds');
+  });
+
+  it('with no connection it counts the try and does not send it, since a failed one leaves the page', () => {
+    vi.useFakeTimers();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    draw(withStatus('live'));
+    act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 4 + 1));
+    expect(nav.refresh).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-ch-live-asof]')?.textContent).toContain('Can’t update, retrying');
+    online.mockRestore();
   });
 
   it('changes a value in place with the wash when the team line moves (CH-16601), never on first paint', () => {

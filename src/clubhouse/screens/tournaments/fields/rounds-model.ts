@@ -39,6 +39,8 @@ export interface ChRoundDraft {
   /** Only when "Same course every round" is off. */
   courseId?: string | null;
   courseLabel?: string | null;
+  /** The tee picked with this round's own course. */
+  teeId?: string | null;
   /** A calendar event this round adopts (convert, or "Set up from calendar" grouping). */
   eventId?: string | null;
   /** Read-side only (a saved tournament's rounds): a cancelled round is ignored by the order rule. */
@@ -426,6 +428,10 @@ export interface ChCreateRound {
   eventId?: string | null;
 }
 
+/** "White tees · 6,812 yds", or "Tees later" for a library course with none chosen yet. */
+export const teeLineText = (name: string | null | undefined, yards?: string | null) =>
+  name ? [/tees$/i.test(name) ? name : `${name} tees`, yards ?? null].filter(Boolean).join(' · ') : 'Tees later';
+
 /** The create action's input (createTournamentFromCalendar's CreateFromCalendarInput), built from the form. */
 export interface ChCreateFromCalendar {
   teamId: string;
@@ -468,7 +474,7 @@ export function toCreatePayload(
       allDay: !r.tee,
       startType: r.startType,
       ...(own ? (r.courseId ? { courseId: r.courseId } : { courseLabel: r.courseLabel ?? undefined }) : {}),
-      ...(s.course?.teeId && !own ? { teeId: s.course.teeId } : {}),
+      ...(own ? (r.courseId && r.teeId ? { teeId: r.teeId } : {}) : s.course?.teeId ? { teeId: s.course.teeId } : {}),
       ...(i === 0 && x.fromEventId ? { eventId: x.fromEventId } : r.eventId ? { eventId: r.eventId } : {}),
     };
   });

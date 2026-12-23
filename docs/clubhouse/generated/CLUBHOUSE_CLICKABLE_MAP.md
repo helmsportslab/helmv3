@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2013 controls in 454 files; 21 forward their caller's id.
+2022 controls in 455 files; 22 forward their caller's id.
 
 ## P001 Shell
 
@@ -2772,7 +2772,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P016 Tournaments
 
-159 controls.
+168 controls.
 
 ### `src/clubhouse/screens/tournaments/Compare.tsx`
 
@@ -2780,37 +2780,37 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-002 191 `Button` "Edit comparison" (button, onClick)
 - CTL-P016-003 200 `IconButton` "Swap sides" (button, onClick)
 - CTL-P016-004 201 `IconButton` "Reset to preset" (button, onClick)
-- CTL-P016-006 258 `Button` "Add event" (button, href)
-- CTL-P016-007 274 `Button` "Show comparison" (button, onClick)
-- CTL-P016-008 282 `button` "{label}" (button, onClick)
+- CTL-P016-006 259 `Button` "Add event" (button, href)
+- CTL-P016-007 276 `Button` "Show comparison" (button, onClick)
+- CTL-P016-008 284 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/EventDesk.tsx`
 
-- CTL-P016-009 127 `ExportButton` "Export (ledger)" (button) CH-16082
-- CTL-P016-010 180 `Button` "{Link rounds|Link rounds ({links})}" (button, href)
-- CTL-P016-011 185 `a` "Official results" (link, href)
-- CTL-P016-012 191 `Button` "Import results" (button, onClick)
-- CTL-P016-140 196 `Button` "{Edit the field|Add the field}" (button, onClick)
-- CTL-P016-013 199 `Button` "Manage lineup" (button, href)
-- CTL-P016-014 206 `Button` "{label}" (button, href)
-- CTL-P016-015 210 `Button` "{label}" (button, onClick)
-- CTL-P016-016 253 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-017 295 `Button` "Follow live" (button, href)
-- CTL-P016-018 329 `Button` "Enter holes" (button, onClick)
-- CTL-P016-019 355 `Button` "Compare {short}" (button, href)
-- CTL-P016-020 359 `Button` "{name}" (button, href)
-- CTL-P016-022 425 `button` "{All rounds|{R{r}|Round {r}}}" (button, onClick)
-- CTL-P016-023 432 `button` "{Team|Players}" (button, onClick)
-- CTL-P016-024 465 `Button` "Import results" (button, onClick) CH-16320
-- CTL-P016-025 482 `button` "{label}" (button, onClick)
-- CTL-P016-026 487 `button` "Show the rounds" (button, onClick)
+- CTL-P016-009 132 `ExportButton` "Export (ledger)" (button) CH-16082
+- CTL-P016-011 165 `OfficialResults` "Official results (ledger)" (href)
+- CTL-P016-010 178 `Button` "{Link rounds|Link rounds ({links})}" (button, href)
+- CTL-P016-012 184 `Button` "Import results" (button, onClick)
+- CTL-P016-140 189 `Button` "{Edit the field|Add the field}" (button, onClick)
+- CTL-P016-013 192 `Button` "Manage lineup" (button, href)
+- CTL-P016-162 198 `Button` "Edit event" (button, href)
+- CTL-P016-014 205 `Button` "{label}" (button, href)
+- CTL-P016-015 209 `Button` "{label}" (button, onClick)
+- CTL-P016-016 252 `TourCrumb` "Tournaments (ledger)" (href)
+- CTL-P016-018 313 `Button` "Enter holes" (button, onClick)
+- CTL-P016-019 339 `Button` "Compare {short}" (button, href)
+- CTL-P016-020 343 `Button` "{name}" (button, href)
+- CTL-P016-022 409 `button` "{All rounds|{R{r}|Round {r}}}" (button, onClick)
+- CTL-P016-023 416 `button` "{Team|Players}" (button, onClick)
+- CTL-P016-024 449 `Button` "Import results" (button, onClick) CH-16320
+- CTL-P016-025 466 `button` "{label}" (button, onClick)
+- CTL-P016-026 471 `button` "Show the rounds" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/EventForm.tsx`
 
-- CTL-P016-027 178 `TourCrumb` "{{name}|Tournaments}" (href)
-- CTL-P016-028 194 `Button` "Reload the event" (button, onClick)
-- CTL-P016-029 256 `Button` "Cancel" (button, href)
-- CTL-P016-030 259 `Button` "{{Saving…|Save changes}|{Creating…|Creat…" (button)
+- CTL-P016-027 203 `TourCrumb` "{{name}|Tournaments}" (href)
+- CTL-P016-028 219 `Button` "Reload the event" (button, onClick)
+- CTL-P016-029 294 `Button` "Cancel" (button, href)
+- CTL-P016-030 297 `Button` "{{Saving…|Save changes}|{Creating…|Creat…" (button)
 
 ### `src/clubhouse/screens/tournaments/History.tsx`
 
@@ -2832,92 +2832,97 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/HoleSheet.tsx`
 
-- CTL-P016-040 107 `Button` "Done" (button, onClick)
-- CTL-P016-041 116 `button` "Hole {n}, par {par}{, {strokes}…" (button, onClick)
-- CTL-P016-042 145 `button` "{s} {scoreName}" (button, onClick)
-- CTL-P016-043 159 `Button` "Clear hole {n} ({formatToPar})" (button, onClick)
+- CTL-P016-040 130 `Button` "Done" (button, onClick)
+- CTL-P016-041 139 `button` "Hole {n}, par {par}{, {strokes}…" (button, onClick)
+- CTL-P016-042 168 `button` "{s} {scoreName}" (button, onClick)
+- CTL-P016-170 181 `button` "More, {par} strokes or higher" (button, onClick)
+- CTL-P016-043 188 `Button` "Clear hole {n} ({formatToPar})" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/ImportResults.tsx`
 
-- CTL-P016-044 319 `Button` "Done" (button, onClick)
-- CTL-P016-045 324 `Button` "Start over" (button, onClick)
-- CTL-P016-046 327 `Button` "{saveLabel}" (button, onClick)
-- CTL-P016-047 353 `Button` "Choose another file" (button, onClick) CH-16180
-- CTL-P016-048 362 `Button` "Paste instead" (button, onClick) CH-16180
-- CTL-P016-049 418 `button` "{Choose the results file|Drop t…" (button, onClick)
-- CTL-P016-050 476 `Button` "Read results" (button, onClick)
-- CTL-P016-051 494 `Button` "Keep checking" (button, onClick) CH-16580
-- CTL-P016-052 498 `Button` "Start over" (button, onClick) CH-16580
-- CTL-P016-053 568 `Button` "Columns" (button, onClick)
+- CTL-P016-044 320 `Button` "Done" (button, onClick)
+- CTL-P016-045 325 `Button` "Start over" (button, onClick)
+- CTL-P016-046 328 `Button` "{saveLabel}" (button, onClick)
+- CTL-P016-047 354 `Button` "Choose another file" (button, onClick) CH-16180
+- CTL-P016-048 363 `Button` "Paste instead" (button, onClick) CH-16180
+- CTL-P016-049 419 `button` "{Choose the results file|Drop t…" (button, onClick)
+- CTL-P016-050 477 `Button` "Read results" (button, onClick)
+- CTL-P016-051 495 `Button` "Keep checking" (button, onClick) CH-16580
+- CTL-P016-052 499 `Button` "Start over" (button, onClick) CH-16580
+- CTL-P016-053 569 `Button` "Columns" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LineupBuilder.tsx`
 
-- CTL-P016-054 237 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
-- CTL-P016-055 244 `Button` "Save draft" (button, onClick)
-- CTL-P016-056 248 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-057 259 `Button` "Save draft" (button, onClick)
-- CTL-P016-058 267 `Button` "Lock lineup" (button, onClick)
-- CTL-P016-059 281 `TourCrumb` "{name}" (href)
-- CTL-P016-160 303 `Button` "Save my picks" (button, onClick) CH-16383
-- CTL-P016-161 306 `Button` "Open the newer lineup" (button, onClick) CH-16383
-- CTL-P016-060 321 `Button` "Open the roster" (button, href) CH-16362
-- CTL-P016-061 380 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-062 406 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-063 452 `Button` "{Add|Full}" (button, onClick) CH-16294
-- CTL-P016-064 479 `Button` "Keep editing" (button, onClick) CH-16560
-- CTL-P016-065 482 `Button` "Lock lineup" (button, onClick) CH-16560
-- CTL-P016-066 545 `IconButton` "Take {name} out of B spot {…" (button, onClick)
+- CTL-P016-054 266 `Button` "{Published|{Publish changes|Pub…" (button, onClick)
+- CTL-P016-055 273 `Button` "Save draft" (button, onClick)
+- CTL-P016-056 277 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-057 288 `Button` "Save draft" (button, onClick)
+- CTL-P016-058 296 `Button` "Lock lineup" (button, onClick)
+- CTL-P016-059 310 `TourCrumb` "{name}" (href)
+- CTL-P016-160 332 `Button` "Save my picks" (button, onClick) CH-16383
+- CTL-P016-161 335 `Button` "Open the newer lineup" (button, onClick) CH-16383
+- CTL-P016-165 352 `Button` "Use the qualifier’s te…" (button, onClick) CH-16384
+- CTL-P016-060 370 `Button` "Open the roster" (button, href) CH-16362
+- CTL-P016-061 430 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-062 459 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-063 505 `Button` "{Add|Full}" (button, onClick) CH-16294
+- CTL-P016-064 532 `Button` "Keep editing" (button, onClick) CH-16560
+- CTL-P016-065 535 `Button` "Lock lineup" (button, onClick) CH-16560
+- CTL-P016-066 598 `IconButton` "Take {name} out of B spot {…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LinkInbox.tsx`
 
-- CTL-P016-067 62 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-068 85 `Button` "Enter a score" (button, href)
-- CTL-P016-069 182 `Button` "Link round" (button, onClick)
-- CTL-P016-070 214 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
-- CTL-P016-071 225 `summary` "Link to an event…" (button)
-- CTL-P016-072 250 `Button` "Not a tournament round" (button, onClick)
+- CTL-P016-067 67 `TourCrumb` "Tournaments (ledger)" (href)
+- CTL-P016-174 72 `Button` "Link {plural}" (button, onClick)
+- CTL-P016-068 98 `Button` "Enter a score" (button, href)
+- CTL-P016-069 254 `Button` "Link round" (button, onClick)
+- CTL-P016-070 286 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
+- CTL-P016-071 297 `summary` "Link to an event…" (button)
+- CTL-P016-072 322 `Button` "Not a tournament round" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LiveRound.tsx`
 
-- CTL-P016-073 167 `Button` "Go live" (button, onClick)
-- CTL-P016-074 172 `Button` "Finish round" (button, onClick)
-- CTL-P016-075 176 `Button` "Resume play" (button, onClick)
-- CTL-P016-076 193 `Button` "Suspend play" (button)
-- CTL-P016-141 200 `Button` "Cancel round" (button, onClick)
-- CTL-P016-142 205 `Button` "Swap player" (button, onClick)
-- CTL-P016-143 210 `Button` "Reopen round" (button, onClick)
-- CTL-P016-077 215 `Button` "Open the event" (button, href)
-- CTL-P016-078 231 `TourCrumb` "{name}" (href)
-- CTL-P016-079 269 `Button` "Open the lineup" (button, href) CH-16370
-- CTL-P016-080 369 `Button` "Keep playing" (button, onClick) CH-16570
-- CTL-P016-081 372 `Button` "Finish round" (button, onClick) CH-16570
-- CTL-P016-082 484 `button` "{body} , {edit score|enter scor…" (button, onClick)
-- CTL-P016-083 498 `Button` "Score {name} by hole" (button, onClick)
-- CTL-P016-084 502 `Button` "{Edit|Enter} score for {name}" (button, onClick)
-- CTL-P016-158 722 `Button` "{keep}" (button, onClick)
-- CTL-P016-159 725 `Button` "{use}" (button, onClick)
-- CTL-P016-085 732 `Button` "{Unlink round|Clear score}" (button, onClick)
-- CTL-P016-086 736 `Button` "Cancel" (button, onClick)
-- CTL-P016-087 739 `Button` "Save score" (button, onClick)
-- CTL-P016-088 774 `Button` "Score hole by hole instead" (button, onClick)
-- CTL-P016-089 837 `button` "Save (Enter) (ledger)" (button)
+- CTL-P016-073 153 `Button` "Go live" (button, onClick)
+- CTL-P016-074 158 `Button` "Finish round" (button, onClick)
+- CTL-P016-075 162 `Button` "Resume play" (button, onClick)
+- CTL-P016-076 179 `Button` "Suspend play" (button)
+- CTL-P016-141 186 `Button` "Cancel round" (button, onClick)
+- CTL-P016-142 191 `Button` "Swap player" (button, onClick)
+- CTL-P016-143 196 `Button` "Reopen round" (button, onClick)
+- CTL-P016-077 201 `Button` "Open the event" (button, href)
+- CTL-P016-078 217 `TourCrumb` "{name}" (href)
+- CTL-P016-079 252 `Button` "Open the lineup" (button, href) CH-16370
+- CTL-P016-080 354 `Button` "Keep playing" (button, onClick) CH-16570
+- CTL-P016-081 357 `Button` "Finish round" (button, onClick) CH-16570
+- CTL-P016-082 475 `button` "{body} , {edit score|enter scor…" (button, onClick)
+- CTL-P016-083 489 `Button` "Score {name} by hole" (button, onClick)
+- CTL-P016-084 493 `Button` "{Edit|Enter} score for {name}" (button, onClick)
+- CTL-P016-158 766 `Button` "{keep}" (button, onClick)
+- CTL-P016-159 769 `Button` "{use}" (button, onClick)
+- CTL-P016-085 776 `Button` "{Unlink round|Clear score}" (button, onClick)
+- CTL-P016-086 780 `Button` "Cancel" (button, onClick)
+- CTL-P016-087 783 `Button` "Save score" (button, onClick)
+- CTL-P016-088 818 `Button` "Score hole by hole instead" (button, onClick)
+- CTL-P016-089 881 `button` "Save (Enter) (ledger)" (button)
 
 ### `src/clubhouse/screens/tournaments/PlayerEvent.tsx`
 
-- CTL-P016-090 128 `NextCard` "(no label)" (href)
-- CTL-P016-091 130 `LaterRows` "(no label)" (href)
-- CTL-P016-157 148 `Button` "Open the calendar" (button, href) CH-16390
-- CTL-P016-092 175 `PlayedRows` "(no label)" (href)
-- CTL-P016-093 175 `PlayedTable` "(no label)" (href)
-- CTL-P016-094 194 `FeatureCard` "{Up next: {name}|undefined}" (href)
-- CTL-P016-095 203 `Link` "{name}" (link, href)
-- CTL-P016-096 216 `Link` "Also coming up: {name}" (link, href)
-- CTL-P016-097 253 `LedgerRow` "{name}" (href)
-- CTL-P016-098 287 `Link` "{name} {{plural}|}" (link, href)
-- CTL-P016-099 335 `Link` "{name}" (link, href)
-- CTL-P016-100 376 `TourCrumb` "Tournaments (ledger)" (href)
-- CTL-P016-101 462 `Button` "{Score your round|{Check your c…" (button, onClick)
-- CTL-P016-102 568 `Button` "Save reflection" (button)
+- CTL-P016-090 133 `NextCard` "(no label)" (href)
+- CTL-P016-091 135 `LaterRows` "(no label)" (href)
+- CTL-P016-157 169 `Button` "Open the calendar" (button, href) CH-16390
+- CTL-P016-092 210 `PlayedRows` "(no label)" (href)
+- CTL-P016-093 210 `PlayedTable` "(no label)" (href)
+- CTL-P016-094 229 `FeatureCard` "{Up next: {name}|undefined}" (href)
+- CTL-P016-095 238 `Link` "{name}" (link, href)
+- CTL-P016-096 251 `Link` "Also coming up: {name}" (link, href)
+- CTL-P016-097 288 `LedgerRow` "{name}" (href)
+- CTL-P016-163 313 `LedgerRow` "{title}" (href)
+- CTL-P016-098 347 `Link` "{name} {{plural}|}" (link, href)
+- CTL-P016-099 395 `Link` "{name}" (link, href)
+- CTL-P016-100 514 `TourCrumb` "Tournaments (ledger)" (href)
+- CTL-P016-173 522 `OfficialResults` "(no label)" (href)
+- CTL-P016-101 567 `Button` "{Score your round|{Check your c…" (button, onClick)
+- CTL-P016-102 677 `Button` "Save reflection" (button)
 
 ### `src/clubhouse/screens/tournaments/Review.tsx`
 
@@ -2929,8 +2934,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/SeasonLedger.tsx`
 
-- CTL-P016-105 107 `Link` "{name}" (link, href)
-- CTL-P016-106 156 `Link` "{name} {{tourDay}|{tourDay} · {course}…" (link, href)
+- CTL-P016-105 110 `Link` "{name}" (link, href)
+- CTL-P016-106 160 `Link` "{name} {{tourDay}|{tourDay} · {course}…" (link, href)
 
 ### `src/clubhouse/screens/tournaments/TourNotice.tsx`
 
@@ -2938,34 +2943,35 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/TournamentsHome.tsx`
 
-- CTL-P016-108 101 `Button` "Add event" (button, href)
-- CTL-P016-109 120 `Button` "{Link rounds ({candidates})|Link r…" (button, href)
-- CTL-P016-110 206 `Link` "{name}" (link, href)
-- CTL-P016-111 222 `Button` "{label}" (button, href)
-- CTL-P016-112 226 `Button` "Compare lineup options" (button, href)
-- CTL-P016-113 246 `LedgerRow` "{name}" (href)
-- CTL-P016-114 308 `Button` "Set up {title}" (button, href) CH-16352
-- CTL-P016-115 311 `Button` "Add a tournament" (button, href) CH-16352
-- CTL-P016-116 329 `Button` "Add a tournament" (button, href) CH-16352
-- CTL-P016-117 332 `Button` "Plan from here instead" (button, href) CH-16352
-- CTL-P016-118 359 `LedgerRow` "{title}" (href)
-- CTL-P016-119 386 `button` "{label} ({length})" (button, onClick)
+- CTL-P016-108 112 `Button` "Add event" (button, href)
+- CTL-P016-172 120 `LedgerRow` "Link rounds" (href)
+- CTL-P016-109 138 `Button` "{Link rounds ({candidates})|Link r…" (button, href)
+- CTL-P016-110 231 `Link` "{name}" (link, href)
+- CTL-P016-111 247 `Button` "{label}" (button, href)
+- CTL-P016-112 251 `Button` "Compare lineup options" (button, href)
+- CTL-P016-113 271 `LedgerRow` "{name}" (href)
+- CTL-P016-114 333 `Button` "Set up {title}" (button, href) CH-16352
+- CTL-P016-115 336 `Button` "Add a tournament" (button, href) CH-16352
+- CTL-P016-116 354 `Button` "Add a tournament" (button, href) CH-16352
+- CTL-P016-117 357 `Button` "Plan from here instead" (button, href) CH-16352
+- CTL-P016-118 384 `LedgerRow` "{title}" (href)
+- CTL-P016-119 411 `button` "{label} ({length})" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/WhoCounted.tsx`
 
-- CTL-P016-120 93 `button` "{name} round {number}: {scoreWor…" (button, onClick)
+- CTL-P016-120 101 `button` "{name} round {number}: {scoreWo…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/compare/CompareGrid.tsx`
 
 - CTL-P016-121 109 `button` "{label}, {toUpperCase}: {text}.…" (button, onClick)
-- CTL-P016-122 303 `div` "Resize A and B columns" (onPointerDown)
-- CTL-P016-123 334 `button` "Reset" (button, onClick)
+- CTL-P016-122 310 `div` "Resize A and B columns" (onPointerDown)
+- CTL-P016-123 341 `button` "Reset" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/compare/Timeline.tsx`
 
-- CTL-P016-124 168 `div` "{toUpperCase}" (onPointerDown)
-- CTL-P016-125 173 `button` "Use {name}" (button, onClick)
-- CTL-P016-126 188 `button` "{Range start|Range end}" (button, onPointerDown)
+- CTL-P016-124 175 `div` "{toUpperCase}" (onPointerDown)
+- CTL-P016-125 180 `button` "Use {name}" (button, onClick)
+- CTL-P016-126 195 `button` "{Range start|Range end}" (button, onPointerDown)
 
 ### `src/clubhouse/screens/tournaments/fields/RoundRow.tsx`
 
@@ -2974,39 +2980,45 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/fields/TournamentFields.tsx`
 
-- CTL-P016-129 174 `button` "{{label}, course{, {teeLine}|}|…" (button, onClick)
-- CTL-P016-130 197 `input` "Same course every rou…" (role=switch, type=checkbox)
-- CTL-P016-131 268 `button` "Add a round" (button, onClick)
-- CTL-P016-132 318 `button` "More details" (button, onClick)
+- CTL-P016-129 175 `button` "{{label}, course{, {teeLine}|}|…" (button, onClick)
+- CTL-P016-130 198 `input` "Same course every rou…" (role=switch, type=checkbox)
+- CTL-P016-131 269 `button` "Add a round" (button, onClick)
+- CTL-P016-132 319 `button` "More details" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/parts.tsx`
 
-- CTL-P016-133 132 `Link` "{children}" (link, href)
+- CTL-P016-171 47 `PhoneIconAction` "Add event" (onClick)
+- CTL-P016-133 136 `Link` "{children}" (link, href)
+- forwards 146 `a` "Official results" (link, href)
 
 ### `src/clubhouse/screens/tournaments/round-actions.tsx`
 
-- CTL-P016-144 58 `Button` "Cancel" (button, onClick)
-- CTL-P016-145 61 `Button` "{confirm}" (button, onClick)
-- CTL-P016-146 134 `Button` "Cancel" (button, onClick)
-- CTL-P016-147 137 `Button` "Swap player" (button, onClick)
-- CTL-P016-148 235 `Button` "Cancel" (button, onClick)
-- CTL-P016-149 238 `Button` "Save the field" (button, onClick)
-- CTL-P016-150 261 `input` "Tied" (type=checkbox)
-- CTL-P016-151 284 `input` "Tied" (type=checkbox)
-- CTL-P016-152 286 `Button` "Remove" (button, onClick)
-- CTL-P016-153 293 `Button` "Add a team" (button, onClick)
-- CTL-P016-154 297 `button` "Save the field" (button)
-- CTL-P016-155 333 `Button` "Reopen results" (button, onClick)
-- CTL-P016-156 337 `Button` "Mark official" (button, onClick)
+- CTL-P016-144 59 `Button` "Cancel" (button, onClick)
+- CTL-P016-145 62 `Button` "{confirm}" (button, onClick)
+- CTL-P016-146 135 `Button` "Cancel" (button, onClick)
+- CTL-P016-147 138 `Button` "Swap player" (button, onClick)
+- CTL-P016-148 236 `Button` "Cancel" (button, onClick)
+- CTL-P016-149 239 `Button` "Save the field" (button, onClick)
+- CTL-P016-150 262 `input` "Tied" (type=checkbox)
+- CTL-P016-151 285 `input` "Tied" (type=checkbox)
+- CTL-P016-152 287 `Button` "Remove" (button, onClick)
+- CTL-P016-153 294 `Button` "Add a team" (button, onClick)
+- CTL-P016-154 298 `button` "Save the field" (button)
+- CTL-P016-155 342 `Button` "Reopen results" (button, onClick)
+- CTL-P016-156 346 `Button` "Mark official" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/track-actions.tsx`
 
-- CTL-P016-134 165 `IconButton` "Tournament actions" (button)
-- CTL-P016-135 176 `Button` "Keep tournament" (button, onClick) CH-16551
-- CTL-P016-136 179 `Button` "Cancel tournament" (button, onClick) CH-16551
-- CTL-P016-137 209 `Button` "Close" (button, onClick) CH-16550
-- CTL-P016-138 214 `Button` "Keep tracking" (button, onClick) CH-16550
-- CTL-P016-139 217 `Button` "Stop tracking" (button, onClick) CH-16550
+- CTL-P016-134 167 `IconButton` "Tournament actions" (button)
+- CTL-P016-135 178 `Button` "Keep tournament" (button, onClick) CH-16551
+- CTL-P016-136 181 `Button` "Cancel tournament" (button, onClick) CH-16551
+- CTL-P016-137 211 `Button` "Close" (button, onClick) CH-16550
+- CTL-P016-138 216 `Button` "Keep tracking" (button, onClick) CH-16550
+- CTL-P016-139 219 `Button` "Stop tracking" (button, onClick) CH-16550
+
+### `src/clubhouse/screens/tournaments/trip-row.tsx`
+
+- CTL-P016-164 14 `LedgerRow` "{title}" (href)
 
 ## P017 Practice
 

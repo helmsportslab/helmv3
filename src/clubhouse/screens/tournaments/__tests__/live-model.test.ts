@@ -5,7 +5,7 @@ import type { ChTourEvent, ChTourPlayerRound, ChTourRound } from '../types';
 
 const round: ChTourRound = { roundEventId: 're1', eventId: 'e1', number: 1, date: '2026-11-07', courseId: 'c', startType: 'tee_times', firstTeeAt: '2026-11-07T08:00:00-05:00', status: 'live', par: 72, thirtySix: false };
 const pr = (playerId: string, role: 'lineup' | 'individual', slot: number | null, total: number | null, over: Partial<ChTourPlayerRound> = {}): ChTourPlayerRound =>
-  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, officialTotal: null, count: 'none', ...over }) as ChTourPlayerRound;
+  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, count: 'none', ...over }) as ChTourPlayerRound;
 const event = (playerRounds: ChTourPlayerRound[]): ChTourEvent =>
   ({ id: 'e1', format: { kind: '5c4', players: 5, counting: 4, holes: 18 }, rounds: [round], entries: [], playerRounds }) as unknown as ChTourEvent;
 const hole = (roundId: string, n: number, par: number, score: number | null): LiveHoleRow => ({ roundId, hole: n, par, score });
@@ -25,6 +25,13 @@ describe('progressOf (holes a linked round has scored so far)', () => {
 });
 
 describe('buildLive (the lanes and the team line)', () => {
+  it('on an individual event everyone is an individual, a player saved in an old lineup spot too, and there is no team score', () => {
+    const e = event([pr('a', 'lineup', 1, 70), pr('b', 'individual', null, 72)]);
+    const { lanes, team } = buildLive({ ...e, format: { ...e.format, kind: 'individual' } }, round);
+    expect(lanes.map((l) => [l.playerId, l.role, l.count])).toEqual([['a', 'individual', 'individual'], ['b', 'individual', 'individual']]);
+    expect(team.toPar).toBeNull();
+  });
+
   it('counts the best four of five to par from finished totals, and says who counts', () => {
     const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 75), pr('e', 'lineup', 5, 78)]);
     const { lanes, team } = buildLive(e, round);
@@ -34,6 +41,12 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(lanes.find((l) => l.playerId === 'e')!.count).toBe('dropped');
     expect(lanes.find((l) => l.playerId === 'a')).toMatchObject({ count: 'counted', thru: 18, toPar: -2 });
     expect(lanes.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('keeps how far a player is when a hole’s par is missing, with no to par', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga' })]);
+    const { lanes } = buildLive(e, round, new Map([['ga', [1, 2, 3, 4, 5, 6].map((n) => ({ ...hole('ga', n, 4, 4), ...(n === 3 ? { par: null } : {}) }))]]));
+    expect(lanes[0]).toMatchObject({ thru: 6, toPar: null });
   });
 
   it('is live while a linked round is on the course, from its holes, and says how many counting scores are in', () => {

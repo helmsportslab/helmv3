@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { PlayerEvent } from '../screens/tournaments/PlayerEvent';
+import { LIVE_REFRESH_MS } from '../screens/tournaments/live-refresh';
 import { formatToPar, inDays, teamToday } from '../screens/tournaments/format';
 import type { ChTourLoad, ChTourPlayerData } from '../screens/tournaments/types';
 
@@ -45,6 +46,21 @@ describe('PlayerEvent, the list', () => {
     expect(c.textContent).not.toMatch(/counted|dropped/i);
   });
 
+  it.each([true, false])('shows one season under Played, the newest first, and the picker opens last season’s (phone %s)', (phone) => {
+    const old = { ...played[0]!, eventId: 'old', name: 'Spring Classic', startDate: '2025-10-04', endDate: '2025-10-05' };
+    const c = draw({ ...fx.list, list: [...fx.list.list, old] }, { phone });
+    const sec = within(c.querySelector<HTMLElement>('[aria-labelledby="ch-tour-pl-played-t"]')!);
+    const pick = sec.getByRole('combobox', { name: 'Season' });
+    expect([...pick.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['2026–27', '2025–26']);
+    expect(sec.queryByText('Spring Classic')).toBeNull();
+    fireEvent.change(pick, { target: { value: '2025–26' } });
+    expect(sec.getByText('Spring Classic')).toBeTruthy();
+    expect(sec.queryByText(played[0]!.name)).toBeNull();
+    cleanup();
+    // One season needs no picker.
+    expect(within(draw(fx.list, { phone })).queryByRole('combobox', { name: 'Season' })).toBeNull();
+  });
+
   it('draws the next event as the one green card: where, when, how far off, and each day with its first tee', () => {
     const c = draw(fx.list);
     const next = coming[0]!;
@@ -58,7 +74,7 @@ describe('PlayerEvent, the list', () => {
     expect(card.querySelector('.ch-feat__chip')?.textContent).toBe(inDays(teamToday(fx.list.now, fx.list.team.timezone), next.startDate));
     const days = card.querySelectorAll('.ch-tour-pl-next__day');
     expect(days).toHaveLength(next.days.length);
-    expect(days[0]?.textContent).toMatch(/^Round 1.*First tee \d{1,2}:\d{2} [AP]M$/);
+    expect(days[0]?.textContent).toMatch(/^Round 1.*First group \d{1,2}:\d{2} [AP]M ET$/);
     // The rest of the calendar follows it, a row an event.
     expect(c.querySelectorAll('.ch-tour-pl-later .ch-lgr__row')).toHaveLength(coming.length - 1);
     cleanup();
@@ -119,6 +135,37 @@ describe('PlayerEvent, the list', () => {
     expect(c.querySelector('.ch-feat')).toBeNull();
   });
 
+  it('an event past its last day that nobody closed waits under Played with its scores pending (TRN-C36)', () => {
+    const next = coming[0]!;
+    const old = { ...next, eventId: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, mine: null };
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx.list, list: [old, ...fx.list.list] }, { phone });
+      expect(c.querySelector('.ch-tour-pl-next')?.textContent).toContain(next.name);
+      const group = within(c).getByRole('region', { name: 'Played' });
+      expect(within(group).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
+      expect(group.textContent).toContain('Scores pending');
+      cleanup();
+    }
+  });
+
+  it('shows the calendar’s tournaments the coach has not set up yet, never "No tournaments yet" (TRN-C35)', () => {
+    const calendar = [
+      { eventIds: ['c1', 'c2'], title: 'Fall Classic', first: '2026-10-26', last: '2026-10-27' },
+      { eventIds: ['c3'], title: 'Winter Links', first: '2026-11-09', last: '2026-11-09' },
+    ];
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx.list, list: [], calendar }, { phone });
+      expect(c.textContent).not.toContain('No tournaments yet');
+      const group = within(c).getByRole('region', { name: 'On the calendar' });
+      expect(within(group).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/calendar?event=c1', '/golf/dashboard/calendar?event=c3']);
+      expect(group.textContent).toContain('Lineup and scores come when your coach sets it up.');
+      cleanup();
+    }
+    const failed = draw({ ...fx.list, list: [], calendar: [], errors: { calendar: true } });
+    expect(failed.querySelector('[data-ch-code="CH-16253"]')).not.toBeNull();
+    expect(failed.textContent).not.toContain('No tournaments yet');
+  });
+
   it('says there are no tournaments yet (CH-16390), never a failure', () => {
     const c = draw({ ...fx.list, list: [] });
     const empty = c.querySelector('[data-ch-code="CH-16390"]');
@@ -162,6 +209,14 @@ describe('PlayerEvent, an event', () => {
     }
   });
 
+  it('gives the player the host’s official results link when one is saved', () => {
+    const c = draw(oakmont);
+    expect(within(c).getByRole('link', { name: 'Official results' })).toHaveAttribute('href', oakmont.event!.event.resultsUrl);
+    cleanup();
+    const none = draw({ ...oakmont, event: { ...oakmont.event!, event: { ...oakmont.event!.event, resultsUrl: null } } });
+    expect(within(none).queryByRole('link', { name: 'Official results' })).toBeNull();
+  });
+
   it('draws the reveal when it is open to the player, and a plain line when it is not', () => {
     expect(draw(oakmont).querySelector('[data-ch-reveal]')?.getAttribute('data-ch-reveal')).not.toBe('closed');
     cleanup();
@@ -180,7 +235,29 @@ describe('PlayerEvent, an event', () => {
     cleanup();
     const alt = draw({ ...oakmont, event: { ...e, reveal: { ...reveal, status: 'alternate', counting: [{ roundNumber: 1, state: 'not_playing' }] } } });
     expect(alt.querySelector('[data-ch-count-round]')).toBeNull();
-    expect(alt.querySelector('[data-ch-reveal="alternate"]')?.textContent).toContain('You’re the alternate');
+    expect(alt.querySelector('[data-ch-reveal="alternate"]')?.textContent).toContain('You were the alternate and didn’t play');
+  });
+
+  it('an alternate at a finished event is told they didn’t play and is not asked for a reflection', () => {
+    const e = oakmont.event!;
+    const c = draw({ ...oakmont, event: { ...e, event: { ...e.event, playerRounds: [] }, reflection: null, reveal: { ...e.reveal!, status: 'alternate', counting: e.event.rounds.map((r) => ({ roundNumber: r.number, state: 'not_playing' as const })) } } });
+    expect(c.textContent).toContain('You were the alternate and didn’t play');
+    expect(c.textContent).not.toContain('Decided when the round is final');
+    expect(c.querySelector('#ch-tour-pl-reflect')).toBeNull();
+    expect(screen.queryByLabelText(/What went well/)).toBeNull();
+  });
+
+  it('a substitute sees the round they sat out as "Didn’t play", and when it locked is gone once the event has begun', () => {
+    const e = oakmont.event!;
+    const c = draw({ ...oakmont, event: { ...e, reveal: { ...e.reveal!, status: 'individual', slot: null, lockedAt: '2026-10-05T22:00:00Z', counting: [{ roundNumber: 1, state: 'not_playing' }, { roundNumber: 2, state: 'individual' }] } } });
+    expect(c.querySelector('[data-ch-count-round="1"]')?.textContent).toContain('Didn’t play');
+    expect(c.querySelector('[data-ch-reveal]')?.textContent).not.toMatch(/locked/i);
+  });
+
+  it('a shotgun round says so, with the zone', () => {
+    const next = fx.list.list.find((x) => x.status !== 'complete')!;
+    const c = draw({ ...fx.list, list: [{ ...next, days: [{ number: 1, date: next.startDate, startType: 'shotgun', firstTeeAt: `${next.startDate}T13:10:00Z` }] }] });
+    expect(c.querySelector('.ch-tour-pl-next__day')?.textContent).toMatch(/Shotgun 9:10 AM ET$/);
   });
 
   it('says the spot did not load (CH-16293) instead of "not published"', () => {
@@ -241,6 +318,25 @@ describe('PlayerEvent, the reflection', () => {
     expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled();
   });
 
+  it('re-reads while their round is being played, says when it can’t, and is quiet otherwise (TRN-C10)', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<PlayerEvent data={oakmont} load="ready" phone={false} />);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 2));
+      expect(nav.refresh).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-ch-live-asof]')).toBeNull();
+      const ev = oakmont.event!;
+      const playing = { ...ev.event, rounds: ev.event.rounds.map((r, i) => (i === 0 ? { ...r, status: 'live' as const } : r)) };
+      rerender(<PlayerEvent data={{ ...oakmont, event: { ...ev, event: playing } }} load="ready" phone={false} />);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS + 1));
+      expect(nav.refresh).toHaveBeenCalledTimes(1);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 3));
+      expect(document.querySelector('[data-ch-live-asof]')?.textContent).toContain('Can’t update, retrying');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('saves the typed text for this event through saveTournamentReflection, then re-reads', async () => {
     reflect.mockResolvedValue({ success: true, data: { savedAt: '2026-11-07T12:00:00Z' } });
     draw(unwritten(oakmont));
@@ -274,10 +370,15 @@ describe('PlayerEvent, the reflection', () => {
     expect(nav.refresh).not.toHaveBeenCalled();
   });
 
-  it('opens once a round has started, and not before', () => {
-    const e = oakmont.event!;
-    const before = draw({ ...oakmont, event: { ...e, event: { ...e.event, rounds: e.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const })) } } });
+  it('opens once the player has a score, and says what it waits on until then', () => {
+    const e = unwritten(oakmont).event!;
+    const coming = { ...e, event: { ...e.event, status: 'upcoming' as const, playerRounds: [], rounds: e.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const })) } };
+    const before = draw({ ...oakmont, event: coming });
     expect(before.textContent).toContain('once the first round has started');
+    expect(screen.queryByLabelText(/What went well/)).toBeNull();
+    cleanup();
+    const playing = draw({ ...oakmont, event: { ...coming, event: { ...coming.event, status: 'live' as const, rounds: e.event.rounds.map((r, i) => ({ ...r, status: i ? ('upcoming' as const) : ('live' as const) })) } } });
+    expect(playing.textContent).toContain('once your score is in');
     expect(screen.queryByLabelText(/What went well/)).toBeNull();
   });
 
@@ -307,5 +408,12 @@ describe.each([
     const c = draw(oakmont, { phone });
     expect(c.querySelector('.ch-tour')?.classList.contains('is-phone')).toBe(phone);
     expect(within(c).queryAllByRole('link', { name: /Tournaments/ }).length + c.querySelectorAll('button').length).toBeGreaterThan(0);
+  });
+});
+
+describe('PlayerEvent, the event’s trip (TRN-C19)', () => {
+  it('a player on the event opens the same trip as the coach, from one row', () => {
+    const c = draw(fx.events.e34!);
+    expect(c.querySelector('[data-ctl="CTL-P016-164"]')).toHaveAttribute('href', '/golf/dashboard/team-hub?tab=travel&trip=it-pinehurst');
   });
 });

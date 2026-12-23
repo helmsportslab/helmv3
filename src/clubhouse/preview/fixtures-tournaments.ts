@@ -297,6 +297,7 @@ function buildEvent(def: EventDef, trust: ChTourTrust = 'official'): ChTourEvent
     firstTeeAt: `${date}T08:10:00-04:00`,
     status: def.scores ? trust : 'upcoming',
     par: c.par,
+    rating: c.rating,
     thirtySix: def.rounds.filter((d) => d === date).length > 1,
   }));
   const entries: ChTourEntry[] = [
@@ -332,15 +333,14 @@ function buildEvent(def: EventDef, trust: ChTourTrust = 'official'): ChTourEvent
           roundId: `${rd.roundEventId}-${e.playerId}`,
           holesKnown: true,
           shotData: shotFlag(def, e.playerId, i, r),
-          officialTotal: null,
           count,
         });
       }
     });
   }
   const done = teamRounds.length > 0;
-  const ev = done ? teamEvent(engineRounds) : null;
-  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal } : null;
+  const ev = done ? teamEvent(engineRounds, rounds.length) : null;
+  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal, through: ev.through && { ...ev.through, place: null, among: 0 } } : null;
   const field = done && def.finish ? buildField(def, teamRounds.map((t) => t.total ?? 0), c.par * def.format.counting * rounds.length) : null;
   const team = playerRounds.filter((p) => p.role !== 'individual');
   return {
@@ -698,18 +698,7 @@ function oakmontReview(pool: ChTourCompareRound[]): ChTourReview {
   };
 }
 
-const PINEHURST_TRIP: ChTourTrip = {
-  stops: [
-    { at: '2026-10-19T13:00:00-04:00', kind: 'depart', label: 'Depart', detail: 'Practice facility', changedFrom: null },
-    { at: '2026-10-19T17:30:00-04:00', kind: 'hotel', label: 'Pine Needles Lodge', detail: 'Room with Eli', changedFrom: null },
-    { at: '2026-10-19T15:00:00-04:00', kind: 'practice', label: 'Practice round', detail: 'Pinehurst No. 2', changedFrom: null },
-    { at: '2026-10-20T08:10:00-04:00', kind: 'round', label: 'Round 1', detail: 'Hole 10', changedFrom: null },
-    { at: '2026-10-21T08:30:00-04:00', kind: 'round', label: 'Round 2', detail: 'Hole 1', changedFrom: '2026-10-21T08:10:00-04:00' },
-    { at: '2026-10-21T17:00:00-04:00', kind: 'return', label: 'Return', detail: 'Practice facility', changedFrom: null },
-  ].sort((a, b) => a.at.localeCompare(b.at)) as ChTourTrip['stops'],
-  wear: 'Fri: navy polo, khaki. Sat: white polo, navy.',
-  packing: ['Rain gear', 'Yardage book', 'Two dozen balls', 'Team polos'],
-};
+const PINEHURST_TRIP: ChTourTrip = { id: 'it-pinehurst', title: 'Pinehurst Intercollegiate', dates: 'Mon, Oct 19 – Wed 21', place: 'Pinehurst, NC' };
 
 // ── The live round (e34, round 1) ──────────────────────────────────────────────────────────────────────────────
 
@@ -734,6 +723,7 @@ function emptyLiveSnapshot(now: string, e34: ChTourEvent): ChTourLiveSnapshot {
   const built = buildLive(event, round);
   return {
     now,
+    timezone: TEAM.timezone,
     seq: 0,
     event,
     round,
@@ -812,6 +802,7 @@ function liveSnapshot(e34: ChTourEvent): ChTourLiveSnapshot {
   });
   return {
     now: TOUR_NOW_LIVE,
+    timezone: TEAM.timezone,
     seq: 214,
     event: {
       ...e34,
@@ -873,12 +864,6 @@ function events(state: ChTourPreviewState): ChTourEvent[] {
   // Thin: early in the season, Sedgefield is the only result so far.
   if (state === 'thin') defs = EVENT_DEFS.filter((d) => d.season !== '2026-27' || d.id === 'e31' || !d.scores);
   const out = defs.map((d) => buildEvent(d, state === 'provisional' && d.id === 'e33' ? 'final' : 'official'));
-  if (state === 'provisional') {
-    const e33 = out.find((e) => e.id === 'e33');
-    const sofia = e33?.playerRounds.find((p) => p.playerId === 'sofia' && p.roundNumber === 3);
-    // The imported leaderboard has Sofia at 73 in round 3; her card says 74 (the design's provisional scenario).
-    if (sofia) sofia.officialTotal = 73;
-  }
   if (state === 'live') {
     const e34 = out.find((e) => e.id === 'e34');
     if (e34) {
@@ -896,7 +881,7 @@ function events(state: ChTourPreviewState): ChTourEvent[] {
 }
 
 function emptyDesk(now: string, e: ChTourEvent): ChTourDeskData {
-  return { now, teamName: TEAM.name, event: e, players: PLAYERS, courses: COURSES, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} };
+  return { now, timezone: TEAM.timezone, teamName: TEAM.name, event: e, players: PLAYERS, courses: COURSES, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {} };
 }
 
 /** The upcoming Pinehurst event, kept even in the empty state so the desk, lineup and live views have an event. */
@@ -994,6 +979,8 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       vsField: fieldPer != null && ours != null ? round1(ours - fieldPer) : null,
       rounds: team.length,
       players: new Set(team.map((p) => p.playerId)).size,
+      rated: { rounds: team.length, players: new Set(team.map((p) => p.playerId)).size },
+      ratedMatched: { rounds: matched.length, players: new Set(matched.map((p) => p.playerId)).size },
       scorecardsOnly: e.coverage.withShots === 0,
     };
   });
@@ -1074,6 +1061,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const lad = home.ladder;
   const lineup: ChTourLineupData = {
     now,
+    timezone: TEAM.timezone,
     event: e34,
     players: PLAYERS,
     candidates: empty
@@ -1103,7 +1091,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
     projectionShort: [],
     lineup: empty ? { ...e34.lineup, status: 'none', set: 0 } : e34.lineup,
     version: 3,
-    qualifier: empty ? null : { id: 'q-pinehurst', name: 'Pinehurst qualifier' },
+    qualifier: empty ? null : { id: 'q-pinehurst', name: 'Pinehurst qualifier', picks: ['theo', 'sofia', 'ava', 'eli', 'jonah'] },
     errors: partial ? { qualifier: true } : {},
   };
 
@@ -1168,7 +1156,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const list = [...all]
     .filter((e) => e.seasonId === '2026-27')
     .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
+    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
   const seasonRounds = pool.filter((r) => r.playerId === 'jonah' && r.date >= '2026-08-01');
   const per18 = (ctx: ChTourCompareRound['context']) => {
     const rs = seasonRounds.filter((r) => r.context === ctx && r.holes === 18);
@@ -1201,6 +1189,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       ...playerBase,
       event: {
         event: e,
+        courseNames: e.courseIds.flatMap((id) => COURSES[id]?.name ?? []),
         reveal:
           revealed && entry
             ? {

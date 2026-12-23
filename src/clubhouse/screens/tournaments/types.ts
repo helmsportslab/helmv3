@@ -52,6 +52,11 @@ export interface TeamEventResult {
   toPar: number | null;
   rounds: TeamRoundResult[];
   droppedTotal: number | null;
+  /**
+   * The rounds that are in while others are not (TRN-C15): their total, and where that stands among the teams with those
+   * same rounds in. Never final, and never read into a season figure or a record.
+   */
+  through?: { rounds: number; of: number; total: number; toPar: number; place: string | null; among: number } | null;
 }
 
 // ── Vocabulary ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -68,7 +73,7 @@ export type ChTourEntryRole = 'lineup' | 'alternate' | 'individual';
 /** D-92: only the A squad feeds team stats and the season record. */
 export type ChTourSquad = 'A' | 'B';
 /** The event desk's emphasis across the week (principle 3). */
-export type ChTourMood = 'prep' | 'live' | 'result' | 'review';
+export type ChTourMood = 'prep' | 'live' | 'result';
 
 /**
  * What the coach is told about a round or an event on the team's calendar day (coach audit, 13 Nov 2026). The stored
@@ -160,6 +165,8 @@ export interface ChTourRound {
   status: ChTourRoundStatus;
   /** One player's par for the round (72), so a team's par is `par × counting`. */
   par: number;
+  /** The rating of the tee the round was set up with, for eighteen holes. Null (or left out) with no tee: then no figure is read against a rating. */
+  rating?: number | null;
   /** Two rounds share a date: a 36-hole day. */
   thirtySix: boolean;
   /** The round doesn't count: washed out after it started (the coach's "Cancel round", reopenable), or cancelled on the calendar. */
@@ -200,8 +207,6 @@ export interface ChTourPlayerRound {
   holesKnown: boolean;
   /** Strokes-gained data exists for this round (the design's shot dot). */
   shotData: boolean;
-  /** The host's official total when it differs from our card (D-82: shown, never silently picked). */
-  officialTotal: number | null;
   live?: { thru: number; toPar: number; holesLeft?: number };
   /** Precomputed from the round's TeamRoundResult. */
   count: ChTourCount;
@@ -461,6 +466,8 @@ export interface ChTourHoleCard {
 export interface ChTourHoleLedger {
   courseId: string;
   pars: number[];
+  /** Hole pars by round number, for an event that plays more than one course; `pars` are the first round's. */
+  parsByRound?: Readonly<Record<number, number[]>>;
   handicaps: Array<number | null>;
   cards: ChTourHoleCard[];
   /** Rounds entered as totals only: in team scores, never in hole figures. */
@@ -508,21 +515,20 @@ export interface ChTourStory {
   swingHole: { n: number; toPar: number } | null;
 }
 
+/** The event's trip as its one row names it: Team Hub's Travel holds the itinerary itself (TRN-C19). */
 export interface ChTourTrip {
-  stops: Array<{
-    at: string;
-    kind: 'depart' | 'hotel' | 'practice' | 'round' | 'return';
-    label: string;
-    detail: string | null;
-    /** The old time, struck through, when it changed. */
-    changedFrom: string | null;
-  }>;
-  wear: string | null;
-  packing: string[];
+  id: string;
+  title: string;
+  /** "Fri, Nov 13 – Sun 15"; null with no departure day saved. */
+  dates: string | null;
+  /** The destination, when the title is not already it. */
+  place: string | null;
 }
 
 export interface ChTourDeskData {
   now: string;
+  /** The team's time zone: every clock time on the page is read in it. */
+  timezone: string;
   /** Our team's name as the roster has it, for finding our rows in an imported results file (F-01). */
   teamName?: string | null;
   event: ChTourEvent;
@@ -613,8 +619,12 @@ export interface ChTourHistoryPoint {
   matched: number | null;
   /** Our average per round minus the field's, where the field is entered. */
   vsField: number | null;
+  /** Every team round played, and who played them. */
   rounds: number;
   players: number;
+  /** Of those, the ones on a rated tee: what `actual` and `matched` average. */
+  rated: { rounds: number; players: number };
+  ratedMatched: { rounds: number; players: number };
   scorecardsOnly: boolean;
 }
 
@@ -791,7 +801,7 @@ export interface ChTourEventDraft {
   /** F-05: minutes before round 1's first tee to lock the lineup by (10 unless the coach chose otherwise). Optional in fixtures. */
   lockMinutes?: number;
   /** `eventId` and `teeId` are a saved round's own, sent back with an edit so it stays the same round on the same tee. */
-  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; startType: ChTourStartType; firstTee: string | null }>;
+  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; teeName?: string | null; /** Saved as an all-day entry: it has no tee time. */ allDay?: boolean; startType: ChTourStartType; firstTee: string | null }>;
   fieldSize: number | null;
   fieldTeams: string[];
   line: { kind: 'advance' | 'cut' | 'match_play'; places: number } | null;
@@ -839,6 +849,8 @@ export interface ChTourCandidate {
 
 export interface ChTourLineupData {
   now: string;
+  /** The team's time zone: every clock time on the page is read in it. */
+  timezone: string;
   event: ChTourEvent;
   players: ChTourPlayer[];
   candidates: ChTourCandidate[];
@@ -854,7 +866,8 @@ export interface ChTourLineupData {
   lineup: ChTourLineupState;
   /** The event's version, the compare-and-set `setTournamentEntries` sends back (null if unknown). */
   version: number | null;
-  qualifier: { id: string; name: string } | null;
+  /** The confirmed qualifier that picks for this event, and its team in pick order. Null with none linked, or one still open. */
+  qualifier: { id: string; name: string; picks: string[] } | null;
   errors: Partial<Record<'roster' | 'qualifier' | 'projection', true>>;
   /**
    * F-05: the team's roster limit, as the Roster header counts it (active players less those marked as not counting).
@@ -912,6 +925,8 @@ export interface ChTourScoreSheet {
 
 export interface ChTourLiveSnapshot {
   now: string;
+  /** The team's time zone: the page's times are the team's, named. */
+  timezone: string;
   seq: number;
   event: ChTourEvent;
   round: ChTourRound;
@@ -955,10 +970,10 @@ export interface ChTourReveal {
   lockedAt: string | null;
   /**
    * Whether the player's score counted, by round, once the round is final: the scoring engine's answer from the scores
-   * a teammate may read at that point (D-85). `pending` until then; `not_playing` for the alternate and a player who is
-   * not travelling.
+   * a teammate may read at that point (D-85). `pending` until then; `waiting` when the round is final but a lineup score
+   * is missing; `unread` when the scores did not load; `not_playing` for the alternate and a player who is not travelling.
    */
-  counting: Array<{ roundNumber: number; state: ChTourCount | 'pending' | 'not_playing' }>;
+  counting: Array<{ roundNumber: number; state: ChTourCount | 'pending' | 'waiting' | 'unread' | 'not_playing' }>;
 }
 
 export interface ChTourPlayerMoment {
@@ -969,6 +984,8 @@ export interface ChTourPlayerMoment {
 
 export interface ChTourPlayerEvent {
   event: ChTourEvent;
+  /** The names of its courses, in round order: an event from an earlier season isn't in `list`. */
+  courseNames: string[];
   /** Null before the reveal: "Lineup not published yet · locks Fri 7:50 AM". */
   reveal: ChTourReveal | null;
   trip: ChTourTrip | null;
@@ -999,7 +1016,7 @@ export interface ChTourPlayerData {
   now: string;
   me: ChTourPlayer;
   team: ChTourTeam;
-  /** The list (`/tournaments` for a player): upcoming first, then past events with the player's own line. */
+  /** The list (`/tournaments` for a player): upcoming first, then the past events of every season with the player's own line. An event's page carries that event alone. */
   list: Array<{
     eventId: string;
     name: string;
@@ -1010,18 +1027,20 @@ export interface ChTourPlayerData {
     /** What the player is told now, on the team's day (`ChTourEvent.show`). */
     show: ChTourEvent['show'];
     /** The event's days in round order, each with its first tee where one is set: the card for the next event reads them. */
-    days: Array<{ number: number; date: string; firstTeeAt: string | null }>;
+    days: Array<{ number: number; date: string; startType: ChTourStartType; firstTeeAt: string | null }>;
     /**
      * The player’s own line: their total over `rounds` scored rounds, that total against par, and each round's own score in
      * round order (null where they have none). Team counting is not theirs to read (D-85).
      */
     mine: { place: string | null; total: number | null; toPar: number | null; rounds: number; scores: Array<{ number: number; total: number | null; toPar: number | null }> } | null;
   }>;
+  /** The list's calendar tournaments that the coach has not set up here yet (TRN-C35); absent is none. */
+  calendar?: import('./setup-groups').ChTourSetupGroup[];
   /** The open event; null on the list. */
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

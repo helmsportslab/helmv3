@@ -436,6 +436,8 @@ const scoreOptions = z.object({
   replaceLinked: z.boolean().optional(),
   /** Takes the score, its link and its note off the round. The GolfHelm round itself is kept. */
   clear: z.boolean().optional(),
+  /** With `clear`: leaves the note as it is (taking back a link, which never wrote one). */
+  keepNote: z.boolean().optional(),
 });
 export type TourScoreOptions = z.infer<typeof scoreOptions>;
 
@@ -453,7 +455,7 @@ async function enterTournamentScoreImpl(roundEventId: string, playerId: string, 
   if (![roundEventId, playerId].every((x) => uuid.safeParse(x).success) || !parsed.success || !opts.success) return refuse('invalid');
   const s = parsed.data;
   if (anyObjectionableLanguage([s.note])) return refuse('language');
-  const { seen, replaceLinked, clear } = opts.data;
+  const { seen, replaceLinked, clear, keepNote } = opts.data;
   return asCoach<null, TourScoreResult>(async (c) => {
     const plays = await playsRound(c, 'enterTournamentScore', roundEventId, playerId);
     if (plays) return plays;
@@ -490,7 +492,7 @@ async function enterTournamentScoreImpl(roundEventId: string, playerId: string, 
     }
     // The reason (a WD or DQ note) is coach-only: its own table, never the row teammates can read (audit bug 6).
     // Left out (undefined), the note stays as it is; null or blank clears it, and so does clearing the score.
-    const typed = clear ? null : s.note;
+    const typed = clear ? (keepNote ? undefined : null) : s.note;
     const note = typed?.trim() || null;
     const noteWrite = typed === undefined
       ? { error: null }

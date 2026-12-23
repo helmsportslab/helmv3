@@ -72,7 +72,7 @@ export function resultsCsv(data: Pick<ChTourDeskData, 'event' | 'players' | 'tea
       null,
       row.player?.name ?? 'Unnamed player',
       row.entry.squad === 'B' ? `${us} B` : us,
-      ROLE[row.entry.role],
+      row.sub ?? ROLE[row.entry.role],
       ...row.cells.map((c, i) => cell(c, e.rounds[i])),
       row.total,
       toPar,

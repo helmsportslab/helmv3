@@ -70,6 +70,16 @@ export function validateScore(f: ScoreForm): { ok: true; input: TourScoreInput }
   return { ok: true, input: inputOf(f) };
 }
 
+/** Totals past these are rare enough to ask about once before saving: 18 holes, and half of that for nine. */
+const UNUSUAL = { 18: [55, 130], 9: [28, 65] } as const;
+
+/** True for a played round whose total is so low or so high it may be a slip of the keys. */
+export function unusualTotal(input: TourScoreInput, holes: 9 | 18): boolean {
+  if (input.status !== 'ok' || input.total == null) return false;
+  const [low, high] = UNUSUAL[holes];
+  return input.total < low || input.total > high;
+}
+
 /** The three numbers on a card that decide each other: the round total and its two nines. */
 export type NineKey = 'total' | 'front' | 'back';
 

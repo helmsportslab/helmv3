@@ -14,6 +14,9 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
+.ch-tour-live-muted.is-behind {
+  color: var(--ch-warning-600);
+}
 .ch-tour-live-rounds {
   max-width: 320px;
 }

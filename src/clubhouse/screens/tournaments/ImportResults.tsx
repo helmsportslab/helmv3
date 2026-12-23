@@ -23,6 +23,7 @@ import {
   buildPlan,
   fileTeams,
   importInput,
+  MANY_ROUNDS,
   planCounts,
   withChoices,
   type ChImportInput,
@@ -611,15 +612,18 @@ function CheckView({
           {(plan.pickRound != null || teams.length > 1) && (
             <div className="ch-tour-imp-ask">
               {plan.pickRound != null && (
-                <ImpField className="ch-tour-imp-ask__f" label="These holes are for">
+                <ImpField className="ch-tour-imp-ask__f" label={plan.loneTotals ? 'Each player’s total is for' : 'These holes are for'}>
                   {(id) => (
                     <Select
                       id={id}
                       value={String(plan.pickRound)}
-                      options={e.rounds.map((r) => ({
-                        value: String(r.number),
-                        label: `Round ${r.number}`,
-                      }))}
+                      options={[
+                        ...e.rounds.map((r) => ({
+                          value: String(r.number),
+                          label: `Round ${r.number}`,
+                        })),
+                        ...(plan.loneTotals ? [{ value: String(MANY_ROUNDS), label: 'More than one round' }] : []),
+                      ]}
                       onChange={(v) => {
                         haptic('select');
                         onPickRound(Number(v));
@@ -674,7 +678,7 @@ function CheckView({
             ) : (
               <ul className="ch-tour-imp-ps">
                 {plan.players.map((p) => (
-                  <PlayerRow key={p.key} p={p} data={data} onPick={onPick} onUse={onUse} />
+                  <PlayerRow key={p.key} p={p} data={data} heldBy={(id) => plan.players.find((x) => x.key !== p.key && x.playerId === id)?.fileName ?? null} onPick={onPick} onUse={onUse} />
                 ))}
               </ul>
             )}
@@ -719,6 +723,7 @@ const SKIP_WORD = {
   not_playing: 'Not in the lineup',
   no_round: 'No such round',
   no_score: 'No score',
+  many_rounds: 'Several rounds',
 } as const;
 
 function roundTotal(r: ChPlanRound): string {
@@ -730,14 +735,21 @@ function roundTotal(r: ChPlanRound): string {
 function PlayerRow({
   p,
   data,
+  heldBy,
   onPick,
   onUse,
 }: {
   p: ChPlanPlayer;
   data: ChTourDeskData;
+  /** The other row in the file already matched to this roster player, by its name there. */
+  heldBy: (id: string) => string | null;
   onPick: (key: string, id: string | null) => void;
   onUse: (key: string, use: 'file' | 'card') => void;
 }) {
+  // The roster player just picked here who is another row's already: refused, and said, until that row lets them go.
+  const [refused, setRefused] = useState<string | null>(null);
+  const holder = refused ? heldBy(refused) : null;
+  const refusalId = useId();
   const roster = data.players.filter((x) => !x.alumni || x.id === p.playerId);
   const order = [...p.candidates.filter((id) => roster.some((x) => x.id === id)), ...roster.map((x) => x.id).filter((id) => !p.candidates.includes(id))];
   const who = data.players.find((x) => x.id === p.playerId);
@@ -752,6 +764,7 @@ function PlayerRow({
           {p.how === 'close' && <TourChip tone="warn">Close match</TourChip>}
           <Select
             label={`Roster match for ${p.fileName}`}
+            describedBy={holder ? refusalId : undefined}
             value={p.playerId ?? ''}
             options={[
               { value: '', label: 'Not on our roster' },
@@ -761,12 +774,22 @@ function PlayerRow({
               })),
             ]}
             onChange={(v) => {
+              if (v && heldBy(v)) {
+                setRefused(v);
+                return;
+              }
               haptic('select');
+              setRefused(null);
               onPick(p.key, v || null);
             }}
           />
         </span>
       </div>
+      {holder && (
+        <p id={refusalId} className="ch-tour-imp-note" role="alert">
+          {data.players.find((x) => x.id === refused)?.name ?? 'That player'} is already matched to {holder}. Change that row first.
+        </p>
+      )}
       <ul className="ch-tour-imp-p__r" aria-label={`${p.fileName}’s rounds`}>
         {p.rounds.map((r) => {
           const word = !p.playerId
@@ -784,7 +807,7 @@ function PlayerRow({
           return (
             <li key={r.roundNumber}>
               <TourChip tone={tone}>
-                <span>R{r.roundNumber}</span>
+                <span>{r.skip === 'many_rounds' ? 'Total' : `R${r.roundNumber}`}</span>
                 <b className="ch-num">{roundTotal(r)}</b>
                 <span>{word}</span>
               </TourChip>

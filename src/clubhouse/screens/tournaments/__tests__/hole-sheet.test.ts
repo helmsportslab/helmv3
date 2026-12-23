@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/app/golf/actions/tournaments-holes', () => ({ saveTournamentHole: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
-import { cardLine, nextHole, scoreName, strokeChoices, type SheetHole } from '../HoleSheet';
+import { cardLine, moreChoices, nextHole, openingHole, scoreName, strokeChoices, type SheetHole } from '../HoleSheet';
 
 const holes = (strokes: Array<number | null>, par = 4): SheetHole[] => strokes.map((s, i) => ({ n: i + 1, par, strokes: s }));
 
@@ -12,6 +12,22 @@ describe('strokeChoices', () => {
     expect(strokeChoices(4)).toEqual([2, 3, 4, 5, 6, 7, 8]);
     expect(strokeChoices(3)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(strokeChoices(5)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+  });
+});
+
+describe('moreChoices', () => {
+  it('goes on from five over to the most a hole takes, so a 10 on a par 4 can be entered', () => {
+    expect(moreChoices(4)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  });
+});
+
+describe('openingHole', () => {
+  it('goes on from where the player began, so a group that started on 10 opens on the hole after its last', () => {
+    const at = (...scored: number[]) => openingHole(Array.from({ length: 18 }, (_, i) => ({ n: i + 1, par: 4, strokes: scored.includes(i + 1) ? 4 : null })));
+    expect(at()).toBe(1);
+    expect(at(1, 2, 3)).toBe(4);
+    expect(at(10, 11, 12)).toBe(13);
+    expect(at(10, 11, 12, 13, 14, 15, 16, 17, 18, 1, 2)).toBe(3);
   });
 });
 

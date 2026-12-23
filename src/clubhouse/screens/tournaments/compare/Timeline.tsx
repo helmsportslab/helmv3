@@ -96,15 +96,22 @@ export function Timeline({
       const v = dateAt((ev.clientX - box.left) / box.width);
       show(which === 0 ? [v < r0[1] ? v : r0[1], r0[1]] : [r0[0], v > r0[0] ? v : r0[0]]);
     };
-    const up = (ev: globalThis.PointerEvent) => {
+    const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      move(ev);
+      window.removeEventListener('pointercancel', cancel);
       setPreview(null);
+    };
+    const up = (ev: globalThis.PointerEvent) => {
+      move(ev);
+      stop();
       if (last) apply(last);
     };
+    // A scroll or a system swipe took the finger: the drag never happened, so the dates stay where they were.
+    const cancel = () => stop();
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
   };
   const key = (which: 0 | 1) => (e: KeyboardEvent) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;

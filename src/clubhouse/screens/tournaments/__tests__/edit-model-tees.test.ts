@@ -42,10 +42,28 @@ describe('edit model: each round keeps its tee and its own identity', () => {
     ]);
   });
 
+  it('8:00 PM in the East in July is midnight UTC and still a tee time; only an all-day entry has none', () => {
+    const at = (allDay: boolean) => stateFromDraft({ ...draft, rounds: [{ ...draft.rounds[0]!, date: '2026-07-10', firstTee: '2026-07-11T00:00:00+00:00', allDay }] }, COURSES, ZONE).rounds[0]!.tee;
+    expect(at(false)).toBe('20:00');
+    expect(at(true)).toBeNull();
+  });
+
   it('a new course clears the tees, or takes the one picked with it', () => {
     const s = open();
     expect(sent({ ...s, course: { id: 'dunes', label: 'Demo Dunes', teeId: null, teeLine: null } }).map((r) => r.teeId)).toEqual([null, null]);
     expect(sent({ ...s, course: { id: 'dunes', label: 'Demo Dunes', teeId: 'gold', teeLine: null } }).map((r) => r.teeId)).toEqual(['gold', 'gold']);
+  });
+
+  it('names the tee the round is on, and none when it has none', () => {
+    const named = { ...draft, rounds: draft.rounds.map((r) => ({ ...r, teeName: 'White' })) };
+    expect(stateFromDraft(named, COURSES, ZONE).course?.teeLine).toBe('White tees');
+    expect(open().course?.teeLine).toBe('Tees later');
+  });
+
+  it('a round with its own course sends the tee picked with it', () => {
+    const s = open();
+    const own = { ...s, sameCourse: false, rounds: s.rounds.map((r, i) => (i === 1 ? { ...r, courseId: 'dunes', courseLabel: 'Demo Dunes', teeId: 'gold' } : r)) };
+    expect(sent(own)[1]).toEqual({ id: 'e2', courseId: 'dunes', teeId: 'gold' });
   });
 
   it('a round added in front doesn’t take the first round’s identity', () => {

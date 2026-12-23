@@ -9,6 +9,12 @@
   min-width: 0;
   max-width: var(--ch-measure-reading);
 }
+.ch-tour-pl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
 .ch-tour-pl.is-phone .ch-tour-pl-body {
   gap: 20px;
 }
@@ -30,6 +36,36 @@
   .ch-tour-pl:not(.is-phone) .ch-tour-pl-body--list.is-two {
     grid-template-columns: minmax(0, 1fr);
     max-width: var(--ch-measure-reading);
+  }
+}
+/* An event on a desktop: the rounds, card and trip on the left; the spot, notes and reflection beside them, kept in view.
+   A narrow window is one column in the phone's order, the spot first. */
+.ch-tour-pl-body--event {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 32px 40px;
+  align-items: start;
+  max-width: none;
+}
+.ch-tour-pl-col--side {
+  position: sticky;
+  top: 24px;
+}
+.ch-tour-pl-spot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  .ch-tour-pl-body--event {
+    display: flex;
+    max-width: var(--ch-measure-reading);
+  }
+  .ch-tour-pl-body--event > .ch-tour-pl-col {
+    display: contents;
+  }
+  .ch-tour-pl-spot {
+    order: -1;
   }
 }
 .ch-tour-pl-meta {
@@ -474,6 +510,12 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+}
+.ch-tour-pl-count li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .ch-tour-pl-round {
   display: flex;
