@@ -190,7 +190,7 @@
   {"id":"CTL-P006-197","page":"P006","file":"src/clubhouse/screens/calendar/inspector.tsx","element":"a","label":null,"labelTemplate":"{name}, directions in Maps","description":"\"{name}, directions in Maps\" link: opens a page chosen at run time (href)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, href"}
  ],
  "tombstones": [
-  {"id":"CTL-P006-150","file":"src/clubhouse/screens/calendar/month.tsx","label":"{monthName}","removedAt":"2026-12-23"},
-  {"id":"CTL-P006-064","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","label":"Track in Tournaments","removedAt":"2026-12-23"}
+  {"id":"CTL-P006-064","file":"src/clubhouse/screens/calendar/editor-tournament.tsx","label":"Track in Tournaments","removedAt":"2026-12-23"},
+  {"id":"CTL-P006-150","file":"src/clubhouse/screens/calendar/month.tsx","label":"{monthName}","removedAt":"2026-12-23"}
  ]
 }
