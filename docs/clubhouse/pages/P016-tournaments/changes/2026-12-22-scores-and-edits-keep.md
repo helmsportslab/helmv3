@@ -13,19 +13,29 @@ Held items:     none
 
 ### Changed
 
-- **Next up.** An event stays "next" through its last day, and a round's day is read in the event's time zone.
-- **Holes for every linked round.** Holes load in pages, so a big event no longer loses the later cards.
-- **Cancelled rounds.** A cancelled round's scores leave every total: the board, the export, the lineup's numbers, a player's own rounds. It reads "Cancelled, doesn’t count".
-- **Nine holes.** A nine hole total on a course with an 18 hole rating is no longer compared with that rating. The gap stays blank.
-- **Score sheet.** Changing a total keeps the note, status and link. Linking a round no longer wipes a typed total without asking.
-- **Statuses ask first.** Publish and start, final and cancel each say what will change before they do it.
-- **Player's submit.** When the coach has already closed the round, the player reads why and keeps the card.
+- **Next up.** An event stays "next" through its last day, and a round's day is
+  read in the event's time zone.
+- **Holes for every linked round.** Holes load in pages, so a big event no
+  longer loses the later cards.
+- **Cancelled rounds.** A cancelled round's scores leave every total: the board,
+  the export, the lineup's numbers, a player's own rounds. It reads "Cancelled,
+  doesn’t count".
+- **Nine holes.** A nine hole total on a course with an 18 hole rating is no
+  longer compared with that rating. The gap stays blank.
+- **Score sheet.** Changing a total keeps the note, status and link. Linking a
+  round no longer wipes a typed total without asking.
+- **Statuses ask first.** Publish and start, final and cancel each say what will
+  change before they do it.
+- **Player's submit.** When the coach has already closed the round, the player
+  reads why and keeps the card.
 - **Edit event.** Each round keeps its tees, and its scores, through an edit.
-- **Lineup clash.** When the event changed while the coach was picking, the picks stay on screen with "Save my picks" and "Open the newer lineup".
+- **Lineup clash.** When the event changed while the coach was picking, the
+  picks stay on screen with "Save my picks" and "Open the newer lineup".
 
 ### Not in this change
 
-- An imported card still can't be marked completed. The database lets only the player's own submit do that, so it needs a decision first.
+- An imported card still can't be marked completed. The database lets only the
+  player's own submit do that, so it needs a decision first.
 
 ### Verification
 

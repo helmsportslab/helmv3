@@ -13,24 +13,24 @@ Held items:     moving a plan to another practice (needs a database change)
 
 ### Changed
 
-- The time a player has to be there, from the plan's arrival minutes, shows on the
-  player's plan, on the printed and shared plan, in Preview as a player and in the
-  message sent when the plan is first published.
-- A plan whose practice was called off stays on Practice, under Cancelled, for two
-  weeks after its day. Its page says "Practice cancelled" and offers Use for another
-  practice, which opens New plan with that plan ready to copy. It no longer offers
-  Publish, Edit or Share, because players can't open it.
+- The time a player has to be there, from the plan's arrival minutes, shows on
+  the player's plan, on the printed and shared plan, in Preview as a player and
+  in the message sent when the plan is first published.
+- A plan whose practice was called off stays on Practice, under Cancelled, for
+  two weeks after its day. Its page says "Practice cancelled" and offers Use for
+  another practice, which opens New plan with that plan ready to copy. It no
+  longer offers Publish, Edit or Share, because players can't open it.
 - Save as template is in the builder's menu on a phone, in Plan details on a
-  computer, and on the plan's own page. Players, coaches, own work, tee times and
-  the rain plan belong to the day, so they are left behind. Groups keep their names,
-  and New plan fills them from the team's own.
-- A template that can't be saved says why when the name is already used, or when the
-  plan runs under 5 minutes or over 6 hours.
+  computer, and on the plan's own page. Players, coaches, own work, tee times
+  and the rain plan belong to the day, so they are left behind. Groups keep
+  their names, and New plan fills them from the team's own.
+- A template that can't be saved says why when the name is already used, or when
+  the plan runs under 5 minutes or over 6 hours.
 - A template's minutes are added up from its blocks when it is saved.
-- A saved template that can't be opened is listed with why. It used to be missing
-  from the page without a word.
-- The card on Plan format that said "It learns as you go" is gone. It said the same
-  thing whatever the team had done.
+- A saved template that can't be opened is listed with why. It used to be
+  missing from the page without a word.
+- The card on Plan format that said "It learns as you go" is gone. It said the
+  same thing whatever the team had done.
 
 ### Left as it is
 

@@ -15,12 +15,13 @@ Held items:     none
 
 - A practice with no end time is not over the minute it begins. It ends when its
   plan does, or at the end of the day when it has no plan.
-- A player in no pairing of a course block still sees the holes on their plan and
-  in a make-up, with "No pairing yet". The coach gets a warning before publishing,
-  CH-17118, and can still publish. Being added to a pairing, or taken out of one,
-  is told to the player.
+- A player in no pairing of a course block still sees the holes on their plan
+  and in a make-up, with "No pairing yet". The coach gets a warning before
+  publishing, CH-17118, and can still publish. Being added to a pairing, or
+  taken out of one, is told to the player.
 - The printed plan shows each station's coach and drill, and each player's own
-  work as it was published. Page 2 says which block and station a drill belongs to.
+  work as it was published. Page 2 says which block and station a drill belongs
+  to.
 - The station board prints the real turn and moving time. A plan whose rotation
   the coach set by hand no longer gets the fixed sentence about the move.
 - "On the course" in the builder's list says "Holes and format", since that is

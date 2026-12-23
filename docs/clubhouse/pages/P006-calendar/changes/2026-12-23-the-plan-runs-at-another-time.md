@@ -13,5 +13,5 @@ Held items:     none
 
 ### Changed
 
-- A practice whose plan was given its own time keeps its place on the calendar. Its Plan
-  row now adds "The plan runs Thu, Nov 19 · 9:00 to 10:30 AM".
+- A practice whose plan was given its own time keeps its place on the calendar.
+  Its Plan row now adds "The plan runs Thu, Nov 19 · 9:00 to 10:30 AM".

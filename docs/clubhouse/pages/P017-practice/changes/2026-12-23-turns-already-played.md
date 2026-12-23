@@ -13,8 +13,16 @@ Held items: none
 
 ### Changed
 
-- Running late in a rotation changes only the turn under way and the turns after it. Before, every turn got longer, so 45 minutes into three turns of 20, asking for 15 more sent the groups back to the second station.
-- The rest of practice moves by exactly the minutes picked. Before, a rotation of three turns gave 9 for 10, a length the plan's save refuses, so the move failed.
-- A turn is never cut shorter than what has been played in it. When that leaves less than 5 minutes to take, the key says "Nothing to move".
-- The run view, each player's stops, the plan sheet, the builder's turn times and CoachHelm's reading of the plan all use the turns' real times. Where the turns differ, nothing states one length for all of them.
-- Setting the turns again in the builder, or using the plan for another practice, goes back to one length for every turn.
+- Running late in a rotation changes only the turn under way and the turns after
+  it. Before, every turn got longer, so 45 minutes into three turns of 20,
+  asking for 15 more sent the groups back to the second station.
+- The rest of practice moves by exactly the minutes picked. Before, a rotation
+  of three turns gave 9 for 10, a length the plan's save refuses, so the move
+  failed.
+- A turn is never cut shorter than what has been played in it. When that leaves
+  less than 5 minutes to take, the key says "Nothing to move".
+- The run view, each player's stops, the plan sheet, the builder's turn times
+  and CoachHelm's reading of the plan all use the turns' real times. Where the
+  turns differ, nothing states one length for all of them.
+- Setting the turns again in the builder, or using the plan for another
+  practice, goes back to one length for every turn.

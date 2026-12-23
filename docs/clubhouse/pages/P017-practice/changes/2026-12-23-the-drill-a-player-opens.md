@@ -13,10 +13,10 @@ Held items:     none
 
 ### Changed
 
-- A stop's drill opens. The sheet shows the set-up, drawn and written, the goal, the
-  levels, what to bring, the scoring and the coach's video. It used to stop at the
-  name and the goal.
+- A stop's drill opens. The sheet shows the set-up, drawn and written, the goal,
+  the levels, what to bring, the scoring and the coach's video. It used to stop
+  at the name and the goal.
 - The stop on now, on the Practice page, has See the drill.
-- It is the drill as it was when the plan was published, so a later edit in the drill
-  library doesn't change a plan players already have.
+- It is the drill as it was when the plan was published, so a later edit in the
+  drill library doesn't change a plan players already have.
 - A drill with only a name and a goal looks as it did. There is nothing to open.
