@@ -1,5 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -43,6 +44,7 @@ vi.mock('@/app/golf/actions/travel', () => ({ getItineraryForEvent: () => Promis
 import type { ChCalendarData } from '../data/calendar';
 import { SeriesScopeMenu } from '../screens/calendar/drag-popovers';
 import { Calendar } from '../screens/calendar/Calendar';
+import { useTimeDrag } from '../screens/calendar/use-time-drag';
 import { PEEK_HOLD_MS } from '../ui/Peek';
 import { CH_TOAST_ACTION_MS, ToastProvider } from '../ui/Toast';
 import { PREVIEW_CALENDAR } from '../preview/fixtures-calendar';
@@ -192,5 +194,95 @@ describe('calendar-02: a move that has to ask, on the phone', () => {
       </LazyMotion>,
     );
     expect(parseFloat(screen.getByRole('menu', { name: 'Repeating event' }).style.top)).toBeLessThanOrEqual(window.innerHeight - 180 - 8);
+  });
+});
+
+describe('the phone’s day view', () => {
+  it('EAR-C46 the arrows beside a day’s name step one day', async () => {
+    wrap({ ...day([SERIES]), anchor: '2026-10-11' });
+    expect(screen.queryByRole('button', { name: /(Next|Previous) week/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    await wait(FOLD_MS);
+    expect(location.search).toContain('date=2026-10-12');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+    await wait(FOLD_MS);
+    expect(location.search).toContain('date=2026-10-11');
+  });
+
+  it('EAR-C91 opening an event that moved to another day is silent', () => {
+    const src = readFileSync('src/clubhouse/screens/calendar/CalendarPhone.tsx', 'utf8');
+    const rows = src.match(/<MovedAwayRow[^\n]*/g) ?? [];
+    expect(rows.length).toBe(2);
+    for (const r of rows) expect(r).not.toContain('haptic');
+  });
+});
+
+describe('a card let go where it was', () => {
+  const animate = vi.fn(() => ({ cancel: () => {}, finished: Promise.resolve() }) as unknown as Animation);
+  beforeEach(() => {
+    animate.mockClear();
+    Element.prototype.animate = animate as typeof Element.prototype.animate;
+  });
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).animate;
+  });
+
+  it('CAL-C42 on the phone eases back into its slot before the day folds', async () => {
+    wrap(day([SERIES]));
+    const el = row('e4');
+    const from = dayBounds([SERIES], TODAY).from;
+    const y = 20 + (SERIES.start! + 0.1 - from) * PHONE_HH;
+    const move = (cy: number) => {
+      fireEvent.pointerMove(el, { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: cy });
+      fireEvent.touchMove(el, { touches: [{ clientX: 200, clientY: cy }] });
+    };
+    fireEvent.touchStart(el, { touches: [{ clientX: 200, clientY: 320 }] });
+    fireEvent.pointerDown(el, { pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: 200, clientY: 320 });
+    await wait(PEEK_HOLD_MS);
+    move(332);
+    move(y);
+    await wait(100);
+    animate.mockClear();
+    fireEvent.touchEnd(el);
+    const card = document.querySelector<HTMLElement>('.ch-tl__card');
+    expect(card).toBeTruthy();
+    expect(animate.mock.contexts).toContain(card);
+    expect(a.updateGolfEvent).not.toHaveBeenCalled();
+    await wait(FOLD_MS);
+    expect(document.querySelector('.ch-tl__card')).toBeNull();
+  });
+
+  it('CAL-C42 on a computer glides back to where it was when Escape is pressed', async () => {
+    const grid = document.createElement('div');
+    grid.getBoundingClientRect = () => ({ top: 0, left: 0, width: 760, height: 900, right: 760, bottom: 900, x: 0, y: 0 }) as DOMRect;
+    const { result } = renderHook(() => useTimeDrag({ grid: { current: grid }, dates: [TODAY], bounds: { from: 6, to: 21 }, hourPx: 60, rail: 60, events: [SERIES], coach: true, onDrop: vi.fn() }));
+    const at = (h: number) => (h - 6) * 60;
+    act(() => result.current.bind(SERIES)!.onPointerDown({ button: 0, pointerType: 'mouse', clientX: 200, clientY: at(SERIES.start!) + 4, altKey: false, stopPropagation: () => {}, preventDefault: () => {} } as never));
+    act(() => void window.dispatchEvent(new MouseEvent('pointermove', { clientX: 200, clientY: at(SERIES.start! + 2) })));
+    expect(result.current.state?.to.start).toBeCloseTo(SERIES.start! + 2, 0);
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(result.current.state?.to).toEqual({ date: SERIES.date, start: SERIES.start, end: SERIES.end });
+    await wait(1000);
+    expect(result.current.state).toBeNull();
+  });
+});
+
+describe('CAL-C63 the question a drop asks', () => {
+  it('grows from the event it is about, and stays to fade when it closes', async () => {
+    wrap(day([SERIES]));
+    await dragTo('e4', 16.5, [SERIES]);
+    const menu = screen.getByRole('menu', { name: 'Repeating event' });
+    expect(menu.style.transformOrigin).toMatch(/^(top|bottom) left$|^[\d.]+px (0px|100%)$/);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'This event' }));
+    expect(menu.isConnected).toBe(true);
+    expect(menu.hasAttribute('inert')).toBe(true);
+    expect(menu.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('the Find a time band moves by transform, so it glides between quarters', () => {
+    const editor = readFileSync('src/clubhouse/screens/calendar/editor.tsx', 'utf8');
+    const css = readFileSync('src/clubhouse/styles/calendar.css', 'utf8');
+    expect(editor).not.toMatch(/is-prop[^\n]*\n?[^\n]*left: `\$\{pct\(win\[0\]\)\}%`/);
+    expect(css).toMatch(/\.ch-cal-ft \.is-prop \{[^}]*transition: transform/);
   });
 });

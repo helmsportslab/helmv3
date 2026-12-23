@@ -273,6 +273,8 @@ describe('the drag', () => {
     fireEvent.touchEnd(touched, { touches: [finger(7, at16())], changedTouches: [finger(8, 100)] });
     fireEvent.touchEnd(touched, { touches: [], changedTouches: [finger(7, at16())] });
     expect(onMove).not.toHaveBeenCalled();
+    // The card eases back to its slot, then the day folds (CAL-C42).
+    act(() => void vi.advanceTimersByTime(FOLD_MS));
     expect(container.querySelector('.ch-tl')).toBeNull();
   });
 
@@ -286,7 +288,7 @@ describe('the drag', () => {
     expect(onMove).toHaveBeenCalledWith(PRACTICE, { date: '2026-10-14', start: 16.5, end: 18.5 }, 'move');
   });
 
-  it('dropped back on its own slot: nothing is written and the fold is at once', () => {
+  it('dropped back on its own slot: nothing is written and the day folds once the card is home', () => {
     const { row, container, onMove } = phone();
     const touched = row();
     down(touched);
@@ -296,6 +298,8 @@ describe('the drag', () => {
     touchMove(touched, 200, 20 + (15.5 - b.from) * PHONE_HH);
     fireEvent.touchEnd(touched);
     expect(onMove).not.toHaveBeenCalled();
+    // The card eases back to its slot, then the day folds (CAL-C42).
+    act(() => void vi.advanceTimersByTime(FOLD_MS));
     expect(container.querySelector('.ch-tl')).toBeNull();
   });
 });

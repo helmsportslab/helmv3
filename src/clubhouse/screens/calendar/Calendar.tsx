@@ -1274,9 +1274,10 @@ function CalendarBody({
   // The question a move asks (which dates of a series, or a tournament round), on the phone and the desk alike: a move that
   // asked on one layout alone stood at its new time with nothing saved (calendar-02).
   const moveAsk = (
-    <>
+    <AnimatePresence>
       {ask?.round && (
         <RoundMoveConfirm
+          key={`round:${ask.e.id}`}
           anchorId={ask.e.id}
           question={roundMoveQuestion(ask.e, ask.to, clockPref)}
           teeSheet={!!ask.e.round?.teeSheet}
@@ -1289,6 +1290,7 @@ function CalendarBody({
       )}
       {ask && !ask.round && (
         <SeriesScopeMenu
+          key={`series:${ask.e.id}`}
           anchorId={ask.e.id}
           dayChanged={'from' in ask.to || ask.to.date !== ask.e.date}
           onPick={(scope) => {
@@ -1298,7 +1300,7 @@ function CalendarBody({
           onCancel={() => answered(ask.e.id)}
         />
       )}
-    </>
+    </AnimatePresence>
   );
 
   if (coach && data.firstRun && !data.eventsError) {

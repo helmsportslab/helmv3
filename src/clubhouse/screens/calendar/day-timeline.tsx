@@ -317,21 +317,34 @@ export function usePhoneDayDrag(opts: {
       const e = s.e;
       const to = s.to;
       const moved = !cancelled && (to.date !== e.date || to.start !== e.start || to.end !== e.end);
-      if (!moved) {
+      if (!moved && live.current.reduced) {
         reset();
         return;
       }
-      // The card springs from the finger to its slot; the move is held for Undo; the day folds after 600ms.
+      // The card springs from the finger to its slot, the new one or, when nothing changed, its own (CAL-C42); a move is
+      // held for Undo and the day folds after 600ms.
       const el = card.current;
       const gridEl = grid.current;
       if (el && gridEl && !live.current.reduced && typeof el.animate === 'function') {
-        const slot = (to.start - boundsRef.current.from) * PHONE_HH;
+        const slot = ((moved ? to.start : e.start!) - boundsRef.current.from) * PHONE_HH;
         const now = el.style.transform;
         // M8: the settle starts at the finger's speed, as a share of the distance left per second.
         const dist = slot - (s.y - s.grabPx - gridEl.getBoundingClientRect().top);
         el.style.transform = `translate3d(0, ${slot}px, 0)`;
         const curve = chSpringCurve('settle', { velocity: Math.abs(dist) > 1 ? s.vy / dist : 0 });
         el.animate([{ transform: now }, { transform: el.style.transform }], { duration: curve.ms, easing: easingOf(curve) });
+      }
+      if (!moved) {
+        g.current = null;
+        setOver(null);
+        setDay(e.date);
+        setDrag({ e, to: { date: e.date, start: e.start!, end: e.end! }, mode: 'drag', kind: 'move', clashes: new Set() });
+        window.clearTimeout(fold.current);
+        fold.current = window.setTimeout(() => {
+          foldFrom.current = rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
+          reset();
+        }, chSpringCurve('settle').ms);
+        return;
       }
       // The card snaps into its new slot (`snap`, haptics v2); the peek's hold already played the pick-up's `lift`, and the
       // write's own outcome follows when it lands.

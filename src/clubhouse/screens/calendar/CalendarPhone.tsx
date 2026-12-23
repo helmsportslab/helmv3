@@ -288,7 +288,7 @@ function DayView({
   onNew?: (date: string) => void;
   /** The dates the page has loaded: a neighbouring day outside it waits for its week instead of reading as empty. */
   range: { from: string; to: string };
-  /** The events didn't load (CH-6201): the strip and the week arrows still move the page, with no counts and no swipe,
+  /** The events didn't load (CH-6201): the strip and the day arrows still move the page, with no counts and no swipe,
    * and this notice stands where the day's list goes. */
   failed?: ReactNode;
   /** P-14: events that left a day for another; each is a quiet row on the day it left. */
@@ -350,7 +350,7 @@ function DayView({
         onOpen={onOpen}
         coach={coach}
         viewerId={viewerId}
-        onWeek={live ? (dir) => ((swiped.current = false), onDay(addDays(anchor, 7 * dir))) : undefined}
+        onStep={live ? (dir) => ((swiped.current = false), onDay(addDays(anchor, dir))) : undefined}
         onNew={live ? onNew : undefined}
         liftFor={live && onMove ? engine.liftFor : undefined}
         onAdjust={live && onMove ? engine.adjust : undefined}
@@ -379,7 +379,7 @@ function DayView({
         around={{ prev: stripDays(weekDates(addDays(shown, -7))), next: stripDays(weekDates(addDays(shown, 7))) }}
       />
       {failed ? (
-        <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onWeek={(dir) => onDay(addDays(anchor, 7 * dir))} failed={failed} />
+        <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onStep={(dir) => onDay(addDays(anchor, dir))} failed={failed} />
       ) : (
         <ScrollPager
           pageKey={anchor}
@@ -428,7 +428,7 @@ function useDragHint() {
   return { show, dismiss };
 }
 
-/** One day's heading and agenda: classes in their place, the now line on today. `onWeek`: the day on show's week steps. */
+/** One day's heading and agenda: classes in their place, the now line on today. `onStep`: the arrows beside the day on show. */
 function DayPage({
   date,
   events,
@@ -440,7 +440,7 @@ function DayPage({
   onOpen,
   coach,
   viewerId,
-  onWeek,
+  onStep,
   failed,
   onNew,
   movedAway,
@@ -463,7 +463,7 @@ function DayPage({
   onOpen: (id: string, date: string) => void;
   coach: boolean;
   viewerId: string | null;
-  onWeek?: (dir: 1 | -1) => void;
+  onStep?: (dir: 1 | -1) => void;
   /** The events didn't load: the heading and arrows stay, no count, and the notice in the list's place. */
   failed?: ReactNode;
   /** The day on show's New event (coach); the neighbouring days drawn beside it for a swipe have none. */
@@ -557,12 +557,12 @@ function DayPage({
             {called > 0 ? ` · ${called} cancelled` : ''}
           </span>
         )}
-        {/* P006 D5, B2: the week before and after without going through Month; the same reach a swipe gives, for
+        {/* P006 D5, B2, EAR-C46: the day before and after, the step the heading beside them names and a swipe gives, for
             VoiceOver and the keyboard. */}
-        {onWeek && (
+        {onStep && (
           <span className="ch-calm-weekstep">
-            <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous week" size="sm" onClick={() => (haptic('select'), onWeek(-1))} />
-            <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next week" size="sm" onClick={() => (haptic('select'), onWeek(1))} />
+            <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous day" size="sm" onClick={() => (haptic('select'), onStep(-1))} />
+            <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next day" size="sm" onClick={() => (haptic('select'), onStep(1))} />
           </span>
         )}
       </div>
@@ -653,7 +653,7 @@ function DayPage({
               <Fragment key={`${e.id}${e.date}`}>
                 {before.map((g) => (
                   <li key={`away-${g.id}`}>
-                    <MovedAwayRow g={g} variant="phone" onOpen={() => (haptic('select'), onOpen(g.id, g.toDate))} />
+                    <MovedAwayRow g={g} variant="phone" onOpen={() => onOpen(g.id, g.toDate)} />
                   </li>
                 ))}
               <li data-ev-id={e.id} data-ch-saved={landedFrom !== undefined ? '' : undefined}>
@@ -738,7 +738,7 @@ function DayPage({
             .filter((g) => !timed.some((x) => (g.fromStart ?? -1) <= (x.allDay ? -1 : (x.start ?? 0))))
             .map((g) => (
               <li key={`away-${g.id}`}>
-                <MovedAwayRow g={g} variant="phone" onOpen={() => (haptic('select'), onOpen(g.id, g.toDate))} />
+                <MovedAwayRow g={g} variant="phone" onOpen={() => onOpen(g.id, g.toDate)} />
               </li>
             ))}
         </ol>

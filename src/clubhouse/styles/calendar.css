@@ -2606,6 +2606,18 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-cal-ft .ch-lane {
   cursor: crosshair;
 }
+.ch-cal-ft .ch-lane {
+  container-type: inline-size;
+}
+/* The band stands at its share of the lane by transform, so it glides from one quarter to the next (CAL-C63). */
+.ch-cal-ft .is-prop {
+  left: 0;
+  transform: translateX(calc(var(--ch-band-at, 0) * 1cqw));
+  transition: transform var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-cal-ft .is-prop[aria-hidden] {
+  pointer-events: none;
+}
 .ch-cal-ft__band {
   /* It draws no text, so nothing spills: its grown touch area (above) must not be clipped by the lane block's overflow. */
   overflow: visible;

@@ -2,7 +2,7 @@
 
 import { plural } from '../../lib/plural';
 import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Info, Trash2, TriangleAlert, CircleX } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
@@ -187,6 +187,8 @@ function FindTime({
   const ticks: number[] = [];
   for (let h = FROM; h <= TO; h += 3) ticks.push(h);
   const shown = rows.slice(0, 6);
+  // The band's place as a share of the lane, drawn as a transform (calendar.css), so a new quarter glides (CAL-C63).
+  const bandAt = { '--ch-band-at': pct(win[0]), width: `${pct(win[1]) - pct(win[0])}%` } as CSSProperties;
   return (
     <div className="ch-cal-ft">
       <div className="ch-lanes">
@@ -236,7 +238,7 @@ function FindTime({
               {i === 0 ? (
                 <span data-ctl="CTL-P006-069"
                   className="ch-lane__b is-prop ch-cal-ft__band"
-                  style={{ left: `${pct(win[0])}%`, width: `${pct(win[1]) - pct(win[0])}%` }}
+                  style={bandAt}
                   role="slider"
                   tabIndex={0}
                   aria-label="Event time"
@@ -252,7 +254,7 @@ function FindTime({
                   onKeyDown={onKey}
                 />
               ) : (
-                <span className="ch-lane__b is-prop" style={{ left: `${pct(win[0])}%`, width: `${pct(win[1]) - pct(win[0])}%`, pointerEvents: 'none' }} aria-hidden="true" />
+                <span className="ch-lane__b is-prop" style={bandAt} aria-hidden="true" />
               )}
             </div>
           </div>

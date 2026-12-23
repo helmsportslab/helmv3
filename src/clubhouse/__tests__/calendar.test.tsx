@@ -1491,8 +1491,9 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(hapticSpy.mock.calls).toEqual([['select']]);
     // The neighbouring days are there for the swipe, but hidden from assistive tech.
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu, October 15']);
-    await user.click(screen.getByRole('button', { name: 'Next week' }));
-    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 22/));
+    // The arrows beside the day's name step a day; the strip above pages by the week (EAR-C46).
+    await user.click(screen.getByRole('button', { name: 'Next day' }));
+    await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/));
   });
 
   it('CH-6308 a day with nothing on it says so', async () => {
@@ -1510,13 +1511,13 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal({ eventsError: true, events: [] }));
     expect(code('CH-6201')).not.toBeNull();
     expect(code('CH-6308')).toBeNull();
-    // The strip and the week arrows need no events, so they stay to move the page; the notice stands where the day's
+    // The strip and the day arrows need no events, so they stay to move the page; the notice stands where the day's
     // list goes, and nothing claims a day has no events.
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     expect(within(strip).queryByRole('button', { name: /events?$/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Previous week' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next week' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous day' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeTruthy();
     expect(strip.compareDocumentPosition(code('CH-6201')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
