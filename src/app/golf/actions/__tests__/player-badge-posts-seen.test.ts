@@ -17,7 +17,8 @@ vi.mock('@/lib/auth/verify-player-access', () => ({
   verifyTeamAccess: async () => ({ allowed: true }),
 }));
 
-import { getPlayerNotificationCounts, markAnnouncementsSeen } from '../player-notifications';
+import { getPlayerNotificationCounts, markAnnouncementsSeen, markTravelSeen } from '../player-notifications';
+import { setAllChannels, setCategoryChannel, setQuietMode } from '../v3/notification-prefs';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 const post = (id: string, hours: number, over: Record<string, unknown> = {}) => ({ id, team_id: 't1', title: id, published_at: hoursAgo(hours), requires_acknowledgement: false, is_test: false, ...over });
@@ -82,5 +83,41 @@ describe('the Announcements badge', () => {
     seed([post('new', 1)], hoursAgo(5));
     expect((await markAnnouncementsSeen('soon')).success).toBe(false);
     expect(await unread()).toBe(1);
+  });
+});
+
+/** Both seen columns fill themselves with now() when a new row leaves them out, so a first save has to write them empty. */
+describe('a player’s first save', () => {
+  const savedRow = async () => (await fake.from('golf_player_notification_state').select('*').eq('player_id', 'p1').maybeSingle()).data as Record<string, unknown>;
+
+  it('opening Announcements first leaves trips unseen', async () => {
+    seed([post('new', 1)], null);
+    expect((await markAnnouncementsSeen()).success).toBe(true);
+    expect(await savedRow()).toMatchObject({ last_announcements_seen_at: expect.any(String), last_travel_seen_at: null });
+  });
+
+  it('opening Travel first leaves posts unseen', async () => {
+    seed([post('new', 1)], null);
+    expect((await markTravelSeen()).success).toBe(true);
+    expect(await savedRow()).toMatchObject({ last_travel_seen_at: expect.any(String), last_announcements_seen_at: null });
+    expect(await unread()).toBe(1);
+  });
+
+  it.each([
+    ['one kind of update', () => setCategoryChannel('new_insight', 'push', true)],
+    ['every update', () => setAllChannels({ new_insight: { push: true, email: false, in_app: true } })],
+    ['quiet mode', () => setQuietMode(true)],
+  ])('saving %s first leaves both unseen', async (_name, save) => {
+    seed([post('new', 1)], null);
+    expect((await save()).ok).toBe(true);
+    expect(await savedRow()).toMatchObject({ last_announcements_seen_at: null, last_travel_seen_at: null });
+  });
+
+  it('a later save leaves the other time as it was', async () => {
+    const seen = hoursAgo(5);
+    seed([], seen);
+    await markTravelSeen();
+    await setQuietMode(true);
+    expect(await savedRow()).toMatchObject({ last_announcements_seen_at: seen, last_travel_seen_at: expect.any(String) });
   });
 });

@@ -13,6 +13,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { calendarUnreadCutoffIso } from './unified-notifications-model';
 import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
+import { startNotificationState } from '@/lib/golf/notification-state';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
@@ -389,6 +390,8 @@ async function markAnnouncementsSeenImpl(upTo?: string): Promise<ActionResult> {
       .maybeSingle();
     if (stateError) return { success: false, error: 'Failed to update notification state' };
     if (state?.last_announcements_seen_at && Date.parse(state.last_announcements_seen_at) >= Date.parse(seenAt)) return { success: true };
+    // A first save must not mark trips they never opened as seen too.
+    if (!state && (await startNotificationState(supabase, player.id))) return { success: false, error: 'Failed to update notification state' };
 
     // Upsert notification state
     const { error } = await supabase
@@ -452,6 +455,14 @@ async function markTravelSeenImpl(): Promise<ActionResult> {
       .maybeSingle();
 
     if (!player) return { success: false, error: 'Player not found' };
+
+    const { data: state } = await supabase
+      .from('golf_player_notification_state')
+      .select('player_id')
+      .eq('player_id', player.id)
+      .maybeSingle();
+    // A first save must not mark posts they never opened as seen too. A failed read is safe here: a row that exists stays.
+    if (!state && (await startNotificationState(supabase, player.id))) return { success: false, error: 'Failed to update notification state' };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)

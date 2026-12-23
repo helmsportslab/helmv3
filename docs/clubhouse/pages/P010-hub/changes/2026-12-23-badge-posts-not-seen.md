@@ -21,6 +21,8 @@ Held items:     none
   badge keeps what it showed.
 - It is one time for the whole tab, for the player's own badge. Coaches aren't
   shown it.
+- A player's first visit to Announcements or Travel, or first saved CoachHelm
+  update setting, no longer marks the other's posts or trips as seen.
 
 ### Verification
 
