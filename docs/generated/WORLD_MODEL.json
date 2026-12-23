@@ -20116,6 +20116,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/trip-notice.ts",
+          "anchor": "src/lib/supabase/held-table"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/upload-course-image.ts",
           "anchor": "src/lib/supabase/client"
         }
