@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const native = vi.hoisted(() => ({ getNativeAppVersion: vi.fn() }));
 vi.mock('@/lib/utils/capacitor', () => native);
 
-import { releaseStamp, useAppVersion, versionLine } from '../hooks';
+import { useAppVersion, versionLine } from '../hooks';
 
 afterEach(() => native.getNativeAppVersion.mockReset());
 
@@ -15,20 +15,15 @@ function Line() {
 }
 
 describe('the Version row', () => {
-  it('is the app version and build in the iOS app, with the release it runs', () => {
-    expect(versionLine({ version: '1.4.0', build: '52' }, '8860fd3')).toBe('1.4.0 (52) · 8860fd3');
+  it('is the app version and build in the iOS app, with no code after it', () => {
+    expect(versionLine({ version: '1.4.0', build: '52' }, '2026-12-23')).toBe('1.4.0 (52)');
     expect(versionLine({ version: '1.4.0', build: '52' }, null)).toBe('1.4.0 (52)');
   });
 
-  it('is the build on the web, and plain "Web" for an unstamped build', () => {
-    expect(versionLine(null, '8860fd3')).toBe('Build 8860fd3');
+  it('on the web is the day it was built, in plain words, and never the release code', () => {
+    expect(versionLine(null, '2026-12-23')).toBe('Web, Dec 23, 2026');
     expect(versionLine(null, null)).toBe('Web');
-  });
-
-  it('shortens the release stamp to seven characters and ignores a blank one', () => {
-    expect(releaseStamp('8860fd382abcdef')).toBe('8860fd3');
-    expect(releaseStamp('  ')).toBeNull();
-    expect(releaseStamp(undefined)).toBeNull();
+    expect(versionLine(null, '8860fd3')).toBe('Web');
   });
 
   it('first paints the web line (what the server drew), then the native version once the app answers', async () => {

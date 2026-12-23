@@ -56,6 +56,11 @@ describe('ambient loops (production audit 2026-11-15)', () => {
     expect(loops[0]!.body).toMatch(/animation: ch-working var\(--ch-dur-typing\) var\(--ch-ease-typing\) infinite;/);
   });
 
+  it('the sign-in scene plays once: its only endless loop is the code box’s caret (CH-C18)', () => {
+    const loops = rules(read('auth.css')).filter((r) => /\binfinite\b/.test(r.body));
+    expect(loops.map((r) => /animation: (\S+)/.exec(r.body)?.[1])).toEqual(['chAuCaret']);
+  });
+
   it('no keyframe here animates filter or background-position', () => {
     for (const [file, css] of [['coachhelm-ask-v2.css', ask], ['coachhelm-ball.css', ball], ['shell.css', shell]] as const) {
       for (const name of names(css)) expect(keyframes(css, name), `${file} ${name}`).not.toMatch(/(^|[\s;{])(filter|background-position)\s*:/);

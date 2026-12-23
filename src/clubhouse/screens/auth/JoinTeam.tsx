@@ -14,12 +14,14 @@ import { OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateKey } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
-import { classLabel, joinFailure, teamPlace } from './join-team-state';
+import { classLabel, joinFailure, LEAVE_TEAM_HREF, teamPlace } from './join-team-state';
 
 export interface JoinTeamData {
   code: string;
   team: { id: string; name: string; season?: string | null; organization?: { name: string; city?: string | null; state?: string | null; logoUrl?: string | null } };
   player: { name: string; year: string; email?: string | null };
+  /** The other team this player is on, by name; absent for a player on no team, on this one, or when it couldn't be read. */
+  currentTeam?: string | null;
 }
 
 export type JoinStage = 'confirm' | 'joined' | 'already';
@@ -119,7 +121,11 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
               </button>
             </div>
           </div>
-          <p className="ch-au-body">Golf players are on one team at a time. To move to this team, leave your current one in Settings, or ask your coach to move you.</p>
+          {data.currentTeam && (
+            <p className="ch-au-body" data-ch-code="CH-15983">
+              You’re on {data.currentTeam}, and players are on one team at a time. <Link data-ctl="CTL-P015-104" href={LEAVE_TEAM_HREF}>Leave it in Settings</Link> first, then join.
+            </p>
+          )}
           {failure && (
             <div className="ch-au-err" key={failure.message}>
               <AuthNotice tone={failure.tone} code={failure.code}>

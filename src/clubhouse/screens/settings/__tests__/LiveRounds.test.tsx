@@ -37,6 +37,27 @@ describe('Settings: Live rounds (player)', () => {
     expect(container.querySelector('#set-live')).toBeNull();
   });
 
+  it.each([
+    ['desk', LiveRoundsCard],
+    ['phone', LiveRoundsGroup],
+  ])('CH-8220 a read that fails keeps the card, with Try again that reads once more (%s)', async (_where, View) => {
+    const user = userEvent.setup();
+    const loadPrefs = vi.fn(async () => ({ practiceShare: 'team' as const }));
+    loadPrefs.mockRejectedValueOnce(new Error('timeout'));
+    const { container } = render(
+      <ToastProvider>
+        <View ports={ports({ loadPrefs })} />
+      </ToastProvider>,
+    );
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(container.querySelector('[data-ch-code="CH-8220"]')!.textContent).toMatch(/Your choice didn’t load\.?.*Nothing was changed\./);
+    expect(screen.queryByText('Practice rounds')).toBeNull();
+    await user.click(again);
+    expect(await screen.findByText('Practice rounds')).toBeTruthy();
+    expect(loadPrefs).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('[data-ch-code="CH-8220"]')).toBeNull();
+  });
+
   it('two rows: Practice rounds is a menu of the three levels, Qualifier rounds reads Coaches with the reason', async () => {
     render(
       <ToastProvider>

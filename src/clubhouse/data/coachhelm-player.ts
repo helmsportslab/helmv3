@@ -6,7 +6,7 @@ import { loadGenome } from '@/lib/coachhelm/v3/genome/loader';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/utils/uuid';
 import { chLogServer } from '../lib/track-server';
-import { assignedByInsight, coachTour, countCountableRounds, declinedByInsight, drillTextByInsight, earliestStaleFloor, handled, loadCoachHelmGate, loadPlayerHelmGate, loadVisible, newestRounds, PLAYER_FEED_LIMIT, type CoachHelmGate } from './coachhelm';
+import { assignedByInsight, coachTour, countCountableRounds, declinedByInsight, drillTextByInsight, newestRoundSince, handled, loadCoachHelmGate, loadPlayerHelmGate, loadVisible, newestRounds, PLAYER_FEED_LIMIT, type CoachHelmGate } from './coachhelm';
 import { isOpenFinding, kindOf } from './coachhelm-classify';
 import { EMPTY_DIVE, readPlans, readRounds, readThemes, readWindowRounds } from './coachhelm-dive';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepInsight, type ChDeepDive } from './coachhelm-dive-shape';
@@ -277,7 +277,7 @@ async function coachDiveRead(
       drillTextByInsight(supabase, drawn),
       assignedByInsight(supabase, ids),
       declinedByInsight(supabase, ids),
-      newestRounds(supabase, [playerId], earliestStaleFloor(drawn)),
+      newestRounds(supabase, [playerId], newestRoundSince(drawn)),
       readRounds(supabase, playerId, drawn.flatMap((i) => [...roundIdsToRead(i.evidence), ...(opts.exampleRounds ? exampleRoundIds(i.evidence) : [])])),
       plansRead,
       themesRead,

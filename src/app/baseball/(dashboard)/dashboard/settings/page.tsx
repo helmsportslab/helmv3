@@ -29,6 +29,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/components/ui/sonner';
 import { changePasswordAction } from '@/app/baseball/actions/auth';
 import { InkNotice } from '@/components/baseball/living-annual';
+import { soleCoachLine, soleCoachNote, type SoleCoachTeam } from '@/lib/golf/sole-coach';
 import {
   SettingsNavCard,
   SettingsSection,
@@ -212,6 +213,8 @@ export default function SettingsPage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  /** GolfHelm teams that would be left with no coach. The delete asks about them once, before it removes anything. */
+  const [soleCoachOf, setSoleCoachOf] = useState<SoleCoachTeam[]>([]);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -280,27 +283,33 @@ export default function SettingsPage() {
     setDeletingAccount(true);
 
     try {
-      const response = await fetch('/api/account/delete', { method: 'DELETE' });
+      const response = await fetch(soleCoachOf.length > 0 ? '/api/account/delete?anyway=1' : '/api/account/delete', { method: 'DELETE' });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
+        if (response.status === 409 && payload.soleCoachOf?.length) {
+          setSoleCoachOf(payload.soleCoachOf);
+          return;
+        }
         showToast(payload.error || 'Failed to delete account', 'error');
+        dismissDeleteConfirm();
         return;
       }
 
       showToast('Account deleted successfully', 'success');
+      dismissDeleteConfirm();
       window.location.href = '/';
     } catch {
       showToast('Failed to delete account', 'error');
+      dismissDeleteConfirm();
     } finally {
       setDeletingAccount(false);
-      setShowDeleteConfirm(false);
-      setDeleteConfirmText('');
     }
   };
 
   const dismissDeleteConfirm = () => {
     setShowDeleteConfirm(false);
     setDeleteConfirmText('');
+    setSoleCoachOf([]);
   };
 
   const isCoach = user?.role === 'coach';
@@ -498,6 +507,11 @@ export default function SettingsPage() {
                   This will permanently delete your account, all your data, and any
                   associated content. This action cannot be undone.
                 </p>
+                {soleCoachOf.length > 0 && (
+                  <p className="font-medium text-text-primary">
+                    {soleCoachLine(soleCoachOf)} {soleCoachNote(soleCoachOf)}
+                  </p>
+                )}
                 <p className="text-text-secondary">
                   Type <span className="font-mono font-semibold text-text-primary">DELETE</span> to confirm:
                 </p>
@@ -522,7 +536,7 @@ export default function SettingsPage() {
                     onClick={handleDeleteAccount}
                     disabled={deleteConfirmText !== 'DELETE'}
                   >
-                    Permanently Delete Account
+                    {soleCoachOf.length > 0 ? 'Delete anyway' : 'Permanently Delete Account'}
                   </Button>
                 </div>
               </div>

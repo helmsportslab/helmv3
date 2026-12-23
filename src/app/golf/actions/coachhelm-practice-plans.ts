@@ -33,7 +33,7 @@ async function savePracticePlanDraftImpl(input: { eventId: string | null; planId
   if (saved.error) {
     const m = practiceErrorOf(saved.error.message);
     await logServerError(`savePracticePlanDraft: ${saved.error.message}`, { action: 'coachhelm.plan.save' }, 'warning');
-    return { success: false, error: isPracticeMissing(saved.error.code) ? 'Comes with the Practice tab.' : m.message, unavailable: isPracticeMissing(saved.error.code) };
+    return { success: false, error: isPracticeMissing(saved.error.code) ? 'Practice plans can’t be saved right now.' : m.message, unavailable: isPracticeMissing(saved.error.code) };
   }
   const row = (Array.isArray(saved.data) ? saved.data[0] : saved.data) as { plan_id: string; plan_version: number } | null;
   if (!row) return { success: false, error: 'That plan couldn’t be saved.' };
@@ -41,7 +41,7 @@ async function savePracticePlanDraftImpl(input: { eventId: string | null; planId
   if (filed.error) {
     // The save stands only if it can be seen: a plan not filed is taken back, so "Nothing was saved" stays true.
     if (!input.planId) await practiceTables(sb).from('golf_practice_plans').delete().eq('id', row.plan_id);
-    return { success: false, error: isPracticeMissing(filed.error.code) ? 'Comes with the Practice tab.' : practiceErrorOf(filed.error.message).message, unavailable: isPracticeMissing(filed.error.code) };
+    return { success: false, error: isPracticeMissing(filed.error.code) ? 'Practice plans can’t be saved right now.' : practiceErrorOf(filed.error.message).message, unavailable: isPracticeMissing(filed.error.code) };
   }
   const doc = (Array.isArray(filed.data) ? filed.data[0] : filed.data) as { document_id?: string } | null;
   return { success: true, planId: row.plan_id, version: row.plan_version, documentId: doc?.document_id ?? null, folder, created: !input.planId, savedAt: new Date().toISOString() };

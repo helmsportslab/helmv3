@@ -9,6 +9,7 @@ import { fullName } from './season';
 import { toParOf } from '../live/model';
 import type { MenuExtra } from '../shell/menu-data';
 import { readTeamTimezone } from './team-timezone';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 
 export interface ChShellData {
   /** Null when the read failed: the badge hides rather than claiming zero. */
@@ -166,7 +167,12 @@ export async function loadPaletteEvents(supabase: Awaited<ReturnType<typeof crea
 }
 
 export async function loadClubhouseShell(teamId: string | undefined, playerId?: string | null, coachId?: string | null): Promise<ChShellData> {
-  if (!teamId) return { pendingJoinRequests: null };
+  if (!teamId) {
+    if (!playerId) return { pendingJoinRequests: null };
+    const { data, error } = await ownInactiveTeam(playerId);
+    if (error) chLogServer('shell', 'ownInactiveTeam', error, 'team_members');
+    return { pendingJoinRequests: null, inactiveTeam: data ? { name: data.name } : null };
+  }
   const supabase = await createClient();
   // The team's zone is read once and shared: the coach's overdue count needs today's date in it, and runs beside the rest.
   const zoneRead = readTeamTimezone(supabase, teamId);

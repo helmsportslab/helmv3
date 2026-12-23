@@ -66,6 +66,13 @@ export function onTheHole(legs: readonly StudioLeg[]): Array<{ at: Station; leg:
   return ORDER.flatMap((at) => (placed.has(at) ? [{ at, leg: placed.get(at)! }] : []));
 }
 
+/** The question a leg's key types: "Ask about strokes gained around the green, −0.4". Its label can already say strokes gained, or its short form; the question says it once. */
+export function legQuestion(leg: Pick<StudioLeg, 'key' | 'label' | 'display'>): string {
+  const at = stationOf(leg);
+  const part = at ? STATION_NAME[at].join(' ') : leg.label.replace(/^\s*(?:strokes gained|sg)\b[\s:·,-]*/i, '');
+  return `Ask about strokes gained${part ? ` ${part.toLowerCase()}` : ''}, ${leg.display}`;
+}
+
 /** The names end here; the soundings start under it. */
 const NAMES_END = 152;
 /** A stroke in drawing units, as the sheet draws it, and the longest stem the drawing gives room for. */
@@ -155,7 +162,7 @@ export function HolePlan({ placed, target, baseline, highlight = null }: { place
       <ul className="ch-aks-hole__keys">
         {placed.map(({ at, leg }) => (
           <li key={at} style={{ left: `${((STATIONS[at].x + 2) / 322) * 100}%` }}>
-            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={`Ask about this: strokes gained ${leg.label.toLowerCase()}, ${leg.display}`}>
+            <AskKey target={target} id={leg.key} className="ch-aks-hole__key" words={legQuestion(leg)}>
               <span className="ch-sr-only">{legSaid(leg)}</span>
             </AskKey>
           </li>

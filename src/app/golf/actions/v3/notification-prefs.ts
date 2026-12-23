@@ -10,6 +10,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { NOTHING_SEEN, startNotificationState } from '@/lib/golf/notification-state';
 import type { Json } from '@/lib/types/database';
+import { channelsFor } from '@/lib/coachhelm/v3/notifications/router';
 import type {
   NotificationCategory,
   ChannelPref,
@@ -144,7 +145,7 @@ async function setCategoryChannelImpl(
       if (readError) throw readError;
 
       const currentPrefs = (row?.prefs as PrefsByCategory) ?? {};
-      const currentChannels = currentPrefs[category] ?? { push: false, email: false, in_app: true };
+      const currentChannels = channelsFor(currentPrefs, category);
       const updatedChannels: ChannelPref = { ...currentChannels, [channel]: enabled };
       const updatedPrefs: PrefsByCategory = { ...currentPrefs, [category]: updatedChannels };
       const quietMode = row?.quiet_mode ?? false;
