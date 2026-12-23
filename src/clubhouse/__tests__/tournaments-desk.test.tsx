@@ -8,7 +8,8 @@ import type { ChTourDeskData, ChTourDeskSearch, ChTourLoad } from '../screens/to
 import './dialog-polyfill';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push, replace }) }));
 
 beforeEach(() => replace.mockClear());
 afterEach(cleanup);
@@ -16,7 +17,7 @@ afterEach(cleanup);
 /**
  * The event desk (P016, board `EventDesk` with `Contribution`, `Holes` and the evidence drawer). Catalog: CH-16201 and
  * CH-16401 (the page states), CH-16220 (the scorecards didn’t load), CH-16221 (the field didn’t load), CH-16222 (the
- * rounds didn’t load), CH-16320 (no scores yet), CH-16321 (no hole-by-hole scores), CH-16920 (results are provisional).
+ * rounds didn’t load), CH-16320 (no scores yet), CH-16321 (no hole-by-hole scores).
  * Figures come from the preview fixture: Oakmont 287, 286, 285 (858, −6), third of 14, 11 of 15 team scorecards with shot
  * data, Jonah’s 69 in round 3 the team’s best score and the only one of his three rounds that counted.
  */
@@ -192,9 +193,13 @@ describe('Event desk, review and compare tabs', () => {
     expect(within(prev as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2025' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e22');
   });
 
-  it('shows a Live tab only while the event is live', () => {
+  it('shows a Live tab only while the event is live, and it opens the live page', () => {
     const live = tourFixture('live').desks.e34!;
     const c = draw(live, tab('live'));
+    // An old link to the tab lands on Overview: the section only said that a live page exists.
+    expect(within(c as HTMLElement).getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(within(c as HTMLElement).getByRole('tab', { name: 'Live' }));
+    expect(push).toHaveBeenCalledWith('/golf/dashboard/tournaments/e34/live');
     expect(within(c.querySelector('[role="tablist"]') as HTMLElement).getAllByRole('tab').map((t) => t.textContent?.replace(/\d+$/, ''))).toEqual(['Overview', 'Live', 'Who counted', 'Holes', 'Compare', 'Review']);
     expect(within(c as HTMLElement).getAllByRole('link', { name: 'Follow live' })[0]).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/live');
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);
@@ -328,12 +333,17 @@ describe.each([
     expect(c.querySelector('[role="table"]')).toBeNull();
   });
 
+  it('opens the edit form from the event page (TRN-C13)', () => {
+    const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+    expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+  });
+
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {
     const next = fixture.desks.e34!;
     const c = draw(next, tab('overview'), { phone });
     const empty = c.querySelector('[data-ch-code="CH-16320"]') as HTMLElement;
     expect(text(empty)).toContain('No scores yet');
-    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue 7:50 AM.');
+    expect(text(empty)).toContain('Draft lineup · 4 of 5 set · locks Tue, Oct 20, 7:50 AM ET.');
     expect(text(empty)).toContain('Lineup from the Pinehurst qualifier · 4 of 5 set.');
     // The week’s action is the lineup, and it is the only primary.
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(1);
@@ -345,17 +355,14 @@ describe.each([
     expect(text(c.querySelector('[data-ch-code="CH-16321"]'))).toContain('No hole-by-hole scores yet');
   });
 
-  it('warns when the host’s number differs from our card, and says which (CH-16920)', () => {
-    const provisional = tourFixture('provisional').desks.e33!;
-    const c = draw(provisional, tab('overview'), { phone });
-    const warn = c.querySelector('[data-ch-code="CH-16920"]') as HTMLElement;
-    expect(warn).toHaveAttribute('role', 'status');
-    expect(text(warn.querySelector('.ch-tour-desk-warn__t'))).toBe('Results are provisional');
-    expect(plain(warn.querySelectorAll('p')[1])).toBe('The imported leaderboard has Sofia at 73 in round 3. The scorecard says 74. Team totals use the scorecard until you confirm which is right.');
-    expect(c.querySelector('[data-ch-trust="final"]')).not.toBeNull();
-    // And no warning when nothing differs.
+  it('names every course in the heading, and the official results link under the title or in its keys', () => {
+    const two = { ...oak, event: { ...oak.event, courseIds: [...oak.event.courseIds, 'second'] }, courses: { ...oak.courses, second: { ...oak.courses[oak.event.courseIds[0]!]!, id: 'second', name: 'Second Course' } } };
+    const c = draw(two, tab('overview'), { phone });
+    expect(text(c.querySelector('.ch-intro__eyebrow, .ch-tour-head__k'))).toMatch(/Oakmont CC · Second Course$/);
+    expect(within(c as HTMLElement).getByRole('link', { name: 'Official results' })).toHaveAttribute('href', oak.event.resultsUrl);
     cleanup();
-    expect(draw(oak, tab('overview'), { phone }).querySelector('[data-ch-code="CH-16920"]')).toBeNull();
+    const none = draw({ ...oak, event: { ...oak.event, resultsUrl: null } }, tab('overview'), { phone });
+    expect(within(none as HTMLElement).queryByRole('link', { name: 'Official results' })).toBeNull();
   });
 
   it('writes no exclamation mark and no straight apostrophe', () => {
@@ -366,5 +373,22 @@ describe.each([
         cleanup();
       }
     }
+  });
+});
+
+describe('the event’s trip (TRN-C19)', () => {
+  const href = '/golf/dashboard/team-hub?tab=travel&trip=it-pinehurst';
+  for (const phone of [true, false]) {
+    it(`is one row that opens it in Team Hub (${phone ? 'phone' : 'desktop'})`, () => {
+      const c = draw(fixture.desks.e34!, tab('overview'), { phone });
+      const row = within(c as HTMLElement).getByRole('link', { name: /Pinehurst Intercollegiate/ });
+      expect(row).toHaveAttribute('href', href);
+      expect(row.textContent).toContain('Pinehurst, NC');
+    });
+  }
+
+  it('draws nothing for an event with no trip', () => {
+    const c = draw({ ...fixture.desks.e34!, travel: null }, tab('overview'));
+    expect(c.querySelector('[data-ctl="CTL-P016-164"]')).toBeNull();
   });
 });

@@ -63,52 +63,42 @@ function utcDay(date: string): number {
   return new Date(`${date}T00:00:00Z`).getTime();
 }
 
+/** The terms a player's main schedule is in. The winter window runs between two of them, and only a class tagged with it is in it. */
+const MAIN_TERMS = ['spring', 'summer', 'fall'] as const;
+
+/** The main terms around `todayIso` whose last day is at least `daysLeft` after it, soonest first; null for an unreadable date. */
+function mainTermsFrom(todayIso: string, daysLeft: number): Array<{ label: string; start: number }> | null {
+  const t = utcDay(todayIso);
+  const year = Number(todayIso.slice(0, 4));
+  if (!Number.isFinite(t) || !Number.isFinite(year)) return null;
+  return [year, year + 1]
+    .flatMap((y) => MAIN_TERMS.map((term) => ({ label: `${term.charAt(0).toUpperCase()}${term.slice(1)} ${y}`, start: utcDay(TERM_WINDOWS[term].start(y)), end: utcDay(TERM_WINDOWS[term].end(y)) })))
+    .filter((c) => (c.end - t) / DAY_MS >= daysLeft)
+    .sort((a, b) => a.start - b.start);
+}
+
 /**
- * The academic term to use for a schedule imported on `todayIso` that does not
- * state its own term.
+ * Two questions, two answers (classes-01). They used to share one, the term whose window had not ended, so a class added
+ * on 14 August was saved in a summer term with a day left, and one added on 22 December in a winter term nobody has.
  *
- * Callers must NOT infer this from the calendar month. The term CONTAINING a
- * date is the wrong answer at both ends of a window: on 15 August the summer
- * window ends that very day, so "Summer" yields `{06-01 … 08-15}` — a term with
- * zero days left — and every generated meeting lands in the past. The player
- * imports their schedule, sees "Synced to your calendar", and the calendar is
- * empty. Same on 15 May, the last day of spring. Both dates fall in an
- * enrolment rush, which is exactly when the feature gets used.
- *
- * So: the soonest term that still has at least MIN_PLAUSIBLE_TERM_DAYS to run.
- * This is the same rule `termForDate` applies when a start date contradicts a
- * stated label — one definition, so the inferred term and the overrule cannot
- * disagree.
+ * This one: the term a NEW class or a schedule with no term of its own belongs to on `todayIso`. The soonest main term
+ * with at least MIN_PLAUSIBLE_TERM_DAYS to run, the rule `termForDate` applies when a start date contradicts a label.
+ * Never the calendar month, and never the term containing the date: both dates that broke fall in an enrolment rush.
  */
 export function inferTermForImport(todayIso: string): string | null {
+  return mainTermsFrom(todayIso, MIN_PLAUSIBLE_TERM_DAYS)?.[0]?.label ?? null;
+}
+
+/**
+ * The other: the term that is on. The main term `todayIso` falls in, to its last day, or the next one to begin. The winter
+ * window counts only when one of the player's classes is tagged with it (`tagged`).
+ */
+export function termInProgress(todayIso: string, tagged: ReadonlyArray<string | null | undefined> = []): string | null {
   const t = utcDay(todayIso);
-  if (!Number.isFinite(t)) return null;
-  const year = Number(todayIso.slice(0, 4));
-  if (!Number.isFinite(year)) return null;
-
-  // Neighbouring years matter: winter runs 15 Dec → 15 Jan, so early January
-  // has to be able to see the PRIOR year's winter.
-  const usable: Array<{ term: keyof typeof TERM_WINDOWS; year: number; start: number; end: number }> = [];
-  for (const y of [year - 1, year, year + 1]) {
-    for (const term of ['spring', 'summer', 'fall', 'winter'] as const) {
-      const start = utcDay(TERM_WINDOWS[term].start(y));
-      const end = utcDay(TERM_WINDOWS[term].end(y));
-      // STRICTLY after today: a term whose last day is today has no future date
-      // left to put a meeting on. That single `>` is the whole fix — the term
-      // containing 15 August is Summer, whose window ENDS 15 August.
-      if (end > t) usable.push({ term, year: y, start, end });
-    }
-  }
-  if (usable.length === 0) return null;
-
-  // Prefer the term actually in progress; otherwise the next one to begin,
-  // which covers the gaps between windows (16–19 August, say).
-  const inProgress = usable.filter((c) => c.start <= t).sort((a, b) => b.start - a.start)[0];
-  const chosen = inProgress ?? usable.sort((a, b) => a.start - b.start)[0];
-  if (!chosen) return null;
-
-  const label = chosen.term.charAt(0).toUpperCase() + chosen.term.slice(1);
-  return `${label} ${chosen.year}`;
+  const winter = [Number(todayIso.slice(0, 4)) - 1, Number(todayIso.slice(0, 4))].find((y) => utcDay(TERM_WINDOWS.winter.start(y)) <= t && t <= utcDay(TERM_WINDOWS.winter.end(y)));
+  const current = mainTermsFrom(todayIso, 0)?.[0];
+  if (winter !== undefined && (!current || current.start > t) && tagged.some((s) => s?.trim().replace(/\s+/g, ' ').toLowerCase() === `winter ${winter}`)) return `Winter ${winter}`;
+  return current?.label ?? null;
 }
 
 /**

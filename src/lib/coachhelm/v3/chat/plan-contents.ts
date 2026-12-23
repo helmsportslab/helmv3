@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { layoutDrillRefs, drillKey } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
-import { gridOf, liftHelperNotes, parsePlanBody, totalMinutes, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { evenTurn, gridOf, liftHelperNotes, parsePlanBody, totalMinutes, turnLens, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceTables, type PracticePlanRow } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
@@ -218,7 +218,7 @@ function planWords(ctx: CoachChatContext, body: PlanBodyV2, drills: { names: Map
     const stations = b.stations.map((s, i) => ({ place: s.place, drill: drillName(s.drill), coach: s.coach, groups: grid.map((turn) => groupName(turn[i])), note: s.note || null }));
     const groups = b.groupIds.map(groupName);
     return {
-      line: stop(`${b.title}, ${plural(b.stations.length, 'station')}, ${plural(b.turns, 'turn')} of ${plural(b.turnMin, 'minute')}${b.moveMin > 0 ? ` with ${plural(b.moveMin, 'minute')} to move` : ''}. ${groups.length ? `Groups: ${groups.join(', ')}` : 'No group set'}${tail(b)}`, b.note),
+      line: stop(`${b.title}, ${plural(b.stations.length, 'station')}, ${plural(b.turns, 'turn')} of ${evenTurn(b) === null ? `${turnLens(b).slice(0, -1).join(', ')} and ${turnLens(b).at(-1)} minutes` : plural(evenTurn(b)!, 'minute')}${b.moveMin > 0 ? ` with ${plural(b.moveMin, 'minute')} to move` : ''}. ${groups.length ? `Groups: ${groups.join(', ')}` : 'No group set'}${tail(b)}`, b.note),
       under: b.stations.map((s, i) => stop(`Station ${i + 1}${s.place.trim() ? `, ${s.place.trim()}` : ''}: ${drillText(s.drill) ?? 'no drill set'}. Turn by turn: ${stations[i]!.groups.join(', ')}${tail(s)}`, s.note)),
       drill: null,
       who: groups.join(', ') || 'no group set',
