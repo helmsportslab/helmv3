@@ -1780,7 +1780,7 @@ describe('Team Hub · what is sent to a player', () => {
     tables.current = {
       golf_teams: team,
       golf_team_members: { data: [{ player: { id: 'p2', first_name: 'Ava', last_name: 'Lindqvist' } }] },
-      golf_coaches: { data: [{ user_id: 'c1', full_name: 'Maya Reyes', title: 'Head coach' }] },
+      golf_coaches: { data: [{ id: 'c1', user_id: 'login-1', full_name: 'Maya Reyes', title: 'Head coach' }] },
       golf_events: { data: [{ id: 'e1', status: null, cancelled_at: null, all_day: false, start_time: soon, rsvp_deadline: null, requires_rsvp: true }] },
       golf_event_attendance: { data: [{ event_id: 'e2', player_id: 'p1', status: 'accepted' }] },
       golf_travel_itineraries: { data: [{ id: 'tr1', event_id: 'e2' }] },
@@ -1793,7 +1793,7 @@ describe('Team Hub · what is sent to a player', () => {
       announcementsLoadError: false,
     });
     const player = await loadTeamHub({ role: 'player', teamId: 't1', userId: 'u1', playerId: 'p1' });
-    expect(player.announcements.rows[0]).toMatchObject({ needAck: true, acked: false, ackCount: 0, recipients: 0 });
+    expect(player.announcements.rows[0]).toMatchObject({ needAck: true, acked: false, ackCount: 0, recipients: 0, by: 'Maya Reyes', byRole: 'Head coach' });
     expect(player.rsvps.rows[0]).toMatchObject({ eventId: 'e1', mine: 'pending', counts: null });
     // F-53: the summary has no all_day; the event read supplies it, so an all-day event never reads "12:00 AM".
     expect(player.rsvps.rows[0]?.meta).not.toMatch(/All day/);

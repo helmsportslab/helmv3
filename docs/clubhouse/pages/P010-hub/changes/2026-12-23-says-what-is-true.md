@@ -19,6 +19,7 @@ Held items:     none
 - A queue row names the reply's day, and a task's own words; the task opens.
 - A post that asks for no sign off says how many players it went to. It no longer
   says who read it: nothing records that.
+- A post is signed with the name of the coach who wrote it. It said "Coach".
 - An earlier post opens in place to all of it; Home's latest post opens it.
 - A task shows its category and all the coach wrote.
 - A coach-only file says "Only coaches"; the rest show type and date.

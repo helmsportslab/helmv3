@@ -999,14 +999,15 @@ export async function notAckedFor(
 }
 
 /** Announcement authors: coaches by user id, with their title. */
+/** Who posted, by name. A post keeps the coach's own id (golf_coaches.id), not their sign-in's. */
 async function authorNames(supabase: Awaited<ReturnType<typeof createClient>>, anns: GolfAnnouncementMeta[]) {
   const ids = [...new Set(anns.map((a) => a.created_by).filter((id): id is string => !!id))];
   const out = new Map<string, { name: string; title: string | null }>();
   if (!ids.length) return out;
   // chunk-audit-bounded: authors of one team's announcements (its coaches)
-  const { data, error } = await supabase.from('golf_coaches').select('user_id, full_name, title').in('user_id', ids);
+  const { data, error } = await supabase.from('golf_coaches').select('id, full_name, title').in('id', ids);
   if (error) log('authors', error);
-  for (const c of data ?? []) if (c.user_id) out.set(c.user_id, { name: c.full_name?.trim() || 'Coach', title: c.title?.trim() || null });
+  for (const c of data ?? []) out.set(c.id, { name: c.full_name?.trim() || 'Coach', title: c.title?.trim() || null });
   return out;
 }
 
