@@ -5,7 +5,7 @@
  *
  * A completed round refuses every direct shot change (guard_golf_round_lifecycle), so both writes go through the two functions of
  * 20261223170000_golf_round_corrections.sql as the signed-in user. The database decides which kind this is: a practice round
- * changes at once, a qualifier or tournament round of a team waits and its score does not move until a coach says yes. Until the
+ * changes at once, one that counts in a team's qualifier or tournament waits and its score does not move until a coach says yes. Until the
  * migration is applied the functions are missing and each call answers "not available yet".
  *
  * The hole's par and yardage are the posted hole's own, and every figure is worked out here from the shots: the screen sends shots

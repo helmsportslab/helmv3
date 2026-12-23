@@ -64,7 +64,12 @@ export function toRoundCorrection(row: Partial<CorrectionRow>): RoundCorrection 
   };
 }
 
-/** A round type, a qualifier or a tournament that sends the change to the coach first. The database has the last word. */
-export function correctionWaitsForCoach(round: { teamId: string | null; roundType: string | null; qualifierId: string | null }): boolean {
-  return round.teamId != null && (round.qualifierId != null || ['qualifier', 'qualifying', 'tournament'].includes(round.roundType ?? ''));
+/**
+ * Whether a change goes to the coach first: the round counts in a qualifier or a linked tournament, each of which has a team, or it is
+ * an event round of its own team. Some rounds carry no team and still count in a team's event. An event type with no team anywhere has
+ * nobody to ask and changes at once. The database (request_golf_round_correction) has the last word.
+ */
+export function correctionWaitsForCoach(round: { teamId: string | null; roundType: string | null; qualifierId: string | null; tournamentLink: boolean }): boolean {
+  if (round.qualifierId != null || round.tournamentLink) return true;
+  return round.teamId != null && ['qualifier', 'qualifying', 'tournament'].includes(round.roundType ?? '');
 }

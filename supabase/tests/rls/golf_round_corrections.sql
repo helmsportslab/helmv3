@@ -8,7 +8,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(48);
+SELECT plan(68);
 
 -- Test helpers (rolled back with the transaction).
 -- One round: a par 4 on hole 7 made in 4, and a par 3 on hole 12 made in 3.
@@ -63,6 +63,12 @@ CREATE FUNCTION public.grc_ask(p_round uuid) RETURNS jsonb LANGUAGE sql AS $f$
   SELECT public.request_golf_round_correction(p_round, 7, public.grc_after())
 $f$;
 
+-- Count a round in a tournament round, as the player does from the round they are on, or as the coach does.
+CREATE FUNCTION public.grc_link(p_event uuid, p_round uuid, p_source text) RETURNS void LANGUAGE sql AS $f$
+  INSERT INTO public.golf_tournament_player_rounds (round_event_id, team_id, player_id, round_id, link_source)
+  VALUES (p_event, '00000000-0000-0000-0000-0000000c1821', '00000000-0000-0000-0000-0000000c1831', p_round, p_source)
+$f$;
+
 CREATE FUNCTION public.grc_waiting(p_round uuid) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $f$
   SELECT c.id FROM public.golf_round_corrections AS c WHERE c.round_id = p_round AND c.status = 'waiting'
 $f$;
@@ -82,6 +88,8 @@ END $f$;
 --   coach A 01 and player 03 on team A (21); coach B 02 on team B (22);
 --   player 04 on team A
 --   rounds: 41 practice, 44 practice with holes missing, 42 and 46 tournament, 43 tournament outside a team
+--   and with no team on the round itself: 47 in team A's qualifier (61), 48 practice linked by the coach to team A's
+--   tournament round (81), 49 practice. 4a and 4b are practice rounds of team A. 62 is team B's qualifier.
 DO $$
 BEGIN
   INSERT INTO auth.users (id, email, role) VALUES
@@ -124,6 +132,35 @@ BEGIN
   UPDATE public.golf_rounds SET holes_played = 18 WHERE id = '00000000-0000-0000-0000-0000000c1844';
   PERFORM set_config('helm.golf_lifecycle_write', '', true);
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c1846', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'tournament', NULL);
+
+  INSERT INTO public.golf_qualifiers (id, team_id, name, start_date, num_rounds) VALUES
+    ('00000000-0000-0000-0000-0000000c1861', '00000000-0000-0000-0000-0000000c1821', 'Fall qualifier', CURRENT_DATE, 4),
+    ('00000000-0000-0000-0000-0000000c1862', '00000000-0000-0000-0000-0000000c1822', 'Other qualifier', CURRENT_DATE, 4);
+  INSERT INTO public.golf_qualifier_entries (qualifier_id, player_id) VALUES
+    ('00000000-0000-0000-0000-0000000c1861', '00000000-0000-0000-0000-0000000c1831');
+  INSERT INTO public.golf_tournaments (id, team_id, name, start_date, end_date) VALUES
+    ('00000000-0000-0000-0000-0000000c1871', '00000000-0000-0000-0000-0000000c1821', 'Fall Classic', CURRENT_DATE, CURRENT_DATE);
+  INSERT INTO public.golf_events (id, team_id, title, event_type, start_time) VALUES
+    ('00000000-0000-0000-0000-0000000c1881', '00000000-0000-0000-0000-0000000c1821', 'Round 1', 'tournament', now()),
+    ('00000000-0000-0000-0000-0000000c1882', '00000000-0000-0000-0000-0000000c1821', 'Round 2', 'tournament', now()),
+    ('00000000-0000-0000-0000-0000000c1883', '00000000-0000-0000-0000-0000000c1821', 'Round 3', 'tournament', now());
+  INSERT INTO public.golf_tournament_rounds (round_event_id, tournament_id, team_id, round_number) VALUES
+    ('00000000-0000-0000-0000-0000000c1881', '00000000-0000-0000-0000-0000000c1871', '00000000-0000-0000-0000-0000000c1821', 1),
+    ('00000000-0000-0000-0000-0000000c1882', '00000000-0000-0000-0000-0000000c1871', '00000000-0000-0000-0000-0000000c1821', 2),
+    ('00000000-0000-0000-0000-0000000c1883', '00000000-0000-0000-0000-0000000c1871', '00000000-0000-0000-0000-0000000c1821', 3);
+  INSERT INTO public.golf_tournament_round_lineups (round_event_id, team_id, player_id, role)
+  SELECT r.round_event_id, r.team_id, '00000000-0000-0000-0000-0000000c1831', 'individual'
+  FROM public.golf_tournament_rounds AS r WHERE r.tournament_id = '00000000-0000-0000-0000-0000000c1871';
+  UPDATE public.golf_tournaments SET lineup_published_at = now() - interval '1 hour'
+  WHERE id = '00000000-0000-0000-0000-0000000c1871';
+
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c1847', '00000000-0000-0000-0000-0000000c1831', NULL, 'qualifier', '00000000-0000-0000-0000-0000000c1861');
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c1848', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c1849', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184a', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184b', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'practice', NULL);
+  INSERT INTO public.golf_tournament_player_rounds (round_event_id, team_id, player_id, round_id, link_source) VALUES
+    ('00000000-0000-0000-0000-0000000c1881', '00000000-0000-0000-0000-0000000c1821', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1848', 'coach');
 END $$;
 
 -- Structural
@@ -326,9 +363,93 @@ SELECT is(
   'hole_changed', 'a yes is refused when the hole is no longer the one shown'
 );
 
--- A round with no team has no coach to ask
+-- A round with no team on it, but counting in a team's event: that team's coach is asked
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1803", "role": "authenticated"}';
+SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1847') ->> 'result', 'waiting', 'a round with no team waits when it counts in a qualifier');
+SELECT is(
+  (SELECT total_score FROM public.golf_rounds WHERE id = '00000000-0000-0000-0000-0000000c1847'), 7,
+  'and the qualifier''s score has not moved'
+);
+SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1848') ->> 'result', 'waiting', 'so does one the coach counted in a tournament round');
+SELECT is(
+  (SELECT total_score FROM public.golf_rounds WHERE id = '00000000-0000-0000-0000-0000000c1848'), 7,
+  'and the tournament''s score has not moved'
+);
+SELECT set_config('grc.qualifier', public.grc_waiting('00000000-0000-0000-0000-0000000c1847')::text, true);
+SELECT set_config('grc.tournament', public.grc_waiting('00000000-0000-0000-0000-0000000c1848')::text, true);
+SELECT is(
+  public.decide_golf_round_correction(current_setting('grc.qualifier')::uuid, true) ->> 'reason',
+  'not_yours', 'the player cannot say yes to those either'
+);
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1802", "role": "authenticated"}';
+SELECT is((SELECT count(*)::int FROM public.golf_round_corrections), 0, 'another team''s coach does not see them');
+SELECT is(
+  public.decide_golf_round_correction(current_setting('grc.qualifier')::uuid, true) ->> 'reason',
+  'not_yours', 'and cannot answer them'
+);
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1801", "role": "authenticated"}';
+SELECT is(
+  (SELECT count(*)::int FROM public.golf_round_corrections
+   WHERE status = 'waiting' AND team_id = '00000000-0000-0000-0000-0000000c1821'
+     AND round_id IN ('00000000-0000-0000-0000-0000000c1847', '00000000-0000-0000-0000-0000000c1848')),
+  2, 'the event''s coach sees both on their team''s list'
+);
+
+-- Counted for another team since it was asked: the first team's yes no longer settles it
+RESET ROLE;
+SELECT set_config('helm.golf_lifecycle_write', 'atomic', true);
+UPDATE public.golf_rounds SET qualifier_id = '00000000-0000-0000-0000-0000000c1862' WHERE id = '00000000-0000-0000-0000-0000000c1847';
+SET LOCAL role authenticated;
+SELECT is(
+  public.decide_golf_round_correction(current_setting('grc.qualifier')::uuid, true) ->> 'reason',
+  'not_yours', 'a coach cannot say yes for the team the round counts for now'
+);
+RESET ROLE;
+UPDATE public.golf_rounds SET qualifier_id = '00000000-0000-0000-0000-0000000c1861' WHERE id = '00000000-0000-0000-0000-0000000c1847';
+SELECT set_config('helm.golf_lifecycle_write', '', true);
+SET LOCAL role authenticated;
+SELECT is(
+  public.decide_golf_round_correction(current_setting('grc.qualifier')::uuid, true) - 'correction_id' - 'player_id',
+  '{"result":"applied","round_id":"00000000-0000-0000-0000-0000000c1847","qualifier_id":"00000000-0000-0000-0000-0000000c1861","score_before":4,"score_after":5}'::jsonb,
+  'the qualifier''s coach says yes'
+);
+SELECT is(
+  public.decide_golf_round_correction(current_setting('grc.tournament')::uuid, true) ->> 'result',
+  'applied', 'and the tournament''s coach says yes'
+);
+SELECT is(
+  (SELECT array_agg(total_score ORDER BY id) FROM public.golf_rounds
+   WHERE id IN ('00000000-0000-0000-0000-0000000c1847', '00000000-0000-0000-0000-0000000c1848')),
+  ARRAY[8, 8], 'and only then do both scores move'
+);
+
+-- A round no team counts has no coach to ask: it changes at once, and the player cannot count it afterwards
 SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1803", "role": "authenticated"}';
 SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1843') ->> 'result', 'applied', 'a round outside a team changes at once');
+SELECT throws_ok(
+  $$SELECT public.grc_link('00000000-0000-0000-0000-0000000c1883', '00000000-0000-0000-0000-0000000c1843', 'player')$$,
+  'P0001', 'corrected_round', 'but the player cannot then count it in the team''s tournament'
+);
+SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c1849') ->> 'result', 'applied', 'a practice round outside a team changes at once too');
+SELECT throws_ok(
+  $$SELECT public.reclassify_golf_round('00000000-0000-0000-0000-0000000c1849', 'qualifier', '00000000-0000-0000-0000-0000000c1861', 2)$$,
+  'P0001', 'corrected_round', 'and the player cannot then count it in the team''s qualifier'
+);
+SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c184a') ->> 'result', 'applied', 'a practice round of the team changes at once');
+SELECT throws_ok(
+  $$SELECT public.grc_link('00000000-0000-0000-0000-0000000c1882', '00000000-0000-0000-0000-0000000c184a', 'player')$$,
+  'P0001', 'corrected_round', 'and the player cannot then count it in a tournament round'
+);
+SELECT lives_ok(
+  $$SELECT public.grc_link('00000000-0000-0000-0000-0000000c1882', '00000000-0000-0000-0000-0000000c184b', 'player')$$,
+  'a round the player did not correct still counts on their word'
+);
+SELECT is(public.grc_ask('00000000-0000-0000-0000-0000000c184b') ->> 'result', 'waiting', 'and from then on a correction waits');
+SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1801", "role": "authenticated"}';
+SELECT lives_ok(
+  $$SELECT public.grc_link('00000000-0000-0000-0000-0000000c1883', '00000000-0000-0000-0000-0000000c1843', 'coach')$$,
+  'the coach can count a corrected round in a tournament round'
+);
 
 -- The coach may still count a corrected practice round
 SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000c1801", "role": "authenticated"}';

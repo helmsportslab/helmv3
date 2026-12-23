@@ -114,8 +114,9 @@ describe('Round review reads', () => {
       })(),
     );
     // The round-type options' first read (CH-11522) rides in the same wave; its taken-slot read follows only when the player has entries (none here).
+    // Whether the player's round counts in a tournament round (RND-C18, golf_tournament_player_rounds) is one more, for the player only.
     // The coach's note on the round (golf_round_reviews, CH-11523) is one more read in the same wave, and the team's strokes gained baseline (golf_team_settings) another.
-    expect(depth).toEqual([['golf_rounds'], ['golf_course_tees', 'golf_holes', 'golf_qualifier_entries', 'golf_round_corrections', 'golf_round_reviews', 'golf_shots', 'golf_team_settings', 'golf_teams']]);
+    expect(depth).toEqual([['golf_rounds'], ['golf_course_tees', 'golf_holes', 'golf_qualifier_entries', 'golf_round_corrections', 'golf_round_reviews', 'golf_shots', 'golf_team_settings', 'golf_teams', 'golf_tournament_player_rounds']]);
     expect(result.kind).toBe('ok');
   });
 
@@ -127,6 +128,17 @@ describe('Round review reads', () => {
     const without = await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player);
     expect(without.kind).toBe('ok');
     expect(without).not.toHaveProperty('review.corrections');
+  });
+
+  it('RND-C18: a practice round linked to a tournament says its correction waits for the coach; one that is not, or can’t be told, does not', async () => {
+    const player = Promise.resolve({ role: 'player' as const, playerId: 'p1', teamId: 't1' });
+    const practice = { ...reviewTables, golf_rounds: { data: { ...PREVIEW_REVIEW_ROUND, player_id: 'p1', round_type: 'practice', qualifier_id: null } } };
+    tables.current = { ...practice, golf_tournament_player_rounds: { data: { round_id: PREVIEW_REVIEW_ROUND.id } } };
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).toHaveProperty('review.correctionWaits', true);
+    tables.current = practice;
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).not.toHaveProperty('review.correctionWaits');
+    tables.current = { ...practice, golf_tournament_player_rounds: { error: { code: '57014', message: 'timed out' } } };
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).not.toHaveProperty('review.correctionWaits');
   });
 
   it('a viewer with no standing is "not found" whatever the round read says, and the answer does not depend on the round existing', async () => {

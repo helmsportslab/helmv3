@@ -480,11 +480,14 @@ async function updateRoundTypeImpl(
         };
       }
       // RND-C18: the player corrected this practice round on their own say, so counting it in an event is the coach's call
-      // (guard_golf_corrected_round_type, 20261223170000).
+      // (guard_golf_corrected_round_type, 20261223170000). A coach can only retype a round of their own team, so with no team on
+      // the round the answer doesn't send the player to one.
       if (updateError.code === 'P0001' && updateError.message === 'corrected_round') {
         return {
           success: false,
-          error: 'You corrected a hole on this round, so your coach has to change what it counts for.',
+          error: round.team_id
+            ? 'You corrected a hole on this round, so your coach has to change what it counts for.'
+            : "You corrected a hole on this round after posting it, so you can't count it in a team event.",
         };
       }
       // Never surface a raw driver string to a coach. describeError() is for

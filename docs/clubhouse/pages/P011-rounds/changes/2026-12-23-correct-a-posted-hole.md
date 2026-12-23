@@ -8,8 +8,9 @@ PR/commit:      agent/rounds-correct-posted
 Contract IDs:   CH-11024, CH-11025, CH-11225, CH-11226, CH-11415, CH-11525,
                 CH-11526, CH-11943 to CH-11946, all new
 Actions:        CTL-P011-209 to CTL-P011-221, all new
-Data impact:    new table golf_round_corrections, two functions and one trigger
-                on golf_rounds (20261223170000, held). No existing row changes
+Data impact:    new table golf_round_corrections, two functions, one trigger on
+                golf_rounds and one on golf_tournament_player_rounds
+                (20261223170000, held). No existing row changes
 Held items:     20261223170000_golf_round_corrections.sql
 ```
 
@@ -19,14 +20,18 @@ Held items:     20261223170000_golf_round_corrections.sql
   a shot, or add a missed penalty. The sheet shows the score it makes before
   anything is saved.
 - A practice round changes at once, and its totals, strokes gained and stats
-  are worked out again. A qualifier or tournament round waits for the coach,
-  and its score stays as it is until the yes.
+  are worked out again. A round that counts in a team's qualifier or
+  tournament waits for the coach, and its score stays as it is until the yes.
+  That holds for a round with no team on it, and for a practice round linked to
+  a tournament: the qualifier's or the tournament's coach is asked.
+- A round that no team counts changes at once whatever its type. No team's
+  results use it, and there is no coach to ask.
 - The round keeps a mark, Corrected after posting, with what each hole was.
   The coach answers there, and the player can take a waiting one back but never
   approve it.
 - The coach's Rounds page lists the corrections waiting for them.
-- After a player corrects a practice round on their own, only a coach can turn
-  it into a qualifier or tournament round.
+- After a player corrects a round on their own, only a coach can turn it into a
+  team's qualifier or tournament round, or link it to a tournament round.
 
 ### Not in this change
 
@@ -39,13 +44,18 @@ Held items:     20261223170000_golf_round_corrections.sql
 - A few old rounds count a penalty that has no record of its own. Those holes
   can't be corrected here, and the player is told why.
 
+- A coach can only change the type of a round of their own team, as before. A
+  round with no team that the player corrected can be linked to a tournament by
+  the coach, but not moved into a qualifier. The player is told it can't count
+  in a team event.
+
 ### Until the database change is live
 
 Every page reads as before. Saving a correction says it is not available yet.
 
 ### Verification
 
-- `round-correct-hole`, `round-correction`, `missed-penalty`, `round-type`,
-  `rounds-reads`, `team-rounds-former`.
-- `supabase/tests/rls/golf_round_corrections.sql`: 48 checks on a throwaway
+- `round-correct-hole`, `round-correction`, `missed-penalty`,
+  `waits-for-coach`, `round-type`, `rounds-reads`, `team-rounds-former`.
+- `supabase/tests/rls/golf_round_corrections.sql`: 68 checks on a throwaway
   local copy, not on staging or live.

@@ -353,6 +353,15 @@ describe('updateRoundType — guards', () => {
     expect(res).toEqual({ success: false, error: 'You corrected a hole on this round, so your coach has to change what it counts for.' });
   });
 
+  it('RND-C18: with no team on the round, says it stays out of a team event, not that a coach can change it', async () => {
+    state.round = { ...state.round, team_id: null } as unknown as typeof state.round;
+    state.updateError = { message: 'corrected_round', code: 'P0001' } as { message: string };
+
+    const res = await updateRoundType({ roundId: 'round-1', roundType: 'qualifier', qualifierId: 'qual-1' });
+
+    expect(res).toEqual({ success: false, error: "You corrected a hole on this round after posting it, so you can't count it in a team event." });
+  });
+
   it('does not enter the player when one already exists', async () => {
     state.ownPlayer = null;
     state.coachRow = { id: 'coach-1' };

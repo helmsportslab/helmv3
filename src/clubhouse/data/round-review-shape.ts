@@ -143,7 +143,7 @@ export interface ChRoundReview {
   history?: ChReviewHistory | null;
   /** RND-C18: holes the player asked to change after posting, oldest first; absent when there are none (or the read failed). */
   corrections?: RoundCorrection[];
-  /** A change to this round waits for the coach's yes (it counts in a qualifier or a tournament). The database decides; this words the button. */
+  /** A change to this round waits for the coach's yes (it counts in a team's qualifier or tournament). The database decides; this words the button. */
   correctionWaits?: boolean;
 }
 

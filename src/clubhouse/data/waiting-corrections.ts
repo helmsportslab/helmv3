@@ -30,7 +30,7 @@ export function toWaitingCorrections(rows: readonly Row[], rounds: readonly ChTe
   });
 }
 
-/** The team's waiting corrections. Held table (20261223170000): not there yet reads as none. */
+/** The corrections waiting on this team's coaches: the row keeps the team that was asked, which a round may not carry. Held table (20261223170000): not there yet reads as none. */
 export async function readWaitingCorrections(supabase: object, teamId: string): Promise<{ data: Row[]; error: unknown }> {
   const res = await heldTable(supabase, 'golf_round_corrections')
     .select(`round_id, ${CORRECTION_COLUMNS}`)

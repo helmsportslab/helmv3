@@ -13,20 +13,30 @@
 --   golf_round_corrections: one row per corrected hole, with the hole and its
 --     shots as they were and as they should be, and the score either side.
 --   request_golf_round_correction(round, hole, after): the round's own player.
---     A practice round changes at once. A qualifier or tournament round of a
---     team waits for a coach and its score does not move. A second request for
---     the same hole replaces the one that is waiting.
---   decide_golf_round_correction(correction, yes): a coach of the team says
---     yes or no; the player can take their own waiting request back. A yes is
---     refused when the hole has changed since it was asked.
+--     A practice round changes at once. A round of a team that is a qualifier
+--     or tournament round by its type, its qualifier or its link to a
+--     tournament round waits for a coach and its score does not move. A second
+--     request for the same hole replaces the one that is waiting.
+--   Which team: the qualifier's, else the linked tournament's, else the
+--     round's own (golf_round_counting_team). Some rounds carry no team and
+--     still count in a team's event, so the round's own team never decides
+--     whether to wait. The correction keeps the team that was asked.
+--   No team anywhere, chosen on purpose: the change is made at once, whatever
+--     the round's type. No team's results count it and nobody could answer.
+--     Counting it in an event afterwards needs a coach, as below.
+--   decide_golf_round_correction(correction, yes): a coach of the team that
+--     was asked says yes or no; the player can take their own waiting request
+--     back. A yes is refused when the hole has changed since it was asked, or
+--     when the round now counts for a team that coach does not staff.
 --   Either way the hole's shots are replaced, the hole's figures follow them,
 --     and the round's totals, strokes gained and stats are worked out again.
---   guard_golf_corrected_round_type: a practice round a player corrected on
---     their own cannot then be turned into a qualifier or tournament round
---     except by a coach.
+--   guard_golf_corrected_round_type and guard_golf_corrected_round_link: a
+--     round a player corrected on their own cannot then be turned into a
+--     team's qualifier or tournament round, or linked to a tournament round,
+--     except by a coach of that team.
 --
 -- RLS:
---   SELECT: the round's player and the coaches of its team.
+--   SELECT: the round's player and the coaches of the team that was asked.
 --   No INSERT, UPDATE or DELETE for signed-in accounts: the two functions
 --   write. anon holds nothing.
 --   No existing policy, grant or function changes.
@@ -36,8 +46,10 @@
 --
 -- Risk: MEDIUM. The functions rewrite one hole of a completed round under the
 --   same transaction-local mark the round submit uses. One new trigger on
---   golf_rounds, on round_type and qualifier_id only. The foreign keys and the
---   trigger take brief locks on golf_rounds and golf_players (lock_timeout 3s).
+--   golf_rounds, on round_type and qualifier_id only, and one on
+--   golf_tournament_player_rounds, on inserts and round_id only. The foreign
+--   keys and the triggers take brief locks on those tables and golf_players
+--   (lock_timeout 3s).
 --
 -- Code: src/lib/golf/round-correction/ (shapes and reads),
 --   src/app/golf/actions/round-correction.ts (write). Everything runs WITHOUT
@@ -46,7 +58,7 @@
 --
 -- ROLLBACK:
 -- supabase/rollbacks/20261223170000_golf_round_corrections.rollback.sql
---   (drops the trigger, functions and table. Corrected scores stay corrected;
+--   (drops the triggers, functions and table. Corrected scores stay corrected;
 --   the record of what they were goes with the table).
 --
 -- VERIFY: select 1 where to_regclass('public.golf_round_corrections') is not null;
@@ -58,6 +70,8 @@
 -- VERIFY: select 1 where not has_function_privilege('anon', 'public.decide_golf_round_correction(uuid, boolean)', 'EXECUTE');
 -- VERIFY: select 1 where not has_function_privilege('authenticated', 'helm_private.apply_golf_round_correction(uuid, integer, jsonb)', 'EXECUTE');
 -- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_rounds'::regclass and tgname = 'guard_golf_corrected_round_type' and not tgisinternal;
+-- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_tournament_player_rounds'::regclass and tgname = 'guard_golf_corrected_round_link' and not tgisinternal;
+-- VERIFY: select 1 where not has_function_privilege('authenticated', 'helm_private.golf_round_counting_team(uuid)', 'EXECUTE');
 
 set local lock_timeout = '3s';
 
@@ -382,6 +396,28 @@ owner to postgres;
 revoke all on function helm_private.golf_correction_is_whole(integer, jsonb)
 from public, anon, authenticated;
 
+-- The team whose results a round counts in: its qualifier's, else the linked
+-- tournament's, else the round's own. Null when no team counts it.
+create or replace function helm_private.golf_round_counting_team(
+    p_round_id uuid
+) returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(q.team_id, pr.team_id, r.team_id)
+  from public.golf_rounds as r
+  left join public.golf_qualifiers as q on q.id = r.qualifier_id
+  left join public.golf_tournament_player_rounds as pr on pr.round_id = r.id
+  where r.id = p_round_id
+$$;
+
+alter function helm_private.golf_round_counting_team(uuid)
+owner to postgres;
+revoke all on function helm_private.golf_round_counting_team(uuid)
+from public, anon, authenticated;
+
 create or replace function public.request_golf_round_correction(
     p_round_id uuid, p_hole_number integer, p_after jsonb
 ) returns jsonb
@@ -393,6 +429,7 @@ DECLARE
   v_uid uuid := auth.uid();
   v_round public.golf_rounds%ROWTYPE;
   v_before jsonb;
+  v_team uuid;
   v_waits boolean;
   v_id uuid;
 BEGIN
@@ -441,7 +478,9 @@ BEGIN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'not_whole');
   END IF;
 
-  v_waits := v_round.team_id IS NOT NULL AND (
+  -- With no team anywhere there is nobody to ask and no result to protect.
+  v_team := helm_private.golf_round_counting_team(p_round_id);
+  v_waits := v_team IS NOT NULL AND (
     v_round.round_type IN ('qualifier', 'qualifying', 'tournament')
     OR v_round.qualifier_id IS NOT NULL
     OR EXISTS (
@@ -460,7 +499,7 @@ BEGIN
     round_id, player_id, team_id, hole_number, status, before, after,
     score_before, score_after, requested_by, decided_at
   ) VALUES (
-    p_round_id, v_round.player_id, v_round.team_id, p_hole_number,
+    p_round_id, v_round.player_id, v_team, p_hole_number,
     CASE WHEN v_waits THEN 'waiting' ELSE 'applied' END,
     v_before, p_after,
     (v_before #>> '{hole,score}')::integer,
@@ -505,6 +544,7 @@ DECLARE
   v_uid uuid := auth.uid();
   v_row public.golf_round_corrections%ROWTYPE;
   v_round public.golf_rounds%ROWTYPE;
+  v_team uuid;
   v_is_coach boolean;
   v_is_owner boolean;
   v_status text;
@@ -531,9 +571,15 @@ BEGIN
     RETURN jsonb_build_object('result', 'refused', 'reason', 'busy');
   END;
 
-  -- The coaches of the team the round belongs to now.
-  v_is_coach := v_round.team_id IS NOT NULL
-    AND coalesce(public.is_golf_team_coach(v_round.team_id), false);
+  -- The coaches of the team that was asked. A yes also needs a coach of the
+  -- team the round counts for now, should that have changed since.
+  v_team := coalesce(
+    helm_private.golf_round_counting_team(v_row.round_id), v_row.team_id
+  );
+  v_is_coach := v_row.team_id IS NOT NULL
+    AND coalesce(public.is_golf_team_coach(v_row.team_id), false)
+    AND (p_approve IS NOT TRUE OR v_team = v_row.team_id
+      OR coalesce(public.is_golf_team_coach(v_team), false));
   v_is_owner := EXISTS (
     SELECT 1 FROM public.golf_players AS p
     WHERE p.id = v_row.player_id AND p.user_id = v_uid
@@ -590,32 +636,59 @@ from public, anon;
 grant execute on function public.decide_golf_round_correction(uuid, boolean)
 to authenticated, service_role;
 
--- A practice round changes on the player's word alone, so it cannot then be
--- counted in an event on the player's word alone.
+-- A round no coach has to answer for changes on the player's word alone, so it
+-- cannot then be counted in an event on the player's word alone.
+create or replace function helm_private.golf_round_self_corrected(
+    p_round_id uuid
+) returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.golf_round_corrections as c
+    where c.round_id = p_round_id
+      and c.status = 'applied'
+      and c.decided_by is null
+  )
+$$;
+
+alter function helm_private.golf_round_self_corrected(uuid)
+owner to postgres;
+revoke all on function helm_private.golf_round_self_corrected(uuid)
+from public, anon, authenticated;
+
 create or replace function helm_private.guard_golf_corrected_round_type()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+DECLARE
+  v_team uuid;
 BEGIN
-  IF auth.uid() IS NULL OR NEW.team_id IS NULL THEN
+  IF auth.uid() IS NULL THEN
     RETURN NEW;
   END IF;
-  IF NOT (NEW.round_type IN ('qualifier', 'qualifying', 'tournament') OR NEW.qualifier_id IS NOT NULL) THEN
+  IF NOT (coalesce(NEW.round_type IN ('qualifier', 'qualifying', 'tournament'), false) OR NEW.qualifier_id IS NOT NULL) THEN
     RETURN NEW;
   END IF;
   IF NEW.round_type IS NOT DISTINCT FROM OLD.round_type
     AND NEW.qualifier_id IS NOT DISTINCT FROM OLD.qualifier_id THEN
     RETURN NEW;
   END IF;
-  IF coalesce(public.is_golf_team_coach(NEW.team_id), false) THEN
+  -- The new qualifier's team, which the round itself may not carry. With no
+  -- team anywhere the type counts in nobody's results.
+  v_team := coalesce(
+    (SELECT q.team_id FROM public.golf_qualifiers AS q WHERE q.id = NEW.qualifier_id),
+    NEW.team_id
+  );
+  IF v_team IS NULL OR coalesce(public.is_golf_team_coach(v_team), false) THEN
     RETURN NEW;
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM public.golf_round_corrections AS c
-    WHERE c.round_id = NEW.id AND c.status = 'applied' AND c.decided_by IS NULL
-  ) THEN
+  IF helm_private.golf_round_self_corrected(NEW.id) THEN
     RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
       DETAIL = 'The player corrected this round, so a coach has to count it.';
   END IF;
@@ -632,3 +705,40 @@ drop trigger if exists guard_golf_corrected_round_type on public.golf_rounds;
 create trigger guard_golf_corrected_round_type
 before update of round_type, qualifier_id on public.golf_rounds
 for each row execute function helm_private.guard_golf_corrected_round_type();
+
+-- The same rule for a link to a tournament round. The app's own player link is
+-- always to a round it has just made, which has no correction.
+create or replace function helm_private.guard_golf_corrected_round_link()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+BEGIN
+  IF auth.uid() IS NULL OR NEW.round_id IS NULL
+    OR coalesce(public.is_golf_team_coach(NEW.team_id), false) THEN
+    RETURN NEW;
+  END IF;
+  -- Behind a correction still being made, so neither misses the other. The
+  -- foreign key takes this same lock a moment later.
+  PERFORM 1 FROM public.golf_rounds AS r
+  WHERE r.id = NEW.round_id
+  FOR KEY SHARE;
+  IF helm_private.golf_round_self_corrected(NEW.round_id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+alter function helm_private.guard_golf_corrected_round_link()
+owner to postgres;
+revoke all on function helm_private.guard_golf_corrected_round_link()
+from public, anon, authenticated;
+
+drop trigger if exists guard_golf_corrected_round_link
+on public.golf_tournament_player_rounds;
+create trigger guard_golf_corrected_round_link
+before insert or update of round_id on public.golf_tournament_player_rounds
+for each row execute function helm_private.guard_golf_corrected_round_link();
