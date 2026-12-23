@@ -168,7 +168,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
-| P011 | 16 | 17 | — | 32 | 11 | 49 | 38 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 244 |
+| P011 | 16 | 17 | — | 32 | 11 | 49 | 40 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 246 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
@@ -1495,7 +1495,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110214 | CH-11413 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_LOADING` | implemented | Team rounds is loading |
 | 110215 | CH-11421 | 02 Initial loading / skeleton | `THE_COURSE_PAGE_DIDNT_LOAD` | implemented | The course page didn't load (P-7) |
 | 110216 | CH-11414 | 02 Initial loading / skeleton | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | implemented | Team rounds: a player is picked or cleared |
-| 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes of the rounds it holds (F-02) |
+| 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes, event and strokes gained of the rounds it holds (F-02) |
 | 110401 | CH-11301 | 04 Empty | `NO_ROUND_POSTED_AND_NONE_IN_PROGRESS` | implemented | No round posted and none in progress |
 | 110402 | CH-11302 | 04 Empty | `ROUNDS_POSTED_BUT_NO_COUNTABLE_18_HOLE` | implemented | Rounds posted, but no countable 18-hole round since August 1 |
 | 110403 | CH-11303 | 04 Empty | `A_COURSE_SEARCH_MATCHES_NOTHING` | implemented | A course search matches nothing |
@@ -1560,7 +1560,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110619 | — | 06 Server / system error | `A_PARTIAL_READ_STILL_RENDERS_THE_REST` | implemented | A read that fails is logged, flagged on its own part and never thrown, so the rest of the page renders. In the library the posted rounds (CH-11201) and the in-progress check (CH-11202) fail apart, and a failed hole read leaves the in-progress card without its strip and never says it is ready to submit. In the review the holes and the shots fail apart (CH-11204, CH-11205) with the hero and the figures still drawn. The round itself failing is CH-11206. |
 | 110620 | CH-11008 | 06 Server / system error | `RESTORING_THE_ROUND_SAVED_ON_THIS_DEVICE` | implemented | Restoring the round saved on this device fails |
 | 110621 | CH-11009 | 06 Server / system error | `DISCARDING_THE_ROUND_ALREADY_IN_PROGRESS_FAILS` | implemented | Discarding the round already in progress fails |
-| 110622 | CH-11010 | 06 Server / system error | `SAVE_FOR_LATER_FAILS` | implemented | Save for later fails |
+| 110622 | CH-11010 | 06 Server / system error | `SAVE_FOR_LATER_FAILS` | implemented | Save for later fails (the server answered, or the phone has no room for its own copy; with no signal see CH-11948) |
 | 110623 | CH-11011 | 06 Server / system error | `DISCARDING_FAILS_WHERE_NO_DISCARD_QUESTION_HOLDS` | implemented | Discarding fails where no discard question holds the message |
 | 110624 | CH-11012 | 06 Server / system error | `CHANGING_A_ROUND_TO_PRACTICE_FAILS` | implemented | Changing a round to practice fails (qualifier closed) |
 | 110625 | CH-11013 | 06 Server / system error | `THE_ROUND_REPORTS_AN_ERROR_WHILE_TRACKING` | implemented | The round reports an error while tracking (a failed checkpoint or auto-save, a restore or discard that didn't work) |
@@ -1585,7 +1585,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110644 | CH-11222 | 06 Server / system error | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | implemented | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | 06 Server / system error | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | implemented | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | 06 Server / system error | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | implemented | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
-| 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02) |
+| 110680 | CH-11080 | 06 Server / system error | `EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS` | implemented | Export on Rounds or Team rounds fails: the holes or the rounds’ event and strokes gained didn’t load, or the browser refused the file (launch readiness F-02) |
 | 110690 | CH-11290 | 06 Server / system error | `A_ROUND_REVIEWS_HISTORY_READ_FAILS_ON` | implemented | A round review's history read fails, on the server or as a stream cut off in the browser (GAP-S-27) |
 | 110691 | CH-11291 | 06 Server / system error | `A_SECTION_OF_ROUND_TRACKING_OR_OF` | implemented | A section of round tracking or of the course page throws while drawing (GAP-S-10) |
 | 110701 | CH-11901 | 07 Network / offline | `THE_ROUND_SAVES_IN_THE_BACKGROUND` | implemented | The round saves in the background |
@@ -1623,6 +1623,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110733 | CH-11938 | 07 Network / offline | `MAKE_THE_EVENT_FAILED` | implemented | Make the event failed |
 | 110734 | CH-11939 | 07 Network / offline | `MAKE_THE_EVENT_WORKED` | implemented | Make the event worked |
 | 110735 | CH-11940 | 07 Network / offline | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | implemented | A save is refused because the player is signed out mid-round |
+| 110736 | CH-11947 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_ROUND_ON` | implemented | Team rounds, Events tab: a round on an event board was nine holes |
+| 110737 | CH-11948 | 07 Network / offline | `SAVE_FOR_LATER_WITH_NO_SIGNAL` | implemented | Save for later with no signal |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |

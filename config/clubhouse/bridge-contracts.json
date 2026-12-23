@@ -14571,7 +14571,7 @@
     "item": 80,
     "name": "EXPORT_IS_READING_THE_HOLES_OF_THE",
     "chCode": "CH-11480",
-    "meaning": "Export is reading the holes of the rounds it holds (F-02)",
+    "meaning": "Export is reading the holes, event and strokes gained of the rounds it holds (F-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15293,7 +15293,7 @@
     "item": 22,
     "name": "SAVE_FOR_LATER_FAILS",
     "chCode": "CH-11010",
-    "meaning": "Save for later fails",
+    "meaning": "Save for later fails (the server answered, or the phone has no room for its own copy; with no signal see CH-11948)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15568,7 +15568,7 @@
     "item": 80,
     "name": "EXPORT_ON_ROUNDS_OR_TEAM_ROUNDS_FAILS",
     "chCode": "CH-11080",
-    "meaning": "Export on Rounds or Team rounds fails: the holes didn’t load, or the browser refused the file (launch readiness F-02)",
+    "meaning": "Export on Rounds or Team rounds fails: the holes or the rounds’ event and strokes gained didn’t load, or the browser refused the file (launch readiness F-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15981,6 +15981,28 @@
     "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
     "chCode": "CH-11940",
     "meaning": "A save is refused because the player is signed out mid-round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110736,
+    "page": "P011",
+    "category": 7,
+    "item": 36,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_ROUND_ON",
+    "chCode": "CH-11947",
+    "meaning": "Team rounds, Events tab: a round on an event board was nine holes",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110737,
+    "page": "P011",
+    "category": 7,
+    "item": 37,
+    "name": "SAVE_FOR_LATER_WITH_NO_SIGNAL",
+    "chCode": "CH-11948",
+    "meaning": "Save for later with no signal",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

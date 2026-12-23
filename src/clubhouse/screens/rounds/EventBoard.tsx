@@ -218,7 +218,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
             {body}
           </button>
         ) : href && !plateLinks ? (
-          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={style} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
+          <Link data-ctl="CTL-P011-224" prefetch={false} href={href} className={cls} style={style} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
             {body}
           </Link>
         ) : (

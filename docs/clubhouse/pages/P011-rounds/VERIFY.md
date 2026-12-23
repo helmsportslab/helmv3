@@ -193,7 +193,7 @@ Result:       built to the approved spec and seen at 390; 430px is not recorded 
 | Server failure | CH-11001, CH-11002, CH-11003, CH-11005, CH-11007, CH-11201 to CH-11206, CH-11208 to CH-11211 | tests, `?state=failed`, `unfinished-failed`, `failwrites`, `failcourses`, `checkpointfail`, `submitfail` | toast or notice with its code; the card stays; Try again asks again |
 | Failure, preview only | CH-11004, CH-11207 | preview only | not forced by a test |
 | Retry | 111401 to 111403 | tests | Discard's Retry removes the card, Start's Retry opens the round, a hole save and a submit run again |
-| Offline | 110702, CH-1903 | `round-entry-wiring.test` (Start, Save for later) | round entry's Start and Save for later send nothing and say so; a browser that says offline but reaches the server goes ahead. **Not observed**: the library's Discard and the hole's Try again offline, and no browser run went offline |
+| Offline | 110702, CH-1903 | `round-entry-wiring.test` (Start, Save for later) | round entry's Start sends nothing and says so; Save for later keeps the round on this phone and leaves (CH-11948); a browser that says offline but reaches the server goes ahead. **Not observed**: the library's Discard and the hole's Try again offline, and no browser run went offline |
 | Permission | 110801, 110802, 110805 | tests | a coach renders nothing on the library; another player's or a missing round is one "not here" page; a closed qualifier can't be chosen |
 | Permission, read only | 110803, 110804 | read, not run | reserved: no test forces the player filter or the server action's refusals |
 | Partial read | 110619 | tests | each failed read flags only its part; the rest renders |

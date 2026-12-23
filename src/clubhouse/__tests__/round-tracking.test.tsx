@@ -205,6 +205,23 @@ describe('Round tracking: recording a shot', () => {
     setup({ initialShots: shots, initialShotNumber: 12 });
     expect(code('CH-11106')).toHaveTextContent('Shot 12 of 15. 3 more before the limit.');
   });
+
+  it('CH-11106 at shot 15 says to finish the hole, and offers nothing the screen does not have', () => {
+    const shots = Array.from({ length: 14 }, (_, i) =>
+      shot({
+        shotNumber: i + 1,
+        shotType: i ? 'approach' : 'tee',
+        lieBefore: i ? 'rough' : 'tee',
+        distanceToHoleBefore: 420 - i * 25,
+        result: 'rough',
+        distanceToHoleAfter: 395 - i * 25,
+        missDirection: 'left',
+      }),
+    );
+    setup({ initialShots: shots, initialShotNumber: 15 });
+    expect(code('CH-11106')).toHaveTextContent('This is the most strokes a hole can record (15). Finish the hole to move on.');
+    expect(code('CH-11106')).not.toHaveTextContent(/pick up/i);
+  });
 });
 
 describe('Round tracking: undo, penalty, moving between holes', () => {
