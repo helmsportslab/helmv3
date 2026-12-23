@@ -27,11 +27,13 @@
 --   No stored version, plan or result is changed.
 -- WHO: (2) and (3) keep their grants, (4) is for authenticated and
 --   service_role, (1) can't be called.
--- APP: works in either order. Before this file the app reads the library's
---   format and orders by entry time, as today; the page itself keeps the keys
---   closed until the start.
--- ORDER: after 20261217200000 (golf_practice_plans.starts_at) and
---   20261203090100.
+-- APP: run this only after the app half (the same pull request) is live. An
+--   older app leaves the keys open before the start and has no words for
+--   practice_score_early, so a player's early score would be refused with no
+--   reason given. The new app works without this file: it reads the library's
+--   format, orders by entry time and keeps the keys closed until the start.
+-- ORDER: after the app half is live, and after 20261217200000
+--   (golf_practice_plans.starts_at) and 20261203090100.
 -- LOCKS: CREATE TRIGGER takes SHARE ROW EXCLUSIVE on
 --   golf_practice_plan_versions for an instant. lock_timeout 3s.
 -- RISK: low to medium. A coach who scores a drill that was unscored when the
