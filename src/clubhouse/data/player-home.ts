@@ -20,6 +20,7 @@ import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTou
 import { formatFixed } from '../lib/format';
 import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
 import { dayMonth } from './home-trips';
+import type { OnHomeFirst } from './home-first';
 import { firstAsk } from '../screens/home/asks-parts';
 
 export { legRows } from './leg-rows';
@@ -155,7 +156,7 @@ function log(read: string, error: unknown) {
 
 const shortDate = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 
-export async function loadPlayerHome(input: { teamId: string; playerId: string; firstName: string; /** The device's seen and cleared change marks (phone-hint.ts `marksHint`). */ marks?: MarkEntries; }): Promise<ChPlayerHome> {
+export async function loadPlayerHome(input: { teamId: string; playerId: string; firstName: string; /** The device's seen and cleared change marks (phone-hint.ts `marksHint`). */ marks?: MarkEntries; /** Offered the top of Home as soon as its own reads answer (HOME-C2). */ onFirst?: OnHomeFirst }): Promise<ChPlayerHome> {
   const supabase = await createClient();
   const now = new Date();
 
@@ -203,6 +204,24 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
   const openRead = loadOpenRound(supabase, input.playerId);
   // The welcome is for a player's first week on the team only.
   const joinedRead = Promise.resolve(supabase.from('golf_team_members').select('joined_at').eq('team_id', input.teamId).eq('player_id', input.playerId).maybeSingle());
+  input.onFirst?.(
+    Promise.all([clockRead, weekRead, coachRead, joinedRead]).then(([c, w, coach, joined]) =>
+      // In a player's first week the greeting may be the welcome, which waits for their rounds; the top waits with it.
+      joinedLately(joined.data?.joined_at ?? null, now)
+        ? null
+        : {
+            greeting: `${c.greeting}, ${input.firstName}`,
+            todayLabel: c.todayLabel,
+            clock: { tz: c.tz, day: c.day },
+            week: w.week,
+            next: w.next ? coachOnlyOut(w.next) : null,
+            after: w.after ? coachOnlyOut(w.after) : null,
+            afterError: w.afterError,
+            weekNote: w.weekNote,
+            messageTo: coach,
+          },
+    ),
+  );
   const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open, joinedRes] = await Promise.all([
     readSpan('home.player', 'clock', clockRead),
     readSpan('home.player', 'week', weekRead),

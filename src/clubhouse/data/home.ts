@@ -7,6 +7,7 @@ import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { chLogServer } from '../lib/track-server';
 import { homeClock, ymd } from './home-clock';
+import type { OnHomeFirst } from './home-first';
 import { classYearKey, type ChYearKey } from '../lib/class-year';
 import { playerStrokesGained, pooledRate, roundCount, roundRate, roundsForFigures } from './figure-window';
 import { classYearLabel, fullName, groupByPlayer, isFull18, lastTenFloor, loadSeasonRounds, mean, MIN_SG_ROUNDS, roundsForSpan, seasonStartDate, summarizePlayer, type ChForm, type ChRound } from './season';
@@ -394,6 +395,8 @@ export async function loadCoachHome(input: {
   span?: ChSpan;
   /** Which rounds Team scoring reads (span.ts `ChFormWindow`); absent follows `span` (All time, else Last 10). */
   formWindow?: ChFormWindow;
+  /** Offered the top of Home as soon as its own reads answer (HOME-C2). */
+  onFirst?: OnHomeFirst;
 }): Promise<ChCoachHome> {
   const supabase = await createClient();
   const now = new Date();
@@ -473,6 +476,19 @@ export async function loadCoachHome(input: {
   });
   // P-14: the schedule changes, read beside the rest once the team's zone is known.
   const changesRead = loadHomeChanges(supabase, { teamId: input.teamId, tz: clockRead.then((c) => c.tz), now, coachId: input.coachId ?? null });
+  input.onFirst?.(
+    Promise.all([clockRead, weekRead, chatRead]).then(([c, w, chat]) => ({
+      greeting: `${c.greeting}, ${coachFirst}`,
+      todayLabel: c.todayLabel,
+      clock: { tz: c.tz, day: c.day },
+      week: w.week,
+      next: w.next,
+      after: w.after,
+      afterError: w.afterError,
+      weekNote: w.weekNote,
+      messageTo: chat.error ? null : (chat.data?.[0]?.id ?? null),
+    })),
+  );
   const [{ greeting, todayLabel, tz, day }, rosterRes, chatRes, wk, seasonRead, latest, teamRes, bench, cache, queue, changes] = await Promise.all([
     readSpan('home.coach', 'clock', clockRead),
     readSpan('home.coach', 'roster', rosterRead),

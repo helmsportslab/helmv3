@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1975 controls in 447 files; 21 forward their caller's id.
+1975 controls in 448 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -250,9 +250,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/PlayerHome.tsx`
 
-- CTL-P002-063 88 `Button` "Message coach" (button, href)
-- CTL-P002-064 92 `Button` "New round" (button, href)
-- CTL-P002-108 136 `FirstRoundButton` "(no label)" (button) CH-2212
+- CTL-P002-108 121 `FirstRoundButton` "Start your first round…" (button) CH-2212
+
+### `src/clubhouse/screens/home/PlayerPills.tsx`
+
+- CTL-P002-063 12 `Button` "Message coach" (button, href)
+- CTL-P002-064 16 `Button` "New round" (button, href)
 
 ### `src/clubhouse/screens/home/QueueTile.tsx`
 

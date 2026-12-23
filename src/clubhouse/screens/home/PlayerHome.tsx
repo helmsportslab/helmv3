@@ -1,12 +1,10 @@
 'use client';
 
-import { MessageSquare, Plus } from 'lucide-react';
 import type { ChPlayerHome } from '../../data/player-home';
 import type { ChPlayerLive } from '../../data/live-rounds';
 import type { ChPlayerPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 import { ChangeMarksProvider } from '../../lib/use-change-marks';
 import { useChPhone } from '../../lib/use-phone';
-import { Button } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -14,6 +12,7 @@ import { BoardPage, FirstRoundButton, emptyActions, useBoardNow } from './HomeBo
 import { asksParts } from './asks-parts';
 import { SinceYouLooked } from './DayCard';
 import { OwnLiveCard } from './OwnLiveCard';
+import { PlayerPills } from './PlayerPills';
 import { QueueTile } from './QueueTile';
 import { RoundsTile } from './RoundsTile';
 import { PlayerScoringTile } from './ScoringTile';
@@ -25,7 +24,6 @@ import { TILE_FAILED, playerAsksTile } from './board-model';
 import { failMode } from './board-fail';
 import { liveNext } from './event-links';
 import { noRoundsYet } from './model';
-import { messageCoachHref, postRoundHref } from './player-links';
 import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use-day-rollover';
 
 /**
@@ -80,21 +78,8 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const welcome = !!data.newHere && isPlayerFirstRun(data);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
-  const post = postRoundHref();
   const acts = emptyActions({ who: 'player', phone, upNextEmpty: false, scoringEmpty: !data.scoring.error, rosterEmpty: false, noRounds: noRoundsYet(data) });
   const stamp = frozen !== undefined ? Date.parse(frozen) : undefined;
-  const pills = (
-    <div className={phone ? 'ch-ph-acts' : 'ch-h-head__actions'}>
-      <Button data-ctl={phone ? 'CTL-P002-063' : 'CTL-P002-058'} size={phone ? 'lg' : undefined} leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)}>
-        Message coach
-      </Button>
-      {post && (
-        <Button data-ctl={phone ? 'CTL-P002-064' : 'CTL-P002-059'} size={phone ? 'lg' : undefined} variant="primary" leftIcon={Plus} href={post}>
-          New round
-        </Button>
-      )}
-    </div>
-  );
   const own =
     live && playerId ? (
       <SectionBoundary surface="home.live" label="Round in progress">
@@ -110,7 +95,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
       phone={phone}
       date={data.todayLabel}
       greeting={welcome ? 'Welcome to the team' : data.greeting}
-      pills={pills}
+      pills={<PlayerPills phone={phone} coachUserId={data.coachUserId} />}
       banners={<PageRefreshNotice parts={parts} />}
       above={
         <>

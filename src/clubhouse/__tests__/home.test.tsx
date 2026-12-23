@@ -717,7 +717,11 @@ describe('Home · the loader', () => {
 // The page is the real one; only the session, the flag and the request-scoped team resolvers are faked.
 
 type PageEl = ReactElement<{ data: { greeting: string }; children: ReactElement }>;
-const visit = async (params: { range?: string } = {}) => (await GolfDashboardPage({ searchParams: Promise.resolve(params) })) as PageEl;
+/** The page as it ends up: Home arrives in two steps (HOME-C2), so this waits for its whole board. */
+const visit = async (params: { range?: string } = {}) => {
+  const page = (await GolfDashboardPage({ searchParams: Promise.resolve(params) })) as PageEl & { props: { board?: Promise<PageEl> } };
+  return page.props.board ?? page;
+};
 const coachSession = (over: Record<string, unknown> = {}) => ({ userId: 'u-coach', coach: { id: 'c1', organization_id: 'o1', full_name: 'Maya Reyes', avatar_url: null, ...over }, player: null });
 const playerSession = { userId: 'u-player', coach: null, player: { id: 'p-1', first_name: 'Theo', last_name: 'Marchetti', avatar_url: null } };
 type Reads = Array<{ table: string; filters: Array<[string, unknown[]]> }>;
