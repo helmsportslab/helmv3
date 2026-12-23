@@ -23,5 +23,17 @@
 ## Rounds
 - A round with no date is filed on the team's day, not the server's (NEW-4).
 
+## Reading, saving and the bell
+- The team is read once for a page instead of by each part of it, and a page no longer asks the sign-in service who is there on every open (ALL-C27, ALL-C25). The access rules are the same; only the number of reads changed.
+- The bell's Mark all read can be undone, clears only what was on screen when it was pressed, speaks its full name, and its list fades at the foot (EAR-C55, C66, C68).
+
+## Words, titles and switches
+- Page titles are in sentence case, and the pages that had none have one (EAR-C70, `src/test/static/golf-title-suffix.test.ts`).
+- Where the cause of a number isn't in the rounds, every screen says "The rounds don't show why yet." (EAR-C72).
+- The calendar's tournament form uses the one shared switch; `Switch` takes `describedBy` for its help line (EAR-C61).
+
+## Previews
+- `course-history` and `round-recover` can be opened with sample data in every state, and the UI check and the accessibility run list them (EAR-C71).
+
 ## Held by
 `shell/__tests__/` (section-menu-nav, bell-focus, nav-label-line, ahead-line, offline line), `shell/quick-chat/__tests__/drag-catch.test.tsx`, `src/clubhouse/__tests__/` (large-title, old-addresses, alias), `src/lib/golf/__tests__/old-addresses.test.ts`, `src/lib/supabase/__tests__/middleware-golf-old-addresses.test.ts`.
