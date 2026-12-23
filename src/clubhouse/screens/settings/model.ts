@@ -181,7 +181,7 @@ export const ROUTING_LABEL: Record<NotificationCategory, string> = {
 export const ROUTING_GROUPS: ReadonlyArray<{ label: string; categories: NotificationCategory[] }> = [
   { label: 'Rounds and reviews', categories: ['round_review_ready', 'standing_percentile_changed'] },
   { label: 'Goals', categories: ['coach_assigned_goal', 'goal_achieved', 'goal_missed', 'engine_suggested_goal'] },
-  { label: 'Insights', categories: ['new_insight', 'composite_insight', 'coach_commented'] },
+  { label: 'Insights', categories: ['new_insight', 'composite_insight', 'weekly_digest', 'coach_commented'] },
 ];
 
 export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set(['round_review_ready', 'coach_assigned_goal']);

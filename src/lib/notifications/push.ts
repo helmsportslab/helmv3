@@ -133,7 +133,7 @@ export function generatePushPayload(
     }
     case 'team_announcement':
       return {
-        title: 'Team Announcement',
+        title: typeof data.teamName === 'string' && data.teamName.trim() ? `Announcement from ${data.teamName.trim()}` : 'Team Announcement',
         body: String(data.title || ''),
         data: { url: `${baseUrl}/golf/dashboard/announcements`, type },
       };
@@ -168,7 +168,7 @@ export function generatePushPayload(
       };
     case 'round_submitted':
       return {
-        title: 'Round Submitted',
+        title: `Round from ${data.playerName || 'a player'}`,
         body: `${data.playerName || 'A player'} shot ${data.totalScore}${data.scoreToPar ? ` (${Number(data.scoreToPar) > 0 ? '+' : ''}${data.scoreToPar})` : ''} at ${data.courseName || 'a course'}`,
         data: {
           // Without a round id, Stats (a coach's team view; /stats/team redirects there, GAP-R-10).
@@ -240,10 +240,47 @@ export function generatePushPayload(
       };
     default:
       return {
-        title: 'Helm Sports',
-        body: 'You have a new notification',
+        title: typeof data.title === 'string' && data.title.trim() ? data.title : PLAIN_TITLE[type],
+        body: typeof data.body === 'string' && data.body.trim() ? data.body : 'Open the app to see it.',
         data: { url: baseUrl, type },
       };
+  }
+}
+
+/** The kinds with no words of their own above. A new kind won't compile until it has a title here or a case there. */
+const PLAIN_TITLE: Record<'watchlist_add' | 'pipeline_stage_change' | 'camp_registration' | 'profile_view', string> = {
+  watchlist_add: 'A coach added you to a watchlist',
+  pipeline_stage_change: 'Your recruiting stage changed',
+  camp_registration: 'New camp registration',
+  profile_view: 'A coach viewed your profile',
+};
+
+/**
+ * The stack a push joins on the lock screen (app-store-29). iOS groups by this name, so everything about one chat, event
+ * or qualifier folds together and two chats stay apart. A sender's own `threadId` wins (`pushExtras`).
+ */
+export function pushThread(type: NotificationType, data: Record<string, unknown>): string {
+  const about = (kind: string, key: string, rest: string) => {
+    const id = data[key];
+    return typeof id === 'string' && /^[\w-]+$/.test(id) ? `${kind}:${id}` : rest;
+  };
+  switch (type) {
+    case 'new_message':
+      return about('chat', 'conversationId', 'messages');
+    case 'event_rsvp_reminder':
+      return about('event', 'eventId', 'events');
+    case 'qualifier_created':
+    case 'qualifier_updated':
+      return about('qualifier', 'qualifierId', 'qualifiers');
+    case 'task_assigned':
+    case 'task_reminder':
+    case 'task_completed':
+      return 'tasks';
+    case 'practice_plan':
+      // The plan's own page is its id: "published" and "changed" for one practice belong together.
+      return typeof data.url === 'string' ? `practice:${data.url.split('/').pop()}` : 'practice';
+    default:
+      return type;
   }
 }
 
@@ -336,10 +373,10 @@ function stripHold(data: Record<string, unknown>): Record<string, unknown> {
 
 /**
  * P-10: APNs presentation fields a sender may attach to `data` (the release job's summary uses all four). They are forwarded to the edge
- * function only when present and well formed, so an ordinary push's invoke body is exactly what it was.
+ * function only when present and well formed. Every push carries a thread (`pushThread`).
  */
-function pushExtras(data: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+function pushExtras(type: NotificationType, data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { threadId: pushThread(type, data) };
   const level = data.interruptionLevel;
   if (level === 'passive' || level === 'active' || level === 'time-sensitive') out.interruptionLevel = level;
   if (typeof data.threadId === 'string' && data.threadId) out.threadId = data.threadId;
@@ -385,7 +422,7 @@ export async function sendPushNotificationDirect(
   // P-10: a sender may attach `hold` (a hold instruction for the class gate) to the data it queues. It is an instruction to this function,
   // never part of the push, so it is removed before a payload is built.
   const data = stripHold(rawData);
-  const extras = pushExtras(rawData);
+  const extras = pushExtras(type, rawData);
   try {
     // Check user preferences
     const prefs = await getUserNotificationPreferences(userId);
