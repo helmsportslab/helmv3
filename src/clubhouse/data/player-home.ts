@@ -13,7 +13,7 @@ import type { ChUnfinishedRound } from './rounds-shape';
 import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, type ChRound } from './season';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
-import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
@@ -328,13 +328,12 @@ type Client = Awaited<ReturnType<typeof createClient>>;
  * (logged): never an undercount; Home's row says it didn't load (`asksError`, CH-2225).
  */
 export async function loadPlayerAsks(supabase: Client, input: { teamId: string; playerId: string; now: Date; today: string | Promise<string>; /** HOME-6: the team's zone, for a reply's day and time. */ tz?: string | Promise<string> }): Promise<ChPlayerAsks | null> {
-  const since = new Date(input.now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   // Started beside the first wave and awaited after the second: its two reads run while the events' rules are read.
   // On Home's own client: RLS shows the player only their own posts and acknowledgements (owed-acks.ts).
   // A throw is a failed read like any other (and never an unhandled rejection when an earlier read returns first).
   const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId: input.playerId }).catch((error: unknown) => ({ ok: false as const, error }));
   const [eventsRes, assignRes] = await Promise.all([
-    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: since }),
+    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: hubEventsSince(input.now.getTime()) }),
     // Open rows only: finished ones pile up over the years and would use up the cap.
     supabase.from('golf_task_assignments').select('task_id, status').eq('player_id', input.playerId).neq('status', 'completed').limit(1000),
   ]);
