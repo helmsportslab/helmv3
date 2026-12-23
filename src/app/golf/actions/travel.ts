@@ -25,6 +25,11 @@ const dateStringSchema = z
   .min(1, 'Departure date is required')
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format — expected YYYY-MM-DD');
 
+/** A trip can't be home before it leaves. Said the same way when it is planned and when it is changed. */
+const RETURN_BEFORE_DEPARTURE = 'The return can’t be before the departure.';
+const returnsBeforeItLeaves = (departs: unknown, returns: unknown): boolean =>
+  typeof departs === 'string' && typeof returns === 'string' && departs.trim() !== '' && returns.trim() !== '' && returns < departs;
+
 const createTravelItinerarySchema = z.object({
   team_id: z.string().uuid(),
   event_id: z.string().uuid().optional(),
@@ -220,6 +225,9 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
     if (!(await validateCoachTeamAccess(supabase, coach.id, validatedData.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
     }
+    if (returnsBeforeItLeaves(validatedData.departure_date, validatedData.return_date)) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
+    }
     if (validatedData.event_id) {
       const eventTeam = await eventTeamCheck(supabase, validatedData.event_id, validatedData.team_id);
       if (eventTeam !== 'ok') return { success: false, error: EVENT_TEAM_ERRORS[eventTeam] };
@@ -366,7 +374,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // Verify itinerary belongs to coach's team
     const { data: itineraryRecord, error: itineraryRecordError } = await supabase
       .from('golf_travel_itineraries')
-      .select('team_id')
+      .select('team_id, departure_date, return_date')
       .eq('id', validatedData.id)
       .maybeSingle();
 
@@ -386,6 +394,13 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // a program head on both teams; not tied to the active toggle).
     if (!(await validateCoachTeamAccess(supabase, coach.id, itineraryRecord.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
+    }
+    // The days as they will stand: a date this save leaves out keeps the trip's own.
+    if (
+      ('departure_date' in validatedData || 'return_date' in validatedData) &&
+      returnsBeforeItLeaves(validatedData.departure_date ?? itineraryRecord.departure_date, validatedData.return_date ?? itineraryRecord.return_date)
+    ) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
     }
     // The same link rule as create: only one of this itinerary's own team's events.
     if (typeof validatedData.event_id === 'string' && validatedData.event_id) {

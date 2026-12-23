@@ -68,8 +68,9 @@ export async function loadCoachQueue(
       .neq('event_type', CLASS_EVENT_TYPE)
       .eq('requires_rsvp', true)
       .is('cancelled_at', null)
-      // A day back for an all-day event (stored at UTC midnight, open for replies all day); replyIsClosed below decides.
-      .gte('start_time', new Date(now.getTime() - 86400000).toISOString())
+      // Two days back for an all-day event (stored at UTC midnight, open for replies until its day ends in the team's zone);
+      // replyIsClosed below decides.
+      .gte('start_time', new Date(now.getTime() - 2 * 86400000).toISOString())
       .lt('start_time', `${wideEnd}T23:59:59Z`)
       .order('start_time', { ascending: true })
       .limit(50);
@@ -83,7 +84,7 @@ export async function loadCoachQueue(
     const attendance = await attendanceFor(supabase, events.map((e) => e.id), new Set(members.keys()));
     if (attendance.error) throw new Error('attendance did not load');
     const nowMs = now.getTime();
-    const queue = rsvpQueue(events.map((e) => ({ eventId: e.id, counts: rsvpCounts(attendance.byEvent.get(e.id) ?? []), open: !replyIsClosed(e, nowMs) })));
+    const queue = rsvpQueue(events.map((e) => ({ eventId: e.id, counts: rsvpCounts(attendance.byEvent.get(e.id) ?? []), open: !replyIsClosed(e, nowMs, tz) })));
     if (!queue) throw new Error('replies did not load');
     const byId = new Map(events.map((e) => [e.id, e]));
     return {
