@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS "public"."golf_announcements" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "removed_attachments" integer DEFAULT 0 NOT NULL,
+    "edited_at" timestamp with time zone,
     CONSTRAINT "golf_announcements_urgency_check" CHECK (("urgency" = ANY (ARRAY['low'::"text", 'normal'::"text", 'high'::"text", 'urgent'::"text"])))
 );
 
@@ -2343,6 +2345,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_travel_itineraries" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "whole_team" boolean,
     CONSTRAINT "golf_travel_itineraries_transportation_type_check" CHECK (("transportation_type" = ANY (ARRAY['bus'::"text", 'van'::"text", 'flight'::"text", 'carpool'::"text", 'other'::"text"])))
 );
 
@@ -2907,3 +2910,11 @@ CREATE TABLE "public"."golf_user_blocks" (
 );
 
 ALTER TABLE "public"."golf_user_blocks" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_trip_travelers" (
+    "trip_id" "uuid" NOT NULL,
+    "player_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";

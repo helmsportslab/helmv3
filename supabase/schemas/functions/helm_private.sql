@@ -2743,3 +2743,33 @@ end;
 $$;
 
 ALTER FUNCTION "helm_private"."helm_lifting_athlete_anonymize"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_documents_mark_posts"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  UPDATE public.golf_announcements AS a
+     SET removed_attachments = a.removed_attachments + 1
+   WHERE a.id IN (
+     SELECT l.announcement_id
+       FROM public.golf_announcement_documents AS l
+      WHERE l.document_id = OLD.id
+   );
+  RETURN OLD;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_documents_mark_posts"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_announcements_mark_edited"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  NEW.edited_at := pg_catalog.now();
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";

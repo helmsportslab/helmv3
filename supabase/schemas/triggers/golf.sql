@@ -290,3 +290,8 @@ CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_own_time" BEFORE INSERT O
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 
 CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_deleted", "content", "payload" ON "public"."golf_messages" FOR EACH ROW WHEN (("old"."is_deleted" IS TRUE)) EXECUTE FUNCTION "public"."golf_messages_removed_guard"();
+
+-- Post marks (HELD 20261223080000).
+CREATE OR REPLACE TRIGGER "golf_documents_mark_posts" BEFORE DELETE ON "public"."golf_documents" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_documents_mark_posts"();
+
+CREATE OR REPLACE TRIGGER "golf_announcements_mark_edited" BEFORE UPDATE ON "public"."golf_announcements" FOR EACH ROW WHEN ((("old"."published_at" IS NOT NULL) AND (("old"."title" IS DISTINCT FROM "new"."title") OR ("old"."body" IS DISTINCT FROM "new"."body")))) EXECUTE FUNCTION "helm_private"."golf_announcements_mark_edited"();
