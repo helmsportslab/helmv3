@@ -19,7 +19,7 @@ const VIEWER = { 'signed-out': 'Visitor', 'golf-coach': 'Coach', 'golf-player': 
 export function previewStates(source = readFileSync(join(ROOT, PREVIEW, '[screen]/page.tsx'), 'utf8')) {
   const lines = [];
   for (const line of source.split('\n')) {
-    const m = /^ \*\s+\/clubhouse-preview\/([a-z0-9-]+(?:,\s*-?[a-z0-9-]+)*)\s+(.*)$/.exec(line);
+    const m = /^ \*\s+\/clubhouse-preview\/([a-z0-9-]+(?:,\s*[a-z0-9-]+)*)\s+(.*)$/.exec(line);
     if (!m) continue;
     const names = m[1].split(/,\s*/);
     const stem = names.find((n) => n.includes('-'))?.split('-')[0];
@@ -106,23 +106,27 @@ function resolver(tables) {
 const slug = (route) => route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
 const each = (object = {}, f) => Object.fromEntries(Object.entries(object).map(([k, v]) => [k, f(v)]));
 
+const UNSAFE = { '<': '\\u003C', '>': '\\u003E', '\u2028': '\\u2028', '\u2029': '\\u2029' };
+/** A value written as source code, with the characters that could end a script or a line escaped. */
+const code = (value) => JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => UNSAFE[c]);
+
 function storyFile(screen, value) {
-  const load = (file) => `() => import(${JSON.stringify(relative(OUT, join(ROOT, file)).replace(/\\/g, '/').replace(/\.tsx?$/, ''))})`;
+  const load = (file) => `() => import(${code(relative(OUT, join(ROOT, file)).replace(/\\/g, '/').replace(/\.tsx?$/, ''))})`;
   const stories = screen.stories.map((s, i) => {
     const params = each(s.params, value);
     const address = screen.route.replace(/\[(\w+)\]/g, (_, p) => params[p] ?? 'sample');
     const spec = [
-      `route: ${JSON.stringify(screen.route)}`, `open: ${load(s.file)}`, `part: ${JSON.stringify(s.part)}`, `layouts: [${s.layouts.map(load).join(', ')}]`,
-      `viewer: ${JSON.stringify(s.viewer)}`, `params: ${JSON.stringify(params)}`, `search: ${JSON.stringify(each(s.search, value))}`,
-      ...Object.entries(s.set ?? {}).map(([k, v]) => `${k}: ${JSON.stringify(v)}`), ...(s.empty ? ['empty: true'] : []), ...(s.storage ? [`storage: ${JSON.stringify(s.storage)}`] : []),
+      `route: ${code(screen.route)}`, `open: ${load(s.file)}`, `part: ${code(s.part)}`, `layouts: [${s.layouts.map(load).join(', ')}]`,
+      `viewer: ${code(s.viewer)}`, `params: ${code(params)}`, `search: ${code(each(s.search, value))}`,
+      ...Object.entries(s.set ?? {}).map(([k, v]) => `${k}: ${code(v)}`), ...(s.empty ? ['empty: true'] : []), ...(s.storage ? [`storage: ${code(s.storage)}`] : []),
     ];
     const navigation = { pathname: address, query: each(s.search, value), segments: Object.entries(params) };
-    return `export const S${i + 1} = {\n  name: ${JSON.stringify(s.name)},\n  loaders: [async () => ({ element: await openScreen({ ${spec.join(', ')} }) })],\n  render,\n  parameters: { nextjs: { navigation: ${JSON.stringify(navigation)} } },\n};`;
+    return `export const S${i + 1} = {\n  name: ${code(s.name)},\n  loaders: [async () => ({ element: await openScreen({ ${spec.join(', ')} }) })],\n  render,\n  parameters: { nextjs: { navigation: ${code(navigation)} } },\n};`;
   });
   return `// Written by scripts/storybook/stories.mjs. Do not edit.
 import { openScreen } from '../lib/screen';
 const render = (_: unknown, { loaded }: any) => loaded.element;
-export default { title: ${JSON.stringify(title(screen))}, parameters: { screen: ${JSON.stringify({ route: screen.route, file: screen.screens[0]?.component ?? screen.file })} } };
+export default { title: ${code(title(screen))}, parameters: { screen: ${code({ route: screen.route, file: screen.screens[0]?.component ?? screen.file })} } };
 ${stories.join('\n')}
 `;
 }
