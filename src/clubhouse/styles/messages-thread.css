@@ -84,7 +84,7 @@
 .ch-ms-new::after {
   content: "";
   flex: 1;
-  height: 1px;
+  height: var(--ch-hairline-w);
   background: currentColor;
   opacity: .35;
 }

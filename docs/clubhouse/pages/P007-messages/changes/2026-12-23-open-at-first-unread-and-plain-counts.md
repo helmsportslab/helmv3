@@ -31,8 +31,8 @@ Held items:     old bell rows keep their unread mark until a one-time repair Nic
   to a player (messages-35).
 - The plus and mute menus open like every other menu (messages-47). The desktop
   notice lines up with the title above it (messages-51).
-- Group settings changes that fail say so in the same words everywhere
-  (new-messages-4).
+- On a computer, the buttons beside a message go away when the mouse leaves,
+  also after a click. They still show with the keyboard (new-messages-4).
 
 ### Verification
 
