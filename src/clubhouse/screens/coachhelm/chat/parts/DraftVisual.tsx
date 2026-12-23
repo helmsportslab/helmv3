@@ -11,7 +11,6 @@ import { chReport } from '../../../../lib/track';
 import { useQcSeam } from '../../../../shell/quick-chat/qc-seam';
 import { Avatar } from '../../../../ui/Avatar';
 import { Icon } from '../../../../ui/Icon';
-import { useAskLook } from '../look';
 
 type Cal = Extract<TaskVisual, { kind: 'cal' }>;
 type Qual = Extract<TaskVisual, { kind: 'qual' }>;
@@ -32,13 +31,6 @@ const plusDays = (date: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-
-/** Five days holding the draft's day: the working week, or Wednesday to Sunday for a weekend day, so every day shown is in the week the read returned. */
-function fiveDays(date: string): string[] {
-  const dow = (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const start = dow <= 4 ? plusDays(date, -dow) : plusDays(date, 2 - dow);
-  return Array.from({ length: 5 }, (_, i) => plusDays(start, i));
-}
 
 /** How many hours the grid shows; the body is 132 tall, an hour line every 30. */
 const SPAN = 4.4;
@@ -74,13 +66,12 @@ export function useDayWeek(date: string): QuickChatWeek | null {
  */
 export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'landing' | 'landed' | 'gone' }) {
   // Option A draws the whole Monday-to-Sunday week and says what is on the day in words (BUILD step 8); today's look keeps five days.
-  const wide = useAskLook() === 'a';
   const week = useDayWeek(visual.date);
   const start = visual.start ? hoursOf(visual.start) : null;
   const end = visual.end ? hoursOf(visual.end) : null;
   const first = start == null ? 8 : Math.max(0, Math.floor(start) - 1);
   const pct = (h: number) => ((h - first) / SPAN) * 100;
-  const days = wide ? quickChatWeekDays(visual.date) : fiveDays(visual.date);
+  const days = quickChatWeekDays(visual.date);
   const zone = week?.timeZone ?? 'UTC';
   // Everything on the day, in the order it happens, for the words under the grid; the grid itself draws only what is in its window.
   const dayItems = (week?.items ?? [])
@@ -144,8 +135,7 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
           </div>
         ))}
       </div>
-      {wide && (
-        <ul className="lg" aria-label="That day">
+      <ul className="lg" aria-label="That day">
           {dayItems.map((b) => (
             <li key={b.key} className="is-busy">
               {b.title} <span className="ch-num">{clock12(b.at)} {b.at < 12 ? 'AM' : 'PM'}</span>
@@ -157,7 +147,6 @@ export function WeekDraft({ visual, state }: { visual: Cal; state: 'draft' | 'la
             </li>
           )}
         </ul>
-      )}
     </div>
   );
 }
