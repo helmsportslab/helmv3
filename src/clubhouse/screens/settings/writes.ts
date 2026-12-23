@@ -19,6 +19,7 @@ import {
 import { updateTeamCoachHelmSettings } from '@/app/golf/actions/insights-coachhelm';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
 import { tsToDb } from '@/lib/coachhelm/philosophy-map';
+import { WEEKLY_TEAM_EMAIL_OFF } from '@/lib/coachhelm/weekly-team-email';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { chEndSession, chSignOut } from '../../lib/sign-out';
@@ -264,6 +265,7 @@ export function createLiveWrites(ctx: {
           priority_putting: PHILOSOPHY_DEFAULTS.priorityPutting,
           priority_course_management: PHILOSOPHY_DEFAULTS.priorityCourseManagement,
           priority_mental_game: PHILOSOPHY_DEFAULTS.priorityMentalGame,
+          ...WEEKLY_TEAM_EMAIL_OFF,
           ...cols,
         })
         .select('id')

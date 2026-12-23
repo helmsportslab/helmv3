@@ -192,7 +192,7 @@ describe('Settings · the server loader', () => {
     expect(data.scoring).toEqual({ value: { defaultTees: 'gold', timezone: 'America/Chicago' }, error: false });
     expect(data.reminders).toEqual({ value: { enabled: true, earlyHours: 48, lateMinutes: 120 }, error: false });
     expect(data.joinCode).toEqual({ value: 'K7M2Q9XA', error: false });
-    expect(data.digest).toEqual({ value: true, error: false });
+    expect(data.digest).toEqual({ value: false, error: false });
     expect(data.team).toMatchObject({ error: false, value: { id: 't1', name: 'Varsity', season: '2026–27', org: { name: 'UNC', state: 'NC' } } });
     expect(data.coachhelm).toMatchObject({ error: false, value: { coach: { enabled: true }, team: { enabled: true, isHeadCoach: true }, teamFailed: false } });
     expect(logServer).not.toHaveBeenCalled();
@@ -229,7 +229,22 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(coachSession, 't1');
     expect(calls).toEqual({ golf_teams: 1, golf_coach_philosophy: 1 });
     expect(data.teamName).toBe('Varsity');
-    expect(data.digest).toEqual({ value: true, error: false });
+    expect(data.digest).toEqual({ value: false, error: false });
+  });
+
+  it('82101 the weekly team email shows on for a coach who turned it on', async () => {
+    tables.current = coachTables({ golf_coach_philosophy: { data: { email_digest_enabled: true } } });
+    expect((await loadSettings(coachSession, 't1')).digest).toEqual({ value: true, error: false });
+  });
+
+  // SET-C10: the page said On while the Monday email read the same row as off.
+  it.each([
+    ['no saved row', null],
+    ['a row the coach never chose it on', { email_digest_enabled: null }],
+    ['a row that says off', { email_digest_enabled: false }],
+  ])('82101 the weekly team email shows off with %s, as the email jobs read it', async (_, row) => {
+    tables.current = coachTables({ golf_coach_philosophy: { data: row } });
+    expect((await loadSettings(coachSession, 't1')).digest).toEqual({ value: false, error: false });
   });
 
   it('82101 CH-8901 the loader says email is paused unless the outbound gate is exactly on', async () => {
@@ -607,7 +622,8 @@ describe('Settings · the live writes', () => {
     expect(await coachWrites().savePhilosophy(null, { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph-new' } });
     const [insert] = called('golf_coach_philosophy')[1]!;
     expect(insert![0]).toBe('insert');
-    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', min_insight_confidence: 0.8 });
+    // The column starts as true, so the row says off: only the weekly email switch turns it on (SET-C10).
+    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', min_insight_confidence: 0.8, email_digest_enabled: false });
   });
 
   it('80808 an update the database hides the row from is a failure that says so, not a save', async () => {

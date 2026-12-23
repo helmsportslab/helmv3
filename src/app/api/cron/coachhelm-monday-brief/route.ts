@@ -14,7 +14,8 @@
  * Opt-in, not opt-out: `golf_coach_philosophy.email_digest_enabled` defaults
  * to true, which the weekly recap's header calls out as unsafe for a new
  * schedule. This route sends only when the coach's row says `true`
- * explicitly, so a missing row sends nothing (fail closed).
+ * explicitly, so a missing row sends nothing (fail closed). Settings and
+ * the weekly recap read it the same way (`weekly-team-email.ts`).
  *
  * Idempotency: `coachhelm-monday-brief:${coach_id}:${team_id}:${week}` is the
  * Resend `Idempotency-Key`, so a retried tick in the same week sends once.
@@ -29,6 +30,7 @@ import { recordJobRun } from '@/lib/admin/job-log';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { describeError } from '@/lib/utils/describe-error';
 import { sendEmail } from '@/lib/coachhelm/v3/foundation/email';
+import { wantsWeeklyTeamEmail } from '@/lib/coachhelm/weekly-team-email';
 import { loadMondayBrief } from '@/lib/coachhelm/v3/monday-brief/loader';
 import { isEmptyBrief } from '@/lib/coachhelm/v3/monday-brief/brief';
 import { buildMondayBriefEmail } from '@/lib/coachhelm/v3/monday-brief/email';
@@ -106,7 +108,7 @@ async function handle(): Promise<NextResponse> {
 
       const { data: pref, error: prefErr } = await sb.from('golf_coach_philosophy').select('email_digest_enabled').eq('coach_id', staff.coach_id).maybeSingle();
       if (prefErr) throw new Error(`email preference: ${prefErr.message}`);
-      if (pref?.email_digest_enabled !== true) {
+      if (!wantsWeeklyTeamEmail(pref)) {
         summary.skipped_not_opted_in += 1;
         continue;
       }

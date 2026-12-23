@@ -11,6 +11,7 @@ type Failure = { code?: string; message: string };
 const rows: Record<string, Row | null> = {};
 const failing: Record<string, Failure> = {};
 const logged = vi.hoisted(() => vi.fn());
+const signUp = vi.hoisted(() => ({ role: undefined as string | undefined }));
 
 function from(table: string) {
   const chain = {
@@ -23,7 +24,7 @@ function from(table: string) {
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from }) }));
-vi.mock('@/lib/auth/resilient-get-user', () => ({ getUserResilient: async () => ({ user: { id: 'u1', email: 'p@example.test', user_metadata: { first_name: 'Ana', last_name: 'Ruiz' } } }) }));
+vi.mock('@/lib/auth/resilient-get-user', () => ({ getUserResilient: async () => ({ user: { id: 'u1', email: 'p@example.test', user_metadata: { first_name: 'Ana', last_name: 'Ruiz', role: signUp.role } } }) }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: logged }));
 
 import { loadPlayerOnboard } from '../onboard';
@@ -34,6 +35,7 @@ beforeEach(() => {
   for (const k of Object.keys(rows)) delete rows[k];
   for (const k of Object.keys(failing)) delete failing[k];
   logged.mockClear();
+  signUp.role = undefined;
 });
 
 describe('loadPlayerOnboard · a failed read is never a new player (GAP-S-04)', () => {
@@ -91,6 +93,28 @@ describe('loadPlayerOnboard · one role with the dashboard layout (GAP-R-04)', (
     rows.golf_players = { first_name: 'Ana', onboarding_completed: false };
     rows.users = { role: 'coach' };
     expect(await loadPlayerOnboard()).toEqual({ kind: 'coach' });
+  });
+
+  // EAR-C63: the layout falls back to the role chosen at sign-up, so this page must too, or the two send the account back and forth.
+  it.each([
+    ['no users row', null],
+    ['a users row with no role', { role: null }],
+  ])('uses the role chosen at sign-up when both rows are unfinished and there is %s', async (_, saved) => {
+    rows.golf_coaches = { id: 'c1', onboarding_completed: false };
+    rows.golf_players = { first_name: 'Ana', onboarding_completed: false };
+    rows.users = saved;
+    signUp.role = 'player';
+    expect((await loadPlayerOnboard()).kind).toBe('ready');
+    signUp.role = 'coach';
+    expect(await loadPlayerOnboard()).toEqual({ kind: 'coach' });
+  });
+
+  it('goes by the saved role over the one chosen at sign-up', async () => {
+    rows.golf_coaches = { id: 'c1', onboarding_completed: false };
+    rows.golf_players = { first_name: 'Ana', onboarding_completed: false };
+    rows.users = { role: 'player' };
+    signUp.role = 'coach';
+    expect((await loadPlayerOnboard()).kind).toBe('ready');
   });
 
   it('is failed when the role read it needs fails', async () => {

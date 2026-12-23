@@ -8,6 +8,7 @@ import { getPlayerJoinRequests } from '@/app/golf/actions/teams';
 import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
 import { dbToTs, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
+import { wantsWeeklyTeamEmail } from '@/lib/coachhelm/weekly-team-email';
 import { resolveEventReminderSettings } from '@/lib/golf/event-reminder-settings';
 import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
@@ -217,9 +218,9 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
   if (staffTeamsRes.error) log('programCodes', staffTeamsRes.error, 'teams');
   else base.programCodes = programCodesFrom(staffTeamsRes.data);
 
-  // The digest is a column of the philosophy row. A missing row or null means the digest is on, as the current app reads it.
+  // The digest is a column of the philosophy row. A coach who never chose it gets no email, so it shows off (SET-C10).
   if (philosophyRes.error) log('digest', philosophyRes.error, 'notifications');
-  base.digest = philosophyRes.error ? failed : ok((philosophyRes.data as { email_digest_enabled?: boolean | null } | null)?.email_digest_enabled !== false);
+  base.digest = philosophyRes.error ? failed : ok(wantsWeeklyTeamEmail(philosophyRes.data as { email_digest_enabled?: boolean | null } | null));
   base.teamName = (teamRes.data as { name?: string } | null)?.name ?? null;
 
   if (teamId) {
