@@ -130,10 +130,10 @@ SELECT throws_ok(
     VALUES ('00000000-0000-0000-0000-0000000c1a08', '00000000-0000-0000-0000-0000000c1b01')$$,
   '42501', NULL, 'a new account cannot create a coach row in an established program');
 
-SELECT lives_ok(
+SELECT throws_ok(
   $$INSERT INTO public.golf_coaches (user_id, organization_id)
     VALUES ('00000000-0000-0000-0000-0000000c1a08', NULL)$$,
-  'a new account can still create a coach row with no program');
+  '42501', NULL, 'nor one with no program: the server adds coach rows (20261223050300)');
 
 -- ── Golf onboarding: create a program, then coach it ───────────────────────
 SELECT pg_temp.as_user('00000000-0000-0000-0000-0000000c1a04');
@@ -153,16 +153,19 @@ SELECT ok(
   (SELECT created_at <= now() FROM public.organizations WHERE id = '00000000-0000-0000-0000-0000000c1b05'),
   'the client cannot date an organization into the future');
 
+RESET ROLE;
+SET LOCAL ROLE service_role;
 SELECT lives_ok(
   $$INSERT INTO public.golf_coaches (id, user_id, organization_id)
     VALUES ('00000000-0000-0000-0000-0000000c1c04', '00000000-0000-0000-0000-0000000c1a04', '00000000-0000-0000-0000-0000000c1b05')$$,
-  'onboarding: the coach row can point at the program just created');
+  'onboarding: the server adds the coach row, on the program just created');
+RESET ROLE;
+SET LOCAL ROLE authenticated;
 
 SELECT lives_ok(
-  $$INSERT INTO public.golf_coaches (user_id, organization_id)
-    VALUES ('00000000-0000-0000-0000-0000000c1a04', '00000000-0000-0000-0000-0000000c1b05')
-    ON CONFLICT (user_id) DO UPDATE SET organization_id = EXCLUDED.organization_id$$,
-  'onboarding: the upsert onboarding runs, repeated, keeps the same program');
+  $$UPDATE public.golf_coaches SET organization_id = '00000000-0000-0000-0000-0000000c1b05'
+    WHERE user_id = '00000000-0000-0000-0000-0000000c1a04'$$,
+  'onboarding: the coach''s own save, repeated, keeps the same program');
 
 SELECT lives_ok(
   $$UPDATE public.organizations SET name = 'pgTAP S1 New Program Renamed', created_at = now() - interval '1 day',

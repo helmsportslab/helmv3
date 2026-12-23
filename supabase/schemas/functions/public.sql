@@ -6558,10 +6558,20 @@ CREATE OR REPLACE FUNCTION "public"."guard_users_role_self_change"() RETURNS "tr
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 BEGIN
+  -- A person's own row starts as a player. The server makes a coach.
+  IF TG_OP = 'INSERT' THEN
+    IF auth.uid() = NEW.id
+      AND NEW.role IS DISTINCT FROM 'player'::user_role
+    THEN
+      RAISE EXCEPTION 'role cannot be self-escalated to %', NEW.role;
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF auth.uid() = OLD.id
-     AND NEW.role IS DISTINCT FROM OLD.role
+    AND NEW.role IS DISTINCT FROM OLD.role
   THEN
-    IF NEW.role NOT IN ('player'::user_role, 'coach'::user_role) THEN
+    IF NEW.role IS DISTINCT FROM 'player'::user_role THEN
       RAISE EXCEPTION 'role cannot be self-escalated to %', NEW.role;
     END IF;
 
@@ -6580,7 +6590,7 @@ CREATE OR REPLACE FUNCTION "public"."handle_new_user"() RETURNS "trigger"
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
-  user_role_value user_role;
+  wants_coach boolean;
   user_email TEXT;
   user_sport TEXT;
   meta_first_name TEXT;
@@ -6588,12 +6598,10 @@ DECLARE
 BEGIN
   user_email := NEW.email;
 
-  -- W0 P0: self-service signup may only mint 'player' or 'coach'.
-  user_role_value := CASE NEW.raw_user_meta_data->>'role'
-    WHEN 'coach'  THEN 'coach'::user_role
-    WHEN 'player' THEN 'player'::user_role
-    ELSE 'player'::user_role
-  END;
+  -- The role sent with a sign-up is a wish. Every account starts as a player,
+  -- and only the server makes one a coach (src/lib/auth/grant-coach-role.ts).
+  -- The wish still decides whether a baseball player card is started.
+  wants_coach := COALESCE(NEW.raw_user_meta_data->>'role', '') = 'coach';
 
   user_sport := NEW.raw_user_meta_data->>'sport';
   meta_first_name := COALESCE(NEW.raw_user_meta_data->>'first_name', '');
@@ -6608,13 +6616,13 @@ BEGIN
   ) VALUES (
     NEW.id,
     user_email,
-    user_role_value,
+    'player'::user_role,
     NOW(),
     NOW()
   )
   ON CONFLICT (id) DO NOTHING;
 
-  IF user_sport = 'baseball' AND user_role_value = 'player'::user_role THEN
+  IF user_sport = 'baseball' AND NOT wants_coach THEN
     BEGIN
       INSERT INTO public.baseball_players (
         user_id,
