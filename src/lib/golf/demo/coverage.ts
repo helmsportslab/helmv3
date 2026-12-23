@@ -5,7 +5,9 @@
  * see a believable, current team. Each check names the finding it guards.
  *
  * An error means the demo is wrong today (a stale season, a test row, a round
- * whose header contradicts its holes). A warning means it looks thin or off
+ * whose header contradicts its holes). Fresh rounds and upcoming events are
+ * required all year, breaks included: the demo link is sent on any day. A
+ * warning means it looks thin or off
  * (no plan for this week's practice, putting outside the believable range).
  */
 import type { DemoRow, DemoTable } from './generate';
@@ -67,13 +69,13 @@ const MONTH = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
 /** "Thursday, Nov 12", and "Thursday 12 Nov" as rows written before 22 Dec 2026 have it. */
 const DATED_COPY = new RegExp(`\\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)(?:, ${MONTH} (\\d{1,2})| (\\d{1,2}) ${MONTH})\\b`, 'g');
 
-/** True between the first week of a term and its last week, when a coach expects fresh rounds and events. */
+/** True between the first week of a term and its last week, when a coach expects a full calendar. */
 export function inTerm(today: string): boolean {
   const md = today.slice(5);
   return (md >= '08-25' && md <= '11-20') || (md >= '01-20' && md <= '04-30');
 }
 
-/** True in the last ten days of a term, when the calendar runs out of events on purpose. */
+/** True in the last ten days of a term, when the term's calendar thins out on purpose. */
 export function termTapering(today: string): boolean {
   const md = today.slice(5);
   return (md >= '11-11' && md <= '11-20') || (md >= '04-21' && md <= '04-30');
@@ -164,7 +166,8 @@ export function checkDemoCoverage(snap: DemoSnapshot): CoverageReport {
     const last = lastBy.get(str(p, 'id')!);
     return last && daysBetween(last, today) > 21;
   });
-  add('fresh-rounds', 'DD-03', inTerm(today) && quiet.length > 1 ? 'error' : 'warn', !inTerm(today) || quiet.length <= 1, quiet.length ? `no round in three weeks: ${quiet.map((p) => nameOf(str(p, 'id'))).join(', ')}` : 'every player has a recent round');
+  // One quiet player is allowed: the story has an injured one.
+  add('fresh-rounds', 'DD-03', 'error', quiet.length <= 1, quiet.length ? `no round in three weeks: ${quiet.map((p) => nameOf(str(p, 'id'))).join(', ')}` : 'every player has a recent round');
 
   // ------------------------------------------------------ holes and shots
   const holesBy = groupBy(rows('golf_holes'), 'round_id');
@@ -255,7 +258,9 @@ export function checkDemoCoverage(snap: DemoSnapshot): CoverageReport {
   // ------------------------------------------------- events and practice
   const events = rows('golf_events').filter((e) => str(e, 'status') !== 'cancelled');
   const nextTwoWeeks = events.filter((e) => day(e, 'start_time') >= today && day(e, 'start_time') <= addDays(today, 14));
-  add('upcoming-events', 'DD-03', inTerm(today) && !termTapering(today) ? 'error' : 'warn', !inTerm(today) || termTapering(today) || nextTwoWeeks.length >= 3, `${nextTwoWeeks.length} events in the next two weeks`);
+  // Three in the thick of a term; in a break, or as a term winds down, at least one.
+  const wantEvents = inTerm(today) && !termTapering(today) ? 3 : 1;
+  add('upcoming-events', 'DD-03', 'error', nextTwoWeeks.length >= wantEvents, `${nextTwoWeeks.length} events in the next two weeks (want ${wantEvents} or more)`);
 
   const eventDay = new Map(events.map((e) => [str(e, 'id')!, day(e, 'start_time')]));
   // Published plans for recent sessions, or plans (draft or published) for the coming ones.

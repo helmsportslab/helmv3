@@ -6,7 +6,7 @@
     "via": "direct",
     "note": null
   },
-  "anchor_sha": "4bbe5d090d34",
+  "anchor_sha": "fefbf2faf012",
   "current_contract": [
     {
       "id": "c1-status",
@@ -15,7 +15,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 244,
+        "line": 246,
         "heading": "coachhelm_ai"
       },
       "date": null,
@@ -34,7 +34,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 245,
+        "line": 247,
         "heading": "coachhelm_ai"
       },
       "date": null,
@@ -53,7 +53,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 248,
+        "line": 250,
         "heading": "coachhelm_ai"
       },
       "date": null,
@@ -72,7 +72,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 266,
+        "line": 268,
         "heading": "code.routes"
       },
       "date": null,
@@ -93,7 +93,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 269,
+        "line": 271,
         "heading": "code.components"
       },
       "date": null,
@@ -114,7 +114,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 271,
+        "line": 273,
         "heading": "code.api"
       },
       "date": null,
@@ -135,7 +135,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 272,
+        "line": 274,
         "heading": "code.api"
       },
       "date": null,
@@ -156,7 +156,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 273,
+        "line": 275,
         "heading": "code.api"
       },
       "date": null,
@@ -177,7 +177,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 274,
+        "line": 276,
         "heading": "code.api"
       },
       "date": null,
@@ -198,7 +198,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 275,
+        "line": 277,
         "heading": "code.api"
       },
       "date": null,
@@ -219,7 +219,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 276,
+        "line": 278,
         "heading": "code.api"
       },
       "date": null,
@@ -240,7 +240,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 277,
+        "line": 279,
         "heading": "code.api"
       },
       "date": null,
@@ -261,7 +261,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 279,
+        "line": 281,
         "heading": "code.actions"
       },
       "date": null,
@@ -282,7 +282,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 280,
+        "line": 282,
         "heading": "code.actions"
       },
       "date": null,
@@ -303,7 +303,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 281,
+        "line": 283,
         "heading": "code.actions"
       },
       "date": null,
@@ -324,7 +324,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 282,
+        "line": 284,
         "heading": "code.actions"
       },
       "date": null,
@@ -345,7 +345,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 289,
+        "line": 291,
         "heading": "code.actions"
       },
       "date": null,
@@ -366,7 +366,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 290,
+        "line": 292,
         "heading": "code.actions"
       },
       "date": null,
@@ -387,7 +387,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 291,
+        "line": 293,
         "heading": "code.actions"
       },
       "date": null,
@@ -408,7 +408,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 292,
+        "line": 294,
         "heading": "code.actions"
       },
       "date": null,
@@ -429,7 +429,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 293,
+        "line": 295,
         "heading": "code.actions"
       },
       "date": null,
@@ -450,7 +450,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 294,
+        "line": 296,
         "heading": "code.actions"
       },
       "date": null,
@@ -471,7 +471,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 295,
+        "line": 297,
         "heading": "code.actions"
       },
       "date": null,
@@ -492,7 +492,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 300,
+        "line": 302,
         "heading": "code.services"
       },
       "date": null,
@@ -513,7 +513,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 303,
+        "line": 305,
         "heading": "code.services"
       },
       "date": null,
@@ -534,7 +534,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 305,
+        "line": 307,
         "heading": "code.db"
       },
       "date": null,
@@ -555,7 +555,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 307,
+        "line": 309,
         "heading": "code.db"
       },
       "date": null,
@@ -576,7 +576,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 308,
+        "line": 310,
         "heading": "code.db"
       },
       "date": null,
@@ -597,7 +597,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 309,
+        "line": 311,
         "heading": "code.db"
       },
       "date": null,
@@ -618,7 +618,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 311,
+        "line": 313,
         "heading": "code.db"
       },
       "date": null,
@@ -639,7 +639,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 313,
+        "line": 315,
         "heading": "code.tests"
       },
       "date": null,
@@ -660,7 +660,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 314,
+        "line": 316,
         "heading": "code.tests"
       },
       "date": null,
@@ -681,7 +681,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 315,
+        "line": 317,
         "heading": "code.tests"
       },
       "date": null,
@@ -702,7 +702,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 326,
+        "line": 328,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -721,7 +721,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 327,
+        "line": 329,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -740,7 +740,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 328,
+        "line": 330,
         "heading": "review.required_checks"
       },
       "date": null,
@@ -759,7 +759,7 @@
       "source": {
         "kind": "registry",
         "path": "memory/registry.yml",
-        "line": 316,
+        "line": 318,
         "heading": "coachhelm_ai"
       },
       "date": null,
@@ -778,7 +778,7 @@
       "source": {
         "kind": "feature_registry_ts",
         "path": "src/lib/admin/feature-registry.ts",
-        "line": 654,
+        "line": 656,
         "heading": "coachhelm_ai_engine"
       },
       "date": null,
@@ -797,7 +797,7 @@
       "source": {
         "kind": "feature_registry_ts",
         "path": "src/lib/admin/feature-registry.ts",
-        "line": 722,
+        "line": 724,
         "heading": "insights_management"
       },
       "date": null,
@@ -816,7 +816,7 @@
       "source": {
         "kind": "feature_registry_ts",
         "path": "src/lib/admin/feature-registry.ts",
-        "line": 763,
+        "line": 765,
         "heading": "coachhelm_analytics"
       },
       "date": null,
@@ -835,7 +835,7 @@
       "source": {
         "kind": "feature_registry_ts",
         "path": "src/lib/admin/feature-registry.ts",
-        "line": 808,
+        "line": 810,
         "heading": "round_review_ai"
       },
       "date": null,
@@ -1209,7 +1209,7 @@
     {
       "id": "c58-other",
       "kind": "other",
-      "text": "- Genome `scoring_trend` (2026-10-24): the result carries an optional `se`,\n  the change's Welch standard error from both windows' own spreads.\n  Clubhouse's Momentum says Improving/Regressing only past it; rows stored\n  before have no `se` and read \"No clear change\" until the nightly run.\n- Wave 6 (2026-10-18):\n  - Persona (`v3/genome/persona.ts`): `driver_usage` and `miss_side_bias` are\n    style dims, never strengths or watch-outs; they only feed the course\n    profile.\n  - Program pulse movement rows read \"N players are scoring worse/better over\n    their last three rounds\", each mover's change in strokes (±N.N strokes,\n    true minus).\n  - `putt-slope-bias` writes \"Downhill putts from {band}\", no \"(n=…)\" aside,\n    label \"Make rate, downhill vs level, same distance\"; signature unchanged.\n  - Standing projections use the player's real attempts per round from\n    `golf_player_stats_cache`; without attempts a component is capped at how\n    far its parent strokes-gained category trails the Tour, so a part can never\n    be worth more than its whole.\n- LLM work must never run client-side.\n- Player-facing confidence is shown as a word (\"Solid read\" / \"Early read\" /\n  \"Thin read, n=8\") from `src/lib/coachhelm/confidence-label.ts`, never as a\n  percentage; the numeric confidence still drives ranking.\n- The performance predictor, composite rating, Game Fingerprint (including\n  its SG metrics), team health categories and program pulse read countable\n  rounds only (see \"Countable rounds\" in `memory/features/stats-analytics.md`).\n- Test rounds (OD-03, 2026-09-27): the CoachHelm display loaders\n  (`coachhelm-data.ts`, `insights.ts`, `player-fingerprint.ts`,\n  `shot-analytics.ts`) skip `golf_rounds.is_test` rounds. The engine, crons\n  and cached stats do not read the flag.\n  Prediction bands wider than `MAX_PREDICTION_BAND_STROKES = 8` are not shown.\n  The scoring trend (`getPlayerTrendAnalysis`) and the per-category SG trend\n  (`fetchSgTrendsByCategory` → `computeSgTrends`) read countable rounds too,\n  with a nine-hole round's to-par, putts and SG scaled to 18 holes as Stats\n  does. `computeSgTrends` also skips any single-category SG beyond\n  `MAX_PLAUSIBLE_ROUND_SG = 10` per 18 as a backstop.\n- The pressure-gap insight (`v3/generators/pressure-gap.ts`) follows the one\n  rule in `src/lib/golf/metrics/pressure-gap.ts`: countable rounds, each\n  round's to-par on an 18-hole basis, and tournament, qualifier and legacy\n  'qualifying' rounds on the pressure side. Standing's SQL\n  (`refresh_player_standing_round_metrics`) follows the same rule from\n  migration `20260924140000_golf_standing_pressure_gap_parity.sql`, which is\n  held and applies after OD-01's `20260924120000`. Both keep a 90-day window\n  and at least 3 rounds per side.\n- Coach-facing insight reads must scope through assigned teams, not broad player access.\n- Player-facing feedback must be tied to the authenticated player and revalidate the affected dashboard surfaces.\n- Coach-to-team ownership is via `golf_team_coach_staff`; do not infer it from `golf_coaches.team_id`.\n- V2/V3 scoring and generator logic should stay pure where designed as pure engine code; Supabase access belongs in loaders, actions, or orchestration boundaries.\n- Insight lifecycle is decided only by `src/lib/coachhelm/core/insights/lifecycle-policy.ts` (see `docs/architecture/coachhelm-evidence-contract.md`). A `tentative` row is promoted to `detected` on the first write whose freshly recomputed confidence clears the 0.4 floor; the nightly lifecycle cron only demotes/archives/resolves and never promotes. Promotion is pausable per team via `golf_team_coachhelm_settings.preferences.tentative_promotion_enabled = false`.\n- Every lifecycle write (`upsertInsight`'s `updateExisting`, the lifecycle\n  cron's per-row update) is an optimistic compare-and-set on `lifecycle_state`,\n  guarded by the value observed at read time. A concurrent coach action\n  (dismiss/acknowledge/archive/resolve) or another concurrent engine write\n  always wins; the loser logs a warning and returns without clobbering — never\n  retries blind. `detected → matured` requires `MATURATION_CONFIRMATIONS` (3)\n  DISTINCT evidence revisions (`${sample_n}|${window_end}`) recorded while the\n  row is `detected`; the count resets to empty on every promotion/resurrection\n  so movements from before the row was visible never count. The lifecycle cron's\n  Rule 1 healthy-band check is direction-aware (`isNegativePolarityMetric` from\n  `tone-derivation.ts`): a player at least as good as the comparison is always\n  healthy regardless of gap size; only the adverse direction is gated by the 20%\n  closeness bar.\n<!-- schema-drift-absent: golf_coachhelm_player_state -->\n- Checkpoint lifecycle (Slice 3, `src/lib/coachhelm/v3/lifecycle/`), behind\n  `coachhelm_recheck_v1` (default off) and the held table\n  `golf_coachhelm_player_state` (migration on HOLD in\n  `supabase/migrations/HELD.md`; not in production). With the flag off the cron and upsert behave\n  as before and the job makes no query; a missing table or corrections table\n  (42P01 / PGRST205) means \"not available\". With it on, the cron runs\n  `runCheckpointLifecycle` after its age scan and before the rollups:\n  - A player checkpoint is 3 countable rounds since the last one; a family\n    checkpoint is each 20 attempts in one shot family. The first run only\n    sets a baseline.\n  - At a covering checkpoint, weakness `putt_distance` and `par_scoring`\n    reads are rechecked over the newest 15 countable rounds (or 90 days when\n    that has more attempts): Cleared when the point is at or past the\n    benchmark and the 90% bound beats the old point. The record goes on\n    `evidence.recheck`.\n  - Opposing supported reads on one subject pair as Contradicted (newest wins\n    and the older is retired); a driver read plus a penalty read with a\n    counted driver-to-penalty link pair as one strategy item.\n  - A `wrong_cause` or `not_this(wrong)` correction, or a round whose hole sum\n    does not match `total_score`, sets Under review until the next checkpoint.\n  - v3 reads stop using the 30/90-day age rules and archive instead when\n    Cleared for 2 more checkpoints, Contradicted-and-retired, or Out of date\n    for 3 checkpoints (`metadata.archived_by = 'coachhelm-lifecycle'`).\n    `addressed` reads never archive here. The lifecycle state lives in\n    `metadata.coachhelm_lifecycle` and is mirrored onto evidence, because a\n    generator re-emit replaces evidence; upsert does not resurrect a row\n    retired by `engine-recheck` or `engine-contradiction`.\n  - `delivery-shape.ts` turns these into Cleared / Contradicted / Under review\n    lines; no surface renders it yet.\n- Honest-mode confidence (`factors_measured=false`) is `sample_adequacy × freshness` (`honest_v2`); it is a support score, never a probability, and can never rise as evidence ages.\n- Citations, evidence, and baseline comparisons are part of the trust contract. Do not emit fabricated comparisons or uncited claims.\n- Claim honesty (2026-09-12, repair plan Package 2): prose states what was\n  measured, hands unmeasured causes to the coach as a check, and frames the\n  action as a recommendation (`approachAxisReading` observation/check/action in\n  `v3/engine/diagnosis.ts`; the round builders in `v2/orchestrator.ts`; the\n  short-side and pressure-decel composites). Heuristic severities go in\n  `ComposedInsight.rankScore`, never `strokeImpact`. A row whose `your_value`\n  is not the registry quantity for its metric id declares `evidence.polarity`\n  (approach_miss: green-hit percent under `approach_proximity_*ft`). Every\n  comparison is the team's Tour (Q-88, 2026-09-30): the PGA Tour for a men's\n  or unknown team, the LPGA Tour for a women's team, `comparison_source:\n  'pga_baseline'` with a label naming the tour. No generator, counterfactual\n  or measured impact reads `golf_player_standing.level_avg`; a metric with no\n  Tour value (green-hit by band for the LPGA) gets no comparison, and\n  `approach_miss` writes no card for a women's team. Stored insights carrying a\n  college source (`d2_avg`, `estimated_target`, `cohort_avg`) render without\n  that tick (`v2/insights/tour-only.ts`). Goal targets still aim at the cohort\n  (audit row 21), but the card prints only the Tour. Specific-hole rankings key on (`course_id`,\n  `hole_number`); derived tee distances carry `distance_method:\n  'derived_progress'`. The metric identity table lives in\n  `docs/architecture/coachhelm-evidence-contract.md`.\n- Season Standing (2026-10-24, Clubhouse A+ rows 104/105/121, owner decision\n  9; migrations `20261024150000` and `20261024151000`, both HELD, so their\n  objects are named here by migration until they are applied and\n  `db:types` picks them up): Clubhouse Standing reads the season table that\n  `20261024151000` creates, through `loadPlayerSeasonStandingMap`. Every metric\n  there covers 1 August onward in the team's `golf_team_settings.timezone`,\n  and each row carries `rounds_n` (the rounds it was built from) and\n  `season_start`. It is written by `refresh_player_standing_season` from the\n  nightly standing-refresh cron and from `/api/cron/v3/standing-refresh-dirty`\n  (every 5 min). That pass refreshes the teams a round save marked dirty\n  (`markTeamStandingDirty`, through the queue table `20261024150000` creates;\n  3-minute debounce, 30-minute cap). `golf_player_standing` (lifetime cache\n  metrics, 90-day pressure rows) is unchanged and still feeds Fairway and\n  every generator. While the season table is missing, Clubhouse falls back to\n  `golf_player_standing`, labelled \"All time\" with no row counts.\n- Standing Tour basis (2026-09-22, Package 7B / addendum A2): the three\n  `approach_proximity_*` standing rows carry a `basis` column\n  (`'on_green' | 'all_shot' | null`) written by\n  `refresh_player_standing_shot_metrics` (migration\n  `20260922120000_v3_standing_shot_metrics_all_shot_proximity.sql`). The RPC now\n  computes `player_value` as ALL-SHOT proximity (misses included), matching\n  `pga_value`'s basis, with 175+ yd par-5 approaches that miss the green\n  excluded as likely lay-ups (`layup_excluded_n`) rather than counted as\n  misses; the pre-migration on-green-only figure is preserved in\n  `on_green_proximity_feet`. `v3/standing/tour-basis.ts`'s\n  `isStandingTourComparable(metricId, basis)` now reads that column: a row is\n  comparable ONLY when `basis === 'all_shot'` — `null`/`'on_green'`/absent\n  all fail closed (a not-yet-refreshed row stays withheld, same as before\n  this migration). When comparable, every standing loader stops stamping\n  `pga_omitted: true`/`pga_omitted_reason: 'basis_mismatch'`, so the tile,\n  goal target, and engine suggestion draw the Tour marker; when not, the\n  omission is unchanged from the #1938 behavior (the team tick was always\n  fine either way — same basis on both sides). `StandingStrip`/`StandingBar`\n  caption the omission (`pgaOmissionNote`).\n  `ApproachMissGenerator.standingTourComparable` no longer force-overrides\n  this — it trusts the loader's basis-aware `standing.pga_omitted`.\n- Benchmark provenance (2026-09-23, repair plan N16): a `comparison_source` name is not itself a promise the number is measured. Every `BaselineEntry` in the v2 `insights/baseline-registry.ts` (no caller; deleted 2026-12-10) and every per-gender anchor in `src/lib/coachhelm/v3/counterfactual/cohort-baselines.ts` carries `provenance: 'measured' | 'derived'` plus a `sourceNote` next to the value. A `'derived'` entry's `label` must read as a target/estimate and must never say \"average\"/\"avg\"/\"norm\"/\"measured\" — enforced by `baseline-registry.test.ts`'s `N16: derived entries never carry measured-sounding wording` block and `cohort-baselines.test.ts`'s `typed provenance metadata` block. Since Q-88 every putt-make/scrambling/GIR anchor is `'measured'` and read from `TOUR_STANDARDS` (`golf_pga_standards`, PGA for men and LPGA for women, read 2026-09-30); the women's college estimates are gone, but the men's green-hit-by-band anchors (`GREEN_HIT_ANCHORS`) are `'derived'` too — an approximate Tour band figure the `approach_miss` generator has always printed, not part of that verification pass. `baselineRegistry` itself has no live caller anywhere in the codebase (dead code, kept corrected regardless — see that file's own LIVENESS note); `d1_avg`/`d3_avg`/`naia_avg`/`juco_avg` have zero producers. Full contract: `docs/architecture/coachhelm-evidence-contract.md`'s \"Provenance: measured vs. derived\" section.\n- Severity ordering (2026-09-12, N5): `golf_coach_insights.priority` is TEXT\n  and sorts alphabetically at the database. Never `.order('priority')`. Rank\n  feeds with `rankEvidenceInsights`; order a \"sort by priority\" list with\n  `compareBySeverity` from `v3/ranking/score.ts` over the full set, then\n  paginate.\n- Top-N selection audit (addendum A6, 2026-09-23): every reader that picks a\n  top-N/top-1 `golf_coach_insights` row must apply eligibility\n  (`applyInsightVisibility` + the player-feedback overlay on player-facing\n  surfaces) BEFORE any DB `.limit()`/client `.slice()`, and rank survivors\n  with the canonical composite (`scoreInsight`, via\n  `rankEvidenceInsights`/`rankEvidenceInsightsScored` in\n  `app/golf/actions/insight-delivery-ranking.ts`), never an ad-hoc formula —\n  truncating before ranking can silently drop a genuinely higher-priority\n  row that's merely older than the cutoff. Fixed four real instances of this\n  bug: the Hub's urgent-priority fast path (`getTopInsightForPlayer`) used\n  to take `.limit(1)` by `created_at DESC`, so 2+ open urgent rows could\n  return the newest rather than the best-by-composite (URGENT_SHORT_CIRCUIT\n  lifts all urgent rows equally; among them the composite still decides) —\n  now fetches up to 20 urgent candidates and ranks them through the same\n  pipeline. The round-review takeaway (`getRoundTakeawayInsight`) used to\n  `.limit(20)` its ±24h window before ranking with neutral `{}`/`[]`\n  weights/goals and no collapse/dedupe/feedback-overlay — now paginates the\n  full window via `fetchAllRowsResult`, ranks with the player's real\n  weights/goals, and applies the same collapse/dedupe/overlay every other\n  player-facing surface applies. The team dashboard's `getTeamInsightsSummary`\n  used to derive `topInsight`/`activeInsights`/`urgentInsights` from the SAME\n  paginated table-body page (newest ≤100 rows for the whole team) — a\n  player's true worst row past that boundary was invisible — now a separate\n  full-team `fetchAllRowsResult` fetch (uncapped) feeds the summary while the\n  table body keeps its existing pagination. The coach chat tool\n  `getPlayerInsights` (`v3/chat/read-tools.ts`) used to be pure\n  `.order('created_at' desc).limit(input.limit)` with zero ranking — now\n  routes through the same `rankEvidenceInsights` → `collapseParScoring` →\n  `dedupeBySubject` pipeline via a new `mapRowToRankable` helper in\n  `insight-delivery-ranking.ts`, coach-facing (no player-feedback overlay,\n  matching the coach feed's documented rule). The roster card\n  (`getTopInsightsForPlayers`) keeps its existing neutral-weights/no-goals\n  batched-sweep ranking (a deliberate one-query-for-the-whole-roster\n  tradeoff), but its docblock's claim of guaranteed agreement with the\n  per-player feed's head was corrected — false whenever a player has an\n  active goal or non-default coach weight. Deliberately NOT routed through\n  `scoreInsight` (different domains, not an oversight): the goal-suggestion\n  writer's metric-severity ranking and `getPlayerWeakestAreas`/weekly-digest\n  pattern rollups. `insights.ts`'s `getTopInsightsByStrokeImpact` (legacy V2\n  ad-hoc `strokeImpactScore` sort) has zero real callers left — a dead-code\n  finding, left in place. A client-observed \"viewed\" signal (as opposed to\n  \"delivered\") remains separate future work (Package 9/11, addendum N11). Out\n  of scope for A6: issue grouping and parent/child claim links (need\n  addendum A1–A4 evidence-packet work first). See\n  `docs/architecture/coachhelm-evidence-contract.md`'s \"Top-N selection\n  audit\" section for the full surface-by-surface table, and\n  `src/test/coachhelm/v3/cross-surface-topn-agreement.test.ts` for the test\n  proving the feed, the Hub/PracticeRx pick, and the chat tool now agree on\n  the same leading insight from one shared fixture.\n- Duplicates, folds and caps at delivery (CoachHelm Slice 0, 2026-10-20).\n  `dedupeBySubject` (`insight-delivery-ranking.ts`) keeps the NEWEST copy of\n  one read (same subject key, same `insight_type`): stored `updated_at`, then\n  `evidence.window_end`, then `created_at`, compared as instants, at the\n  survivor's own rank position (ported from PR #2073). A row another\n  generator wrote on the same subject still loses to the higher-ranked row,\n  as before. Unflagged: it only changes which of two copies is shown.\n  Always (flag `coachhelm_reads_v1_copy` removed 2026-12-10), `deliverReads`\n  (`insight-delivery-reads.ts`, pure) runs after collapse, dedupe and the\n  player's dismissals on the player feed, the coach feed and team sweep,\n  the Hub pick, the round-review takeaway, the roster sweep and the coach\n  chat tool: overlapping reads fold into one (`FOLD_PAIRS`: driver with\n  penalties, penalties with big numbers, three-putts with 25+ ft putts, and\n  one metric across categories). The one that stays is the group's\n  highest-ranked finding, else strength, else note; it names the others in\n  `also` and in one added sentence. A read someone acted on (acknowledged,\n  addressed, rated by the player, or the source of a live focus area,\n  `src/lib/coachhelm/delivery/pinned-reads.ts`) never folds. Then each\n  player holds 3 open\n  reads and 1 strength (a note or a measured zero is never an open read;\n  same classification as the Clubhouse Board). `includeMore: true` on\n  `getInsightsForPlayer` or `getInsightsForCoachWithMeta` skips the cap: the\n  Clubhouse Board (caps itself), the Deep dive, the game Fingerprint and the\n  Scouting report pass it, and the chat tool never caps. This flag writes\n  no `rank_factors`; that column is Slice 1's (`coachhelm_support_v1`).\n  Paths that read insights without `deliverReads` are\n  unchanged: `insights-coachhelm.ts` `loadEvidenceBackedInsights`,\n  `signal-groups.ts`, `insights-feed.ts`, `intelligence-dashboard.ts`.\n- Budget-sensitive LLM behavior should use team settings and persisted usage, not hardcoded token math.\n- The enable gate (`src/lib/coachhelm/core/gate.ts`) fails closed: a failed read\n  of the coach or player row (LIVE-17), the coach's settings, staffed teams, a\n  player's active memberships or the teams' settings answers\n  `effectivelyEnabled=false` (\"CoachHelm settings lookup failed\") and logs it; a\n  missing row still means the enabled default (Q-146, 2026-10-01;\n  `src/test/coachhelm/core/gate-batching.test.ts`).\n- Post-round analysis returns a typed `AnalysisOutcome` (repair plan R3,\n  2026-09-12; `src/lib/coachhelm/v3/engine/analysis-outcome.ts`):\n  `succeeded | partial | waiting_for_data | not_applicable | disabled |\n  retryable_failure | permanent_failure`, each with a retry policy. The engine\n  (`triggerPlayerInsightsAfterRoundImpl`) names its own state with a `code`\n  on every `success: false` envelope and preserves a caught exception as\n  `cause`; `postRoundTrigger`, the safety-net cron, the pgmq consumer and the\n  roster sweep branch on that code. No consumer may classify an outcome from\n  the message text, and no expected state (under the round floor, no roster,\n  switched off) may be stamped as a failure — it parks the round. The safety\n  net's never-processed sweep selects only rows with a NULL reason; parked\n  rows wake on a newer analyzed round (coverage), a new active membership,\n  or both CoachHelm switches being on, or (floor-parked) the player's\n  completed-round count meeting the coach's current `min_rounds_for_signal`,\n  so a coach lowering the floor wakes them on the next tick; transient\n  failures retry one tick apart up to `RETRY_MAX_ATTEMPTS` and then stay\n  failed as `:exhausted`. A failed wake-decision read is logged and leaves\n  the round parked.\n- **Database fan-out is bounded (#2061, 2026-09-24 pool exhaustion).**\n  `analyzePlayer` runs its ~21 Tier-1 generators through\n  `runTier1Generators` (`src/lib/coachhelm/core/tier1-runner.ts`): at most\n  `TIER1_GENERATOR_CONCURRENCY` (4) in flight, not all at once, and each\n  generator retried ONCE after a short backoff (250–500ms) when it fails on\n  a transient database fault — a v2 rejection or a v3 `{ status: 'failed' }`\n  receipt whose error is a statement timeout (57014), pool timeout\n  (PGRST003), unreachable schema cache (PGRST002), deadlock or connection\n  fault. Never a second retry, never a retry of a non-transient failure.\n  The settled array keeps input order, so the caller's summary is unchanged.\n  `generateAlerts` (`src/app/golf/actions/alerts.ts`) analyzes at most 4\n  players at once instead of the whole roster. The transient definition\n  lives in one place, `isTransientDbError`\n  (`src/lib/supabase/bounded-query.ts`), which\n  `classifyDashboardFailure` now uses too — so a PGRST003/PGRST002 on the\n  player dashboard takes the page's one server-side retry and soft state\n  instead of the hard error.\n- Learning from corrections (Slice 6a, 2026-10-20, flag\n  `coachhelm_corrections_v1`, off). `recordCoachHelmCorrection`\n  (`src/app/golf/actions/coachhelm-corrections.ts`) writes one append-only\n  `golf_coachhelm_corrections` row (migration 20261020121000, applied): kind\n  `not_this` (reason `wrong` / `not_important` / `already_know`),\n  `wrong_cause` (optional alternative), `already_on_it`, `snooze`,\n  `confirm`. Author, role, player and team come from the session and the\n  insight, never the client; a player may only say `not_this` or `confirm`\n  on their own read. Flag off or a missing table (42P01 / PGRST205) returns\n  `not_available` and writes nothing. The coach weight W\n  (`v3/corrections/coach-weights.ts`, pure) starts at 1.0 per coach x\n  `insight_type`, moves -0.1 per Not this and +0.05 per Good read, clamps to\n  0.5-1.5 at every step, counts one vote per author per read (the newest),\n  and hands a family off at >= 10 verdicts. W enters ranking through\n  `v3/ranking/score.ts` only: `loadCoachWeightsForPlayer` (per-player feeds)\n  and `loadCoachWeightsForPlayers` (the coach team feed and the roster cards,\n  one batched read per table, applied per player), for each player's primary\n  coach; a calibrated outcome weight still wins for its family. The loader\n  pages a coach's full correction history (`fetchAllRowsResult`), since W is\n  clamped per step and a truncated history would drift. Flag off: no\n  corrections read, weights and ranks unchanged (the batch paths keep `{}`).\n  Players' own surfaces stay neutral because RLS hides a coach's corrections\n  from them. RLS: a coach sees a row only through the player's active teams,\n  never the row's own `team_id`, and a player may only tag `team_id` null or\n  a team they are active on.\n  Precision counters (`v3/corrections/precision-counters.ts`, pure): per\n  family x rung, `shown` (distinct reads, rung of the newest exposure's\n  `rank_factors.ladder`, else `unrated`), `held` / `cleared` /\n  `contradicted` (newest recheck outcome; Slice 3 supplies them),\n  `not_this`, and `confirm` (Good read, added by Slice 6b).\n  The chips (2026-10-21, same flag): the Clubhouse coach card draws all five\n  under \"Why do you think so?\" (`screens/coachhelm/Corrections.tsx`); the\n  player's Board and Deep dive draw Not this and Good read on their own\n  reads. `data/coachhelm-corrections.ts` reads the viewer's own last answer\n  per read (`selectOwnCorrections`); flag off it reads nothing, and a missing\n  table draws no chips. Optimistic with rollback; no Undo (append-only), so\n  Change records a new answer. Show later holds the read back for\n  `SNOOZE_CHECKPOINTS` (2) rounds posted after the answer, counted on load.\n- Track record (Slice 6b, 2026-10-21, flag `coachhelm_track_record_v1`,\n  off; 02 §9, 03 §7.3). Clubhouse coach view\n  `/golf/dashboard/coachhelm?view=track-record`, linked from the coach\n  board only with the flag on. Computed on read, no rollup table:\n  `golf_coachhelm_shown_reads(team, since)` (migration\n  20261021090000, applied, SECURITY DEFINER, coaches of the team only) returns one\n  row per read shown since the season start (newest exposure, its\n  `rank_factors.ladder`); `src/clubhouse/data/coachhelm-track-record.ts`\n  adds each read's family, `evidence.ladder` and lifecycle block, plus the\n  corrections, and `v3/track-record/track-record.ts` (pure) counts them.\n  Rules: a read's level is its exposure's ladder, else its current\n  `evidence.ladder`, else unrated (program line only); the outcome comes\n  from `metadata.coachhelm_lifecycle` (`v3/track-record/outcome.ts`:\n  contradicted when retired on an opposing direction, else the newest\n  recheck's cleared / holds, else history); \"held\" is of rechecked, never\n  of shown; below 10 rechecked a level or family says \"Not enough yet\";\n  targets are 02 §8's bars (8, 7, 6 in 10; Not enough yet under 5, over 6\n  means the floors are too strict; Working hypothesis none). No percent is\n  printed. A missing function (42883 / PGRST202) is \"not available\"; a\n  missing corrections table leaves the corrections line out; any other\n  failed read is the view failing, never zeros. The view is off (CH-13965)\n  when CoachHelm is off for the selected team, even if another team the\n  coach staffs is on; a coach's correction counts only when its `team_id`\n  is this team (a player's own corrections always count).\n  <!-- schema-drift-absent: golf_coachhelm_shown_reads -->\n  (Applied in production 2026-10-21, but `database.ts` is not regenerated yet\n  (PR #2203), so the loader reads it through the untyped `rpc` cast. After the\n  regen, drop the cast and this comment.)\n  <!-- schema-drift-absent: golf_coachhelm_corrections -->\n  (Applied in production 2026-10-21, but `database.ts` is not regenerated yet\n  (PR #2203). After the regen, drop this comment.)\n- **Coach voice (2026-10-21).** Every v3 generator and composite rule writes\n  `evidence.coach_copy`: the same read in the third person (\"the player\",\n  then \"they\"), the same numbers, the coach's action, no club words. One\n  template per read renders both voices (`v3/engine/coach-voice.ts`\n  `inBothVoices`); the player's `title`/`content` are unchanged. The base and\n  the composite runner store the copy only when `coachCopyIssues` passes,\n  else log it and store none. Course names the copy quotes\n  (`ComposedContent.names`) are left out of the club-word and second-person\n  checks, so a course called \"... Country Club\" no longer costs the coach\n  copy (incident 4fb650c5, 2026-11-15). Rule-based, no LLM, no flag or migration; rows\n  get it on their next re-analyze. Contract:\n  `docs/architecture/coachhelm-evidence-contract.md` \"Coach voice\".",
+      "text": "- Genome `scoring_trend` (2026-10-24): the result carries an optional `se`,\n  the change's Welch standard error from both windows' own spreads.\n  Clubhouse's Momentum says Improving/Regressing only past it; rows stored\n  before have no `se` and read \"No clear change\" until the nightly run.\n- Wave 6 (2026-10-18):\n  - Persona (`v3/genome/persona.ts`): `driver_usage` and `miss_side_bias` are\n    style dims, never strengths or watch-outs; they only feed the course\n    profile.\n  - Program pulse movement rows read \"N players are scoring worse/better over\n    their last three rounds\", each mover's change in strokes (±N.N strokes,\n    true minus).\n  - `putt-slope-bias` writes \"Downhill putts from {band}\", no \"(n=…)\" aside,\n    label \"Make rate, downhill vs level, same distance\"; signature unchanged.\n  - Standing projections use the player's real attempts per round from\n    `golf_player_stats_cache`; without attempts a component is capped at how\n    far its parent strokes-gained category trails the Tour, so a part can never\n    be worth more than its whole.\n- LLM work must never run client-side.\n- Player-facing confidence is shown as a word (\"Solid read\" / \"Early read\" /\n  \"Thin read, n=8\") from `src/lib/coachhelm/confidence-label.ts`, never as a\n  percentage; the numeric confidence still drives ranking.\n- The performance predictor, composite rating, Game Fingerprint (including\n  its SG metrics), team health categories and program pulse read countable\n  rounds only (see \"Countable rounds\" in `memory/features/stats-analytics.md`).\n- Test rounds (OD-03, 2026-09-27): the CoachHelm display loaders\n  (`coachhelm-data.ts`, `insights.ts`, `player-fingerprint.ts`,\n  `shot-analytics.ts`) skip `golf_rounds.is_test` rounds. The engine, crons\n  and cached stats do not read the flag.\n  Prediction bands wider than `MAX_PREDICTION_BAND_STROKES = 8` are not shown.\n  The scoring trend (`getPlayerTrendAnalysis`) and the per-category SG trend\n  (`fetchSgTrendsByCategory` → `computeSgTrends`) read countable rounds too,\n  with a nine-hole round's to-par, putts and SG scaled to 18 holes as Stats\n  does. `computeSgTrends` also skips any single-category SG beyond\n  `MAX_PLAUSIBLE_ROUND_SG = 10` per 18 as a backstop.\n- The pressure-gap insight (`v3/generators/pressure-gap.ts`) follows the one\n  rule in `src/lib/golf/metrics/pressure-gap.ts`: countable rounds, each\n  round's to-par on an 18-hole basis, and tournament, qualifier and legacy\n  'qualifying' rounds on the pressure side. Standing's SQL\n  (`refresh_player_standing_round_metrics`) follows the same rule from\n  migration `20260924140000_golf_standing_pressure_gap_parity.sql`, which is\n  held and applies after OD-01's `20260924120000`. Both keep a 90-day window\n  and at least 3 rounds per side.\n- Coach-facing insight reads must scope through assigned teams, not broad player access.\n- Player-facing feedback must be tied to the authenticated player and revalidate the affected dashboard surfaces.\n- Coach-to-team ownership is via `golf_team_coach_staff`; do not infer it from `golf_coaches.team_id`.\n- V2/V3 scoring and generator logic should stay pure where designed as pure engine code; Supabase access belongs in loaders, actions, or orchestration boundaries.\n- Insight lifecycle is decided only by `src/lib/coachhelm/core/insights/lifecycle-policy.ts` (see `docs/architecture/coachhelm-evidence-contract.md`). A `tentative` row is promoted to `detected` on the first write whose freshly recomputed confidence clears the 0.4 floor; the nightly lifecycle cron only demotes/archives/resolves and never promotes. Promotion is pausable per team via `golf_team_coachhelm_settings.preferences.tentative_promotion_enabled = false`.\n- Every lifecycle write (`upsertInsight`'s `updateExisting`, the lifecycle\n  cron's per-row update) is an optimistic compare-and-set on `lifecycle_state`,\n  guarded by the value observed at read time. A concurrent coach action\n  (dismiss/acknowledge/archive/resolve) or another concurrent engine write\n  always wins; the loser logs a warning and returns without clobbering — never\n  retries blind. `detected → matured` requires `MATURATION_CONFIRMATIONS` (3)\n  DISTINCT evidence revisions (`${sample_n}|${window_end}`) recorded while the\n  row is `detected`; the count resets to empty on every promotion/resurrection\n  so movements from before the row was visible never count. The lifecycle cron's\n  Rule 1 healthy-band check is direction-aware (`isNegativePolarityMetric` from\n  `tone-derivation.ts`): a player at least as good as the comparison is always\n  healthy regardless of gap size; only the adverse direction is gated by the 20%\n  closeness bar.\n<!-- schema-drift-absent: golf_coachhelm_player_state -->\n- Checkpoint lifecycle (Slice 3, `src/lib/coachhelm/v3/lifecycle/`), behind\n  `coachhelm_recheck_v1` (default off) and the held table\n  `golf_coachhelm_player_state` (migration on HOLD in\n  `supabase/migrations/HELD.md`; not in production). With the flag off the cron and upsert behave\n  as before and the job makes no query; a missing table or corrections table\n  (42P01 / PGRST205) means \"not available\". With it on, the cron runs\n  `runCheckpointLifecycle` after its age scan and before the rollups:\n  - A player checkpoint is 3 countable rounds since the last one; a family\n    checkpoint is each 20 attempts in one shot family. The first run only\n    sets a baseline.\n  - At a covering checkpoint, weakness `putt_distance` and `par_scoring`\n    reads are rechecked over the newest 15 countable rounds (or 90 days when\n    that has more attempts): Cleared when the point is at or past the\n    benchmark and the 90% bound beats the old point. The record goes on\n    `evidence.recheck`.\n  - Opposing supported reads on one subject pair as Contradicted (newest wins\n    and the older is retired); a driver read plus a penalty read with a\n    counted driver-to-penalty link pair as one strategy item.\n  - A `wrong_cause` or `not_this(wrong)` correction, or a round whose hole sum\n    does not match `total_score`, sets Under review until the next checkpoint.\n  - v3 reads stop using the 30/90-day age rules and archive instead when\n    Cleared for 2 more checkpoints, Contradicted-and-retired, or Out of date\n    for 3 checkpoints (`metadata.archived_by = 'coachhelm-lifecycle'`).\n    `addressed` reads never archive here. The lifecycle state lives in\n    `metadata.coachhelm_lifecycle` and is mirrored onto evidence, because a\n    generator re-emit replaces evidence; upsert does not resurrect a row\n    retired by `engine-recheck` or `engine-contradiction`.\n  - `delivery-shape.ts` turns these into Cleared / Contradicted / Under review\n    lines; no surface renders it yet.\n  - The run's counts (players, patches, cleared, conflicts, archived, lost\n    CAS, failed, truncated) go into the cron's body as `checkpoint_*`\n    top-level scalars, which `recordJobRun` stores in\n    `background_job_logs.metadata`. The job writes nothing to `admin_events`\n    on success; only a per-player failure is logged (as an error).\n- Honest-mode confidence (`factors_measured=false`) is `sample_adequacy × freshness` (`honest_v2`); it is a support score, never a probability, and can never rise as evidence ages.\n- Citations, evidence, and baseline comparisons are part of the trust contract. Do not emit fabricated comparisons or uncited claims.\n- Claim honesty (2026-09-12, repair plan Package 2): prose states what was\n  measured, hands unmeasured causes to the coach as a check, and frames the\n  action as a recommendation (`approachAxisReading` observation/check/action in\n  `v3/engine/diagnosis.ts`; the round builders in `v2/orchestrator.ts`; the\n  short-side and pressure-decel composites). Heuristic severities go in\n  `ComposedInsight.rankScore`, never `strokeImpact`. A row whose `your_value`\n  is not the registry quantity for its metric id declares `evidence.polarity`\n  (approach_miss: green-hit percent under `approach_proximity_*ft`). Every\n  comparison is the team's Tour (Q-88, 2026-09-30): the PGA Tour for a men's\n  or unknown team, the LPGA Tour for a women's team, `comparison_source:\n  'pga_baseline'` with a label naming the tour. No generator, counterfactual\n  or measured impact reads `golf_player_standing.level_avg`; a metric with no\n  Tour value (green-hit by band for the LPGA) gets no comparison, and\n  `approach_miss` writes no card for a women's team. Stored insights carrying a\n  college source (`d2_avg`, `estimated_target`, `cohort_avg`) render without\n  that tick (`v2/insights/tour-only.ts`). Goal targets still aim at the cohort\n  (audit row 21), but the card prints only the Tour. Specific-hole rankings key on (`course_id`,\n  `hole_number`); derived tee distances carry `distance_method:\n  'derived_progress'`. The metric identity table lives in\n  `docs/architecture/coachhelm-evidence-contract.md`.\n- Season Standing (2026-10-24, Clubhouse A+ rows 104/105/121, owner decision\n  9; migrations `20261024150000` and `20261024151000`, both HELD, so their\n  objects are named here by migration until they are applied and\n  `db:types` picks them up): Clubhouse Standing reads the season table that\n  `20261024151000` creates, through `loadPlayerSeasonStandingMap`. Every metric\n  there covers 1 August onward in the team's `golf_team_settings.timezone`,\n  and each row carries `rounds_n` (the rounds it was built from) and\n  `season_start`. It is written by `refresh_player_standing_season` from the\n  nightly standing-refresh cron and from `/api/cron/v3/standing-refresh-dirty`\n  (every 5 min). That pass refreshes the teams a round save marked dirty\n  (`markTeamStandingDirty`, through the queue table `20261024150000` creates;\n  3-minute debounce, 30-minute cap). `golf_player_standing` (lifetime cache\n  metrics, 90-day pressure rows) is unchanged and still feeds Fairway and\n  every generator. While the season table is missing, Clubhouse falls back to\n  `golf_player_standing`, labelled \"All time\" with no row counts.\n- Standing Tour basis (2026-09-22, Package 7B / addendum A2): the three\n  `approach_proximity_*` standing rows carry a `basis` column\n  (`'on_green' | 'all_shot' | null`) written by\n  `refresh_player_standing_shot_metrics` (migration\n  `20260922120000_v3_standing_shot_metrics_all_shot_proximity.sql`). The RPC now\n  computes `player_value` as ALL-SHOT proximity (misses included), matching\n  `pga_value`'s basis, with 175+ yd par-5 approaches that miss the green\n  excluded as likely lay-ups (`layup_excluded_n`) rather than counted as\n  misses; the pre-migration on-green-only figure is preserved in\n  `on_green_proximity_feet`. `v3/standing/tour-basis.ts`'s\n  `isStandingTourComparable(metricId, basis)` now reads that column: a row is\n  comparable ONLY when `basis === 'all_shot'` — `null`/`'on_green'`/absent\n  all fail closed (a not-yet-refreshed row stays withheld, same as before\n  this migration). When comparable, every standing loader stops stamping\n  `pga_omitted: true`/`pga_omitted_reason: 'basis_mismatch'`, so the tile,\n  goal target, and engine suggestion draw the Tour marker; when not, the\n  omission is unchanged from the #1938 behavior (the team tick was always\n  fine either way — same basis on both sides). `StandingStrip`/`StandingBar`\n  caption the omission (`pgaOmissionNote`).\n  `ApproachMissGenerator.standingTourComparable` no longer force-overrides\n  this — it trusts the loader's basis-aware `standing.pga_omitted`.\n- Benchmark provenance (2026-09-23, repair plan N16): a `comparison_source` name is not itself a promise the number is measured. Every `BaselineEntry` in the v2 `insights/baseline-registry.ts` (no caller; deleted 2026-12-10) and every per-gender anchor in `src/lib/coachhelm/v3/counterfactual/cohort-baselines.ts` carries `provenance: 'measured' | 'derived'` plus a `sourceNote` next to the value. A `'derived'` entry's `label` must read as a target/estimate and must never say \"average\"/\"avg\"/\"norm\"/\"measured\" — enforced by `baseline-registry.test.ts`'s `N16: derived entries never carry measured-sounding wording` block and `cohort-baselines.test.ts`'s `typed provenance metadata` block. Since Q-88 every putt-make/scrambling/GIR anchor is `'measured'` and read from `TOUR_STANDARDS` (`golf_pga_standards`, PGA for men and LPGA for women, read 2026-09-30); the women's college estimates are gone, but the men's green-hit-by-band anchors (`GREEN_HIT_ANCHORS`) are `'derived'` too — an approximate Tour band figure the `approach_miss` generator has always printed, not part of that verification pass. `baselineRegistry` itself has no live caller anywhere in the codebase (dead code, kept corrected regardless — see that file's own LIVENESS note); `d1_avg`/`d3_avg`/`naia_avg`/`juco_avg` have zero producers. Full contract: `docs/architecture/coachhelm-evidence-contract.md`'s \"Provenance: measured vs. derived\" section.\n- Severity ordering (2026-09-12, N5): `golf_coach_insights.priority` is TEXT\n  and sorts alphabetically at the database. Never `.order('priority')`. Rank\n  feeds with `rankEvidenceInsights`; order a \"sort by priority\" list with\n  `compareBySeverity` from `v3/ranking/score.ts` over the full set, then\n  paginate.\n- Top-N selection audit (addendum A6, 2026-09-23): every reader that picks a\n  top-N/top-1 `golf_coach_insights` row must apply eligibility\n  (`applyInsightVisibility` + the player-feedback overlay on player-facing\n  surfaces) BEFORE any DB `.limit()`/client `.slice()`, and rank survivors\n  with the canonical composite (`scoreInsight`, via\n  `rankEvidenceInsights`/`rankEvidenceInsightsScored` in\n  `app/golf/actions/insight-delivery-ranking.ts`), never an ad-hoc formula —\n  truncating before ranking can silently drop a genuinely higher-priority\n  row that's merely older than the cutoff. Fixed four real instances of this\n  bug: the Hub's urgent-priority fast path (`getTopInsightForPlayer`) used\n  to take `.limit(1)` by `created_at DESC`, so 2+ open urgent rows could\n  return the newest rather than the best-by-composite (URGENT_SHORT_CIRCUIT\n  lifts all urgent rows equally; among them the composite still decides) —\n  now fetches up to 20 urgent candidates and ranks them through the same\n  pipeline. The round-review takeaway (`getRoundTakeawayInsight`) used to\n  `.limit(20)` its ±24h window before ranking with neutral `{}`/`[]`\n  weights/goals and no collapse/dedupe/feedback-overlay — now paginates the\n  full window via `fetchAllRowsResult`, ranks with the player's real\n  weights/goals, and applies the same collapse/dedupe/overlay every other\n  player-facing surface applies. The team dashboard's `getTeamInsightsSummary`\n  used to derive `topInsight`/`activeInsights`/`urgentInsights` from the SAME\n  paginated table-body page (newest ≤100 rows for the whole team) — a\n  player's true worst row past that boundary was invisible — now a separate\n  full-team `fetchAllRowsResult` fetch (uncapped) feeds the summary while the\n  table body keeps its existing pagination. The coach chat tool\n  `getPlayerInsights` (`v3/chat/read-tools.ts`) used to be pure\n  `.order('created_at' desc).limit(input.limit)` with zero ranking — now\n  routes through the same `rankEvidenceInsights` → `collapseParScoring` →\n  `dedupeBySubject` pipeline via a new `mapRowToRankable` helper in\n  `insight-delivery-ranking.ts`, coach-facing (no player-feedback overlay,\n  matching the coach feed's documented rule). The roster card\n  (`getTopInsightsForPlayers`) keeps its existing neutral-weights/no-goals\n  batched-sweep ranking (a deliberate one-query-for-the-whole-roster\n  tradeoff), but its docblock's claim of guaranteed agreement with the\n  per-player feed's head was corrected — false whenever a player has an\n  active goal or non-default coach weight. Deliberately NOT routed through\n  `scoreInsight` (different domains, not an oversight): the goal-suggestion\n  writer's metric-severity ranking and `getPlayerWeakestAreas`/weekly-digest\n  pattern rollups. `insights.ts`'s `getTopInsightsByStrokeImpact` (legacy V2\n  ad-hoc `strokeImpactScore` sort) has zero real callers left — a dead-code\n  finding, left in place. A client-observed \"viewed\" signal (as opposed to\n  \"delivered\") remains separate future work (Package 9/11, addendum N11). Out\n  of scope for A6: issue grouping and parent/child claim links (need\n  addendum A1–A4 evidence-packet work first). See\n  `docs/architecture/coachhelm-evidence-contract.md`'s \"Top-N selection\n  audit\" section for the full surface-by-surface table, and\n  `src/test/coachhelm/v3/cross-surface-topn-agreement.test.ts` for the test\n  proving the feed, the Hub/PracticeRx pick, and the chat tool now agree on\n  the same leading insight from one shared fixture.\n- Duplicates, folds and caps at delivery (CoachHelm Slice 0, 2026-10-20).\n  `dedupeBySubject` (`insight-delivery-ranking.ts`) keeps the NEWEST copy of\n  one read (same subject key, same `insight_type`): stored `updated_at`, then\n  `evidence.window_end`, then `created_at`, compared as instants, at the\n  survivor's own rank position (ported from PR #2073). A row another\n  generator wrote on the same subject still loses to the higher-ranked row,\n  as before. Unflagged: it only changes which of two copies is shown.\n  Always (flag `coachhelm_reads_v1_copy` removed 2026-12-10), `deliverReads`\n  (`insight-delivery-reads.ts`, pure) runs after collapse, dedupe and the\n  player's dismissals on the player feed, the coach feed and team sweep,\n  the Hub pick, the round-review takeaway, the roster sweep and the coach\n  chat tool: overlapping reads fold into one (`FOLD_PAIRS`: driver with\n  penalties, penalties with big numbers, three-putts with 25+ ft putts, and\n  one metric across categories). The one that stays is the group's\n  highest-ranked finding, else strength, else note; it names the others in\n  `also` and in one added sentence. A read someone acted on (acknowledged,\n  addressed, rated by the player, or the source of a live focus area,\n  `src/lib/coachhelm/delivery/pinned-reads.ts`) never folds. Then each\n  player holds 3 open\n  reads and 1 strength (a note or a measured zero is never an open read;\n  same classification as the Clubhouse Board). `includeMore: true` on\n  `getInsightsForPlayer` or `getInsightsForCoachWithMeta` skips the cap: the\n  Clubhouse Board (caps itself), the Deep dive, the game Fingerprint and the\n  Scouting report pass it, and the chat tool never caps. This flag writes\n  no `rank_factors`; that column is Slice 1's (`coachhelm_support_v1`).\n  Paths that read insights without `deliverReads` are\n  unchanged: `insights-coachhelm.ts` `loadEvidenceBackedInsights`,\n  `signal-groups.ts`, `insights-feed.ts`, `intelligence-dashboard.ts`.\n- Budget-sensitive LLM behavior should use team settings and persisted usage, not hardcoded token math.\n- The enable gate (`src/lib/coachhelm/core/gate.ts`) fails closed: a failed read\n  of the coach or player row (LIVE-17), the coach's settings, staffed teams, a\n  player's active memberships or the teams' settings answers\n  `effectivelyEnabled=false` (\"CoachHelm settings lookup failed\") and logs it; a\n  missing row still means the enabled default (Q-146, 2026-10-01;\n  `src/test/coachhelm/core/gate-batching.test.ts`).\n- Post-round analysis returns a typed `AnalysisOutcome` (repair plan R3,\n  2026-09-12; `src/lib/coachhelm/v3/engine/analysis-outcome.ts`):\n  `succeeded | partial | waiting_for_data | not_applicable | disabled |\n  retryable_failure | permanent_failure`, each with a retry policy. The engine\n  (`triggerPlayerInsightsAfterRoundImpl`) names its own state with a `code`\n  on every `success: false` envelope and preserves a caught exception as\n  `cause`; `postRoundTrigger`, the safety-net cron, the pgmq consumer and the\n  roster sweep branch on that code. No consumer may classify an outcome from\n  the message text, and no expected state (under the round floor, no roster,\n  switched off) may be stamped as a failure — it parks the round. The safety\n  net's never-processed sweep selects only rows with a NULL reason; parked\n  rows wake on a newer analyzed round (coverage), a new active membership,\n  or both CoachHelm switches being on, or (floor-parked) the player's\n  completed-round count meeting the coach's current `min_rounds_for_signal`,\n  so a coach lowering the floor wakes them on the next tick; transient\n  failures retry one tick apart up to `RETRY_MAX_ATTEMPTS` and then stay\n  failed as `:exhausted`. A failed wake-decision read is logged and leaves\n  the round parked.\n- **Database fan-out is bounded (#2061, 2026-09-24 pool exhaustion).**\n  `analyzePlayer` runs its ~21 Tier-1 generators through\n  `runTier1Generators` (`src/lib/coachhelm/core/tier1-runner.ts`): at most\n  `TIER1_GENERATOR_CONCURRENCY` (4) in flight, not all at once, and each\n  generator retried ONCE after a short backoff (250–500ms) when it fails on\n  a transient database fault — a v2 rejection or a v3 `{ status: 'failed' }`\n  receipt whose error is a statement timeout (57014), pool timeout\n  (PGRST003), unreachable schema cache (PGRST002), deadlock or connection\n  fault. Never a second retry, never a retry of a non-transient failure.\n  The settled array keeps input order, so the caller's summary is unchanged.\n  `generateAlerts` (`src/app/golf/actions/alerts.ts`) analyzes at most 4\n  players at once instead of the whole roster. The transient definition\n  lives in one place, `isTransientDbError`\n  (`src/lib/supabase/bounded-query.ts`), which\n  `classifyDashboardFailure` now uses too — so a PGRST003/PGRST002 on the\n  player dashboard takes the page's one server-side retry and soft state\n  instead of the hard error.\n- Learning from corrections (Slice 6a, 2026-10-20, flag\n  `coachhelm_corrections_v1`, off). `recordCoachHelmCorrection`\n  (`src/app/golf/actions/coachhelm-corrections.ts`) writes one append-only\n  `golf_coachhelm_corrections` row (migration 20261020121000, applied): kind\n  `not_this` (reason `wrong` / `not_important` / `already_know`),\n  `wrong_cause` (optional alternative), `already_on_it`, `snooze`,\n  `confirm`. Author, role, player and team come from the session and the\n  insight, never the client; a player may only say `not_this` or `confirm`\n  on their own read. Flag off or a missing table (42P01 / PGRST205) returns\n  `not_available` and writes nothing. The coach weight W\n  (`v3/corrections/coach-weights.ts`, pure) starts at 1.0 per coach x\n  `insight_type`, moves -0.1 per Not this and +0.05 per Good read, clamps to\n  0.5-1.5 at every step, counts one vote per author per read (the newest),\n  and hands a family off at >= 10 verdicts. W enters ranking through\n  `v3/ranking/score.ts` only: `loadCoachWeightsForPlayer` (per-player feeds)\n  and `loadCoachWeightsForPlayers` (the coach team feed and the roster cards,\n  one batched read per table, applied per player), for each player's primary\n  coach; a calibrated outcome weight still wins for its family. The loader\n  pages a coach's full correction history (`fetchAllRowsResult`), since W is\n  clamped per step and a truncated history would drift. Flag off: no\n  corrections read, weights and ranks unchanged (the batch paths keep `{}`).\n  Players' own surfaces stay neutral because RLS hides a coach's corrections\n  from them. RLS: a coach sees a row only through the player's active teams,\n  never the row's own `team_id`, and a player may only tag `team_id` null or\n  a team they are active on.\n  Precision counters (`v3/corrections/precision-counters.ts`, pure): per\n  family x rung, `shown` (distinct reads, rung of the newest exposure's\n  `rank_factors.ladder`, else `unrated`), `held` / `cleared` /\n  `contradicted` (newest recheck outcome; Slice 3 supplies them),\n  `not_this`, and `confirm` (Good read, added by Slice 6b).\n  The chips (2026-10-21, same flag): the Clubhouse coach card draws all five\n  under \"Why do you think so?\" (`screens/coachhelm/Corrections.tsx`); the\n  player's Board and Deep dive draw Not this and Good read on their own\n  reads. `data/coachhelm-corrections.ts` reads the viewer's own last answer\n  per read (`selectOwnCorrections`); flag off it reads nothing, and a missing\n  table draws no chips. Optimistic with rollback; no Undo (append-only), so\n  Change records a new answer. Show later holds the read back for\n  `SNOOZE_CHECKPOINTS` (2) rounds posted after the answer, counted on load.\n- Track record (Slice 6b, 2026-10-21, flag `coachhelm_track_record_v1`,\n  off; 02 §9, 03 §7.3). Clubhouse coach view\n  `/golf/dashboard/coachhelm?view=track-record`, linked from the coach\n  board only with the flag on. Computed on read, no rollup table:\n  `golf_coachhelm_shown_reads(team, since)` (migration\n  20261021090000, applied, SECURITY DEFINER, coaches of the team only) returns one\n  row per read shown since the season start (newest exposure, its\n  `rank_factors.ladder`); `src/clubhouse/data/coachhelm-track-record.ts`\n  adds each read's family, `evidence.ladder` and lifecycle block, plus the\n  corrections, and `v3/track-record/track-record.ts` (pure) counts them.\n  Rules: a read's level is its exposure's ladder, else its current\n  `evidence.ladder`, else unrated (program line only); the outcome comes\n  from `metadata.coachhelm_lifecycle` (`v3/track-record/outcome.ts`:\n  contradicted when retired on an opposing direction, else the newest\n  recheck's cleared / holds, else history); \"held\" is of rechecked, never\n  of shown; below 10 rechecked a level or family says \"Not enough yet\";\n  targets are 02 §8's bars (8, 7, 6 in 10; Not enough yet under 5, over 6\n  means the floors are too strict; Working hypothesis none). No percent is\n  printed. A missing function (42883 / PGRST202) is \"not available\"; a\n  missing corrections table leaves the corrections line out; any other\n  failed read is the view failing, never zeros. The view is off (CH-13965)\n  when CoachHelm is off for the selected team, even if another team the\n  coach staffs is on; a coach's correction counts only when its `team_id`\n  is this team (a player's own corrections always count).\n  <!-- schema-drift-absent: golf_coachhelm_shown_reads -->\n  (Applied in production 2026-10-21, but `database.ts` is not regenerated yet\n  (PR #2203), so the loader reads it through the untyped `rpc` cast. After the\n  regen, drop the cast and this comment.)\n  <!-- schema-drift-absent: golf_coachhelm_corrections -->\n  (Applied in production 2026-10-21, but `database.ts` is not regenerated yet\n  (PR #2203). After the regen, drop this comment.)\n- **Coach voice (2026-10-21).** Every v3 generator and composite rule writes\n  `evidence.coach_copy`: the same read in the third person (\"the player\",\n  then \"they\"), the same numbers, the coach's action, no club words. One\n  template per read renders both voices (`v3/engine/coach-voice.ts`\n  `inBothVoices`); the player's `title`/`content` are unchanged. The base and\n  the composite runner store the copy only when `coachCopyIssues` passes,\n  else log it and store none. Course names the copy quotes\n  (`ComposedContent.names`) are left out of the club-word and second-person\n  checks, so a course called \"... Country Club\" no longer costs the coach\n  copy (incident 4fb650c5, 2026-11-15). Rule-based, no LLM, no flag or migration; rows\n  get it on their next re-analyze. Contract:\n  `docs/architecture/coachhelm-evidence-contract.md` \"Coach voice\".",
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
@@ -1264,7 +1264,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 925,
+        "line": 930,
         "heading": "Business Rules > CoachHelm chat: the tools, the prompt and the grounding check (rebuilt 2026-11-10)"
       },
       "date": null,
@@ -1285,7 +1285,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 929,
+        "line": 934,
         "heading": "Business Rules > CoachHelm chat: the tools, the prompt and the grounding check (rebuilt 2026-11-10)"
       },
       "date": null,
@@ -1309,7 +1309,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1056,
+        "line": 1061,
         "heading": "Business Rules > CoachHelm chat: what it knows (golf, and where things are) (2026-11-10)"
       },
       "date": null,
@@ -1330,7 +1330,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1062,
+        "line": 1067,
         "heading": "Business Rules > CoachHelm chat: what it knows (golf, and where things are) (2026-11-10)"
       },
       "date": null,
@@ -1352,7 +1352,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1100,
+        "line": 1105,
         "heading": "Business Rules > CoachHelm chat: where the coach is, what it has been told, and what it can do after a thing exists (2026-11-10)"
       },
       "date": null,
@@ -1374,7 +1374,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1103,
+        "line": 1108,
         "heading": "Business Rules > CoachHelm chat: where the coach is, what it has been told, and what it can do after a thing exists (2026-11-10)"
       },
       "date": null,
@@ -1393,7 +1393,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1143,
+        "line": 1148,
         "heading": "Business Rules > Coach chat read tools: whole-team reads (2026-10-25)"
       },
       "date": null,
@@ -1416,7 +1416,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1161,
+        "line": 1166,
         "heading": "Business Rules > Ask's wider reads: benchmarks, golf reference, typed reads, query_team_data (2026-11-08)"
       },
       "date": null,
@@ -1435,7 +1435,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1163,
+        "line": 1168,
         "heading": "Business Rules > Ask's wider reads: benchmarks, golf reference, typed reads, query_team_data (2026-11-08)"
       },
       "date": null,
@@ -1468,7 +1468,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1184,
+        "line": 1189,
         "heading": "Business Rules > Coach chat visuals (2026-10-25)"
       },
       "date": null,
@@ -1489,7 +1489,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1196,
+        "line": 1201,
         "heading": "Business Rules > Coach chat visuals (2026-10-25)"
       },
       "date": null,
@@ -1510,7 +1510,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1214,
+        "line": 1219,
         "heading": "Business Rules > Coach chat visuals (2026-10-25)"
       },
       "date": null,
@@ -1529,7 +1529,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1238,
+        "line": 1243,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1548,7 +1548,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1240,
+        "line": 1245,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1567,7 +1567,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1244,
+        "line": 1249,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1588,7 +1588,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1280,
+        "line": 1285,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1609,7 +1609,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1282,
+        "line": 1287,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1628,7 +1628,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1294,
+        "line": 1299,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1647,7 +1647,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1310,
+        "line": 1315,
         "heading": "Business Rules > Ask after the owner's preview walk (2026-11-12)"
       },
       "date": null,
@@ -1666,7 +1666,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1314,
+        "line": 1319,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1691,7 +1691,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1319,
+        "line": 1324,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1710,7 +1710,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1327,
+        "line": 1332,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1729,7 +1729,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1329,
+        "line": 1334,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1756,7 +1756,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1334,
+        "line": 1339,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1775,7 +1775,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1336,
+        "line": 1341,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1801,7 +1801,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1367,
+        "line": 1372,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1820,7 +1820,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1369,
+        "line": 1374,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1843,7 +1843,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1378,
+        "line": 1383,
         "heading": "Clubhouse redesign behind flags (all off, migrations held)"
       },
       "date": null,
@@ -1865,7 +1865,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1383,
+        "line": 1388,
         "heading": "Clubhouse redesign behind flags (all off, migrations held) > Ask v2 surfaces and hand-offs (sweep, 2026-11-06)"
       },
       "date": null,
@@ -1884,7 +1884,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1397,
+        "line": 1402,
         "heading": "Answer quality"
       },
       "date": null,
@@ -1903,7 +1903,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1400,
+        "line": 1405,
         "heading": "Answer quality"
       },
       "date": null,
@@ -1925,7 +1925,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1416,
+        "line": 1421,
         "heading": "Answer quality > CoachHelm chat: audit fixes (2 Dec 2026)"
       },
       "date": null,
@@ -1944,7 +1944,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1418,
+        "line": 1423,
         "heading": "Answer quality > CoachHelm chat: audit fixes (2 Dec 2026)"
       },
       "date": null,
@@ -1968,7 +1968,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1464,
+        "line": 1469,
         "heading": "UI Contract"
       },
       "date": null,
@@ -1991,7 +1991,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1482,
+        "line": 1487,
         "heading": "UI Contract"
       },
       "date": null,
@@ -2014,7 +2014,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1494,
+        "line": 1499,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2033,7 +2033,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1506,
+        "line": 1511,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2056,7 +2056,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1513,
+        "line": 1518,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2075,7 +2075,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1515,
+        "line": 1520,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2099,7 +2099,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1529,
+        "line": 1534,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2120,7 +2120,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1531,
+        "line": 1536,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2139,7 +2139,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1533,
+        "line": 1538,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2158,7 +2158,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1535,
+        "line": 1540,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2177,7 +2177,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1537,
+        "line": 1542,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2196,7 +2196,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1539,
+        "line": 1544,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2217,7 +2217,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1541,
+        "line": 1546,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2259,7 +2259,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1757,
+        "line": 1762,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2285,7 +2285,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1922,
+        "line": 1927,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2306,7 +2306,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1940,
+        "line": 1945,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2336,7 +2336,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 1994,
+        "line": 1999,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2357,7 +2357,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2024,
+        "line": 2029,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2376,7 +2376,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2064,
+        "line": 2069,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2405,7 +2405,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2153,
+        "line": 2158,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2430,7 +2430,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2234,
+        "line": 2239,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2456,7 +2456,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2359,
+        "line": 2364,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2483,7 +2483,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2431,
+        "line": 2436,
         "heading": "Known Risk Areas"
       },
       "date": null,
@@ -2509,7 +2509,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2488,
+        "line": 2493,
         "heading": "Tests To Prefer"
       },
       "date": null,
@@ -2534,7 +2534,7 @@
       "source": {
         "kind": "feature_doc",
         "path": "memory/features/coachhelm-ai.md",
-        "line": 2498,
+        "line": 2503,
         "heading": "Related Docs"
       },
       "date": null,
@@ -4317,6 +4317,316 @@
         ]
       },
       "verified": "not_checked"
+    },
+    {
+      "id": "c203-table",
+      "kind": "table",
+      "text": "TABLE golf_coachhelm_chat_feedback",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+        "line": 105,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": [
+          "golf_coachhelm_chat_feedback"
+        ]
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c204-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY golf_coachhelm_chat_feedback_select",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+        "line": 173,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c205-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY golf_coachhelm_chat_feedback_insert",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+        "line": 184,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c206-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY golf_coachhelm_chat_feedback_update",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+        "line": 231,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c207-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY golf_coachhelm_chat_feedback_delete",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+        "line": 279,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c208-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_player_select",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211130000_coachhelm_action_runs_player_owner.sql",
+        "line": 160,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c209-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_player_insert",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211130000_coachhelm_action_runs_player_owner.sql",
+        "line": 170,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c210-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_player_update",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211130000_coachhelm_action_runs_player_owner.sql",
+        "line": 181,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c211-table",
+      "kind": "table",
+      "text": "TABLE golf_coachhelm_ask_digests",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211150000_golf_coachhelm_ask_digests.sql",
+        "line": 58,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": [
+          "golf_coachhelm_ask_digests"
+        ]
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c212-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY golf_coachhelm_ask_digests_select_own",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261211150000_golf_coachhelm_ask_digests.sql",
+        "line": 104,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c213-function",
+      "kind": "function",
+      "text": "FUNCTION helm_private.helm_lifting_athlete_anonymize",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261213140000_account_delete_attribution_set_null.sql",
+        "line": 511,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c214-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_select",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql",
+        "line": 97,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c215-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_insert",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql",
+        "line": 110,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c216-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_update",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql",
+        "line": 124,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c217-rls_policy",
+      "kind": "rls_policy",
+      "text": "POLICY coachhelm_action_runs_delete",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql",
+        "line": 147,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": []
+      },
+      "verified": "not_checked"
+    },
+    {
+      "id": "c218-function",
+      "kind": "function",
+      "text": "FUNCTION golf_coachhelm_shown_reads",
+      "source": {
+        "kind": "migration",
+        "path": "supabase/migrations/20261216090100_golf_coachhelm_shown_reads_aggregate_first.sql",
+        "line": 53,
+        "heading": null
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [],
+        "identifiers": [
+          "golf_coachhelm_shown_reads"
+        ]
+      },
+      "verified": "not_checked"
     }
   ],
   "superseded_claims": [
@@ -4343,7 +4653,7 @@
       "superseded": {
         "reason": "ABSENT_FROM_TRACKED_FILES",
         "confidence": "mechanical",
-        "evidence": "src/components/golf/coachhelm/** — matches 0 files in `git ls-files` as of 4bbe5d090d34"
+        "evidence": "src/components/golf/coachhelm/** — matches 0 files in `git ls-files` as of fefbf2faf012"
       }
     }
   ],
@@ -4374,10 +4684,6 @@
     },
     {
       "path": "supabase/migrations/20260526070000_widen_insight_type_check_for_v3_generators.sql",
-      "kind": "migration"
-    },
-    {
-      "path": "supabase/migrations/20260528011000_harden_coach_insights_update_grants.sql",
       "kind": "migration"
     },
     {
@@ -4514,6 +4820,34 @@
     },
     {
       "path": "supabase/migrations/20261202150000_coachhelm_budget_atomic.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261211090000_coachhelm_llm_calls_schedule_vision.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261211120000_coachhelm_ask_measure.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261211130000_coachhelm_action_runs_player_owner.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261211150000_golf_coachhelm_ask_digests.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261213140000_account_delete_attribution_set_null.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261214160000_coachhelm_action_runs_one_policy_per_command.sql",
+      "kind": "migration"
+    },
+    {
+      "path": "supabase/migrations/20261216090100_golf_coachhelm_shown_reads_aggregate_first.sql",
       "kind": "migration"
     }
   ]

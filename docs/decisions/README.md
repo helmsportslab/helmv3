@@ -13,13 +13,13 @@ file); the decision explains it and does not repeat it.
 
 | Date | Decision |
 | --- | --- |
-| 2026-12-22 | [Claude Code on Nick's Mac merges and deploys; everyone else asks](2026-12-22-who-merges-and-deploys.md) |
-| 2026-12-22 | [Which model does which work](2026-12-22-models.md) |
-| 2026-12-16 | [Claude may deploy to production](2026-12-16-claude-deploys.md) |
+| 2026-12-22 | [Claude Code on Nick's Mac merges and deploys; everyone else asks](2026-12-22-who-merges-and-deploys.md) (replaced) |
+| 2026-12-22 | [Which model does which work](2026-12-22-models.md) (replaced) |
+| 2026-12-16 | [Claude may deploy to production](2026-12-16-claude-deploys.md) (replaced) |
 | 2026-12-12 | [Every new GitHub issue starts an agent](2026-12-12-issues-start-an-agent.md) |
 | 2026-12-12 | [Text sits where it reads](2026-12-12-text-sits-where-it-reads.md) |
 | 2026-12-11 | [No division comparison, ever](2026-12-11-no-division-comparison.md) |
-| 2026-12-11 | [Agents apply reviewed migrations](2026-12-11-agents-apply-migrations.md) |
+| 2026-12-11 | [Agents apply reviewed migrations](2026-12-11-agents-apply-migrations.md) (narrowed December 23) |
 | 2026-12-11 | [Ask can act, after a Confirm](2026-12-11-ask-can-act.md) |
 | 2026-12-10 | [One version of everything: no feature flags](2026-12-10-no-feature-flags.md) |
 | 2026-12-09 | [Do the work, don't ask first](2026-12-09-do-the-work.md) |

@@ -1,5 +1,8 @@
 # Agents apply reviewed migrations
 
+> **Narrowed on December 23** by the rule merged in #3243: a change that deletes or overwrites stored data needs Nick's
+> yes first. No other database change does.
+
 **Date:** 2026-12-11 · **Decided by:** Nick, after an agent applied one: make
 that the standard
 

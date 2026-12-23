@@ -59,6 +59,9 @@ const CASES: Array<[code: string, words: string]> = [
   ['CH-16683', OWN_COPY.lastSaved(14)],
   ['CH-16684', SHARE_COPY.notLiveNote],
   ['CH-16685', LIVE_COPY.tournamentLive('Fall Invitational')],
+  ['CH-16686', `${OWN_COPY.ready} · ${OWN_COPY.post}`],
+  ['CH-16687', `${OWN_COPY.unfinished} · ${OWN_COPY.continue}`],
+  ['CH-16688', OWN_COPY.openMeta('Dec 2', { scored: 18, holes: 18 })],
 ];
 
 const EXPECTED: Record<string, string> = {
@@ -78,7 +81,7 @@ const EXPECTED: Record<string, string> = {
   'CH-16616': '12 · Par 4 · 412 yds',
   'CH-16617': 'Moments',
   'CH-16618': 'Where everyone is',
-  'CH-16619': 'No one is on the course right now. Rounds show up here as soon as a player starts one.',
+  'CH-16619': 'No one is on the course right now. Qualifier and tournament rounds show up here as soon as a player starts one.',
   'CH-16620': 'On the course · 3',
   'CH-16621': 'Standings update when your round is posted.',
   'CH-16622': 'Round 2 live · 3 on the course',
@@ -107,6 +110,9 @@ const EXPECTED: Record<string, string> = {
   'CH-16683': 'Last saved 14 min ago',
   'CH-16684': 'Not live keeps this round off live views. Your team can still open it in Rounds.',
   'CH-16685': 'Fall Invitational · live',
+  'CH-16686': 'Ready to post · Post round',
+  'CH-16687': 'Round not finished · Continue',
+  'CH-16688': 'Dec 2, all 18 holes scored, not posted yet',
 };
 
 describe('the words of the live surfaces', () => {

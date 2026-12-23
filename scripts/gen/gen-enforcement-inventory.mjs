@@ -415,7 +415,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
                 ? 'CONFIGURED — display-name and UUID spellings; NOT probed (the only probe is a real production deploy, a purchase, or a protection change); id stability UNVERIFIED'
                 : 'CONFIGURED — display-name spelling only, which measured 2026-09-01 is not in the session inventory',
             }
-          : { mechanism: 'NONE', where: '—', observed: 'UNENFORCED, BY DESIGN — the connector asks first (permissions.ask); who may deploy is a written rule (AGENTS.md "Invariants")' };
+          : { mechanism: 'NONE', where: '—', observed: 'ASKS FIRST — no deny rule; the Vercel deploy tools are in permissions.ask, and a deploy needs the owner to say yes by name (AGENTS.md "Invariants")' };
       },
     },
     {
@@ -504,7 +504,7 @@ function resolveClaims(hooks, denies, connectorIds = loadConnectorIds()) {
           : {
               mechanism: 'NONE',
               where: '—',
-              observed: 'UNENFORCED, BY DESIGN — who may deploy is a written rule (AGENTS.md "Invariants"); a hook on the owner machine asks before each CLI deploy; Git deployments stay disabled in vercel.json',
+              observed: 'NOT BLOCKED BY THE REPO — a CLI deploy needs the owner to say yes by name (AGENTS.md "Invariants"); Git deployments stay disabled in vercel.json',
             };
       },
     },

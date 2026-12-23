@@ -10,6 +10,14 @@ COMMENT ON TABLE "public"."billing_invoices" IS 'Local mirror of Stripe invoices
 
 COMMENT ON COLUMN "public"."clubhouse_signal_hourly"."route" IS 'The screen it fired on: a route key the graph lists on page_id (src/lib/admin/clubhouse/route-key.ts), never an id. Empty when the client did not say.';
 
+COMMENT ON COLUMN "public"."crm_coaches"."cell_phone" IS 'A number their page calls cell or mobile, one of their own that an admin took for it, or one typed in. phone is the office, or the same number.';
+
+COMMENT ON TABLE "public"."crm_coach_page_checks" IS 'Whether the school page listed the coach when it was last read. A page that could not be read writes nothing here.';
+
+COMMENT ON TABLE "public"."crm_coach_proposals" IS 'What a school page says that the CRM does not, waiting for a yes or a no.';
+
+COMMENT ON TABLE "public"."crm_school_pages" IS 'Per school (crm_coaches.school, trimmed and lower case): its athletics site and how the last try at its staff page went. site_from person: typed in.';
+
 COMMENT ON COLUMN "public"."crm_coaches"."last_email_event_type" IS 'Latest Resend event type for this coach (sent|delivered|delivery_delayed|opened|clicked|bounced|complained), stripped of the email. prefix. Maintained by trigger on email_events.';
 
 COMMENT ON COLUMN "public"."crm_coaches"."last_email_event_at" IS 'Timestamp of the latest Resend webhook event linked to this coach. Maintained by trigger on email_events.';
@@ -25,6 +33,22 @@ COMMENT ON COLUMN "public"."crm_email_templates"."format" IS 'Body format. plain
 COMMENT ON COLUMN "public"."crm_email_templates"."last_used_at" IS 'Timestamp of the most recent email sent with this template (any send path). Maintained by the send paths alongside usage_count (which counts emails sent, not send-clicks).';
 
 COMMENT ON TABLE "public"."crm_booking_opens" IS 'The booking page was opened through our own link. coach_id when the link was theirs; automated when a mail scanner opened it.';
+
+COMMENT ON TABLE "public"."crm_demo_opens" IS 'A coach''s own link to the live demo was opened. automated when a mail scanner opened it. Going in is a row in golf_demo_sessions.';
+
+COMMENT ON TABLE "public"."crm_competitors" IS 'One row per product. The import owns the rows from research and leaves the ones added by hand alone.';
+
+COMMENT ON COLUMN "public"."crm_competitors"."closeness" IS 'How close it is to GolfHelm: 5 is the closest rival, 0 is not ranked yet.';
+
+COMMENT ON TABLE "public"."crm_school_evidence" IS 'One row per proof that a school uses a product. Only the import writes it. A proof missing from the newest file stays, with in_latest false.';
+
+COMMENT ON COLUMN "public"."crm_school_evidence"."evidence_exact" IS 'How much of evidence_on is known. A month is stored as its first day.';
+
+COMMENT ON TABLE "public"."crm_school_answers" IS 'What a coach said, or what was decided by hand, about one school and one product. The import never writes it, and it wins over research.';
+
+COMMENT ON TABLE "public"."crm_school_names" IS 'A school name from research that is one of our schools under another spelling, or one to leave out.';
+
+COMMENT ON COLUMN "public"."crm_school_names"."school_name" IS 'The school it is. Null when the name is left out. The same name again means it was decided to be a school of its own.';
 
 COMMENT ON COLUMN "public"."crm_events"."source" IS 'google when it was read from the calendar, crm when it was scheduled here.';
 
@@ -105,3 +129,5 @@ COMMENT ON COLUMN "public"."push_subscriptions"."failed_count" IS 'Number of con
 COMMENT ON COLUMN "public"."users"."notification_preferences" IS 'User notification preferences for email and push notifications. Fields: email_messages, email_pipeline_updates, email_event_reminders, email_profile_views, email_announcements, push_messages, push_events';
 
 COMMENT ON TABLE "helm_private"."golf_demo_editors" IS 'Signed-in accounts the demo write guard lets edit the demo team: the owner''s own logins. Read only by helm_private.golf_demo_write_guard().';
+
+COMMENT ON TABLE "public"."account_deletion_requests" IS 'What is still to delete for an account that is gone: one row for each outside company, and own_logs for our own logs, which the nightly job clears. The email and account id go once the row is done.';

@@ -7,14 +7,10 @@ someone asks how to spend less.
 
 ## Models and effort
 
-This list is the one place that says which model does which work; the `model` line in each file of `.claude/agents/` carries it out. Do not pass a `model` when you call one of those agents: it would override the pin. Why: `docs/decisions/2026-12-22-models.md`.
-
-- Main sessions: **Opus, effort high**. A helper with no file of its own (general-purpose, Explore, Plan): ask for **Sonnet, effort high**.
-- Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
-- Reviews, triage, watches, status checks: **Sonnet** at **medium** (`code-reviewer`, `helm-reader`), `verifier` at high. The two risk reviewers, `db-migration-reviewer` and `security-reviewer`: **Opus, effort high**. `app-reviewer` pins nothing, so it runs on the session's model.
-- Design research, design review and UI test agents: **Opus, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`.
-- `helm-worker` (delegated implementation): **Opus, effort high** for now (Nick, Dec 21), pinned in its file.
-- A helper runs on Opus or Fable otherwise only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
+- Default for every session and every subagent: **Sonnet 5.6, effort high** (Nick, Dec 22). This replaces the Opus pins of Dec 21.
+- Mechanical work (renames, imports, lint and format fixes, reading logs): run a script or a small command first; a helper for it may use a lower effort only when Nick has said so.
+- Agents in `.claude/agents/` carry their model in their own files, so do not pass a `model` when you call one. `.claude/settings.json` sets the same model and effort for the session.
+- Opus or Fable only when Nick asks.
 
 ## Context hygiene (the biggest lever)
 
@@ -29,7 +25,7 @@ This list is the one place that says which model does which work; the `model` li
 
 - Spawn one only for work that can truly run in parallel or would flood the main context. Never for a lookup you can do in 1-3 tool calls.
 - Brief = goal, exact files/paths, what's ruled out, what to return. Return a summary of 15 lines or fewer, never file dumps.
-- Set `model: haiku` (or sonnet + medium) in the frontmatter of mechanical-worker agents.
+- A new agent file takes the same model and effort as the rest.
 - Max 3 subagents at once unless Nick says otherwise. Don't spawn a subagent to review another subagent's output by default.
 
 ## Tests, builds, CI

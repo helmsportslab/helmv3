@@ -86,8 +86,8 @@ Where things live:
   | --- | --- | --- |
   | EXISTING | The backend already does it | Wire it |
   | PRESENTATION-ONLY | No backend change | Build it |
-  | HELD-FEATURE | New server behaviour | Build it behind `isClubhouseFor`, with a plan in `held/features/` (D-61) |
-  | HELD-DATA | New schema, policy, storage or RPC | Write the migration with the first line `-- STATUS: WRITTEN — HOLD — NOT APPLIED`, a `HELD.md` row and a plan in `held/data/` (checked). Never apply it |
+  | HELD-FEATURE | New server behaviour | Write a plan in `held/features/` (D-61) |
+  | HELD-DATA | New schema, policy, storage or RPC | Write the migration with the first line `-- STATUS: WRITTEN — HOLD — NOT APPLIED`, a `HELD.md` row and a plan in `held/data/` (checked). Applying it: AGENTS.md "Invariants" |
   | OWNER-DECISION | The product meaning is open | Ask; log a `Q-n` and then its `D-n` |
   | BLOCKED | A dependency is missing | Log it in Data gaps |
 
@@ -126,7 +126,7 @@ the manifest's `status.docs` to `current`. From then on:
 | --- | --- |
 | Screen components | `src/clubhouse/screens/<slug>/` |
 | Server loader (one pass, reports each failed read, never throws for a partial read) | `src/clubhouse/data/<slug>.ts` |
-| Route entry, flag check, not-on-team and no-team states | `src/clubhouse/routes/<slug>.tsx`, called from the page under `src/app/golf/(dashboard)/dashboard/…` through `isClubhouseFor` |
+| Route entry, role check, not-on-team and no-team states | `src/clubhouse/routes/<slug>.tsx`, called from the page under `src/app/golf/(dashboard)/dashboard/…` through `isClubhouseFor` |
 | Nav: the page shows in Clubhouse only once listed | `CH_REBUILT_ROUTES` in `src/clubhouse/shell/nav.ts`, and tick it in `SCREENS.md` (checked) |
 | Label every new route: coach, player, shared or signed-out | the page manifest's `screens` (one entry per route, plus one per query view that is a screen of its own), or `config/clubhouse/other-routes.json` for an old address; `clubhouse:check` fails on any unlabelled `page.tsx` under `src/app/golf` |
 | Styles, `.ch-*` classes and `--ch-*` tokens only | `src/clubhouse/styles/<slug>.css` |
@@ -172,7 +172,7 @@ Every step, including running it in the iOS app, is in `MOBILE.md`.
 Force every failure contract once (a loader that throws, an action that
 errors, offline, invalid input, permission denied, an optimistic rollback);
 a state never observed is not verified. Compare the page with the handoff
-side by side at 1280px (and the phone at 402px), and record it in the page's
+side by side at 1440px (and the phone at 402px), and record it in the page's
 `VERIFY.md`.
 
 ## 8. Update the truth in the same change
@@ -180,7 +180,7 @@ side by side at 1280px (and the phone at 402px), and record it in the page's
 The manifest's status, the five page docs, the checklist, the `PROGRESS.md`
 gates, the Bridge registry, the tests and any held plan must match reality
 (checked where it can be). Then send the owner screenshots. Migrations and
-deploys are the owner's call.
+deploys: AGENTS.md "Invariants".
 
 Docs and screenshots move with the code: a page whose implementation changed
 needs a change file in its `changes/` folder (`clubhouse:check` fails without

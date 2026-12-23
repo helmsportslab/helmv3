@@ -42,7 +42,7 @@ now: [STATUS.md](STATUS.md); this page is the map around it.
 | `src/clubhouse/screens/<area>/` | Screens by area: home, calendar, roster, stats, messages, rounds, qualifiers, hub, coachhelm, tournaments, practice, classes, recruiting, settings, live, onboard, auth, whats-new. |
 | `src/clubhouse/data/` | Server loaders and pure models (`season.ts`, `hub.ts`, `tournaments.ts`, `coachhelm-team.ts`, `stats-*.ts`). |
 | `src/clubhouse/ui/` | Shared parts: `Button`, `Segmented`, `EmptyState` (`States.tsx`), sheets, avatars. |
-| `src/clubhouse/shell/` | Sidebar, phone section strip, header, offline sync. |
+| `src/clubhouse/shell/` | Sidebar, phone section menu, header, offline sync. |
 | `src/clubhouse/styles/` | One CSS file per area plus `tokens.css`, `ui.css`, `controls.css`. Tokens are generated into `design/refresh/DESIGN_LANGUAGE.md`. |
 | `src/clubhouse/routes/alias.ts` | Old Fairway addresses that still resolve. |
 | `src/clubhouse/gate.ts` | `isClubhouseFor`: a role check, not a flag. |
@@ -71,8 +71,7 @@ these, the newest owner decision wins:
 | Elevations | "Three elevations" (L27); "four" (L208, table L134). | Four. |
 | Contrast | Target 4.9:1 (L42); law 1 and the Constitution: 7:1. | Body text 7:1 on phone; dark primary key 4.98:1 (`tokens.css:1345,1429`). |
 | Type roles | "Nine roles" (L248, DESIGN_RULES.md:33). | Thirteen in the table (L169-187). |
-| Push timing | 462 ms (L274), 260 ms (MOBILE.md:88), 520/312 ms (DESIGN_RULES.md:35). | Tokens: 520/312 ms. |
-| Tab bar | No tab bar, a section strip (L242); MOBILE.md:42,83,86 still say tab bar. | Section strip. |
+| Tab bar | None on the phone. Sections open from the section menu, which replaced the strip on 13 Dec (`shell/SectionMenu.tsx`). | Settled. |
 | Tap target | 44 pt (Constitution :77, MOBILE.md:76); the Constitution blocks only under 24 (:682). | Small segmented controls are 26 pt and small buttons 30 pt (`controls.css:38-41`, `ui.css:45-47`). |
 | Minimum text | 11 pt (Constitution :108); the 11-13 audit used 12 px. | Mixed. |
 
@@ -102,7 +101,7 @@ run `node scripts/clubhouse/registry.mjs sync`). Today:
 
 Each problem below was checked on 2026-12-12 against `main` `b0a82e2` and
 again, with pictures from the preview fixtures, against what production serves
-(`7aeac92`). Each is filed as one GitHub issue in the format of
+(`7aeac92`, live on that day). Each is filed as one GitHub issue in the format of
 [`docs/operations/ISSUE_STANDARD.md`](../operations/ISSUE_STANDARD.md). The
 tracking issue groups them: #2870.
 

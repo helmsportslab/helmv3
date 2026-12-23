@@ -68,7 +68,9 @@ describe('mobile navigation coverage', () => {
     // 2026-12-21: Calendar took the place of Outreach, which is now Results: read now and then, so it sits in More.
     expect(MOBILE_BAR_TABS).toEqual(['today', 'inbox', 'list', 'calendar']);
     expect(MOBILE_MORE_TABS).toEqual(expect.arrayContaining(['sequences', 'outreach']));
-    expect(TABS.filter((t) => t.section === 'work').map((t) => t.id)).toEqual([...MOBILE_BAR_TABS]);
+    // 2026-12-22: Competitors is work too, but the bar holds four and More. It sits first in More.
+    expect(MOBILE_MORE_TABS[0]).toBe('competitors');
+    expect(TABS.filter((t) => t.section === 'work' && t.id !== 'competitors').map((t) => t.id)).toEqual([...MOBILE_BAR_TABS]);
   });
 });
 
@@ -158,8 +160,8 @@ describe('nav consolidation (2026-07-20)', () => {
     expect(ids).not.toContain('conferences');
   });
 
-  it('COACH_VIEWS covers table, board, and conferences', () => {
-    expect(COACH_VIEWS.map((v) => v.id)).toEqual(['table', 'board', 'conferences']);
+  it('COACH_VIEWS covers table, board, conferences and updates', () => {
+    expect(COACH_VIEWS.map((v) => v.id)).toEqual(['table', 'board', 'conferences', 'updates']);
   });
 
   it('demo requests moved out of Outreach into Inbox', () => {

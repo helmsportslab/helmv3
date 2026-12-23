@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aggregateCountableRounds, type CountableRoundRow } from '@/lib/golf/countable-round-stats';
 
 /**
- * Home on "This season | All time" (data/span.ts, `?range=all`): the coach's team figures and the player's scoring, read through the
- * real loaders on the table fake. The season is the default and is unchanged; All time reads every round and is Fairway's:
- * practice in, no date cut, no leaderboard floor, no round posted as a total only. Fairway's own `aggregateCountableRounds` is the
+ * Home's Team scoring on Last 10, Season and All time (data/span.ts, `?range=`), read through the real loaders on the table fake.
+ * All time reads every round and is Fairway's: practice in, no date cut, no round posted as a total only. It is the card's own
+ * choice: the rest of Home, and all of a player's Home, reads the same rounds whatever it is (HOME-C6). Fairway's own `aggregateCountableRounds` is the
  * reference for each average.
  */
 
@@ -77,8 +77,6 @@ afterEach(() => {
 describe('Coach Home on the span', () => {
   it('no span is the season as before: this season’s non-practice rounds, a total-only round in, the short sample out of the leaderboard', async () => {
     const home = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' });
-    expect(home.span).toBeUndefined();
-    expect(home.leaderboard.span).toBeUndefined();
     expect(home.phone.form?.window).toBeUndefined();
     expect(home.leaderboard.rows.map((r) => r.name)).toEqual(['Ada Lin']);
     // Six tournaments and the total-only qualifier; no practice, none of last season’s.
@@ -87,23 +85,14 @@ describe('Coach Home on the span', () => {
     expect(hadDateBound()).toBe(true);
   });
 
-  it('All time reads every round, with no date bound, and is Fairway’s: practice in, last season in, no total-only round', async () => {
-    const home = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield', span: 'all' });
-    expect(home.span).toBe('all');
-    expect(home.leaderboard.span).toBe('all');
-    expect(hadDateBound()).toBe(false);
-    const ada18 = home.leaderboard.rows.find((r) => r.name === 'Ada Lin')!;
-    expect(ada18.rounds).toBe(11);
-    expect(ada18.avg).toBeCloseTo(fairwayAverage(ada)!, 9);
-    const bo18 = home.leaderboard.rows.find((r) => r.name === 'Bo Fox')!;
-    expect(bo18.rounds).toBe(2);
-    expect(bo18.avg).toBeCloseTo(fairwayAverage(bo)!, 9);
-    expect(home.leaderboard.scorecards).toBe(13);
-  });
-
-  it('All time has no floor: the two-round player ranks on the average, ahead of the better-sampled one', async () => {
-    const home = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield', span: 'all' });
-    expect(home.leaderboard.rows.map((r) => r.name)).toEqual(['Bo Fox', 'Ada Lin']);
+  // HOME-C6: All time is Team scoring's own choice. The rounds, the leaderboard, the scorecards and the four parts don't move with it.
+  it('All time changes Team scoring and nothing else on the page', async () => {
+    const usual = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield' });
+    const allTime = await loadCoachHome({ teamId: 't1', coachName: 'Dana Whitfield', span: 'all' });
+    expect(allTime.phone.form!.window).toBe('all');
+    expect(allTime.leaderboard).toEqual(usual.leaderboard);
+    expect(allTime.latestRounds).toEqual(usual.latestRounds);
+    expect(allTime.legs).toEqual(usual.legs);
   });
 
   it('the team’s scoring is the mean of every such round on All time, with no previous window, and each player’s last ten otherwise', async () => {
@@ -129,34 +118,50 @@ describe('Coach Home on the span', () => {
     // Ada's six tournaments and the total-only qualifier, all since 1 August; Bo's practice is out.
     expect(form.basis.rounds).toBe(7);
     expect(form.basis.from >= '2026-08-01').toBe(true);
-    expect(home.span).toBeUndefined();
     expect(home.leaderboard.rows.map((r) => r.name)).toEqual(['Ada Lin']);
-  });
-
-  it('the four parts keep their own window (each player’s last ten, practice out) on both spans', async () => {
-    const season = await loadCoachHome({ teamId: 't1', coachName: 'D' });
-    const allTime = await loadCoachHome({ teamId: 't1', coachName: 'D', span: 'all' });
-    expect(allTime.legs).toEqual(season.legs);
   });
 });
 
 describe('Player Home on the span', () => {
-  it('no span is the newest rounds as before', async () => {
+  it('reads the newest ten and has no window to choose', async () => {
     const home = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada' });
-    expect(home.span).toBeUndefined();
-    expect(home.scoringAll).toBeUndefined();
     expect(home.scoringLast10?.n).toBe(7);
     expect(hadDateBound()).toBe(true);
   });
+});
 
-  it('All time is the scoring average over every 18-hole round the player has posted, as Fairway’s scoring average is', async () => {
-    const home = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada', span: 'all' });
-    expect(home.span).toBe('all');
-    expect(hadDateBound()).toBe(false);
-    expect(home.scoringAll?.n).toBe(11);
-    expect(home.scoringAll?.avg).toBeCloseTo(fairwayAverage(ada)!, 9);
-    // The chart reads the same rounds, practice and last season’s included; the newest ten stay what strokes gained reads.
-    expect(home.scoring.points).toHaveLength(11);
-    expect(home.scoringLast10?.n).toBe(7);
+describe('Recent rounds and Your rounds', () => {
+  const only = (rows: Row[]) => {
+    tables.current = { ...base(), golf_rounds: (f) => {
+      const ids = f.find(([k, a]) => k === 'in' && a[0] === 'player_id')?.[1][1] as string[] | undefined;
+      return { data: rows.filter((r) => !ids || ids.includes(r.player_id as string)) };
+    } };
+  };
+
+  it('a player whose only round is nine holes sees it, with how many holes it was, and it stays out of the 18-hole average', async () => {
+    only([round('p1', '2026-10-12', 44, 'practice', { score_to_par: 8, holes_played: 9, back_nine: null, front_nine: 44 })]);
+    const home = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada' });
+    expect(home.latest.rounds.map((r) => [r.score, r.holesPlayed, r.kind])).toEqual([[44, 9, 'practice']]);
+    expect(home.scoring.points).toEqual([]);
+    const team = await loadCoachHome({ teamId: 't1', coachName: 'D' });
+    expect(team.latestRounds.rounds.map((r) => [r.score, r.holesPlayed])).toEqual([[44, 9]]);
+    expect(team.phone.form).toBeNull();
+  });
+
+  it('a coach sees each player’s newest round, not one player three times, and how many the newest day held', async () => {
+    only([...Array.from({ length: 13 }, (_, i) => round('p1', '2026-10-12', 74 + (i % 3), 'tournament')), round('p2', '2026-10-12', 71, 'tournament')]);
+    const home = await loadCoachHome({ teamId: 't1', coachName: 'D' });
+    expect(home.latestRounds.rounds.map((r) => r.playerId).sort()).toEqual(['p1', 'p2']);
+    expect(home.latestRounds.newestDay).toEqual({ date: '2026-10-12', count: 14 });
+    // The player's own card is theirs alone.
+    const ada13 = await loadPlayerHome({ teamId: 't1', playerId: 'p1', firstName: 'Ada' });
+    expect(ada13.latest.rounds).toHaveLength(3);
+  });
+
+  it('players who share a first name come with names that tell them apart', async () => {
+    only([round('p1', '2026-10-12', 74, 'tournament'), round('p2', '2026-10-11', 71, 'tournament')]);
+    tables.current.golf_team_members = { data: [{ player: { id: 'p1', first_name: 'Sam', last_name: 'Marsh', graduation_year: 2027 } }, { player: { id: 'p2', first_name: 'Sam', last_name: 'Pell', graduation_year: 2028 } }] };
+    const home = await loadCoachHome({ teamId: 't1', coachName: 'D' });
+    expect(home.latestRounds.rounds.map((r) => r.shortName)).toEqual(['Sam M.', 'Sam P.']);
   });
 });

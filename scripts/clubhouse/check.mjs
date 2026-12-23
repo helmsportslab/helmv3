@@ -168,6 +168,9 @@ export function checkSource(file, raw) {
   // rise to their value as it opens. That file alone; every other surface keeps the ban.
   // A named exception (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 4; lib/motion.ts CH_HUB_NEXT): Team
   // Hub's figures count as their tab opens. That file alone; every other surface keeps the ban.
+  // A named exception (Nick's pick of 17 Dec 2026, docs/clubhouse/team-hub/MOTION.md; lib/motion.ts CH_HUB_SLIPS): the Team Hub
+  // board's figures count on the hub's first view in a session, through useHubCountUp's slips argument, drawn by
+  // HubFigure. That file alone, as for CH_HUB_NEXT; every other surface keeps the ban.
   // A named exception (owner's choice 2026-12-13, signed off 2026-12-14, docs/clubhouse/team-stats-ledger/MOTION.md;
   // lib/motion.ts CH_STATS_LEDGER): the team Strokes ledger's figures count on its first view. LedgerHero and PillarWidget alone.
   if (!COUNT_UP_EXCEPTIONS.has(file)) scan(/count-?up|CountUp|useCountUp|animateNumber|useMotionValue\(.*\)\s*.*toFixed/gi, 'count-up animation is banned');

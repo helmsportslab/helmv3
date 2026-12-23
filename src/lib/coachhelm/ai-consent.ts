@@ -17,8 +17,11 @@ export const AI_CONSENT_METADATA_KEY = 'coachhelm_ai_consent';
 /**
  * The version of what the sheet discloses. A grant given under an older version is not a grant: raise this when the
  * sheet starts to name a new recipient or a new kind of data, and everyone is asked again.
+ *
+ * 2 (22 Dec 2026): the sheet names everything Ask reads and the company that may carry it, and says what a player's no
+ * leaves out.
  */
-export const AI_CONSENT_VERSION = 1;
+export const AI_CONSENT_VERSION = 2;
 
 /** What the person chose. `declined` is Not now; withdrawing in Settings stores `declined` too. */
 export type AiConsentStatus = 'granted' | 'declined';

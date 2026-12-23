@@ -2,7 +2,7 @@
 
 import type { ChMessagesApi } from './api/types';
 import { useState, useEffect, useCallback } from 'react';
-import { type FirstMessage, type AnnDraft, NO_ANN } from './details/phone-types';
+import { type FirstMessage, type AnnDraft, type GroupDraft, NO_ANN } from './details/phone-types';
 import { usePhoneStackHistory, PhoneTop } from '../../shell/phone-chrome';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { PhoneInboxV2 } from './inbox/PhoneInboxV2';
@@ -37,6 +37,8 @@ export function MessagesPhone({ api }: { api: ChMessagesApi }) {
   // What was typed in New message and New announcement outlives Cancel and Esc, until a conversation or a post takes it
   // (wave 5 #7, as Team Hub's compose).
   const [newDraft, setNewDraft] = useState<FirstMessage>({ text: "", files: [] });
+  // So do a group's people and name: Cancel, Esc and the edge swipe back all leave them for the next New message (I-79).
+  const [groupDraft, setGroupDraft] = useState<GroupDraft | null>(null);
   const [annDraft, setAnnDraft] = useState<AnnDraft>(NO_ANN);
   const conv = api.convs.find((c) => c.id === api.selectedId) ?? null;
   const ann = api.announcements.find((a) => a.id === api.selectedAnnId) ?? null;
@@ -124,6 +126,8 @@ export function MessagesPhone({ api }: { api: ChMessagesApi }) {
             onFirstMessage={setFirstMessage}
             draft={newDraft}
             onDraft={setNewDraft}
+            group={groupDraft}
+            onGroup={setGroupDraft}
           />
         )}
         {top === "announce" && (

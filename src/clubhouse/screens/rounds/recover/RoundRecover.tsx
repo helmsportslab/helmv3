@@ -94,8 +94,8 @@ function RecoverCard({
  * then deletes the round the way the round screens do (the server's unfinished round, every device copy, and a mark
  * so another tab or the queue cannot bring it back).
  *
- * It is where a submit that couldn't reach the server lands (`ENGINE_ROUTES`). Nothing links here from Rounds: a
- * round the device holds shows up in the library too once it has been restored.
+ * A submit that couldn't reach the server used to land here; it now stays on the round (every-page-01), and nothing
+ * else links here: a round the device holds has its unfinished round in the library, where Continue offers the copy.
  */
 export function RoundRecover({ playerId, ports = LIVE_RECOVER_PORTS }: { playerId: string; ports?: ChRecoverPorts }) {
   const phone = useChPhone();

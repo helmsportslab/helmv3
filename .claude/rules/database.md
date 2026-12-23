@@ -14,7 +14,10 @@ paths:
   migration is merged and reviewed, apply it yourself: rehearse it with its
   pgTAP checks on staging in one transaction ending in ROLLBACK, then run
   `node scripts/db/apply.mjs <file> --apply` from a clean main
-  (`docs/operations/APPLY_PATH.md`).
+  (`docs/operations/APPLY_PATH.md`). Deleting or overwriting stored data needs
+  Nick's yes first, and no other database change does (`AGENTS.md` "Invariants").
+- A migration that creates a `public` table or view names who may use it, with a `GRANT` or `REVOKE` in the same
+  file (`src/test/schema/new-tables-name-their-access.test.ts` checks it).
 - Everything about the database starts at `docs/database/README.md`. `supabase/migrations/HELD.md` lists migrations
   deliberately not applied: read its row before touching one.
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.

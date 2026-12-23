@@ -65,6 +65,14 @@ describe('the screen context a coach sends', () => {
     expect(await line(coachWho(), { screen: 'messages', thread_id: THREAD })).toContain('on Messages, looking at the thread “Travel squad”.');
   });
 
+  it('leaves out a title that names a player whose data the AI does not use, and still says what is open', async () => {
+    const coach = { ...coachWho(), ai_left_out: [{ id: BLAKE, name: 'Blake Ortiz' }] };
+    expect(await line(coach, { screen: 'calendar', event_id: EVENT })).toContain('looking at the practice on Thu, Nov 12, 2026.');
+    expect(await line(coach, { screen: 'practice', tab: 'plan', plan_id: PLAN })).toContain('looking at the practice plan for Nov 12, 2026.');
+    expect(await line(coach, { screen: 'qualifiers', qualifier_id: QUALIFIER })).toContain('the qualifier “Fall qualifier 2”');
+    expect(await line(coach, { screen: 'messages', thread_id: THREAD })).toContain('the thread “Travel squad”');
+  });
+
   it('does not repeat a thread title somebody else typed', async () => {
     const out = await line(coachWho(), { screen: 'messages', thread_id: PLAYER_THREAD });
     expect(out).toBe('Today is Tue, Nov 10, 2026. The coach is on Messages, looking at a thread.');

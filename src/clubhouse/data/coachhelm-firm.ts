@@ -1,4 +1,5 @@
 import { rankFactorsFromEvidence } from '@/lib/coachhelm/v3/effectiveness/exposure-rows';
+import { isStillLearning } from '@/lib/coachhelm/read-state';
 import { supportOf } from './coachhelm-engine-shape';
 import { readTextFor, speak, type ChViewer } from './coachhelm-voice';
 
@@ -41,14 +42,8 @@ interface Rated {
   evidence: unknown;
 }
 
-const ladderOf = (evidence: unknown): string | null => {
-  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return null;
-  const l = (evidence as Record<string, unknown>).ladder;
-  return typeof l === 'string' ? l : null;
-};
-
 /** The support pass rated this read Not enough yet. */
-export const isNotEnoughYet = (evidence: unknown): boolean => ladderOf(evidence) === 'not_enough_yet';
+export const isNotEnoughYet = isStillLearning;
 
 /** Strokes at stake times the rung weight (03 §2.2); 0 when the read carries neither. Only orders a replacement head. */
 const firmness = (evidence: unknown): number => {

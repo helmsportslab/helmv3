@@ -1,5 +1,9 @@
 # Claude Code on Nick's Mac merges and deploys; everyone else asks
 
+> **Replaced the same day and on December 23** by the rules merged in #3192 and #3243: any agent merges finished work
+> once every check is green, and every deploy waits for Nick's yes by name. Kept for the reasons. The rule today is
+> `AGENTS.md` "Invariants".
+
 **Date:** 2026-12-22 · **Decided by:** Nick, on December 9 (merging) and
 December 16 (deploying), both for Claude Code on his Mac. This page writes the
 two down for every agent and settles nothing new.

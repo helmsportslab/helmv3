@@ -1,5 +1,9 @@
 # P010 — Team Hub: changelog
 
+## 2026-12-23 — Team Hub is a board of score slips (RD-003, PR 2 of 4)
+
+See [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md).
+
 ## 2026-10-21 — Home as widgets, not RSVPs
 
 ```text

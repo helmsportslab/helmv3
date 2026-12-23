@@ -5,7 +5,7 @@
  * Stats page's own per-hole function (`calculateHoleStatsFromShots`), its scramble rule from `holeScramble`, and a shot's strokes
  * gained from the port of the database's `calculate_round_strokes_gained` (`shot-sg.ts`, the endpoint rule production runs).
  */
-import { calculateHoleStatsFromShots, isGreenHit, normalizeShotType, type RawShot } from '@/lib/utils/golf-stats-calculator-shots';
+import { calculateHoleStatsFromShots, getApproachDistanceBucket, isGreenHit, normalizeShotType, type RawShot } from '@/lib/utils/golf-stats-calculator-shots';
 import { normalizePuttFeet, puttMakeStartFeet, isPuttMade } from '@/lib/golf/putt-make';
 import { readApproach } from '@/lib/golf/leak-map-buckets';
 import { holeScramble } from '@/lib/golf/stat-formulas';
@@ -211,6 +211,8 @@ export function buildRows(rounds: readonly RoundInfo[], holes: readonly HoleDb[]
         approach_yards: tenth(played?.approachDistance ?? null),
         // The lie as it was, so a par 3 tee shot is never an approach from the fairway: greens hit by lie are then the Stats page's.
         approach_lie: played?.approachRawLie ?? null,
+        // Where that shot finished, not `green_hit`: a full shot onto the green after a punch out is a green hit. None inside 50 yards, as Stats counts it.
+        approach_on_green: played && played.approachDistance !== null && getApproachDistanceBucket(played.approachDistance) ? played.approachHitGreen : null,
         approach_left_feet: tenth(approachLeft),
         chip_yards: tenth(played?.chipDistance ?? null),
         chip_lie: played?.chipLie ?? null,

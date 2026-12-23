@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IconFilter, IconLoader, IconSearch, IconX } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ANY_APP, type CompetitorIndex } from '@/lib/crm/competitors';
 import { cn } from '@/lib/utils';
 import { CRM_ASSIGNEES, type CoachStatus } from '../crm-config';
 import { CRM_ICON_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS, CRM_TERTIARY_ACTION_CLASS } from '../page-contracts';
 import { divisionWords, programWords } from './coaches/coach-words';
 import type { OwnerScope } from './coaches/pick-coaches';
+import { ProductOptions } from './competitors/AnswerDialog';
 import { DEFAULT_FILTERS, type Filters } from './filters';
 import { isApplied, SavedListMenu, type CoachList } from './segments/SavedSegmentsRail';
 import type { SavedLists } from './segments/use-saved-lists';
@@ -33,6 +35,7 @@ const SWITCHES = [
   ['hasNotes', 'Has notes'],
   ['primaryOnly', 'Main contacts only'],
   ['hasPhone', 'Has a phone number'],
+  ['hasCell', 'Has a cell number'],
 ] as const;
 
 interface CoachFiltersProps {
@@ -47,12 +50,14 @@ interface CoachFiltersProps {
   saved?: SavedLists;
   /** Keep what is on now as a list. */
   onSave?: () => void;
+  /** What schools use. Null until it is in. */
+  competitors?: CompetitorIndex | null;
   /** How the list looks: it sits at the end of the same row. */
   children?: ReactNode;
 }
 
 /** One row: search, filters, and how the list looks. What is filtering it is listed under the row, each with its own way out. */
-export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, lists = [], saved, onSave, children }: CoachFiltersProps) {
+export function CoachFilters({ filters, setFilters, conferences, statusConfig, owner = 'all', onOwnerChange, lists = [], saved, onSave, competitors, children }: CoachFiltersProps) {
   const [search, setSearch] = useState(filters.search);
   const set = (next: Partial<Filters>) => setFilters((f) => ({ ...f, ...next }));
   const pending = search !== filters.search;
@@ -72,6 +77,12 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
 
   const queue = filters.queueStatus ?? 'all';
   const interest = filters.interest ?? 'all';
+  const uses = filters.uses ?? 'all';
+  // Only what a school of theirs has: any other product would find nobody.
+  const found = useMemo(() => {
+    const ids = new Set([...(competitors?.bySchool.values() ?? [])].flatMap((some) => some.map((u) => u.productId)));
+    return [...(competitors?.products.values() ?? [])].filter((p) => ids.has(p.id));
+  }, [competitors]);
   const active: Array<{ key: string; label: string; off: () => void }> = [];
   if (filters.division !== 'all') active.push({ key: 'division', label: divisionWords(filters.division)!, off: () => set({ division: 'all' }) });
   if (filters.program !== 'all') active.push({ key: 'program', label: programWords(filters.program) ?? filters.program, off: () => set({ program: 'all' }) });
@@ -80,6 +91,10 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
   if (filters.priority !== 'all') active.push({ key: 'priority', label: PRIORITIES[filters.priority] ?? filters.priority, off: () => set({ priority: 'all' }) });
   if (interest !== 'all') active.push({ key: 'interest', label: INTEREST[interest] ?? interest, off: () => set({ interest: 'all' }) });
   if (queue !== 'all') active.push({ key: 'queue', label: QUEUE[queue] ?? queue, off: () => set({ queueStatus: 'all' }) });
+  if (uses !== 'all') {
+    const product = uses === ANY_APP ? 'any golf app' : competitors?.products.get(uses)?.shortName ?? 'one product';
+    active.push({ key: 'uses', label: `Uses: ${product}${filters.usesUnsure ? ', unsure too' : ''}`, off: () => set({ uses: 'all', usesUnsure: false }) });
+  }
   for (const [key, label] of SWITCHES) if (filters[key]) active.push({ key, label, off: () => set({ [key]: false }) });
   const saveable = active.length > 0;
   if (owner !== 'all') active.push({ key: 'owner', label: owner === 'unassigned' ? 'No owner' : `Owned by ${owner}`, off: () => onOwnerChange?.('all') });
@@ -140,10 +155,14 @@ export function CoachFilters({ filters, setFilters, conferences, statusConfig, o
               <Pick label="Conference" value={filters.conference} onChange={(v) => set({ conference: v })} options={conferences.map((c) => [c, c])} />
               <Pick label="Priority" value={filters.priority} onChange={(v) => set({ priority: v })} options={Object.entries(PRIORITIES)} />
               <Pick label="Sequence" value={queue} onChange={(v) => set({ queueStatus: v as Filters['queueStatus'] })} options={Object.entries(QUEUE)} />
+              <Pick label="Uses" value={uses} onChange={(v) => set({ uses: v, ...(v === 'all' && { usesUnsure: false }) })} options={[[ANY_APP, 'Any golf app']]}>
+                <ProductOptions products={found} />
+              </Pick>
               {onOwnerChange && (
                 <Pick label="Owner" value={owner} onChange={(v) => onOwnerChange(v as OwnerScope)} options={[...CRM_ASSIGNEES.map((a) => [a, a] as const), ['unassigned', 'No owner']]} />
               )}
             </div>
+            {uses !== 'all' && <div><Chip on={filters.usesUnsure ?? false} onClick={() => set({ usesUnsure: !filters.usesUnsure })}>Count unsure uses too</Chip></div>}
             <fieldset>
               <legend className="crm-label">Only show</legend>
               <div className="flex flex-wrap gap-2">
@@ -193,11 +212,13 @@ function Choices({ label, options, value, onChange }: {
   );
 }
 
-function Pick({ label, options, value, onChange }: {
+function Pick({ label, options, value, onChange, children }: {
   label: string;
   options: ReadonlyArray<readonly [string, string]>;
   value: string;
   onChange: (value: string) => void;
+  /** More options, in groups. */
+  children?: ReactNode;
 }) {
   return (
     <label className="block min-w-0">
@@ -205,6 +226,7 @@ function Pick({ label, options, value, onChange }: {
       <NativeSelect value={value} onChange={(e) => onChange(e.target.value)} className="crm-select w-full">
         <option value="all">Any</option>
         {options.map(([id, words]) => <option key={id} value={id}>{words}</option>)}
+        {children}
       </NativeSelect>
     </label>
   );

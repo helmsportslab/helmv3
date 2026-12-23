@@ -6,7 +6,7 @@
     "via": "direct",
     "note": null
   },
-  "anchor_sha": "ecd0f2db0df9",
+  "anchor_sha": "1506bfeff5d2",
   "current_contract": [
     {
       "id": "c1-status",
@@ -564,27 +564,6 @@
         "paths": [],
         "globs": [
           "supabase/migrations/*course_library*.sql"
-        ],
-        "identifiers": []
-      },
-      "verified": "exists"
-    },
-    {
-      "id": "c28-db",
-      "kind": "db",
-      "text": "supabase/migrations/*course_history*.sql",
-      "source": {
-        "kind": "registry",
-        "path": "memory/registry.yml",
-        "line": 498,
-        "heading": "code.db"
-      },
-      "date": null,
-      "sha": null,
-      "refs": {
-        "paths": [],
-        "globs": [
-          "supabase/migrations/*course_history*.sql"
         ],
         "identifiers": []
       },
@@ -5139,7 +5118,34 @@
       "verified": "not_checked"
     }
   ],
-  "superseded_claims": [],
+  "superseded_claims": [
+    {
+      "id": "c28-db",
+      "kind": "db",
+      "text": "supabase/migrations/*course_history*.sql",
+      "source": {
+        "kind": "registry",
+        "path": "memory/registry.yml",
+        "line": 498,
+        "heading": "code.db"
+      },
+      "date": null,
+      "sha": null,
+      "refs": {
+        "paths": [],
+        "globs": [
+          "supabase/migrations/*course_history*.sql"
+        ],
+        "identifiers": []
+      },
+      "verified": "absent",
+      "superseded": {
+        "reason": "ABSENT_FROM_TRACKED_FILES",
+        "confidence": "mechanical",
+        "evidence": "supabase/migrations/*course_history*.sql — matches 0 files in `git ls-files` as of 1506bfeff5d2"
+      }
+    }
+  ],
   "sources_consulted": [
     {
       "path": "memory/registry.yml",
@@ -5399,10 +5405,6 @@
     },
     {
       "path": "supabase/migrations/20261025050200_golf_round_live_sweep.sql",
-      "kind": "migration"
-    },
-    {
-      "path": "supabase/migrations/20261025060000_golf_course_history_rounds_idx.sql",
       "kind": "migration"
     },
     {

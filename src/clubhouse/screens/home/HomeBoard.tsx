@@ -41,10 +41,13 @@ export function InvitePlayersButton() {
   );
 }
 
-/** The page's clock: frozen for the preview and the tests, otherwise the one shared minute-ticking `useNow`. */
-export function useBoardNow(frozen?: string): Date | null {
+/**
+ * The page's clock: frozen for the preview and the tests, otherwise the one shared minute-ticking `useNow`. `serverNow` (ms): when
+ * the server built the page, the clock until the device's own takes over, so "Today" and "Now" are in the first drawing.
+ */
+export function useBoardNow(frozen?: string, serverNow?: number): Date | null {
   const ticking = useNow();
-  return useMemo(() => (frozen ? new Date(frozen) : ticking), [frozen, ticking]);
+  return useMemo(() => (frozen ? new Date(frozen) : (ticking ?? (serverNow ? new Date(serverNow) : null))), [frozen, ticking, serverNow]);
 }
 
 /**

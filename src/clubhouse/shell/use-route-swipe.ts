@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { CH_SWIPE } from '../lib/motion';
 import { chHandPop, chPopTiming, cssNum, chShownPath, chUnderLook, grabPush, underFor, underVeil, type ChUnder } from '../lib/nav-motion';
+import { refusedMoves } from '../lib/refused-move';
 import { claimWebSwipe, createEdgeSwipe, edgeSwipeAllowed, findScreenBack, overlayIsOpen, swipeFinish, type EdgeFrame, type EdgeRelease } from './edge-swipe';
 
 const PHONE = CH_PHONE_QUERY;
@@ -58,6 +59,8 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
     let offset = 0;
     /** What is still moving after a release; the cleanup ends it. */
     let ending: (() => void) | null = null;
+    /** A pop is on its way out, from the first frame of its slide until its page has arrived or the Back was refused. */
+    let leaving = false;
     const look = chUnderLook();
 
     const place = (f: Pick<EdgeFrame, 'offset' | 'progress'>) => {
@@ -134,7 +137,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
      * The pop's finish, after a swipe let go past its mark or a tap on the bar's Back: the live page slides off to the
      * right edge over the copy beneath, which comes back from the parallax mark as its dim lifts. Back is pressed once the
      * page is off; the copy stays until the page it shows is really there, so no frame shows the page that left. A Back
-     * that is refused (a prompt opens instead) brings the page home again.
+     * that is refused (a prompt opens instead, or there is no signal and its page isn't held) brings the page home again.
      */
     const popOff = (back: HTMLButtonElement, from: number, timing: KeyframeAnimationOptions, ms: number) => {
       const p = page;
@@ -147,12 +150,14 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         underVeil(u.layer).animate([{ opacity: underVeil(u.layer).style.opacity || '1' }, { opacity: 0 }], { ...timing, fill: 'forwards' }),
       ];
       machine = null;
+      leaving = true;
       let pressed = false;
       let frame = 0;
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
+        leaving = false;
         ending = null;
         window.clearTimeout(timer);
         window.clearTimeout(wait);
@@ -166,6 +171,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         if (pressed || done) return;
         pressed = true;
         const before = chShownPath();
+        const refused = refusedMoves();
         chHandPop();
         pressing = true;
         try {
@@ -175,8 +181,9 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         }
         frame = requestAnimationFrame(() => {
           frame = requestAnimationFrame(() => {
-            if (done || chShownPath() !== before || !overlayIsOpen()) return;
+            if (done || chShownPath() !== before || !(overlayIsOpen() || refusedMoves() !== refused)) return;
             done = true;
+            leaving = false;
             ending = null;
             window.clearTimeout(wait);
             for (const a of anims) a.cancel();
@@ -203,6 +210,12 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
 
     /** A tap on the bar's Back while the page beneath is kept: the same pop, over a Back's 312ms on the iOS curve. */
     const onBackTap = (e: MouseEvent) => {
+      // The page is already leaving: a second tap on Back is the same Back, not another one (RND-C29).
+      if (leaving && !pressing && e.target instanceof Element && e.target.closest('.ch-topbar .ch-pbar__back')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (pressing || machine || ending || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const back = routeBack();
       const target = e.target instanceof Element ? e.target.closest('.ch-pbar__back') : null;
@@ -293,12 +306,12 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
       if (release.outcome === 'commit') commit(release);
       else goHome(release);
     };
-    /** The system took the touch: everything back where it rests, at once. */
+    /** The system or a second finger took the touch: the page goes home from where it was, as after any release (ALL-C19). */
     const abort = () => {
       disarm();
       if (!machine) return;
       machine.cancel();
-      rest();
+      goHome({ offset });
     };
 
     document.addEventListener('touchstart', onStart, { passive: true, capture: true });
@@ -312,7 +325,11 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
       document.removeEventListener('touchend', onEnd, { capture: true });
       document.removeEventListener('touchcancel', abort, { capture: true });
       ending?.();
-      abort();
+      // This page is leaving: nothing is left to slide, so everything goes back at once.
+      if (machine) {
+        machine.cancel();
+        rest();
+      }
     };
   }, [on]);
 }

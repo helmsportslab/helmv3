@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { getSyncEngine } from '@/lib/offline/sync-engine';
+import { isUnansweredSyncError } from '@/lib/offline/sync-failure';
 import { useOfflineSyncStore } from '@/stores/offline-sync-store';
 import { useServiceWorker } from '@/hooks/golf/use-service-worker';
 import { chReport } from '../lib/track';
@@ -42,6 +43,7 @@ export function OfflineSync() {
   }, [registration]);
   useEffect(() => {
     const engine = getSyncEngine();
+    const waiting = new Set<string>();
     engine.setCallbacks({
       // Mirror the engine's state; calling startSync() here would re-enter the
       // engine's concurrency guard (see OfflineProvider).
@@ -57,7 +59,12 @@ export function OfflineSync() {
       },
       // A queued round, hole or shot that fails to sync used to leave no server signal, so a round stranded on a phone was
       // invisible (swap audit §18). Every failure is reported; the one that ends the retries is high severity.
+      // One with no signal is tried again for as long as it takes, so it is reported once, not on every try (rounds-06).
       onItemFailed: (type, offlineId, error) => {
+        if (isUnansweredSyncError(error)) {
+          if (waiting.has(offlineId)) return;
+          waiting.add(offlineId);
+        }
         const final = error === 'Max sync attempts reached';
         chReport(new Error(`Offline ${type} sync failed: ${error}`), {
           surface: 'offline-sync',
@@ -84,8 +91,14 @@ export function OfflineSync() {
       engine.syncAll().catch(() => {});
     };
     window.addEventListener('sw-sync-requested', onSwSync);
+    // Opened again from the background: send what is waiting now, not on the next tick.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') engine.wake();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('sw-sync-requested', onSwSync);
       engine.stopAutoSync();
     };

@@ -20,6 +20,8 @@ CREATE OR REPLACE TRIGGER "golf_message_responses_touch" BEFORE INSERT OR UPDATE
 
 CREATE OR REPLACE TRIGGER "golf_messages_poll_freeze" BEFORE INSERT OR UPDATE ON "public"."golf_messages" FOR EACH ROW EXECUTE FUNCTION "public"."golf_messages_poll_freeze"();
 
+CREATE OR REPLACE TRIGGER "golf_players_forget_on_unlink" AFTER UPDATE OF "user_id" ON "public"."golf_players" FOR EACH ROW WHEN ((("old"."user_id" IS NOT NULL) AND ("new"."user_id" IS NULL))) EXECUTE FUNCTION "helm_private"."golf_player_forget_on_unlink"();
+
 CREATE OR REPLACE TRIGGER "golf_players_anonymize_on_unlink" BEFORE UPDATE OF "user_id" ON "public"."golf_players" FOR EACH ROW EXECUTE FUNCTION "public"."golf_player_anonymize_on_unlink"();
 
 CREATE OR REPLACE TRIGGER "golf_qualifier_entries_prevent_active_round_stranding" BEFORE DELETE ON "public"."golf_qualifier_entries" FOR EACH ROW EXECUTE FUNCTION "helm_private"."prevent_qualifier_entry_active_round_stranding"();
@@ -288,3 +290,21 @@ CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_own_time" BEFORE INSERT O
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 
 CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_deleted", "content", "payload" ON "public"."golf_messages" FOR EACH ROW WHEN (("old"."is_deleted" IS TRUE)) EXECUTE FUNCTION "public"."golf_messages_removed_guard"();
+
+-- Post marks (HELD 20261223080000).
+CREATE OR REPLACE TRIGGER "golf_documents_mark_posts" BEFORE DELETE ON "public"."golf_documents" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_documents_mark_posts"();
+
+-- The server's own marks on a player (HELD 20261223235000).
+CREATE OR REPLACE TRIGGER "golf_players_server_marks" BEFORE INSERT OR UPDATE OF "is_test", "anonymized_at" ON "public"."golf_players" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_players_server_marks"();
+
+CREATE OR REPLACE TRIGGER "golf_announcements_mark_edited" BEFORE UPDATE ON "public"."golf_announcements" FOR EACH ROW WHEN ((("old"."published_at" IS NOT NULL) AND (("old"."title" IS DISTINCT FROM "new"."title") OR ("old"."body" IS DISTINCT FROM "new"."body")))) EXECUTE FUNCTION "helm_private"."golf_announcements_mark_edited"();
+
+CREATE OR REPLACE TRIGGER "golf_messages_sync_bell" AFTER UPDATE OF "content", "is_deleted" ON "public"."golf_messages" FOR EACH ROW WHEN ((("old"."content" IS DISTINCT FROM "new"."content") OR ("old"."is_deleted" IS DISTINCT FROM "new"."is_deleted"))) EXECUTE FUNCTION "helm_private"."golf_messages_sync_bell"();
+
+-- An edit follows where the alert's owner starts to read (HELD 20261223221000).
+CREATE OR REPLACE TRIGGER "golf_calendar_notifications_seat_start" BEFORE UPDATE OF "message" ON "public"."golf_calendar_notifications" FOR EACH ROW WHEN ((("old"."message_id" IS NOT NULL) AND ("old"."message" IS DISTINCT FROM "new"."message"))) EXECUTE FUNCTION "helm_private"."golf_calendar_notifications_seat_start"();
+
+CREATE OR REPLACE TRIGGER "golf_participants_seat_start" BEFORE INSERT ON "public"."golf_conversation_participants" FOR EACH ROW EXECUTE FUNCTION "public"."golf_participants_seat_start"();
+
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE TRIGGER "golf_content_reports_seat_start" BEFORE INSERT ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_content_reports_seat_start"();

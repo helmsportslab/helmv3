@@ -1,7 +1,7 @@
 ---
 name: db-migration-reviewer
 description: Independent review of Supabase schema, RLS, function, trigger, grant, or migration changes before they reach the shared production database (Golf, Baseball, Lift Lab). Use for a migration or policy change headed to production, auth triggers such as handle_new_user, and grants. Local-only experiments don't need it.
-model: opus
+model: claude-sonnet-5-6
 effort: high
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 ---

@@ -1,5 +1,7 @@
 # Claude may deploy to production
 
+> **Replaced on December 22** by the rule merged in #3192: a deploy waits for Nick's yes by name. Kept for the history.
+
 **Date:** 2026-12-16 · **Decided by:** Nick, after being asked to run a deploy
 himself
 

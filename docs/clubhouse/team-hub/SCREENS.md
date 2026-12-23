@@ -1,5 +1,8 @@
 # Team Hub "Next up": screens to capture
 
+> RD-003 (2026-12-23): the pictures to capture are now the board and its
+> workspaces (design pictures `r6_c-*`); this list is the pre-board set.
+
 No browser could render this package, so nothing here has a picture yet. Capture
 each row twice: from `prototype.html` (the reference) and from the build, in
 WebKit or Safari, at **desktop 1440 × 900** and **iPhone 390 × 844**. Light for

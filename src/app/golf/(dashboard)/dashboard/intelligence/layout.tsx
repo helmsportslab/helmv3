@@ -1,5 +1,5 @@
-import { aliasId, redirectToClubhouse } from '@/clubhouse/routes/alias';
-import { intelligenceTarget } from '@/clubhouse/data/coachhelm-coach-brief-shape';
+import { redirectToClubhouse } from '@/clubhouse/routes/alias';
+import { aliasId, intelligenceTarget } from '@/lib/golf/old-addresses';
 
 // Clubhouse: a coach's CoachHelm is /coachhelm. /intelligence is where the CRM demo invites, the coach insight mail and the older
 // addresses that redirect here land: the board, `?player=<id>` opens it on that player, and `?view=chat` opens Ask (`intelligenceTarget`).

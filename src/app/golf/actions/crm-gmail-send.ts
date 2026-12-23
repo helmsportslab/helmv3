@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { createClient } from '@/lib/supabase/server';
 import { isEnrollmentWorking, type EnrollmentState } from '@/app/golf/admin/crm/components/enrollment-state';
+import { lacksCompetitor, NO_COMPETITOR, withCompetitor } from '@/lib/crm/competitor-tag';
 import { composeEmail, isHtmlBody, type Words } from '@/lib/crm/compose-email';
 import { followUpStates, type FollowUpState } from '@/lib/crm/follow-ups';
 import { isGmailReadConfigured, readSentEmail } from '@/lib/crm/gmail-read';
@@ -25,57 +26,11 @@ import { readCrmSettings } from '@/lib/crm/settings';
 import { buildUnsubUrl, canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
 import { describeError } from '@/lib/utils/describe-error';
 import { logServerError, logServerException } from '@/lib/server-error-logger';
-import { wallClockInZone } from '@/lib/golf/timezone';
+import { startOfCrmDay } from '@/lib/crm/crm-day';
 
 const CRM_REVALIDATE_PATH = '/golf/admin/crm';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnySupabase = any;
-
-/**
- * IANA zone the Gmail direct-send daily cap's day-boundary is anchored to.
- *
- * A single named constant, deliberately: the CRM is single-admin /
- * single-org (unlike the multi-team calendar in
- * src/lib/calendar/availability.ts), so there is no per-team timezone
- * lookup at this call site to fall back on — this stays a constant until
- * the CRM itself becomes team-scoped.
- *
- * `start.setHours(0, 0, 0, 0)` resolved in the RUNTIME's zone, which on
- * Vercel is UTC — so the daily-cap window effectively reset around 8pm
- * Eastern instead of midnight, on a reputation-sensitive cold-outreach
- * mailbox. See countSentToday below.
- */
-const CRM_ORG_TIMEZONE = 'America/New_York';
-
-/**
- * A Date carrying today's (y, m, d) AS SEEN in `timeZone`, encoded via the
- * LOCAL Date constructor. Self-consistent within this process regardless of
- * the process's own runtime zone: wallClockInZone reads the same fields
- * back with the same local getters this was built with.
- */
-function orgDayAnchor(now: Date, timeZone: string): Date {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-    .format(now)
-    .split('-')
-    .map(Number);
-  const [year, month, day] = parts;
-  return new Date(year ?? now.getFullYear(), (month ?? 1) - 1, day ?? 1);
-}
-
-/**
- * Start-of-day (00:00:00.000) for "today" in `timeZone`, expressed as the
- * equivalent UTC instant. Delegates the wall-clock -> instant conversion to
- * wallClockInZone (shared with the calendar's availability engine,
- * src/lib/golf/timezone.ts) rather than reimplementing offset math here.
- */
-function startOfOrgDayUtc(now: Date, timeZone: string): Date {
-  return wallClockInZone(orgDayAnchor(now, timeZone), '00:00', timeZone);
-}
 
 /** More than this in a day and Google may start holding the mailbox back. */
 const DAILY_CAP = Number(process.env.GMAIL_DAILY_CAP ?? '50');
@@ -117,7 +72,7 @@ export async function getDomainAuthStatus(): Promise<{ checked: boolean; result?
 
 // Count of today's Gmail-API sends, for the daily cap.
 async function countSentToday(client: AnySupabase): Promise<number> {
-  const start = startOfOrgDayUtc(new Date(), CRM_ORG_TIMEZONE);
+  const start = startOfCrmDay();
   const { count, error } = await client
     .from('crm_contact_log')
     .select('id', { count: 'exact', head: true })
@@ -411,12 +366,14 @@ export async function sendCoachViaGmail(input: {
     const reason = await whyNot(client, coach, input.cold ?? false);
     if (reason || !coach.email) return { status: 'skipped', reason: reason ?? 'They have no email address' };
 
-    const [{ postalAddress }, thread, before] = await Promise.all([
+    const [{ postalAddress }, thread, before, [filled]] = await Promise.all([
       readCrmSettings(client),
       input.replyId ? threadOf(client, input.replyId, { id: coach.id, email: coach.email }) : undefined,
       last ? underLastEmail(last.gmailId) : undefined,
+      withCompetitor(client, input.words, [coach]),
     ]);
-    const email = composeEmail(input.words, { ...coach, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
+    if (lacksCompetitor(input.words, filled!)) return { status: 'skipped', reason: NO_COMPETITOR };
+    const email = composeEmail(input.words, { ...coach, ...filled, email: coach.email }, { unsubscribeUrl: buildUnsubUrl(coach.id), postalAddress });
     if ((input.cold || input.followUp) && !saysWhere(email.text, postalAddress)) return { status: 'failed', reason: NO_ADDRESS };
     const subject = before?.subject ?? email.subject;
     const sent = await sendGmailEmail({

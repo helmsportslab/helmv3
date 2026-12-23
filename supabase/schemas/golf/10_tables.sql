@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS "public"."golf_announcements" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "removed_attachments" integer DEFAULT 0 NOT NULL,
+    "edited_at" timestamp with time zone,
     CONSTRAINT "golf_announcements_urgency_check" CHECK (("urgency" = ANY (ARRAY['low'::"text", 'normal'::"text", 'high'::"text", 'urgent'::"text"])))
 );
 
@@ -149,6 +151,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_calendar_notifications" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "title" "text",
     "action_url" "text",
+    "message_id" "uuid",
     CONSTRAINT "golf_calendar_notifications_notification_type_check" CHECK ((("notification_type" = ANY (ARRAY['event_invitation'::"text", 'event_updated'::"text", 'event_cancelled'::"text", 'rsvp_response'::"text", 'rsvp_reminder'::"text", 'event_reminder'::"text", 'event_reminder_24h'::"text", 'event_reminder_1h'::"text", 'event_reminder_manual'::"text", 'message'::"text", 'announcement'::"text", 'task_assigned'::"text", 'qualifier_created'::"text", 'reminder'::"text", 'update'::"text", 'cancellation'::"text", 'rsvp_request'::"text"])) OR ("notification_type" ~~ 'rsvp_response:%'::"text") OR ("notification_type" ~~ 'event_updated:%'::"text")))
 );
 
@@ -535,6 +538,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_participants" (
     "notification_level" "text" DEFAULT 'all'::"text" NOT NULL,
     "muted_until" timestamp with time zone,
     "hidden_at" timestamp with time zone,
+    "sees_from" timestamp with time zone,
     CONSTRAINT "golf_participants_notification_level_check" CHECK (("notification_level" = ANY (ARRAY['all'::"text", 'mentions'::"text", 'muted'::"text"])))
 );
 
@@ -2217,7 +2221,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_team_members" (
     "player_id" "uuid" NOT NULL,
     "status" "public"."team_member_status" DEFAULT 'pending'::"public"."team_member_status",
     "jersey_number" integer,
-    "joined_at" timestamp with time zone,
+    "joined_at" timestamp with time zone DEFAULT "now"(),
     "approved_by" "uuid",
     "approved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
@@ -2343,6 +2347,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_travel_itineraries" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "whole_team" boolean,
     CONSTRAINT "golf_travel_itineraries_transportation_type_check" CHECK (("transportation_type" = ANY (ARRAY['bus'::"text", 'van'::"text", 'flight'::"text", 'carpool'::"text", 'other'::"text"])))
 );
 
@@ -2907,3 +2912,11 @@ CREATE TABLE "public"."golf_user_blocks" (
 );
 
 ALTER TABLE "public"."golf_user_blocks" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_trip_travelers" (
+    "trip_id" "uuid" NOT NULL,
+    "player_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";

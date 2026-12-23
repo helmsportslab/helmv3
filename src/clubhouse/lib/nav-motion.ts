@@ -2,6 +2,7 @@
 
 import { CH_PHONE_QUERY } from '@/clubhouse/lib/phone-query';
 import { CH_EASE_IOS, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS, CH_POP_BACK_MS, CH_PUSH_MS, chBezier } from './motion';
+import { chNavPath } from './nav-path';
 import { chMotionModeNow } from './reduced-motion';
 import { markHandPop, poppedByUA } from './ua-pop';
 import { CH_SECTION_LINK, chSectionRoots } from './section-links';
@@ -15,30 +16,8 @@ import { captureShare, endShare, flyShare, forgetShare } from './share-morph';
  * an attribute on <html> restyled the whole document three to five times a navigation). Desktop never pushes.
  */
 export type ChNavKind = 'push' | 'pop' | 'fade';
+export { chNavPath };
 
-const STATS = '/golf/dashboard/stats';
-
-/**
- * A page's identity for page motion: its path, plus `?view=` where a query value is a page of its own. CoachHelm's read and a
- * player's page live on the section's one route, and are pushed screens all the same.
- */
-export function chNavPath(pathname: string, search: string = ''): string {
-  const base = pathname.replace(/\/$/, '') || '/';
-  if (base === STATS) return statsNavPath(base, search);
-  if (base !== '/golf/dashboard/coachhelm') return base;
-  const view = new URLSearchParams(search).get('view');
-  return view === 'read' || view === 'player' ? `${base}?view=${view}` : base;
-}
-
-/**
- * MO-7 (owner pick B, 2026-12-03): a player's stats (`?player=`) is a page of its own on Stats' one route, so opening one
- * from Team stats, Home or Roster pushes and its Back pops, as every other drill-in does. Which player is not part of it
- * (CoachHelm's `?view=player` leaves the id out too), nor the window, the filter or the tab. `has`, not `get`: the identity
- * is read again from itself (`strip`), and `?player` carries no value.
- */
-function statsNavPath(base: string, search: string): string {
-  return new URLSearchParams(search).has('player') ? `${base}?player` : base;
-}
 const strip = (p: string) => {
   const [path = p, search = ''] = (p.split('#')[0] ?? p).split('?');
   return chNavPath(path, search);
@@ -154,7 +133,11 @@ export function chNavShown(path: string, key: string = path): void {
   if (!changed) return;
   const copy = held;
   held = null;
-  if (copy && copy.from === before && navKind === 'push') playPush(before, path, copy.layer);
+  if (copy && !copy.pop && copy.from === before && navKind === 'push') playPush(before, path, copy.layer);
+  else if (copy?.pop && copy.from === before && navKind === 'pop') {
+    settleUnders(path);
+    playPop(takeRunningPush(), copy.layer);
+  }
   else {
     copy?.layer.remove();
     settleUnders(path);
@@ -168,7 +151,12 @@ function onClick(e: MouseEvent) {
   const el = e.target instanceof Element ? e.target : null;
   if (!el?.closest("[data-ui='clubhouse']")) return;
   // A pushed page's back link (PhoneBar) goes up a level, whether by the router's Back or to its parent.
-  if (el.closest('.ch-pbar__back')) return mark(shownPath ? 'pop' : 'fade');
+  if (el.closest('.ch-pbar__back')) {
+    mark(shownPath ? 'pop' : 'fade');
+    // The shell bar's Back leaves the page; a pushed screen's own only takes that screen off it.
+    if (el.closest('.ch-topbar')) holdForPop(shownPath);
+    return;
+  }
   const a = el.closest<HTMLAnchorElement>('a[href]');
   if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
   const url = new URL(a.href, location.href);
@@ -434,7 +422,8 @@ export function chAfterArrival(run: () => void): () => void {
 
 const unders: ChUnder[] = [];
 const UNDERS_MAX = 4;
-let held: { layer: HTMLElement; from: string } | null = null;
+/** The copy taken at a tap: of the page a push is about to cover, or (`pop`) of the page a Back is about to leave. */
+let held: { layer: HTMLElement; from: string; pop?: boolean } | null = null;
 let pushing: { page: HTMLElement; anims: Animation[]; entry: ChUnder; curve: ChNavCurve; replaced?: boolean } | null = null;
 
 let holdFrame = 0;
@@ -453,14 +442,29 @@ function holdForPush(from: string) {
   });
 }
 
-function takeHold(from: string) {
-  const layer = pageLayer('ch-frame-under');
+/**
+ * A tapped Back with no copy of the page beneath (the page was opened from a link, or put there by code) that goes to its
+ * parent rather than back in the history: no popstate comes, so nothing drew the pop and the page swapped (STAT-C19).
+ * The page leaving is copied a frame after the tap, and slides off over its parent in the commit that shows it
+ * (chNavShown). A Back through the history draws its own pop (onPopState) and lets this copy go.
+ */
+function holdForPop(from: string) {
+  dropHeld();
+  if (navKind !== 'pop' || underFor(from)) return;
+  holdFrame = requestAnimationFrame(() => {
+    holdFrame = 0;
+    if (navKind === 'pop' && shownPath === from) takeHold(from, true);
+  });
+}
+
+function takeHold(from: string, pop = false) {
+  const layer = pageLayer(pop ? 'ch-frame-popping' : 'ch-frame-under');
   if (!layer) return;
   // In the document now, hidden, so its style and layout run while the page is fetched rather than in the commit that
   // shows it, beside the new page's first layout (F-0006). playPush only shows it and starts the slide.
   layer.style.visibility = 'hidden';
   document.body.appendChild(layer);
-  held = { layer, from };
+  held = { layer, from, pop };
 }
 
 /** A held copy that no push used goes. */
@@ -613,13 +617,15 @@ export function chHandPop(): void {
  * Reduce Motion setting the copy fades out over the quick beat instead, in opacity only, and the page beneath stays
  * still (owner decision 2, 2026-10-24, OQ-15).
  */
-function playPop(from = 1) {
+function playPop(from = 1, taken?: HTMLElement) {
   const frame = document.getElementById('ch-content');
   const mode = chMotionModeNow();
-  if (!frame || poppedByUA() || mode === 'off') return;
-  const copy = pageLayer('ch-frame-popping');
+  if (!frame || poppedByUA() || mode === 'off') return taken?.remove();
+  // `taken`: the copy a tapped Back took before its page was replaced (holdForPop).
+  const copy = taken ?? pageLayer('ch-frame-popping');
   if (!copy) return;
-  document.body.appendChild(copy);
+  copy.style.visibility = '';
+  if (!copy.isConnected) document.body.appendChild(copy);
   const { timing } = chPopTiming();
   const { parallax } = chUnderLook();
   // The next frame, once the router's synchronous commit has put the page beneath in place.

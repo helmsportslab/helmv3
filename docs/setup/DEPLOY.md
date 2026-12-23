@@ -2,8 +2,9 @@
 
 Production is one Vercel project (`helmv3`, id in `config/release-policy.yml`).
 `vercel.json` disables Vercel Git deployments for every branch, so **merging or
-pushing to `main` does not deploy**. A deploy is a CLI (or connector) call you
-make when the change should be live. Docs-only changes need no deploy.
+pushing to `main` does not deploy**. A deploy is a CLI (or connector) call,
+made only after Nick has said yes to that release by name (AGENTS.md
+"Invariants"; a preview counts too). Docs-only changes need no deploy.
 
 ## Deploy
 

@@ -6,6 +6,7 @@
  * These read through the session client, so RLS applies. Each merged reader runs the existing typed reads behind one
  * name; a part that fails is named as failed and the rest still answers.
  */
+import { freeWriting, readWithout } from './ai-left-out';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
@@ -117,14 +118,19 @@ export const getRound: ReadTool<{ round_id: string }> = {
     ];
     const where = `${name}, ${r.course} on ${day}`;
     const of = (x: { hit: number; of: number } | null, what: string) => (x ? `${what} ${x.hit} of ${x.of}` : null);
+    // A note on one player's round can name a teammate.
+    const writing = freeWriting(teamOf(ctx));
+    const playerNote = writing.said(r.notes);
+    const coachNote = writing.said(r.coachNote);
+    const cover = r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.';
     const envelope: ToolEnvelope = {
       summary: `${where}${r.holesPlayed === 9 ? ' (9 holes)' : ''}.`,
       measurements,
       series: [],
-      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: r.notes, coach_note: r.coachNote },
+      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: playerNote, coach_note: coachNote },
       // The note reaches the model only on a read that is not complete, and without it a total looks like a round that failed to load.
-      coverage: r.holesError || !holes.length ? 'partial' : 'complete',
-      coverage_note: r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.',
+      coverage: cover || writing.note() ? 'partial' : 'complete',
+      coverage_note: [cover, writing.note()].filter(Boolean).join(' ') || null,
       as_of: nowIso(),
     };
     return asOwn(
@@ -135,8 +141,8 @@ export const getRound: ReadTool<{ round_id: string }> = {
         sg?.total == null ? null : `${where}, strokes gained ${sgAgainst(ctx, r.sgBaseline)}: total ${say(sg.total, '', 2, true)}${sg.tee == null ? '' : `, off the tee ${say(sg.tee, '', 2, true)}`}${sg.approach == null ? '' : `, approach ${say(sg.approach, '', 2, true)}`}${sg.around == null ? '' : `, around the green ${say(sg.around, '', 2, true)}`}${sg.putting == null ? '' : `, putting ${say(sg.putting, '', 2, true)}`}.`,
         tallies ? `${where}, counted over ${tallies.holes_scored} holes: ${tallies.birdies_or_better} birdies or better, ${tallies.pars} pars, ${tallies.bogeys} bogeys, ${tallies.doubles_or_worse} doubles or worse${tallies.three_putts === null ? '' : `, ${tallies.three_putts} three-putts, ${tallies.one_putts} one-putts`}, ${tallies.penalty_strokes} penalty strokes. To par on the ${tallies.par3.holes} par 3s ${say(tallies.par3.to_par, '', 0, true)}, on the ${tallies.par4.holes} par 4s ${say(tallies.par4.to_par, '', 0, true)}, on the ${tallies.par5.holes} par 5s ${say(tallies.par5.to_par, '', 0, true)}.` : null,
         holes.length ? `Hole by hole (hole, par, score, putts): ${holes.map((h) => `${h.hole_number}: par ${h.par ?? '?'}, ${h.score ?? 'no score'}${h.putts === null ? '' : `, ${h.putts} putts`}`).join('; ')}.` : null,
-        r.notes ? `The player's note on the round: "${r.notes}"` : null,
-        r.coachNote ? `The coach's note on the round: "${r.coachNote}"` : null,
+        playerNote ? `The player's note on the round: "${playerNote}"` : null,
+        coachNote ? `The coach's note on the round: "${coachNote}"` : null,
       ]),
     );
   },
@@ -311,9 +317,12 @@ export const getPracticeTool: ReadTool<PracticeInput> = {
       else if (what === 'plan') parts.push(await part('plan', () => getPlanContents(ctx.sb, who, input.plan_id ?? ctx.open?.plan_id, wordsFor(ctx))));
       else if (what === 'drill_bank') parts.push(await part('drill bank', () => getDrillBank(ctx.sb, who, { category: input.category })));
       else if (what === 'drill_outcomes') {
-        const load = screenLoaders(ctx).playerStats;
-        const player_id = ownOrOne(ctx, input.player_id);
-        parts.push(await part('drill outcomes', () => getDrillOutcomes(ctx.sb, who, { player_id, since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined)));
+        // The one part made of players' rounds: a player who said no to the AI is left out of it (`ai-left-out.ts`).
+        const outcomes = (c: ToolContext) => {
+          const load = screenLoaders(c).playerStats;
+          return getDrillOutcomes(c.sb, teamOf(c), { player_id: ownOrOne(c, input.player_id), since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined);
+        };
+        parts.push(await part('drill outcomes', () => readWithout(ctx, input.player_id ? [input.player_id] : [], outcomes)));
       }
       else parts.push(await part('plan format', () => getPlanFormat(ctx.sb, who)));
     }
@@ -340,12 +349,19 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
       return plain(await getMetricDefinitions(ctx.sb, { metric_ids: input.metric_ids, category: input.category }), wordsFor(ctx));
     case 'standards': {
       if (!input.metric_ids?.length) return failed('the standards', 'Name the metrics to compare.');
-      const source = benchmarkSource(ctx.sb, who.team_id, { ctx: who, figures: screenLoaders(ctx).playerFigures, role: me ? 'player' : 'coach' });
-      const player_id = ownOrOne(ctx, input.player_id);
-      return plain(asOwn(ctx, withoutTeamRow(await getBenchmarks(ctx.sb, who, source, { metric_ids: input.metric_ids, player_id, window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' }))), wordsFor(ctx));
+      const standards = async (c: ToolContext) => {
+        const coach = teamOf(c);
+        const source = benchmarkSource(c.sb, coach.team_id, { ctx: coach, figures: screenLoaders(c).playerFigures, role: me ? 'player' : 'coach' });
+        const read = await getBenchmarks(c.sb, coach, source, { metric_ids: input.metric_ids as string[], player_id: ownOrOne(c, input.player_id), window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' });
+        return plain(asOwn(c, withoutTeamRow(read)), wordsFor(c));
+      };
+      // With no player named this is the Tour's own figures, which leave nobody out.
+      return input.player_id ? readWithout(ctx, [input.player_id], standards) : standards(ctx);
     }
     case 'course':
-      return me || !input.course_id ? failed('the course', 'Give a course id (from a round or the team\'s records).') : plain(await getCourse(ctx.sb, who, { course_id: input.course_id }), wordsFor(ctx));
+      if (me || !input.course_id) return failed('the course', 'Give a course id (from a round or the team\'s records).');
+      // The hole-by-hole scoring is worked out from the team's rounds, so it leaves out a player who said no and says so.
+      return readWithout(ctx, [], async (c) => plain(await getCourse(c.sb, teamOf(c), { course_id: input.course_id as string }), wordsFor(c)));
     case 'documents':
       return me ? failed('Documents', 'This part is the coach\'s.') : plain(await getDocuments(ctx.sb, who, { folder: input.folder, limit: 30 }), wordsFor(ctx));
     case 'team_settings':
@@ -580,8 +596,10 @@ export const findThread: ReadTool<{ title: string }> = {
   run: async (ctx, { title }) => {
     const { data, error } = await ctx.sb.from('golf_conversations').select('id, title, golf_conversation_participants(user_id)').eq('team_id', ctx.who.team_id).ilike('title', title.replace(/[%_]/g, '')).limit(5);
     if (error) return { ...failed('your threads'), evidence: false };
-    const matches = (data ?? []).map((c) => ({ id: c.id, title: c.title, members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
-    return notice(matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.', { detail: { matches } });
+    const writing = freeWriting(ctx.who);
+    const matches = (data ?? []).map((c) => ({ id: c.id, title: writing.title(c.title), members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
+    const found = matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.';
+    return notice([found, writing.note()].filter(Boolean).join(' '), { detail: { matches } });
   },
 };
 

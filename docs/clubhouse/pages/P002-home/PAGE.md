@@ -181,7 +181,7 @@ Data:            team_operations, calendar_events, stats_analytics: golf_team_se
                  golf_players, golf_teams, golf_coaches, golf_conversations, golf_events, golf_event_attendance,
                  golf_rounds, golf_holes, golf_round_stats_cache, golf_pga_standards, golf_travel_itineraries
                  (trips), golf_team_join_requests, golf_tasks, golf_task_assignments, golf_announcements and
-                 their recipients and acknowledgements (Waiting on you), and the live-rounds read
+                 their recipients and acknowledgements, and golf_qualifiers (Waiting on you), and the live-rounds read
                  (data/live-rounds.ts)
 ```
 

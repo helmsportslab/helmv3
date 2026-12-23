@@ -403,7 +403,7 @@ function nothingToCount(f: Facts, c: Computed, fields: readonly string[]): strin
 const describe = (player: boolean): string =>
   `${player ? 'A stat of yours' : 'A stat'} no other read gives, worked out from every hole or shot logged. You bring the golf: which holes or shots are the chances (where), what counts as done (made), how to split it (by). The server counts, and says how.
 Of holes: three-putts from long range, where first_putt_feet gt 30, made three_putt yes. Scoring on long par 4s, where par 4 and hole_yards gt 440, average to_par. Closing holes, where hole gte 16, average to_par. Of shots: greens hit from the rough, where at_green yes and lie rough, made on_green yes.
-${player ? 'Your bounce-back and birdie conversion are in get_player_stats, under splits.' : 'Bounce-back and birdie conversion for one player are in get_player_stats, under splits. To set the roster side by side count them the same way: where previous_to_par gte 1, made to_par lte -1; where green_hit yes, made to_par lte -1.'}
+${player ? 'Your bounce-back and birdie conversion are in get_player_stats, under splits.' : 'Bounce-back and birdie conversion for one player are in get_player_stats, under splits. For the roster, count them: where previous_to_par gte 1, made to_par lte -1; where green_hit yes, made to_par lte -1.'}
 Hole fields: ${fieldList('holes', player)}.
 Shot fields, besides the round, hole, par and course: ${fieldList('shots', player)}.
 Numbers split by "cuts": [5,10,20] is 5 or less, over 5 to 10, over 10 to 20, over 20.`;

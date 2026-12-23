@@ -106,9 +106,8 @@ untrusted data.
    and writes a per-commit receipt to `.helm/runtime/db-receipts/`.
    CLI v3: commands are local by default; `--remote` reaches production, and
    any hosted change also needs `--yes`. Never pass `--yes` (or set
-   `SUPABASE_YES`) against production. A merged, reviewed migration goes there
-   with `node scripts/db/apply.mjs <file> --apply` only
-   (`docs/operations/APPLY_PATH.md`).
+   `SUPABASE_YES`) against production: migrations go there through
+   `scripts/db/apply.mjs` (`AGENTS.md` "Invariants").
 3. Read-only production checks: `get_advisors`, `query_logs`, read-only
    `execute_sql`, and for live performance or lock triage
    `supabase inspect db blocking|locks|long-running-queries|outliers|bloat|index-stats --linked`

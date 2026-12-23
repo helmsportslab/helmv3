@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { logServerError } from '@/lib/server-error-logger';
+import { isServerOnlyPart } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { getConversation, listMessagesPage, MESSAGE_PAGE_DEFAULT, MESSAGE_PAGE_MAX, patchConversation } from '@/lib/coachhelm/v3/chat/persistence';
 import { describeError } from '@/lib/utils/describe-error';
 import { chatCoachOf } from '@/lib/coachhelm/v3/chat/chat-coach';
@@ -56,7 +57,8 @@ export async function GET(req: Request, { params }: Params) {
     const before = url.searchParams.get('before');
     if (before !== null && Number.isNaN(Date.parse(before))) return NextResponse.json({ error: 'Bad request' }, { status: 400 });
     const page = await listMessagesPage(supabase, id, { limit, before });
-    return NextResponse.json({ conversation, messages: page.messages, has_more: page.has_more, next_before: page.next_before });
+    const messages = page.messages.map((m) => ({ ...m, ui_parts: m.ui_parts?.filter((p) => !isServerOnlyPart(p)) ?? null }));
+    return NextResponse.json({ conversation, messages, has_more: page.has_more, next_before: page.next_before });
   } catch (err) {
     await logServerError(`chat/conversations/[id] failed: ${describeError(err)}`, { action: 'v3.chat.conversation' });
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

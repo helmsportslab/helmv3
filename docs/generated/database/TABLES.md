@@ -4,10 +4,11 @@
 
 Where to start with the database: `docs/database/README.md`.
 
-**343 tables**, 12 views, 352 functions (source: `src/lib/types/database.ts`).
+**349 tables**, 13 views, 357 functions (source: `src/lib/types/database.ts`).
 
 <details><summary>Full alphabetical table list</summary>
 
+- `account_deletion_requests`
 - `admin_allowlist`
 - `admin_analytics_events`
 - `admin_error_resolutions`
@@ -121,7 +122,9 @@ Where to start with the database: `docs/database/README.md`.
 - `clubhouse_sessions`
 - `clubhouse_signal_hourly`
 - `crm_automations`
+- `crm_booking_opens`
 - `crm_coaches`
+- `crm_competitors`
 - `crm_contact_log`
 - `crm_email_suppressions`
 - `crm_email_templates`
@@ -129,6 +132,9 @@ Where to start with the database: `docs/database/README.md`.
 - `crm_google_calendar_tokens`
 - `crm_notes`
 - `crm_replies`
+- `crm_school_answers`
+- `crm_school_evidence`
+- `crm_school_names`
 - `crm_segments`
 - `crm_sequence_enrollments`
 - `crm_sequence_steps`
@@ -354,7 +360,7 @@ Where to start with the database: `docs/database/README.md`.
 
 </details>
 
-<details><summary>Views (12)</summary>
+<details><summary>Views (13)</summary>
 
 - `baseball_coaches_public`
 - `baseball_team_coach_staff_public`
@@ -368,10 +374,11 @@ Where to start with the database: `docs/database/README.md`.
 - `v_crm_coach_signal_summary`
 - `v_crm_coaches_by_school`
 - `v_crm_people_events`
+- `v_crm_school_uses`
 
 </details>
 
-<details><summary>Database functions (352)</summary>
+<details><summary>Database functions (357)</summary>
 
 - `__admin_rollup_b_gate()`
 - `admin_auto_resolve_error_fingerprint()`
@@ -397,6 +404,7 @@ Where to start with the database: `docs/database/README.md`.
 - `can_read_golf_shot_detail()`
 - `check_rate_limit_atomic()`
 - `claim_round_recap_lock()`
+- `clear_deleted_person_from_logs()`
 - `clear_dirty_standing_teams()`
 - `clubhouse_bucket_quantile()`
 - `clubhouse_forget_user()`
@@ -406,9 +414,11 @@ Where to start with the database: `docs/database/README.md`.
 - `coach_id_for_team()`
 - `coach_organization_is_claimable()`
 - `college_level_of()`
+- `crm_school_key()`
 - `current_coach_id()`
 - `current_player_id()`
 - `find_baseball_player_by_email_for_roster()`
+- `finish_account_deletion_request()`
 - `get_active_sessions()`
 - `get_admin_analytics_rollup()`
 - `get_admin_baseball_rollup()`
@@ -437,6 +447,7 @@ Where to start with the database: `docs/database/README.md`.
 - `get_crm_email_stats_detailed()`
 - `get_crm_events_in_range()`
 - `get_crm_funnel()`
+- `get_crm_meeting_path()`
 - `get_crm_stage_ages()`
 - `get_crm_template_performance()`
 - `get_crm_time_to_open()`
@@ -643,6 +654,7 @@ Where to start with the database: `docs/database/README.md`.
 - `helm_lifting_mark_athlete_onboarded()`
 - `helm_lifting_sync_org_athletes()`
 - `hypopg_reset()`
+- `import_crm_competitor_research()`
 - `ingest_external_round_atomic()`
 - `is_admin()`
 - `is_baseball_player_recruiting_discoverable()`

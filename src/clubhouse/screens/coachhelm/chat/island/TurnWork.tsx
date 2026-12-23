@@ -1,13 +1,13 @@
 'use client';
 
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../../ui/Icon';
 import { Clock, StepMark } from './ActivityIsland';
 import type { TurnIslandProps } from './TurnIsland';
 import type { IslandStep } from './model';
 
-/** The wait's list keeps this many rows. Older finished steps fold into its first row, so the figures under it stop moving. */
+/** The wait's list keeps this many rows. Older finished steps fold into its first row, so the wait stays a short list. */
 export const WORK_ROWS = 4;
 
 /** The rows a waiting coach sees: the steps the status line is not already naming, the oldest folded once there are too many. Pure. */
@@ -29,7 +29,7 @@ export function workRows(steps: readonly IslandStep[], o: { live: boolean; named
  *
  * Every word comes from the engine's own events (`island/model.ts`). The rows arrive with a fade; no height is animated.
  */
-export function TurnWork({ model, summary, meta, words, instead = null, open, all = false, since = null, onToggle, onShowAll, onOpenStep, boxRef }: TurnIslandProps & { boxRef?: Ref<HTMLElement> }) {
+export function TurnWork({ model, summary, meta, words, instead = null, open, all = false, since = null, onToggle, onShowAll, onOpenStep }: TurnIslandProps) {
   const listId = useId();
   const hasSteps = model.steps.length > 0;
   // Not being heard: the line says that, and the step it was naming goes back to its row.
@@ -62,7 +62,7 @@ export function TurnWork({ model, summary, meta, words, instead = null, open, al
 
   const tally = !over && headStep ? (model.steps.find((s) => s.id === headStep)?.detail ?? null) : null;
   return (
-    <section ref={boxRef} className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
+    <section className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {/* One element for the turn's whole life, with the key laid over it: the ring never restarts when the first step makes the line a control. */}
       <div className="hd">
         <StepMark state={!over ? 'active' : model.stopped ? 'stopped' : missed ? 'failed' : 'done'} />
