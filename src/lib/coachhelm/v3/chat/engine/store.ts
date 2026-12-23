@@ -122,8 +122,8 @@ export async function stopWasAsked(sb: Sb, turn: { conversationId: string; clien
  * this server wrote, so the model knows what was proposed and what was done without being shown a tool call it cannot
  * answer. A card's sentence that names a player left out now is not said: only what became of the card.
  */
-function replayText(row: TurnRow, who?: ToolContext['who']): string {
-  const said = (sentence: string) => (!who || mayTell(who, sentence) ? sentence : 'it names a player whose data CoachHelm’s AI doesn’t use, so it isn’t included.');
+function replayText(row: TurnRow, who: ToolContext['who']): string {
+  const said = (sentence: string) => (mayTell(who, sentence) ? sentence : 'it names a player whose data CoachHelm’s AI doesn’t use, so it isn’t included.');
   const lines: string[] = [];
   if (row.content?.trim()) lines.push(row.content.trim());
   const receipts = new Set<string>();
@@ -180,7 +180,7 @@ export function answeredCallsOnly(messages: readonly ModelMessage[]): ModelMessa
  * messages the caller supplies itself); `before` stops at a row; `who` is whose chat it is, so a
  * card that names a left-out player is replayed without its words.
  */
-export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow; who?: ToolContext['who'] } = {}): ModelMessage[] {
+export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow; who: ToolContext['who'] }): ModelMessage[] {
   const rows = opts.before ? loaded.rows.slice(0, loaded.rows.indexOf(opts.before)) : loaded.rows;
   const skip = opts.withoutTurn ?? opts.before?.client_turn_id ?? null;
   // A stored turn's first model message IS the coach's question, so its user row is not replayed a second time.

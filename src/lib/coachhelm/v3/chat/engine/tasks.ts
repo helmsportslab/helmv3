@@ -144,8 +144,9 @@ export async function proposeTask(deps: TaskDeps, tool: TaskTool<unknown>, ctx: 
   } catch (err) {
     void logServerError(`coachhelm task plan failed: ${tool.name}`, { action: `coachhelm.tool.${tool.name}.propose`, feature: 'coachhelm_chat', userId: userOf(deps), handled: true, skipSentry: true }, 'warning');
     const why = err instanceof Error && err.message ? err.message : 'That could not be prepared.';
-    // No card shows this reason, so the coach is told where to look instead.
-    return { ok: false, message: mayTell(ctx.who, why, input) ? why : UNTOLD.reason };
+    // A refusal is the app's own words with nothing typed in it, and may say that a player has said no. For any other reason held back no
+    // card shows it either, so the coach is told where to look instead.
+    return { ok: false, message: err instanceof CoachContextError || mayTell(ctx.who, why) ? why : UNTOLD.reason };
   }
   const proposal: CardProposal = { ...planned, idempotency_key: scopedKey(planned.idempotency_key, ctx.conversationId, toolUseId), tool: tool.name };
   const seal = proposalSeal(sealOwnerOf(deps), proposal.idempotency_key, proposal);
@@ -186,9 +187,17 @@ export interface DecisionOutcome {
  * One that names a player whose data CoachHelm's AI doesn't use stays on the receipt, where the coach reads it.
  */
 function outcomeOf(who: ToolContext['who'], receipt: ActionReceipt): DecisionOutcome {
-  if (!mayTell(who, [receipt.summary, ...receipt.partial_failures].join('\n'))) {
-    return { ...outcomeOf(who, { ...receipt, summary: UNTOLD.receipt, partial_failures: [] }), receipt };
-  }
+  const told = mayTell(who, [receipt.summary, ...receipt.partial_failures].join('\n'));
+  return { ...outcomeSaid(told ? receipt : { ...receipt, summary: UNTOLD.receipt, partial_failures: [] }), receipt };
+}
+
+/** What the model is told about a card confirmed twice. Held back, its words no longer say that part of it wasn't done, so this does. */
+function alreadyDone(who: ToolContext['who'], receipt: ActionReceipt): string {
+  if (mayTell(who, receipt.summary)) return `Already done earlier: ${receipt.summary}`;
+  return `Already done earlier${receipt.status === 'partial' ? ', but only in part' : ''}: ${UNTOLD.receipt}`;
+}
+
+function outcomeSaid(receipt: ActionReceipt): DecisionOutcome {
   if (receipt.status === 'completed') return { receipt, result: `Committed. ${receipt.summary}`, isError: false };
   if (receipt.status === 'partial') return { receipt, result: `Partly done. ${receipt.summary} Not done: ${receipt.partial_failures.join('; ') || 'see the receipt'}.`, isError: false };
   // Nobody could look, so the model is not told "Failed", which its rules read as "it did not go through".
@@ -250,7 +259,7 @@ async function prepareConfirm(deps: TaskDeps, tool: TaskTool<unknown> | undefine
   if (run.status === 'proposed' && revisionOf(proposal) !== (seen ?? 0)) return { kind: 'changed', proposal };
 
   const claim = await claimForExecution(ctx.sb, { ...runOwnerOf(deps), idempotency_key: key });
-  if (claim.kind === 'already_completed') return done({ receipt: claim.receipt, result: `Already done earlier: ${mayTell(ctx.who, claim.receipt.summary) ? claim.receipt.summary : UNTOLD.receipt} Nothing new was written.`, isError: false });
+  if (claim.kind === 'already_completed') return done({ receipt: claim.receipt, result: `${alreadyDone(ctx.who, claim.receipt)} Nothing new was written.`, isError: false });
   if (claim.kind === 'in_flight') return { kind: 'in_flight' };
   if (claim.kind === 'stale_failed') return done(outcomeOf(ctx.who, interruptedReceipt(proposal.action)));
   if (claim.kind === 'error') {

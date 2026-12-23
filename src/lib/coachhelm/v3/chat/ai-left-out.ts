@@ -138,14 +138,11 @@ export const PLACE_LEFT_OUT = 'Place not included';
 
 /**
  * Whether a sentence the app wrote about an action may be read by the model: its own words, with a title, a place or a reason a person
- * typed in it. The coach reads it whole on the card. `asked` is what the action was asked for: a player it is about may be called by
- * their full name, as the app calls them ("Maya Ortiz is not entered"), and anything else that names them is somebody's writing.
+ * typed in it. The coach reads it whole on the card. A sentence about the player themselves is held back too: which part of it a person
+ * typed can't be told from the words ("Maya Ortiz is not entered in Maya Ortiz’s 82").
  */
-export function mayTell(who: ToolContext['who'], sentence: string, asked?: unknown): boolean {
-  if (isPlayerContext(who) || !who.ai_left_out?.length) return true;
-  const about = asked === undefined ? '' : (JSON.stringify(asked) ?? '');
-  const spared = who.ai_left_out.filter((p) => about.includes(p.id)).map((p) => who.roster.find((r) => r.id === p.id)?.name ?? p.name);
-  return !namesLeftOut(who, spared.reduce((text, name) => text.split(name).join(' '), sentence));
+export function mayTell(who: ToolContext['who'], sentence: string): boolean {
+  return isPlayerContext(who) || !who.ai_left_out?.length || !namesLeftOut(who, sentence);
 }
 
 /**

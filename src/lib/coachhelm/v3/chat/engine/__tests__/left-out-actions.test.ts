@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/admin', () => ({ getServiceRoleKey: () => 'a-secret-only
 
 import { person } from '../../__tests__/pgrst-double';
 import type { ActionProposal, ActionReceipt } from '../../action-types';
-import type { CoachChatContext } from '../../context';
+import { requireReadablePlayer, type CoachChatContext } from '../../context';
 import { buildHistory, type TurnRow } from '../store';
 import { proposeTask, settleAbandonedTask, startConfirm, type TaskDeps } from '../tasks';
 import type { TaskTool, ToolContext } from '../tool';
@@ -52,8 +52,12 @@ async function confirmed(receipt: Partial<ActionReceipt>, who = coach) {
   if (start.kind !== 'done') throw new Error(start.kind);
   return { ...start.outcome, key, tool: t };
 }
-const refusal = async (message: string, input: unknown = {}, who = coach) => {
-  const out = await proposeTask(deps, tool({ plan: async () => { throw new Error(message); } }), ctxFor(who), input, 'tu_1');
+const refusal = async (why: Error | (() => unknown), input: unknown = {}, who = coach) => {
+  const plan = async () => {
+    if (why instanceof Error) throw why;
+    return why() as never;
+  };
+  const out = await proposeTask(deps, tool({ plan }), ctxFor(who), input, 'tu_1');
   return out.ok ? '' : out.message;
 };
 
@@ -83,6 +87,20 @@ describe('a finished action that names a left-out player', () => {
     expect((await settleAbandonedTask(deps, ctxFor(coach), key)).result).toMatch(/^Committed\. (?!.*Maya)/);
   });
 
+  it('part of it done, asked about again: it still says that part was not', async () => {
+    const { key, tool: t } = await confirmed({ status: 'partial', summary: HERS, partial_failures: ['one reminder'] });
+    const again = await startConfirm(deps, t, ctxFor(coach), key);
+    expect(again.kind === 'done' && again.outcome.result).toMatch(/^Already done earlier, but only in part: (?!.*Maya)/);
+  });
+
+  it.each(['Ai Tanaka', 'Gary Player', 'Sam Coach'])('answers for %s, whose name is a word in what is said instead', async (name) => {
+    const who: CoachChatContext = { ...everyone, roster: [person(MAYA, name)], ai_left_out: [{ id: MAYA, name }] };
+    const { result, key } = await confirmed({ summary: `Dinner is now at ${name}’s house.` }, who);
+    expect(result).toMatch(/^Committed\. What it says is on the receipt/);
+    expect(result).not.toContain(name);
+    expect((await settleAbandonedTask(deps, ctxFor(who), key)).result).toBe(result);
+  });
+
   it('is told word for word when it names nobody left out, or nobody is', async () => {
     expect((await confirmed({})).result).toBe(`Committed. ${PLAIN}`);
     db = fakeDb();
@@ -92,20 +110,24 @@ describe('a finished action that names a left-out player', () => {
 
 describe('a change that could not be prepared', () => {
   it('does not say a title that names a left-out player', async () => {
-    const why = await refusal('The spring qualifier already picks the squad for Maya’s 82.');
+    const why = await refusal(new Error('The spring qualifier already picks the squad for Maya’s 82.'));
     expect(why).not.toContain('Maya');
     expect(why).toContain('the coach can make this change on its own screen');
   });
 
-  it('about the player: the app’s own sentence is told, and one that also quotes a title is not', async () => {
+  it('about the player themselves: held back too, because a title can hold their full name', async () => {
     const asked = { player_id: MAYA };
-    expect(await refusal('Maya Ortiz is not entered in Spring qualifier.', asked)).toBe('Maya Ortiz is not entered in Spring qualifier.');
-    expect(await refusal('Maya Ortiz is not entered in Maya’s 82.', asked)).not.toContain('Maya');
-    expect(await refusal('Maya Ortiz is not entered in Spring qualifier.', { player_id: ELI })).not.toContain('Maya');
+    expect(await refusal(new Error('Maya Ortiz is not entered in Maya Ortiz’s 82.'), asked)).not.toContain('Maya');
+    expect(await refusal(new Error('All 2 coach’s pick places for Maya Ortiz’s knee rehab week are taken.'), asked)).not.toContain('Maya');
+  });
+
+  it('the app’s own refusal, with nothing typed in it, still says that they have said no', async () => {
+    const refused = await refusal(() => requireReadablePlayer(coach, MAYA));
+    expect(refused).toBe('Maya Ortiz has said no to CoachHelm’s AI, so their rounds aren’t read here. Their figures are on their own page.');
   });
 
   it('is told word for word when nobody is left out', async () => {
-    expect(await refusal('It feeds Maya’s 82.', {}, everyone)).toBe('It feeds Maya’s 82.');
+    expect(await refusal(new Error('It feeds Maya’s 82.'), {}, everyone)).toBe('It feeds Maya’s 82.');
   });
 });
 
