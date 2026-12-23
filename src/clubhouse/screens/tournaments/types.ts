@@ -52,6 +52,11 @@ export interface TeamEventResult {
   toPar: number | null;
   rounds: TeamRoundResult[];
   droppedTotal: number | null;
+  /**
+   * The rounds that are in while others are not (TRN-C15): their total, and where that stands among the teams with those
+   * same rounds in. Never final, and never read into a season figure or a record.
+   */
+  through?: { rounds: number; of: number; total: number; toPar: number; place: string | null; among: number } | null;
 }
 
 // ── Vocabulary ──────────────────────────────────────────────────────────────────────────────────────────────────

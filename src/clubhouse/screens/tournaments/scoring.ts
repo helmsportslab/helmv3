@@ -181,8 +181,10 @@ function liveRound(lineup: readonly ChTourPlayerScore[], format: ChTourFormat, p
 
 export interface ChTourTeamEvent {
   kind: 'complete' | 'incomplete' | 'live' | 'none';
-  /** Sum of the round totals; null unless every round is complete. */
+  /** Sum of the round totals; null unless every round of the event is in. */
   total: number | null;
+  /** The rounds that are in, added up, while others are not: never a final figure. Null with every round in, or none. */
+  through: { rounds: number; of: number; total: number; toPar: number } | null;
   /** Sum of the rounds' to par, live rounds included; null when a round has no team score. */
   toPar: number | null;
   rounds: ChTourTeamRound[];
@@ -190,19 +192,27 @@ export interface ChTourTeamEvent {
   droppedTotal: number | null;
 }
 
-/** The event from its rounds in order. Rounds not yet started are left out by the caller. */
-export function teamEvent(rounds: readonly ChTourTeamRound[]): ChTourTeamEvent {
+/**
+ * The event from its rounds in order. Rounds not yet started are left out by the caller, who says how many the event has
+ * in all (`of`, cancelled ones aside), so a total is only the event's once every round is in (TRN-C15).
+ */
+export function teamEvent(rounds: readonly ChTourTeamRound[], of: number = rounds.length): ChTourTeamEvent {
   if (rounds.length === 0 || rounds.every((r) => r.kind === 'none')) {
-    return { kind: 'none', total: null, toPar: null, rounds: [...rounds], droppedTotal: null };
+    return { kind: 'none', total: null, through: null, toPar: null, rounds: [...rounds], droppedTotal: null };
   }
   const incomplete = rounds.some((r) => r.kind === 'incomplete' || r.kind === 'none');
-  const live = rounds.some((r) => r.kind === 'live');
+  const live = rounds.some((r) => r.kind === 'live') || rounds.length < of;
   const kind = incomplete ? 'incomplete' : live ? 'live' : 'complete';
+  const done = rounds.filter((r) => r.kind === 'complete');
   const sum = (pick: (r: ChTourTeamRound) => number | null): number | null =>
     rounds.reduce<number | null>((acc, r) => (acc == null || pick(r) == null ? null : acc + pick(r)!), 0);
   return {
     kind,
     total: kind === 'complete' ? sum((r) => r.total) : null,
+    through:
+      kind !== 'complete' && done.length > 0
+        ? { rounds: done.length, of, total: done.reduce((a, r) => a + r.total!, 0), toPar: done.reduce((a, r) => a + r.toPar!, 0) }
+        : null,
     toPar: incomplete ? null : sum((r) => r.toPar),
     rounds: [...rounds],
     droppedTotal: kind === 'complete' ? rounds.reduce((acc, r) => acc + (r.droppedTotal ?? 0), 0) : null,

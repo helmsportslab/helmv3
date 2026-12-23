@@ -17,7 +17,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
-import { closeLabel, countLabel, finishTeams, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, tourDayTime, tourRange } from './format';
+import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, teamFigure, tourDayTime, tourRange } from './format';
 import { HoleEntry } from './HoleEntry';
 import { HoleGrid } from './HoleGrid';
 import { ImportResults } from './ImportResults';
@@ -136,7 +136,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       size="sm"
     />
   );
-  const result = e.team.result;
+  const result = teamFigure(e);
   const mismatch = e.playerRounds.filter((p) => p.officialTotal != null && p.officialTotal !== p.total);
   const first = mismatch[0];
   const firstWho = first ? (data.players.find((p) => p.id === first.playerId)?.first ?? 'A player') : '';
@@ -164,15 +164,11 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const manageLineup = e.status !== 'complete' && primary.href !== paths.lineup(e.id);
   const actions = (
     <div className="ch-tour-desk-side">
-      {result?.total != null && (
-        <p className="ch-tour-desk-res" aria-label={`${e.short}: ${result.total}, ${formatToPar(result.toPar)}${e.finish ? `, ${e.finish.place} ${finishTeams(e.finish)}` : ''}`}>
+      {result && (
+        <p className="ch-tour-desk-res" aria-label={`${e.short}: ${[result.total, formatToPar(result.toPar), result.through, result.place].filter(Boolean).join(', ')}`}>
           <b className="ch-num">{result.total}</b>
           <ToPar value={result.toPar} />
-          {e.finish && (
-            <em>
-              {e.finish.place} {finishTeams(e.finish)}
-            </em>
-          )}
+          {(result.through || result.place) && <em>{[result.through, result.place].filter(Boolean).join(' · ')}</em>}
         </p>
       )}
       <div className="ch-tour-head__a">

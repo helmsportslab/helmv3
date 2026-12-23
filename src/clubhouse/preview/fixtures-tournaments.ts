@@ -339,8 +339,8 @@ function buildEvent(def: EventDef, trust: ChTourTrust = 'official'): ChTourEvent
     });
   }
   const done = teamRounds.length > 0;
-  const ev = done ? teamEvent(engineRounds) : null;
-  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal } : null;
+  const ev = done ? teamEvent(engineRounds, rounds.length) : null;
+  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal, through: ev.through && { ...ev.through, place: null, among: 0 } } : null;
   const field = done && def.finish ? buildField(def, teamRounds.map((t) => t.total ?? 0), c.par * def.format.counting * rounds.length) : null;
   const team = playerRounds.filter((p) => p.role !== 'individual');
   return {

@@ -235,6 +235,17 @@ describe('teamEvent', () => {
     expect(event.rounds).toHaveLength(2);
   });
 
+  it('two complete rounds of three give their total, marked as two of three, and no event total (TRN-C15)', () => {
+    const [r1, r2, r3] = [DESIGN.r1, DESIGN.r2, DESIGN.r3].map((s) => teamRound(s, F54, PAR)) as [ReturnType<typeof teamRound>, ReturnType<typeof teamRound>, ReturnType<typeof teamRound>];
+    const two = { rounds: 2, of: 3, total: r1.total! + r2.total!, toPar: r1.toPar! + r2.toPar! };
+    // The third not started, or with too few scores to make a team total.
+    expect(teamEvent([r1, r2], 3)).toMatchObject({ kind: 'live', total: null, droppedTotal: null, through: two });
+    const short = teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'wd')], F54, PAR);
+    expect(teamEvent([r1, r2, short], 3)).toMatchObject({ kind: 'incomplete', total: null, through: two });
+    expect(teamEvent([r1, r2, r3], 3)).toMatchObject({ kind: 'complete', total: 858, through: null });
+    expect(teamEvent([short]).through).toBeNull();
+  });
+
   it('is none with no rounds', () => {
     expect(teamEvent([]).kind).toBe('none');
   });

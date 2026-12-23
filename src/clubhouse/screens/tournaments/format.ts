@@ -158,6 +158,19 @@ export function playerShowChip(e: { show: 'upcoming' | 'today' | 'live' | 'needs
 }
 
 /**
+ * The team's figure for an event, one way everywhere it is drawn: the total and the finish once every round is in, and
+ * until then what is in so far with "through 2 of 3 rounds" beside it (TRN-C15). Null with nothing in.
+ */
+export function teamFigure(e: Pick<ChTourEvent, 'team' | 'finish'>): { total: number; toPar: number | null; through: string | null; place: string | null } | null {
+  const r = e.team.result;
+  const finish = e.finish ? `${e.finish.place} ${finishTeams(e.finish)}` : null;
+  if (r?.total != null) return { total: r.total, toPar: r.toPar, through: null, place: finish };
+  const t = r?.through;
+  if (!t) return null;
+  return { total: t.total, toPar: t.toPar, through: `through ${t.rounds} of ${t.of} rounds`, place: finish ?? (t.place ? `${t.place} of ${t.among} teams` : null) };
+}
+
+/**
  * A finish's "of": the teams with a score, and the field too when it is larger (coach audit, 13 Nov 2026: "4 of 4" against a
  * field of 12). The place is among the teams scored, so it is never said "of 12" alone.
  */

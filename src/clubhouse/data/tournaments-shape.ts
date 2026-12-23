@@ -413,11 +413,9 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
     }
   }
 
-  const ev = engineRounds.length ? teamEvent(engineRounds) : null;
-  const result: TeamEventResult | null = ev && ev.kind !== 'none' ? { kind: ev.kind, total: ev.total, toPar: ev.toPar, rounds: teamRounds, droppedTotal: ev.droppedTotal } : null;
-
   // A round cancelled on the calendar will never be final: the event completes on the rounds that are played.
   const played = rounds.filter((r) => !r.cancelled && r.status !== 'cancelled');
+  const ev = engineRounds.length ? teamEvent(engineRounds, played.length) : null;
   const cancelled = rounds.length > 0 && played.length === 0;
   const allFinal = played.length > 0 && played.every((r) => r.status === 'final');
   const anyStarted = played.some((r) => r.status !== 'upcoming');
@@ -428,6 +426,17 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
   const shown = eventShow(rounds.map((r) => ({ number: r.round_number, status: r.status, date: r.date, cancelled: r.cancelled || r.status === 'cancelled' })), today);
 
   const field = shapeField(raw, teamRounds, format, viewRounds);
+  const result: TeamEventResult | null =
+    ev && ev.kind !== 'none'
+      ? {
+          kind: ev.kind,
+          total: ev.total,
+          toPar: ev.toPar,
+          rounds: teamRounds,
+          droppedTotal: ev.droppedTotal,
+          through: ev.through && { ...ev.through, ...placeThrough(field, teamRounds.filter((r) => r.kind === 'complete').map((r) => r.roundNumber)) },
+        }
+      : null;
   const us = field?.teams.find((x) => x.us) ?? null;
   // The place is among the teams with an entered score, so it is "of" them: "T2 of 10" with five entered claimed a place
   // among teams nobody had scored.
@@ -523,6 +532,17 @@ export function shapeField(raw: TourRawEvent, teamRounds: readonly ChTourTeamRou
   const shared = teams.some((x) => x.place?.startsWith('T') && raw.fieldTeams.find((ft) => ft.id === x.id)?.final_place == null);
   const tieNote = shared && raw.t.tiebreak !== 'ties_stand' ? fieldTieNote(raw.t.tiebreak) : null;
   return { size: raw.t.field_size ?? teams.length, entered: teams.filter((x) => x.total != null).length, teams, line, asOf, tieNote };
+}
+
+/** Where we stand on the rounds we have in, among the teams with a score in every one of them; ties share a place. */
+function placeThrough(field: ChTourField | null, numbers: readonly number[]): { place: string | null; among: number } {
+  const teams = (field?.teams ?? []).flatMap((t) => {
+    const own = numbers.map((n) => t.rounds[n - 1] ?? null);
+    return own.includes(null) ? [] : [{ id: t.id, us: t.us, total: own.reduce<number>((a, b) => a + b!, 0) }];
+  });
+  const us = teams.find((t) => t.us);
+  if (!us || teams.length < 2) return { place: null, among: 0 };
+  return { place: placeField(teams, 'ties_stand').find((p) => p.id === us.id)!.label, among: teams.length };
 }
 
 /** The field's shared-place note for an event whose tiebreak separates ties (F-04); null when ties stand. */

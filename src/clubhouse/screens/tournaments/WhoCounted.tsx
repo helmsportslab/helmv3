@@ -5,7 +5,7 @@ import { SideScroll } from '../../ui/SideScroll';
 import { byTotal, notCounted, scoreWords, type DeskRow } from './desk-model';
 import { NoData } from '../../ui/NoData';
 import { pluralWord } from '../../lib/plural';
-import { formatToPar, plural } from './format';
+import { formatToPar, plural, teamFigure } from './format';
 import { ToPar } from './parts';
 import type { ChTourEvent, ChTourPlayerRound } from './types';
 
@@ -71,7 +71,8 @@ export function WhoCounted({
   const ind = listed.filter((x) => x.individual);
   const flat = view === 'players';
   const body = flat ? byTotal(listed) : [...team];
-  const par = result?.total != null && result.toPar != null ? result.total - result.toPar : null;
+  const figure = teamFigure(event);
+  const par = figure?.toPar != null ? figure.total - figure.toPar : null;
 
   const line = (x: DeskRow) => (
     <div key={x.entry.playerId} className={'ch-tour-desk-ct__row' + (x.individual ? ' is-ind' : '')} role="row">
@@ -154,7 +155,8 @@ export function WhoCounted({
       ) : (
         <>
           <span role="cell" className="is-r ch-num ch-tour-desk-ct__fin">
-            {result.total ?? <NoData />} <ToPar value={result.toPar} />
+            {figure?.total ?? <NoData />} <ToPar value={figure ? figure.toPar : result.toPar} />
+            {figure?.through && <span className="ch-tour-desk-ct__thru">{figure.through}</span>}
           </span>
           {!phone && (
             <span role="cell" className="is-r ch-num ch-tour-desk-ct__cnt">

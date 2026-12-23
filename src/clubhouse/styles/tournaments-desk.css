@@ -285,6 +285,13 @@
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-secondary);
 }
+.ch-tour-desk-ct__thru {
+  display: block;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  letter-spacing: 0;
+  color: var(--ch-text-secondary);
+}
 .ch-tour-desk-ct__row.is-team .ch-tour-desk-ct__fin {
   padding-right: 8px;
 }

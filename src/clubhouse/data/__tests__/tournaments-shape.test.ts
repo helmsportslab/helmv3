@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tourFixture } from '../../preview/fixtures-tournaments';
+import { teamFigure } from '../../screens/tournaments/format';
 import type { ChTourEvent } from '../../screens/tournaments/types';
 import { rowsOf } from '../../__tests__/tournament-rows';
 import { classYear, linkedRoundOf, lineupStateOf, roundStatusOf, seasonIdOf, shapeEvent, shapeHoles } from '../tournaments-shape';
@@ -54,6 +55,41 @@ describe('shapeEvent: Oakmont (e33) from rows', () => {
     const entered = shapeEvent(rowsOf(fixture, { entered: true }), NOW);
     expect(entered.team.result?.total).toBe(858);
     expect(entered.playerRounds.every((p) => p.source === 'coach' && !p.holesKnown && !p.shotData && p.roundId === null)).toBe(true);
+  });
+});
+
+describe('shapeEvent: an event with a round still missing (TRN-C15)', () => {
+  const fixture = ready.desks.e33!.event;
+  const last = fixture.rounds[2]!.roundEventId;
+  /** Oakmont before anyone, us or the field, has a third round. */
+  const early = () => {
+    const raw = rowsOf(fixture, { official: false });
+    raw.rounds = raw.rounds.map((r) => (r.round_event_id === last ? { ...r, status: 'upcoming' as const } : r));
+    raw.playerRounds = raw.playerRounds.filter((p) => p.round_event_id !== last);
+    raw.fieldScores = raw.fieldScores.filter((s) => s.round_number !== 3);
+    raw.fieldTeams = raw.fieldTeams.map((f) => ({ ...f, final_total: null, final_place: null, final_place_tied: false }));
+    return raw;
+  };
+
+  it('gives the total and the place on the two rounds that are in, and never as the event’s own', () => {
+    const e = shapeEvent(early(), NOW);
+    const two = fixture.field!.teams.filter((t) => t.rounds[0] != null && t.rounds[1] != null).map((t) => ({ us: t.us, total: t.rounds[0]! + t.rounds[1]! }));
+    const better = two.filter((t) => t.total < 573).length;
+    expect(e.team.result).toMatchObject({ kind: 'live', total: null, through: { rounds: 2, of: 3, total: 573, among: two.length } });
+    expect(Number(e.team.result!.through!.place!.replace('T', ''))).toBe(better + 1);
+    expect(e.finish).toBeNull();
+    expect(e.record).toBeNull();
+    expect(teamFigure(e)).toMatchObject({ total: 573, through: 'through 2 of 3 rounds' });
+  });
+
+  it('a team with only one of those rounds is not ranked, and a cancelled round is not waited for', () => {
+    const raw = early();
+    const them = raw.fieldTeams.find((f) => !f.is_us)!.id;
+    const all = shapeEvent(raw, NOW).team.result!.through!.among;
+    raw.fieldScores = raw.fieldScores.filter((s) => !(s.field_team_id === them && s.round_number === 2));
+    expect(shapeEvent(raw, NOW).team.result!.through!.among).toBe(all - 1);
+    raw.rounds = raw.rounds.map((r) => (r.round_event_id === last ? { ...r, cancelled: true } : r));
+    expect(shapeEvent(raw, NOW).team.result).toMatchObject({ kind: 'complete', total: 573, through: null });
   });
 });
 

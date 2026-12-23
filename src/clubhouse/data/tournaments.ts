@@ -633,8 +633,10 @@ export function historyTrend(events: readonly ChTourEvent[], courses: Record<str
       };
       const m = team.filter((p) => matched.includes(p.playerId));
       const others = e.field?.teams.filter((t) => !t.us && t.total != null) ?? [];
-      const perFieldRound = others.length ? mean(others.map((t) => t.total! / (e.rounds.length * e.format.counting))) : null;
-      const ours = e.team.result?.total != null ? e.team.result.total / (e.rounds.length * e.format.counting) : null;
+      // A cancelled round is in nobody's total, so it is not a round to share the total over.
+      const counted = e.rounds.filter((r) => !r.cancelled).length;
+      const perFieldRound = others.length ? mean(others.map((t) => t.total! / (counted * e.format.counting))) : null;
+      const ours = e.team.result?.total != null ? e.team.result.total / (counted * e.format.counting) : null;
       return {
         eventId: e.id,
         actual: round1(mean(team.map(vs))),
