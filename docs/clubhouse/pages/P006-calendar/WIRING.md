@@ -87,7 +87,7 @@ refuses it as well (60806).
 | ACT-P006-CANCEL-EVENT* | Event actions › Cancel event › Cancel event | `cancel` (`calendar.cancelEvent`) | `deleteGolfEvent` (a soft cancel), or `deleteRecurringEvent` for a series scope (it deletes the events; the question says so) | golf_events | confirm 61101 · fails 60602 · lands 60901 · retry 61401 |
 | ACT-P006-RESTORE-EVENT* | Event actions › Restore event (a cancelled event) | `restore` (`calendar.restoreEvent`) in `Calendar` | `updateGolfEvent` with `status: 'confirmed'` (clears the cancellation, notifies no one) | golf_events | fails 60629 · lands 60901 · retry 61401 |
 | ACT-P006-DELETE-EVENT* | Event actions › Delete permanently (a cancelled event) › Delete permanently | `remove` (`calendar.deleteEvent`) in `DeleteEvent` | `deleteGolfEventPermanently` (the server allows it only for a cancelled event or one with no attendance rows) | golf_events, golf_event_attendance (cascade) | confirm 61105 · fails 60630 · lands 60901 · retry 61401 |
-| ACT-P006-OPEN-TRIP | View itinerary, on an open event with a linked trip | effect on `LinkedTrip` (extras.tsx), then a link to `/golf/dashboard/team-hub?tab=travel&trip=<id>` (Team Hub's Travel scrolls to that trip; `/travel`'s Clubhouse redirect drops `?trip=`) | `getItineraryForEvent` | golf_travel_itineraries | nothing drawn while it reads, with no trip, or on a failed read (reported, `calendar.trip`) |
+| ACT-P006-OPEN-TRIP | View itinerary, on an open event with a linked trip | effect on `LinkedTrip` (extras.tsx), then a link to `/golf/dashboard/team-hub?tab=travel&trip=<id>` (Team Hub's Travel scrolls to that trip; `/travel`'s Clubhouse redirect drops `?trip=`) | `getItineraryForEvent` | golf_travel_itineraries | when it leaves, when it is back and the hotel show above the link for those on the trip; nothing drawn while it reads, with no trip, or on a failed read (reported, `calendar.trip`) |
 | ACT-P006-REPLY | Your reply: Going, Maybe, Can't make it (player) | `pick` › `reply` (`calendar.rsvp`) | `respondToEvent` | golf_event_attendance | invited only 60807 · at once 61301 · fails or locked 60610 · retry 61401 |
 | ACT-P006-LOAD-ATTENDANCE* | Attendance | effect on `Attendance` | `getAttendanceReport` | golf_event_attendance | loading 60205 · fails 60621 |
 | ACT-P006-SAVE-ATTENDANCE* | Mark all present (and its Undo), a tap on a mark, Save attendance (only for marks that didn’t save) | `give` › `save` (`calendar.attendance`) | `markAttendance` for each changed mark | golf_event_attendance | fails 60611 · partial 61203 · lands 60901 |
@@ -191,8 +191,9 @@ Write path: the server actions above
 ### DATA-EVENT-TRIP
 
 ```text
-Tables:   golf_travel_itineraries (id, event_name, destination, by event_id)
-Read path:  getItineraryForEvent, when an event opens, for every viewer (RLS scopes it to the team)
+Tables:   golf_travel_itineraries (id, event_name, destination, leave and return day and time, hotel_name, by event_id)
+Read path:  getItineraryForEvent, when an event opens, for every viewer (RLS scopes it to the team). The times and the hotel
+            go to a coach and the players on the event's list only (golf_event_attendance), as on Team Hub's Travel
 Write path: none from this page (Travel owns trips)
 ```
 

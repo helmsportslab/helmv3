@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowRight, Clock, FileText, Lock, Paperclip, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bed, Bus, Clock, FileText, Lock, Paperclip, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getItineraryForEvent } from '@/app/golf/actions/travel';
+import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
 import { addCoachBlockedTime, deleteCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
 import { attachDocumentToEvent, detachDocumentFromEvent, getEventDocuments } from '@/app/golf/actions/event-documents';
 import { getDocuments, getPreviewUrl } from '@/app/golf/actions/documents';
@@ -25,7 +25,7 @@ import { openPendingTab } from '../../lib/in-app-browser';
 import { newRequestId } from '../../data/recruiting-shape';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
-import { addDays, dayLabel, dayNum, dowOf, monthName, rangeLabel, type ChCalEvent } from './model';
+import { addDays, dayLabel, dayNum, dowOf, fmtHour, hhmmToHour, monthName, rangeLabel, type ChCalEvent } from './model';
 import type { ChNow } from './views';
 import { BackLink } from '../../ui/Section';
 import { Input } from '../../ui/Input';
@@ -140,17 +140,42 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onDeleted }: { e: ChCalE
 /**
  * The trip linked to an event (golf_travel_itineraries.event_id), as Fairway's event drawer shows it: "View itinerary"
  * with the destination, to Team Hub's Travel with that trip scrolled to. Read when the event opens, for every viewer (RLS scopes it to the
- * team). Nothing is drawn while it reads, when there is no trip, or when the read fails (reported, never shown as a trip).
+ * team), with when it leaves, when it is back and the hotel for a coach and the players on the event's list (CAL-C14). Nothing is drawn while it reads, when there is no trip, or when the read fails (reported, never shown as a trip).
  */
 export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: boolean }) {
   const trip = useLinkedTrip(eventId, preview);
+  const clock = useChClock();
   if (!trip) return null;
-  return <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />;
+  const { leaves, returns, hotel } = trip.details ?? { leaves: null, returns: null, hotel: null };
+  const at = (word: string, w: { date: string; time: string | null }) => {
+    const hour = hhmmToHour(w.time);
+    return `${word} ${dowOf(w.date)} ${dayNum(w.date)}${hour == null ? '' : `, ${fmtHour(hour, true, clock)}`}`;
+  };
+  return (
+    <>
+      {(leaves || returns) && (
+        <div className="ch-in__fact">
+          <Icon icon={Bus} size={15} />
+          <div className="ch-num">
+            {leaves && <div>{at('Leaves', leaves)}</div>}
+            {returns && <div>{at('Back', returns)}</div>}
+          </div>
+        </div>
+      )}
+      {hotel && (
+        <div className="ch-in__fact">
+          <Icon icon={Bed} size={15} />
+          <div>{hotel}</div>
+        </div>
+      )}
+      <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />
+    </>
+  );
 }
 
 /** The trip linked to an event, or null: while it reads, when there is none, and when the read fails (reported). */
 export function useLinkedTrip(eventId: string | null, preview?: boolean) {
-  const [trip, setTrip] = useState<{ id: string; event_name: string; destination: string } | null>(null);
+  const [trip, setTrip] = useState<EventItinerary | null>(null);
   useEffect(() => {
     let live = true;
     setTrip(null);

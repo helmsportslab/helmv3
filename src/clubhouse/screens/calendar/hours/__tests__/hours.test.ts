@@ -313,6 +313,76 @@ describe('a real team’s calendar (Guilford College, fall 2026)', () => {
   });
 });
 
+describe('a player’s own week: the listed hours are the total (CAL-C19)', () => {
+  const mine = (events: ChHoursEventIn[], marks = {}) => draftHours({ days: WEEK, events, people: PEOPLE.slice(0, 1), limits: D1, marks, viewer: 'player' });
+  const listed = (w: ReturnType<typeof draftHours>) => w.lines.reduce((s, l) => s + (l.counted ? (l.hours ?? 0) : 0), 0);
+
+  it('an event they are not on has no hours and says so, never the coach’s words', () => {
+    const w = mine([
+      ev({ id: 'a', date: WEEK[0]!, start: 14, end: 16 }),
+      ev({ id: 'b', date: WEEK[1]!, title: 'Second group', invitedList: true, people: [] }),
+      ev({ id: 'c', date: WEEK[2]!, title: 'Away event', type: 'tournament', allDay: true, start: null, end: null }),
+    ]);
+    expect(w.lines.map((l) => [l.eventId, l.counted, l.hours, l.why])).toEqual([
+      ['a', true, 2, 'Counts what it ran'],
+      ['b', false, null, 'Not on your list'],
+      ['c', false, null, 'Not on your list'],
+    ]);
+    expect(listed(w)).toBe(rowOf(w, 'ava').total);
+  });
+
+  it('says why one they were invited to doesn’t count', () => {
+    const w = mine([ev({ id: 'a', date: WEEK[0]!, rsvp: { ava: 'declined' } }), ev({ id: 'b', date: WEEK[1]! })], { b: { ava: 'no_show' } });
+    expect(w.lines.map((l) => l.why)).toEqual(['You declined', 'You were marked absent']);
+    expect(listed(w)).toBe(0);
+  });
+
+  it('counts shared time and a competition day’s events once, as the total does', () => {
+    const w = mine([
+      ev({ id: 'a', date: WEEK[0]!, start: 14, end: 16 }),
+      ev({ id: 'b', date: WEEK[0]!, title: 'Short game', start: 15, end: 17 }),
+      ev({ id: 't', date: WEEK[4]!, title: 'Invitational', type: 'tournament', start: 9, end: 15, invitedList: true, people: ['ava'] }),
+      ev({ id: 'w', date: WEEK[4]!, title: 'Warm up', start: 8, end: 9 }),
+    ]);
+    expect(w.lines.map((l) => [l.eventId, l.hours])).toEqual([
+      ['a', 2],
+      ['b', 1],
+      ['w', 0],
+      ['t', 3],
+    ]);
+    expect(w.lines[2]!.why).toBe('Part of the competition day');
+    expect(listed(w)).toBe(rowOf(w, 'ava').total);
+  });
+});
+
+describe('Division III’s day off is the whole team’s (CAL-C21)', () => {
+  const D3 = limitsFor(settings({ division: 'd3' }), WEEK[0]!);
+  const only = (id: string, date: string, who: string) => ev({ id, date, invitedList: true, people: [who] });
+  // Ava is off Monday, Theo Tuesday; everyone practices the other five days.
+  const split = [only('m', WEEK[0]!, 'theo'), only('t', WEEK[1]!, 'ava'), ...WEEK.slice(2).map((d, i) => ev({ id: `p${i}`, date: d }))];
+
+  it('a week that splits the day off between players is one team warning, not one a player', () => {
+    const w = draftHours({ days: WEEK, events: split, people: PEOPLE, limits: D3 });
+    expect(w.teamFlags.map((f) => [f.kind, f.text, f.bylaw])).toEqual([['dayOff', 'No day off for the whole team this week', '17.1.4.1']]);
+    expect(w.rows.flatMap((r) => r.flags)).toEqual([]);
+    const csv = hoursCsv(w, null).rows;
+    expect(csv[csv.length - 1]).toEqual([WEEK[0], 'Whole team', null, null, 'Week', null, null, 0, 'No day off for the whole team this week']);
+  });
+
+  it('one day nobody was on is the day off; Division I still reads each player', () => {
+    expect(draftHours({ days: WEEK, events: split.slice(1, -1), people: PEOPLE, limits: D3 }).teamFlags).toEqual([]);
+    const d1 = draftHours({ days: WEEK, events: split, people: PEOPLE, limits: D1 });
+    expect(d1.teamFlags).toEqual([]);
+  });
+
+  it('a player’s own page can’t see the team, so it reads their week', () => {
+    const own = WEEK.map((d, i) => ev({ id: `p${i}`, date: d }));
+    const w = draftHours({ days: WEEK, events: own, people: PEOPLE.slice(0, 1), limits: D3, viewer: 'player' });
+    expect(w.teamFlags).toEqual([]);
+    expect(rowOf(w, 'ava').flags.map((f) => f.text)).toEqual(['No day off this week']);
+  });
+});
+
 describe('week and export', () => {
   it('builds the team’s week from its first day and titles it', () => {
     expect(hoursWeek('2026-11-15', 1)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);

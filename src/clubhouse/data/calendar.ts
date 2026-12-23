@@ -16,7 +16,7 @@ import { classYearLabel, fullName } from './season';
 import { parseAvailability } from './availability';
 import { loadAttendanceCounts } from './attendance-counts';
 import { loadRoundRefs } from './calendar-rounds';
-import { calendarTripRows, tripsInWindowFilter } from './calendar-trips';
+import { calendarTripRows, tripsInWindowFilter, type ChTripEvent } from './calendar-trips';
 import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import {
   addDays,
@@ -461,6 +461,9 @@ export async function loadCalendar(input: {
   if (unreadable.length) chLogServer('calendar', 'changeMark', new Error(`CH-6023: ${unreadable.length} change mark(s) could not be read (first: ${unreadable[0]})`), 'calendar');
 
   const events: ChCalEvent[] = [];
+  // The days each event is drawn on, for the trip linked to it (CAL-C14). One this viewer isn't shown, or a cancelled one, holds its
+  // trip off the calendar.
+  const tripEvents = new Map<string, ChTripEvent>(rows.map((r) => [r.id, { days: null }]));
   for (const r of rows) {
     const cls = isClassEvent(r);
     let owner: string | null = null;
@@ -531,6 +534,9 @@ export async function loadCalendar(input: {
           ? { line: `Cancelled ${whenPhrase(r.cancelled_at, new Date(nowMs).toISOString(), timezone)}`, reason: r.cancellation_reason?.trim() || null }
           : null,
     };
+    const drawnOn = (from: string, to: string) => {
+      if (!cls && !cancelled) tripEvents.set(r.id, { days: { from, to }, ...(base.notInvited ? { leftOff: true } : {}) });
+    };
     if (r.all_day) {
       // All-day rows are stored as UTC-midnight dates: read the date part, never zone it. A row written as the team's own
       // local day edges (start 04:00Z, end 03:59Z the day after its last day) is read by eventDaySpan, the canonical
@@ -539,6 +545,7 @@ export async function loadCalendar(input: {
       const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const s = span ? ymd(span.first) : r.start_time.slice(0, 10);
       const e = span ? ymd(span.last) : (r.end_time ?? r.start_time).slice(0, 10);
+      drawnOn(s, e);
       for (const d of spanDaysInWindow(s, e, range)) events.push({ ...base, date: d, start: null, end: null, allDay: true, span: s === e ? null : { from: s, to: e } });
       continue;
     }
@@ -548,6 +555,7 @@ export async function loadCalendar(input: {
     // every day it covers, as production's calendar places it (eventDaySpan): its start to midnight, then whole days,
     // then midnight to its end. One that ends at midnight exactly holds nothing of the next day.
     const last = b.date > a.date && b.hour === 0 ? addDays(b.date, -1) : b.date;
+    drawnOn(a.date, last);
     if (last > a.date) {
       const end = b.date === last ? b.hour : 24;
       const span = { from: a.date, to: last, start: a.hour, end };
@@ -559,10 +567,12 @@ export async function loadCalendar(input: {
     events.push({ ...base, date: a.date, start: a.hour, end, allDay: false, span: null });
   }
 
-  // Trips with no event on the calendar, as all-day Travel rows (N13P-24). Not while the events failed: a trip alone would read as
+  // Trips with no event on the calendar, and the travel days outside a trip's event, as all-day Travel rows (N13P-24). Not while the events failed: a trip alone would read as
   // the team's whole calendar.
   if (!eventsRes.error && !tripsRes.error) {
-    events.push(...calendarTripRows((tripsRes.data ?? []) as ChHomeTripRow[], new Set(rows.map((r) => r.id)), range));
+    const me = input.viewerPlayerId;
+    const onTrip = (eventId: string) => input.role === 'coach' || (!!me && !!invited.get(eventId)?.includes(me));
+    events.push(...calendarTripRows((tripsRes.data ?? []) as ChHomeTripRow[], tripEvents, range, onTrip));
   }
 
   // The coach's own blocked time. Only the coach sees it; it's labelled as theirs.

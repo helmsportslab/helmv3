@@ -47,7 +47,7 @@ const RANGE = { from: '2026-09-27', to: '2026-11-25' };
 
 describe('a trip on the calendar', () => {
   it('is an all-day Travel row on each day it covers, with its span, read-only, its departure and return times kept', () => {
-    const rows = calendarTripRows([trip()], new Set(), RANGE);
+    const rows = calendarTripRows([trip()], new Map(), RANGE);
     expect(rows.map((r) => r.date)).toEqual(['2026-10-16', '2026-10-17', '2026-10-18']);
     for (const r of rows) {
       expect(r).toMatchObject({ id: 'trip-tr1', type: 'travel', title: 'Fall Invitational', location: 'Pinehurst', allDay: true, canEdit: false, rsvpRequired: false, people: [] });
@@ -57,20 +57,55 @@ describe('a trip on the calendar', () => {
   });
 
   it('is named as Team Hub names it, and a day trip is one day with no span', () => {
-    const [row, ...more] = calendarTripRows([trip({ event_name: null, return_date: null, return_time: null })], new Set(), RANGE);
+    const [row, ...more] = calendarTripRows([trip({ event_name: null, return_date: null, return_time: null })], new Map(), RANGE);
     expect(more).toEqual([]);
     expect(row).toMatchObject({ title: 'Pinehurst', location: null, span: null, date: '2026-10-16' });
     expect(row!.trip!.returns).toBeNull();
   });
 
   it('a trip whose event is on the calendar is drawn once, as that event; a test trip and one outside the window never show', () => {
-    expect(calendarTripRows([trip({ event_id: 'e1' })], new Set(['e1']), RANGE)).toEqual([]);
-    expect(calendarTripRows([trip({ event_id: 'gone' })], new Set(['e1']), RANGE)).toHaveLength(3);
-    expect(calendarTripRows([trip({ is_test: true })], new Set(), RANGE)).toEqual([]);
-    expect(calendarTripRows([trip({ departure_date: '2026-12-01', return_date: '2026-12-03' })], new Set(), RANGE)).toEqual([]);
-    const clipped = calendarTripRows([trip({ departure_date: '2026-09-25', return_date: '2026-09-28' })], new Set(), RANGE);
+    expect(calendarTripRows([trip({ event_id: 'e1' })], new Map([['e1', { days: { from: '2026-10-16', to: '2026-10-18' } }]]), RANGE)).toEqual([]);
+    expect(calendarTripRows([trip({ event_id: 'gone' })], new Map([['e1', { days: { from: '2026-10-16', to: '2026-10-18' } }]]), RANGE)).toHaveLength(3);
+    expect(calendarTripRows([trip({ is_test: true })], new Map(), RANGE)).toEqual([]);
+    expect(calendarTripRows([trip({ departure_date: '2026-12-01', return_date: '2026-12-03' })], new Map(), RANGE)).toEqual([]);
+    const clipped = calendarTripRows([trip({ departure_date: '2026-09-25', return_date: '2026-09-28' })], new Map(), RANGE);
     expect(clipped.map((r) => r.date)).toEqual(['2026-09-27', '2026-09-28']);
     expect(clipped[0]!.span).toEqual({ from: '2026-09-25', to: '2026-09-28' });
+  });
+});
+
+describe('a trip longer than its event (CAL-C14)', () => {
+  const long = trip({ event_id: 'e1', departure_date: '2026-10-09', return_date: '2026-10-12' });
+  const linked = (over = {}) => new Map([['e1', { days: { from: '2026-10-10', to: '2026-10-11' }, ...over }]]);
+
+  it('is drawn on the travel days its event does not cover, each run with its own id, knowing the whole trip’s dates', () => {
+    const rows = calendarTripRows([long], linked(), RANGE);
+    expect(rows.map((r) => r.date)).toEqual(['2026-10-09', '2026-10-12']);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(2);
+    for (const r of rows) {
+      expect(r).toMatchObject({ type: 'travel', allDay: true, span: null });
+      expect(r.trip).toEqual({ id: 'tr1', leaves: 6.5, returns: 19, dates: { from: '2026-10-09', to: '2026-10-12' } });
+    }
+  });
+
+  it('two days out before the event are one run with its span', () => {
+    const rows = calendarTripRows([{ ...long, departure_date: '2026-10-08', return_date: '2026-10-11' }], linked(), RANGE);
+    expect(rows.map((r) => r.date)).toEqual(['2026-10-08', '2026-10-09']);
+    expect(rows[0]!.id).toBe(rows[1]!.id);
+    expect(rows[0]!.span).toEqual({ from: '2026-10-08', to: '2026-10-09' });
+  });
+
+  it('a cancelled event keeps its trip off the calendar on every day, as before', () => {
+    expect(calendarTripRows([long], linked({ days: null }), RANGE)).toEqual([]);
+  });
+
+  it('gives no times to a player who isn’t on the trip, and marks it not theirs', () => {
+    const rows = calendarTripRows([long], linked({ leftOff: true }), RANGE, () => false);
+    expect(rows).toHaveLength(2);
+    for (const r of rows) {
+      expect(r.notInvited).toBe(true);
+      expect(r.trip).toMatchObject({ leaves: null, returns: null });
+    }
   });
 });
 
@@ -127,7 +162,7 @@ describe('a trip opened on the calendar', () => {
   });
 
   it('shows when it leaves and comes back, where, and the way to its itinerary; it reads no files, replies or linked trip', async () => {
-    const events = [...PREVIEW_CALENDAR.events, ...calendarTripRows([trip()], new Set(), PREVIEW_CALENDAR.range)];
+    const events = [...PREVIEW_CALENDAR.events, ...calendarTripRows([trip()], new Map(), PREVIEW_CALENDAR.range)];
     render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>

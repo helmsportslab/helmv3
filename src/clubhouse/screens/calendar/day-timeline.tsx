@@ -171,6 +171,8 @@ export function usePhoneDayDrag(opts: {
     vy: number;
     mt: number;
   } | null>(null);
+  /** The finger that landed first (`Touch.identifier`): the only one that moves the card or drops it (CAL-C24). */
+  const finger = useRef<number | undefined>(undefined);
   const fold = useRef(0);
   /** Block rects taken just before the fold (M11), for the list rows to spring from; and the FLIPs in flight. */
   const foldFrom = useRef<Map<string, DOMRect> | null>(null);
@@ -354,10 +356,16 @@ export function usePhoneDayDrag(opts: {
   useEffect(() => {
     const root = opts.root.current;
     if (!root) return;
+    const mine = (ev: TouchEvent) => Array.from(ev.touches ?? []).find((t) => t.identifier === finger.current);
+    // On the document, since a second finger can land anywhere: with a card in hand it puts the card back.
+    const onStart = (ev: TouchEvent) => {
+      if (ev.touches.length === 1) finger.current = ev.touches[0]!.identifier;
+      else if (g.current?.started) drop(true);
+    };
     const onMove = (ev: TouchEvent) => {
       const s = g.current;
       if (!s) return;
-      const t = ev.touches[0];
+      const t = mine(ev);
       if (!t || !s.started) return;
       const at = performance.now();
       if (s.mt) s.vy = 0.8 * (((t.clientY - s.y) / Math.max(1, at - s.mt)) * 1000) + 0.2 * s.vy;
@@ -367,12 +375,16 @@ export function usePhoneDayDrag(opts: {
       place();
       reach();
     };
-    const onEnd = () => drop(false);
+    const onEnd = (ev: TouchEvent) => {
+      if (!mine(ev)) drop(false);
+    };
     const onCancel = () => drop(true);
+    document.addEventListener('touchstart', onStart, { passive: true, capture: true });
     root.addEventListener('touchmove', onMove, { passive: true });
     root.addEventListener('touchend', onEnd);
     root.addEventListener('touchcancel', onCancel);
     return () => {
+      document.removeEventListener('touchstart', onStart, { capture: true });
       root.removeEventListener('touchmove', onMove);
       root.removeEventListener('touchend', onEnd);
       root.removeEventListener('touchcancel', onCancel);

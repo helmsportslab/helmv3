@@ -41,7 +41,7 @@ const PEOPLE: ChCalPerson[] = [
 ];
 const byId = new Map(PEOPLE.map((p) => [p.id, p]));
 const FALL: ChClassTerms = { p1: ['Fall 2026'], p2: ['Fall 2026'] };
-const away = ev({ id: 't', title: 'Fall Invitational', type: 'tournament', allDay: true, start: null, end: null, people: ['p1'], rsvp: { p1: 'attending' } });
+const away = ev({ id: 't', title: 'Fall Invitational', type: 'tournament', allDay: true, start: null, end: null, people: ['p1'], rsvp: { p1: 'accepted' } });
 const day = '2026-11-17';
 const check = (events: ChCalEvent[], terms: ChClassTerms | null = FALL, date = day) => freeCheck({ events, terms, invited: ['p1', 'p2'], date, win: [15, 16] });
 
@@ -57,7 +57,7 @@ describe('who is free on a date', () => {
   });
 
   it('keeps suggesting times and marking overlaps from timed events only', () => {
-    const practice = ev({ id: 'x', people: ['p1'], rsvp: { p1: 'attending' } });
+    const practice = ev({ id: 'x', people: ['p1'], rsvp: { p1: 'accepted' } });
     expect(findOverlaps([away, practice])).toEqual([]);
     expect(openTimes([away], ['p1'], day, 1, undefined, 15).length).toBeGreaterThan(0);
   });

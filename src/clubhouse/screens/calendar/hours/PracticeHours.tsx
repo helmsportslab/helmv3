@@ -298,7 +298,13 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
 
   const kicker = [data.teamName, divisionLabel(limits.division), SEGMENT_LABEL[limits.segment]].filter(Boolean).join(' · ');
   const status =
-    blocked || noRoster ? null : week.flagged ? (coach ? `${plural(week.flagged, 'player')} with a warning` : 'A warning this week') : 'No warnings this week';
+    blocked || noRoster
+      ? null
+      : week.flagged || week.teamFlags.length
+        ? coach
+          ? [week.teamFlags.length > 0 && 'A team warning', week.flagged > 0 && `${plural(week.flagged, 'player')} with a warning`].filter(Boolean).join(' · ')
+          : 'A warning this week'
+        : 'No warnings this week';
 
   const stepper = (
     <div className="ch-hrs-step" role="group" aria-label="Week">
@@ -362,7 +368,7 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       </header>
 
       {status && (
-        <p className={'ch-hrs-status' + (week.flagged ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
+        <p className={'ch-hrs-status' + (week.flagged || week.teamFlags.length ? ' is-warn' : '')} role="status" data-ch-code="CH-6881">
           {status}
         </p>
       )}
@@ -439,6 +445,15 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
               retrying={refreshing}
             />
           )}
+          {week.teamFlags.map((f) => (
+            <div key={f.kind} className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6383">
+              <b>{f.text}</b>
+              <span>
+                Division III asks for one day a week with nobody on the team at a countable activity. Players off on different days don’t meet it.
+                {f.bylaw && <span className="ch-num"> Bylaw {f.bylaw}</span>}
+              </span>
+            </div>
+          ))}
           {week.noTimes.length > 0 && (
             <div className="ch-hrs-note is-warn" role="note" data-ch-code="CH-6381">
               <b>

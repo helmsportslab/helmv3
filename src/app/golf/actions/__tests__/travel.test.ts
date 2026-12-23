@@ -104,6 +104,7 @@ import {
   getExpenseSummary,
   setBudget,
   getBudgetsForItinerary,
+  getItineraryForEvent,
 } from '../travel';
 
 import type {
@@ -644,5 +645,29 @@ describe('travel server actions', () => {
       expect(result.success).toBe(true);
       expect(result.data).toEqual([]);
     });
+  });
+});
+
+describe('getItineraryForEvent: the event says when its trip leaves, comes back and where it stays (CAL-C14)', () => {
+  const EVENT = '00000000-0000-4000-8000-0000000000e1';
+  const ROW = { id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', departure_date: '2026-10-09', departure_time: '06:30:00', return_date: '2026-10-12', return_time: '19:00:00', hotel_name: 'Mid Pines Inn' };
+  const DETAILS = { leaves: { date: '2026-10-09', time: '06:30' }, returns: { date: '2026-10-12', time: '19:00' }, hotel: 'Mid Pines Inn' };
+  const one = (data: unknown, error: unknown = null) => createChainableMock({ data, error });
+
+  it('a coach gets them', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one({ id: 'c1' }) };
+    expect(await getItineraryForEvent(EVENT)).toEqual({ success: true, data: { id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: DETAILS } });
+  });
+
+  it('a player on the event’s list gets them; one who isn’t gets the trip’s name and place only', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one({ id: 'a1' }) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toEqual(DETAILS);
+    mockTableOverrides = { ...mockTableOverrides, golf_event_attendance: one(null) };
+    expect((await getItineraryForEvent(EVENT)).data).toEqual({ id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: null });
+  });
+
+  it('a check that fails gives the name and place only', async () => {
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one(null, { message: 'down' }) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
   });
 });

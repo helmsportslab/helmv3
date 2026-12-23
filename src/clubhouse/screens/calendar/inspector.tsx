@@ -916,8 +916,8 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
  */
 function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNullable<ChCalEvent['trip']> }) {
   const clock = useChClock();
-  const from = e.span?.from ?? e.date;
-  const to = e.span?.to ?? e.date;
+  // The whole trip's days, also on an entry that is only its travel days outside the event.
+  const { from, to } = trip.dates ?? { from: e.span?.from ?? e.date, to: e.span?.to ?? e.date };
   const times = [trip.leaves != null && `Leaves ${fmtHour(trip.leaves, true, clock)}`, trip.returns != null && `back ${fmtHour(trip.returns, true, clock)}`].filter(Boolean).join(' · ');
   return (
     <div className="ch-in">

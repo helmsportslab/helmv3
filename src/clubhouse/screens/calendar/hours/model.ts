@@ -114,6 +114,8 @@ export interface ChHoursWeek {
   lines: ChHoursLine[];
   /** Counted events with no times, whose hours aren't in the figures. */
   noTimes: ChHoursLine[];
+  /** Warnings about the team as a whole, said once: Division III's day off (CAL-C21). Empty on a player's own page. */
+  teamFlags: ChHoursFlag[];
   /** Players with at least one warning. */
   flagged: number;
 }
@@ -183,8 +185,11 @@ interface Drafted {
   line: ChHoursLine;
   item: Omit<ChHoursItem, 'rule' | 'hours'> & { rule: ChHoursRule; hours: number | null };
   who: string[];
+  rsvp: ChHoursEventIn['rsvp'];
   /** The competition's last day (no countable activity after it there). */
   lastCompetitionDay: boolean;
+  /** A tournament with nobody on it yet: `why` tells the coach what to do, so a player reads their own words instead. */
+  nobody?: boolean;
 }
 
 function draftEntry(
@@ -209,6 +214,7 @@ function draftEntry(
     line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, sharedWith: null, players: 0, adjustment: adj },
     item: { ...base, rule: 'unknown', hours: null, practiceRound: false },
     who: e.type === 'travel' && !e.cancelled ? who : [],
+    rsvp: e.rsvp,
     lastCompetitionDay: false,
   });
 
@@ -219,7 +225,7 @@ function draftEntry(
   if (!forced && DAY_OFF.test(e.title)) return off('A day off on the calendar');
   if (e.type === 'travel' && !forced) return off('Travel isn’t countable');
   if (e.type === 'tournament' && !e.invitedList && !forced && who.length === 0)
-    return off('No players on it: invite the players who went, or mark them on the event');
+    return { ...off('No players on it: invite the players who went, or mark them on the event'), nobody: true };
   if (!COUNTED_TYPES.has(e.type) && !forced) return off(e.type === 'other' ? 'Not a practice, round or meeting' : `${TYPE_LABEL[e.type]} isn’t countable`);
 
   const competition = e.type === 'tournament';
@@ -262,8 +268,22 @@ function draftEntry(
     line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj },
     item: { ...base, rule, hours, practiceRound },
     who,
+    rsvp: e.rsvp,
     lastCompetitionDay,
   };
+}
+
+/**
+ * An event as a player's own list shows it: the hours it added to their total, so the list adds up to it (CAL-C19). One that
+ * added nothing for them says why, with no hours.
+ */
+function playerLine(line: ChHoursLine, row: ChHoursRow, rsvp: ChHoursEventIn['rsvp'], mark: ChHoursMark | undefined, nobody: boolean): ChHoursLine {
+  const item = row.days.find((d) => d.date === line.date)?.items.find((i) => i.key === line.key);
+  if (item) return { ...line, hours: item.hours, why: item.rule === 'absorbed' ? 'Part of the competition day' : line.why };
+  if (!line.counted && !nobody) return line;
+  const why =
+    mark === 'no_show' ? 'You were marked absent' : rsvp[row.id] === 'declined' ? 'You declined' : 'Not on your list';
+  return { ...line, counted: false, hours: null, rule: null, why, sharedWith: null };
 }
 
 /**
@@ -311,6 +331,8 @@ export function draftHours(input: {
 
   const civic = civicDayOf(Number(days[0]!.slice(0, 4)));
   const by = (kind: ChHoursFlagKind) => limits.bylaws[kind] ?? null;
+  // A player's page holds their own row only, so it can't tell whether the team was off: there the day off is read on their week.
+  const teamRule = !!limits.teamDayOff && input.viewer !== 'player' && input.people.length > 0;
 
   const rows: ChHoursRow[] = input.people.map((p) => {
     const flags: ChHoursFlag[] = [];
@@ -397,7 +419,7 @@ export function draftHours(input: {
     if (limits.week != null && total > limits.week) {
       flags.push({ kind: 'week', date: null, text: `${fmtHours(total)} hours this week, over ${fmtHours(limits.week)}`, bylaw: by('week') });
     }
-    if (off < limits.daysOff) {
+    if (off < limits.daysOff && !teamRule) {
       flags.push({
         kind: 'dayOff',
         date: null,
@@ -414,13 +436,21 @@ export function draftHours(input: {
   });
 
   const sharing = new Map(rows.flatMap((r) => r.days.flatMap((d) => d.items.flatMap((i) => (i.sharedWith ? [[i.key, i.sharedWith] as const] : [])))));
-  const lines = drafted.map((d) => ({ ...d.line, sharedWith: sharing.get(d.line.key) ?? null }));
+  const lines = drafted.map((d) => {
+    const line = { ...d.line, sharedWith: sharing.get(d.line.key) ?? null };
+    const me = input.viewer === 'player' ? rows[0] : undefined;
+    return me ? playerLine(line, me, d.rsvp, ctx.marks[line.eventId]?.[me.id], !!d.nobody) : line;
+  });
+  const teamOff = days.filter((_, i) => rows.every((r) => r.days[i]!.off)).length;
+  const teamFlags: ChHoursFlag[] =
+    teamRule && teamOff < limits.daysOff ? [{ kind: 'dayOff', date: null, text: 'No day off for the whole team this week', bylaw: by('dayOff') }] : [];
   return {
     days: [...days],
     limits,
     rows,
     lines,
     noTimes: lines.filter((l) => l.counted && l.rule === 'unknown'),
+    teamFlags,
     flagged: rows.filter((r) => r.flags.length > 0).length,
   };
 }
@@ -476,6 +506,10 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
     }
     const weekly = r.flags.filter((f) => f.date == null).map((f) => f.text);
     rows.push([first, r.name, r.year, null, 'Week', csvRound(r.total, 2), null, r.off, weekly.join('; ') || null]);
+  }
+  if (week.teamFlags.length) {
+    const off = week.days.filter((_, i) => week.rows.every((r) => r.days[i]!.off)).length;
+    rows.push([first, 'Whole team', null, null, 'Week', null, null, off, week.teamFlags.map((f) => f.text).join('; ')]);
   }
   return { name: chCsvName(teamName, 'practice-hours', first), head, rows };
 }

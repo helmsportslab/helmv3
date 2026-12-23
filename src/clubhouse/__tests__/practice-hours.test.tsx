@@ -300,6 +300,18 @@ describe('Practice hours · a player’s own week', () => {
   });
 });
 
+describe('Practice hours · Division III', () => {
+  it('CH-6383 says once, above the players, that the whole team had no day off, with the bylaw', () => {
+    const days = PREVIEW_HOURS.days.map((date, i) => ({ ...PREVIEW_HOURS.events[0]!, id: `d${i}`, date }));
+    page({ ...PREVIEW_HOURS, settings: { ...PREVIEW_HOURS.settings, division: 'd3' }, events: days });
+    const note = document.querySelector('[data-ch-code="CH-6383"]')!;
+    expect(note.textContent).toContain('No day off for the whole team this week');
+    expect(note.textContent).toContain('Bylaw 17.1.4.1');
+    expect(warningLine().textContent).toBe('A team warning');
+    expect(screen.queryByText('No day off this week')).toBeNull();
+  });
+});
+
 describe('Practice hours · states', () => {
   it('CH-6280 the week’s events didn’t load: no figures at all, never zeros', () => {
     page({ ...PREVIEW_HOURS, eventsError: true, events: [] });

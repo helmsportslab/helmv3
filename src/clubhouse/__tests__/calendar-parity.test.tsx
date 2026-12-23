@@ -401,6 +401,21 @@ describe('Calendar parity · the trip linked to an event (Fairway’s "View itin
     expect(await screen.findByRole('link', { name: /View itinerary · Pinehurst/ })).toBeTruthy();
   });
 
+  it('says when the trip leaves, when it is back and where it stays, for those the read gives them to (CAL-C14)', async () => {
+    freezeClock();
+    const details = { leaves: { date: '2026-10-09', time: '06:30' }, returns: { date: '2026-10-12', time: '19:00' }, hotel: 'Mid Pines Inn' };
+    trip.get.mockResolvedValue({ success: true, data: { id: 'trip-1', event_name: 'Fall Invitational', destination: 'Pinehurst', details } });
+    const view = wrap(cal(TOUR), 'inv');
+    expect(await screen.findByText('Leaves Fri 9, 6:30 AM')).toBeTruthy();
+    expect(screen.getByText('Back Mon 12, 7:00 PM')).toBeTruthy();
+    expect(screen.getByText('Mid Pines Inn')).toBeTruthy();
+    view.unmount();
+    trip.get.mockResolvedValue({ success: true, data: { id: 'trip-1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: null } });
+    wrap(cal(TOUR), 'inv');
+    await screen.findByRole('link', { name: /View itinerary · Pinehurst/ });
+    expect(screen.queryByText(/^Leaves/)).toBeNull();
+  });
+
   it('no trip, or a read that fails: nothing is drawn, and the failure is reported', async () => {
     freezeClock();
     const view = wrap(cal(TOUR), 'inv');

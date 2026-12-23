@@ -43,6 +43,8 @@ export interface ChHoursLimits {
   week: number | null;
   /** Days a week with no countable activity. */
   daysOff: number;
+  /** The day off is one day for the whole team, not a day for each player (Division III). */
+  teamDayOff?: boolean;
   /** A competition day counts as this many hours, whatever it ran. */
   competitionDay: number;
   /** A golf practice round may run past the daily limit; the week's limit still applies. */
@@ -252,6 +254,7 @@ export function limitsFor(settings: ChHoursSettings, weekFirstDay: string): ChHo
           ...base,
           ...none,
           daysOff: 1,
+          teamDayOff: true,
           source: D3,
           bylaws: { dayOff: '17.1.4.1' },
           cites: [{ rule: 'One day off a week in the playing season; Division III sets no hour limit', bylaw: '17.1.4.1' }],

@@ -1491,13 +1491,22 @@ export async function getBudgetsForItinerary(itineraryId: string): Promise<{ suc
  * The travel itinerary linked to a calendar event (calendar→travel cross-link).
  * The join already exists on the itinerary side (`event_id`); this is the reverse
  * lookup so the event-detail drawer can offer a "View itinerary" affordance.
- * Returns the minimal shape the link needs — id + display name — or `null` when
- * the event has no linked trip (honest: the caller hides the link entirely).
- * RLS on golf_travel_itineraries already scopes the read to the team.
+ * Returns what the event shows of it, or `null` when the event has no linked trip
+ * (honest: the caller hides the link entirely). RLS on golf_travel_itineraries
+ * already scopes the read to the team; `details` (when it leaves, when it is back,
+ * the hotel) is for a coach and the players on the event's list only, as Team Hub's
+ * Travel gives them (CAL-C14). A check that fails gives no details.
  */
+export type EventItinerary = {
+  id: string;
+  event_name: string;
+  destination: string;
+  details: { leaves: { date: string; time: string | null } | null; returns: { date: string; time: string | null } | null; hotel: string | null } | null;
+};
+
 async function getItineraryForEventImpl(
   eventId: string,
-): Promise<{ success: boolean; data?: { id: string; event_name: string; destination: string } | null; error?: string }> {
+): Promise<{ success: boolean; data?: EventItinerary | null; error?: string }> {
   const parsed = uuidSchema.safeParse(eventId);
   if (!parsed.success) {
     return { success: false, error: 'Invalid event ID.' };
@@ -1513,7 +1522,7 @@ async function getItineraryForEventImpl(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
     .from('golf_travel_itineraries')
-    .select('id, event_name, destination')
+    .select('id, event_name, destination, departure_date, departure_time, return_date, return_time, hotel_name')
     .eq('event_id', parsed.data)
     .order('created_at', { ascending: true })
     .limit(1)
@@ -1522,8 +1531,26 @@ async function getItineraryForEventImpl(
   if (error) {
     return { success: false, error: 'Failed to look up linked itinerary.' };
   }
+  if (!data) return { success: true, data: null };
 
-  return { success: true, data: data ?? null };
+  const day = (date: string | null, time: string | null) => (date ? { date, time: time ? time.slice(0, 5) : null } : null);
+  const { id, event_name, destination } = data;
+  const details = (await isOnEventTrip(supabase, user.id, parsed.data))
+    ? { leaves: day(data.departure_date, data.departure_time), returns: day(data.return_date, data.return_time), hotel: data.hotel_name?.trim() || null }
+    : null;
+  return { success: true, data: { id, event_name, destination, details } };
+}
+
+/** A coach, or a player on the event's list (an attendance row is what lists them, as in Calendar and Team Hub). */
+async function isOnEventTrip(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, eventId: string): Promise<boolean> {
+  const [coach, player] = await Promise.all([
+    supabase.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle(),
+    supabase.from('golf_players').select('id').eq('user_id', userId).maybeSingle(),
+  ]);
+  if (coach.data) return true;
+  if (!player.data) return false;
+  const { data } = await supabase.from('golf_event_attendance').select('id').eq('event_id', eventId).eq('player_id', player.data.id).limit(1).maybeSingle();
+  return !!data;
 }
 
 const observedGetItineraryForEvent = withAdminObserved(
@@ -1534,7 +1561,7 @@ const observedGetItineraryForEvent = withAdminObserved(
 
 export async function getItineraryForEvent(
   eventId: string,
-): Promise<{ success: boolean; data?: { id: string; event_name: string; destination: string } | null; error?: string }> {
+): Promise<{ success: boolean; data?: EventItinerary | null; error?: string }> {
   return observedGetItineraryForEvent(eventId);
 }
 
