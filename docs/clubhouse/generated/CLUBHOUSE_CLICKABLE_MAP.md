@@ -1409,8 +1409,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 574 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 584 `Button` "{label}" (button, onClick)
+- CTL-P010-001 577 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 587 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
