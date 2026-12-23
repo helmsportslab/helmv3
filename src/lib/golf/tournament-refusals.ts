@@ -5,6 +5,7 @@
  * message. Pure and client-safe (a `'use server'` file may export only async functions, so the codes live here).
  */
 import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 
 export const TOUR_REFUSAL_CODES = [
   /** The tournament tables or RPCs are not there yet: the held migrations are not applied. */
@@ -17,6 +18,8 @@ export const TOUR_REFUSAL_CODES = [
   /** Someone changed the event after this edit was opened (compare-and-set on version). */
   'stale',
   'invalid',
+  /** The words hold language the app doesn't accept (the word filter). */
+  'language',
   'locked',
   'lineup_empty',
   'too_many',
@@ -88,6 +91,7 @@ export const TOUR_REFUSAL_COPY: Record<TourRefusalCode, string> = {
   stale: 'This event changed since you opened it. Reload it to see the latest, then make your change again.',
   b_team_unavailable: 'A B team arrives with the next update. Nothing was saved.',
   invalid: 'Something in the event isn’t valid. Check the dates, rounds and scores, then try again.',
+  language: OBJECTIONABLE_LANGUAGE_MESSAGE,
   locked: 'The lineup is locked. Make a substitution instead.',
   lineup_empty: 'Add players to the lineup first.',
   too_many: 'The lineup has more players than the format allows.',

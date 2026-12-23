@@ -2985,6 +2985,7 @@ describe('P-5 tournaments from the calendar', () => {
     ['qualifier_not_found', {}, 'CH-6052', 'That qualifier was deleted. Pick another or choose None.'],
     ['trip_not_found', {}, 'CH-6053', 'That trip is already linked to another event. Pick another or choose None.'],
     ['round_fields_locked', { name: 'Pinehurst Invitational' }, 'CH-6054', 'This event is part of Pinehurst Invitational. Its type, name and course can’t be changed from the calendar. Its day, times and notes are changed with Edit round.'],
+    ['language', {}, 'CH-6063', 'This has language GolfHelm doesn’t accept. Change it, then try again.'],
     ['not_coach', {}, 'CH-6055', 'Only coaches on this team can set up tournaments.'],
     ['failed', { save: 'create' }, 'CH-6056', 'Couldn’t set up the tournament. Nothing was saved.'],
     ['qualifier_linked', {}, 'CH-6057', 'That qualifier already counts toward another event. Pick another or choose None.'],

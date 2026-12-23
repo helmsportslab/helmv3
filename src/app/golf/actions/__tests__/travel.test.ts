@@ -92,6 +92,7 @@ vi.mock('@/lib/validation/server-action-validator', () => ({
 // Import after mocks
 // ---------------------------------------------------------------------------
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import {
   createGolfTravelItinerary,
   updateGolfTravelItinerary,
@@ -669,5 +670,26 @@ describe('getItineraryForEvent: the event says when its trip leaves, comes back 
   it('a check that fails gives the name and place only', async () => {
     mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one(null, { message: 'down' }) };
     expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('a trip checks the words the team reads (messages-06)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  const trip = { team_id: '550e8400-e29b-41d4-a716-446655440000', event_name: 'Spring trip', destination: 'Kiawah Island', transportation_type: 'bus' as const, departure_date: '2026-03-15', created_by: '550e8400-e29b-41d4-a716-446655440001' };
+
+  it.each(['event_name', 'destination', 'notes'])('refuses a new trip and an edit over the %s, with nothing read or saved', async (field) => {
+    const refusal = { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createGolfTravelItinerary({ ...trip, [field]: BLOCKED })).toEqual(refusal);
+    expect(await updateGolfTravelItinerary({ id: trip.team_id, [field]: BLOCKED })).toEqual(refusal);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

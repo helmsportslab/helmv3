@@ -54,7 +54,8 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
-import { createTournament, deleteTournament, enterTournamentScore, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
 const ID2 = '00000000-0000-0000-0000-000000000002';
@@ -138,5 +139,22 @@ describe('tournament actions: the payloads', () => {
     await expect(enterTournamentScore(ID, ID2, { total: 72 }, { replaceLinked: true })).resolves.toEqual({ success: true, data: null });
     expect(state.calls[0]).toContain('"round_id":null');
     expect(state.calls[0]).toContain('"entered_total":72');
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('tournament actions: the words are checked (messages-06)', () => {
+  it('a new event, an edit and a review with blocked language are refused by their own code, with no database call', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createTournament({ name: BLOCKED, startDate: '2026-10-05', endDate: '2026-10-05', rounds: [{ date: '2026-10-05' }] })).toEqual(said);
+    expect(await updateTournament(ID, { name: BLOCKED }, 2)).toEqual(said);
+    expect(await saveTournamentReview(ID, { observation: BLOCKED, hypothesis: null })).toEqual(said);
+    expect(state.calls).toEqual([]);
   });
 });

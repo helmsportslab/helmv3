@@ -1,5 +1,6 @@
 'use server';
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -136,6 +137,11 @@ export interface UpdateTravelItineraryInput {
 
 // Travel update data is same as UpdateTravelItineraryInput without id
 
+/** The words a trip shows the team, checked like every other text players read. */
+const tripWords = (t: CreateTravelItineraryInput | UpdateTravelItineraryInput) => [
+  t.event_name, t.destination, t.departure_location, t.flight_info, t.hotel_name, t.room_assignments, t.uniform_requirements, t.gear_list, t.notes,
+];
+
 type EventTeamCheck = 'ok' | 'mismatch' | 'unavailable';
 
 const EVENT_TEAM_ERRORS: Record<Exclude<EventTeamCheck, 'ok'>, string> = {
@@ -178,6 +184,7 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
   try {
     // Validate input
     const validatedData = createTravelItinerarySchema.parse(input);
+    if (anyObjectionableLanguage(tripWords(input))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     const supabase = await createClient();
 
@@ -330,6 +337,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
   try {
     // Validate input
     const validatedData = updateTravelItinerarySchema.parse(input);
+    if (anyObjectionableLanguage(tripWords(input))) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
 
     const supabase = await createClient();
 

@@ -55,6 +55,7 @@ vi.mock('@/lib/golf/resolve-team-server', () => ({
 // Import after mocks
 // ---------------------------------------------------------------------------
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import {
   createRecurringEvent,
   editRecurringEvent,
@@ -1558,5 +1559,31 @@ describe('a series edit or cancel leaves the dates that have started alone (cale
     const added = events()[6];
     expect(new Date(String(added?.start_time)).toISOString()).toBe('2026-07-13T16:00:00.000Z');
     expect(added?.location).toBe('Back nine');
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('a series checks its words like one event does (messages-06)', () => {
+  beforeEach(() => {
+    seed('u-coach', { ...seriesTables(), golf_events: [eventRow({ id: 'p1', parent_event_id: null, recurrence_rule: RULE })] });
+  });
+
+  it.each(['title', 'location', 'description'])('refuses a new series over its %s, and writes nothing', async (field) => {
+    const r = await createRecurringEvent({ title: 'Practice', eventType: 'practice', startDate: '2026-06-01', recurrenceRule: RULE, [field]: BLOCKED });
+    expect(r).toEqual({ success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE });
+    expect(events()).toHaveLength(1);
+  });
+
+  it.each(['title', 'location', 'description'])('refuses a series edit over its %s', async (field) => {
+    const before = JSON.stringify(events());
+    const r = await editRecurringEvent({ eventId: 'p1', originalStartDate: '2026-06-01T14:00:00+00:00', scope: 'all', timezoneOffset: 0, updates: { [field]: BLOCKED } });
+    expect(r).toEqual({ success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE });
+    expect(JSON.stringify(events())).toBe(before);
   });
 });

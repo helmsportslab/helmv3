@@ -21,6 +21,7 @@
  * heuristic for backward compatibility.
  */
 
+import { anyObjectionableLanguage, OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -785,6 +786,7 @@ async function createRecurringEventImpl(
   if (input.requestId !== undefined && !REQUEST_ID_RE.test(input.requestId)) {
     return { success: false, error: 'Request id must be a UUID' };
   }
+  if (anyObjectionableLanguage([input.title, input.location, input.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 
@@ -1291,6 +1293,7 @@ async function syncSeriesPlayers(
 async function editRecurringEventImpl(
   input: EditRecurringEventInput
 ): Promise<ActionResult<{ invitationsError?: string }>> {
+  if (anyObjectionableLanguage([input.updates.title, input.updates.location, input.updates.description])) return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };
   try {
     const supabase = await createClient();
 

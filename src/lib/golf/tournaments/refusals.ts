@@ -4,6 +4,8 @@
  * round mode, the cancel dialogs) branches on the code and never on the words. The Clubhouse gives each string its
  * catalog number (screens/tournaments/fields/refusals.ts): one code per string (changelog should 16).
  */
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+
 export type TournamentRefusal =
   | 'stale'
   | 'already_tracked'
@@ -27,6 +29,7 @@ export type TournamentRefusal =
   | 'request_conflict'
   | 'not_coach'
   | 'not_found'
+  | 'language'
   | 'bad_input'
   | 'failed';
 
@@ -53,6 +56,7 @@ export const TOURNAMENT_REFUSALS: readonly TournamentRefusal[] = [
   'request_conflict',
   'not_coach',
   'not_found',
+  'language',
   'bad_input',
 ];
 
@@ -85,6 +89,7 @@ export type RefusalKey =
   | 'entries_unavailable'
   | 'round_locked'
   | 'not_coach'
+  | 'language'
   | 'round_failed'
   | 'change_failed'
   | 'create_failed';
@@ -146,6 +151,8 @@ export function refusalCopy(r: TournamentRefusal, ctx: { round?: number | null; 
       return { key: 'round_locked', text: `This event is part of ${tn}. Its type, name and course can’t be changed from the calendar. Its day, times and notes are changed with Edit round.` };
     case 'not_coach':
       return { key: 'not_coach', text: 'Only coaches on this team can set up tournaments.' };
+    case 'language':
+      return { key: 'language', text: OBJECTIONABLE_LANGUAGE_MESSAGE };
     case 'request_conflict':
     case 'not_found':
     case 'bad_input':

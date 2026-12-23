@@ -13,6 +13,7 @@ import { isUuid } from '@/lib/utils/uuid';
 import { TOUR_REFUSAL_COPY, tourRefusalOf, type TourRefusalCode } from '@/lib/golf/tournament-refusals';
 import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing';
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
+import { anyObjectionableLanguage } from '@/lib/moderation/word-filter';
 import { tourTable, type TourPlayerRoundRow } from '@/lib/golf/tournaments-tables';
 import { fanOutTournamentLineup } from '@/lib/golf/tournament-fanout';
 import type { ActionResult } from './golf-action-shared';
@@ -151,6 +152,7 @@ async function createTournamentImpl(input: TourCreateInput): Promise<ActionResul
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return refuse('invalid');
   const i = parsed.data;
+  if (anyObjectionableLanguage([i.name, i.host, ...(i.fieldTeams ?? []).map((t) => t.name)])) return refuse('language');
   return asCoach((c) =>
     rpc(
       c,
@@ -173,6 +175,7 @@ async function createTournamentImpl(input: TourCreateInput): Promise<ActionResul
 async function updateTournamentImpl(id: string, input: Partial<TourEventInput>, version: number): Promise<ActionResult<{ version: number }>> {
   const parsed = eventInput.partial().safeParse(input);
   if (!uuid.safeParse(id).success || !parsed.success || !Number.isInteger(version)) return refuse('invalid');
+  if (anyObjectionableLanguage([parsed.data.name, parsed.data.host])) return refuse('language');
   return asCoach((c) => rpc(c, 'updateTournament', 'golf_tournament_update', { p_id: id, p_payload: payloadOf(parsed.data), p_version: version }, (d) => ({ version: Number(d) })));
 }
 
@@ -521,6 +524,7 @@ export type TourReviewInput = z.infer<typeof reviewInput>;
 async function saveTournamentReviewImpl(id: string, review: TourReviewInput): Promise<ActionResult<null>> {
   const parsed = reviewInput.safeParse(review);
   if (!uuid.safeParse(id).success || !parsed.success) return refuse('invalid');
+  if (anyObjectionableLanguage([parsed.data.observation, parsed.data.hypothesis])) return refuse('language');
   return asCoach(async (c) => {
     const {
       data: { user },
