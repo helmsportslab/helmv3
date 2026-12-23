@@ -119,42 +119,46 @@ back, toured (interested); opened or clicked an email (only a sign). They come f
 `get_crm_coach_signs` and are ordered by `src/lib/crm/coach-signs.ts`. The
 ready-made lists in the side menu are `components/segments/ready-lists.ts`.
 
-**One place writes an email.** `src/lib/crm/compose-email.ts` fills in the details
-(`merge-tags.ts`) and lays it out for every sender and preview, the batch script
-included. Three formats: plain text, a Helm letter (Helm adds the greeting,
-signature and footer) and your own HTML. A coach saved under a piece of their
-address ("new.person") is greeted "Hi Coach,". The checks before sending and their
-one-press fixes are `spam-compliance.ts`; the ready-written emails are
-`starter-templates.ts`. An HTML template is changed by its words
-(`email-words.ts`, `WordsEditor`), which leaves every other byte alone, and a new one
-can start from a design (`email-designs.ts`). Each design is built round something a
-golf coach handles (a scorecard, a guest pass, a tee sheet), carries Clubhouse's brass
-wheel, and has its pictures drawn by `scripts/crm/email-art.mjs` into `public/email/`. The sign-off, booking link and postal address are written
-once, in Settings (`crm_settings`), and never in code.
+**One place writes an email.** `src/lib/crm/compose-email.ts` fills in the
+details (`merge-tags.ts`) and lays it out for every sender and preview, the
+batch script included. Three formats: plain text, a Helm letter (Helm adds the
+greeting, signature and footer) and your own HTML. A coach saved under a piece
+of their address ("new.person") is greeted "Hi Coach,". The checks before
+sending and their one-press fixes are `spam-compliance.ts`; the ready-written
+emails are `starter-templates.ts`. An HTML template is changed by its words
+(`email-words.ts`, `WordsEditor`), which leaves every other byte alone, and a
+new one can start from a design (`email-designs.ts`). Each design is built round
+something a golf coach handles (a scorecard, a guest pass, a tee sheet), carries
+Clubhouse's brass wheel, and has its pictures drawn by
+`scripts/crm/email-art.mjs` into `public/email/`. The sign-off, booking link and
+postal address are written once, in Settings (`crm_settings`), and never in
+code.
 
-**Templates is one shelf by moment**: own ones, then the ready-written ones, then
-the designs. "Write to many" on any of them asks who gets it. One nobody uses is put away (`archived_at`), not deleted: its results stay, it can be
+**Templates is one shelf by moment**: own ones, then the ready-written ones,
+then the designs. "Write to many" on any of them asks who gets it. One nobody
+uses is put away (`archived_at`), not deleted: its results stay, it can be
 brought back, and one that a sequence sends can't be put away.
 
 **A mass email is one email each, never a shared one.** "Who gets it?"
 (`email/PickGroupDialog.tsx`, rules in `pick-group.ts`) takes a list, a division
 and how long to leave people alone, and puts whoever has waited longest first.
 What we know about an address or a school holds for every record of it, so a
-customer's assistant, or a second record of someone who unsubscribed, is left out.
-The email window then shows how each coach's email starts (`email/greeting.ts`).
-Helm sends up to 500 a day through Resend; Gmail sends one every few seconds
-(`sendOneByOne` in `send-mail.ts`), only as many as the day still allows, and stops
-at the first failure or when you leave the page. It is always a cold send, whatever
-it starts from, so the server's own refusals apply. Both need `CRM_UNSUB_SECRET`: without it the window says so
-and Send is off. One Gmail draft with everyone in BCC remains only while the CRM
-can't send from Gmail itself.
+customer's assistant, or a second record of someone who unsubscribed, is left
+out. The email window then shows how each coach's email starts
+(`email/greeting.ts`). Helm sends up to 500 a day through Resend; Gmail sends
+one every few seconds (`sendOneByOne` in `send-mail.ts`), only as many as the
+day still allows, and stops at the first failure or when you leave the page. It
+is always a cold send, whatever it starts from, so the server's own refusals
+apply. Both need `CRM_UNSUB_SECRET`: without it the window says so and Send is
+off. One Gmail draft with everyone in BCC remains only while the CRM can't send
+from Gmail itself.
 
-**The demo link is written once** (`src/lib/crm/demo-link.ts`), and Settings shows
-it with the booking link, to copy or open. Pasted in as the booking page it is
-refused with the reason. Every email turns it into that coach's own link
-(`/demo?c=<coach id>`), older templates with `?ref={email}` included; in an email
-to several people it names nobody. The page greets the coach by name and lets
-them in with one press, with no form. The page behind it is in
+**The demo link is written once** (`src/lib/crm/demo-link.ts`), and Settings
+shows it with the booking link, to copy or open. Pasted in as the booking page
+it is refused with the reason. Every email turns it into that coach's own link
+(`/demo?c=<coach id>`), older templates with `?ref={email}` included; in an
+email to several people it names nobody. The page greets the coach by name and
+lets them in with one press, with no form. The page behind it is in
 [golf-demo-team.md](golf-demo-team.md).
 
 **A follow-up is a rule, not a template.** `sendCoachViaGmail({ followUp: true })`

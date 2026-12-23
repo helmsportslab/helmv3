@@ -13,12 +13,15 @@ Held items:     supabase/migrations/20261223060000_crm_demo_opens.sql
 
 ### Changed
 
-- The demo door offered someone with an account only their own dashboard, so the link in an email looked broken.
-  It now says the demo opens in place of their account, with "Open the live demo" (CTL-P015-095) and "Go to your
-  dashboard" (CTL-P015-096).
-- A visitor still in the demo reads "Go back in" (CTL-P015-005, was "Continue to dashboard").
-- A coach who opens the link in our email no longer fills in a form we know the answers to: they read “Welcome,
-  Coach Rivera” and press “Go in” (CTL-P015-097). “Use your own name” (CTL-P015-098) opens the three questions.
+- The demo door offered someone with an account only their own dashboard, so the
+  link in an email looked broken. It now says the demo opens in place of their
+  account, with "Open the live demo" (CTL-P015-095) and "Go to your dashboard"
+  (CTL-P015-096).
+- A visitor still in the demo reads "Go back in" (CTL-P015-005, was "Continue to
+  dashboard").
+- A coach who opens the link in our email no longer fills in a form we know the
+  answers to: they read “Welcome, Coach Rivera” and press “Go in”
+  (CTL-P015-097). “Use your own name” (CTL-P015-098) opens the three questions.
 
 ### Verification
 

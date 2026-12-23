@@ -58,13 +58,12 @@ Launch readiness DD-01 to DD-18 (15 Nov 2026), except DD-14.
    `checkDemoCoverage` checks it the way a prospect sees it. The checks cover
    the roster, test rows, future or abandoned rounds, headers equal to hole
    sums, one shot per stroke, no shared scorecards, and believable putting
-   (within the real teams' range: 31.2 to 34.4 per 18, three-putts 4.3%
-   to 14.2%). They also cover seed tags,
-   weekdays in copy, fresh rounds and upcoming events (required all year;
-   three events in two weeks in a term, one in a break or as a term winds
-   down), tournaments and lineups, qualifiers
-   closed and scored, practice plans (the last eight sessions and the first one back at least, breaks included), attendance, and the season row
-   (DATA-04).
+   (within the real teams' range: 31.2 to 34.4 per 18, three-putts 4.3% to
+   14.2%). They also cover seed tags, weekdays in copy, fresh rounds and
+   upcoming events (required all year; three events in two weeks in a term, one
+   in a break or as a term winds down), tournaments and lineups, qualifiers
+   closed and scored, practice plans (the last eight sessions and the first one
+   back at least, breaks included), attendance, and the season row (DATA-04).
 
 ### Between the terms
 

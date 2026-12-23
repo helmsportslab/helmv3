@@ -13,8 +13,9 @@ Held items:     none
 
 ### Changed
 
-- A visitor landed on a coach's home with nothing to say whose team it was or what to press. The first page now opens
-  a sheet: whose team this is, that nothing they change is kept, and three places to start (CTL-P001-090 to 092).
+- A visitor landed on a coach's home with nothing to say whose team it was or
+  what to press. The first page now opens a sheet: whose team this is, that
+  nothing they change is kept, and three places to start (CTL-P001-090 to 092).
 - The pricing nudge starts counting after that sheet closes.
 
 ### Verification
