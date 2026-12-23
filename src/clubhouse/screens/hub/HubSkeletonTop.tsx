@@ -4,9 +4,8 @@ import { Skeleton } from '../../ui/States';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 
 /**
- * The phone skeleton's opening (CH-10405): the team line and the large title, then the one Segmented's place at its 44px
- * phone height (S6, 10 Dec 2026), so the page lands where its skeleton stood for either role. No badges and no main
- * button while it loads (docs/clubhouse/team-hub SPEC 8).
+ * The phone skeleton's opening (CH-10405): the team line and the large title. The tab well is gone with the board (RD-003),
+ * so the board's tiles follow at once. No badges and no main button while it loads (docs/clubhouse/team-hub SPEC 8).
  */
 export function HubSkeletonTop() {
   return (
@@ -16,9 +15,6 @@ export function HubSkeletonTop() {
           <Skeleton width={96} height={8} />
           <LargeTitleSkeleton width={150} />
         </div>
-      </div>
-      <div className="ch-hb-seg" aria-hidden="true">
-        <Skeleton width="100%" height={44} radius={12} />
       </div>
     </>
   );
