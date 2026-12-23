@@ -566,17 +566,17 @@ describe('Round entry: the errors the round reports (CH-11013)', () => {
     expect(code('CH-11013')).toBeNull();
   });
 
-  it('CH-11935 RND-C10 signed out mid-round asks for a sign-in that comes back to this round, never an error', async () => {
+  it('CH-11940 RND-C10 signed out mid-round asks for a sign-in that comes back to this round, never an error', async () => {
     const user = await playing();
     mocks.savePartialRound.mockResolvedValue({ success: false, error: 'You must be signed in' });
     await act(async () => {
       await tracking().onHoleComplete(0, stats(0));
     });
-    await waitFor(() => expect(code('CH-11935')).toHaveTextContent('You’re signed out. This round is kept on this phone. Sign in to save it, then carry on where you left off.'));
+    await waitFor(() => expect(code('CH-11940')).toHaveTextContent('You’re signed out. This round is kept on this phone. Sign in to save it, then carry on where you left off.'));
     expect(code('CH-11013')).toBeNull();
     const assign = vi.fn();
     Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, assign } });
-    await user.click(within(code('CH-11935')!).getByRole('button', { name: 'Sign in' }));
+    await user.click(within(code('CH-11940')!).getByRole('button', { name: 'Sign in' }));
     expect(assign).toHaveBeenCalledWith(`/golf/login?returnTo=${encodeURIComponent('/golf/dashboard/rounds/continue/round-1')}`);
   });
 });

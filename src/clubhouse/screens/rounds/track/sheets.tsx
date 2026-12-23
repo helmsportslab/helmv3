@@ -483,7 +483,7 @@ export function EditShotSheet({
             </>
           )}
           {!inserting && canInsertBefore(shot) && (
-            <Button data-ctl="CTL-P011-195" variant="ghost" leftIcon={Plus} disabled={saving} onClick={() => onInsertBefore(shot)}>Add a shot before this</Button>
+            <Button data-ctl="CTL-P011-202" variant="ghost" leftIcon={Plus} disabled={saving} onClick={() => onInsertBefore(shot)}>Add a shot before this</Button>
           )}
         </div>
       )}

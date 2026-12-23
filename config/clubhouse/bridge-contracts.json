@@ -15913,7 +15913,7 @@
     "category": 7,
     "item": 30,
     "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
-    "chCode": "CH-11935",
+    "chCode": "CH-11940",
     "meaning": "A save is refused because the player is signed out mid-round",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"

@@ -257,7 +257,7 @@ the ports.
 | Recovery | `RecoveryHost` (`RecoveryDialog`) | Restore (guarded by an in-flight ref), or Discard shots after a question, through the engine's recovery state | CH-11512 · CH-11513 |
 | A round already in progress | `InProgressConflictDialog` (new round only) | Continue that round, or New round after a discard question (`handleConflictResume`, `handleConfirmDiscard`, `handleStartNewRound`) | CH-11514 · CH-11007 (a failed New round) |
 | Reload | `ReloadBanner` (and the conflict toast) | the engine's conflict message -> CH-11902 with Reload | CH-11902 |
-| Sign in mid-round | `SignInBanner` | a save answered signed out -> the sign-in page, coming back to this round | CH-11935 |
+| Sign in mid-round | `SignInBanner` | a save answered signed out -> the sign-in page, coming back to this round | CH-11940 |
 | Next shot, Hole out | `ShotEntry` | `onNextShot` -> `useShotTracking.handleNextShot`; a holed-out hole calls `onHoleComplete(holeIndex, stats)`, which resolves true once the server or this phone holds the hole (`waiting-holes.ts` sends a waiting one) | hint CH-11101 · warning and block CH-11102, CH-11103 · limit CH-11106 · saving CH-11402 · didn't save CH-11003 · Try again 111403 |
 | Undo last shot | `UndoConfirm` (in `ShotEntry`, `HoleReview`) | `dispatch(SHOW_UNDO_CONFIRM)` -> `handleUndoLastShot` (`useUndoManager`) -> `deleteShot` | CH-11502 · failed CH-11002 |
 | Penalty | `PenaltySheet` | `handleAddPenalty` -> `confirmPenalty` (`usePenaltyHandler`) | CH-11503 |

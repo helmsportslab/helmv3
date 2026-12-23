@@ -357,6 +357,33 @@ describe('relinkAfterInsert (RND-C13)', () => {
     expect(chainBreaks(history)).toEqual([]);
   });
 
+  /** The shot played from 150 yd, then one that starts `yards` out because of a forgotten shot put in before it. */
+  const nextAfterForgotten = (yards: number, start: Partial<ShotRecord> = {}) => {
+    const rows = [PAR4()[0]!, shot(2, start), PAR4()[2]!];
+    return relinkAfterInsert(rows, 1, shot(2, { result: 'rough', distanceToHoleAfter: yards, distanceUnitAfter: 'yards' })).history[2]!;
+  };
+
+  it.each([[49, 'around_green'], [50, 'approach'], [8, 'around_green']] as const)('an approach that now starts %s yd out counts as %s, so strokes gained files it right', (yards, shotType) => {
+    expect(nextAfterForgotten(yards)).toMatchObject({ shotType, distanceToHoleBefore: yards });
+  });
+
+  it('a chip that now starts 120 yd out counts as an approach', () => {
+    expect(nextAfterForgotten(120, { shotType: 'around_green' })).toMatchObject({ shotType: 'approach', distanceToHoleBefore: 120 });
+  });
+
+  it('leaves the type alone when the next shot still starts where it did, and on a par 3 tee', () => {
+    expect(nextAfterForgotten(40, { lieBefore: 'rough', distanceToHoleBefore: 40 }).shotType).toBe('approach');
+    // Out of bounds from a par 3 tee, with a shot added before the replay's own next one: the replay is a tee shot.
+    const par3 = [
+      shot(1, { lieBefore: 'tee', distanceToHoleBefore: 170, result: 'other', distanceToHoleAfter: 170, distanceUnitAfter: 'yards', shotDistance: 0 }),
+      penalty(2, 'ob', { lieBefore: 'tee', distanceToHoleBefore: 170, distanceToHoleAfter: 170, distanceUnitAfter: 'yards' }),
+      shot(3, { lieBefore: 'tee', distanceToHoleBefore: 170, result: 'rough', distanceToHoleAfter: 30, distanceUnitAfter: 'yards' }),
+      shot(4, { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 30 }),
+    ];
+    const { history } = relinkAfterInsert(par3, 3, shot(4, { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 30, result: 'rough', distanceToHoleAfter: 10, distanceUnitAfter: 'yards' }));
+    expect(history.map((s) => s.shotType)).toEqual(['approach', 'penalty', 'approach', 'around_green', 'around_green']);
+  });
+
   it('keeps a stroke that went out of bounds, its penalty and its replay together', () => {
     const { history } = relinkAfterInsert(OB_PAIR(), 1, shot(2, { result: 'fairway', distanceToHoleAfter: 100, distanceUnitAfter: 'yards', shotDistance: 50 }));
     expect(history.slice(2).map((s) => [s.shotNumber, s.distanceToHoleBefore])).toEqual([[3, 100], [4, 100], [5, 100]]);

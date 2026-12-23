@@ -1672,7 +1672,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/rounds/entry/ReloadBanner.tsx`
 
 - CTL-P011-075 38 `Button` "{Reloading…|Reload}" (button, onClick) CH-11902
-- CTL-P011-194 57 `Button` "{Opening…|Sign in}" (button, onClick) CH-11935
+- CTL-P011-201 57 `Button` "{Opening…|Sign in}" (button, onClick) CH-11940
 - CTL-P011-076 80 `Button` "Dismiss" (button, onClick) CH-11013
 
 ### `src/clubhouse/screens/rounds/entry/RoundRuntime.tsx`
@@ -1833,7 +1833,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P011-171 344 `Button` "{Saving…|{{Add anyway|…" (button, onClick) CH-11505
 - CTL-P011-172 453 `button` "{l}" (button, onClick) CH-11505
 - CTL-P011-173 476 `button` "{label}" (button, onClick) CH-11505
-- CTL-P011-195 486 `Button` "Add a shot before this" (button, onClick) CH-11505
+- CTL-P011-202 486 `Button` "Add a shot before this" (button, onClick) CH-11505
 
 ## P012 Classes
 

@@ -5,8 +5,8 @@
 ```text
 Design package: none (root causes RND-C6, C8, C10, C12, C13 and the review notes on #3159)
 PR/commit:      agent/rounds-entry-majors
-Contract IDs:   CH-11935 (new, 110730); CH-11505, CH-11901, CH-11003, 111202 (what they say)
-Actions:        CTL-P011-194 (Sign in), CTL-P011-195 (Add a shot before this), both new
+Contract IDs:   CH-11940 (new, 110730); CH-11505, CH-11901, CH-11003, 111202 (what they say)
+Actions:        CTL-P011-201 (Sign in), CTL-P011-202 (Add a shot before this), both new
 Data impact:    none; no database change. A round's save now reports how many saves before it were lost
 Held items:     RND-C16 (not asking the miss on a lay-up) changes what shot tracking collects, so it is not built
 ```
@@ -23,6 +23,10 @@ Held items:     RND-C16 (not asking the miss on a lay-up) changes what shot trac
 - "Add a shot before this" on a recorded shot adds one that was forgotten. It
   starts where the ball lay and asks the result, the distance and the miss;
   later shots move up by one and the score follows.
+- The shot after an added one is counted by its new distance: around the green
+  inside 50 yards, an approach from farther. Before, a chip after an added shot
+  could still count as an approach in strokes gained. Changing or deleting a
+  shot keeps the old count, as `shot-entry-parity` records it.
 - Saves lost to a dropped signal are counted and sent with the next one that
   lands, so they can be seen instead of guessed.
 - When a round turns out to be finished already, the copy waiting on the phone

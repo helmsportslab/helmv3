@@ -86,6 +86,10 @@ function placePenalty(row: ShotRecord, spot: Spot): ShotRecord {
   };
 }
 
+function typeFromDistance(spot: Spot): 'around_green' | 'approach' {
+  return toYards(spot.distance, spot.unit) < AROUND_GREEN_THRESHOLD_YARDS ? 'around_green' : 'approach';
+}
+
 /**
  * Start a real shot at `spot`, keeping a recovery lie the player chose ('other'
  * after rough). The shot type follows the new start the way live entry types a
@@ -112,10 +116,9 @@ function startShotAt(shot: ShotRecord, spot: Spot, previousLieAfter: string | nu
       puttSlope: _slope,
       ...rest
     } = moved;
-    const yards = spot.unit === 'feet' ? spot.distance / 3 : spot.distance;
     moved = {
       ...rest,
-      shotType: yards < AROUND_GREEN_THRESHOLD_YARDS ? 'around_green' : 'approach',
+      shotType: typeFromDistance(spot),
       clubType: 'non_driver',
     };
   } else if (moved.shotType !== 'putting' && moved.lieBefore === 'green') {
@@ -295,10 +298,19 @@ export function canInsertBefore(shot: ShotRecord): boolean {
 /**
  * Put a forgotten shot in at `index` (RND-C13): every later shot's number goes up by one, and the shot that follows now
  * starts where the new one ended. The new shot starts where the one before it ended, so nothing before it moves.
+ *
+ * An approach or a shot around the green that starts somewhere new takes its type from the new distance, as live entry
+ * would have typed it, so strokes gained files it in the right group. A par 3 tee shot stays an approach at any length.
  */
 export function relinkAfterInsert(history: readonly ShotRecord[], index: number, inserted: ShotRecord): RelinkResult {
   const next = [...history.slice(0, index), inserted, ...history.slice(index)].map((s, i) => ({ ...s, shotNumber: i + 1 }));
   const changed = new Set<number>();
   if (inserted.result !== 'hole') relinkForward(next, index, changed);
+  for (const i of changed) {
+    const row = next[i]!;
+    if (row.shotType !== 'approach' && row.shotType !== 'around_green') continue;
+    if (row.lieBefore === 'tee' || sameSpot(startOf(row), startOf(history[i - 1]!))) continue;
+    next[i] = { ...row, shotType: typeFromDistance(startOf(row)) };
+  }
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
