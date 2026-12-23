@@ -168,7 +168,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 - **Relations:** 2 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_course_edit_history`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
-- **RPCs:** `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
+- **RPCs:** `get_player_hub_events`, `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `course_library`, `round_tracking`
 
@@ -228,7 +228,7 @@ Player Hub · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
+- **RPCs:** `get_coach_today_schedule`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
 - **Sentry/admin_events signals:** `player_hub`
 
@@ -318,7 +318,7 @@ Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`, `golf_trip_travelers`
-- **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
+- **RPCs:** `golf_practice_plan_windows`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
 

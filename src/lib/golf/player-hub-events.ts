@@ -1,3 +1,4 @@
+import type { createClient } from '@/lib/supabase/server';
 import type { Json } from '@/lib/types/database';
 
 /**
@@ -19,6 +20,25 @@ export function hubEventsSince(nowMs: number): string {
  * Source: supabase/migrations/20260527000000_prod_public_baseline.sql (`jsonb_build_object` per event, `[]` when
  * there are none). `is_mandatory` is always false there: golf_events has no such column.
  */
+/**
+ * The hub's events, from `get_player_hub_events`. It keeps the first 20 by start and the closed ones are dropped afterwards, so
+ * one read from 48 hours back can spend places on events that are over and push coming ones off the list. Two reads, joined:
+ * from 24 hours back for the coming events, and from 48 hours back for an all-day event still open on its own evening.
+ */
+export async function readPlayerHubEvents(
+  supabase: Pick<Awaited<ReturnType<typeof createClient>>, 'rpc'>,
+  input: { teamId: string; playerId: string; nowMs: number },
+) {
+  const read = (since: string) => supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: since });
+  const [older, recent] = await Promise.all([read(hubEventsSince(input.nowMs)), read(new Date(input.nowMs - 24 * 60 * 60 * 1000).toISOString())]);
+  const failed = [older, recent].find((r) => r.error || (r.data != null && !Array.isArray(r.data)));
+  if (failed) return failed;
+  const byId = new Map<unknown, Json>();
+  for (const item of [...((older.data ?? []) as Json[]), ...((recent.data ?? []) as Json[])]) byId.set(isObject(item) ? item.id : item, item);
+  const startOf = (item: Json) => Date.parse((isObject(item) && str(item.start_time)) || '') || 0;
+  return { ...recent, data: [...byId.values()].sort((a, b) => startOf(a) - startOf(b)) as Json };
+}
+
 export type HubRsvpStatus = 'pending' | 'accepted' | 'declined' | 'tentative';
 
 export interface HubEventRow {

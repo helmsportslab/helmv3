@@ -27,7 +27,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { isGolfTaskOverdueInZone } from '@/lib/golf/task-overdue';
-import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { parsePlayerHubEvents, readPlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { filterMeetingsForPlayer } from '@/lib/calendar/meeting-invites';
 
 /**
@@ -175,11 +175,7 @@ async function getPlayerHubSummaryDataImpl(
     supabase.from('golf_task_assignments').select('task_id, status, completed_at').eq('player_id', playerId),
 
     // Typed by the generated Functions entry, which returns Json: the rows are checked by parsePlayerHubEvents below.
-    supabase.rpc('get_player_hub_events', {
-      p_team_id: teamId,
-      p_player_id: playerId,
-      p_since: hubEventsSince(Date.now()),
-    }),
+    readPlayerHubEvents(supabase, { teamId, playerId, nowMs: Date.now() }),
 
     getPlayerHubAnnouncements(teamId, playerId),
 

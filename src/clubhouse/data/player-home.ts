@@ -13,7 +13,7 @@ import type { ChUnfinishedRound } from './rounds-shape';
 import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, type ChRound } from './season';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
-import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { parsePlayerHubEvents, readPlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
@@ -333,7 +333,7 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   // A throw is a failed read like any other (and never an unhandled rejection when an earlier read returns first).
   const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId: input.playerId }).catch((error: unknown) => ({ ok: false as const, error }));
   const [eventsRes, assignRes] = await Promise.all([
-    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: hubEventsSince(input.now.getTime()) }),
+    readPlayerHubEvents(supabase, { teamId: input.teamId, playerId: input.playerId, nowMs: input.now.getTime() }),
     // Open rows only: finished ones pile up over the years and would use up the cap.
     supabase.from('golf_task_assignments').select('task_id, status').eq('player_id', input.playerId).neq('status', 'completed').limit(1000),
   ]);
