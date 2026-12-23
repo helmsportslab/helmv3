@@ -315,6 +315,17 @@ function firstCancelledStart(asked: string | null, fromStart: string, rows: Read
 
 const ALL_STARTED_DELETE = 'Every date in this series has already started, so there is nothing left to cancel.';
 const ALL_STARTED_EDIT = 'Every date in this series has already started. Open one date to change it by itself.';
+const PLAYERS_ALL_STARTED = 'These dates have already started, so their players stay as they are. Pick This event to change one date by itself.';
+const PLAYERS_ALL_STARTED_SAVED = 'The changes were saved, but the players stay as they are: every date here has already started.';
+
+/** The dates still to come, soonest first, by their stored start. Only these take a series' player changes: the attendance of a date that has started is the record. */
+function stillToCome(rows: ReadonlyArray<Pick<SeriesRowLite, 'id' | 'start_time'>>, nowIso: string): string[] {
+  const now = Date.parse(nowIso);
+  return rows
+    .flatMap((row) => (row.start_time && Date.parse(row.start_time) >= now ? [{ id: row.id, at: Date.parse(row.start_time) }] : []))
+    .sort((a, b) => a.at - b.at)
+    .map((row) => row.id);
+}
 
 /**
  * Fetch the members of a series, paginated past the PostgREST 1000-row cap.
@@ -1229,15 +1240,34 @@ export async function createRecurringEvent(
 const SERIES_EDIT_INVITATIONS_FAILED = "The changes were saved, but the new invitations didn't go out.";
 
 /**
- * Adds players to, and takes players off, every date a series edit reaches (CAL-C12). Only the team's active players are
- * added, and one already on a date keeps the reply they gave there. The Bell row goes once for the series, and only when
- * it asks for replies (`notice`).
+ * The dates the coach invited anyone to (`notified_at`; a player's own reply to an open event has none). A date without an
+ * invite list is open to the whole team. Null when the lists can't be read.
+ */
+async function datesWithList(supabase: Awaited<ReturnType<typeof createClient>>, eventIds: string[]): Promise<Set<string> | null> {
+  const listed = new Set<string>();
+  for (const ids of chunkArray(eventIds, ID_CHUNK_SIZE)) {
+    const { data, error } = await fetchAllRowsResult<{ id: string; event_id: string; notified_at: string | null }>(
+      (from, to) => supabase.from('golf_event_attendance').select('id, event_id, notified_at').in('event_id', ids).order('id', { ascending: true }).range(from, to),
+      undefined,
+      { table: 'golf_event_attendance', action: 'recurringEventsInviteLists', feature: 'calendar_events', sport: 'golf' },
+    );
+    if (error) return null;
+    for (const row of data ?? []) if (row.notified_at) listed.add(row.event_id);
+  }
+  return listed;
+}
+
+/**
+ * Adds players to, and takes players off, the dates given (CAL-C12): for a series, only those still to come. Only the
+ * team's active players are added, and one already on a date keeps the reply they gave there. A date open to the whole
+ * team stays open, since a list of one would shut everyone else out, unless the coach started the list from an open date
+ * (`openedId`). The Bell row goes once for the series, and only when it asks for replies (`notice`).
  */
 async function syncSeriesPlayers(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  opts: { teamId: string | null; eventIds: string[]; addIds: string[]; removeIds: string[]; notice: { eventId: string; title: string; message: string } | null },
+  opts: { teamId: string | null; openedId: string; eventIds: string[]; addIds: string[]; removeIds: string[]; notice: { title: string } | null },
 ): Promise<{ invitationsError?: string; removeFailed?: boolean }> {
-  const { teamId, eventIds, addIds, removeIds, notice } = opts;
+  const { teamId, openedId, eventIds, addIds, removeIds, notice } = opts;
   let invitationsError: string | undefined;
   const inviteFailed = async (error: unknown) => {
     invitationsError = SERIES_EDIT_INVITATIONS_FAILED;
@@ -1253,9 +1283,13 @@ async function syncSeriesPlayers(
     const { data: roster, error: rosterError } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId ?? '').eq('status', 'active');
     if (rosterError) await inviteFailed(rosterError);
     const onTeam = new Set((roster ?? []).map((row) => row.player_id));
-    const players = rosterError ? [] : addIds.filter((id) => onTeam.has(id));
+    const listed = rosterError ? null : await datesWithList(supabase, [...new Set([openedId, ...eventIds])]);
+    if (!rosterError && !listed) await inviteFailed('the invite lists could not be read');
+    const players = listed ? addIds.filter((id) => onTeam.has(id)) : [];
+    const dates = listed?.has(openedId) ? eventIds.filter((id) => listed.has(id)) : eventIds;
+    const firstDate = dates[0];
     const notifiedAt = new Date().toISOString();
-    const rows = eventIds.flatMap((eventId) => players.map((playerId) => ({ event_id: eventId, player_id: playerId, status: 'pending' as const, notified_at: notifiedAt })));
+    const rows = dates.flatMap((eventId) => players.map((playerId) => ({ event_id: eventId, player_id: playerId, status: 'pending' as const, notified_at: notifiedAt })));
     for (const chunk of chunkArray(rows, ID_CHUNK_SIZE)) {
       const { error } = await supabase.from('golf_event_attendance').upsert(chunk, { onConflict: 'event_id,player_id', ignoreDuplicates: true });
       if (error) {
@@ -1263,12 +1297,12 @@ async function syncSeriesPlayers(
         break;
       }
     }
-    if (notice && players.length > 0 && !invitationsError) {
+    if (notice && firstDate && players.length > 0 && !invitationsError) {
       after(async () => {
         const { data: accounts, error } = await createAdminClient().from('golf_players').select('user_id').in('id', players);
         const { writeEventInvitationNotices } = await import('@/lib/calendar/rsvp');
         const userIds = (accounts ?? []).map((p) => p.user_id).filter((id): id is string => Boolean(id));
-        const failed = error ? describeError(error) : (await writeEventInvitationNotices({ ...notice, userIds })).error;
+        const failed = error ? describeError(error) : (await writeEventInvitationNotices({ eventId: firstDate, title: notice.title, message: dates.length > 1 ? 'Reply for each date.' : 'Reply on the calendar.', userIds })).error;
         if (failed) await logServerError(`editRecurringEvent invitation notices failed: ${failed}`, { action: 'recurring_events.editRecurringEvent.invitations', featureArea: 'calendar_events' });
       });
     }
@@ -1439,12 +1473,12 @@ async function editRecurringEventImpl(
     // notifies) and for no-op edits, so the post-switch fan-out below is a
     // no-op unless there's something worth telling an attendee about.
     let notifiedIds: string[] = [];
-    /** Every date the edit reaches, for the players added to it or taken off it. */
-    let reachedIds: string[] = [];
+    /** The dates whose players change: the one opened, or those of a series still to come. Null when the edit reached none. */
+    let playerDates: string[] | null = null;
 
     switch (input.scope) {
       case 'this': {
-        reachedIds = [input.eventId];
+        playerDates = [input.eventId];
         // Edit just this single event — literal semantics are correct here,
         // but unchanged date fields are still omitted.
         const updates: Record<string, unknown> = { ...literalUpdates };
@@ -1543,7 +1577,8 @@ async function editRecurringEventImpl(
               return { success: false, error: failMessage };
             }
             if (!rows?.length && !extending) return { success: false, error: zeroMessage };
-            reachedIds = (rows ?? []).map((row) => row.id);
+            playerDates = stillToCome(rows ?? [], nowIso);
+            if (!playerDates.length && !extending) return { success: false, error: PLAYERS_ALL_STARTED };
             break;
           }
 
@@ -1574,7 +1609,7 @@ async function editRecurringEventImpl(
           query = alsoId ? query.or(`start_time.gte.${fromStart},id.eq.${alsoId}`) : query.gte('start_time', fromStart);
 
           // 2026-05-17: audit Q-NEW-7. Select + count.
-          const { data: affected, error: updateError } = await query.select('id');
+          const { data: affected, error: updateError } = await query.select('id, start_time');
 
           if (updateError) {
             await logServerError(`[editRecurringEvent Error]: ${describeError(updateError)}`, {
@@ -1600,8 +1635,8 @@ async function editRecurringEventImpl(
             });
             return { success: false, error: zeroMessage };
           }
-          reachedIds = affected.map((row: { id: string }) => row.id);
-          if (seriesMeaningful) notifiedIds = reachedIds;
+          playerDates = stillToCome(affected, nowIso);
+          if (seriesMeaningful) notifiedIds = affected.map((row: { id: string }) => row.id);
           break;
         }
 
@@ -1653,6 +1688,7 @@ async function editRecurringEventImpl(
         // anchor (or shifted the moved rows twice): the series could not be finished. Now the edited occurrence is written
         // last, and when any write fails the rows already written are put back to their stored times, so the series is
         // whole again and the coach's retry computes the same move from the same starting point.
+        playerDates = stillToCome(matchedRows, nowIso); // by the stored start: moving a played date doesn't reopen its attendance
         const before = new Map(matchedRows.map((r) => [r.id, { ...r }]));
         const anchorRows = matchedRows.filter((r) => r.id === input.eventId);
         const batches = [...chunkArray(matchedRows.filter((r) => r.id !== input.eventId), ROW_UPDATE_CONCURRENCY), ...(anchorRows.length ? [anchorRows] : [])];
@@ -1721,26 +1757,28 @@ async function editRecurringEventImpl(
             return { success: false, error: failMessage };
           }
         }
-        reachedIds = matchedRows.map((row) => row.id);
-        notifiedIds = reachedIds;
+        notifiedIds = matchedRows.map((row) => row.id);
         break;
       }
     }
 
     let invitationsError: string | undefined;
-    if (changesPlayers && reachedIds.length > 0) {
+    if (changesPlayers && playerDates?.length) {
       const players = await syncSeriesPlayers(supabase, {
         teamId: targetEvent.team_id,
-        eventIds: reachedIds,
+        openedId: input.eventId,
+        eventIds: playerDates,
         addIds,
         removeIds,
         notice:
           (literalUpdates.requires_rsvp ?? targetEvent.requires_rsvp) === true
-            ? { eventId: input.eventId, title: `You're invited: ${input.updates.title || targetEvent.title}`, message: reachedIds.length > 1 ? 'Reply for each date.' : 'Reply on the calendar.' }
+            ? { title: `You're invited: ${input.updates.title || targetEvent.title}` }
             : null,
       });
       if (players.removeFailed) return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
       invitationsError = players.invitationsError;
+    } else if (changesPlayers) {
+      invitationsError = PLAYERS_ALL_STARTED_SAVED;
     }
 
     // Series-wide notify (2026-07-10 calendar-travel audit, P1):

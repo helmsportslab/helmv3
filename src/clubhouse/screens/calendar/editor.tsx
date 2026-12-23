@@ -1119,7 +1119,7 @@ export function EventEditor({
                     { value: 'all', label: 'All upcoming' },
                   ]}
                 />
-                {scope !== 'this' && <p className="ch-field__help">Changes go on every date you pick here. Players you add or take off change on each of them. Dates already played stay as they were. All day changes one event at a time.</p>}
+                {scope !== 'this' && <p className="ch-field__help">Changes go on every date you pick here. Players you add or take off change on each of them. Dates already played stay as they were{scope === 'thisAndFuture' && base && (base.date < today || (base.date === today && (base.start ?? 0) <= (nowHour ?? 0))) ? ', except that a new title, type, time, place or note also goes on this one. Its players and attendance don’t change' : ''}. All day changes one event at a time.</p>}
               </div>
             )}
           </div>

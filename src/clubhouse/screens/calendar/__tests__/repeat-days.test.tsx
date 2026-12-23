@@ -121,6 +121,22 @@ describe('Editing a series: its type and its players (CAL-C12)', () => {
     expect(await save(u, form)).toMatchObject({ eventType: 'meeting', addAttendeeIds: ['p2'], removeAttendeeIds: ['p1'] });
   });
 
+  it('from a played date, "This and following" says what still goes on it and what doesn’t', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: { ...EVENT, date: '2026-11-10', startIso: '2026-11-10T15:00:00' } });
+    await u.click(form.getByRole('radio', { name: 'This and following' }));
+    expect(form.getByText(/goes on this one\. Its players and attendance don’t change\./)).toBeTruthy();
+    await u.click(form.getByRole('radio', { name: 'All upcoming' }));
+    expect(form.queryByText(/goes on this one/)).toBeNull();
+  });
+
+  it('from a date still to come it only says the played dates stay', async () => {
+    const u = userEvent.setup();
+    const { form } = show({ event: EVENT });
+    await u.click(form.getByRole('radio', { name: 'This and following' }));
+    expect(form.getByText(/Dates already played stay as they were\. All day/)).toBeTruthy();
+  });
+
   it('sends none of them when they were left alone', async () => {
     const u = userEvent.setup();
     const { form } = show({ event: EVENT });

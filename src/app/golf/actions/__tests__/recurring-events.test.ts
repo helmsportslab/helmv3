@@ -32,6 +32,10 @@ vi.mock('next/server', () => ({
   }),
 }));
 
+// Only the test that runs a series' invitation fan-out reaches these two.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => fake) }));
+vi.mock('@/lib/calendar/rsvp', async (original) => ({ ...(await original<object>()), writeEventInvitationNotices: vi.fn(async () => ({ error: null })) }));
+
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
@@ -880,7 +884,7 @@ describe('editRecurringEvent — 52-row PostgREST series contract', () => {
           args: [`parent_event_id.eq.${INCIDENT_ROOT_ID},id.eq.${INCIDENT_ROOT_ID}`],
         },
         { method: 'gte', args: ['start_time', '2026-07-27T16:00:00+00:00'] },
-        { method: 'select', args: ['id'] },
+        { method: 'select', args: ['id, start_time'] },
       ],
     },
     {
@@ -893,7 +897,7 @@ describe('editRecurringEvent — 52-row PostgREST series contract', () => {
         },
         // Only the dates still to come (calendar-03): the clock in this suite is 2026-05-20T12:00Z.
         { method: 'gte', args: ['start_time', '2026-05-20T12:00:00.000Z'] },
-        { method: 'select', args: ['id'] },
+        { method: 'select', args: ['id, start_time'] },
       ],
     },
   ])(
@@ -1362,7 +1366,8 @@ describe('editRecurringEvent — who hears about a series edit (audit F11)', () 
 describe('editRecurringEvent — type and players for the coming dates (CAL-C12)', () => {
   const day = (id: string, date: string, extra: Row = {}) =>
     eventRow({ id, start_time: `${date}T14:00:00+00:00`, end_time: `${date}T15:00:00+00:00`, parent_event_id: 'p1', ...extra });
-  const mark = (id: string, eventId: string, playerId: string, status: string) => ({ id, event_id: eventId, player_id: playerId, status });
+  // As the coach's invitation writes it (`notified_at`); a player's own reply to an event open to the team has none.
+  const mark = (id: string, eventId: string, playerId: string, status: string, notified_at: string | null = '2026-05-20T12:00:00+00:00') => ({ id, event_id: eventId, player_id: playerId, status, notified_at });
   const member = (playerId: string, extra: Row = {}) => ({ team_id: 'team-1', player_id: playerId, status: 'active', ...extra });
 
   beforeEach(() => {
@@ -1427,6 +1432,87 @@ describe('editRecurringEvent — type and players for the coming dates (CAL-C12)
     expect((await edit({ startDate: '2026-06-15', startTime: '16:00', addAttendeeIds: ['pl-3'] })).success).toBe(true);
     expect(who()).toEqual(expect.arrayContaining(['n1 pl-3 pending', 'n2 pl-3 pending']));
     expect(who()).not.toContain('p1 pl-3 pending');
+  });
+
+  describe('from a date already played, "This and following"', () => {
+    const fromPlayed = (updates: Record<string, unknown>) =>
+      editRecurringEvent({ eventId: 'p1', originalStartDate: '2026-06-01T14:00:00+00:00', scope: 'thisAndFuture', timezoneOffset: 0, updates });
+
+    it('taking a player off keeps their attendance on the played date', async () => {
+      expect(await fromPlayed({ removeAttendeeIds: ['pl-1'] })).toEqual({ success: true });
+      expect(who()).toEqual(['n2 pl-2 declined', 'p1 pl-1 attended']);
+    });
+
+    it('adding a player leaves them off the played date', async () => {
+      expect(await fromPlayed({ addAttendeeIds: ['pl-3'] })).toEqual({ success: true });
+      expect(who().filter((r) => r.includes('pl-3'))).toEqual(['n1 pl-3 pending', 'n2 pl-3 pending']);
+    });
+
+    it('does so along with a new place or a new time, which the played date still takes', async () => {
+      expect((await fromPlayed({ location: 'Back nine', removeAttendeeIds: ['pl-1'], addAttendeeIds: ['pl-3'] })).success).toBe(true);
+      expect(who()).toEqual(['n1 pl-3 pending', 'n2 pl-2 declined', 'n2 pl-3 pending', 'p1 pl-1 attended']);
+      expect((await fromPlayed({ startDate: '2026-06-01', startTime: '16:00', removeAttendeeIds: ['pl-2'] })).success).toBe(true);
+      expect(who()).toEqual(['n1 pl-3 pending', 'n2 pl-3 pending', 'p1 pl-1 attended']);
+      expect(eventById('p1')?.location).toBe('Back nine');
+    });
+
+    it('moving the played date to a day still to come doesn’t make its attendance fair game', async () => {
+      expect((await fromPlayed({ startDate: '2026-06-12', startTime: '14:00', removeAttendeeIds: ['pl-1'] })).success).toBe(true);
+      expect(who()).toContain('p1 pl-1 attended');
+    });
+
+    it('with no date still to come, says the players stay as they are', async () => {
+      vi.setSystemTime(new Date('2026-08-01T00:00:00Z'));
+      const before = who();
+      const only = await fromPlayed({ removeAttendeeIds: ['pl-1'] });
+      expect(only.success).toBe(false);
+      expect(only.error).toBe('These dates have already started, so their players stay as they are. Pick This event to change one date by itself.');
+      const res = (await fromPlayed({ location: 'Back nine', removeAttendeeIds: ['pl-1'] })) as { success: boolean; data?: { invitationsError?: string } };
+      expect(res.success).toBe(true);
+      expect(res.data?.invitationsError).toBe('The changes were saved, but the players stay as they are: every date here has already started.');
+      expect(eventById('p1')?.location).toBe('Back nine');
+      expect(who()).toEqual(before);
+    });
+
+    it('the invitation opens the first date they were added to, not the played one', async () => {
+      for (const row of events()) row.requires_rsvp = true;
+      await fromPlayed({ addAttendeeIds: ['pl-3'] });
+      const { writeEventInvitationNotices } = await import('@/lib/calendar/rsvp');
+      for (const run of afterCallbacks) await run();
+      expect(vi.mocked(writeEventInvitationNotices).mock.lastCall?.[0]).toMatchObject({ eventId: 'n1', message: 'Reply for each date.' });
+    });
+  });
+
+  describe('a date open to the whole team (no invite list)', () => {
+    // n2 invites no one; pl-2 replied to it by themselves.
+    beforeEach(() => {
+      tables.golf_event_attendance = [mark('m1', 'p1', 'pl-1', 'attended'), mark('m2', 'n1', 'pl-1', 'accepted'), mark('m4', 'n2', 'pl-2', 'declined', null)];
+    });
+
+    it('stays open when a player is added across the series', async () => {
+      expect(await edit({ addAttendeeIds: ['pl-3'] })).toEqual({ success: true });
+      expect(who().filter((r) => r.includes('pl-3'))).toEqual(['n1 pl-3 pending']);
+    });
+
+    it('takes the list when the coach starts one from an open date', async () => {
+      tables.golf_event_attendance = [mark('m1', 'p1', 'pl-1', 'attended')];
+      expect((await edit({ addAttendeeIds: ['pl-1', 'pl-3'] })).success).toBe(true);
+      expect(who()).toEqual(['n1 pl-1 pending', 'n1 pl-3 pending', 'n2 pl-1 pending', 'n2 pl-3 pending', 'p1 pl-1 attended']);
+    });
+
+    it('invites no one, and says so, when the lists can’t be read', async () => {
+      const origFrom = fake.from.bind(fake);
+      fake.from = ((table: string) => {
+        const api = origFrom(table);
+        if (table !== 'golf_event_attendance') return api;
+        const failed: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ data: null, error: { message: 'timeout' } }) };
+        for (const k of ['in', 'eq', 'order', 'range']) failed[k] = () => failed;
+        return { ...api, select: () => failed };
+      }) as typeof fake.from;
+      const res = (await edit({ addAttendeeIds: ['pl-3'] })) as { success: boolean; data?: { invitationsError?: string } };
+      expect(res.data?.invitationsError).toMatch(/invitations didn't/);
+      expect(who()).toHaveLength(3);
+    });
   });
 
   it('one date alone takes its own players', async () => {
