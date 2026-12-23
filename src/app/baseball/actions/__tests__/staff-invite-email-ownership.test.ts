@@ -133,7 +133,7 @@ describe('acceptStaffInvite (app layer) — the second line, not the only one', 
   });
 
   it('says the same when the database refuses the accept itself', () => {
-    // 20261223200000 checks the address again on the invitation row, whichever
+    // 20261223235000 checks the address again on the invitation row, whichever
     // version of the function runs. Its refusal arrives as an error, not as a
     // reason.
     const src = readFileSync(
@@ -141,7 +141,7 @@ describe('acceptStaffInvite (app layer) — the second line, not the only one', 
       'utf8',
     );
     const sql = readFileSync(
-      join(MIGRATIONS, '20261223200000_three_missing_checks.sql'),
+      join(MIGRATIONS, '20261223235000_three_missing_checks.sql'),
       'utf8',
     );
     expect(sql).toContain("RAISE EXCEPTION 'staff_invite_wrong_email'");

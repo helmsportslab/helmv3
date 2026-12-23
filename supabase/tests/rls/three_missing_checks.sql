@@ -1,5 +1,5 @@
 -- pgTAP contract for
--- 20261223200000_three_missing_checks.sql (held).
+-- 20261223235000_three_missing_checks.sql (held).
 --
 -- Proves:
 --   Messages: an admin who is not in a conversation reads none of its messages

@@ -22,5 +22,5 @@ CREATE OR REPLACE TRIGGER "baseball_coaches_guard_organization_id" BEFORE INSERT
 
 CREATE OR REPLACE TRIGGER "baseball_teams_guard_organization_id" BEFORE UPDATE OF "organization_id" ON "public"."baseball_teams" FOR EACH ROW EXECUTE FUNCTION "public"."guard_baseball_team_organization_id"();
 
--- A staff invitation is accepted by the account it was sent to (HELD 20261223200000).
+-- A staff invitation is accepted by the account it was sent to (HELD 20261223235000).
 CREATE OR REPLACE TRIGGER "baseball_staff_invitations_accept_owner" BEFORE UPDATE OF "status" ON "public"."baseball_staff_invitations" FOR EACH ROW WHEN ((("new"."status" = 'accepted'::"text") AND ("old"."status" IS DISTINCT FROM 'accepted'::"text"))) EXECUTE FUNCTION "helm_private"."baseball_staff_invite_accept_owner"();

@@ -1,7 +1,7 @@
--- Undoes 20261223200000_three_missing_checks.sql:
+-- Undoes 20261223235000_three_missing_checks.sql:
 -- the policy, the two triggers and their functions gone. No row was changed,
 -- so none is put back. The app after it works without them. Delete the ledger
--- row for 20261223200000 in the same transaction.
+-- row for 20261223235000 in the same transaction.
 --
 -- VERIFY: select 1 where not exists (select 1 from pg_policies where
 -- VERIFY:   policyname = 'golf_messages_admin_in_conversation')

@@ -26,7 +26,7 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   `/admin/reports` (super admins: the snapshot and any attachment through a
   five-minute signed link; Remove message or Dismiss). Opening it leaves one
   `audit_log` row (who, when, which reports, never the text); if that can't be
-  written, no message is shown. Held `20261223200000` also stops an admin
+  written, no message is shown. Held `20261223235000` also stops an admin
   reading other conversations directly.
 - **Block**: from the same menu, after a confirm, and only for someone the
   blocker shares a conversation with (`golf_block_user`). The blocker stops
