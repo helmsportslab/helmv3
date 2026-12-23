@@ -106,9 +106,8 @@ export async function notifyTeamAnnouncement(
   title: string,
   content: string,
   coachName: string,
-  // No /golf/dashboard/announcements/[id] route exists (deleted in W1) — kept
-  // for call-site compatibility but unused; link goes to the static list page.
-  _announcementId: string
+  // The link opens this post on Team Hub.
+  announcementId: string
 ) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://helmsportslabs.com';
 
@@ -116,7 +115,7 @@ export async function notifyTeamAnnouncement(
     title,
     content,
     coachName,
-    announcementUrl: `${baseUrl}/golf/dashboard/announcements`,
+    announcementUrl: `${baseUrl}/golf/dashboard/team-hub?tab=ann&post=${encodeURIComponent(announcementId)}`,
   });
 }
 

@@ -54,6 +54,8 @@ export interface HubNextProps {
   /** Opens Tasks on this task (a queue row's title). */
   openTask: (id: string) => void;
   tripGone: boolean;
+  /** The post a link named isn't among those listed (CH-10392). */
+  postGone: boolean;
   onPlanTrip?: () => void;
   onEditTrip?: (t: ChHubTrip) => void;
   /** Opens the trip's own list of players. */

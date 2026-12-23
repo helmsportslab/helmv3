@@ -167,7 +167,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P007 | 4 | 12 | 1 | 11 | 6 | 56 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 147 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
 | P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
-| P010 | 3 | 11 | — | 18 | 13 | 27 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 101 |
+| P010 | 3 | 11 | — | 19 | 13 | 27 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
@@ -1398,6 +1398,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100416 | CH-10315 | 04 Empty | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | implemented | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | 04 Empty | `A_LINK_TO_A_TASK_THAT_ISNT` | implemented | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
 | 100491 | CH-10391 | 04 Empty | `A_LINK_TO_A_TRIP_THAT_ISNT` | implemented | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) |
+| 100492 | CH-10392 | 04 Empty | `A_LINK_TO_A_POST_THAT_ISNT` | implemented | A link to an announcement (`?post=`) that isn't listed, when the posts read loaded |
 | 100501 | CH-10101 | 05 Validation | `POSTING_WITH_A_HEADLINE_UNDER_THREE_CHARACTERS` | implemented | Posting or saving an edit with a headline under three characters |
 | 100502 | CH-10102 | 05 Validation | `POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN` | implemented | Posting to chosen players with none chosen |
 | 100503 | CH-10103 | 05 Validation | `A_TRIP_WITH_A_NAME_UNDER_THREE` | implemented | A trip with a name under three characters |

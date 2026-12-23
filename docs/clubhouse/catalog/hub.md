@@ -117,6 +117,7 @@ Logistics first.
 | CH-10315 | Plan a trip: nobody chosen has a class during the trip | "No class meets during the trip for the travelers chosen." Only when the check ran in full: a check that could not is CH-10212 | `ClassClashes` | hub.test › CH-10315 |
 | CH-10390 | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) | The Tasks tab opens and says at its top: "That task was removed" + (player) "It’s no longer on your list." / (coach) "It’s no longer on the team’s list." Not shown when the coach's list is capped or failed to read, since a missing row there proves nothing; it clears when the person leaves the tab | `InlineNotice` in `screens/hub/TeamHub.tsx` | hub-gap-pass.test › CH-10390 |
 | CH-10391 | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) | The Travel tab opens and says at its top: "That trip isn’t here" + "It may have been removed, or it’s too far past to show in Team Hub." (trip reads are windowed, so an old trip is never called removed); it clears when the person leaves the tab | `InlineNotice` in `screens/hub/TeamHub.tsx` | hub-gap-pass.test › CH-10391 |
+| CH-10392 | A link to an announcement (`?post=`) that isn't listed, when the posts read loaded | Announcements opens and says at its top: "That post isn’t here" + "It may have been removed, or it’s older than the posts shown here." | `HubPosts` | hub.test › CH-10392 |
 
 ## 104xx Loading
 

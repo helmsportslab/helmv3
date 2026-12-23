@@ -132,12 +132,15 @@ export function generatePushPayload(
         data: { url: messagesUrl, type },
       };
     }
-    case 'team_announcement':
+    case 'team_announcement': {
+      // The post it is about (Team Hub opens it with Got it showing), else the announcements tab.
+      const post = idOf('announcementId');
       return {
         title: 'Team Announcement',
         body: String(data.title || ''),
-        data: { url: `${baseUrl}/golf/dashboard/announcements`, type },
+        data: { url: `${baseUrl}/golf/dashboard/team-hub?tab=ann${post ? `&post=${post}` : ''}`, type },
       };
+    }
     case 'task_assigned':
       return {
         title: 'New Task Assigned',

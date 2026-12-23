@@ -1494,6 +1494,20 @@ describe('Shell · behaviour contracts (P001)', () => {
     await expectCode('CH-1307', /^3 older unread aren’t listed here\. Mark all read clears them\./);
   });
 
+  it('CH-1307 a chat message row is listed but is not one of the rows the badge counts', async () => {
+    const user = userEvent.setup();
+    const read = new Date().toISOString();
+    const feed = Array.from({ length: 30 }, (_, i) =>
+      i === 1
+        ? item({ id: 'msg', title: 'Message from Coach', source: 'golf_calendar_notifications', category: 'messages', read_at: null })
+        : item({ id: `n${i}`, title: `Note ${i}`, read_at: i === 0 ? null : read }),
+    );
+    bell({ unread: 4, load: vi.fn(() => Promise.resolve({ success: true, data: { items: feed } })) });
+    await openAll(user);
+    await screen.findByText('Note 0');
+    await expectCode('CH-1307', /^3 older unread aren’t listed here\./);
+  });
+
   it('CH-1307 a short list has no older rows to mention', async () => {
     const user = userEvent.setup();
     bell({ unread: 1 });

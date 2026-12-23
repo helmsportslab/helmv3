@@ -5622,6 +5622,12 @@
         "schedule": "7 * * * *"
       },
       {
+        "id": "vercel_cron:/api/cron/event-reminder-read",
+        "kind": "vercel_cron",
+        "path": "/api/cron/event-reminder-read",
+        "schedule": "12 6 * * *"
+      },
+      {
         "id": "vercel_cron:/api/cron/event-reminders",
         "kind": "vercel_cron",
         "path": "/api/cron/event-reminders",

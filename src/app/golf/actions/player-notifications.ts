@@ -11,7 +11,7 @@
  */
 
 import { createClient } from '@/lib/supabase/server';
-import { calendarUnreadCutoffIso } from './unified-notifications-model';
+import { bellCalendarUnread } from '@/lib/golf/bell-unread';
 import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
@@ -173,16 +173,8 @@ async function getPlayerNotificationCountsImpl(
       // 5. Get unread messages count: the player's conversations, with their read and hide marks
       readViewerParticipants(supabase, userId),
 
-      // 6. Get unread calendar notifications count
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any)
-        .from('golf_calendar_notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .is('read_at', null)
-        // Older calendar rows no longer count as unread (audit row 56); the
-        // feed collapses them into one summary item. Same cutoff as the feed.
-        .gte('created_at', calendarUnreadCutoffIso()) as Promise<{ count: number | null; error: unknown }>,
+      // 6. Unread calendar notifications, chat messages left out (the same count the coach's badge and the feed use)
+      bellCalendarUnread(supabase, userId),
     ]);
 
     const lastSeenAt = notifStateResult.data?.last_announcements_seen_at || null;

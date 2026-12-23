@@ -342,6 +342,7 @@ Team Operations · active · criticality high · owner product
 | `vercel_cron:/api/cron/db-observability-prune` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/db-stat-delta` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/db-table-health` | vercel_cron | _unmapped_ |
+| `vercel_cron:/api/cron/event-reminder-read` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/event-reminders` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/golf-demo-refresh` | vercel_cron | `golf_round_lifecycle` |
 | `vercel_cron:/api/cron/helm-debug-prune` | vercel_cron | _unmapped_ |

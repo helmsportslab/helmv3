@@ -10,6 +10,7 @@ import type { ChHubAnnouncement } from '../../../data/hub';
 import { isProvisional } from '../../../data/hub-shape';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
+import { InlineNotice } from '../../../ui/Notices';
 import { Menu } from '../../../ui/Menu';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { plural, pluralWord } from '../../../lib/plural';
@@ -136,6 +137,12 @@ function OlderPost({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const asked = p.postToFocus === a.id;
   const [open, setOpen] = useState(asked);
+  // A link that names this post while the page is already up opens it too.
+  const [wasAsked, setWasAsked] = useState(asked);
+  if (asked !== wasAsked) {
+    setWasAsked(asked);
+    if (asked) setOpen(true);
+  }
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (asked) box.current?.scrollIntoView?.({ block: 'center' });
@@ -185,9 +192,12 @@ function OlderPost({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
 export function HubPosts({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   if (p.data.announcements.error) return <HubFailed title="Announcements" id="ch-hn-anns" code="CH-10206" what="announcements" covered={p.covered} />;
+  // CH-10392: an alert's link to a post that isn't listed (removed, or older than the posts shown here).
+  const gone = p.postGone ? <InlineNotice code="CH-10392" title="That post isn’t here" body="It may have been removed, or it’s older than the posts shown here." /> : null;
   if (!p.anns.length) {
     return (
       <div className="ch-hn-stack">
+        {gone}
         {coach && p.onCompose && !p.phone ? <ComposeLine onOpen={p.onCompose} /> : null}
         <EmptyState
           size="page"
@@ -206,6 +216,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
   return (
     <div className="ch-hn-stack">
       <h2 className="ch-sr-only">Announcements</h2>
+      {gone}
       {coach && p.onCompose && !p.phone ? (
         <HubStep order={0}>
           <ComposeLine onOpen={p.onCompose} />

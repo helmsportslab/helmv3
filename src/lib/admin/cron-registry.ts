@@ -29,6 +29,8 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   // wording from the Message Batch. A 200 no-op until 20261211150000 (held) is applied; push stays off per team until switched on.
   { jobType: 'coachhelm-ask-digest', path: '/api/cron/coachhelm-ask-digest', cadenceMinutes: 60, schedule: '50 * * * *' },
   { jobType: 'event-reminders', path: '/api/cron/event-reminders', cadenceMinutes: 60, schedule: '0 * * * *' },
+  // Marks the bell's reminder rows read once their event has ended. Sets read_at and nothing else.
+  { jobType: 'event-reminder-read', path: '/api/cron/event-reminder-read', cadenceMinutes: DAILY, schedule: '12 6 * * *' },
   // Moved off "0 * * * *" 2026-09-06 (cron consolidation) — it fired the same
   // minute as event-reminders, which owns the top of the hour.
   { jobType: 'task-reminders', path: '/api/cron/task-reminders', cadenceMinutes: 60, schedule: '5 * * * *' },

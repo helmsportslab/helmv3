@@ -3054,13 +3054,13 @@ afterEach(() => {
 });
 
 /** GAP-S-26 (moved here from hub-gap-pass so this file names CH-10390 and CH-10391, see 102401): a deep link's target. */
-function showFocus(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; focusTrip?: string } = {}) {
+function showFocus(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; focusTrip?: string; focusPost?: string } = {}) {
   const user = userEvent.setup();
   render(
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <div className="ch-root" data-ui="clubhouse">
-          <TeamHub data={data} writes={writes()} initialTab={opts.tab} focusTask={opts.focusTask} focusTrip={opts.focusTrip} viewerName="Maya Reyes" />
+          <TeamHub data={data} writes={writes()} initialTab={opts.tab} focusTask={opts.focusTask} focusTrip={opts.focusTrip} focusPost={opts.focusPost} viewerName="Maya Reyes" />
         </div>
       </ToastProvider>
     </LazyMotion>,
@@ -3174,3 +3174,26 @@ describe('Team Hub · heading order (F-0063)', () => {
     expect(within(panel).getByRole('heading', { level: 2, name: 'Announcements' })).toBeTruthy();
   });
 });
+
+// Item 28: an announcement's alert names its post (?post=), so the post opens with Got it in front of the player.
+describe('a link to one announcement', () => {
+  const rows = PREVIEW_HUB_PLAYER.announcements.rows;
+  const earlier = { ...rows[0]!, id: 'earlier-post', title: 'Earlier van note', needAck: true, acked: false };
+  const data = { ...PREVIEW_HUB_PLAYER, announcements: { rows: [rows[0]!, earlier], error: false } };
+
+  it('opens Announcements with that post expanded and Got it showing', () => {
+    showFocus(data, { focusPost: 'earlier-post' });
+    expect(screen.getByRole('tab', { name: tabName('Announcements'), selected: true })).toBeTruthy();
+    const post = screen.getByRole('button', { name: 'Earlier van note' });
+    expect(post.getAttribute('aria-expanded')).toBe('true');
+    expect(within(post.closest('.ch-hn-op') as HTMLElement).getByRole('button', { name: /Got it/ })).toBeTruthy();
+    expect(code('CH-10392')).toBeNull();
+  });
+
+  it('CH-10392 a post that isn’t listed says so', () => {
+    showFocus(data, { focusPost: 'gone' });
+    expect(screen.getByRole('tab', { name: tabName('Announcements'), selected: true })).toBeTruthy();
+    expect(code('CH-10392')!.textContent).toMatch(/That post isn’t here/);
+  });
+});
+

@@ -10,7 +10,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { calendarUnreadCutoffIso } from './unified-notifications-model';
+import { bellCalendarUnread } from '@/lib/golf/bell-unread';
 import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
 import { getGolfActiveTeamConversationIds } from '@/app/actions/messages';
 
@@ -69,16 +69,9 @@ async function getCoachNotificationCountsImpl(
 
     // Run queries in parallel
     const [calendarResult, conversationsResult] = await Promise.all([
-      // 1. Unread calendar notifications
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any)
-        .from('golf_calendar_notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', viewerId)
-        .is('read_at', null)
-        // Older calendar rows no longer count as unread (audit row 56); the
-        // feed collapses them into one summary item. Same cutoff as the feed.
-        .gte('created_at', calendarUnreadCutoffIso()) as Promise<{ count: number | null; error: unknown }>,
+      // 1. Unread calendar notifications, chat messages left out. Older rows no longer count either (audit row 56):
+      // the feed collapses them into one summary item, with the same cutoff.
+      bellCalendarUnread(supabase, viewerId),
 
       // 2. Conversations the coach participates in, with their read and hide marks
       readViewerParticipants(supabase, viewerId),

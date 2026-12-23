@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import { DELIVERY_NOTIFICATION_GROUPS } from '@/lib/coachhelm/v3/notifications/types';
 import {
+  notificationActionUrl,
   categorizeCalendarNotificationRow,
   categorizeNotificationRow,
   clampNotificationsLimit,
@@ -360,3 +361,17 @@ describe('itemMatchesFilter / countByCategory', () => {
     expect(counts.announcements).toBe(0);
   });
 });
+
+describe('notificationActionUrl for an announcement saved with the list’s address', () => {
+  const data = { announcement_id: '6f1c2a10-0000-4000-8000-000000000001' };
+  it('opens its own post on Team Hub', () => {
+    expect(notificationActionUrl({ action_url: '/golf/dashboard/announcements', data })).toBe(
+      '/golf/dashboard/team-hub?tab=ann&post=6f1c2a10-0000-4000-8000-000000000001',
+    );
+  });
+  it('keeps any other address, and a row with no post id', () => {
+    expect(notificationActionUrl({ action_url: '/golf/dashboard/announcements', data: null })).toBe('/golf/dashboard/announcements');
+    expect(notificationActionUrl({ action_url: '/golf/dashboard/tasks', data })).toBe('/golf/dashboard/tasks');
+  });
+});
+

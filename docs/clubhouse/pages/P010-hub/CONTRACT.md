@@ -98,6 +98,7 @@ search or filter, so it has no filtered empty state.
 | 100416 | CH-10315 | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | `A_LINK_TO_A_TASK_THAT_ISNT` | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
 | 100491 | CH-10391 | `A_LINK_TO_A_TRIP_THAT_ISNT` | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) |
+| 100492 | CH-10392 | `A_LINK_TO_A_POST_THAT_ISNT` | A link to an announcement (`?post=`) that isn't listed, when the posts read loaded |
 
 ## 05 — Validation
 

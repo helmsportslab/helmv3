@@ -30,6 +30,13 @@ describe('push payload deep links (NAV-IA3)', () => {
     expect(url('task_reminder', { taskId: '../x?y' })).toBe('/golf/dashboard/tasks');
   });
 
+  // Item 28: every announcement alert linked to one fixed address, so the post it was about had to be found by hand.
+  it('opens the announcement it is about on Team Hub, else the announcements tab', () => {
+    expect(url('team_announcement', { title: 'Van time', announcementId: 'a-1' })).toBe('/golf/dashboard/team-hub?tab=ann&post=a-1');
+    expect(url('team_announcement', { title: 'Van time' })).toBe('/golf/dashboard/team-hub?tab=ann');
+    expect(url('team_announcement', { announcementId: '../x?y' })).toBe('/golf/dashboard/team-hub?tab=ann');
+  });
+
   it('sends a plan assignment to the player plan tab, not the redirect shim', () => {
     expect(url('dev_plan_assigned', {})).toBe('/golf/dashboard/coachhelm?view=development');
   });

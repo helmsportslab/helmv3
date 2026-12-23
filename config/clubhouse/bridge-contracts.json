@@ -13481,6 +13481,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100492,
+    "page": "P010",
+    "category": 4,
+    "item": 92,
+    "name": "A_LINK_TO_A_POST_THAT_ISNT",
+    "chCode": "CH-10392",
+    "meaning": "A link to an announcement (`?post=`) that isn't listed, when the posts read loaded",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100501,
     "page": "P010",
     "category": 5,

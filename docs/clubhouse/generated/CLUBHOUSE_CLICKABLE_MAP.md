@@ -37,11 +37,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-010 492 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 538 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-015 604 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
-- CTL-P001-088 620 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
-- CTL-P001-089 622 `button` "Close notifications" (button, onClick)
+- CTL-P001-010 493 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 539 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-015 605 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-088 621 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
+- CTL-P001-089 623 `button` "Close notifications" (button, onClick)
 
 ### `src/clubhouse/shell/BellBriefing.tsx`
 
@@ -1422,8 +1422,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 641 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 651 `Button` "{label}" (button, onClick)
+- CTL-P010-001 650 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 660 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1465,9 +1465,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
-- CTL-P010-092 35 `button` "More for {title}" (button)
-- CTL-P010-114 148 `button` "{title}" (button, onClick)
-- CTL-P010-093 262 `button` "Post to the team…" (button, onClick)
+- CTL-P010-092 36 `button` "More for {title}" (button)
+- CTL-P010-114 155 `button` "{title}" (button, onClick)
+- CTL-P010-093 273 `button` "Post to the team…" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 

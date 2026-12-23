@@ -95,6 +95,7 @@ export function TeamHub({
   viewerName,
   focusTask,
   focusTrip,
+  focusPost,
 }: {
   data: ChTeamHub;
   writes?: ChHubWrites;
@@ -104,25 +105,31 @@ export function TeamHub({
   focusTask?: string | null;
   /** A trip Calendar's View itinerary named (`?tab=travel&trip=`): Travel scrolls it into view once. */
   focusTrip?: string | null;
+  /** A post an alert named (`?post=`): Announcements opens with it expanded. */
+  focusPost?: string | null;
 }) {
   const router = useRouter();
   const phone = useChPhone();
   const coach = data.role === 'coach';
   // A task named without a tab (an older notification's `?task=`) opens Tasks: Home's tiles hold no task rows to light.
-  const [tab, setTab] = useState<ChHubTab>(initialTab ?? (focusTask ? 'tasks' : 'home'));
+  const [tab, setTab] = useState<ChHubTab>(initialTab ?? (focusTask ? 'tasks' : focusPost ? 'ann' : 'home'));
   // Consumed by the row on its first paint, so a later toggle, refresh or tab switch never scrolls back to it.
   const [taskToFocus, setTaskToFocus] = useState<string | null>(focusTask ?? null);
-  const [postToFocus, setPostToFocus] = useState<string | null>(null);
+  const [postToFocus, setPostToFocus] = useState<string | null>(focusPost ?? null);
   // A new address on the same page (a notification's ?tab=tasks&task= while Team Hub is open) re-renders the route
   // without remounting it, so the tab and the task follow the address; the page stood on its first tab (2026-10-14).
   const [tripToFocus, setTripToFocus] = useState<string | null>(focusTrip ?? null);
-  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip });
-  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip) {
-    setSeenAddress({ initialTab, focusTask, focusTrip });
+  const [seenAddress, setSeenAddress] = useState({ initialTab, focusTask, focusTrip, focusPost });
+  if (seenAddress.initialTab !== initialTab || seenAddress.focusTask !== focusTask || seenAddress.focusTrip !== focusTrip || seenAddress.focusPost !== focusPost) {
+    setSeenAddress({ initialTab, focusTask, focusTrip, focusPost });
     if (initialTab && initialTab !== seenAddress.initialTab) setTab(initialTab);
     else if (!initialTab && focusTask && focusTask !== seenAddress.focusTask) setTab('tasks');
     if (focusTask && focusTask !== seenAddress.focusTask) setTaskToFocus(focusTask);
     if (focusTrip && focusTrip !== seenAddress.focusTrip) setTripToFocus(focusTrip);
+    if (focusPost && focusPost !== seenAddress.focusPost) {
+      setPostToFocus(focusPost);
+      if (!initialTab) setTab('ann');
+    }
   }
   const taskFocused = () => setTaskToFocus(null);
   const tripFocused = () => setTripToFocus(null);
@@ -528,6 +535,7 @@ export function TeamHub({
   // and a coach's capped task list may hold the task past its cap. A trip can also be older than the trips the hub reads.
   const taskGone = !!taskToFocus && !data.tasks.error && !(data.tasks.total != null && data.tasks.total > data.tasks.rows.length + (data.tasks.older?.length ?? 0)) && ![...tasks.rows, ...tasks.older].some((t) => t.id === taskToFocus);
   const tripGone = !!tripToFocus && !data.trips.error && !tripRows.some((t) => t.id === tripToFocus);
+  const postGone = !!postToFocus && !data.announcements.error && !anns.some((a) => a.id === postToFocus);
 
   // CH-10701: a tab, a reply or a chip ticks; the current one is silent. The Segmented ticks its own press (choose); the
   // strip's links tick here (pick).
@@ -537,6 +545,7 @@ export function TeamHub({
     // Leaving the tab a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
     if (tab === 'tasks' && taskGone) setTaskToFocus(null);
     if (tab === 'travel' && tripGone) setTripToFocus(null);
+    if (tab === 'ann' && postGone) setPostToFocus(null);
     setTabDir(hubTabDir(tab, t, data.role));
     setTab(t);
   };
@@ -733,6 +742,7 @@ export function TeamHub({
               openTask={openTask}
               openPost={openPost}
               tripGone={tripGone}
+              postGone={postGone}
               onPlanTrip={coach ? planTrip : undefined}
               onEditTrip={coach ? setEditingTrip : undefined}
               onEditTravelers={coach && writes.setTripTravelers ? setEditingTravelers : undefined}

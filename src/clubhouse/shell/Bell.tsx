@@ -484,9 +484,10 @@ export function Bell() {
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
-  // The badge counts every unread row; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
-  // reachable one by one, so the panel says so (Mark all read clears them).
-  const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - countUnread(items)) : 0;
+  // The badge counts every unread row but chat messages (Messages counts those); the list holds the newest FEED_LIMIT.
+  // Past that page, unread rows are counted but not reachable one by one, so the panel says so (Mark all read clears them).
+  const counted = items?.filter((i) => !(i.source === 'golf_calendar_notifications' && i.category === 'messages'));
+  const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - countUnread(counted ?? [])) : 0;
   return (
     <>
       <button data-ctl="CTL-P001-010"
