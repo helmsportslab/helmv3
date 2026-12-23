@@ -1436,14 +1436,14 @@
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
-  padding: 12px;
+  column-gap: var(--ch-space-3);
+  padding: var(--ch-space-3);
 }
 .ch-ox-getapp__code {
   box-sizing: border-box;
   width: 112px;
   height: 112px;
-  padding: 12px;
+  padding: var(--ch-space-3);
   border-radius: var(--ch-radius-md);
   background: var(--ch-print-paper);
   fill: var(--ch-print-ink);
