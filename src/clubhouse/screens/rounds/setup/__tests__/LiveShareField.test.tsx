@@ -205,6 +205,29 @@ describe('Round setup: what Start sends for live sharing (PMAC-04)', () => {
     expect(setNext).toHaveBeenCalledTimes(1);
   });
 
+  it('Start pressed again straight after a refusal, before the screen has gone back, never sends the refused level', async () => {
+    const user = userEvent.setup();
+    let land: (v: unknown) => void = () => {};
+    const setNext = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((r) => (land = r)))
+      .mockResolvedValue({ success: true, data: { share: 'team', seq: null, clamped: false } });
+    const p = ports({
+      setNext: setNext as unknown as LiveSharePorts['setNext'],
+      loadPrefs: vi.fn(async () => ({ practiceShare: 'off' as const, pendingNext: 'off' as const })),
+    });
+    const flush = flushRef();
+    render(<LiveShareField type="practice" ports={p} flush={flush} />);
+    await user.click(await screen.findByRole('radio', { name: 'Coaches and team' }));
+    await waitFor(() => expect(setNext).toHaveBeenCalledWith('team', true));
+    const started = flush.current!();
+    land({ success: false, error: 'Couldn’t change sharing. Try again.', code: 'CH-16664', retryable: true });
+    await started;
+    expect(screen.getByRole('radio', { name: 'Coaches and team' }).getAttribute('aria-checked')).toBe('true');
+    await expect(flush.current!()).resolves.toEqual({ success: true });
+    expect(setNext).toHaveBeenCalledTimes(1);
+  });
+
   it('a choice made here more than 20 minutes before Start is sent again: the database forgets a held choice after 30', async () => {
     const user = userEvent.setup();
     const p = ports();
