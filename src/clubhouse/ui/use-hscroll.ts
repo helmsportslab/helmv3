@@ -18,6 +18,15 @@ const mark = (el: HTMLElement, name: 'start' | 'end', more: boolean) => {
  * component already holds on it.
  */
 export function useHScroll<T extends HTMLElement>(own?: MutableRefObject<T | null>) {
+  return useScrollEdges<T>('x', own);
+}
+
+/** The same for a list that scrolls up and down: `data-end` while more sits below the fold, so its foot can fade. */
+export function useVScroll<T extends HTMLElement>() {
+  return useScrollEdges<T>('y');
+}
+
+function useScrollEdges<T extends HTMLElement>(axis: 'x' | 'y', own?: MutableRefObject<T | null>) {
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
   return useCallback(
@@ -27,8 +36,10 @@ export function useHScroll<T extends HTMLElement>(own?: MutableRefObject<T | nul
       if (own) own.current = el;
       if (!el) return;
       const sync = () => {
-        mark(el, 'start', el.scrollLeft > SLACK);
-        mark(el, 'end', el.scrollWidth - el.clientWidth - el.scrollLeft > SLACK);
+        const at = axis === 'x' ? el.scrollLeft : el.scrollTop;
+        const room = axis === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+        mark(el, 'start', at > SLACK);
+        mark(el, 'end', room - at > SLACK);
       };
       const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
       const watch = () => {
@@ -50,7 +61,7 @@ export function useHScroll<T extends HTMLElement>(own?: MutableRefObject<T | nul
         delete el.dataset.end;
       };
     },
-    [own],
+    [axis, own],
   );
 }
 

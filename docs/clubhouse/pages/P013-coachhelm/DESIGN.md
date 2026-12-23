@@ -297,7 +297,7 @@ screen. A read opens with **the Read**, four lines under its title
   or a real `sg_baseline` or `peer_delta` estimate (nothing for a zero or a
   rough estimate, never "0.0 strokes"), and the confidence word.
 - **Why**: a cause seen in the shots, marked "Measured in your shots", with the
-  drivers' counts; otherwise "Not traced yet: the record does not say why."
+  drivers' counts; otherwise "The rounds don’t show why yet."
   A player never sees an inferred cause (owner default for supercharge open
   question 3, "hide"): no cause sentence and no "Likely, not measured" marker,
   here or in "Why CoachHelm thinks so". A coach's rendering keeps "Likely, not

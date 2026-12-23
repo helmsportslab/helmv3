@@ -69,9 +69,12 @@ to 0.05 prod / 0 dev) or setting it back to a lower value.
 
 ## Session Replay privacy
 
-`Sentry.replayIntegration({...})`, gated `!isDev` (skipped in development —
-DOM-mutation recording overhead) exactly like `browserTracingIntegration`'s
-sibling pattern.
+The recorder lives alone in `src/lib/observability/replay-recorder.ts` and is
+fetched after the page is up (`record-once-page-is-up.ts`), so no page waits
+for its code. It is skipped in development and never fetched in the iOS app.
+A crash in the first moments of a visit, before the recorder arrives, has no
+replay. Do not name `replayIntegration` or `getReplay` in a file that loads
+with the page: either one brings the whole recorder back into the first files.
 
 - `maskAllText: true` (unchanged) — every text node is masked by default.
 - `maskAllInputs: true` — now **explicit** (it was the SDK's own default
@@ -122,8 +125,8 @@ skipped entirely in development (`next.config.mjs`'s `isDev` branch). If
 this integration were active in dev, no frame would ever carry the
 first-party marker, every frame would read as third-party, and
 `drop-error-if-contains-third-party-frames` would silently drop **every**
-client error in local development. It is gated the same way `replayIntegration`
-is, immediately above it.
+client error in local development. It is gated the same way the replay recorder
+is.
 
 The `'helm-web'` string must match between the two files exactly — pinned by
 `src/lib/security/__tests__/sentry-application-key.test.ts`.

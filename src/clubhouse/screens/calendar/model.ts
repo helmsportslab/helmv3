@@ -1,3 +1,4 @@
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
 import { sunTimes, type LatLng } from '../../lib/sun';
 import { plural } from '../../lib/plural';
 import { zoneFormat } from '../../lib/zone-format';
@@ -182,18 +183,21 @@ export function focusHour(dates: string[], events: Array<{ date: string; allDay?
 
 /**
  * Why a player can no longer reply, or null: the server's locks (lib/calendar/rsvp.ts, as Fairway's drawer reads them).
- * A timed event locks at its stored start, an all-day one 24 hours after its stored UTC midnight, every day of a run
- * with the run, and any event past its reply deadline. Without the browser's clock (`ms`: the server's first render, a
+ * A timed event locks at its stored start, an all-day one once its last day is over in the team's zone (`repliesCloseAt`),
+ * every day of a run with the run, and any event past its reply deadline. Without the browser's clock (`ms`: the server's first render, a
  * frozen preview) it reads the team's day and hour instead.
  */
 export function replyLock(
   e: Pick<ChCalEvent, 'startIso' | 'allDay' | 'date' | 'start' | 'span' | 'rsvpDeadline'>,
   now: { date: string; hour: number; ms?: number },
 ): 'started' | 'deadline' | null {
-  const lockAt = Date.parse(e.startIso) + (e.allDay ? 86_400_000 : 0);
+  const lockAt = Date.parse(e.startIso);
   const first = e.span?.from ?? e.date;
-  const started =
-    now.ms != null && Number.isFinite(lockAt) ? lockAt <= now.ms : first < now.date || (first === now.date && !e.allDay && (e.span?.start ?? e.start ?? 0) <= now.hour);
+  const started = e.allDay
+    ? (e.span?.to ?? e.date) < now.date
+    : now.ms != null && Number.isFinite(lockAt)
+      ? lockAt <= now.ms
+      : first < now.date || (first === now.date && (e.span?.start ?? e.start ?? 0) <= now.hour);
   if (started) return 'started';
   const deadline = e.rsvpDeadline ? Date.parse(e.rsvpDeadline) : NaN;
   return now.ms != null && Number.isFinite(deadline) && deadline < now.ms ? 'deadline' : null;
@@ -224,15 +228,16 @@ export function playerMine(reply: ChRsvp | undefined, closed: boolean, openToTea
 /**
  * A stored event row takes no reply now: the rules updateRSVP enforces (lib/calendar/rsvp.ts), as Team Hub's
  * `replyIsClosed` reads them: it doesn't ask for replies (null reads as off), it is cancelled, it has started (an all-day
- * event a day after its stored start), or it is past its RSVP deadline.
+ * event once its last day ends in the team's zone), or it is past its RSVP deadline.
  */
 export function replyClosedAt(
-  e: { requires_rsvp?: boolean | null; status?: string | null; cancelled_at?: string | null; all_day: boolean | null; start_time: string; rsvp_deadline?: string | null },
+  e: { requires_rsvp?: boolean | null; status?: string | null; cancelled_at?: string | null; all_day: boolean | null; start_time: string; end_time?: string | null; rsvp_deadline?: string | null },
   nowMs: number,
+  timeZone?: string,
 ): boolean {
   if (e.requires_rsvp !== true || e.status === 'cancelled' || e.cancelled_at) return true;
-  const start = Date.parse(e.start_time);
-  if (Number.isFinite(start) && (e.all_day ? start + 86_400_000 : start) <= nowMs) return true;
+  const closes = repliesCloseAt(e, timeZone);
+  if (closes != null && closes <= nowMs) return true;
   return !!e.rsvp_deadline && Date.parse(e.rsvp_deadline) < nowMs;
 }
 

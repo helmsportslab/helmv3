@@ -5,6 +5,7 @@
  * for the GolfHelm calendar system
  */
 
+import { repliesCloseAt } from '@/lib/calendar/reply-lock';
 import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { GolfCoach, GolfEvent, GolfEventAttendance, GolfPlayer } from '@/lib/types/golf';
@@ -556,7 +557,7 @@ export interface UpdateRSVPOptions {
  * Locks (all skipped under options.coachOverride):
  * - RSVPDeadlinePassedError when rsvp_deadline has passed
  * - RSVPLockedError('event_started') once the event has started (all-day
- *   events lock 24h after their stored UTC-midnight start)
+ *   events lock at midnight in the team's zone after their last day)
  * - RSVPLockedError('event_cancelled') for soft-cancelled events
  *
  * Server-side enforcement so a stale client tab can't slip a late RSVP in.
@@ -591,14 +592,12 @@ export async function updateRSVP(
       throw new RSVPLockedError('event_cancelled', 'This event has been cancelled');
     }
 
-    // Lock after the event starts. All-day events store start_time as
-    // UTC midnight, so they get a 24h grace window covering the whole day.
-    const startMs = event.start_time ? new Date(event.start_time).getTime() : null;
-    if (startMs !== null && Number.isFinite(startMs)) {
-      const lockMs = event.all_day ? startMs + 24 * 60 * 60 * 1000 : startMs;
-      if (lockMs <= Date.now()) {
-        throw new RSVPLockedError('event_started', 'This event has already started');
-      }
+    // Lock after the event starts; an all-day one once its last day ends in the
+    // team's zone (repliesCloseAt, the rule every screen shows).
+    const timeZone = event.all_day ? await resolveTeamTimeZone([event.team_id], supabase, 'rsvp.updateRSVP') : null;
+    const lockMs = repliesCloseAt(event, timeZone);
+    if (lockMs !== null && lockMs <= Date.now()) {
+      throw new RSVPLockedError('event_started', 'This event has already started');
     }
 
     if (event.rsvp_deadline && new Date(event.rsvp_deadline).getTime() < Date.now()) {

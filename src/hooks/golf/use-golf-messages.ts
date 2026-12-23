@@ -238,6 +238,55 @@ export interface GolfMessage extends Omit<GolfMessageRow, 'notify_anyway' | 'not
 export interface GolfReadMarks {
   status: 'loading' | 'ready' | 'error';
   byUser: ReadonlyMap<string, string | null>;
+  /** When a member added later starts reading (`sees_from`); a member who reads everything has no entry. */
+  startByUser?: ReadonlyMap<string, string>;
+}
+
+type SeatRow = { user_id: string; last_read_at: string | null; sees_from?: string | null };
+
+/** A cached read map's entries; one saved before starts were kept has no third value. */
+type CachedReadMark = [userId: string, lastReadAt: string | null, seesFrom?: string | null];
+
+/** The marks a cached read map or a fresh read holds. */
+function readMarksOf(entries: ReadonlyArray<CachedReadMark>): GolfReadMarks {
+  return {
+    status: 'ready',
+    byUser: new Map(entries.map(([id, read]) => [id, read])),
+    startByUser: new Map(entries.flatMap(([id, , from]) => (from ? [[id, from] as const] : []))),
+  };
+}
+
+/** One member's start as a realtime row gives it: no word on it leaves the map alone. */
+function withSeatStart(prev: ReadonlyMap<string, string> | undefined, userId: string, seesFrom: string | null | undefined): ReadonlyMap<string, string> | undefined {
+  if (seesFrom === undefined || (prev?.get(userId) ?? null) === seesFrom) return prev;
+  const next = new Map(prev);
+  if (seesFrom) next.set(userId, seesFrom);
+  else next.delete(userId);
+  return next;
+}
+
+/**
+ * `sees_from` is HELD (20261223050000, supabase/migrations/HELD.md): until it is applied the column is missing and
+ * `database.ts` does not name it. The first read finds that out (42703) and reads again without it, and this browser
+ * remembers it for a few minutes, so a thread doesn't fail a read each time it opens. After the apply and
+ * `npm run db:types`, the cast and the second read go.
+ */
+const NO_START_COLUMN_TTL_MS = 5 * 60_000;
+let noStartColumnUntil = 0;
+
+/** Every current member's read mark and start in a conversation. */
+async function readSeats(supabase: ReturnType<typeof createClient>, conversationId: string) {
+  const read = (columns: string) =>
+    supabase
+      .from('golf_conversation_participants')
+      .select(columns as 'user_id, last_read_at')
+      .eq('conversation_id', conversationId);
+  if (Date.now() >= noStartColumnUntil) {
+    const full = await read('user_id, last_read_at, sees_from');
+    if (full.error?.code !== '42703') return full;
+    noStartColumnUntil = Date.now() + NO_START_COLUMN_TTL_MS;
+  }
+  return read('user_id, last_read_at');
 }
 
 /** The viewer-scoped cache key of a conversation's read map. */
@@ -696,17 +745,17 @@ export function useGolfMessages(
   const [otherParticipantLastReadAt, setOtherParticipantLastReadAt] = useState<string | null>(null);
   const warmMarks =
     canReadCache && conversationId && viewerUserId
-      ? readCachedResource<Array<[string, string | null]>>(readMarksCacheKey(conversationId, viewerUserId))
+      ? readCachedResource<CachedReadMark[]>(readMarksCacheKey(conversationId, viewerUserId))
       : null;
   const [readMarks, setReadMarks] = useState<GolfReadMarks>(() =>
-    warmMarks?.data ? { status: 'ready', byUser: new Map(warmMarks.data) } : { status: 'loading', byUser: new Map() },
+    warmMarks?.data ? readMarksOf(warmMarks.data) : { status: 'loading', byUser: new Map() },
   );
   // A thread switch must never paint the previous group's receipts, even while the new read is pending or fails.
   const marksScope = `${conversationId}\u0000${viewerUserId ?? ''}`;
   const [readMarksScope, setReadMarksScope] = useState(marksScope);
   if (readMarksScope !== marksScope) {
     setReadMarksScope(marksScope);
-    setReadMarks(warmMarks?.data ? { status: 'ready', byUser: new Map(warmMarks.data) } : { status: 'loading', byUser: new Map() });
+    setReadMarks(warmMarks?.data ? readMarksOf(warmMarks.data) : { status: 'loading', byUser: new Map() });
     setOtherParticipantLastReadAt(null);
   }
   const [isOtherTyping, setIsOtherTyping] = useState(false);
@@ -830,10 +879,7 @@ export function useGolfMessages(
     const uid = currentUserIdRef.current;
     if (!conversationId || !uid) return;
 
-    const { data: participants, error: participantsError } = await supabase
-      .from('golf_conversation_participants')
-      .select('user_id, last_read_at')
-      .eq('conversation_id', conversationId);
+    const { data: participants, error: participantsError } = await readSeats(supabase, conversationId);
 
     if (participantsError && !cutOffByLeaving(participantsError, threadLeft(leftRef, liveConversationIdRef, conversationId))) {
       logError(
@@ -854,7 +900,7 @@ export function useGolfMessages(
 
     if (participantsError || !participants) {
       // Keep the map held so far: a failed refetch never draws a false zero.
-      setReadMarks((prev) => ({ status: 'error', byUser: prev.byUser }));
+      setReadMarks((prev) => ({ ...prev, status: 'error' }));
       return;
     }
     if (!participants.some((p) => p.user_id === uid)) {
@@ -862,10 +908,10 @@ export function useGolfMessages(
       setReadMarks({ status: 'error', byUser: new Map() });
       return;
     }
-    const byUser = new Map(participants.map((p) => [p.user_id, p.last_read_at] as [string, string | null]));
-    setReadMarks({ status: 'ready', byUser });
+    const entries = (participants as SeatRow[]).map((p): CachedReadMark => [p.user_id, p.last_read_at, p.sees_from ?? null]);
+    setReadMarks(readMarksOf(entries));
     if (getCacheEpoch() === cacheEpochAtMountRef.current) {
-      writeCachedResourceIfCurrent(readMarksCacheKey(conversationId, uid), [...byUser], cacheEpochAtMountRef.current);
+      writeCachedResourceIfCurrent(readMarksCacheKey(conversationId, uid), entries, cacheEpochAtMountRef.current);
     }
     // Direct threads only (exactly two members): "the other participant" is meaningless in a group, which used to
     // keep an arbitrary member's time here (P-1 8.1). A group never sets isRead.
@@ -1187,10 +1233,15 @@ export function useGolfMessages(
         },
         (payload) => {
           if (liveConversationIdRef.current !== conversationId) return;
-          const updated = payload.new as { user_id: string; last_read_at: string | null };
-          // Every member's read, kept monotonic (a late event never takes a "seen" back).
+          const updated = payload.new as SeatRow;
+          // Every member's read, kept monotonic (a late event never takes a "seen" back). Somebody just added is first
+          // heard of here, so their start comes with it.
           setReadMarks((prev) => (prev.byUser.has(updated.user_id) || prev.status === 'ready'
-            ? { status: prev.status, byUser: monotonicReadMark(prev.byUser, updated.user_id, updated.last_read_at) }
+            ? {
+                status: prev.status,
+                byUser: monotonicReadMark(prev.byUser, updated.user_id, updated.last_read_at),
+                startByUser: withSeatStart(prev.startByUser, updated.user_id, updated.sees_from),
+              }
             : prev));
           // Only update if it's the other participant's read status (a direct thread: two members).
           if (updated.user_id !== currentUserIdRef.current && updated.last_read_at && readMarksSizeRef.current <= 2) {

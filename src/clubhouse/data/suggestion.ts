@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
-import { getActivePlayerTeamMembership, resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
+import { getActivePlayerTeamMembership, readTeamForRequest, resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
 import { sendOpsAlert } from '@/lib/admin/digest/transport';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
@@ -61,7 +61,7 @@ async function teamNameFor(
     if (role === 'coach' && coach) {
       const team = await resolveCoachActiveTeamForRequest(coach.organization_id ?? null, coach.id);
       if (team.status !== 'ok') return null;
-      const { data, error } = await supabase.from('golf_teams').select('name').eq('id', team.teamId).maybeSingle();
+      const { data, error } = await readTeamForRequest(supabase, team.teamId);
       // A read that failed says "No team" rather than lose the suggestion.
       if (error) return null;
       return (data as { name?: string } | null)?.name ?? null;

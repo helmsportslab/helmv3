@@ -162,3 +162,48 @@ describe('what the shell reads of the menu’s links (lib/section-links.ts)', ()
     expect(roots).toContain('/golf/dashboard/settings');
   });
 });
+
+describe('the swipe that closes the menu (ALL-C9)', () => {
+  const isOpen = () => document.getElementById('ch-smenu')!.getAttribute('data-open') === 'true';
+  /** One pointer event at `x`, `ms` after the finger came down (jsdom's own events carry no such time). */
+  const finger = (type: string, x: number, ms: number) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 300 });
+    Object.defineProperty(e, 'timeStamp', { value: 1000 + ms });
+    act(() => void menu().dispatchEvent(e));
+  };
+  const down = () => {
+    Object.defineProperty(menu(), 'offsetWidth', { value: 390, configurable: true });
+    finger('pointerdown', 300, 0);
+  };
+
+  it('closes on a flick after a pause: the speed is the last stretch, not the whole time the finger was down', () => {
+    show();
+    down();
+    finger('pointermove', 288, 40);
+    // The finger rests for most of a second, then flicks 50px: short of the quarter that closes on distance alone.
+    finger('pointermove', 288, 900);
+    finger('pointermove', 268, 916);
+    finger('pointermove', 238, 932);
+    finger('pointerup', 238, 936);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('stays open when a quick start came to rest before the finger lifted', () => {
+    show();
+    down();
+    finger('pointermove', 270, 16);
+    finger('pointermove', 240, 32);
+    finger('pointerup', 240, 140);
+    expect(isOpen()).toBe(true);
+  });
+
+  it('goes home when the system takes the touch, however far it had gone', () => {
+    show();
+    down();
+    finger('pointermove', 200, 40);
+    finger('pointermove', 60, 80);
+    finger('pointercancel', 60, 84);
+    expect(isOpen()).toBe(true);
+    expect(document.getElementById('ch-smenu')!.style.getPropertyValue('--ch-smenu-dx')).toBe('0px');
+  });
+});

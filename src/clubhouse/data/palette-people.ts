@@ -10,7 +10,7 @@ import { chLogServer } from '../lib/track-server';
 /**
  * The command palette's People for the signed-in coach (owner, decision 16: names and ids only, coaches only, in
  * memory, after a security review). Called by the palette when it first opens, so the names never ride a page's HTML
- * (which the service worker caches to disk) and a phone, which has no palette, never receives them. The role and the
+ * (which the service worker caches to disk), and a phone receives them only once its coach opens the search. The role and the
  * team are resolved here from the session, never taken from the browser. Null for anyone who is not a coach, and on
  * any failure (the palette then waits for Roster's own list).
  */

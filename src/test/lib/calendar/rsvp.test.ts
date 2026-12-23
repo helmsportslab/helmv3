@@ -100,22 +100,25 @@ describe('updateRSVP locks', () => {
     expect(tables.golf_event_attendance[0]!.status).toBe('pending');
   });
 
-  it('gives all-day events a 24h grace window from their UTC-midnight start', async () => {
-    const startOfToday = new Date();
-    startOfToday.setUTCHours(0, 0, 0, 0);
-    const { tables, supabase } = seed({
-      start_time: startOfToday.toISOString(),
-      all_day: true,
-    });
+  it('takes replies to an all-day event until midnight after its last day in the team’s zone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const day = { start_time: '2026-10-16T00:00:00+00:00', end_time: '2026-10-17T00:00:00+00:00', all_day: true };
+      const reply = async (now: string, timezone: string) => {
+        vi.setSystemTime(new Date(now));
+        const { tables, supabase } = seed(day);
+        Object.assign(tables, { golf_team_settings: [{ id: 'ts-1', team_id: 'team-1', timezone }] });
+        await updateRSVP('event-1', 'player-1', 'accepted', supabase);
+        return tables.golf_event_attendance[0]!.status;
+      };
 
-    // Today's all-day event is still RSVP-able...
-    await updateRSVP('event-1', 'player-1', 'accepted', supabase);
-    expect(tables.golf_event_attendance[0]!.status).toBe('accepted');
-
-    // ...but yesterday's (or older) all-day event is locked.
-    const { supabase: supabase2 } = seed({ start_time: PAST, all_day: true });
-    await expect(updateRSVP('event-1', 'player-1', 'accepted', supabase2))
-      .rejects.toBeInstanceOf(RSVPLockedError);
+      // Saturday Oct 17 is its last day: 11:59 PM Eastern is still open, midnight is not, and Pacific has 3 more hours.
+      await expect(reply('2026-10-18T03:59:00Z', 'America/New_York')).resolves.toBe('accepted');
+      await expect(reply('2026-10-18T04:00:00Z', 'America/New_York')).rejects.toBeInstanceOf(RSVPLockedError);
+      await expect(reply('2026-10-18T06:59:00Z', 'America/Los_Angeles')).resolves.toBe('accepted');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('throws RSVPDeadlinePassedError after the rsvp_deadline', async () => {

@@ -8,6 +8,8 @@ import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
+import { resolveTeamTimeZone } from '@/lib/calendar/availability';
+import { todayIsoInZone } from '@/lib/golf/timezone';
 
 // UUID format validation regex
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -163,7 +165,8 @@ async function saveRoundDraftImpl(
 
     // Extract setup data with defaults
     const setupData = data.setupData;
-    const defaultDate = new Date().toISOString().split('T')[0];
+    // The round is played on the team's day. The server's UTC day is already tomorrow each US evening.
+    const roundDate = setupData?.roundDate ?? todayIsoInZone(await resolveTeamTimeZone(teamId ? [teamId] : [], supabase, 'saveRoundDraft'));
 
     const roundRecord = {
       player_id: player.id,
@@ -175,7 +178,7 @@ async function saveRoundDraftImpl(
       course_slope: setupData?.courseSlope ? parseInt(setupData.courseSlope) : null,
       tees_played: setupData?.teesPlayed || null,
       round_type: setupData?.roundType || 'practice',
-      round_date: (setupData?.roundDate ?? defaultDate) as string,
+      round_date: roundDate,
       status: 'in_progress',
       current_hole: data.currentHoleIndex !== undefined ? data.currentHoleIndex + 1 : null,
       holes_played: totalHoles,

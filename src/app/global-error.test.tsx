@@ -96,7 +96,8 @@ describe('GlobalError — the app’s own error state', () => {
   });
 
   it('carries its own look for day and night and keeps clear of the notch and home indicator', () => {
-    const source = readFileSync(join(process.cwd(), 'src/app/global-error.tsx'), 'utf8');
+    // The page, and the one small error screen it draws (lib/recovery/PlainErrorScreen.tsx), which carries the look.
+    const source = ['src/app/global-error.tsx', 'src/lib/recovery/PlainErrorScreen.tsx'].map((f) => readFileSync(join(process.cwd(), f), 'utf8')).join('\n');
     expect(source).toMatch(/prefers-color-scheme:dark/);
     expect(source).toMatch(/env\(safe-area-inset-top\)/);
     expect(source).toMatch(/env\(safe-area-inset-bottom\)/);

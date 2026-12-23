@@ -50,14 +50,29 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
   /**
    * A change on its way to the database and what it came to: Start waits for it, and a refusal stops Start (the rollback
    * to the level the database has may not have reached the screen yet, so the shown level can't be trusted until then).
-   * Null for a dropped request: the field keeps the new level, which Start then sends.
+   * Null for a dropped request: the field keeps the new level, which Start then sends (`unsure`).
    */
   const inflight = useRef<Promise<Awaited<ReturnType<LiveShareFlush>> | null> | null>(null);
-  const live = useRef({ control, level });
+  /** A request was dropped, so what the database holds isn't known: Start sends the shown level even when none was held. */
+  const unsure = useRef(false);
+  /** The practice default as the page opened, which switching "remember" off puts back. */
+  const opened = useRef<LiveShare | null>(null);
+  /** A choice made here has replaced that default (or may have, when its answer was lost). */
+  const replaced = useRef(false);
+  const live = useRef({ control, level, remember });
   // Before the screen paints, so Start never reads a level the player no longer sees.
   useLayoutEffect(() => {
-    live.current = { control, level };
-  }, [control, level]);
+    live.current = { control, level, remember };
+  }, [control, level, remember]);
+
+  /** "Remember" is off: the default this page replaced goes back to what it was. */
+  const putDefaultBack = useCallback<LiveShareFlush>(async () => {
+    if (!replaced.current || opened.current === null) return { success: true };
+    const r = await ports.setPrefs(opened.current);
+    if (!r.success) return { success: false, error: r.error };
+    replaced.current = false;
+    return { success: true };
+  }, [ports]);
 
   useEffect(() => {
     let alive = true;
@@ -67,6 +82,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       setPrefs(p);
       if (p) {
         good.current = p.practiceShare;
+        opened.current = p.practiceShare;
         held.current = p.pendingNext ?? null;
         heldAt.current = null;
         // The level as it opens is the baseline, not a change: nothing is sent for it.
@@ -86,8 +102,23 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     if (sent.current === key) return;
     sent.current = key;
     let alive = true;
-    const request = ports.setNext(level, remember).then((r): { success: true } | { success: false; error: string } => {
+    const send = async (): ReturnType<LiveShareFlush> => {
+      if (!remember) {
+        const back = await putDefaultBack();
+        if (!back.success) {
+          // The default is still the one chosen here, so the switch says so again.
+          if (alive) {
+            setError(back.error);
+            sent.current = `${level}:true`;
+            setRemember(true);
+          }
+          return back;
+        }
+      }
+      const r = await ports.setNext(level, remember);
       if (r.success) {
+        unsure.current = false;
+        if (remember) replaced.current = true;
         held.current = level;
         heldAt.current = Date.now();
         good.current = level;
@@ -99,12 +130,19 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         setError(r.error);
         if (good.current) {
           sent.current = `${good.current}:${remember}`;
+          // Start can be pressed again before the screen has gone back: it reads this level, never the refused one.
+          live.current = { ...live.current, level: good.current };
           setLevel(good.current);
         }
       }
       return { success: false, error: r.error };
-    }, (err: unknown) => {
+    };
+    // One at a time, in the order they were made: a default put back must not land before the choice it undoes.
+    const before = inflight.current;
+    const request = (before ? before.then(send) : send()).catch((err: unknown) => {
       // A throw (a dropped request) used to be an unhandled rejection: the field kept the level the server never took.
+      unsure.current = true;
+      if (remember) replaced.current = true;
       chReport(err, { surface: 'rounds.setup', action: 'rounds.setNextLiveShare', severity: 'medium' });
       return null;
     });
@@ -115,7 +153,7 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
     return () => {
       alive = false;
     };
-  }, [control, prefs, level, remember, ports]);
+  }, [control, prefs, level, remember, ports, putDefaultBack]);
 
   const flushNow = useCallback<LiveShareFlush>(async () => {
     // Wait for the newest change on its way. A refusal stops Start here: its rollback may not have reached `live` yet, and
@@ -129,22 +167,30 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
       if (outcome && !outcome.success) return outcome;
       break;
     }
-    const { control: c, level: shown } = live.current;
+    const { control: c, level: shown, remember: keep } = live.current;
+    if (c !== 'choose' || shown === null) return { success: true };
     // A qualifier or tournament is floored by the database; with no held choice it takes the practice default shown. A
     // choice this page made long ago is sent again: the database forgets a held choice after 30 minutes.
     const aged = heldAt.current !== null && Date.now() - heldAt.current > HELD_RESEND_MS;
-    if (c !== 'choose' || shown === null || held.current === null || (held.current === shown && !aged)) return { success: true };
+    const known = !unsure.current && (held.current === null || (held.current === shown && !aged));
     try {
+      if (!keep) {
+        const back = await putDefaultBack();
+        if (!back.success) return back;
+      }
+      if (known) return { success: true };
       const r = await ports.setNext(shown, false);
       if (!r.success) return { success: false, error: r.error };
       held.current = shown;
       heldAt.current = Date.now();
+      good.current = shown;
+      unsure.current = false;
       return { success: true };
     } catch (err) {
       chReport(err, { surface: 'rounds.setup', action: 'rounds.setNextLiveShare', severity: 'medium' });
       return { success: false, error: SHARE_COPY.error };
     }
-  }, [ports]);
+  }, [ports, putDefaultBack]);
 
   useEffect(() => {
     if (!flush) return;

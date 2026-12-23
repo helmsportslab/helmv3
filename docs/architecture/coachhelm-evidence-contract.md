@@ -2180,7 +2180,7 @@ set). It reads `evidence.data_gap`; it writes nothing new to a read.
 
 - **What is asked.** Only `field: 'miss_direction'` with the putt filter
   Slice 2 writes, `{ shot_type: 'putting', first_putt: true, distance_feet:
-  [min, max), holed: false }` (`max` null is open). Other gaps (the putt
+  (min, max], holed: false }` (`max` null is open). Other gaps (the putt
   leave, approach and tee misses) are not asked; the tee `other` lie and the
   club chip wait for data that does not exist yet.
 - **Matching.** `matchesGap` in `src/lib/coachhelm/data-gap/asks.ts`: the
