@@ -64,9 +64,10 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   either (`namesLeftOut`, `freeWriting`); accents, apostrophes and capitals
   don't matter, but a nickname that isn't on the roster can't be recognised. A
   typed title, name or label that names them (a thread, trip, task, event,
-  document, goal, plan, drill, qualifier or tournament) is sent as "Title not included"
-  with its id (`freeWriting(...).title`); a request to change something by its
-  title still names it in the chat's own record of that change. A name
+  document, goal, plan, drill, class, term, qualifier or tournament) is sent as
+  "Title not included" with its id (`freeWriting(...).title`), while the coach's
+  own cards keep it; a request to change something by its title still names it
+  in the chat's own record of that change. A name
   that is also an everyday word, or a short half of a hyphenated one (Ji-Won),
   counts only with its capital. A thread read keeps whose
   words it held on the stored turn (`data-turn-words-from`, account ids, never

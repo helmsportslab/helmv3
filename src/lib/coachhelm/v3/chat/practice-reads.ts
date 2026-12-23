@@ -17,7 +17,13 @@ export async function getClassTimes(sb: Sb, ctx: CoachChatContext, input: { date
   if (error) return unavailableEnvelope('Could not read class times.', 'The class day read failed.');
   const day = toClassDay(data);
   if (!day) return unavailableEnvelope('Class times aren’t set up for this team.', 'No class day data.');
-  return env(`Class times on ${input.date}.`, { day });
+  const writing = freeWriting(ctx);
+  const term = day.term && { ...day.term, label: writing.title(day.term.label) };
+  const nextTerm = day.nextTerm && { ...day.nextTerm, label: writing.title(day.nextTerm.label) };
+  // One class is one piece of writing, however many players are in it.
+  const classes = new Map([...new Set(day.players.flatMap((p) => p.blocks.map((b) => b.label)))].map((label) => [label, writing.title(label)]));
+  const players = day.players.map((p) => ({ ...p, blocks: p.blocks.map((b) => ({ ...b, label: classes.get(b.label) ?? b.label })) }));
+  return env(`Class times on ${input.date}.`, { day: { ...day, term, nextTerm, players } }, writing.note() ? 'partial' : 'complete', writing.note());
 }
 
 /** The one bank: team drills once `golf_team_drills` exists, then the GolfHelm library. A drill is never invented. */
@@ -41,7 +47,10 @@ export async function getPlanFormat(sb: Sb, ctx: CoachChatContext): Promise<Tool
   if (error && !isPracticeMissing(error.code)) return unavailableEnvelope('Could not read the plan format.', 'The format read failed.');
   if (!data) return env('No format set: plans use the standard sheet.', { sections: [] }, 'empty');
   const format = data as { name: string; sections: Array<{ key: string; name: string }> };
-  return env(`Plans follow ${format.name}.`, { name: format.name, sections: format.sections });
+  const writing = freeWriting(ctx);
+  const name = writing.title(format.name);
+  const sections = format.sections.map((s) => ({ ...s, name: writing.title(s.name) }));
+  return env(`Plans follow ${name}.`, { name, sections }, writing.note() ? 'partial' : 'complete', writing.note());
 }
 
 /** The windows Team Stats' range switch offers (`ChRange`): the newest 5, 10 or 20 rounds of each player, or this season. */

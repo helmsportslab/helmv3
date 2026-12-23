@@ -11,7 +11,7 @@ import { todayIsoInZone } from '@/lib/golf/timezone';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerError } from '@/lib/server-error-logger';
-import { freeWriting } from './ai-left-out';
+import { freeWriting, TITLE_LEFT_OUT } from './ai-left-out';
 import type { CoachChatContext } from './context';
 import { nowIso, unavailableEnvelope, type ToolEnvelope } from './provenance';
 import { loadCountedRounds } from './season-rule';
@@ -122,13 +122,17 @@ export async function getDocuments(sb: Sb, ctx: CoachChatContext, input: { folde
   // Files only: a practice-plan row (N-00 010400, file_url NULL) is read as a plan by the practice reads, not as a document (N-10 shim).
   let q = sb.from('golf_documents').select('id, title, folder, category, is_public, updated_at').eq('team_id', ctx.team_id).eq('is_test', false).not('file_url', 'is', null).order('updated_at', { ascending: false }).limit(limit);
   if (input.folder) q = q.eq('folder', input.folder);
+  // The model passes back what it was shown; no folder is really called this.
+  if (input.folder === TITLE_LEFT_OUT) return envelope('That folder’s name isn’t included, so ask for its documents without a folder.', { documents: [], folders: [] }, 'empty');
   const { data, error } = await q;
   if (error) {
     await failed('getDocuments failed', 'coachhelm.ask.documents', ctx, error);
     return unavailableEnvelope('Could not read Documents.', 'The documents query failed.');
   }
   const writing = freeWriting(ctx);
-  const docs = (data ?? []).map((d) => ({ document_id: d.id, title: writing.title(d.title), folder: writing.title(d.folder), category: d.category, players_can_see: d.is_public === true, updated_at: d.updated_at }));
+  // A folder is one piece of writing however many files are in it.
+  const folderName = new Map([...new Set((data ?? []).map((d) => d.folder))].map((f) => [f, writing.title(f)]));
+  const docs = (data ?? []).map((d) => ({ document_id: d.id, title: writing.title(d.title), folder: folderName.get(d.folder) ?? null, category: d.category, players_can_see: d.is_public === true, updated_at: d.updated_at }));
   const folders = [...new Set(docs.map((d) => d.folder).filter((f): f is string => !!f))];
   if (docs.length === 0) return envelope(input.folder ? `Nothing in ${input.folder}.` : 'No documents yet.', { documents: [], folders }, 'empty');
   const note = [docs.length >= limit ? `Only the ${limit} most recently changed are listed.` : null, writing.note()].filter(Boolean).join(' ') || null;

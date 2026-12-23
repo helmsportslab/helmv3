@@ -6,20 +6,26 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+const server = vi.hoisted(() => ({ client: null as unknown }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => server.client }));
+vi.mock('@/app/golf/actions/practice-publish', () => ({ publishPracticePlan: vi.fn() }));
+vi.mock('@/app/actions/messages', () => ({ sendMessage: vi.fn() }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}) }));
 vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({ readAiConsentForUsers: async (ids: readonly string[]) => new Map(ids.map((id) => [id, true])) }));
 
 import { freeWriting } from '../ai-left-out';
 import { getDocuments, getPractice } from '../ask-reads';
 import type { CoachChatContext } from '../context';
+import { getDrillOutcomes } from '../drill-outcomes';
 import { getCalendar } from '../engine-reads';
 import type { ReadTool, ToolContext } from '../engine/tool';
 import { getPlanContents } from '../plan-contents';
-import { getDrillBank } from '../practice-reads';
+import { PracticeDraftInput, practiceDraft } from '../practice-draft';
+import { getClassTimes, getDrillBank, getPlanFormat } from '../practice-reads';
 import { getFocusAreas, getOpenTasks, getTeamTravel } from '../read-tools';
 import { findThread } from '../readers-direct';
 import { toolsFor } from '../registry';
-import type { QualifierBoardScreen, QualifierListScreen, ScreenLoaders, TournamentsLoad } from '../screen-loaders';
+import type { PlayerStatsScreen, QualifierBoardScreen, QualifierListScreen, RoundReviewLoad, ScreenLoaders, StatsRoundRow, TournamentsLoad } from '../screen-loaders';
 import { getFocusPractice, getGoals, getTeamSeasonSettings, getTournamentNotes } from '../team-reads';
 import { person, pgrst, type Tables } from './pgrst-double';
 
@@ -111,6 +117,14 @@ describe('a title that names a left-out player is not sent', () => {
       notes(2),
     ));
 
+  it('a folder of several documents is one piece of writing, and what stands in for its name finds nothing', async () => {
+    const files = db({ golf_documents: { rows: [0, 1, 2].map((i) => ({ id: `d${i}`, title: PLAIN, folder: NAMED, file_url: 'x', updated_at: lately, ...mine })) } });
+    const out = await getDocuments(files, coach, { limit: 10 });
+    expect(out.coverage_note).toBe(NOTE);
+    const back = await getDocuments(files, coach, { folder: 'Title not included', limit: 10 });
+    expect(back.summary).toBe('That folder’s name isn’t included, so ask for its documents without a folder.');
+  });
+
   it('goals', () => check((who) => getGoals(db({ golf_goals: { rows: [NAMED, PLAIN].map((title, i) => ({ id: `g${i}`, player_id: ELI, title, state: 'active', ends_at: soon })) } }), who, { state: 'active', limit: 10 })));
 
   it('practice toward focus areas, and what each is judged on', () =>
@@ -130,6 +144,37 @@ describe('a title that names a left-out player is not sent', () => {
   it('tournament notes', () => check((who) => getTournamentNotes(db({ golf_tournaments: { rows: [NAMED, PLAIN].map((name, i) => ({ id: `n${i}`, name, start_date: day, ...mine })) } }), who, { limit: 5 })));
 
   it('the team’s own drills', () => check((who) => getDrillBank(db({ golf_team_drills: { rows: [NAMED, PLAIN].map((name, i) => ({ id: `d${i}`, name, area: 'putting', kind: 'team', minutes: 20, archived_at: null, ...mine })) }, golf_drills: { rows: [] } }), who, {})));
+
+  const scored = (who: CoachChatContext) => {
+    const round = { iso: lately, holes: 18, score: 74, sgLegs: [0, 0.5, 0, 0], counts: { gir: { made: 6, of: 18 } } } as unknown as StatsRoundRow;
+    const page = { rounds: [round, { ...round, iso: '2026-01-10' }] } as unknown as PlayerStatsScreen;
+    return getDrillOutcomes(
+      db({
+        golf_practice_drill_results: { rows: ['d1', 'd2'].flatMap((drill_id) => [ELI, NOAH].map((player_id) => ({ team_id: 'team-1', player_id, drill_id, format: 'points', value: 6, attempts: null, entered_at: lately }))) },
+        golf_team_drills: { rows: [NAMED, PLAIN].map((name, i) => ({ team_id: 'team-1', id: `d${i + 1}`, name, area: 'approach', copied_from_drill_id: null })) },
+      }),
+      who,
+      { since_days: 30 },
+      async () => page,
+    );
+  };
+  it('drill results: a drill two players scored is counted once', async () => {
+    await check(scored);
+    const out = await scored(coach);
+    expect(out.model_text).toContain('Eli Brandt, Title not included');
+    expect(out.model_text).toContain(NOTE);
+    expect(out.measurements.some((m) => m.metric_label.endsWith('starting Title not included'))).toBe(true);
+  });
+
+  it('the plan format and its sections', () =>
+    check((who) => getPlanFormat(db({ golf_practice_plan_formats: { rows: [{ team_id: 'team-1', name: NAMED, sections: [{ key: 'a', name: PLAIN }, { key: 'b', name: 'After Maya’s 82' }] }] } }), who), notes(2)));
+
+  it('class times: the terms, and a class two players are in counted once', () => {
+    const block = (label: string) => ({ class_id: 'k', label, kind: 'class', source: 'pattern', starts_at: '2026-11-17T14:00:00Z', ends_at: '2026-11-17T15:00:00Z' });
+    const player = (player_id: string) => ({ player_id, tracked: true, blocks: [block('Maya’s 82 seminar'), block(PLAIN)] });
+    const payload = { on: '2026-11-17', team_time_zone: 'America/New_York', players: [ELI, NOAH].map(player), term: { id: 't1', label: NAMED, time_zone: 'America/New_York', classes_start: '2026-08-20', classes_end: '2026-12-01', exams_end: '2026-12-10' }, next_term: { id: 't2', label: 'Beat Maya’s 82', classes_start: '2027-01-10' } };
+    return check((who) => getClassTimes({ rpc: async () => ({ data: payload, error: null }) } as never, who, { date: '2026-11-17' }), notes(3));
+  });
 
   it('school terms', () => check((who) => getTeamSeasonSettings(db({ golf_team_terms: { rows: [NAMED, PLAIN].map((label) => ({ label, classes_start: day, ...mine })) } }), who)));
 });
@@ -168,6 +213,35 @@ describe('a title that names a left-out player, through Ask’s own tools', () =
     expect(out.summary).toBe(`One thread: Title not included. ${NOTE}`);
     expect(out.detail).toEqual({ matches: [{ id: THREAD.replace(/1/g, '2'), title: 'Title not included', members: 0 }] });
     expect((await findThread.run(ctxFor(base, conversations), { title: NAMED })).summary).toBe(`One thread: ${NAMED}.`);
+  });
+
+  const round = (notes: string | null, coachNote: string | null): RoundReviewLoad => ({
+    kind: 'ok',
+    review: { id: 'round-1', playerId: ELI, playerName: 'Eli Brandt', date: day, course: 'Pine Hill', type: 'practice', holesPlayed: 18, score: 74, toPar: 2, front: { score: 37, toPar: 1 }, back: { score: 37, toPar: 1 }, putts: 31, fairways: null, greens: null, strokesGained: null, recap: null, notes, coachNote, holes: [], holesError: false } as never,
+  });
+  it('a round’s notes, the player’s and the coach’s', async () => {
+    const get = (who: CoachChatContext, load: RoundReviewLoad) => ask(who, 'get_round', { round_id: 'round-1' }, {}, { roundReview: async () => load });
+    const out = await get(coach, round(NAMED, 'Beat Maya’s 82'));
+    expect(JSON.stringify(out)).not.toMatch(/\b82\b/);
+    expect(out.detail).toMatchObject({ player_note: null, coach_note: null });
+    expect(out.coverage).toBe('partial');
+    expect(out.coverage_note).toBe(`This round was posted as a total, with no holes. ${notes(2)}`);
+    expect(JSON.stringify(await get(coach, round(PLAIN, null)))).toContain(PLAIN);
+    const whole = await get(base, round(NAMED, 'Beat Maya’s 82'));
+    expect(whole.detail).toMatchObject({ player_note: NAMED, coach_note: 'Beat Maya’s 82' });
+  });
+
+  it('a draft plan’s card is the coach’s: its drills keep their own names there', async () => {
+    const bank: Tables = { golf_team_drills: { rows: [NAMED, PLAIN].map((name, i) => ({ id: `d${i}`, name, area: 'putting', kind: 'random', minutes: 20, archived_at: null, ...mine })) }, golf_drills: { rows: [] } };
+    server.client = db(bank);
+    const block = { id: 'b', kind: 'team', title: 'Putting', len: 30, place: 'Green', drill: 'team:d0', note: '', aim: '', because: null, routine: true, sources: [], alternatives: [{ ref: 'team:d0', line: 'Or this' }] };
+    const input = PracticeDraftInput.parse({ event_id: null, title: 'Plan', focus: '', place: '', minutes_asked: 30, groups: [], players: [], bring: [], blocks: [block] });
+    const sent = await getDrillBank(db(bank), coach, {});
+    expect(JSON.stringify(sent)).not.toMatch(/\b82\b/);
+    const built = await practiceDraft(coach, input, new Map([['r1', sent]]));
+    expect(built).toMatchObject({ ok: true, card: { drills: { 'team:d0': { name: NAMED, kind: 'random' }, 'team:d1': { name: PLAIN } }, alternatives: { b: [{ ref: 'team:d0', name: NAMED }] } } });
+    // The model is told what it wrote, never the name.
+    expect(built.message).not.toMatch(/\b82\b/);
   });
 
   const qualifier = (name: string) => ({ id: name === PLAIN ? 'q2' : 'q1', name, status: 'active', startDate: day, endDate: null, course: null, numRounds: 2, squad: 5, picks: 1, entrants: 3, submitted: 0, leaders: [] });
@@ -246,7 +320,31 @@ describe('a practice plan’s own writing', () => {
     const sent = JSON.stringify(await read(coach, over));
     expect(sent).not.toMatch(/\b82\b/);
     expect(sent).not.toContain('Three putts');
+    // Its titles are about them too, named or not.
+    expect(sent).not.toMatch(/Make-up"|"Putting"/);
+    expect(sent).toContain('Title not included');
     expect(JSON.stringify(await read({ ...base, ai_left_out: [{ id: NOAH, name: 'Noah Kim' }] }, over))).toContain('Three putts');
+  });
+
+  it('GolfHelm’s own drill names stay, and a line for someone no longer on the team is not counted', async () => {
+    const LIB = '00000000-0000-4000-8000-0000000000d2';
+    const GONE = '00000000-0000-4000-8000-000000000009';
+    const own = body({
+      focus: '',
+      variants: {
+        main: {
+          blocks: [
+            { id: 'b1', kind: 'team', title: PLAIN, len: 20, coach: null, note: '', place: 'Range', drill: { src: 'lib', id: LIB } },
+            { id: 'b2', kind: 'own', title: 'Own work', len: 20, coach: null, note: '', place: 'Range', lines: { [ELI]: 'Twenty wedges', [GONE]: 'Beat Maya’s 82' } },
+          ],
+        },
+        rain: null,
+      },
+    });
+    const library = { ...tables({ title: 'Tuesday', body: own }), golf_drills: { rows: [{ id: LIB, title: 'Maya ladder' }] } };
+    const out = (await getPlanContents(db(library), coach, PLAN, {} as never)) as Awaited<ReturnType<typeof read>>;
+    expect(out.model_text).toContain('Maya ladder');
+    expect(out.coverage_note).toBeNull();
   });
 
   it('a practice with no plan yet', async () => {

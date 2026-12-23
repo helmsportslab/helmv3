@@ -149,8 +149,8 @@ export function freeWriting(who: CoachChatContext) {
       return null;
     },
     /** The name a person typed for a thing (a task, a trip, an event): "Maya’s 82" says as much as a note does. */
-    title<T extends string | null | undefined>(text: T): T | typeof TITLE_LEFT_OUT {
-      if (!text || !namesLeftOut(who, text)) return text;
+    title<T extends string | null | undefined>(text: T, aboutThem = false): T | typeof TITLE_LEFT_OUT {
+      if (!text || (!aboutThem && !namesLeftOut(who, text))) return text;
       unsaid += 1;
       return TITLE_LEFT_OUT;
     },

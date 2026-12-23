@@ -58,14 +58,15 @@ const LINE_LEFT_OUT = 'their line is not included';
  * each piece. `aboutThem` is a make-up plan written for one of them, and a line of own work is about the player it is for. Who is in a
  * group or a pairing stays: that is who does what, not their data.
  */
-function planWithout(writing: Writing, isLeftOut: (playerId: string | null) => boolean, body: PlanBodyV2, layout: PlanLayout, aboutThem: boolean): { body: PlanBodyV2; layout: PlanLayout } {
+function planWithout(ctx: CoachChatContext, writing: Writing, body: PlanBodyV2, layout: PlanLayout, aboutThem: boolean): { body: PlanBodyV2; layout: PlanLayout } {
   const said = (text: string): string => (text.trim() ? (writing.said(text, aboutThem) ?? '') : text);
+  const isLeftOut = (id: string): boolean => !!ctx.ai_left_out?.some((p) => p.id === id);
   const line = (id: string, text: string): string => (text.trim() ? (writing.said(text, aboutThem || isLeftOut(id)) ?? LINE_LEFT_OUT) : text);
   const block = (b: PlanBlock): PlanBlock => {
-    const own = { title: writing.title(b.title), note: said(b.note) };
+    const own = { title: writing.title(b.title, aboutThem), note: said(b.note) };
     if (b.kind === 'course') return { ...b, ...own };
     if (b.kind === 'stations') return { ...b, ...own, stations: b.stations.map((s) => ({ ...s, place: said(s.place), note: said(s.note) })) };
-    if (b.kind === 'own') return { ...b, ...own, place: said(b.place), lines: Object.fromEntries(Object.entries(b.lines).map(([id, l]) => [id, line(id, l)])) };
+    if (b.kind === 'own') return { ...b, ...own, place: said(b.place), lines: Object.fromEntries(Object.entries(b.lines).filter(([id]) => ctx.roster.some((p) => p.id === id)).map(([id, l]) => [id, line(id, l)])) };
     return { ...b, ...own, place: said(b.place) };
   };
   return {
@@ -91,7 +92,6 @@ export async function getPlanContents(sb: Sb, ctx: CoachChatContext, id: string 
   if (event?.error) await log('getPlanContents practice failed', ctx, event.error);
   const practice = (event?.data ?? null) as EventRow | null;
   const writing = freeWriting(ctx);
-  const isLeftOut = (playerId: string | null): boolean => !!ctx.ai_left_out?.some((p) => p.id === playerId);
   if (!row) {
     if (event?.error) return refused('The plan could not be read. This is not the same as an empty plan.');
     return practice ? { summary: `${writing.title(practice.title) ?? 'That practice'} has no plan saved yet.`, measurements: [], series: [], detail: { event_id: practice.id, blocks: [] }, coverage: 'empty', coverage_note: writing.note(), as_of: nowIso() } : refused(NOT_FOUND);
@@ -103,8 +103,9 @@ export async function getPlanContents(sb: Sb, ctx: CoachChatContext, id: string 
   const rain = row.active_variant === 'rain' && saved.variants.rain !== null;
   const other = rain ? saved.variants.main : saved.variants.rain;
   const makeup = row.kind === 'makeup';
-  const title = writing.title(row.title?.trim()) || 'Practice plan';
-  const { body, layout } = planWithout(writing, isLeftOut, saved, rain ? (saved.variants.rain as PlanLayout) : saved.variants.main, makeup && isLeftOut(row.for_player_id));
+  const aboutThem = makeup && !!ctx.ai_left_out?.some((p) => p.id === row.for_player_id);
+  const title = writing.title(row.title?.trim(), aboutThem) || 'Practice plan';
+  const { body, layout } = planWithout(ctx, writing, saved, rain ? (saved.variants.rain as PlanLayout) : saved.variants.main, aboutThem);
 
   const [windows, drills] = await Promise.all([practice ? readPlanWindows(sb, [practice.id]) : null, drillNames(sb, layoutDrillRefs(layout))]);
   if (windows?.error) await log('getPlanContents plan time failed', ctx, windows.error);
@@ -115,7 +116,8 @@ export async function getPlanContents(sb: Sb, ctx: CoachChatContext, id: string 
   const practiceMinutes = startsAt && time?.end_time ? Math.round((Date.parse(time.end_time) - startsAt.getTime()) / 60_000) : null;
 
   const forPlayer = makeup ? (ctx.roster.find((p) => p.id === row.for_player_id)?.name ?? 'a player no longer on the roster') : null;
-  for (const [key, name] of drills.names) drills.names.set(key, writing.title(name));
+  // The coach named the team's own drills; the library's names are ours.
+  for (const [key, name] of drills.names) if (key.startsWith('team:')) drills.names.set(key, writing.title(name));
   const say = planWords(ctx, body, drills, forPlayer);
   const total = totalMinutes(layout);
   const clock = (minutes: number): string | null => (startsAt ? new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: ctx.timezone }).format(new Date(startsAt.getTime() + minutes * 60_000)).replace(/\s/g, ' ').toLowerCase() : null);
@@ -131,7 +133,7 @@ export async function getPlanContents(sb: Sb, ctx: CoachChatContext, id: string 
   const stateWord = published ? (row.edited_after_publish ? 'published, with edits players do not have' : 'published') : 'a draft';
   const over = practiceMinutes === null ? 0 : total - practiceMinutes;
   const cancelled = practice !== null && (practice.status === 'cancelled' || practice.cancelled_at !== null);
-  const beside = other?.blocks.length ? `${rain ? 'The main plan' : 'A rain plan'} is saved beside it, ${plural(totalMinutes(other), 'minute')}: ${other.blocks.map((b) => `${writing.title(b.title)} (${b.len})`).join(', ')}.` : null;
+  const beside = other?.blocks.length ? `${rain ? 'The main plan' : 'A rain plan'} is saved beside it, ${plural(totalMinutes(other), 'minute')}: ${other.blocks.map((b) => `${writing.title(b.title, aboutThem)} (${b.len})`).join(', ')}.` : null;
   const notes = [
     writing.note(),
     drills.error ? 'Some drill names could not be read.' : null,
