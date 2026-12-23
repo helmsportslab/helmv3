@@ -426,6 +426,12 @@
   cursor: pointer;
   transition: box-shadow var(--ch-dur-quick) var(--ch-ease);
 }
+/* The server draws the field before it knows the pointer (HOME-C23): hidden where the command layer doesn't run (CH_COMMAND_DESKTOP). */
+@media (hover: none), (max-width: 820px) {
+  .ch-topbar__search {
+    display: none;
+  }
+}
 .ch-topbar__search-t {
   flex: 1;
   min-width: 0;

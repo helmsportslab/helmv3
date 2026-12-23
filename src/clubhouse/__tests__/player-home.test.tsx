@@ -181,7 +181,7 @@ describe('Player Home · desktop (the Tile board)', () => {
     expect(document.querySelector('.ch-h-board')).not.toBeNull();
     for (const name of ['upnext', 'scoring', 'rounds', 'week', 'queue']) expect(mode(name), name).toBe('empty');
     const pressable = [...document.querySelectorAll('.ch-h-tile.is-empty button, .ch-h-tile.is-empty a')];
-    expect(pressable.map((el) => el.textContent)).toEqual(['Start your first round']);
+    expect(pressable.map((el) => el.textContent)).toEqual(['Post your first round']);
     cleanup();
     // Every read failing is not "new": the loaded greeting, and each card says it didn't load.
     show(PREVIEW_PLAYER_HOME_FAILED);

@@ -42,13 +42,13 @@ export function InvitePlayersButton() {
   );
 }
 
-/** "Start your first round": a new player's one card action, where New round goes; nothing until round entry is rebuilt. */
+/** "Post your first round": a new player's one card action, where New round goes; nothing until round entry is rebuilt. */
 export function FirstRoundButton() {
   const href = postRoundHref();
   if (!href) return null;
   return (
     <Button data-ctl="CTL-P002-107" variant="primary" size="md" leftIcon={Plus} href={href}>
-      Start your first round
+      Post your first round
     </Button>
   );
 }
@@ -65,7 +65,7 @@ export function useBoardNow(frozen?: string, serverNow?: number): Date | null {
 /**
  * Which cards carry an empty state's action, once a page, on the first card in reading order that needs it (Empty states). The
  * phone reads Up next, Today's plan, Scoring, Recent rounds, This week; the desk has New event in its header, so no card shows it.
- * A player gets one, on the Scoring card, and only with no round posted at all: "Start your first round" (HOME-C12).
+ * A player gets one, on the Scoring card, and only with no round posted at all: "Post your first round" (HOME-C12).
  */
 export function emptyActions({
   who,

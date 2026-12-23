@@ -5,8 +5,8 @@ import { useSyncExternalStore } from 'react';
 /** The command layer is for a keyboard and a pointer that hovers, on the desktop layout; the phone has none of it. */
 export const CH_COMMAND_DESKTOP = '(hover: hover) and (min-width: 821px)';
 
-/** True where the command layer runs (CH_COMMAND_DESKTOP); false on the server and on the phone. */
-export function useCommandDesktop(): boolean {
+/** True where the command layer runs (CH_COMMAND_DESKTOP); false on the phone. `onServer`: the answer until the browser has given its own. */
+export function useCommandDesktop(onServer = false): boolean {
   return useSyncExternalStore(
     (cb) => {
       const mql = window.matchMedia(CH_COMMAND_DESKTOP);
@@ -14,7 +14,7 @@ export function useCommandDesktop(): boolean {
       return () => mql.removeEventListener('change', cb);
     },
     () => window.matchMedia(CH_COMMAND_DESKTOP).matches,
-    () => false,
+    () => onServer,
   );
 }
 

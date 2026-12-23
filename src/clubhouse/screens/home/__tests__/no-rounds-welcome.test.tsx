@@ -55,9 +55,9 @@ describe('a player with no rounds yet', () => {
     expect(tile('scoring').getAttribute('data-ch-mode')).toBe('empty');
   });
 
-  it('offers one "Start your first round", on the Scoring card (HOME-C12)', () => {
+  it('offers one "Post your first round", on the Scoring card (HOME-C12)', () => {
     show(PREVIEW_PLAYER_HOME_NO_ROUNDS);
-    const starts = screen.getAllByRole('link', { name: 'Start your first round' });
+    const starts = screen.getAllByRole('link', { name: 'Post your first round' });
     expect(starts).toHaveLength(1);
     expect(starts[0]!.getAttribute('href')).toBe(postRoundHref());
     expect(tile('scoring').contains(starts[0]!)).toBe(true);
@@ -67,10 +67,10 @@ describe('a player with no rounds yet', () => {
 
   it('has no such button once a round is posted, however short, or when the rounds did not load', () => {
     show({ ...PREVIEW_PLAYER_HOME_NO_ROUNDS, hasRounds: true });
-    expect(screen.queryByRole('link', { name: 'Start your first round' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
     cleanup();
     show({ ...PREVIEW_PLAYER_HOME_NO_ROUNDS, latest: { ...PREVIEW_PLAYER_HOME_NO_ROUNDS.latest, error: true } });
-    expect(screen.queryByRole('link', { name: 'Start your first round' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
   });
 
   it('names the coach’s newest post when nothing is waiting on the player, and opens Team Hub (HOME-C12)', () => {
@@ -87,8 +87,8 @@ describe('a player with no rounds yet', () => {
   it('keeps New round in the head, where the old welcome named it, whenever round entry is on', () => {
     show(PREVIEW_PLAYER_HOME_NO_ROUNDS);
     const post = postRoundHref();
-    if (post) expect(screen.getByRole('link', { name: 'New round' }).getAttribute('href')).toBe(post);
-    else expect(screen.queryByRole('link', { name: 'New round' })).toBeNull();
+    if (post) expect(screen.getByRole('link', { name: 'Post your first round' }).getAttribute('href')).toBe(post);
+    else expect(screen.queryByRole('link', { name: 'Post your first round' })).toBeNull();
   });
 });
 
