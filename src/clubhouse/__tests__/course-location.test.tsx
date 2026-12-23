@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
+const native = vi.hoisted(() => ({ is: false }));
+vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => native.is }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
@@ -143,5 +145,54 @@ describe('without a Supabase client (CH-8320)', () => {
     const { container } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(throwing) });
     await act(async () => {});
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('in the iPhone app the page never asks for a location (APP-C20)', () => {
+  afterEach(() => {
+    native.is = false;
+  });
+  const asks = () => {
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true });
+    return getCurrentPosition;
+  };
+
+  it('locateHere answers without calling the page’s own geolocation', async () => {
+    native.is = true;
+    const getCurrentPosition = asks();
+    await expect(locateHere()).resolves.toEqual({ problem: expect.stringMatching(/in a browser/) });
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it.each(['phone', 'card'] as const)('%s: offers no location button, and says where to set it', async (kind) => {
+    const { CourseLocationPhone } = await import('../screens/settings/course-location');
+    native.is = true;
+    const getCurrentPosition = asks();
+    const View = kind === 'phone' ? CourseLocationPhone : CourseLocationCard;
+    const { container } = render(<View teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: null })) });
+    await screen.findAllByText('Not set');
+    expect(screen.queryByRole('button', { name: /location/i })).toBeNull();
+    expect(screen.queryByLabelText('Name')).toBeNull(); // a name can't be saved without a point
+    expect(container.textContent).toContain('helmsportslabs.com');
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it('a course that is set can still be renamed and cleared there', async () => {
+    const { CourseLocationPhone } = await import('../screens/settings/course-location');
+    native.is = true;
+    const save = vi.fn(async () => ({ success: true }));
+    render(<CourseLocationPhone teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: { lat: 35.19, lng: -79.47, label: 'Home' } }, save)) });
+    expect(await screen.findByRole('button', { name: 'Clear' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Home course' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ lat: 35.19, lng: -79.47, label: 'Home course' }));
+  });
+
+  it('the note names what the location changes: sunset times', async () => {
+    const { container } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: null })) });
+    await screen.findByText('Not set');
+    expect(container.textContent).toContain('sunset times match');
+    expect(container.textContent).not.toContain('The Clubhouse’s light');
   });
 });

@@ -29,7 +29,7 @@
     <key>NSCameraUsageDescription</key>
     <string>GolfHelm uses your camera so you can take photos and videos to share in team messages and attach to your profile and documents.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>GolfHelm uses your location once, when you ask, to save where your home course is, so light and dark follow the sun there.</string>
+    <string>GolfHelm uses your location once, when you ask, to save where your home course is, so sunset times match it.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>GolfHelm uses your microphone only while you record a video to share in team messages.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
