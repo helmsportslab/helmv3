@@ -321,6 +321,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-17-plan-own-time.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-21-helper-knows-the-plan.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-22-a-scored-plan-is-kept.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-a-long-plan-scrolls-while-you-drag.md` | current | - | - | - | - |
 | `docs/clubhouse/templates/HELD_DATA_PLAN.md` | current | - | - | - | - |
 | `docs/clubhouse/templates/HELD_FEATURE_PLAN.md` | current | - | - | - | - |
 | `docs/features/CALENDAR_COMPREHENSIVE_IMPLEMENTATION_PLAN.md` | current | yes | - | - | 4 |
@@ -3092,6 +3093,8 @@ them would bury everything above.
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-22-practice-tells-the-truth.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-a-kept-score-saves-for-its-writer.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-an-old-score-waits-for-its-player.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-called-off-plans-templates-and-arrival.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P017-practice/changes/2026-12-23-print-pairings-and-past-practices.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P017-practice/changes/2026-12-23-signing-out-asks-about-old-scores.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/phone/calendar.md` | current | - | - | - | - |
