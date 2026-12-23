@@ -64,21 +64,40 @@ export function leftOutCount(out: readonly AiLeftOutPlayer[]): string | null {
   );
 }
 
-/** First and last names that are also ordinary words: only the capitalised form is taken as the name. */
+/** First and last names that are also ordinary words: only the capitalised forms (Will, WILL) are taken as the name. */
 const ORDINARY_WORDS: ReadonlySet<string> = new Set(
-  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes'.split(' '),
+  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes do an in on so no my he to van von der den del la le de'.split(' '),
 );
 
+/** Letters that have a plain one but don't come apart into it. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D' };
+
+/** A name and a sentence, spelled the same way: no accents, one kind of space for a hyphen, and apostrophes gone (O’Brien, O'Brien, OBrien). */
+const plain = (s: string): string =>
+  s
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[øØłŁđĐ]/g, (c) => PLAIN_LETTERS[c] ?? c)
+    .replace(/['’‘ʼ`](s)(?!\p{L})/giu, ' $1')
+    .replace(/['’‘ʼ`]/g, '')
+    .replace(/[\s\p{Pd}]+/gu, ' ')
+    .trim();
+
 /**
- * Whether a sentence names a left-out player: their full name, first name or last name as a word of its own, however it is written.
- * It would rather leave out a sentence about a teammate with the same name than send one about them.
+ * Whether a sentence names a left-out player: their full name, first name or last name as a word of its own, however it is written
+ * (accents, apostrophes, capitals, a possessive with or without its apostrophe). It would rather leave out a sentence about a teammate
+ * with the same name than send one about them. A nickname or a misspelling that isn't on the roster can't be recognised.
  */
 export function namesLeftOut(who: CoachChatContext, text: string): boolean {
+  const sentence = plain(text);
   const said = (name: string) => {
-    const word = name.trim();
+    const word = plain(name);
     if (word.length < 2) return false;
-    const flags = ORDINARY_WORDS.has(word.toLowerCase()) ? 'u' : 'iu';
-    return new RegExp(`(^|[^\\p{L}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, flags).test(text);
+    const ordinary = ORDINARY_WORDS.has(word.toLowerCase());
+    const forms = ordinary ? `(?:${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}|${word.toUpperCase()})` : word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // "Blairs 82": a possessive typed without its apostrophe. Not for two letters, where it makes another word (Wa, was).
+    const s = word.length > 2 ? '[sS]?' : '';
+    return new RegExp(`(^|[^\\p{L}])${forms}${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu').test(sentence);
   };
   return (who.ai_left_out ?? []).some((p) => {
     const player = who.roster.find((r) => r.id === p.id);
@@ -93,9 +112,10 @@ export function namesLeftOut(who: CoachChatContext, text: string): boolean {
 export function freeWriting(who: CoachChatContext) {
   let unsaid = 0;
   return {
-    said(text: string | null | undefined): string | null {
+    /** `aboutThem`: the writing is about a left-out player whether or not it names them. */
+    said(text: string | null | undefined, aboutThem = false): string | null {
       if (!text) return null;
-      if (!namesLeftOut(who, text)) return text;
+      if (!aboutThem && !namesLeftOut(who, text)) return text;
       unsaid += 1;
       return null;
     },
@@ -105,6 +125,9 @@ export function freeWriting(who: CoachChatContext) {
     },
   };
 }
+
+/** Whether this is a left-out player's own full name: a recruit who has since joined the team. */
+export const isLeftOutPlayer = (who: CoachChatContext, name: string): boolean => (who.ai_left_out ?? []).some((p) => plain(p.name).toLowerCase() === plain(name).toLowerCase());
 
 /** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
 function withNote(result: ToolResult, note: string): ToolResult {

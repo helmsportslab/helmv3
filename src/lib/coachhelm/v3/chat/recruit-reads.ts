@@ -11,7 +11,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { isPlayerContext, type ReadTool, type ToolResult } from './engine/tool';
-import { freeWriting } from './ai-left-out';
+import { freeWriting, isLeftOutPlayer } from './ai-left-out';
 import { nowIso } from './provenance';
 import { failed, notice } from './reader-kit';
 
@@ -40,15 +40,20 @@ export const getRecruits: ReadTool<z.infer<typeof Input>> = {
     const more = (data ?? []).length > input.limit;
     const writing = freeWriting(ctx.who);
     const limited = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to 40).` : null;
-    const rows = (data ?? []).slice(0, input.limit).map((r) => ({
-      recruit_id: r.id,
-      name: [r.first_name, r.last_name].filter(Boolean).join(' ').trim(),
-      class_of: r.hs_class,
-      stage: STAGE_WORDS[r.status] ?? r.status,
-      from: [r.hometown, r.state].filter(Boolean).join(', ') || null,
-      next_step: r.next_step_label ? `${r.next_step_label}${r.next_step_date ? ` by ${r.next_step_date}` : ''}` : null,
-      notes: clip(writing.said(r.notes)),
-    }));
+    const rows = (data ?? []).slice(0, input.limit).map((r) => {
+      const name = [r.first_name, r.last_name].filter(Boolean).join(' ').trim();
+      const aboutThem = isLeftOutPlayer(ctx.who, name);
+      const nextStep = writing.said(r.next_step_label, aboutThem);
+      return {
+        recruit_id: r.id,
+        name,
+        class_of: r.hs_class,
+        stage: STAGE_WORDS[r.status] ?? r.status,
+        from: [r.hometown, r.state].filter(Boolean).join(', ') || null,
+        next_step: nextStep ? `${nextStep}${r.next_step_date ? ` by ${r.next_step_date}` : ''}` : null,
+        notes: clip(writing.said(r.notes, aboutThem)),
+      };
+    });
     const capped = [limited, writing.note()].filter(Boolean).join(' ') || null;
     if (!rows.length) return notice(input.stage ? `No recruit is at the ${STAGE_WORDS[input.stage]} stage.` : 'No recruits are on your list yet.');
     return {
