@@ -378,6 +378,17 @@ describe('the sign-in screen', () => {
     expect(notice.closest('[role="status"]')).toHaveAttribute('data-ch-code', 'CH-15904');
   });
 
+  it('CH-15904 a link that could not finish says so on sign in (settings-13)', async () => {
+    at('/golf/login?error=auth_failed');
+    render(<SignIn signIn={login} />);
+    const notice = await screen.findByText('That link has expired or was already used. Sign in with your email and password.');
+    expect(notice.closest('[data-ch-code]')).toHaveAttribute('data-ch-code', 'CH-15904');
+    cleanup();
+    at('/golf/login?error=something_else');
+    render(<SignIn signIn={login} />);
+    expect(document.querySelector('[data-ch-code="CH-15904"]')).toBeNull();
+  });
+
   it('CH-15905 has no way back home and no sign-up inside the App Store build', async () => {
     native.is = true;
     render(<SignIn signIn={login} />);

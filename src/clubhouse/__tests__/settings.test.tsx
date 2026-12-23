@@ -1375,7 +1375,7 @@ describe('Settings · what the person is told about standing conditions', () => 
     const routing = { value: { ...(player.playerRouting!.value as { prefs: PrefsByCategory; quiet: boolean }), quiet: true }, error: false as const };
     setup({ data: { ...player, playerRouting: routing }, section: 'notifications' });
     expect(screen.getAllByText('Always delivered')).toHaveLength(2);
-    expect(screen.getAllByText('Paused by quiet mode')).toHaveLength(7);
+    expect(screen.getAllByText('Paused by quiet mode')).toHaveLength(8);
     expect(screen.getByRole('switch', { name: 'New insight, push' })).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Round review ready, push' })).toBeEnabled();
   });

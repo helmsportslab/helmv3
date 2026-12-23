@@ -11,6 +11,7 @@ import { logError } from '@/lib/error-logging';
 import {
   EMPTY_FIELDS_MESSAGE,
   NETWORK_MESSAGE,
+  SIGN_IN_LINK_ERRORS,
   SIGN_IN_NOTICES,
   STALE_BUNDLE_MESSAGE,
   UNEXPECTED_MESSAGE,
@@ -125,7 +126,10 @@ export function SignInForm({
   }, [refParam]);
 
   const messageKey = useQueryParam('message');
-  const notice = messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null;
+  const errorKey = useQueryParam('error');
+  // A link that could not finish (`?error=auth_failed`) says so here; it used to land on a plain sign-in page.
+  const linkError = errorKey ? SIGN_IN_LINK_ERRORS[errorKey] ?? null : null;
+  const notice = linkError ?? (messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null);
   const noticeRef = useRef<HTMLDivElement>(null);
   // A `?message=` notice ("Your password was updated") can only be read after hydration, so it arrives under a page that
   // is already drawn and pushed the fields down in one jump. Now everything it moves is drawn where it was and slides to
@@ -344,7 +348,7 @@ export function SignInForm({
       </h1>
       {notice && (
         <div ref={noticeRef} className="ch-au-notice-top">
-          <AuthNotice tone={NOTICE_TONE[messageKey ?? ''] ?? 'info'} code="CH-15904">
+          <AuthNotice tone={linkError ? 'warning' : NOTICE_TONE[messageKey ?? ''] ?? 'info'} code="CH-15904">
             {notice}
           </AuthNotice>
         </div>

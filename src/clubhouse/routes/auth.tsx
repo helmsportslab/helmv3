@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { loadWelcome } from '../data/welcome';
 import { CoachPending } from '../screens/auth/CoachPending';
+import { ConfirmEmail } from '../screens/auth/ConfirmEmail';
 import { DemoEntry } from '../screens/auth/DemoEntry';
 import { JoinInvalid, JoinTeam, JoinUnchecked, type JoinTeamData } from '../screens/auth/JoinTeam';
 import type { PreviewStaffInviteResult } from '@/app/golf/actions/teams';
@@ -86,6 +87,16 @@ export function ClubhouseResetPasswordRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
       <ResetPassword />
+      <SplashHide />
+    </ChPhoneHintProvider>
+  );
+}
+
+/** /golf/confirm-email in Clubhouse: where the email-change link lands. The answer is read in the browser, so it stays static. */
+export function ClubhouseConfirmEmailRoute() {
+  return (
+    <ChPhoneHintProvider phone={false}>
+      <ConfirmEmail />
       <SplashHide />
     </ChPhoneHintProvider>
   );

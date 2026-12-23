@@ -33,6 +33,7 @@ vi.mock('@vercel/speed-insights/next', () => ({
 const ORIGIN = 'https://app.example.test';
 const PRIVATE_PAGES = [
   '/golf/reset-password?token_hash=abc&type=recovery',
+  '/golf/confirm-email?code=abc',
   '/golf/forgot-password',
   '/golf/login?returnTo=%2Fgolf%2Fjoin%2FABC123',
   '/golf/join/ABC123',

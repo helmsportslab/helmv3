@@ -108,11 +108,11 @@ export function createLiveWrites(ctx: {
     },
 
     async changeEmail(email) {
-      // The confirmation link comes back through the app's own callback (which finishes the sign-in and routes by role),
-      // not to Supabase's default site address.
+      // The link is checked by Supabase, then lands on our own page, which says what happened on any device. The sign-in
+      // callback can only finish in the browser that asked (settings-13).
       const { error } = await sb.auth.updateUser(
         { email: email.trim() },
-        typeof window !== 'undefined' ? { emailRedirectTo: `${window.location.origin}/auth/callback?next=/golf/dashboard` } : undefined,
+        typeof window !== 'undefined' ? { emailRedirectTo: `${window.location.origin}/golf/confirm-email` } : undefined,
       );
       if (error && (error as { code?: string }).code === 'email_exists') return { success: false, error: 'That email is already on another GolfHelm account.' };
       return res(error);

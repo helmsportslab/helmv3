@@ -9,10 +9,11 @@ import { DemoEntry } from '@/clubhouse/screens/auth/DemoEntry';
 import { StaffInvite } from '@/clubhouse/screens/auth/StaffInvite';
 import { JoinCode } from '@/clubhouse/screens/auth/JoinCode';
 import { JoinInvalid, JoinTeam, type JoinStage } from '@/clubhouse/screens/auth/JoinTeam';
+import { ConfirmEmail, type ConfirmEmailStage } from '@/clubhouse/screens/auth/ConfirmEmail';
 import { ResetPassword, type ResetPreview, type ResetStage } from '@/clubhouse/screens/auth/ResetPassword';
 import { FixedClock } from '@/clubhouse/screens/auth/use-hour';
 
-export type GateScreen = 'reset' | 'join' | 'joinconfirm' | 'staff' | 'pending' | 'demo';
+export type GateScreen = 'reset' | 'confirmemail' | 'join' | 'joinconfirm' | 'staff' | 'pending' | 'demo';
 
 const RESET_STAGES: readonly ResetStage[] = ['checking', 'form', 'expired', 'sent', 'saved'];
 
@@ -37,6 +38,10 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
       ? { stage, email: stage === 'checking' ? undefined : PREVIEW_RESET_EMAIL, previous: previous ? 'theo.marchetti@university.edu' : undefined, field: fail === 'field' ? { field: 'password', message: 'That password is too easy to guess. Try a longer one.', code: 'CH-15030' } : fail === 'mismatch' ? { field: 'confirm', message: 'These passwords don’t match.', code: 'CH-15133' } : undefined, banner: fail === 'banner' ? 'Too many tries. Wait a minute, then try again.' : undefined }
       : undefined;
     body = <ResetPassword writes={writes} initial={initial} navigate={() => router.push('/clubhouse-preview/auth?screen=reset&state=live')} />;
+  }
+  if (screen === 'confirmemail') {
+    const stage: ConfirmEmailStage = state === 'checking' || state === 'other' || state === 'expired' ? state : 'done';
+    body = <ConfirmEmail key={stage} initial={{ stage, here: sim === 'here' }} navigate={() => router.push('/clubhouse-preview/auth?screen=signin')} />;
   }
   if (screen === 'join') {
     const code = state === 'partial' ? 'K7PQ' : state === 'full' ? 'K7PQX4MN' : state === 'long' ? 'K7PQX4MN9' : state === 'problem' ? 'K7' : '';
