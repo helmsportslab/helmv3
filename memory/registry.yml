@@ -1502,6 +1502,7 @@ features:
         - supabase/migrations/*settings*.sql
         - supabase/migrations/*notification*.sql
         - supabase/migrations/*coach_philosophy*.sql
+        - supabase/migrations/*deleted_player_leaves_only_rounds*.sql
         # Reclassified 2026-09-06 off team_access_control's retired blanket
         # glob (Phase 5 registry glob lint) — avatar upload is a profile
         # settings surface.
