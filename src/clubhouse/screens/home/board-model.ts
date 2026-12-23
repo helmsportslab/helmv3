@@ -1,7 +1,8 @@
-import type { ChCoachQueue, ChHomeDay, ChLatestRound } from '../../data/home';
+import type { ChCoachQueue, ChHomeDay, ChLatestRound, ChNewestDay } from '../../data/home';
 import type { ChPlayerAsks } from '../../data/player-home';
 import type { ChPlayerHome } from '../../data/player-home';
-import { formatSigned } from '../../lib/format';
+import { weekdayMonthDay } from '../../lib/dates';
+import { formatSigned, toParWords } from '../../lib/format';
 import { changeSe, deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
 import { queueParts } from './CoachQueue';
 import { asksParts } from './asks-parts';
@@ -131,20 +132,24 @@ export interface RoundsTileModel {
   newest: ChLatestRound | null;
   /** The two compact rows under the newest round. */
   compact: ChLatestRound[];
-  /** "11 more" in the title row: the week's rounds past the three drawn, or the held rounds past them. */
-  more: number;
+  /** "7 on Tue, Dec 15" in the title row: every round of the newest day, when the rows can't show them all; null otherwise. */
+  dayTotal: string | null;
 }
 
 /**
- * The newest round in full, two compact rows, and how many more there are. `weekTotal` is This week's own count of rounds
- * (`roundsThisWeek`): when it is larger than the rounds the page holds, "more" says the difference too (HOME-8).
+ * The newest round in full, two compact rows, and how many rounds the newest day holds when it holds more than the rows show
+ * (HOME-C8): a tournament day posts more than three, and three rows alone read as all there were.
  */
-export function roundsTile(rounds: readonly ChLatestRound[], weekTotal: number | null = null): RoundsTileModel {
-  const [newest = null, ...rest] = rounds;
-  const compact = rest.slice(0, 2);
-  const held = Math.max(0, rounds.length - 3);
-  const weekMore = weekTotal != null ? Math.max(0, weekTotal - 3) : 0;
-  return { newest, compact, more: Math.max(held, weekMore) };
+export function roundsTile(rounds: readonly ChLatestRound[], newestDay: ChNewestDay | null = null): RoundsTileModel {
+  const shown = rounds.slice(0, 3);
+  const [newest = null, ...compact] = shown;
+  const drawn = newestDay ? shown.filter((r) => r.date?.slice(0, 10) === newestDay.date).length : 0;
+  return { newest, compact, dayTotal: newestDay && newestDay.count > drawn ? `${newestDay.count} on ${weekdayMonthDay(newestDay.date)}` : null };
+}
+
+/** "9 holes, 8 over": the holes when not 18, then to par; null with neither. */
+export function scoreNote(r: Pick<ChLatestRound, 'holesPlayed' | 'toPar'>): string | null {
+  return [r.holesPlayed ? `${r.holesPlayed} holes` : null, r.toPar == null ? null : toParWords(r.toPar, { short: true })].filter(Boolean).join(', ') || null;
 }
 
 /* ── Scoring (player) ── */

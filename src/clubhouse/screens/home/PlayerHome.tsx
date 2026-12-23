@@ -134,7 +134,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
             <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
           </SectionBoundary>
           <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
-            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
+            <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />
           </SectionBoundary>
           <SectionBoundary surface="home.week" label="This week" code="CH-2205">
             <WeekTile days={data.week.days} note={data.weekNote} agenda={undefined} fail={fail(data.week.error)} desk={false} who="player" />

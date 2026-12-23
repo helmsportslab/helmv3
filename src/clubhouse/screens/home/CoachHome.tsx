@@ -91,7 +91,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const fail = (failed: boolean) => failMode(failed, count);
 
   const rosterEmpty = !data.leaderboard.error && data.leaderboard.rosterSize === 0;
-  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && (!form || form.line.length < 2), rosterEmpty });
+  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && !form?.line.length, rosterEmpty });
   const win = form?.window ?? 'last10';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
@@ -143,7 +143,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
               <RoundsTile
                 who="coach"
                 rounds={rounds}
-                weekTotal={ph.form?.roundsThisWeek ?? null}
+                newestDay={data.latestRounds.newestDay}
                 fail={fail(roundsFailed)}
                 holesError={data.latestRounds.holesError}
                 years={data.yearById}

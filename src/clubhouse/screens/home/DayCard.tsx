@@ -358,7 +358,7 @@ export function sinceChips(prev: Seen | null, rounds: ChLatestRound[], event: Ch
   const chips: ChSinceChip[] = changeChips;
   chips.push(...rounds
     .filter((r) => !prev.rounds.includes(r.id))
-    .map((r) => ({ key: `r-${r.id}`, big: String(r.score), toPar: r.toPar != null ? { text: formatToPar(r.toPar), under: r.toPar < 0 } : undefined, label: `${firstName(r.playerName)} posted`, round: r })));
+    .map((r) => ({ key: `r-${r.id}`, big: String(r.score), toPar: r.toPar != null ? { text: formatToPar(r.toPar), under: r.toPar < 0 } : undefined, label: `${r.shortName ?? firstName(r.playerName)} posted`, round: r })));
   if (event && event.going != null && prev.event?.id === event.id && event.going > prev.event.going) {
     const more = event.going - prev.event.going;
     chips.push({ key: `e-${event.id}`, big: `+${more}`, label: `Accepted · ${event.title}`, href: eventHref(event) });
