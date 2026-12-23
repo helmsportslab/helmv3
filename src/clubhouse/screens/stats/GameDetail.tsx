@@ -1,8 +1,9 @@
 'use client';
+import { AROUND_GREEN_YARDS } from '../../lib/stat-definitions';
 import { HowStatsCountLink, StatTerm } from '../../ui/StatTerm';
 
 import { breakMake } from './break-make';
-import { roundSplit } from '../../lib/shares';
+import { driveSplit } from './shs-figures';
 import { ArrowRight, CircleDot, Crosshair, Flag, FlagTriangleRight, MoveUpRight, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense, use, useEffect, useState, type ReactNode } from 'react';
@@ -463,14 +464,7 @@ export function GameDetail({
   const right = s.missRightPct;
   const benchPen = bench.penalty_rate_per_round ?? null;
   const yds = (v: number | null | undefined) => (v == null ? NO_DATA : `${Math.round(v)} yds`);
-  const driveTotal = s.fairwayOpportunities || 1;
-  // Shown together, so rounded together (with the drives that had no side logged): the three never read 99.
-  const [leftP, fwP, rightP] = roundSplit([s.missLeftCount, s.fairwaysHit, s.missRightCount], driveTotal);
-  const driveSplit = [
-    { label: 'Left', share: (s.missLeftCount / driveTotal) * 100, p: leftP, cls: 'ch-shs-fill-flat' },
-    { label: 'Fairway', share: (s.fairwaysHit / driveTotal) * 100, p: fwP, cls: 'ch-shs-fill-gain' },
-    { label: 'Right', share: (s.missRightCount / driveTotal) * 100, p: rightP, cls: 'ch-shs-fill-miss' },
-  ];
+  const drives = driveSplit(s);
 
   // Approach
   const girBands: Array<[string, number | null]> = [
@@ -704,12 +698,12 @@ export function GameDetail({
             {s.fairwayOpportunities > 0 ? (
               <>
                 <div className="ch-shs-stack is-detail" aria-hidden="true">
-                  {driveSplit.map((d) => (
-                    <span key={d.label} className={d.cls} style={{ flexGrow: d.share }} />
+                  {drives.map((d) => (
+                    <span key={d.label} className={d.cls} style={{ flexGrow: d.count }} />
                   ))}
                 </div>
                 <div className="ch-shs-skey">
-                  {driveSplit.map((d) => (
+                  {drives.map((d) => (
                     <div key={d.label}>
                       <i className={d.cls} aria-hidden="true" />
                       {d.label}
@@ -848,7 +842,7 @@ export function GameDetail({
             <EmptyState compact code="CH-5317" title="No missed-green directions logged." />
           )}
         </Panel>
-        <Panel title="Greens hit by lie" note="How often the approach finished on the green, from 50 yards or more.">
+        <Panel title="Greens hit by lie" note={`How often the approach finished on the green, from ${AROUND_GREEN_YARDS} yards or more.`}>
           <Compare
             unit="%"
             max={100}

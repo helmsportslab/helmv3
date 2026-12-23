@@ -4,8 +4,14 @@ import { MiniRails, railTone, RoundTicker, tickerBars } from '../MiniCharts';
 
 describe('MiniRails', () => {
   it('draws a Tour tick only with a value', () => {
-    const { container } = render(<MiniRails rows={[{ label: 'A', value: 50, tour: 60 }, { label: 'B', value: 50 }]} />);
+    const { container } = render(<MiniRails axis="Greens hit, by yards out" rows={[{ label: 'A', value: 50, tour: 60 }, { label: 'B', value: 50 }]} />);
     expect(container.querySelectorAll('.ch-shs-tour')).toHaveLength(1);
+  });
+  it('is headed by what it measures, and keys the tick only when one is drawn', () => {
+    const { container, rerender } = render(<MiniRails axis="Up and down" rows={[{ label: 'A', value: 50, tour: 60 }]} />);
+    expect(container.querySelector('.ch-shs-axis')!.textContent).toBe('Up and downTour');
+    rerender(<MiniRails axis="Up and down" rows={[{ label: 'A', value: 50 }]} />);
+    expect(container.querySelector('.ch-shs-axis')!.textContent).toBe('Up and down');
   });
   it('tones against the Tour, and flat without one', () => {
     expect(railTone(70, 60)).toBe('gain');

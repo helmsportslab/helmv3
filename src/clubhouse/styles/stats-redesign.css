@@ -45,7 +45,7 @@
   position: sticky;
   top: calc(var(--ch-phone-topbar-h, 0px) + env(safe-area-inset-top));
   z-index: var(--ch-z-raised);
-  padding: 2px var(--ch-page-x-phone) 8px;
+  padding: 8px var(--ch-page-x-phone);
   background: transparent;
 }
 .ch-app:has(.ch-topbar[data-scrolled]) .ch-shs .ch-shs-ctl {
@@ -53,9 +53,14 @@
 }
 /* The switch as the page's first line (Team stats, whose title is for screen readers; the skeleton the same): at rest it
    stands clear of the sheet's top edge as every page's first line does. A sticky box's margin is not kept once it sticks,
-   so the stuck band under the bar is unchanged (phone premium sweep, 12 Nov 2026: it sat 2px under the edge). */
+   so the stuck band keeps its own 8px above and below the switch (STAT-C31: stuck, it sat 2px under the bar). At rest the
+   margin and that padding make the 18px it stood at before. */
 .ch-shs .ch-shs-ctl:first-child {
-  margin-top: var(--ch-space-4);
+  margin-top: 10px;
+}
+/* Under a player's head the gap to the switch is as it was: the band's new 6px above it is taken back. */
+.ch-shs .ch-shs-ctl:not(:first-child) {
+  margin-top: -6px;
 }
 .ch-shs-ctl__row {
   display: flex;
@@ -102,7 +107,8 @@
     inset: calc(-1 * var(--ch-seg-inset)) 0;
   }
 }
-.ch-shs-ctl .ch-sw-last {
+.ch-shs-ctl .ch-sw-last:not(.is-first),
+.ch-shs.is-big .ch-shs-ctl .ch-sw-last {
   display: none;
 }
 .ch-shs-ctl .ch-sf__open {
@@ -110,7 +116,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: calc(40 * var(--ch-type-k));
+  width: var(--ch-shs-filter-w);
   min-width: 0;
   height: calc(40 * var(--ch-type-k));
   padding: 0;
@@ -250,8 +256,7 @@
 .ch-shs-screen.is-big .ch-shs-ah__meta {
   margin-left: 0;
 }
-.ch-shs.is-big .ch-shs-ah > .ch-shs-chev,
-.ch-shs.is-big .ch-shs-ah > .ch-shs-dlink {
+.ch-shs.is-big .ch-shs-ah > .ch-shs-chev {
   margin-left: auto;
 }
 /* Text Size Larger and above: every choice stays on screen with nothing to scroll to. The switch takes the whole row and the choices
@@ -319,24 +324,6 @@
 }
 .ch-shs-feature .ch-shs-chev {
   color: var(--ch-feature-ink-2);
-}
-.ch-shs-dlink {
-  position: relative;
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ch-feature-ink-2);
-  cursor: pointer;
-}
-.ch-shs-dlink::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
 }
 .ch-shs-figs {
   display: grid;
@@ -1894,7 +1881,7 @@ li + li > .ch-shs-rrow::before {
   stroke-width: 1.5;
 }
 
-/* The filter is its icon here; the count is its active state. Its chips stay in the sheet. Its own two boxes are not
+/* The filter is its icon on a narrow phone, and says its name where the row has room; the count is its active state. Its chips stay in the sheet. Its own two boxes are not
    drawn: what they hold lies in the switch's row (below). */
 .ch-shs-ctl .ch-sf,
 .ch-shs-ctl .ch-sf__bar {
@@ -1927,8 +1914,29 @@ li + li > .ch-shs-rrow::before {
 .ch-shs-ctl > .ch-shs-ctl__row {
   flex-wrap: wrap;
 }
+.ch-shs-ctl {
+  --ch-shs-filter-w: calc(40 * var(--ch-type-k));
+}
 .ch-shs-ctl .ch-seg {
-  flex: 1 1 calc(100% - 40 * var(--ch-type-k) - 9px);
+  flex: 1 1 calc(100% - var(--ch-shs-filter-w) - 9px);
+}
+@media (min-width: 420px) {
+  .ch-shs:not(.is-big) .ch-shs-ctl {
+    --ch-shs-filter-w: calc(82 * var(--ch-type-k));
+  }
+  .ch-shs:not(.is-big) .ch-shs-ctl .ch-sf__open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .ch-shs:not(.is-big) .ch-shs-ctl .ch-sf__open > span:not(.ch-sf__n) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
 }
 .ch-shs-ctl .ch-sf__count {
   order: 1;
@@ -1952,6 +1960,10 @@ li + li > .ch-shs-rrow::before {
 /* The second miss on the tee strip, in its own grey (04 odd value 21). */
 .ch-shs-fill-miss {
   background: var(--ch-shs-s-ink-3);
+}
+/* Drives with no side logged: the quietest part, so the bar still runs the whole width. */
+.ch-shs-fill-noside {
+  background: var(--ch-shs-s-zero);
 }
 .ch-shs-stack > span {
   flex: 0 0 auto;
@@ -2040,6 +2052,27 @@ li + li > .ch-shs-rrow::before {
 }
 p.ch-shs-mini-cap {
   margin: 6px 0 0;
+}
+/* A small chart's axis in words: what the rails measure and the Tour's tick over them, the first and last round under a strip. */
+.ch-shs-axis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.ch-shs-axis.is-top {
+  margin: 12px 0 8px;
+}
+.ch-shs-axis__tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ch-shs-axis__tick i {
+  width: 2px;
+  height: 12px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-shs-s-ink);
 }
 
 /* Today's panels re-homed: RoundsExtra's panels and a shared card box. */
@@ -2179,6 +2212,13 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-xfade-ghost .ch-shs-feature {
   visibility: hidden;
+}
+/* The scoring line on a window change: old marks out, new marks in, opacity alone (EAR-C82). */
+.ch-shs-swap-out {
+  animation: ch-out var(--ch-dur-base) var(--ch-ease-out) forwards;
+}
+.ch-shs-swap-in {
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out) backwards;
 }
 .ch-shs-d-sheet--body {
   padding: 0;

@@ -176,6 +176,8 @@ export function TeamHeadActions({ filter, teamName, grid, meta, team, exportOnly
         // elsewhere, and its toast only once the file is out (a closed share sheet says nothing).
         <ExportButton
           data-ctl="CTL-P004-019"
+          // Says what comes out: the file is the team's figures as a spreadsheet, not a picture of the page.
+          label="Export stats (CSV)"
           variant="ghost"
           className="ch-btn--flush-end"
           surface="stats.team.export"

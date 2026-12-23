@@ -1,3 +1,4 @@
+import { AROUND_GREEN_THRESHOLD_YARDS } from '@/lib/utils/golf-stats-calculator-shots';
 import { MIN_PLAUSIBLE_STROKES_PER_18 } from '@/lib/golf/round-countable';
 import { TERMS } from './glossary';
 
@@ -291,3 +292,14 @@ export const COUNTING_RULE: readonly ChCountingLine[] = [
 
 /** One line for a page's foot or a figure's caption: the nines rule in a sentence. Matches `PER_18_NOTE` in data/stats-filter.ts. */
 export const NINES_LINE = 'Per-round figures are per 18 holes: a 9-hole round counts as half a round.';
+
+/** Where a shot stops being an approach and is played around the green, in yards. Every caption that names the line reads it here. */
+export const AROUND_GREEN_YARDS = AROUND_GREEN_THRESHOLD_YARDS;
+
+/** Which shots each part of the game counts, in the words every chart's caption uses. */
+export const LEG_RULES = {
+  tee: 'Tee shots on par 4s and 5s',
+  approach: `Full shots from over ${AROUND_GREEN_YARDS} yards`,
+  around: `Chips, pitches and bunker shots from ${AROUND_GREEN_YARDS} yards and in`,
+  putting: 'Every shot on the green',
+} as const;

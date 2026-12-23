@@ -1,3 +1,4 @@
+import { AROUND_GREEN_YARDS } from '../../lib/stat-definitions';
 import { roundShares } from '../../lib/shares';
 import { useContext, type ReactNode } from 'react';
 import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
@@ -227,7 +228,7 @@ export function ApproachMore({ s, x, onRetry }: { s: GolfStats; x: ChProfileExtr
             rows={effRows.map((r) => ({ key: r.label, head: r.label, cells: [num(r.e.fairway, 2), num(r.e.rough, 2), num(r.e.sand, 2), ft(r.p)] }))}
           />
         ) : (
-          <Empty code={NOTHING}>No approaches of 50 yards or more are logged in this window.</Empty>
+          <Empty code={NOTHING}>No approaches of {AROUND_GREEN_YARDS} yards or more are logged in this window.</Empty>
         )}
       </Panel>
       <Panel title="Misses by distance" wide note="Where missed greens finish, by the distance they were hit from." how="A miss that was short and left counts on both axes, so a row can add to more than 100%.">
@@ -299,7 +300,7 @@ export function ShortMore({ s }: { s: GolfStats }) {
       <Panel
         title="Strokes to hole out from around the green"
         wide
-        note="Strokes to hole out from a chip within 50 yards, by distance and lie."
+        note={`Strokes to hole out from a chip within ${AROUND_GREEN_YARDS} yards, by distance and lie.`}
         how={`Averages only.${asRows ? ' Green is fewer strokes than the All lies figure for that distance, amber more.' : ''}`}
       >
         {hasEff ? (
@@ -318,7 +319,7 @@ export function ShortMore({ s }: { s: GolfStats }) {
             ]}
           />
         ) : (
-          <Empty code={NOTHING}>No chips or pitches within 50 yards are logged in this window.</Empty>
+          <Empty code={NOTHING}>No chips or pitches within {AROUND_GREEN_YARDS} yards are logged in this window.</Empty>
         )}
       </Panel>
       <Panel title="Up and down by where the green was missed" how="A miss that was short and left counts on both axes, so shares can add to more than 100%.">

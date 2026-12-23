@@ -185,14 +185,14 @@ export function StatsTeamPhoneShs({
             {filtered && data.roundCount > 0 && data.roundsEffective < 3 && <EarlyRead code="CH-4314" count={data.roundCount} whole={data.roundsEffective} />}
             {noRounds && !filtered && <NineHint code="CH-4319" filter={data.filter} options={data.filterOptions} who="This team has" />}
             {noRounds && filtered ? (
-              <section className="ch-shs-card ch-shs-empty" suppressHydrationWarning>
+              <section className="ch-shs-card ch-shs-empty">
                 <TeamFilterEmpty />
               </section>
             ) : firstRun ? (
               // CH-4310: the designed first run the desktop page draws, with its one step (the roster, or Invite players) (GAP-S-22).
               <StatsTeamFirstRun invite={data.activeCount === 0} />
             ) : noRounds ? (
-              <section className="ch-shs-card" suppressHydrationWarning>
+              <section className="ch-shs-card">
                 <EmptyState
                   kind={data.window === 'season' ? 'first-run' : 'filtered'}
                   code={data.window === 'qualifiers' ? 'CH-4302' : 'CH-4301'}
@@ -319,7 +319,7 @@ function TeamFailedCard({ seen }: { /** The page's data: a new copy means the re
     return () => window.clearTimeout(t);
   }, [busy, refreshing]);
   return (
-    <section className="ch-shs-card ch-shs-failed" suppressHydrationWarning>
+    <section className="ch-shs-card ch-shs-failed">
       <InlineNotice
         code="CH-4201"
         title="Team rounds didn’t load"

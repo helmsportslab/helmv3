@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roundShares, roundSplit } from '../shares';
+import { roundShares, roundAround } from '../shares';
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -24,15 +24,29 @@ describe('roundShares', () => {
   });
 });
 
-describe('roundSplit', () => {
-  it('rounds parts of a whole so they add to 100 with the unshown rest', () => {
-    // 118 drives: 24 left, 71 fairway, 23 right, so nothing else; 20 + 60 + 19 would read 99.
-    const r = roundSplit([24, 71, 23], 118);
-    expect(r).toHaveLength(3);
-    expect(r.reduce((a, b) => a + b, 0)).toBe(100);
+describe('roundAround', () => {
+  it('keeps the headline share as its own rounding and fits the others round it, adding to 100', () => {
+    // 17 of 28 fairways is 61; 3 left, 3 right and 5 with no side share the other 39.
+    const r = roundAround(17, [3, 3], 28);
+    expect(r.lead).toBe(61);
+    expect(r.lead + r.others.reduce((a, b) => a + b, 0) + r.rest).toBe(100);
+    expect(r.rest).toBeGreaterThan(r.others[0]!);
   });
 
-  it('leaves the rest out of the parts when some drives had no side logged', () => {
-    expect(roundSplit([1, 1, 1], 4)).toEqual([25, 25, 25]);
+  it('rounds parts of a whole so they add to 100', () => {
+    // 118 drives: 24 left, 71 fairway, 23 right; 20 + 60 + 19 would read 99.
+    const r = roundAround(71, [24, 23], 118);
+    expect(r.lead).toBe(60);
+    expect(r.lead + r.others[0]! + r.others[1]!).toBe(100);
+    expect(r.rest).toBe(0);
+  });
+
+  it('gives the rest its own share when some drives had no side logged', () => {
+    expect(roundAround(1, [1, 1], 4)).toEqual({ lead: 25, others: [25, 25], rest: 25 });
+  });
+
+  it('leaves an empty whole empty, and a full lead alone', () => {
+    expect(roundAround(0, [0, 0], 0)).toEqual({ lead: 0, others: [0, 0], rest: 0 });
+    expect(roundAround(9, [0, 0], 9)).toEqual({ lead: 100, others: [0, 0], rest: 0 });
   });
 });

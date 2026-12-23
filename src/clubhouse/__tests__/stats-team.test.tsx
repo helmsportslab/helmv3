@@ -121,7 +121,7 @@ describe('Stats team · saves that fail', () => {
       throw new Error('blocked');
     };
     wrap(stats());
-    await user.click(screen.getByRole('button', { name: 'Export' }));
+    await user.click(screen.getByRole('button', { name: 'Export stats (CSV)' }));
     await expectCode('CH-4001', /Couldn’t export team stats/);
     expect(reportSpy).toHaveBeenCalledWith(expect.any(Error), { surface: 'stats.team.export', severity: 'low' });
     expect(hapticSpy).toHaveBeenCalledWith('error');
@@ -141,7 +141,7 @@ describe('Stats team · reads that fail', () => {
     expect(code('CH-4201')!.classList.contains('ch-empty-page--danger')).toBe(true);
     expect(code('CH-4201')!.getAttribute('role')).toBe('alert');
     expect(screen.queryByText('Scoring average')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Export stats (CSV)' })).toBeNull();
     expect(code('CH-4301')).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalled();
@@ -798,7 +798,7 @@ describe('Stats team · the page', () => {
     expect(document.querySelector('.ch-sgt__k')!.textContent).toBe('Team strokes gained per round');
     expect([...document.querySelectorAll('.ch-tp__l')].map((l) => l.textContent)).toEqual(['Scoring average', 'Greens in regulation', 'Putts per round', 'Scrambling', 'Birdies per round']);
     expect(screen.getByRole('radio', { name: 'Last 10' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export stats (CSV)' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^(Off the tee|Approach|Around green|Putting)/ })).toHaveLength(4);
     expect(screen.getByRole('table', { name: 'Strokes gained by leg per player' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Season bests' })).toBeTruthy();
@@ -813,17 +813,17 @@ describe('Stats team · the page', () => {
     try {
       const odd = { id: 'odd', name: '=HYPERLINK("http://x","Click")', rounds: 3, legs: [0.1, -0.2, null, null], total: -0.5, change: null, avg: 73 };
       wrap(stats({ grid: [odd, ...PREVIEW_TEAM_STATS.grid, { ...odd, id: 'plus', name: '+1 555 0100' }, { ...odd, id: 'at', name: '@sum' }, { ...odd, id: 'dash', name: '-2+3' }] }));
-      await user.click(screen.getByRole('button', { name: 'Export' }));
+      await user.click(screen.getByRole('button', { name: 'Export stats (CSV)' }));
       // S9 (stats audit 2026-12-02): the shared CSV (lib/csv.ts): a byte order mark, CRLF lines, text quoted and guarded, numbers bare.
       await waitFor(() => expect(cap.seen.blob).toBeDefined());
       const lines = (await cap.seen.blob!.text()).replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
-      // Player, From, To, Rounds, Scoring avg, Rounds with SG, the four legs, SG total, Baseline, Estimated SG.
-      expect(lines.find((l) => l.includes('HYPERLINK'))).toBe(`"'=HYPERLINK(""http://x"",""Click"")",,,3,73,,0.1,-0.2,,,-0.5,,`);
+      // Player, From, To, Rounds, Scoring avg, Rounds with SG, the four legs, SG total, its change with the normal swing and what it is against, Baseline, Estimated SG.
+      expect(lines.find((l) => l.includes('HYPERLINK'))).toBe(`"'=HYPERLINK(""http://x"",""Click"")",,,3,73,,0.1,-0.2,,,-0.5,,,,,`);
       for (const name of ['+1 555 0100', '@sum', '-2+3']) expect(lines.some((l) => l.startsWith(`"'${name}"`))).toBe(true);
       // An ordinary name is untouched, and a negative number stays a number.
       const eli = lines.find((l) => l.startsWith('"Eli Brandt"'))!;
       expect(eli.startsWith('"Eli Brandt",,,10,')).toBe(true);
-      expect(eli.endsWith(',0,-0.4,0,0,-0.5,,')).toBe(true);
+      expect(eli.endsWith(',0,-0.4,0,0,-0.5,-0.3,,"Their older rounds",,')).toBe(true);
     } finally {
       cap.restore();
     }
@@ -834,15 +834,17 @@ describe('Stats team · the page', () => {
     const cap = captureExport();
     try {
       wrap(stats({ window: 'season' }));
-      await user.click(screen.getByRole('button', { name: 'Export' }));
+      await user.click(screen.getByRole('button', { name: 'Export stats (CSV)' }));
       await waitFor(() => expect(cap.seen.blob).toBeDefined());
       const lines = (await cap.seen.blob!.text()).replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
       // S9 (stats audit 2026-12-02): the file says what its figures are: the window's dates, every round and the rounds with SG, the
       // scoring average, the baseline and whether estimated strokes gained is counted.
-      expect(lines[0]).toBe('"Player","From","To","Rounds","Scoring avg","Rounds with SG","SG Off the tee","SG Approach","SG Around green","SG Putting","SG total","Baseline","Estimated SG"');
-      expect(lines).toHaveLength(1 + PREVIEW_TEAM_STATS.grid.length);
-      expect(lines[1]!.startsWith('"Theo Marchetti",,,4,')).toBe(true);
-      expect(lines[1]!.endsWith(',-0.6,-0.4,-0.3,-0.8,-2.2,,')).toBe(true);
+      expect(lines[0]).toBe('"Player","From","To","Rounds","Scoring avg","Rounds with SG","SG Off the tee","SG Approach","SG Around green","SG Putting","SG total","SG change","Normal swing","Change against","Baseline","Estimated SG"');
+      // The team's own row first, then a row a player.
+      expect(lines).toHaveLength(2 + PREVIEW_TEAM_STATS.grid.length);
+      expect(lines[1]!.startsWith('"Team",')).toBe(true);
+      expect(lines[2]!.startsWith('"Theo Marchetti",,,4,')).toBe(true);
+      expect(lines[2]!).toContain(',-0.6,-0.4,-0.3,-0.8,-2.2,');
       // A player without three rounds has no leg values, and the cells are empty, never 0.
       expect(lines.at(-1)!.startsWith('"Sam Whitfield",,,2,')).toBe(true);
       expect(lines.at(-1)!.endsWith(',,,,,,,,')).toBe(true);
@@ -856,7 +858,7 @@ describe('Stats team · the page', () => {
     }
     // Nothing to export, no button.
     wrap(stats({ grid: [] }));
-    expect(screen.getAllByRole('button', { name: 'Export' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Export stats (CSV)' })).toHaveLength(1);
   });
 
   it('41201 changing the window keeps the chosen leg and the focused player on the page', async () => {

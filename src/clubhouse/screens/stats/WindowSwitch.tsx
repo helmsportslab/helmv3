@@ -59,11 +59,11 @@ export function WindowSwitch({
       options={[
         ...([5, 10, 20] as const).map((n) => ({
           value: `last${n}` as const,
-          // The phone drops "Last" (`.ch-sw-last`) so five choices and the filter fit one row; the name stays whole for a screen reader.
+          // The phone says "Last" once, before the 5, so the bare 10 and 20 after it read as rounds too; the name stays whole for a screen reader.
           // One child, so the key's own gap never opens a space inside a word.
           label: (
             <span>
-              <span className="ch-sw-last">Last </span>
+              <span className={n === 5 ? 'ch-sw-last is-first' : 'ch-sw-last'}>Last </span>
               {n}
             </span>
           ),

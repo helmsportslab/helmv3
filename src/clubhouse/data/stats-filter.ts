@@ -328,6 +328,25 @@ export function selectRounds<T>(rows: T[], f: ChFilter, seasonStart: string, toR
   return cutsToLastN(f) ? list.slice(0, f.last) : list;
 }
 
+/**
+ * How many rounds the page would count under `next`, from the rounds it has loaded under `now`; null when those are not all the rounds
+ * `next` can reach (an earlier date, a longer window, a list cut at its size), so the sheet never promises a number it cannot know.
+ * It reads as the page does: practice out unless it is asked for, and on the team page the newest-N cut is each player's own.
+ */
+export function roundsAfter(now: ChFilter, next: ChFilter, options: ChFilterOptions, team: boolean): number | null {
+  if (options.total > options.rounds.length || isAllTime(next)) return null;
+  if (hasRange(next) && (!next.from || next.from < options.seasonStart)) return null;
+  // The newest N reach back past the season; only a page on the newest N, or on all time, has loaded that far.
+  if (next.window === 'last10' && !hasRange(next) && !cutsToLastN(now) && !isAllTime(now)) return null;
+  const counted = next.types.length > 0 || next.pick?.mode === 'only' ? options.rounds : options.rounds.filter((r) => r.kind !== 'practice');
+  const groups = new Map<string, ChPickRound[]>();
+  for (const r of counted) {
+    const key = team ? (r.playerId ?? r.player ?? '') : '';
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.values()].reduce((n, rows) => n + selectRounds(rows, next, options.seasonStart, (r) => r).length, 0);
+}
+
 /** The rounds in whole rounds: a nine-hole round is half (the floors count these, not the rows). */
 export function wholeRounds<T>(rows: T[], toRow: (t: T) => ChFilterRow): number {
   return rows.reduce((a, t) => a + toRow(t).holes / 18, 0);
@@ -440,6 +459,8 @@ export interface ChPickRound extends ChFilterRow {
   score: number;
   /** The player's name on the team page; null on a profile. */
   player: string | null;
+  /** Whose round it is, for the newest-N cut, which is each player's own on the team page. */
+  playerId?: string;
 }
 
 export interface ChFilterOptions {

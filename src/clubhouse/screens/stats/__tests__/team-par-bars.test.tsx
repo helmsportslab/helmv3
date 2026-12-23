@@ -61,8 +61,8 @@ describe('the team card’s bars from par', () => {
   // A team within half a stroke of par must not fill the drawing: +0.2 and +0.4 would read as a big change beside "No clear change".
   it('keeps a team close to par short: the depth spans at least 3 strokes', () => {
     const { len } = draw([day('Sep 1', 0.2), day('Sep 8', 0.4), day('Sep 15', 0.3)]);
-    // 160 tall, less 8 above par for its word and 27 for the date row: 125 for 3 strokes.
-    expect(Math.max(...len)).toBeCloseTo((125 * 0.4) / 3, 1);
+    // 160 tall, less 8 above par for its word, 27 for the date row and 19 for the bars' own figures: 106 for 3 strokes.
+    expect(Math.max(...len)).toBeCloseTo((106 * 0.4) / 3, 1);
   });
 
   it('puts par at the top when every day is over it, and at the bottom when every day is under it', () => {
@@ -101,11 +101,37 @@ describe('the team card’s bars from par', () => {
     for (let i = 1; i < geo.length; i++) expect(geo[i]!.left - geo[i - 1]!.right).toBeGreaterThanOrEqual(1.98); // paths are written to the hundredth
   });
 
-  // The card's figure is the only average on it (W26, F-0009, STATS-P-04): the drawing names par and its two end dates, nothing else.
-  it('writes no number in the drawing, only par and the two end dates', () => {
+  // The card's figure is the only average on it (W26, F-0009, STATS-P-04). STAT-C32 (the audit's STATS-P-04: bars with no axis or
+  // figures can't be read) adds each day's own figure at its bar's end; an average still never joins them.
+  it('writes par, the two end dates and each day’s own figure, and no average', () => {
     const { c } = draw([day('Aug 30', 2.8), day('Sep 20', 1.9), day('Oct 12', 1.4)]);
-    expect([...c.querySelectorAll('svg text')].map((t) => t.textContent)).toEqual(['Par', 'Aug 30', 'Oct 12']);
-    expect(c.textContent).not.toMatch(/avg|mean|average|\d\.\d/i);
+    expect([...c.querySelectorAll('svg text')].map((t) => t.textContent)).toEqual(['+2.8', '+1.9', '+1.4', 'Par', 'Aug 30', 'Oct 12']);
+    expect(c.textContent).not.toMatch(/avg|mean|average/i);
+  });
+
+  it('seven days print seven figures, each past its own bar’s end', () => {
+    const toPar = [2.8, -1.2, 2.2, 0, 1.9, -0.8, 1.4];
+    const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 311 }); // the card on a 375pt phone
+    const { c, geo } = draw(toPar.map((q, i) => day(`Oct ${i + 1}`, q)));
+    if (desc) Object.defineProperty(HTMLElement.prototype, 'clientWidth', desc);
+    else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    const figs = [...c.querySelectorAll('.ch-shs-tbars__v')];
+    expect(figs.map((t) => t.textContent)).toEqual(['+2.8', '−1.2', '+2.2', 'E', '+1.9', '−0.8', '+1.4']);
+    figs.forEach((t, i) => {
+      const y = Number(t.getAttribute('y'));
+      if (toPar[i]! < 0) expect(y).toBeLessThan(geo[i]!.top);
+      else expect(y).toBeGreaterThan(geo[i]!.bottom);
+    });
+  });
+
+  it('a crowded window prints fewer figures, never touching, and always the newest', () => {
+    const { c } = draw(Array.from({ length: 40 }, (_, i) => day(`D${i}`, 1 + (i % 3))));
+    const xs = [...c.querySelectorAll('.ch-shs-tbars__v')].map((t) => Number(t.getAttribute('x')));
+    expect(xs.length).toBeGreaterThan(2);
+    expect(xs.length).toBeLessThan(40);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(30);
+    expect([...c.querySelectorAll('.ch-shs-tbars__v')].at(-1)!.textContent).toBe('+1.0');
   });
 
   it('says what it draws, for VoiceOver', () => {

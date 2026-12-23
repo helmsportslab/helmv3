@@ -76,7 +76,7 @@ export const CH_A11Y_PAGES = [
   ['stats-player', '/clubhouse-preview/player', { wide: '#tab-dev' }],
   // The phone shows one Game detail section at a time with More detail closed: open each section's detail.
   ['stats-player', '/clubhouse-preview/player', { phone: '.ch-shs-gc' }],
-  ['stats-player', '/clubhouse-preview/player', { phone: '.ch-shs-dlink' }],
+  ['stats-player', '/clubhouse-preview/player', { phone: '.ch-shs-sum__key' }],
   ['calendar', '/clubhouse-preview/calendar'],
   ['calendar', '/clubhouse-preview/calendar?view=month'],
   ['calendar', '/clubhouse-preview/calendar?view=agenda'],

@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: ()
 vi.mock('../lib/track-server', () => ({ chLogServer: vi.fn() }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn(), acceptFocusArea: vi.fn(), declineFocusArea: vi.fn() }));
 
-import { filterFor, type ChFilter, type ChFilterOptions, type ChPickRound } from '../data/stats-filter';
+import { filterFor, roundsAfter, type ChFilter, type ChFilterOptions, type ChPickRound } from '../data/stats-filter';
 import type { ChTeamStats } from '../data/stats-team';
 import type { ChPlayerProfile } from '../data/stats-player';
 import { StatsPlayer } from '../screens/stats/StatsPlayer';
@@ -103,6 +103,8 @@ const opts = (n: number, over: Partial<ChFilterOptions> = {}): ChFilterOptions =
   seasonStart: `${y}-08-01`,
   ...over,
 });
+/** The sheet's apply button: it says how many rounds it will show, or Done when the loaded rounds cannot tell. */
+const DONE = { name: /^(Done|Show \d+ rounds?)$/ };
 const dialog = () => screen.getByRole('dialog', { name: 'Filter rounds' });
 const inDialog = () => within(dialog());
 const countLine = () => document.querySelector('.ch-sf__count');
@@ -253,7 +255,7 @@ describe('Team stats · the filter bar', () => {
     });
     try {
       showTeam(team({ filter: filt({ types: ['tournament'] }), roundCount: 12 }));
-      await user.click(screen.getByRole('button', { name: 'Export' }));
+      await user.click(screen.getByRole('button', { name: /^Export stats/ }));
       expect(seen.name).toBe('varsity-stats-last10-filtered.csv');
     } finally {
       [url.createObjectURL, url.revokeObjectURL] = prev;
@@ -275,7 +277,7 @@ describe('Team stats · the filter sheet', () => {
     expect(hapticSpy).toHaveBeenCalledWith('select');
     // Nothing is requested until Done.
     expect(router.push).not.toHaveBeenCalled();
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?type=tournament%2Cpractice`);
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(document.querySelector('dialog.ch-modal')!.hasAttribute('open')).toBe(false);
@@ -290,7 +292,7 @@ describe('Team stats · the filter sheet', () => {
     await user.click(d.getByRole('button', { name: 'Practice' }));
     expect(d.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
     expect(d.getByRole('button', { name: 'Tournament' }).getAttribute('aria-pressed')).toBe('false');
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(BASE);
   });
 
@@ -301,7 +303,7 @@ describe('Team stats · the filter sheet', () => {
     let d = inDialog();
     await user.click(d.getByRole('radio', { name: 'Qualifiers' }));
     expect(d.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?window=qualifiers`);
     cleanup();
     router.push.mockClear();
@@ -311,7 +313,7 @@ describe('Team stats · the filter sheet', () => {
     expect(d.getByRole('radio', { name: 'Qualifiers' }).getAttribute('aria-checked')).toBe('true');
     await user.click(d.getByRole('button', { name: 'Tournament' }));
     expect(d.getByRole('radio', { name: 'Season' }).getAttribute('aria-checked')).toBe('true');
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?window=season&type=tournament`);
   });
 
@@ -328,7 +330,7 @@ describe('Team stats · the filter sheet', () => {
     expect((d.getByLabelText('From') as HTMLInputElement).value).toBe('');
     expect((d.getByLabelText('To') as HTMLInputElement).value).toBe('');
     fireEvent.change(d.getByLabelText('From'), { target: { value: RANGE.from } });
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?window=season&from=${RANGE.from}`);
   });
 
@@ -341,7 +343,7 @@ describe('Team stats · the filter sheet', () => {
     fireEvent.change(d.getByLabelText('To'), { target: { value: RANGE.from } });
     // No error until they try to apply.
     expect(code('CH-4101')).toBeNull();
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     await expectCode('CH-4101', /The start date is after the end date/);
     expect(router.push).not.toHaveBeenCalled();
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
@@ -351,7 +353,7 @@ describe('Team stats · the filter sheet', () => {
     // Put right, it applies.
     fireEvent.change(d.getByLabelText('From'), { target: { value: RANGE.from } });
     fireEvent.change(d.getByLabelText('To'), { target: { value: RANGE.to } });
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?from=${RANGE.from}&to=${RANGE.to}`);
   });
 
@@ -363,7 +365,7 @@ describe('Team stats · the filter sheet', () => {
     const boxes = d.getByRole('group', { name: 'Course' });
     expect(within(boxes).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['Finley GC4', 'Pine Hollow2']);
     await user.click(within(boxes).getByRole('checkbox', { name: /Finley GC/ }));
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?course=Finley+GC`);
     unmount();
     showTeam(team({ filterOptions: opts(6, { courses: [{ name: 'Finley GC', count: 6 }] }) }));
@@ -386,7 +388,7 @@ describe('Team stats · the filter sheet', () => {
     await user.click(within(list).getAllByRole('checkbox')[1]!);
     await user.click(within(list).getAllByRole('checkbox')[3]!);
     expect(d.getByText(/\(2 ticked\)/)).toBeTruthy();
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?only=r1%2Cr3`);
   });
 
@@ -397,7 +399,7 @@ describe('Team stats · the filter sheet', () => {
     let d = inDialog();
     await user.click(d.getByRole('button', { name: 'Exclude these' }));
     await user.click(within(d.getByRole('list', { name: 'Rounds to leave out' })).getAllByRole('checkbox')[0]!);
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?skip=r0`);
     cleanup();
     router.push.mockClear();
@@ -405,7 +407,7 @@ describe('Team stats · the filter sheet', () => {
     await user.click(screen.getByRole('button', { name: /^Filter/ }));
     d = inDialog();
     await user.click(d.getByRole('button', { name: 'Only these' }));
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     // Nothing changed: no address change at all.
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -422,7 +424,7 @@ describe('Team stats · the filter sheet', () => {
     expect(pickRows()).toHaveLength(3);
     expect(pickRows().every((t) => t!.includes('Tournament'))).toBe(true);
     await user.click(within(d.getByRole('list', { name: 'Rounds to keep' })).getAllByRole('checkbox')[0]!);
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     // The practice round r1 was ticked but is not a tournament: it is left out of the address.
     expect(lastPush()).toBe(`${BASE}?type=tournament&only=r0`);
   });
@@ -462,7 +464,7 @@ describe('Team stats · the filter sheet', () => {
     expect(d.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
     expect((d.getByLabelText('From') as HTMLInputElement).value).toBe('');
     expect(screen.getByRole('dialog', { name: 'Filter rounds' }).hasAttribute('open')).toBe(true);
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(BASE);
   });
 
@@ -474,7 +476,7 @@ describe('Team stats · the filter sheet', () => {
     expect(d.getByRole('button', { name: 'Practice' }).getAttribute('aria-pressed')).toBe('true');
     expect((d.getByLabelText('From') as HTMLInputElement).value).toBe(formatDate(RANGE.from, { omitYear: RANGE.from.slice(0, 4) === localToday().slice(0, 4) }));
     expect((within(d.getByRole('group', { name: 'Course' })).getByRole('checkbox', { name: /Finley GC/ }) as HTMLInputElement).checked).toBe(true);
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(router.push).not.toHaveBeenCalled();
   });
 });
@@ -501,7 +503,7 @@ describe('the filter, for assistive technology', () => {
     // A range error is the dates' description, not just text beside them.
     fireEvent.change(d.getByLabelText('From'), { target: { value: RANGE.to } });
     fireEvent.change(d.getByLabelText('To'), { target: { value: RANGE.from } });
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     const help = document.getElementById(d.getByLabelText('From').getAttribute('aria-describedby')!)!;
     expect(help.textContent).toMatch(/The start date is after the end date/);
     expect(d.getByLabelText('To').getAttribute('aria-describedby')).toBe(help.id);
@@ -542,7 +544,7 @@ describe('Team stats · network', () => {
       // It does not: one notice.
       await user.click(screen.getByRole('button', { name: /^Filter/ }));
       await user.click(inDialog().getByRole('button', { name: 'Practice' }));
-      await user.click(inDialog().getByRole('button', { name: 'Done' }));
+      await user.click(inDialog().getByRole('button', DONE));
       vi.advanceTimersByTime(4900);
       expect(code('CH-4902')).toBeNull();
       vi.advanceTimersByTime(200);
@@ -564,7 +566,7 @@ describe('Stats player · the filter', () => {
     expect(lastPush()).toBe(`${BASE}?player=jonah`);
     await user.click(screen.getByRole('button', { name: /^Filter/ }));
     await user.click(inDialog().getByRole('button', { name: 'Practice' }));
-    await user.click(inDialog().getByRole('button', { name: 'Done' }));
+    await user.click(inDialog().getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?player=jonah&type=qualifier%2Cpractice`);
   });
 
@@ -648,7 +650,7 @@ describe('Stats player · the filter', () => {
     const d = inDialog();
     fireEvent.change(d.getByLabelText('From'), { target: { value: RANGE.to } });
     fireEvent.change(d.getByLabelText('To'), { target: { value: RANGE.from } });
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     await expectCode('CH-5102', /The start date is after the end date/);
     expect(router.push).not.toHaveBeenCalled();
     fireEvent.change(d.getByLabelText('From'), { target: { value: '' } });
@@ -700,7 +702,7 @@ describe('Stats player · phone', () => {
     expect(countLine()!.textContent).toBe('3 rounds: qualifying rounds, last 10');
     await user.click(screen.getByRole('button', { name: /^Filter/ }));
     await user.click(inDialog().getByRole('button', { name: 'Tournament' }));
-    await user.click(inDialog().getByRole('button', { name: 'Done' }));
+    await user.click(inDialog().getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?player=jonah&type=tournament%2Cqualifier`);
   });
 
@@ -757,7 +759,7 @@ describe('Stats · holes', () => {
     expect(group.textContent).toMatch(PER_18);
     // Nothing is requested until Done.
     expect(router.push).not.toHaveBeenCalled();
-    await user.click(d.getByRole('button', { name: 'Done' }));
+    await user.click(d.getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?holes=9`);
     expect(router.push).toHaveBeenCalledTimes(1);
   });
@@ -767,7 +769,7 @@ describe('Stats · holes', () => {
     showTeam(team({ filterOptions: opts(6) }));
     await user.click(screen.getByRole('button', { name: /^Filter/ }));
     await user.click(inDialog().getByRole('button', { name: 'Both' }));
-    await user.click(inDialog().getByRole('button', { name: 'Done' }));
+    await user.click(inDialog().getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?holes=all`);
     cleanup();
     router.push.mockClear();
@@ -775,7 +777,7 @@ describe('Stats · holes', () => {
     await user.click(screen.getByRole('button', { name: /^Filter/ }));
     expect(pressed(inDialog())).toEqual(['Both']);
     await user.click(inDialog().getByRole('button', { name: '18 holes' }));
-    await user.click(inDialog().getByRole('button', { name: 'Done' }));
+    await user.click(inDialog().getByRole('button', DONE));
     expect(lastPush()).toBe(BASE);
   });
 
@@ -786,7 +788,7 @@ describe('Stats · holes', () => {
     await user.click(inDialog().getByRole('button', { name: 'Tournament' }));
     await user.click(inDialog().getByRole('button', { name: '9 holes' }));
     await user.click(inDialog().getByRole('radio', { name: 'Season' }));
-    await user.click(inDialog().getByRole('button', { name: 'Done' }));
+    await user.click(inDialog().getByRole('button', DONE));
     expect(lastPush()).toBe(`${BASE}?window=season&type=tournament&holes=9`);
   });
 
@@ -1043,5 +1045,37 @@ describe('Stats · holes · phone', () => {
     unmount();
     showTeam(team({ filter: filt({ holes: '9' }), roundCount: 6, roundsEffective: 3 }));
     expect(code('CH-4314')).toBeNull();
+  });
+});
+
+describe('the sheet says how many rounds are left (STAT-C42)', () => {
+  const now = filterFor('season');
+  it('counts the draft as the page will: 34 rounds read "Show 34 rounds"', async () => {
+    const user = userEvent.setup();
+    const rounds = Array.from({ length: 40 }, (_, i) => pr(i, { date: `${y}-09-${String(28 - (i % 28)).padStart(2, '0')}`, kind: i < 34 ? 'tournament' : 'practice' }));
+    showTeam(team({ filter: filt({ window: 'season', types: ['practice'] }), window: 'season', roundCount: 6, filterOptions: opts(0, { rounds, total: 40 }) }));
+    await user.click(screen.getByRole('button', { name: /^Filter/ }));
+    const d = inDialog();
+    expect(d.getByRole('button', { name: 'Show 6 rounds' })).toBeTruthy();
+    await user.click(d.getByRole('button', { name: 'Practice' }));
+    // No type chosen: practice stays out, as it does on the page.
+    expect(d.getByRole('button', { name: 'Show 34 rounds' })).toBeTruthy();
+  });
+
+  it('cuts the newest N per player on the team page, and once on a profile', () => {
+    const rounds = Array.from({ length: 24 }, (_, i) => pr(i, { kind: 'tournament', playerId: i % 2 ? 'a' : 'b' }));
+    const last = filterFor('last10');
+    expect(roundsAfter(last, last, opts(0, { rounds, total: 24 }), true)).toBe(20);
+    expect(roundsAfter(last, last, opts(0, { rounds, total: 24 }), false)).toBe(10);
+  });
+
+  it('says nothing it cannot know: dates before the loaded rounds, a longer window than the page holds, or a cut list', () => {
+    const o = opts(6);
+    expect(roundsAfter(now, now, o, true)).toBe(3);
+    expect(roundsAfter(now, { ...now, from: `${y - 1}-01-01` }, o, true)).toBeNull();
+    expect(roundsAfter(now, { ...now, to: `${y}-09-30` }, o, true)).toBeNull();
+    expect(roundsAfter(now, filterFor('last10'), o, true)).toBeNull();
+    expect(roundsAfter(now, { ...now, span: 'all' }, o, true)).toBeNull();
+    expect(roundsAfter(now, now, { ...o, total: 900 }, true)).toBeNull();
   });
 });

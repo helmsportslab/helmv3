@@ -56,10 +56,19 @@ export function railTone(value: number | null, tour: number | null | undefined):
   return value >= tour ? 'gain' : 'loss';
 }
 
-/** Labelled rails, one shared grid, 0 to 100. A Tour tick draws only when a Tour value is passed. */
-export function MiniRails({ rows, caption }: { rows: readonly MiniRailRow[]; caption?: string }) {
+/** Labelled rails, one shared grid, 0 to 100, headed by what they measure. A Tour tick, and its key, draw only when a Tour value is passed. */
+export function MiniRails({ rows, axis, note }: { rows: readonly MiniRailRow[]; axis: string; note?: string }) {
   return (
     <>
+      <div className="ch-shs-mini-cap ch-shs-axis is-top">
+        <span>{axis}</span>
+        {rows.some((r) => r.tour != null) && (
+          <span className="ch-shs-axis__tick">
+            <i aria-hidden="true" />
+            Tour
+          </span>
+        )}
+      </div>
       <div className="ch-shs-mrails">
         {rows.map((r) => (
           <div className="ch-shs-mr" key={r.label}>
@@ -72,7 +81,7 @@ export function MiniRails({ rows, caption }: { rows: readonly MiniRailRow[]; cap
           </div>
         ))}
       </div>
-      {caption && <div className="ch-shs-mini-cap">{caption}</div>}
+      {note && <div className="ch-shs-mini-cap">{note}</div>}
     </>
   );
 }

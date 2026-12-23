@@ -69,16 +69,15 @@ describe('SummaryCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('the feature chevron is a real button and opens exactly once', () => {
-    const { onOpen } = one(true);
-    const chev = screen.getByRole('button', { name: 'Open scoring average details' });
-    fireEvent.click(chev);
-    expect(onOpen).toHaveBeenCalledTimes(1);
-  });
-
-  it('a plain card draws no chevron button', () => {
-    one();
-    expect(document.querySelector('.ch-shs-dlink')).toBeNull();
+  it('Tab stops once a card, the feature card too: its chevron is drawn, not a second button', () => {
+    for (const feature of [false, true]) {
+      const { onOpen } = one(feature);
+      const stops = document.querySelectorAll('[data-ch="stats-card"] button:not([data-testid]), [data-ch="stats-card"] a');
+      expect(stops).toHaveLength(1);
+      fireEvent.click(stops[0]!);
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
   });
 
   // CH-1606 as changed by the owner on 2026-12-16 ("Alright let's get all the premium shit in there"): a full-width card

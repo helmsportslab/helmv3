@@ -1,3 +1,4 @@
+import { LEG_RULES } from '../../lib/stat-definitions';
 import type { ChPlayerProfile, ChProfileRound } from '../../data/stats-player';
 import { formatSigned } from '../../lib/format';
 import { earlyTag, needsText, sampleState, spreadFor, standardError, type FloorKind, type SampleState } from '../../lib/stats-signal';
@@ -27,10 +28,10 @@ export interface SgLegRow {
 }
 
 const LEGS = [
-  { key: 'tee', index: 0, label: 'Off the tee', means: 'Tee shots on par 4s and 5s', floor: 'sgLong', pick: (w: ChPlayerProfile['win']) => w.sgLegs.tee, team: 'SG off the tee' },
-  { key: 'approach', index: 1, label: 'Approach', means: 'Full shots from over 30 yards', floor: 'sgLong', pick: (w: ChPlayerProfile['win']) => w.sgLegs.approach, team: 'SG approach' },
-  { key: 'around', index: 2, label: 'Around green', means: 'Chips, pitches and bunker shots within 30 yards', floor: 'sgShort', pick: (w: ChPlayerProfile['win']) => w.sgLegs.around, team: 'SG around green' },
-  { key: 'putting', index: 3, label: 'Putting', means: 'Every shot on the green', floor: 'sgShort', pick: (w: ChPlayerProfile['win']) => w.sgLegs.putting, team: 'SG putting' },
+  { key: 'tee', index: 0, label: 'Off the tee', means: LEG_RULES.tee, floor: 'sgLong', pick: (w: ChPlayerProfile['win']) => w.sgLegs.tee, team: 'SG off the tee' },
+  { key: 'approach', index: 1, label: 'Approach', means: LEG_RULES.approach, floor: 'sgLong', pick: (w: ChPlayerProfile['win']) => w.sgLegs.approach, team: 'SG approach' },
+  { key: 'around', index: 2, label: 'Around green', means: LEG_RULES.around, floor: 'sgShort', pick: (w: ChPlayerProfile['win']) => w.sgLegs.around, team: 'SG around green' },
+  { key: 'putting', index: 3, label: 'Putting', means: LEG_RULES.putting, floor: 'sgShort', pick: (w: ChPlayerProfile['win']) => w.sgLegs.putting, team: 'SG putting' },
 ] as const satisfies ReadonlyArray<{ key: SgLegRow['key']; index: number; label: string; means: string; floor: FloorKind; pick: (w: ChPlayerProfile['win']) => number | null; team: string }>;
 
 /** A round's value per 18 holes, as the window's means weight it (a nine-hole round counts half). */

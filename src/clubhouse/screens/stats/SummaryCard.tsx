@@ -57,10 +57,10 @@ export function SummaryCard({
     open();
   };
   return (
-    // A press anywhere opens the card; VoiceOver and the keyboard get the one real button inside it (STATS-8).
+    // A press anywhere opens the card; VoiceOver and the keyboard get the one real button inside it (STATS-8), so Tab stops once a card.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button below is the keyboard path
     <section data-ctl="CTL-P004-030"
-      className={'ch-shs-card ch-shs-sum' + (feature ? ' ch-shs-feature' : '')} suppressHydrationWarning
+      className={'ch-shs-card ch-shs-sum' + (feature ? ' ch-shs-feature' : '')}
       data-go={go}
       data-ch="stats-card"
       data-ch-pressable=""
@@ -74,22 +74,7 @@ export function SummaryCard({
           {title}
         </h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}
-        {feature ? (
-          // The chevron is the keyboard's way in when the chart holds focus: 24 drawn, 44 to the finger.
-          <button data-ctl="CTL-P004-032"
-            type="button"
-            className="ch-shs-dlink"
-            aria-label={`Open ${title.toLowerCase()} details`}
-            onClick={(e) => {
-              e.stopPropagation();
-              open();
-            }}
-          >
-            <ShsChevron />
-          </button>
-        ) : (
-          <ShsChevron />
-        )}
+        <ShsChevron />
       </div>
       {children}
       {/* The press well (owner, 16 Dec 2026): the card reads pushed in while pressed; it still never scales (CH-1606). */}
@@ -119,7 +104,7 @@ export function ShsCard({
   children: ReactNode;
 }) {
   return (
-    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
+    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '')} aria-label={title} data-ch-anchor={anchor}>
       <div className="ch-shs-ah">
         <h3>{title}</h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}

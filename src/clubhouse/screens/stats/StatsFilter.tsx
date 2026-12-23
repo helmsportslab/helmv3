@@ -14,6 +14,7 @@ import {
   nineRoundsInWindow,
   PER_18_NOTE,
   ROUND_KINDS,
+  roundsAfter,
   roundsWord,
   sameFilter,
   filterYear,
@@ -36,6 +37,7 @@ import { DateField } from '../../ui/DateField';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { EmptyState } from '../../ui/States';
+import { plural } from '../../lib/plural';
 import { haptic } from '../../lib/haptics';
 import { WindowSwitch } from './WindowSwitch';
 import { courseFilterKey } from '../../data/course-key';
@@ -287,17 +289,19 @@ function FilterSheet({
       return next;
     });
 
+  /** What Done would apply: the draft with its dates and picks. A pick never names a round the filter would not list, so the chip and the count agree. */
+  const next = useMemo(() => {
+    const canPick = new Set(pickable.map((r) => r.id));
+    return withPick(base, mode === 'off' ? null : { mode, ids: [...ticked].filter((id) => canPick.has(id)) });
+  }, [base, pickable, mode, ticked]);
+  const left = useMemo(() => (badRange ? null : roundsAfter(filter, next, options, team)), [badRange, filter, next, options, team]);
+
   const apply = () => {
     setTouched(true);
     if (badRange) {
       document.getElementById(`${uid}-from`)?.focus();
       return;
     }
-    const ranged = withRange(draft, from || null, to || null);
-    // A pick never names a round the filter would not list, so the chip and the count agree.
-    const canPick = new Set(candidates(options.rounds, withPick(ranged, null), options.seasonStart, (r) => r).map((r) => r.id));
-    const ids = [...ticked].filter((id) => canPick.has(id));
-    const next = withPick(ranged, mode === 'off' ? null : { mode, ids });
     if (!sameFilter(next, filter)) onApply(next);
     onClose();
   };
@@ -326,7 +330,8 @@ function FilterSheet({
             Clear
           </Button>
           <Button data-ctl="CTL-P004-011" variant="primary" onClick={apply}>
-            Done
+            {/* The number the page will show, when the loaded rounds can say it. */}
+            {left == null ? 'Done' : `Show ${plural(left, 'round')}`}
           </Button>
         </>
       }

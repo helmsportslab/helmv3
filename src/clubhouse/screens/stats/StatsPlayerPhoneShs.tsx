@@ -2,7 +2,6 @@
 
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HeroCount } from '../../ui/HeroCount';
-import { roundSplit } from '../../lib/shares';
 import { Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
@@ -59,6 +58,7 @@ import {
   changeBars,
   divergeAt,
   divergeBar,
+  driveSplit,
   glanceTiles,
   hasPrevious,
   keyFigure,
@@ -82,6 +82,7 @@ import { ShsCard, ShsChangeChip, ShsChevron, ShsIcon, ShsPill, SummaryCard, type
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
 import { useStuck, WindowCrossfade } from './shs-motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
+import { CH_TYPE_SCALE_EVENT } from '../../lib/dynamic-type';
 import { filterKey } from './shs-figures';
 import { WindowSwitch, withPick } from './WindowSwitch';
 
@@ -103,24 +104,22 @@ const DETAIL_TITLE: Readonly<Record<StatsPlayerDetailId, string>> = {
   goals: 'Goals',
 };
 
-/** Text Size Larger and XXL (1.24 and up) reflow the page (08 criterion 20). */
+/** Text Size Larger and XXL (1.24 and up) reflow the page (08 criterion 20). Read once, and again only when the scale itself is written. */
 export function useBigText(): boolean {
   const [big, setBig] = useState(false);
   useEffect(() => {
     const read = () => setBig(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ch-type-scale')) >= 1.2);
     read();
-    const watch = new MutationObserver(read);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    return () => watch.disconnect();
+    window.addEventListener(CH_TYPE_SCALE_EVENT, read);
+    return () => window.removeEventListener(CH_TYPE_SCALE_EVENT, read);
   }, []);
   return big;
 }
 
 /**
- * My stats on the phone, behind clubhouse_stats_redesign_v1 (stats-home): one scroll of summary cards under a sticky window switch, each
+ * My stats on the phone and the desk (stats-home): one scroll of summary cards under a sticky window switch, each
  * pushing a detail with the house push. No large title, and section names on the page, as drawn (Nick, 31 Oct). Nothing today's phone
- * shows is removed; each block has a home (02 "Where today's content goes"). The same loader, window change and focus-area sheet as
- * `StatsPlayerPhone`, which stays exactly as it was for the flag off.
+ * shows is removed; each block has a home (02 "Where today's content goes").
  */
 export function StatsPlayerPhoneShs({
   data,
@@ -278,14 +277,14 @@ export function StatsPlayerPhoneShs({
           {!filtered && noRounds && !firstRun && <NineHint code="CH-5324" filter={data.filter} options={data.filterOptions} who={coach ? `${first} has` : 'You have'} />}
           {failed && <FailedCard onRetry={onRetry} seen={data} />}
           {emptyFilter && (
-            <section className="ch-shs-card ch-shs-empty" suppressHydrationWarning>
+            <section className="ch-shs-card ch-shs-empty">
               <FilterEmpty code="CH-5320" onClear={() => onFilter(clearFilters(data.filter))} />
             </section>
           )}
           {firstRun && <FirstRunCard coach={coach} first={first} />}
           {early && (
             <p className="ch-shs-few" role="note" data-ch-code="CH-5305">
-              <b>From {plural(w.rounds, 'round')}.</b> A rate from a few shots says what it needs, and nothing is coloured until a difference is clear. Strokes gained starts from the third round. Comparisons appear once there are earlier rounds to compare with.
+              <b>From {plural(w.rounds, 'round')}.</b> Strokes gained starts from the third.
             </p>
           )}
           {noShots && (
@@ -306,7 +305,7 @@ export function StatsPlayerPhoneShs({
                   <WhatChanged data={data} />
                 </SummaryCard>
               </SectionBoundary>
-              <ShsCard title="At a glance" meta="Tap one for more">
+              <ShsCard title="At a glance">
                 <Glance data={data} onOpen={go} />
               </ShsCard>
 
@@ -330,7 +329,7 @@ export function StatsPlayerPhoneShs({
                         parts(['tee', 'approach', 'short', 'putting'])
                       )
                     ) : (
-                      <section className="ch-shs-card" data-ch-wide="" suppressHydrationWarning>
+                      <section className="ch-shs-card" data-ch-wide="">
                         <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds still count toward scoring." />
                       </section>
                     )}
@@ -455,7 +454,7 @@ function FailedCard({ onRetry, seen }: { onRetry: () => void; /** The page's dat
     return () => window.clearTimeout(t);
   }, [busy, refreshing]);
   return (
-    <section className="ch-shs-card ch-shs-failed" suppressHydrationWarning>
+    <section className="ch-shs-card ch-shs-failed">
       <InlineNotice code="CH-5201" title="Rounds didn’t load" retrying={busy || refreshing} retryHook="stats-retry" onRetry={() => {
         if (busy) return; // A second tap while it loads does nothing.
         setBusy(true);
@@ -470,7 +469,7 @@ function FirstRunCard({ coach = false, first }: { coach?: boolean; first?: strin
   const who = coach ? first || 'This player' : null;
   const post = postRoundHref();
   return (
-    <section className="ch-shs-card ch-shs-empty" suppressHydrationWarning>
+    <section className="ch-shs-card ch-shs-empty">
       <EmptyState
         size="page"
         icon={Flag}
@@ -693,27 +692,27 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
 const legValue = (data: ChPlayerProfile, leg: string): number | null => (data.win.sgLegs as Record<string, number | null>)[leg] ?? null;
 
 /** What a card's rails leave out or draw as an outline, said once under them: the counts themselves are on the part's own page. */
-function railNote(rows: readonly MiniRailRow[], short: boolean, kind: FloorKind): string {
+function railNote(rows: readonly MiniRailRow[], short: boolean, kind: FloorKind): string | undefined {
   const f = FLOORS[kind];
-  return `${short ? `. A dash has under ${plural(f.show, f.unit)}` : ''}${rows.some((r) => r.early) ? `. Outlined bars are early reads, under ${plural(f.early, f.unit)}` : ''}`;
+  return [short && `A dash has under ${plural(f.show, f.unit)}`, rows.some((r) => r.early) && `Outlined bars are early reads, under ${plural(f.early, f.unit)}`].filter(Boolean).join('. ') || undefined;
 }
 
 /** The rails each part card draws: real bands held to their floors, and a Tour tick only for a loaded standard. */
-export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRailRow[]; caption: string } | null {
+export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRailRow[]; /** What the rows measure, over them. */ axis: string; note?: string } | null {
   const s = data.stats;
   if (!s) return null;
-  const card = (kind: FloorKind, caption: string, bands: ReadonlyArray<{ label: string; value: number | null | undefined; n: number; tour?: number | null }>) => {
+  const card = (kind: FloorKind, axis: string, bands: ReadonlyArray<{ label: string; value: number | null | undefined; n: number; tour?: number | null }>) => {
     let short = false;
     const rows = bands.map(({ label, value, n, tour }): MiniRailRow => {
       const r = lieRate(kind, value, n);
       short ||= r.needs != null;
       return { label, value: r.value, ...(tour === undefined ? {} : { tour }), ...(r.early ? { early: true } : {}) };
     });
-    return { rows, caption: `${caption}${railNote(rows, short, kind)}` };
+    return { rows, axis, note: railNote(rows, short, kind) };
   };
   if (part === 'approach') {
     const n = s.girCountByDistance;
-    return card('greens', 'Greens hit by distance, in yards', [
+    return card('greens', 'Greens hit, by yards out', [
       { label: '50–75', value: s.girPct50_75, n: n['50_75'] },
       { label: '75–100', value: s.girPct75_100, n: n['75_100'] },
       { label: '100–125', value: s.girPct100_125, n: n['100_125'] },
@@ -724,7 +723,7 @@ export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRail
     ]);
   }
   if (part === 'short')
-    return card('scramble', 'Up and down rate; the tick is the Tour, from sand only', [
+    return card('scramble', 'Up and down', [
       { label: 'All chances', value: s.scramblingPercentage, n: s.scrambleAttempts },
       { label: 'From sand', value: s.sandSavePercentage, n: s.sandSaveAttempts, tour: data.bench.scrambling_pct_sand ?? null },
       { label: 'Inside 10 yds', value: s.scramblingPct0_10, n: s.scrambleCountByDistance['0_10'] },
@@ -733,7 +732,7 @@ export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRail
   if (part === 'putting') {
     // The middle four of the six real bands, as drawn (3–5 to 15–25 ft, each with its Tour tick).
     const bands = (data.puttBands ?? []).slice(1, 5).map((b) => ({ label: b.label, value: b.attempts ? (b.made / b.attempts) * 100 : null, n: b.attempts, tour: b.bench }));
-    return bands.length ? card('make', 'Putts made by distance; the tick is the Tour', bands) : null;
+    return bands.length ? card('make', 'Putts made, by distance', bands) : null;
   }
   return null;
 }
@@ -743,7 +742,7 @@ export function partStrip(data: ChPlayerProfile, part: string): Array<{ t: strin
   if (!s) return [];
   const yds = (v: number | null | undefined) => (v == null ? null : String(Math.round(v)));
   /** A percent with the shots it comes from; under its floor, what it needs. */
-  const rate = (t: string, kind: FloorKind, value: number | null | undefined, n: number, unit: 'approach' | 'missed green' | 'putt') => {
+  const rate = (t: string, kind: FloorKind, value: number | null | undefined, n: number, unit: 'approach' | 'missed green') => {
     const r = lieRate(kind, value, n, unit);
     return { t, v: r.value == null ? null : String(Math.round(r.value)), unit: '%', note: r.needs ?? `${lieNote(n, unit)}${r.early ? ', early read' : ''}` };
   };
@@ -759,15 +758,18 @@ export function partStrip(data: ChPlayerProfile, part: string): Array<{ t: strin
       rate('From the rough', 'greens', s.girPctFromRough, s.girCountFromRough, 'approach'),
       rate('Missed short', 'miss', s.approachMissTotal > 0 ? missSplit(s).short : null, s.approachMissTotal, 'missed green'),
     ];
-  if (part === 'putting') {
-    const five = data.puttBands?.[2];
-    return [
-      { t: 'Three-putts / round', v: s.threePuttsPerRound == null ? null : formatFixed(s.threePuttsPerRound) },
-      rate('Make rate 5–10 ft', 'make', five && five.attempts ? (five.made / five.attempts) * 100 : null, five?.attempts ?? 0, 'putt'),
-    ];
-  }
+  // The 5 to 10 ft make rate is one of the rails above, so it is not said again here.
+  if (part === 'putting') return [{ t: 'Three-putts / round', v: s.threePuttsPerRound == null ? null : formatFixed(s.threePuttsPerRound) }];
   return [];
 }
+
+/** What fills a part whose rows are all empty, said once in their place. */
+const PART_WAITS: Readonly<Record<(typeof PARTS)[number]['id'], string>> = {
+  tee: 'Driving distance shows once tee shots are logged.',
+  approach: `Greens by distance show after ${FLOORS.greens.show} approaches from one distance.`,
+  short: `Up and down rates show after ${FLOORS.scramble.show} chances.`,
+  putting: `Make rates show after ${FLOORS.make.show} putts from one distance.`,
+};
 
 function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof PARTS)[number]; onOpen: () => void }) {
   const kf = keyFigure(data, part.id);
@@ -776,14 +778,11 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
   const s = data.stats;
   const rails = partRails(data, part.id);
   const strip = partStrip(data, part.id);
-  const opp = s?.fairwayOpportunities ?? 0;
-  // Shown together, so rounded together (with the drives that had no side logged): the three never read 99.
-  const teeP = s && opp > 0 ? roundSplit([s.missLeftCount, s.fairwaysHit, s.missRightCount], opp) : [0, 0, 0];
-  const tee = part.id === 'tee' && s && opp > 0 ? [
-    { label: 'Left', share: (s.missLeftCount / opp) * 100, p: teeP[0], cls: 'ch-shs-fill-flat' },
-    { label: 'Fairway', share: (s.fairwaysHit / opp) * 100, p: teeP[1], cls: 'ch-shs-fill-gain' },
-    { label: 'Right', share: (s.missRightCount / opp) * 100, p: teeP[2], cls: 'ch-shs-fill-miss' },
-  ] : null;
+  const tee = part.id === 'tee' && s && s.fairwayOpportunities > 0 ? driveSplit(s) : null;
+  // Rows with nothing in them are left out, and one line says what fills them; the headline already says it when it waits too.
+  const railsOn = rails != null && rails.rows.some((r) => r.value != null);
+  const stripOn = strip.some((x) => x.v != null);
+  const waits = !kf.needs && ((rails != null && !railsOn) || (strip.length > 0 && !stripOn)) ? PART_WAITS[part.id] : null;
   return (
     <SummaryCard go={part.id} onOpen={onOpen} icon={part.icon} title={part.name} ariaLabel={`${part.name}: ${kf.label} ${kf.value == null ? 'no value' : `${kf.value}${kf.unit}`}. Open details`}>
       <div className="ch-shs-kfr">
@@ -804,7 +803,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
         <>
           <div className="ch-shs-stack" aria-hidden="true">
             {tee.map((x) => (
-              <span key={x.label} className={x.cls} style={{ flexGrow: x.share }} />
+              <span key={x.label} className={x.cls} style={{ flexGrow: x.count }} />
             ))}
           </div>
           <div className="ch-shs-mini-key">
@@ -816,8 +815,8 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
           </div>
         </>
       )}
-      {rails && <MiniRails rows={rails.rows} caption={rails.caption} />}
-      {strip.length > 0 && (
+      {rails && railsOn && <MiniRails rows={rails.rows} axis={rails.axis} note={rails.note} />}
+      {stripOn && (
         <div className="ch-shs-strip">
           {strip.map((x) => (
             <div key={x.t}>
@@ -831,6 +830,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
           ))}
         </div>
       )}
+      {waits && <p className="ch-shs-mini-cap">{waits}</p>}
     </SummaryCard>
   );
 }
@@ -856,7 +856,12 @@ function RoundsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => voi
         )}
       </div>
       <RoundStrip rounds={tickerRounds(data)} />
-      {n > 1 && <div className="ch-shs-mini-cap">Each round’s score, oldest first; best in green</div>}
+      {n > 1 && (
+        <div className="ch-shs-mini-cap ch-shs-axis" aria-hidden="true">
+          <span>Oldest</span>
+          <span>Newest</span>
+        </div>
+      )}
     </SummaryCard>
   );
 }
@@ -1044,7 +1049,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
       <>
         {hero}
         {before}
-        <section className="ch-shs-card" suppressHydrationWarning>
+        <section className="ch-shs-card">
           <EmptyState kind="filtered" compact code="CH-5301" title="No shot-by-shot rounds in this window." body="Game detail fills in from rounds posted hole by hole with shots. Totals-only rounds still count toward scoring." />
         </section>
         {after}
@@ -1286,7 +1291,10 @@ function GoalsDetail({ data, coach, onAddFocus, onRetry }: { data: ChPlayerProfi
       <ShsCard title="Goals this season" meta={plural(data.goals.length, 'goal')}>
         {!coach && (
           <>
-            <GoalSetButton data-ctl="CTL-P005-050" />
+            {/* On the page's 16 rhythm: the key, the suggestions, then the goals. */}
+            <div className="ch-shs-goalset">
+              <GoalSetButton data-ctl="CTL-P005-050" />
+            </div>
             <GoalSuggestions items={data.goalSuggestions} error={data.goalSuggestionsError} />
           </>
         )}

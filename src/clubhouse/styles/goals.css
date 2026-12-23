@@ -10,6 +10,10 @@
   gap: 6px;
   margin: 0 0 16px;
 }
+/* The key that sets a goal sits 16 clear of what follows it, whether that is a suggestion, the goals or the empty state. */
+.ch-shs-goalset {
+  margin: 0 0 16px;
+}
 .ch-gs__h {
   display: flex;
   align-items: baseline;

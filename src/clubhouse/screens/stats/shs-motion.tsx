@@ -31,7 +31,7 @@ export function useStuck(): boolean {
 
 /**
  * On a change of `k`, a copy of what was on screen fades out over the new content, in place (the page's `xfade`), so no figure ever shows
- * an in-between number. The chart and the green card's figures aren't in the copy: the line morphs and the figures fade by their own key.
+ * an in-between number. The chart and the green card's figures aren't in the copy: the line fades on its own and the figures fade by their own key.
  */
 export class WindowCrossfade extends Component<{ k: string; off: boolean; reduced: boolean; children: ReactNode; className?: string }> {
   private el: HTMLDivElement | null = null;

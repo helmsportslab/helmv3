@@ -73,7 +73,7 @@ describe('a card’s rates say how many shots they come from (stats-09)', () => 
   it('one approach from 175 yards and one chip: no bar, and the caption says why', () => {
     const rails = partRails(withStats({ girPct175_200: 100, girCountByDistance: { ...stats.girCountByDistance, '175_200': 1 } }), 'approach')!;
     expect(rails.rows.find((r) => r.label === '175–200')!.value).toBeNull();
-    expect(rails.caption).toContain('A dash has under 10 shots');
+    expect(rails.note).toContain('A dash has under 10 shots');
     const short = partRails(withStats({ scramblingPct0_10: 100, scrambleCountByDistance: { ...stats.scrambleCountByDistance, '0_10': 1 } }), 'short')!;
     expect(short.rows.find((r) => r.label === 'Inside 10 yds')!.value).toBeNull();
   });

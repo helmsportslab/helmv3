@@ -5,7 +5,7 @@ import { formatFixed, formatToPar } from '../../lib/format';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { chMotionModeNow, useChReducedMotion } from '../../lib/reduced-motion';
-import { CH_EASE_IOS, CH_MARKS_MS, chBezier } from '../../lib/motion';
+import { CH_DUR } from '../../lib/motion';
 import { useFirstViewDraw, useFirstViewGrow } from '../../lib/motion-glide';
 import { hapticScrub } from '../../lib/haptics';
 import { meanSeries, parLine, type TrendRound } from './round-trend';
@@ -16,29 +16,11 @@ const H = 160;
 const BASE_PAD = { l: 4, r: 30, t: 10, b: 26 };
 const HOLD_MS = 120;
 const SIDEWAYS_PX = 6;
-/**
- * The line's morph on a window change (07 M-STATS-10; W9): the marks beat on the iOS curve, the one curve that travels (motion
- * audit 2026-12-03 P3, which retired this chart's own `1 - (1 - t)^3.2`). The axis takes the new window's numbers at once,
- * and the scrub readout is plain tabular text that never rolls.
- */
-const MORPH_MS = CH_MARKS_MS;
-const morphEase = chBezier(CH_EASE_IOS);
+/** On a window change the old line fades out and the new one in, on the browser's own clock (EAR-C82); then the old one is dropped. */
+const SWAP_MS = CH_DUR.base * 1000;
 
-type Pt = readonly [number, number];
-
-/** The old line's height at a new x, so each point moves from where the old line was. */
-function heightAt(pts: readonly Pt[], x: number): number | null {
-  if (!pts.length) return null;
-  if (x <= pts[0]![0]) return pts[0]![1];
-  for (let i = 1; i < pts.length; i++) {
-    if (x <= pts[i]![0]) {
-      const [x0, y0] = pts[i - 1]!;
-      const [x1, y1] = pts[i]!;
-      return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1);
-    }
-  }
-  return pts[pts.length - 1]![1];
-}
+/** The marks as last drawn, kept to fade out under the next window's. */
+type Drawn = { key: string; width: number; line: string; dots: ReadonlyArray<readonly [number, number]>; colour: string };
 
 /**
  * The feature card's chart (08 criteria 12, 13, 68): 160 tall and never stretched, so its width is measured. Every round a dot, the
@@ -93,57 +75,28 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
   const area = line ? `${line}L${avg[avg.length - 1]![0]},${H - PAD.b}L${avg[0]![0]},${H - PAD.b}Z` : '';
   const colour = tone === 'gain' ? 'var(--ch-shs-s-gain-fill)' : tone === 'loss' ? 'var(--ch-shs-s-loss-fill)' : 'var(--ch-shs-s-flat)';
 
-  // The morph, on the drawn elements: React has already written the end state, and this walks to it. A window change mid-morph starts
-  // from the shape on screen; Reduce Motion and a first paint draw it at rest.
+  // A new set of rounds is written once, at rest, and the marks it replaces fade out beside it. A new width only redraws: the card is
+  // measured after its first paint, so old marks at the first guess would fade out in the wrong place. Reduce Motion and Animations
+  // off swap at once.
   const reduced = useChReducedMotion();
-  const areaEl = useRef<SVGPathElement>(null);
-  const lineEl = useRef<SVGPathElement>(null);
-  const dotsEl = useRef<SVGGElement>(null);
   // The player scoring trend draws in on the screen's first view in a session (owner 2026-12-16, CH_LINE_DRAW).
   const drawRef = useFirstViewDraw<SVGSVGElement>('stats-player');
-  const shape = useRef<{ dots: readonly Pt[]; avg: readonly Pt[] } | null>(null);
   const roundsKey = shown.map((r) => r.id).join();
-  const dotPts: Pt[] = shown.map((r, i) => [x(i), y(r.value)]);
-  const morphedKey = useRef<string | null>(null);
+  const drawn = useRef<Drawn | null>(null);
+  const [gone, setGone] = useState<Drawn | null>(null);
   useLayoutEffect(() => {
-    const was = shape.current;
-    const end = { dots: dotPts, avg };
-    const bottom = H - PAD.b;
-    const circles = Array.from(dotsEl.current?.querySelectorAll('circle') ?? []);
-    // The shape as the elements hold it: a morph writes them itself, so whoever stops one must leave them on a whole shape.
-    const paint = (a: readonly Pt[], d: readonly Pt[]) => {
-      const path = straightPath(a);
-      if (lineEl.current) lineEl.current.setAttribute('d', path);
-      if (areaEl.current) areaEl.current.setAttribute('d', path ? `${path}L${a[a.length - 1]![0]},${bottom}L${a[0]![0]},${bottom}Z` : '');
-      circles.forEach((c, i) => d[i] && c.setAttribute('cy', String(d[i]![1])));
-    };
-    const sameRounds = morphedKey.current === roundsKey;
-    morphedKey.current = roundsKey;
-    // Only a new set of rounds morphs. A new width (the card is measured after its first paint, and a desk's card is far wider than
-    // the first guess) or a motion setting that lands late redraws at rest: a morph begun at the old width would otherwise keep
-    // writing the old width's line over the new one, leaving the average half as long as its rounds.
-    if (!was || reduced || chMotionModeNow() !== 'full' || was.dots.length === 0 || sameRounds) {
-      paint(avg, dotPts);
-      shape.current = end;
-      return;
-    }
-    const startDots = dotPts.map((p) => heightAt(was.dots, p[0]) ?? p[1]);
-    const startAvg = avg.map((p) => heightAt(was.avg, p[0]) ?? p[1]);
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const t = morphEase(Math.min(1, (now - t0) / MORPH_MS));
-      const a = avg.map((p, i) => [p[0], startAvg[i]! + (p[1] - startAvg[i]!) * t] as const);
-      const d = dotPts.map((p, i) => [p[0], startDots[i]! + (p[1] - startDots[i]!) * t] as const);
-      shape.current = { dots: d, avg: a };
-      paint(a, d);
-      if (t < 1) raf = requestAnimationFrame(step);
-      else shape.current = end;
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    const was = drawn.current;
+    drawn.current = { key: roundsKey, width, line, dots: shown.map((r, i) => [x(i), y(r.value)] as const), colour };
+    const fades = was != null && was.key !== roundsKey && was.width === width && was.dots.length > 0 && !reduced && chMotionModeNow() === 'full';
+    setGone((g) => (fades ? was : g && g.width !== width ? null : g));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the geometry is read from this render; the keys say when it changed
   }, [roundsKey, reduced, width]);
+  // Off a timer, not the animation's end: with Animations off nothing animates, so nothing would say it finished.
+  useEffect(() => {
+    if (!gone) return;
+    const t = window.setTimeout(() => setGone(null), SWAP_MS + 100);
+    return () => window.clearTimeout(t);
+  }, [gone]);
 
   const set = useCallback(
     (i: number | null) => {
@@ -266,12 +219,20 @@ export function ScoringFeatureChart({ rounds, tone, onRead }: { rounds: readonly
           </g>
         ))}
         {par != null && <line className="ch-shs-parline" x1={PAD.l} x2={width - PAD.r + 4} y1={y(par)} y2={y(par)} />}
-        {area && <path ref={areaEl} d={area} fill="url(#ch-shs-hg)" data-ch-draw-fade="" />}
-        {line && <path ref={lineEl} className="ch-shs-avgline" d={line} stroke={colour} pathLength={1} data-ch-draw="" />}
-        <g ref={dotsEl}>
-        {shown.map((r, i) => (
-          <circle key={r.id} className={'ch-shs-rdot' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')} cx={x(i)} cy={y(r.value)} r={read === i ? 6 : i === n - 1 ? 5 : 3.6} data-ch-draw-at={n <= 1 ? 1 : share[i]} />
-        ))}
+        {gone && (
+          <g key={`out-${gone.key}`} className="ch-shs-swap-out">
+            {gone.line && <path className="ch-shs-avgline" d={gone.line} stroke={gone.colour} />}
+            {gone.dots.map(([cx, cy], i) => (
+              <circle key={i} className="ch-shs-rdot" cx={cx} cy={cy} r={i === gone.dots.length - 1 ? 5 : 3.6} />
+            ))}
+          </g>
+        )}
+        <g key={`in-${roundsKey}`} className={gone ? 'ch-shs-swap-in' : undefined}>
+          {area && <path d={area} fill="url(#ch-shs-hg)" data-ch-draw-fade="" />}
+          {line && <path className="ch-shs-avgline" d={line} stroke={colour} pathLength={1} data-ch-draw="" />}
+          {shown.map((r, i) => (
+            <circle key={r.id} className={'ch-shs-rdot' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')} cx={x(i)} cy={y(r.value)} r={read === i ? 6 : i === n - 1 ? 5 : 3.6} data-ch-draw-at={n <= 1 ? 1 : share[i]} />
+          ))}
         </g>
         {read != null && (
           <>
@@ -342,8 +303,9 @@ export function parBarPath(x: number, w: number, y0: number, y1: number): string
 /**
  * The team's feature chart (08 criterion 50): a preview, as Health's trend cards are, with the full chart one tap away in Scoring
  * detail. Against par when every round day has it (CH-01), each day is a bar from par; in strokes otherwise, the line. Neither draws
- * axis numbers, gridlines, end values or a second average: the card's figure is the average, and any other number beside it read as a
- * second average that disagreed with it (W26, F-0009, STATS-P-04; owner's screenshot, 27 Nov 2026). Not interactive: the card is the tap.
+ * axis numbers, gridlines or a second average: the card's figure is the average, and a loose number beside it read as a second average
+ * that disagreed with it (W26, F-0009, STATS-P-04; owner's screenshot, 27 Nov 2026). Each bar does carry its own day's score against
+ * par at its end (STAT-C32): bars with no figures could not be read. Not interactive: the card is the tap.
  */
 export function TeamFeatureChart({ days }: { days: ReadonlyArray<TeamDay> }) {
   const known = days.filter((d): d is TeamDay & { score: number } => d.score != null);
@@ -368,11 +330,13 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
   const fs = 13 * k;
   // Par's word in the footnote role, in a gutter at the line's left end, so no bar ever runs through it.
   const G = Math.ceil(3 * fs * 0.62) + 8;
-  const T = Math.ceil(fs * 0.6);
-  const B = Math.ceil(fs * 1.4) + 8;
-  const plot = H - T - B;
   const up = Math.max(0, -Math.min(...v));
   const down = Math.max(0, Math.max(...v));
+  // A line of room past the bars on each side they take, for the figures at their ends.
+  const V = Math.ceil(fs) + 6;
+  const T = Math.max(Math.ceil(fs * 0.6), up > 0 ? V : 0);
+  const B = Math.ceil(fs * 1.4) + 8 + (down > 0 || up === 0 ? V : 0);
+  const plot = H - T - B;
   const span = Math.max(up + down, TEAM_BAR_MIN_SPAN);
   // The room the floor adds goes on the side the bars already take, so par sits at the top when every day is over it.
   const above = up === 0 ? 0 : down === 0 ? span : up + ((span - up - down) * up) / (up + down);
@@ -383,6 +347,9 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
   const bw = Math.max(2, Math.min(28, Math.max(6, slot * 0.5), slot - 2));
   const cx = (i: number) => G + slot * (i + 0.5);
   const one = teamLineDays(days).one;
+  // The figures share one line only when each has its slot: a crowded window prints every second, third or fourth day, newest always.
+  const figs = v.map((q) => formatToPar(q, 1));
+  const every = Math.max(1, Math.ceil((Math.max(...figs.map((t) => t.length)) * fs * 0.58 + 4) / slot));
   const half = (label: string) => Math.ceil(label.length * fs * 0.3);
   const first = days[0]!.label;
   const last = days[n - 1]!.label;
@@ -402,6 +369,15 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
             const under = q < 0;
             const cls = 'ch-shs-tbar' + (under ? ' is-under' : '') + (i === n - 1 ? ' is-last' : '') + (one.has(i) ? ' is-one' : '');
             return <path key={i} className={cls} d={parBarPath(cx(i) - bw / 2, bw, par, under ? par - len : par + len)} data-ch-grow={`0 ${par}px`} />;
+          })}
+          {v.map((q, i) => {
+            if ((n - 1 - i) % every !== 0) return null;
+            const len = Math.max(3, Math.abs(q) * unit);
+            return (
+              <text key={i} className="ch-shs-ax ch-shs-tbars__v" x={cx(i)} y={q < 0 ? par - len - 5 : par + len + fs} textAnchor="middle">
+                {figs[i]}
+              </text>
+            );
           })}
           <line className="ch-shs-tbars__par" x1={G} x2={width} y1={par} y2={par} />
           <text className="ch-shs-ax" x={0} y={par} dy="0.35em">

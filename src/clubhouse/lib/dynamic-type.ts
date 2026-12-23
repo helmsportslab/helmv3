@@ -33,6 +33,9 @@ function readDynamicTypeBody(doc: Document): number | null {
   return size;
 }
 
+/** Fired on `window` each time the scale on <html> is written: what reflows at a larger Text Size reads it then, not on every style change. */
+export const CH_TYPE_SCALE_EVENT = 'ch-type-scale';
+
 /**
  * Writes --ch-type-scale on <html> while the Clubhouse is mounted; every --ch-type-* token multiplies by it. On a hard load
  * TypeScaleScript (root <head>) has already stamped the same value before first paint, so this changes nothing at
@@ -51,6 +54,7 @@ export function useChDynamicType(): void {
       const reading = readDynamicTypeReadScale();
       if (reading === null) html.style.removeProperty('--ch-type-scale-read');
       else html.style.setProperty('--ch-type-scale-read', typeScaleValue(reading));
+      window.dispatchEvent(new Event(CH_TYPE_SCALE_EVENT));
     };
     read();
     document.addEventListener('visibilitychange', read);

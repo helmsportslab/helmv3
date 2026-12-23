@@ -3132,6 +3132,9 @@
   .ch-stm-controls .ch-sw-last {
     display: none;
   }
+  .ch-stm-controls .ch-sw-last.is-first {
+    display: inline;
+  }
   /* Drawn as tall as the window switch's 40px track, with its 14px radius, so the row's two controls share one edge;
      the shared button reach (controls.css) still takes a 44px tap. */
   .ch-stm-controls .ch-sf.is-phone .ch-sf__open {

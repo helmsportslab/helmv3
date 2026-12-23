@@ -18,7 +18,6 @@ describe('hit areas reach 44', () => {
   it.each([
     ['window segment', '.ch-shs-ctl .ch-seg__b::before', 'inset: -6px 0;'],
     ['filter', '.ch-shs-ctl .ch-sf__open::before', 'inset: -2px;'],
-    ['feature chevron', '.ch-shs-dlink::before', 'inset: -10px;'],
     ['Try again', '.ch-shs-btn::before', 'inset: -4px 0;'],
   ])('%s', (_name, selector, inset) => {
     const r = rule(selector);

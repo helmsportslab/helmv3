@@ -1,3 +1,4 @@
+import { roundAround } from '../../lib/shares';
 import { pluralWord } from '../../lib/plural';
 import type { ChInsightLine } from '../../data/stats-insight';
 import type { ChPlayerProfile } from '../../data/stats-player';
@@ -77,6 +78,21 @@ export interface ShsKeyFigure {
   rail: { you: number; tour: number; tone: ShsTone } | null;
   /** What a rate under its floor needs before it shows: "Needs 10 chances". */
   needs?: string;
+}
+
+/**
+ * Where the drives on par 4s and 5s finished, as the parts of one bar. The fairway share is the card's headline, so it keeps that figure
+ * and the others fit round it; drives with no side logged are their own part, so the bar and the numbers both add to the whole.
+ */
+export function driveSplit(s: { missLeftCount: number; fairwaysHit: number; missRightCount: number; fairwayOpportunities: number }): Array<{ label: string; count: number; p: number; cls: string }> {
+  const { lead, others, rest } = roundAround(s.fairwaysHit, [s.missLeftCount, s.missRightCount], s.fairwayOpportunities);
+  const noSide = s.fairwayOpportunities - s.fairwaysHit - s.missLeftCount - s.missRightCount;
+  return [
+    { label: 'Left', count: s.missLeftCount, p: others[0]!, cls: 'ch-shs-fill-flat' },
+    { label: 'Fairway', count: s.fairwaysHit, p: lead, cls: 'ch-shs-fill-gain' },
+    { label: 'Right', count: s.missRightCount, p: others[1]!, cls: 'ch-shs-fill-miss' },
+    ...(noSide > 0 ? [{ label: 'No side', count: noSide, p: rest, cls: 'ch-shs-fill-noside' }] : []),
+  ];
 }
 
 /** The figure each part leads with, its summary card and its hero both. */

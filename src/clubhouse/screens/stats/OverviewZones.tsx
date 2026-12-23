@@ -1,3 +1,4 @@
+import { LEG_RULES } from '../../lib/stat-definitions';
 import type { CSSProperties, ReactNode } from 'react';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { changeVerdict, formatAvg, formatFixed, formatSigned, formatToPar, NO_DATA, versusTeam } from '../../lib/format';
@@ -337,7 +338,7 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
         title="Approach"
         def={
           <>
-            Full shots from over 30 yards into the green. <b>Greens in regulation</b> counts the green found in par minus two strokes.
+            {LEG_RULES.approach} into the green. <b>Greens in regulation</b> counts the green found in par minus two strokes.
           </>
         }
         read={

@@ -16,14 +16,14 @@ const rule = (selector: string) => {
  * skeleton's switch is its first line too, so loading and loaded draw it in one place.
  */
 describe('Stats’ window switch at rest stands clear of the sheet’s edge', () => {
-  it('as the first line it takes a 16px top margin', () => {
-    expect(rule('.ch-shs .ch-shs-ctl:first-child')).toMatch(/margin-top:\s*var\(--ch-space-4\);/);
+  it('as the first line it stands 18px clear: a 10px margin and its own 8px', () => {
+    expect(rule('.ch-shs .ch-shs-ctl:first-child')).toMatch(/margin-top:\s*10px;/);
   });
 
-  it('stuck, it is the same sticky band under the bar', () => {
+  it('stuck, the band keeps 8px above and below the switch (STAT-C31)', () => {
     const sticky = rule('.ch-shs .ch-shs-ctl');
     expect(sticky).toMatch(/position:\s*sticky;/);
-    expect(sticky).toMatch(/padding:\s*2px var\(--ch-page-x-phone\) 8px;/);
+    expect(sticky).toMatch(/padding:\s*8px var\(--ch-page-x-phone\);/);
   });
 
   it('the skeleton draws its switch as its first line, as the team page does', () => {

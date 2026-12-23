@@ -102,7 +102,7 @@ export function filterOptions(rounds: ChRound[], names?: Map<string, string>, st
     else counts.set(key, { name, count: 1 });
   }
   return {
-    rounds: full.slice(0, PICK_LIST_MAX).map((r) => ({ ...roundRow(r), score: r.total_score as number, player: names?.get(r.player_id) ?? null })),
+    rounds: full.slice(0, PICK_LIST_MAX).map((r) => ({ ...roundRow(r), score: r.total_score as number, player: names?.get(r.player_id) ?? null, ...(names ? { playerId: r.player_id } : {}) })),
     total: full.length,
     courses: [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     seasonStart: start,
