@@ -80,7 +80,7 @@ vi.mock('@/lib/supabase/server', () => ({
 // What a trip save sends its travelers runs after the answer; here it runs at once.
 const { mockNotifyTrip } = vi.hoisted(() => ({ mockNotifyTrip: vi.fn(async () => {}) }));
 vi.mock('next/server', () => ({ after: (cb: () => unknown) => cb() }));
-vi.mock('@/lib/golf/trip-notice', () => ({ notifyTrip: mockNotifyTrip }));
+vi.mock('@/lib/golf/trip-notice', () => ({ notifyTrip: mockNotifyTrip, tripOwnList: async () => null }));
 vi.mock('@/lib/golf/practice-publish-core', () => ({ practiceTeamZone: async () => 'America/New_York' }));
 
 vi.mock('next/cache', () => ({
