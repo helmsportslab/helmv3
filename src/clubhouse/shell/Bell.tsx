@@ -486,7 +486,8 @@ export function Bell() {
   const listFailed = failed && !items?.length;
   // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
-  const olderUnread = !listFailed && items && items.length >= FEED_LIMIT ? Math.max(0, unread - items.filter(countsInBell).length) : 0;
+  const listed = items?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
+  const olderUnread = !listFailed && items && listed >= FEED_LIMIT ? Math.max(0, unread - items.filter(countsInBell).length) : 0;
   return (
     <>
       <button data-ctl="CTL-P001-010"

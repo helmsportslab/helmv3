@@ -265,6 +265,11 @@ class WriteBuilder implements PromiseLike<{ data: Row[] | null; error: unknown; 
     this.filters.push((row) => (row[col] as never) < (value as never));
     return this;
   }
+  // `.lte(col, v)` on an update (the bell reads a chat's rows up to the line that was read).
+  lte(col: string, value: unknown): this {
+    this.filters.push((row) => (row[col] as never) <= (value as never));
+    return this;
+  }
   // `.not(col, 'in', '(1,2,3)')` — the shape savePartialRound's orphan trim
   // uses on a delete. PostgREST encodes the list as a parenthesised string,
   // so parse that; any other operator negates plain equality.

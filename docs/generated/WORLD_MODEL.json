@@ -19994,6 +19994,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/bell-count.ts",
+          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/data-prompts/canary.ts",
           "anchor": "src/lib/coachhelm/canary"
         },
@@ -20752,6 +20757,18 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/round-submit.ts",
           "anchor": "submit_round_atomic"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "team_communications",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/bell-count.ts",
+          "anchor": "src/app/golf/actions/unified-notifications-model"
         }
       ]
     },
@@ -29010,18 +29027,6 @@
     },
     {
       "source": "team_communications",
-      "target": "coachhelm_ai",
-      "kind": "feature_relation",
-      "evidence": [
-        {
-          "kind": "import_graph",
-          "path": "src/app/golf/actions/unified-notifications.ts",
-          "anchor": "src/lib/coachhelm/delivery/own-reads-client"
-        }
-      ]
-    },
-    {
-      "source": "team_communications",
       "target": "components:src/clubhouse/screens/messages/**",
       "kind": "feature_component",
       "evidence": [
@@ -29264,7 +29269,22 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/messages.ts",
+          "anchor": "src/lib/golf/who-left-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/messages.ts",
           "anchor": "src/lib/golf/with-golf-action"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/golf/app-icon-number"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/unified-notifications.ts",
+          "anchor": "src/lib/golf/bell-count"
         }
       ]
     },

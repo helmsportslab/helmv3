@@ -45,10 +45,12 @@ import {
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
   composeFirstPage,
+  conversationIdOf,
   mergeAndSortNotifications,
   normalizeCalendarNotificationRow,
   normalizeNotificationRow,
   notificationTeamRef,
+  withChatName,
   type NotificationSource,
   type NotificationTeam,
   type NotificationTeamRef,
@@ -106,17 +108,22 @@ async function withTeams(
   const conversationIds = [...new Set(wanted.filter((r) => r.kind === 'conversation').map((r) => r.id))];
   const teamIds = [...new Set(wanted.filter((r) => r.kind === 'team').map((r) => r.id))];
   const byConversation = new Map<string, NotificationTeam | null>();
+  const chatNames = new Map<string, string>();
   const byTeam = new Map<string, NotificationTeam>();
   try {
     const [conversations, teams] = await Promise.all([
       conversationIds.length
-        ? supabase.from('golf_conversations').select('id, team:golf_teams(id, name)').in('id', conversationIds)
+        ? supabase.from('golf_conversations').select('id, title, is_team_chat, team:golf_teams(id, name)').in('id', conversationIds)
         : Promise.resolve({ data: [], error: null }),
       teamIds.length ? supabase.from('golf_teams').select('id, name').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
     ]);
     if (conversations.error) throw conversations.error;
     if (teams.error) throw teams.error;
-    for (const c of conversations.data ?? []) byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
+    for (const c of conversations.data ?? []) {
+      byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
+      const name = c.title?.trim() || (c.is_team_chat ? 'Team chat' : '');
+      if (name) chatNames.set(c.id, name);
+    }
     for (const t of teams.data ?? []) byTeam.set(t.id, { id: t.id, name: t.name });
   } catch (error) {
     await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(error)}`, {
@@ -128,7 +135,7 @@ async function withTeams(
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
     const team = !ref ? null : ref.kind === 'team' ? byTeam.get(ref.id) : byConversation.get(ref.id);
-    return { ...i, team: team ?? null };
+    return { ...withChatName(i, (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null), team: team ?? null };
   });
 }
 
@@ -363,12 +370,33 @@ async function markNotificationReadImpl(id: string, source: NotificationSource):
         .eq('user_id', user.id);
       if (error) throw error;
     } else {
+      const row = await supabase
+        .from('golf_calendar_notifications')
+        .select('notification_type, action_url, created_at')
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (row.error) throw row.error;
       const { error } = await supabase
         .from('golf_calendar_notifications')
         .update({ read_at: readAt })
         .eq('id', id)
         .eq('user_id', user.id);
       if (error) throw error;
+      // A chat is one line in the bell (`joinMessagesByChat`), so reading it reads its earlier rows too. A message that
+      // came in after the line was drawn stays unread.
+      const chat = row.data;
+      if (chat?.created_at && chat.notification_type === MESSAGE_NOTIFICATION_TYPE && conversationIdOf(chat.action_url)) {
+        const earlier = await supabase
+          .from('golf_calendar_notifications')
+          .update({ read_at: readAt })
+          .eq('user_id', user.id)
+          .eq('notification_type', MESSAGE_NOTIFICATION_TYPE)
+          .eq('action_url', chat.action_url!)
+          .lte('created_at', chat.created_at)
+          .is('read_at', null);
+        if (earlier.error) throw earlier.error;
+      }
     }
 
     revalidatePath('/golf/dashboard');

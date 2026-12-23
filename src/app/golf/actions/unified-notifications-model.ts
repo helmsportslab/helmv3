@@ -26,7 +26,6 @@
 
 import { DELIVERY_NOTIFICATION_GROUPS } from '@/lib/coachhelm/v3/notifications/types';
 import type { Json } from '@/lib/types/database';
-import { plural } from '@/clubhouse/lib/plural';
 
 /** The two tables a unified item can come from. */
 export type NotificationSource = 'notifications' | 'golf_calendar_notifications';
@@ -68,6 +67,15 @@ export interface UnifiedNotificationItem {
    * row carries none of them; the card then shows its title and body.
    */
   preview?: NotificationPreviewData;
+  /** Set when this one line stands for several message rows of the same chat (`joinMessagesByChat`). */
+  joined?: JoinedMessages;
+}
+
+/** The message rows one line stands for: all of them, the unread ones, and who wrote the newest. */
+export interface JoinedMessages {
+  rows: number;
+  unread: number;
+  from: string | null;
 }
 
 /** A rich card's fields, as the server writes them into a notification's `data` (DATA-CONTRACT.md). Strings, numbers, booleans and one nested CoachHelm preview. */
@@ -275,6 +283,46 @@ export function mergeAndSortNotifications(
   return typeof limit === 'number' && limit >= 0 ? merged.slice(0, limit) : merged;
 }
 
+/** Who a message row is from, read off its title ("Message from Sam Lee", "Poll from Coach Reed"). */
+const messageSender = (title: string): string | null => /^(?:Message|Poll) from (.+)$/.exec(title)?.[1] ?? null;
+
+/**
+ * One line per chat. Every message writes its own row, so a busy evening in the team chat was fourteen lines in the bell
+ * (messages-67). The line is the newest unread row, or the newest row once all are read; with more than one unread it
+ * says how many. Rows join on their stored link, which is also what marking the line read clears
+ * (`markNotificationRead`). The order of everything else is kept.
+ */
+export function joinMessagesByChat(items: readonly UnifiedNotificationItem[]): UnifiedNotificationItem[] {
+  const chatOf = (i: UnifiedNotificationItem) => (i.category === 'messages' && conversationIdOf(i.action_url) ? i.action_url : null);
+  const chats = new Map<string, UnifiedNotificationItem[]>();
+  for (const i of items) {
+    const chat = chatOf(i);
+    if (chat) chats.set(chat, [...(chats.get(chat) ?? []), i]);
+  }
+  return items.flatMap((i) => {
+    const rows = chats.get(chatOf(i) ?? '');
+    if (!rows || rows.length === 1) return [i];
+    const unread = rows.filter(isUnread);
+    if (i !== (unread[0] ?? rows[0])) return [];
+    const joined: JoinedMessages = { rows: rows.length, unread: unread.length, from: messageSender(i.title) };
+    if (unread.length < 2) return [{ ...i, joined }];
+    const oneSender = joined.from && unread.every((r) => messageSender(r.title) === joined.from) ? joined.from : null;
+    return [{ ...i, joined, title: oneSender ? `${oneSender}, ${unread.length} new` : `${unread.length} new messages` }];
+  });
+}
+
+/** The joined line with its chat's own name: "Team chat, 14 new", and who wrote the newest before its words. */
+export function withChatName(item: UnifiedNotificationItem, chatName: string | null): UnifiedNotificationItem {
+  if (!item.joined || item.joined.unread < 2 || !chatName) return item;
+  const { from, unread } = item.joined;
+  return { ...item, title: `${chatName}, ${unread} new`, body: from && item.body ? `${from}: ${item.body}` : item.body };
+}
+
+/** How many unread notifications a line stands for: a chat's line counts each of its unread messages. */
+export function unreadIn(item: Pick<UnifiedNotificationItem, 'joined'>): number {
+  return Math.max(1, item.joined?.unread ?? 1);
+}
+
 export function isUnread(item: Pick<UnifiedNotificationItem, 'read_at'>): boolean {
   return item.read_at == null;
 }
@@ -395,6 +443,8 @@ export function reservedCoachHelmSlots(limit: number): number {
   return Math.min(5, Math.floor(limit / 3));
 }
 
+const counted = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+
 /** What is too old to list, a line for each kind there is: the messages and the calendar updates it stands for. */
 function olderSummaries(messages: number, calendar: number, cutoffIso: string): UnifiedNotificationItem[] {
   const line = (id: string, category: NotificationCategoryId, title: string, what: string, action_url: string): UnifiedNotificationItem => ({
@@ -408,8 +458,8 @@ function olderSummaries(messages: number, calendar: number, cutoffIso: string): 
     read_at: cutoffIso,
   });
   return [
-    ...(messages > 0 ? [line(MESSAGES_OLDER_SUMMARY_ID, 'messages', plural(messages, 'older message'), 'Messages', '/golf/dashboard/messages')] : []),
-    ...(calendar > 0 ? [line(CALENDAR_OLDER_SUMMARY_ID, 'events', plural(calendar, 'older calendar update'), 'Calendar updates', '/golf/dashboard/calendar')] : []),
+    ...(messages > 0 ? [line(MESSAGES_OLDER_SUMMARY_ID, 'messages', counted(messages, 'older message'), 'Messages', '/golf/dashboard/messages')] : []),
+    ...(calendar > 0 ? [line(CALENDAR_OLDER_SUMMARY_ID, 'events', counted(calendar, 'older calendar update'), 'Calendar updates', '/golf/dashboard/calendar')] : []),
   ];
 }
 
@@ -436,7 +486,7 @@ export function composeFirstPage(args: {
   const cutoffIso = calendarUnreadCutoffIso(args.now);
   const cutoff = Date.parse(cutoffIso);
   const freshCalendar = args.calendar.filter((c) => timeValue(c.created_at) >= cutoff);
-  const merged = mergeAndSortNotifications(args.notifications, freshCalendar);
+  const merged = joinMessagesByChat(mergeAndSortNotifications(args.notifications, freshCalendar));
 
   const summaries = olderSummaries(args.staleMessageCount ?? 0, args.staleCalendarCount, cutoffIso);
   const capacity = Math.max(0, args.limit - summaries.length);

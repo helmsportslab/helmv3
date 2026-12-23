@@ -12,6 +12,8 @@ import {
   composeFirstPage,
   countsInBell,
   insightIdOfReceipt,
+  unreadIn,
+  withChatName,
   type UnifiedNotificationItem,
 } from './unified-notifications-model';
 
@@ -145,5 +147,45 @@ describe('partitionExpiredReceipts', () => {
     const out = partitionExpiredReceipts(rows, new Set(['live']));
     expect([...out.expired].sort()).toEqual(['n1', 'n2']);
     expect(out.expiredUnread).toBe(1);
+  });
+});
+
+describe('one line per chat (messages-67)', () => {
+  const CHAT = '/golf/dashboard/messages?conversation=33333333-3333-4333-8333-333333333333';
+  const DM = '/golf/dashboard/messages?conversation=44444444-4444-4444-8444-444444444444';
+  const msg = (id: string, ageDays: number, from: string, over: Partial<UnifiedNotificationItem> = {}): UnifiedNotificationItem => ({
+    ...cal(id, ageDays),
+    category: 'messages',
+    title: `Message from ${from}`,
+    body: `words ${id}`,
+    action_url: CHAT,
+    ...over,
+  });
+  const page = (calendar: UnifiedNotificationItem[]) => composeFirstPage({ notifications: [], calendar, staleCalendarCount: 0, limit: 30, now: NOW });
+
+  it('14 messages in one chat are one line that says 14, and leave room for the rest', () => {
+    const rows = Array.from({ length: 14 }, (_, k) => msg(`m${k}`, 1 + k / 100, k % 2 ? 'Sam Lee' : 'Coach Reed'));
+    const items = page([...rows, cal('e1', 2)]);
+    expect(items.map((i) => i.id)).toEqual(['m0', 'e1']);
+    expect(items[0]!.title).toBe('14 new messages');
+    const named = withChatName(items[0]!, 'Team chat');
+    expect(named.title).toBe('Team chat, 14 new');
+    expect(named.body).toBe('Coach Reed: words m0');
+    expect(unreadIn(named)).toBe(14);
+  });
+
+  it('a direct chat goes by the person, and two chats stay two lines', () => {
+    const items = page([msg('a', 1, 'Sam Lee', { action_url: DM }), msg('b', 1.1, 'Sam Lee', { action_url: DM }), msg('c', 2, 'Coach Reed')]);
+    expect(items.map((i) => i.title)).toEqual(['Sam Lee, 2 new', 'Message from Coach Reed']);
+  });
+
+  it('read rows never count: one unread keeps its own words, and a chat that is all read is one read line', () => {
+    const read = { read_at: daysAgo(1) };
+    const one = page([msg('a', 1, 'Sam Lee', read), msg('b', 2, 'Coach Reed')]);
+    expect(one).toHaveLength(1);
+    expect(one[0]).toMatchObject({ id: 'b', title: 'Message from Coach Reed', read_at: null });
+    const none = page([msg('a', 1, 'Sam Lee', read), msg('b', 2, 'Coach Reed', read)]);
+    expect(none).toHaveLength(1);
+    expect(none[0]).toMatchObject({ id: 'a', title: 'Message from Sam Lee', read_at: read.read_at });
   });
 });
