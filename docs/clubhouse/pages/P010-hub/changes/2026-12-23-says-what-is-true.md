@@ -1,0 +1,33 @@
+# P010 — Changelog
+
+## 2026-12-23 — Home, Announcements, Tasks and Documents say what is true and open what they show
+
+```text
+Design package: none (root causes HUB-C04, C08, C13, C19, C20, C21, C22, C24, C28, C29, EAR-C6, EAR-C72)
+PR/commit:      agent/people-majors
+Contract IDs:   none
+Actions:        none
+Data impact:    none (the week read also asks for end_time)
+Held items:     none
+```
+
+### Changed
+
+- "Up next" moves on when an event ends, and says "Now" while one is on.
+- A post still waiting for a player leads their Home and counts in "to do", so
+  Home no longer says nothing is asked under it.
+- A queue row names the reply's day, and a task's own words; the task opens.
+- A post that asks for no sign off says how many players it went to. It no longer
+  says who read it: nothing records that.
+- An earlier post opens in place to all of it; Home's latest post opens it.
+- A task shows its category and all the coach wrote.
+- A coach-only file says "Only coaches"; the rest show type and date.
+- A player who can't go is named apart from the travelers and left out of the
+  trip's "travelers" audience.
+- Trip countdowns count days on the calendar. Due days carry their date.
+- A player whose posts, replies or tasks didn't load reads as unknown.
+
+### Verification
+
+- `data/__tests__/hub-majors.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
+  `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`.

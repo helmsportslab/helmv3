@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1976 controls in 449 files; 20 forward their caller's id.
+1979 controls in 449 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1411,12 +1411,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P010 Team Hub
 
-56 controls.
+59 controls.
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 538 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 548 `Button` "{label}" (button, onClick)
+- CTL-P010-001 547 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 557 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1424,44 +1424,47 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/next/docs.tsx`
 
-- CTL-P010-076 60 `button` "{Uploading…|{Tap to add files|Dr…" (button, onClick)
-- CTL-P010-077 141 `button` "Open {title}, {text}, {type}" (button, onClick)
-- CTL-P010-078 171 `button` "More for {title}" (button)
+- CTL-P010-076 54 `button` "{Uploading…|{Tap to add files|Dr…" (button, onClick)
+- CTL-P010-077 135 `button` "Open {title}, {text}" (button, onClick)
+- CTL-P010-078 165 `button` "More for {title}" (button)
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 
 - CTL-P010-079 89 `button` "Previous trip" (button, onClick)
 - CTL-P010-080 96 `button` "Next trip" (button, onClick)
-- CTL-P010-081 138 `button` "Itinerary" (button, onClick)
-- CTL-P010-082 143 `button` "Edit trip" (button, onClick)
-- CTL-P010-101 149 `button` "Delete {name}" (button, onClick)
-- CTL-P010-083 181 `Button` "Open event" (button, href)
-- CTL-P010-084 260 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
-- CTL-P010-085 295 `button` "{Show fewer|Show all {length}}" (button, onClick)
-- CTL-P010-086 308 `button` "{title}{, done|}" (button, onClick)
-- CTL-P010-087 444 `Button` "Calendar" (button, href)
-- CTL-P010-089 515 `Link` "{body}" (link, onClick, href)
-- CTL-P010-088 556 `button` "All posts" (button, onClick)
-- CTL-P010-090 568 `button` "Files {title} {date}" (button, onClick)
-- CTL-P010-091 596 `Button` "Plan a trip" (button, onClick)
+- CTL-P010-081 143 `button` "Itinerary" (button, onClick)
+- CTL-P010-082 148 `button` "Edit trip" (button, onClick)
+- CTL-P010-101 154 `button` "Delete {name}" (button, onClick)
+- CTL-P010-083 188 `Button` "Open event" (button, href)
+- CTL-P010-084 267 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
+- CTL-P010-085 302 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-086 315 `button` "{title}{, done|}" (button, onClick)
+- CTL-P010-102 406 `button` "Open {title}" (button, onClick)
+- CTL-P010-087 462 `Button` "Calendar" (button, href)
+- CTL-P010-089 533 `Link` "{body}" (link, onClick, href)
+- CTL-P010-104 561 `button` "Open {title}" (button, onClick)
+- CTL-P010-088 576 `button` "All posts" (button, onClick)
+- CTL-P010-090 588 `button` "Files {title} {date}" (button, onClick)
+- CTL-P010-091 616 `Button` "Plan a trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 
-- CTL-P010-092 34 `button` "More for {title}" (button)
-- CTL-P010-093 208 `button` "Post to the team…" (button, onClick)
+- CTL-P010-092 35 `button` "More for {title}" (button)
+- CTL-P010-103 132 `button` "{title}" (button, onClick)
+- CTL-P010-093 246 `button` "Post to the team…" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/tasks.tsx`
 
-- CTL-P010-094 99 `button` "{title} {|{text}} {{done} of {do…" (button, onClick)
-- CTL-P010-095 132 `Button` "Delete task" (button, onClick)
-- CTL-P010-096 184 `Button` "Assign a task" (button, onClick) CH-10303
+- CTL-P010-094 109 `button` "{title} {|{text}} {{done} of {d…" (button, onClick)
+- CTL-P010-095 142 `Button` "Delete task" (button, onClick)
+- CTL-P010-096 194 `Button` "Assign a task" (button, onClick) CH-10303
 
 ### `src/clubhouse/screens/hub/next/travel.tsx`
 
 - CTL-P010-097 48 `Button` "Edit trip" (button, onClick)
-- CTL-P010-098 115 `Button` "Edit" (button, onClick)
-- CTL-P010-099 153 `button` "{name} {join} {{Today|{Tomorrow…" (button, onClick)
-- CTL-P010-100 163 `button` "Delete {name}" (button, onClick)
+- CTL-P010-098 116 `Button` "Edit" (button, onClick)
+- CTL-P010-099 155 `button` "{name} {join} {{Today|{Tomorrow…" (button, onClick)
+- CTL-P010-100 165 `button` "Delete {name}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/parts.tsx`
 

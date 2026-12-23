@@ -89,6 +89,16 @@ function Assigning({ className }: { className?: string }) {
   );
 }
 
+/** What the task is for: its category as a small word, then all the coach wrote, with its line breaks. */
+function TaskWords({ t }: { t: ChHubTask }) {
+  return (
+    <>
+      {t.category ? <span className="ch-hn-k">{t.category}</span> : null}
+      {t.description ? <span className="ch-hn-words">{t.description}</span> : null}
+    </>
+  );
+}
+
 function CoachRow({ t, p, names, open, onOpen }: { t: ChHubTask; p: HubNextProps; names: string[] | undefined; open: boolean; onOpen: () => void }) {
   const done = p.taskDone(t);
   const due = dueWords(t, done);
@@ -119,7 +129,7 @@ function CoachRow({ t, p, names, open, onOpen }: { t: ChHubTask; p: HubNextProps
         <div>
           {open && (
             <div className="ch-hn-det">
-              {t.detail ? <p className="ch-hn-meta">{t.detail}</p> : null}
+              <TaskWords t={t} />
               {names && names.length ? (
                 <>
                   <span className="ch-hn-k">Not done yet</span>
@@ -151,7 +161,7 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
       <TaskTick t={t} done={done} pending={pending} onToggle={p.onToggle} />
       <span className="ch-hn-row__b">
         <b>{t.title}</b>
-        {t.detail ? <span>{t.detail}</span> : null}
+        <TaskWords t={t} />
       </span>
       {pending ? <TaskSaving t={t} className="ch-hn-st ch-num" /> : <span className={'ch-hn-st ch-num' + (due.warn ? ' is-warn' : '')}>{due.text}</span>}
     </PresenceRow>

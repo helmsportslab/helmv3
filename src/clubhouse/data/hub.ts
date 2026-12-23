@@ -109,12 +109,14 @@ export interface ChHubTrip {
   /** The same travelers' golf_players ids (coach): the "<trip> travelers" audience. */
   travelerIds: string[] | null;
   travelerCount: number | null;
+  /** Coach: invited players who answered that they can't go, by name; null when replies didn't load. Never counted as traveling. */
+  cantGo?: string[] | null;
   /** Player: invited to the linked event. */
   mine: boolean | null;
   upcoming: boolean;
   /** Whole days from today (the team's zone) to departure, 0 on the day; null once it has left or with no date. */
   inDays?: number | null;
-  /** Whole days until the departure time, as Home counts down (F-12); calendar days with no time saved. */
+  /** Calendar days until it leaves, in the team's zone (1 is tomorrow); null once it has left. */
   toGo?: number | null;
 }
 
@@ -128,16 +130,18 @@ export interface ChHubTripEvent {
   /** "Mon Nov 3" */
   label: string;
   location: string | null;
+  /** Who is on the event and hasn't said they can't go (golf_players ids), the same people the trip counts as traveling. */
   invited: string[] | null;
 }
 
 export interface ChHubTask {
   id: string;
   title: string;
-  /** What it's for: its category or first line. */
-  detail: string | null;
+  category: string | null;
+  /** What the coach wrote, whole. */
+  description: string | null;
   dueDate: string | null;
-  /** "Fri 17", "Tomorrow", "Today" */
+  /** "Fri, Oct 17", "Tomorrow", "Today" */
   due: string | null;
   status: 'pending' | 'overdue' | 'completed';
   /** Coach: completed out of assigned. */
@@ -183,6 +187,8 @@ export interface ChHubWeekEvent {
   place: string | null;
   /** golf_events.event_type ("tournament", "practice", …). */
   kind: string;
+  /** On now, or finished, when the page was read; absent while it is still to come. */
+  phase?: 'now' | 'over';
 }
 
 export interface ChHubLedgerRow {
@@ -470,7 +476,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     const [authors, invited, closed] = await Promise.all([
       authorNames(supabase, annList ?? []),
       tripLinks ? invitedTo(supabase, tripEvents, playerId) : Promise.resolve(null),
-      closedReplies(supabase, replyable.map((e) => e.event_id), now.getTime()),
+      // Every event shown, not only the ones to answer: which are all day is the week's to know too.
+      closedReplies(supabase, (summary?.events ?? []).filter((e) => e.event_type !== CLASS_EVENT_TYPE).map((e) => e.event_id), now.getTime()),
     ]);
     const playerTripRows = summary
       ? playerTrips.map((t) => {
@@ -518,7 +525,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
         rows: taskOrder(without(summary?.tasks ?? [], hidden.tasks).map((t) => ({
           id: t.id,
           title: t.title,
-          detail: t.category ?? firstLine(t.description),
+          category: t.category?.trim() || null,
+          description: t.description?.trim() || null,
           dueDate: t.due_date,
           due: t.due_date ? f.due(t.due_date, today) : null,
           status: t.status as ChHubTask['status'],
@@ -570,11 +578,13 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
         .map((p) => ({
           id: p.id,
           name: fullName(p),
-          replies: attendance.error
+          // Which events ask for a reply, which posts ask for a sign off and which tasks are open are reads of their own: a
+          // list whose own read failed is unknown, never "all square".
+          replies: attendance.error || eventsRes.error
             ? null
             : events.filter((e) => (attendance.byEvent.get(e.id) ?? []).some((r) => r.player === p.id && r.status === 'pending')).map((e) => ({ id: e.id, title: e.title })),
-          posts: waiting ? (owedPosts.get(p.id) ?? []).map((id) => ({ id, title: annTitles.get(id) ?? 'Post' })) : null,
-          tasks: assignments.error
+          posts: waiting && annRes.success ? (owedPosts.get(p.id) ?? []).map((id) => ({ id, title: annTitles.get(id) ?? 'Post' })) : null,
+          tasks: assignments.error || tasksRes.error
             ? null
             : (assignments.openByPlayer.get(p.id) ?? [])
                 .map((id) => taskRows.get(id))
@@ -586,9 +596,9 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
 
   const tripRows = trips.map((t) => {
     // Travelers are named from the roster: without it they are unknown (null), never "0 travelers" (CH-10208).
-    const ids = t.event_id && !attendance.error && !rosterRes.error ? (attendance.byEvent.get(t.event_id) ?? []).map((r) => r.player).filter((id) => names.has(id)) : null;
-    const who = ids ? ids.map((id) => names.get(id)!) : null;
-    return trip(t, f, today, { travelers: who, ids, count: who ? who.length : null, mine: null });
+    const on = t.event_id && !attendance.error && !rosterRes.error ? goingTo((attendance.byEvent.get(t.event_id) ?? []).filter((r) => names.has(r.player))) : null;
+    const who = on ? on.going.map((id) => names.get(id)!) : null;
+    return { ...trip(t, f, today, { travelers: who, ids: on?.going ?? null, count: who ? who.length : null, mine: null }), cantGo: on ? on.cantGo.map((id) => names.get(id)!) : null };
   });
 
   return {
@@ -629,7 +639,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           endDate: span.to,
           label: `${span.weekday} ${span.short}`,
           location: e.location,
-          invited: attendance.error ? null : (attendance.byEvent.get(e.id) ?? []).map((r) => r.player),
+          invited: attendance.error ? null : goingTo(attendance.byEvent.get(e.id) ?? []).going,
         };
       }),
       error: !!tripEventsRes.error,
@@ -644,7 +654,8 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
         return {
           id: t.id,
           title: t.title,
-          detail: t.category ?? firstLine(t.description),
+          category: t.category?.trim() || null,
+          description: t.description?.trim() || null,
           dueDate: t.due_date,
           due: t.due_date ? f.due(t.due_date, today) : null,
           status: taskStatus(t.due_date, a, tz),
@@ -697,7 +708,7 @@ export async function rosterPulse(supabase: Awaited<ReturnType<typeof createClie
 export function weekOf(
   today: string,
   f: ReturnType<typeof formatters>,
-  events: Array<{ id: string; title: string; start_time: string; all_day?: boolean | null; location: string | null; event_type: string }>,
+  events: Array<{ id: string; title: string; start_time: string; end_time?: string | null; all_day?: boolean | null; location: string | null; event_type: string }>,
   trips: ChHubTrip[],
 ): ChHubDay[] {
   return Array.from({ length: 7 }, (_, i) => {
@@ -706,12 +717,32 @@ export function weekOf(
       // An all-day event is stored at UTC midnight: read its date as written, never a day early west of UTC (eventSpan).
       .filter((e) => (e.all_day ? e.start_time.slice(0, 10) : f.day(e.start_time).date) === date)
       .sort((a, b) => a.start_time.localeCompare(b.start_time))
-      .map((e) => ({ id: e.id, title: e.title, time: e.all_day ? 'All day' : f.time(e.start_time), place: e.location, kind: e.event_type }));
+      .map((e) => ({ id: e.id, title: e.title, time: e.all_day ? 'All day' : f.time(e.start_time), place: e.location, kind: e.event_type, ...phaseOf(e, f.nowMs) }));
     // A player is on the road only on a trip that may be theirs (GAP-H-02): one they're known not to be on marks no day.
     // A coach's rows carry no `mine`, so every team trip counts for them.
     const on = trips.find((t) => t.mine !== false && t.departDate && t.departDate <= date && (t.returnDate ?? t.departDate) >= date);
     return { date, weekday: f.wd(date), day: Number(date.slice(8, 10)), events: todays, trip: on?.name ?? null };
   });
+}
+
+/**
+ * Whether an event is on or finished, so "Up next" moves on once it ends. With no end time it is on for an hour, as Home
+ * and Calendar have it; an all-day event is on through its day (the week only ever holds today and later).
+ */
+function phaseOf(e: { start_time: string; end_time?: string | null; all_day?: boolean | null }, nowMs: number): Pick<ChHubWeekEvent, 'phase'> {
+  if (e.all_day) return {};
+  const start = Date.parse(e.start_time);
+  const saved = e.end_time ? Date.parse(e.end_time) : NaN;
+  const end = saved > start ? saved : start + 3600000;
+  return nowMs >= end ? { phase: 'over' } : nowMs >= start ? { phase: 'now' } : {};
+}
+
+/**
+ * Who is going to a trip's event: everyone on it who hasn't answered that they can't. The trip card, the trip builder's
+ * list and the "travelers" audience all read this, so a player who said no is never packed for.
+ */
+export function goingTo(rows: ReadonlyArray<{ player: string; status: ChRsvp }>): { going: string[]; cantGo: string[] } {
+  return { going: rows.filter((r) => r.status !== 'declined').map((r) => r.player), cantGo: rows.filter((r) => r.status === 'declined').map((r) => r.player) };
 }
 
 /** An event's replies so far, by answer (the coach's RSVPs section); `none` is who hasn't replied. */
@@ -946,15 +977,14 @@ function announcement(a: GolfAnnouncementMeta, authors: Map<string, { name: stri
 }
 
 /**
- * The countdown's number (F-12, audit 2026-11-19): whole days until the departure time, as Home counts it ("1 d 08 h" is
- * one day to go), so the two screens agree. A trip with no time saved counts calendar days. Null once it has left.
+ * The countdown's number: calendar days in the team's zone, so a trip that leaves tomorrow morning says Tomorrow the night
+ * before and never Today. Home's running clock ("1 d 08 h") counts hours; this counts days. Null once it has left.
  */
 export function tripToGo(t: Pick<TripRow, 'departure_date' | 'departure_time'>, f: Pick<ReturnType<typeof formatters>, 'tz' | 'nowMs' | 'daysBetween'>, today: string): number | null {
   if (!t.departure_date || t.departure_date < today) return null;
   const leaves = tripLeaves(t, f.tz);
   if (!leaves) return f.daysBetween(today, t.departure_date);
-  const left = Date.parse(leaves) - f.nowMs;
-  return left < 0 ? null : Math.floor(left / 86400000);
+  return Date.parse(leaves) < f.nowMs ? null : f.daysBetween(today, t.departure_date);
 }
 
 /**
@@ -1084,11 +1114,6 @@ export function taskOrder(rows: ChHubTask[]): ChHubTask[] {
   return [...rows].sort((a, b) => open(a) - open(b) || (a.dueDate ?? '\uffff').localeCompare(b.dueDate ?? '\uffff'));
 }
 
-function firstLine(s: string | null): string | null {
-  const line = s?.split('\n')[0]?.trim();
-  return line ? (line.length > 60 ? `${line.slice(0, 57)}…` : line) : null;
-}
-
 /**
  * The days an event runs, in the team's zone. An all-day event is stored at UTC midnight, so its date is the one written
  * (zoning it would put it a day early west of UTC), and its `end_time` is the inclusive last day. A timed event's days are
@@ -1147,9 +1172,9 @@ export function formatters(tz: string, now: Date) {
       if (n === 0) return 'Today';
       if (n === 1) return 'Tomorrow';
       if (n === -1) return 'Yesterday';
-      // Within a week either side the weekday names it ("Wed 22"); further out it takes the month, as `ago` and
-      // relativeTime (lib/dates.ts) do past a week: "Jul 22" (audit 2026-11-18: an overdue task read "Wed 22" for 22 July).
-      if (Math.abs(n) < 7) return `${wdFmt.format(utcDay(date))} ${utcDay(date).getUTCDate()}`;
+      // Within a week either side the weekday names it, with its month ("Wed, Jul 22"); further out the date alone, as `ago`
+      // and relativeTime (lib/dates.ts) do past a week.
+      if (Math.abs(n) < 7) return `${wdFmt.format(utcDay(date))}, ${shortFmt.format(utcDay(date))}`;
       return shortFmt.format(utcDay(date));
     },
     ago: (iso: string) => {
@@ -1207,7 +1232,7 @@ function coachSecondWave(supabase: Awaited<ReturnType<typeof createClient>>, inp
     // player's own timetable and never the team's). Wide by a day each side of UTC; weekOf keeps the team-local days.
     supabase
       .from('golf_events')
-      .select('id, title, event_type, start_time, all_day, location')
+      .select('id, title, event_type, start_time, end_time, all_day, location')
       .eq('team_id', input.teamId)
       .neq('event_type', CLASS_EVENT_TYPE)
       .is('cancelled_at', null)

@@ -4,7 +4,8 @@
  * Team Hub "Next up", Announcements (docs/clubhouse/team-hub SPEC 4): the lead post with its read margin (coach, desktop)
  * or faces line (coach, phone), then the earlier posts. A player acknowledges with Got it.
  */
-import { Ellipsis, FileText, Megaphone, Pencil, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Ellipsis, FileText, Megaphone, Pencil, Trash2 } from 'lucide-react';
 import type { ChHubAnnouncement } from '../../../data/hub';
 import { isProvisional } from '../../../data/hub-shape';
 import { EmptyState } from '../../../ui/States';
@@ -70,13 +71,23 @@ function PostFiles({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
   );
 }
 
-/** The coach's read margin (desktop): acknowledged or read, "X of N", the track, and who hasn't yet. */
+/**
+ * The coach's margin (desktop). A post that asks for a sign off shows how many have given it and who hasn't. One that
+ * doesn't says only how many it went to: nothing records who has read a post, so no figure here may say it.
+ */
 function ReadMargin({ a }: { a: ChHubAnnouncement }) {
+  if (!a.needAck)
+    return (
+      <aside className="ch-hn-margin" aria-label="Who it went to">
+        <span className="ch-hn-k">Sent to</span>
+        <span className="ch-hn-margin__h ch-num">{plural(a.recipients, 'player')}</span>
+      </aside>
+    );
   const left = Math.max(0, a.recipients - a.ackCount);
   const pct = a.recipients ? a.ackCount / a.recipients : 0;
   return (
-    <aside className="ch-hn-margin" aria-label="Who has read it">
-      <span className="ch-hn-k">{a.needAck ? 'Acknowledged' : 'Read'}</span>
+    <aside className="ch-hn-margin" aria-label="Who has acknowledged it">
+      <span className="ch-hn-k">Acknowledged</span>
       <span className="ch-hn-margin__n">
         <HubFigure value={a.ackCount} of={a.recipients} order={1} />
       </span>
@@ -104,6 +115,57 @@ function ReadMargin({ a }: { a: ChHubAnnouncement }) {
   );
 }
 
+/** An earlier post: two lines of it closed; pressed, all the coach wrote and, for the coach, who still has to sign off. */
+function OlderPost({ a, p }: { a: ChHubAnnouncement; p: HubNextProps }) {
+  const coach = p.data.role === 'coach';
+  const asked = p.postToFocus === a.id;
+  const [open, setOpen] = useState(asked);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (asked) box.current?.scrollIntoView?.({ block: 'center' });
+  }, [asked]);
+  const waiting = coach && a.needAck ? (a.notAcked ?? []) : [];
+  return (
+    <>
+      <span className="ch-hn-op__b" ref={box}>
+        <Meta a={a} />
+        <button
+          data-ctl="CTL-P010-103"
+          type="button"
+          className={'ch-hn-op__open' + (open ? ' is-open' : '')}
+          aria-expanded={open}
+          aria-label={a.title}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="ch-hn-op__h">
+            <b className="ch-hn-op__t">{a.title}</b>
+            <Icon icon={ChevronDown} size={18} className="ch-hn-cv" />
+          </span>
+          {open ? null : <span className="ch-hn-clamp">{a.body}</span>}
+        </button>
+        {open ? <p className="ch-hn-words">{a.body}</p> : null}
+        {open && waiting.length ? <p className="ch-hn-meta">Still to acknowledge: {waiting.join(', ')}</p> : null}
+        <PostFiles a={a} p={p} />
+      </span>
+      {coach ? (
+        <span className="ch-hn-op__side">
+          {a.recipients > 0 && a.needAck ? (
+            <span className="ch-hn-meter ch-num">
+              <span className="ch-hn-meter__bar" aria-hidden="true">
+                <i style={{ transform: `scaleX(${a.ackCount / a.recipients})` }} />
+              </span>
+              {a.ackCount} of {a.recipients}
+            </span>
+          ) : null}
+          <PostMenu a={a} p={p} />
+        </span>
+      ) : a.needAck ? (
+        <Acknowledgement a={a} acked={p.isAcked(a)} pending={p.ackPending(a)} onAck={p.onAck} />
+      ) : null}
+    </>
+  );
+}
+
 export function HubPosts({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   if (p.data.announcements.error) return <HubFailed title="Announcements" id="ch-hn-anns" code="CH-10206" what="announcements" covered={p.covered} />;
@@ -119,7 +181,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
           shape="rows"
           shapeCount={3}
           title="No announcements yet"
-          body={coach ? 'Post one and see who has read it.' : 'Posts from your coaches show here.'}
+          body={coach ? 'Post one and ask players to acknowledge it.' : 'Posts from your coaches show here.'}
         />
       </div>
     );
@@ -149,7 +211,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
               p.phone && lead.recipients > 0 ? (
                 <p className="ch-hn-acks ch-num">
                   {lead.notAcked && lead.notAcked.length ? <HubFaces names={lead.notAcked} /> : null}
-                  {lead.ackCount} of {lead.recipients} {lead.needAck ? 'acknowledged' : 'read'}
+                  {lead.needAck ? `${lead.ackCount} of ${lead.recipients} acknowledged` : `Sent to ${plural(lead.recipients, 'player')}`}
                 </p>
               ) : null
             ) : lead.needAck ? (
@@ -167,31 +229,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
             <ListPresence>
               {older.map((a) => (
                 <PresenceRow key={a.id} as="div" className="ch-hn-op">
-                  <span className="ch-hn-op__b">
-                    <Meta a={a} />
-                    <b className="ch-hn-op__t">{a.title}</b>
-                    <span className="ch-hn-clamp">{a.body}</span>
-                    <PostFiles a={a} p={p} />
-                  </span>
-                  {coach ? (
-                    <span className="ch-hn-op__side">
-                      {a.recipients > 0 ? (
-                        <span className="ch-hn-meter ch-num">
-                          <span className="ch-hn-meter__bar" aria-hidden="true">
-                            <i
-                              style={{
-                                transform: `scaleX(${a.recipients ? a.ackCount / a.recipients : 0})`,
-                              }}
-                            />
-                          </span>
-                          {a.ackCount} of {a.recipients}
-                        </span>
-                      ) : null}
-                      <PostMenu a={a} p={p} />
-                    </span>
-                  ) : a.needAck ? (
-                    <Acknowledgement a={a} acked={p.isAcked(a)} pending={p.ackPending(a)} onAck={p.onAck} />
-                  ) : null}
+                  <OlderPost a={a} p={p} />
                 </PresenceRow>
               ))}
             </ListPresence>

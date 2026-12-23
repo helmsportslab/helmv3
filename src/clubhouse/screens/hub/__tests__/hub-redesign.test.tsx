@@ -79,7 +79,7 @@ describe('100101 Team Hub · the figures (the strip under the title is gone; SPE
     show(PREVIEW_HUB_COACH);
     expect(document.querySelector('.ch-hb-strip')).toBeNull();
     const line = region('Waiting on').querySelector('.ch-hn-sumline')!;
-    expect(said(line)).toBe('3 not accepted · 1 post unacknowledged · 1 task overdue');
+    expect(said(line)).toBe('3 not accepted · 1 post awaiting acknowledgement · 1 task overdue');
     const warn = [...line.querySelectorAll(':scope > span.is-warn')];
     expect(warn.map(said)).toEqual([' · 1 task overdue']);
   });
@@ -159,13 +159,13 @@ describe('100101 Team Hub · Home’s cards', () => {
   it('a player’s queue keeps an answered row in place and counts what is left', async () => {
     const { user, w } = show(PREVIEW_HUB_PLAYER);
     const queue = region('Your queue');
-    expect(within(queue).getByText('5 to do')).toBeTruthy();
+    expect(within(queue).getByText('6 to do')).toBeTruthy();
     const rows = () => [...queue.querySelectorAll('li')].map((li) => li.textContent);
     const before = rows();
     await user.click(within(queue).getByRole('button', { name: 'Post two practice rounds' }));
     expect(w.completeTask).toHaveBeenCalledWith('t2');
     expect(within(queue).getByRole('button', { name: 'Post two practice rounds, done' })).toBeTruthy();
-    expect(within(queue).getByText('4 to do')).toBeTruthy();
+    expect(within(queue).getByText('5 to do')).toBeTruthy();
     expect(rows()).toHaveLength(before.length);
     expect(rows().findIndex((t) => t?.includes('Post two practice rounds'))).toBe(before.findIndex((t) => t?.includes('Post two practice rounds')));
   });

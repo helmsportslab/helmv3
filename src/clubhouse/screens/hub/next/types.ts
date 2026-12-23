@@ -38,6 +38,8 @@ export interface HubNextProps {
   onAssign?: () => void;
   onDeleteTask?: (t: ChHubTask) => void;
   taskToFocus: string | null;
+  /** The post Home's card opened: Announcements opens on it. */
+  postToFocus: string | null;
   onTaskFocused: () => void;
   taskGone: boolean;
 
@@ -47,6 +49,10 @@ export interface HubNextProps {
   onTripFocused: () => void;
   /** Opens Travel on this trip (Home's Itinerary: the trip its card shows, not Travel's default). */
   openTrip: (id: string) => void;
+  /** Opens Announcements on this post, in full. */
+  openPost: (id: string) => void;
+  /** Opens Tasks on this task (a queue row's title). */
+  openTask: (id: string) => void;
   tripGone: boolean;
   onPlanTrip?: () => void;
   onEditTrip?: (t: ChHubTrip) => void;
@@ -56,7 +62,7 @@ export interface HubNextProps {
   replyPending: (r: ChHubRsvp) => boolean;
   onReply: (r: ChHubRsvp, answer: 'accepted') => Promise<ServerResult>;
   /** A player's queue: what loaded as owed (hub-summary queueOf). Null for a coach. */
-  queue: { items: QueueItem[]; left: number } | null;
+  queue: { items: QueueItem[]; left: number; /** The post card above still waits for this player's Got it. */ postAbove: boolean } | null;
 
   docs: ChTeamHub['documents'];
   opening: string | null;

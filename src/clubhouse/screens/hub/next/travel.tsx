@@ -103,7 +103,8 @@ function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
 function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: number }) {
   const going = t.travelers ?? [];
   const ids = new Set(t.travelerIds ?? []);
-  const notGoing = t.travelerIds ? p.data.players.filter((x) => !ids.has(x.id)).map((x) => x.name) : [];
+  const cantGo = t.cantGo ?? [];
+  const notGoing = t.travelerIds ? p.data.players.filter((x) => !ids.has(x.id) && !cantGo.includes(x.name)).map((x) => x.name) : [];
   const total = p.data.players.length || going.length;
   return (
     <HubStep order={order}>
@@ -136,6 +137,7 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
                 ))}
               </ul>
             ) : null}
+            {cantGo.length ? <p className="ch-hn-meta is-warn">Can’t go: {cantGo.join(', ')}</p> : null}
             {notGoing.length ? <p className="ch-hn-meta">Not traveling: {notGoing.join(', ')}</p> : null}
           </>
         )}

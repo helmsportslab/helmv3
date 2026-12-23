@@ -346,7 +346,7 @@ describe('Team Hub · player', () => {
     expect(within(trip).getByText('You’re traveling')).toBeTruthy();
     // Two events to accept and three open tasks; the post waiting on them is in its own card.
     const queue = screen.getByRole('region', { name: 'Your queue' });
-    expect(within(queue).getByText('5 to do')).toBeTruthy();
+    expect(within(queue).getByText('6 to do')).toBeTruthy();
     expect(within(queue).getByRole('button', { name: 'Accept Team dinner' })).toBeTruthy();
     const post = screen.getByRole('region', { name: 'Latest post' });
     expect(within(post).getByRole('button', { name: 'Got it' })).toBeTruthy();
@@ -412,7 +412,7 @@ describe('Team Hub · player', () => {
     const win = { location: { href: '' }, close: vi.fn() };
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes(), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Pairings and tee times, 84 KB · Oct 14, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Pairings and tee times, PDF · Oct 14' }));
     await waitFor(() => expect(win.location.href).toBe('https://files.example/d1'));
     openSpy.mockRestore();
   });
@@ -422,7 +422,7 @@ describe('Team Hub · player', () => {
     const win = { location: { href: '' }, close: vi.fn() };
     const openSpy = vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes({ openDocument: refuse() }), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     await expectCode('CH-10004', /Couldn’t open Travel waiver/);
     expect(win.close).toHaveBeenCalled();
     openSpy.mockRestore();
@@ -487,14 +487,14 @@ describe('Team Hub · player', () => {
 describe('Team Hub · coach', () => {
   it('the read margin names who hasn’t acknowledged yet; without the names it stays a count', () => {
     show(PREVIEW_HUB_COACH, writes(), 'ann');
-    let margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    let margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
     expect([...margin.querySelectorAll('.ch-hn-names li')].map((li) => li.textContent)).toEqual(['Jonah Okafor']);
     cleanup();
     const rows = PREVIEW_HUB_COACH.announcements.rows.map((a) => ({ ...a, notAcked: null }));
     show({ ...PREVIEW_HUB_COACH, announcements: { ...PREVIEW_HUB_COACH.announcements, rows } }, writes(), 'ann');
-    margin = screen.getByRole('complementary', { name: 'Who has read it' });
+    margin = screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(margin.querySelector('.ch-hn-names')).toBeNull();
     expect(within(margin).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     expect(within(margin).getByText('1 player hasn’t yet')).toBeTruthy();
@@ -1432,13 +1432,13 @@ const scenarios: Scenario[] = [
       fileTabs = [fileTab(), fileTab()];
       const queue = [...fileTabs];
       vi.spyOn(window, 'open').mockImplementation(() => queue.shift() as unknown as Window);
-      await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+      await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     },
     notYet: () => {
       expect(fileTabs[0]!.close).toHaveBeenCalled();
       expect(fileTabs[0]!.location.href).toBe('');
       // The file can be pressed again.
-      expect(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }).hasAttribute('disabled')).toBe(false);
+      expect(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }).hasAttribute('disabled')).toBe(false);
     },
     // A Retry is a second tap, so it opens its own tab: the link lands in one of them.
     landed: () => waitFor(() => expect(fileTabs.some((t) => t.location.href === 'https://files.example/d1')).toBe(true)),
@@ -1717,10 +1717,10 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
     const win = fileTab();
     vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
     show(PREVIEW_HUB_PLAYER, writes({ openDocument: vi.fn(() => Promise.reject(new Error('signed link failed'))) }), 'docs');
-    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }));
     await expectCode('CH-10004', /Couldn’t open Travel waiver/);
     expect(win.close).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Open Travel waiver, 46 KB · Oct 10, PDF' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Open Travel waiver, PDF · Oct 10' }).hasAttribute('disabled')).toBe(false);
   });
 
   it('101301 an accept whose write throws (not only one that is refused) puts Accept back, says so, and is reported', async () => {
@@ -2094,7 +2094,7 @@ describe('Team Hub · premium pass (P010)', () => {
     expect(lead.classList.contains('has-margin')).toBe(true);
     expect(document.querySelectorAll('.ch-hn-op')).toHaveLength(2);
     expect(lead.compareDocumentPosition(document.querySelector('.ch-hn-op')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('complementary', { name: 'Who has read it' }).textContent).toMatch(/of/);
+    expect(screen.getByRole('complementary', { name: 'Who has acknowledged it' }).textContent).toMatch(/of/);
   });
 });
 
@@ -2321,7 +2321,7 @@ describe('Team Hub · Edit an announcement', () => {
   it('101501 an edit starts from the post, offers only headline, message and acknowledgement, and sends the post’s id, the new words and its urgency as posted; the card shows it at once', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
-    const margin = () => screen.getByRole('complementary', { name: 'Who has read it' });
+    const margin = () => screen.getByRole('complementary', { name: 'Who has acknowledged it' });
     expect(within(margin()).getByText('Acknowledged')).toBeTruthy();
     expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
     await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
@@ -2352,12 +2352,13 @@ describe('Team Hub · Edit an announcement', () => {
     expect(w.editAnnouncement).toHaveBeenCalledWith('a1', { title: 'Tee times moved to 8:50', body: 'Warm-up at 7:40.', urgency: 'high', requiresAck: false });
     await screen.findByText('Saved “Tee times moved to 8:50”');
     await waitFor(() => expect(dialogOpen()).toBe(false));
-    // The card says what was saved: the headline, the message, and read (not acknowledged) receipts.
+    // The card says what was saved: the headline, the message, and only how many it went to (nothing records reading, HUB-C08).
     expect(screen.getByRole('heading', { level: 3, name: 'Tee times moved to 8:50' })).toBeTruthy();
     expect(screen.getByText('Warm-up at 7:40.')).toBeTruthy();
-    expect(within(margin()).getByText('Read')).toBeTruthy();
-    expect(within(margin()).queryByText('Acknowledged')).toBeNull();
-    expect(within(margin()).getByRole('img', { name: '5 of 6' })).toBeTruthy();
+    const sent = screen.getByRole('complementary', { name: 'Who it went to' });
+    expect(within(sent).getByText('6 players')).toBeTruthy();
+    expect(within(sent).queryByRole('img')).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Who has acknowledged it' })).toBeNull();
     expect(router.refresh).toHaveBeenCalled();
   });
 
@@ -2913,8 +2914,9 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
     };
     const data = await loadTeamHub({ role: 'coach', teamId: 't1', userId: 'u1', playerId: null });
     expect(data.tripEvents.rows[0]).toMatchObject({ id: 'e1', date: '2026-11-03', endDate: '2026-11-05', label: 'Tue Nov 3' });
-    // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the read is checked too.
-    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(1);
+    // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the reads are
+    // checked too, the trip picker's and the week's (which tells a finished event from one still on).
+    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(2);
   });
 });
 

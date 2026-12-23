@@ -32,10 +32,10 @@ export type QueueItem = { kind: 'reply'; key: string; r: ChHubRsvp } | { kind: '
 export function queueOf(
   i: Pick<StripInput, 'rsvps' | 'replies' | 'announcements' | 'isAcked' | 'tasks' | 'isDone'> & {
     loadedAcked: (a: ChHubAnnouncement) => boolean;
-    /** The post Home's post tile already shows with its Got it: not asked twice. */
+    /** The post Home's post card already shows with its Got it: counted here, never drawn as a second row. */
     shownPost?: string | null;
   },
-): { items: QueueItem[]; left: number } {
+): { items: QueueItem[]; left: number; postAbove: boolean } {
   const replies: QueueItem[] = i.rsvps.filter((r) => (r.mine ?? 'pending') === 'pending').map((r) => ({ kind: 'reply', key: `r:${r.eventId}`, r }));
   const posts: QueueItem[] = i.announcements.filter((a) => a.needAck && !i.loadedAcked(a) && a.id !== i.shownPost).map((a) => ({ kind: 'post', key: `a:${a.id}`, a }));
   const rank = (t: ChHubTask) => (t.status === 'overdue' ? 0 : 1);
@@ -46,7 +46,10 @@ export function queueOf(
   const items = [...replies, ...posts, ...tasks];
   const open = (q: QueueItem) =>
     q.kind === 'reply' ? (i.replies.get(q.r.eventId) ?? q.r.mine ?? 'pending') === 'pending' : q.kind === 'post' ? !i.isAcked(q.a) : !i.isDone(q.t);
-  return { items, left: items.filter(open).length };
+  // Still waiting on its card: it is one of the things left to do, so the queue never says nothing is asked over it.
+  const shown = i.shownPost ? i.announcements.find((a) => a.id === i.shownPost) : undefined;
+  const postAbove = !!shown && shown.needAck && !i.isAcked(shown);
+  return { items, left: items.filter(open).length + (postAbove ? 1 : 0), postAbove };
 }
 
 export type LedgerKey = 'owed' | 'name' | 'replies' | 'posts' | 'tasks' | 'late' | 'rounds';

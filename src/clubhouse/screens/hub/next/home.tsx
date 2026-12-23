@@ -122,8 +122,13 @@ export function TripFocal({
           t.travelers && t.travelers.length ? (
             <span className="ch-hn-focal__who">
               <HubFaces names={t.travelers} max={3} onForest />
-              <span>{plural(t.travelerCount ?? t.travelers.length, 'player traveling', 'players traveling')}</span>
+              <span>
+                {plural(t.travelerCount ?? t.travelers.length, 'player traveling', 'players traveling')}
+                {t.cantGo?.length ? ` · ${t.cantGo.length} can’t go` : ''}
+              </span>
             </span>
+          ) : t.cantGo?.length ? (
+            <span className="ch-hn-focal__who">{plural(t.cantGo.length, 'player')} can’t go</span>
           ) : null
         ) : t.mine ? (
           <span className="ch-hn-focal__who">
@@ -161,18 +166,20 @@ export function TripFocal({
  * countdown, and under it the team-away line when the team travels without them; else nothing.
  */
 function UpNextFocal({ days, away }: { days: ChHubDay[]; away: ChHubTrip | null }) {
-  const day = days.find((d) => d.events.length);
-  const ev = day?.events[0];
+  // The first one that hasn't finished: a practice that ended at 9 is not next at noon.
+  const day = days.find((d) => d.events.some((e) => e.phase !== 'over'));
+  const ev = day?.events.find((e) => e.phase !== 'over');
   if (!day || !ev) return null;
+  const now = ev.phase === 'now';
   return (
     <section className="ch-hn-focal" aria-labelledby="ch-hn-upnext">
       <div className="ch-hn-focal__top">
-        <span className="ch-hn-kick">Up next</span>
+        <span className="ch-hn-kick">{now ? 'Now' : 'Up next'}</span>
       </div>
       <div className="ch-hn-focal__main">
         <span className="ch-hn-focal__name">
           <b id="ch-hn-upnext">{ev.title}</b>
-          <span>{[`${day.weekday} ${day.day}`, ev.time, ev.place].filter(Boolean).join(' · ')}</span>
+          <span>{[now ? null : `${day.weekday} ${day.day}`, now ? `Started ${ev.time}` : ev.time, ev.place].filter(Boolean).join(' · ')}</span>
         </span>
       </div>
       <div className="ch-hn-focal__foot">
@@ -216,7 +223,7 @@ function WaitingOn({ p, order }: { p: HubNextProps; order: number }) {
     unacked
       ? {
           n: unacked,
-          after: ` ${pluralWord(unacked, 'post', 'posts')} unacknowledged`,
+          after: ` ${pluralWord(unacked, 'post', 'posts')} awaiting acknowledgement`,
           warn: false,
         }
       : null,
@@ -334,6 +341,16 @@ export function TaskSaving({ t, className }: { t: ChHubTask; className?: string 
   );
 }
 
+/** "Wed, Dec 23": which day a reply is for, since two practices share a title and a time. */
+const REPLY_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+function replyDay(r: ChHubRsvp): string | null {
+  const at = Date.parse(`${r.date}T12:00:00Z`);
+  return Number.isNaN(at) ? null : REPLY_DAY.format(at);
+}
+
+/** A task's own words in one line: what the coach wrote, else its category. */
+export const taskLine = (t: ChHubTask): string | null => t.description?.split('\n').find((l) => l.trim())?.trim() ?? t.category;
+
 /** A player's queue (SPEC 3.2): replies, posts and tasks still asked of them. */
 function YourQueue({ p }: { p: HubNextProps }) {
   const q = p.queue;
@@ -356,7 +373,7 @@ function YourQueue({ p }: { p: HubNextProps }) {
       {!q.items.length ? (
         failed.length ? null : (
           <HubQuiet icon={CircleCheck} code="CH-10303">
-            Nothing is asked of you
+            {q.postAbove ? 'Only the post above is waiting for you' : 'Nothing is asked of you'}
           </HubQuiet>
         )
       ) : (
@@ -370,7 +387,7 @@ function YourQueue({ p }: { p: HubNextProps }) {
                     {it.r.title}
                     {it.r.mandatory ? <em className="ch-hn-req">Required</em> : null}
                   </b>
-                  <span>{it.r.meta}</span>
+                  <span>{[replyDay(it.r), it.r.meta].filter(Boolean).join(' · ')}</span>
                 </span>
                 <ReplyChoices r={it.r} mine={mine(it.r)} pending={p.replyPending(it.r)} onReply={p.onReply} />
               </li>
@@ -386,16 +403,17 @@ function YourQueue({ p }: { p: HubNextProps }) {
             ) : (
               <li key={it.key} className={'ch-hn-qi' + (p.taskDone(it.t) ? ' is-done' : '')}>
                 <TaskTick t={it.t} done={p.taskDone(it.t)} pending={p.taskPending(it.t)} onToggle={p.onToggle} />
-                <span className="ch-hn-row__b">
+                <button data-ctl="CTL-P010-102" type="button" className="ch-hn-row__b ch-hn-qi__open" aria-label={`Open ${it.t.title}`} onClick={() => p.openTask(it.t.id)}>
                   <b>{it.t.title}</b>
+                  {taskLine(it.t) ? <span className="ch-hn-1line">{taskLine(it.t)}</span> : null}
                   {p.taskPending(it.t) ? (
                     <TaskSaving t={it.t} />
                   ) : (
                     <span className={it.t.status === 'overdue' && !p.taskDone(it.t) ? 'is-warn' : undefined}>
-                      {it.t.status === 'overdue' ? `Overdue · ${it.t.due ?? ''}` : it.t.due ? `due ${it.t.due}` : 'No date'}
+                      {it.t.status === 'overdue' ? `Overdue · ${it.t.due ?? ''}` : it.t.due ? `Due ${it.t.due}` : 'No date'}
                     </span>
                   )}
-                </span>
+                </button>
               </li>
             ),
           )}
@@ -540,8 +558,10 @@ function LatestPost({ p }: { p: HubNextProps }) {
       {a ? (
         <div className="ch-hn-lp">
           {(a.urgency === 'high' || a.urgency === 'urgent') && <span className="ch-hn-urg">{a.urgency === 'urgent' ? 'Urgent' : 'High priority'}</span>}
-          <b className="ch-hn-lp__t">{a.title}</b>
-          <p className="ch-hn-lp__b">{a.body}</p>
+          <button data-ctl="CTL-P010-104" type="button" className="ch-hn-lp__open" aria-label={`Open ${a.title}`} onClick={() => p.openPost(a.id)}>
+            <b className="ch-hn-lp__t">{a.title}</b>
+            <span className="ch-hn-lp__b">{a.body}</span>
+          </button>
           <div className="ch-hn-lp__foot">
             {coach ? (
               a.needAck ? (
@@ -638,13 +658,18 @@ export function HubHome({ p }: { p: HubNextProps }) {
       </SectionBoundary>
     ),
   };
+  // A post waiting for this player's Got it stands above their queue: it is the one thing asked that the queue doesn't
+  // draw. Read from what loaded, so the card stays where it is when Got it is pressed.
+  const postLeads = !coach && !p.data.announcements.error && !!p.featured?.needAck && !p.featured.acked;
   if (p.phone) {
+    const order = postLeads ? (['post', 'focal', 'owed', 'week'] as const) : (['focal', 'owed', 'week', 'post'] as const);
     return (
       <div className="ch-hn-stack">
-        <HubStep order={0}>{cards.focal}</HubStep>
-        <HubStep order={1}>{cards.owed}</HubStep>
-        <HubStep order={2}>{cards.week}</HubStep>
-        <HubStep order={3}>{cards.post}</HubStep>
+        {order.map((k, i) => (
+          <HubStep key={k} order={i}>
+            {cards[k]}
+          </HubStep>
+        ))}
       </div>
     );
   }
@@ -655,8 +680,12 @@ export function HubHome({ p }: { p: HubNextProps }) {
         <HubStep order={2}>{cards.week}</HubStep>
       </div>
       <div className="ch-hn-stack">
-        <HubStep order={1}>{cards.owed}</HubStep>
-        <HubStep order={3}>{cards.post}</HubStep>
+        <HubStep key={postLeads ? 'post' : 'owed'} order={1}>
+          {postLeads ? cards.post : cards.owed}
+        </HubStep>
+        <HubStep key={postLeads ? 'owed' : 'post'} order={3}>
+          {postLeads ? cards.owed : cards.post}
+        </HubStep>
       </div>
     </div>
   );

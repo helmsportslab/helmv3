@@ -94,6 +94,7 @@ export function TeamHub({
   const [tab, setTab] = useState<ChHubTab>(initialTab ?? (focusTask ? 'tasks' : 'home'));
   // Consumed by the row on its first paint, so a later toggle, refresh or tab switch never scrolls back to it.
   const [taskToFocus, setTaskToFocus] = useState<string | null>(focusTask ?? null);
+  const [postToFocus, setPostToFocus] = useState<string | null>(null);
   // A new address on the same page (a notification's ?tab=tasks&task= while Team Hub is open) re-renders the route
   // without remounting it, so the tab and the task follow the address; the page stood on its first tab (2026-10-14).
   const [tripToFocus, setTripToFocus] = useState<string | null>(focusTrip ?? null);
@@ -385,7 +386,7 @@ export function TeamHub({
   const provisionalTask = {
     add: (i: Parameters<ChHubWrites['assignTask']>[0]) => {
       const id = `${PROVISIONAL_ID}${Date.now()}`;
-      const row: ChHubTask = { id, title: i.title.trim(), detail: i.detail.trim() || null, dueDate: i.dueDate, due: null, status: 'pending', done: [0, i.playerIds.length] };
+      const row: ChHubTask = { id, title: i.title.trim(), category: null, description: i.detail.trim() || null, dueDate: i.dueDate, due: null, status: 'pending', done: [0, i.playerIds.length] };
       setProvTasks((rows) => [row, ...rows]);
       return () => setProvTasks((rows) => rows.filter((r) => r.id !== id));
     },
@@ -473,6 +474,14 @@ export function TeamHub({
   const openTrip = (id: string) => {
     setTripToFocus(id);
     pick('travel');
+  };
+  const openPost = (id: string) => {
+    setPostToFocus(id);
+    pick('ann');
+  };
+  const openTask = (id: string) => {
+    setTaskToFocus(id);
+    pick('tasks');
   };
   // P010 D2: the tab is in the URL (?tab=), so a reload, Back from a page it opened and a shared link land on it.
   useEffect(() => {
@@ -619,6 +628,7 @@ export function TeamHub({
               onAssign={coach ? () => setAssign(true) : undefined}
               onDeleteTask={coach ? (t) => askDelete({ kind: 'task', t }) : undefined}
               taskToFocus={taskToFocus}
+              postToFocus={postToFocus}
               onTaskFocused={taskFocused}
               taskGone={taskGone}
               tripRows={tripRows}
@@ -626,6 +636,8 @@ export function TeamHub({
               tripToFocus={tripToFocus}
               onTripFocused={tripFocused}
               openTrip={openTrip}
+              openTask={openTask}
+              openPost={openPost}
               tripGone={tripGone}
               onPlanTrip={coach ? planTrip : undefined}
               onEditTrip={coach ? setEditingTrip : undefined}

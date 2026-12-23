@@ -25,16 +25,10 @@ const FOLDER_ORDER = ['Travel', 'Team', 'Policies'];
 
 /** Coach: who sees it and when; player: the date (SPEC 6). */
 function fileLine(f: ChHubFile, coach: boolean): { text: string; draft: boolean } {
-  if (!coach) return { text: [f.size, f.date].filter(Boolean).join(' · '), draft: false };
-  if (f.planId && !f.isPublic)
-    return {
-      text: ['Draft · Only coaches', f.date].filter(Boolean).join(' · '),
-      draft: true,
-    };
-  return {
-    text: ['Shared with players', f.date, f.size].filter(Boolean).join(' · '),
-    draft: false,
-  };
+  const kind = [f.type, f.date].filter(Boolean).join(' · ');
+  // Who can open it is said only when it isn't everyone: a coach's list is mostly files the team can see.
+  if (!coach || f.isPublic) return { text: kind, draft: false };
+  return { text: [f.planId ? 'Draft · Only coaches' : 'Only coaches', kind].filter(Boolean).join(' · '), draft: true };
 }
 
 function DropZone({ p }: { p: HubNextProps }) {
@@ -144,7 +138,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
                           className="ch-hn-row"
                           onClick={() => p.onOpen(d)}
                           disabled={p.opening === d.id}
-                          aria-label={`Open ${d.title}, ${line.text}, ${d.type}`}
+                          aria-label={`Open ${d.title}, ${line.text}`}
                         >
                           <span className="ch-hn-sq is-soft" aria-hidden="true">
                             <Icon icon={FILE_ICON[d.type] ?? FileText} size={16} />
