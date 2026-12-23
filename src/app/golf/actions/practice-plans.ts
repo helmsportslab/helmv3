@@ -86,7 +86,7 @@ async function recordPracticePlanOpenImpl(input: { planId: string }): Promise<vo
  * practice-56: the version of a plan its players have now, for a player's page left open during practice. Null when there is no longer
  * one to follow. It is the same read their page makes, so it answers only for a player on the plan's team.
  */
-export async function livePlanVersion(input: { planId: string }): Promise<{ ok: true; version: number | null } | { ok: false }> {
+async function livePlanVersionImpl(input: { planId: string }): Promise<{ ok: true; version: number | null } | { ok: false }> {
   const session = await getGolfSessionProfile();
   if (!session?.player) return { ok: false };
   const { data, error } = await readPlayerLive(await createClient(), { planId: input.planId }, session.player.id);
@@ -108,6 +108,7 @@ async function copyPlanBodyImpl(input: { planId: string }): Promise<PracticeResu
 const observedSave = withAdminObserved('savePracticePlan', { sport: 'golf', feature: 'practice_plans', demoSafe: true }, savePracticePlanImpl);
 const observedDelete = withAdminObserved('deletePracticePlan', { sport: 'golf', feature: 'practice_plans', demoSafe: true }, deletePracticePlanImpl);
 const observedOpen = withAdminObserved('recordPracticePlanOpen', { sport: 'golf', feature: 'practice_plans' }, recordPracticePlanOpenImpl);
+const observedLive = withAdminObserved('livePlanVersion', { sport: 'golf', feature: 'practice_plans' }, livePlanVersionImpl);
 
 const observedCopy = withAdminObserved('copyPlanBody', { sport: 'golf', feature: 'practice_plans' }, copyPlanBodyImpl);
 export async function copyPlanBody(input: { planId: string }) {
@@ -121,4 +122,7 @@ export async function deletePracticePlan(input: { planId: string }) {
 }
 export async function recordPracticePlanOpen(input: { planId: string }) {
   return observedOpen(input);
+}
+export async function livePlanVersion(input: { planId: string }) {
+  return observedLive(input);
 }
