@@ -49,9 +49,9 @@ import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from 
 export type Hole = RoundHole;
 
 /**
- * Drop the v1 failed-submit entry queued for a discarded round, never failing
- * the discard: best effort, since the sync drain also skips a round marked
- * discarded on this device.
+ * Drop the v1 failed-submit entry queued for a round that was discarded or is
+ * already finished, never failing either: best effort, since the sync drain
+ * also stops on both.
  */
 function forgetQueuedRound(roundId: string): void {
   void Promise.resolve().then(() => deleteOfflineRound(roundId)).catch(() => {});
@@ -346,6 +346,8 @@ export function useContinueRoundSession({
   currentHoleIndexRef.current = currentHoleIndex;
 
   const redirectToCompletedRound = useCallback(() => {
+    // The round is in, so the copy waiting on this phone has nothing left to send (it could only come back refused).
+    forgetQueuedRound(roundId);
     setError('');
     setSubmitting(false);
     isSubmittingRef.current = false;

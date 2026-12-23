@@ -396,6 +396,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       return;
     }
 
+    // The round is in, so the copy waiting on this phone has nothing left to send (it could only come back refused).
+    forgetQueuedRound(targetRoundId);
     setError('');
     isSubmittingRef.current = false;
     startTransition(() => {
