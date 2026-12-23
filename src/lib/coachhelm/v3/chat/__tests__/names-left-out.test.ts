@@ -41,6 +41,11 @@ describe('whether writing names a player who said no to AI', () => {
     ['J.T.', 'Olin', 'JT shot 82'],
     ['JT', 'Olin', 'J.T. shot 82'],
     ['James', 'Olin', 'James’ 82'],
+    ['Sean', 'O Brien', 'O’Brien shot 82'],
+    ['J.T', 'Olin', 'J.T. shot 82'],
+    ['J.T.', 'Olin', 'J.T.Olin shot 82'],
+    ['Blair', 'Stone', 'Blair’n’Sam shot 82'],
+    ['Jon', 'Weiß', 'WEIẞ: 82'],
     ['mark', 'olin', 'mark shot 82'],
     ['Lee', 'van Dam', 'van dam shot 82'],
   ])('%s %s: “%s” does', (first, last, text) => {
@@ -58,6 +63,10 @@ describe('whether writing names a player who said no to AI', () => {
     ['Les', 'Olin', 'Less is more'],
     ['Min', 'Olin', 'Warm up for 30 mins'],
     ['Shell', 'Olin', 'She’ll bring the towels'],
+    ['Ji-Won', 'Olin', 'We won on Sunday'],
+    ['Seung-Min', 'Olin', 'Putting, 30 min'],
+    ['Sam', 'Green', 'Greens were fast'],
+    ['Sam', 'Page', 'Bring your yardage pages'],
     ['Unnamed', 'player', 'Every player brings water'],
   ])('%s %s: “%s” doesn’t', (first, last, text) => {
     expect(said(first, last, text)).toBe(false);

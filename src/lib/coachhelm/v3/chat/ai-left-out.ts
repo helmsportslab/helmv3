@@ -66,28 +66,36 @@ export function leftOutCount(out: readonly AiLeftOutPlayer[]): string | null {
 
 /** First and last names that are also ordinary words: only the capitalised forms (Will, WILL) are taken as the name. */
 const ORDINARY_WORDS: ReadonlySet<string> = new Set(
-  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes do an in on so no my he to van von der den del la le de'.split(' '),
+  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes do an in on so no my he to van von der den del la le de the be me we us am at as by if is it or up go new all can page'.split(' '),
 );
 
 /** Letters that have a plain spelling but don't come apart into it. */
-const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ß: 'ss', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe' };
+const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ß: 'ss', ẞ: 'SS', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe' };
 
 const APOSTROPHES = "['’‘ʼʻʽ`´′＇]";
 /** 's, 'll, 'd, 've, 're and 'm: the word before them stands on its own. */
 const CONTRACTION = new RegExp(`${APOSTROPHES}(?=(?:s|ll|d|ve|re|m)(?!\\p{L}))`, 'giu');
 const APOSTROPHE = new RegExp(APOSTROPHES, 'gu');
 
-/** A name and a sentence, spelled the same way: no accents, a space for a hyphen, no dots in initials, no apostrophes (O’Brien, O'Brien, OBrien). */
+/** No accents, and one space for a hyphen. */
 const plain = (s: string): string =>
   s
-    .replace(CONTRACTION, ' ')
-    .replace(APOSTROPHE, '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[øØłŁđĐßæÆœŒ]/g, (c) => PLAIN_LETTERS[c] ?? c)
-    .replace(/(?<!\p{L})(?:\p{L}\.){2,}/gu, (initials) => initials.replace(/\./g, ''))
+    .replace(/[øØłŁđĐßẞæÆœŒ]/g, (c) => PLAIN_LETTERS[c] ?? c)
     .replace(/[\s\p{Pd}]+/gu, ' ')
     .trim();
+
+/** A name or a sentence both ways people type it: apart at apostrophes and dots (O Brien, J T), and together (OBrien, JT). */
+const spellings = (s: string): string[] => [
+  plain(s.replace(APOSTROPHE, ' ').replace(/\./g, ' ')),
+  plain(
+    s
+      .replace(CONTRACTION, ' ')
+      .replace(APOSTROPHE, '')
+      .replace(/(?<!\p{L})\p{L}(?:\.\p{L})+(?!\p{L})\.?/gu, (initials) => initials.replace(/\./g, '')),
+  ),
+];
 
 /** What a player with no name on their profile is called. It names nobody. */
 const NO_NAME = 'Unnamed player';
@@ -99,23 +107,26 @@ const NO_NAME = 'Unnamed player';
  * recognised.
  */
 export function namesLeftOut(who: CoachChatContext, text: string): boolean {
-  const sentence = plain(text);
-  const said = (name: string, asWritten: boolean) => {
-    const word = plain(name);
+  const sentences = spellings(text);
+  const saidWord = (word: string, asWritten: boolean) => {
     if (word.length < 2) return false;
     const ordinary = ORDINARY_WORDS.has(word.toLowerCase());
     const forms = ordinary
       ? [`${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`, word.toUpperCase(), ...(asWritten ? [word] : [])]
       : [word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
-    // "Blairs 82": a possessive typed without its apostrophe. Not for a short name, where it makes another word (Thi, this; Les, less).
-    const s = word.length > 3 ? '[sS]?' : '';
-    return new RegExp(`(^|[^\\p{L}])(?:${forms.join('|')})${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu').test(sentence);
+    // "Blairs 82": a possessive typed without its apostrophe. Not for a name where it makes another word (Thi, this; Les, less; Green, greens).
+    const s = !ordinary && word.length > 3 ? '[sS]?' : '';
+    const named = new RegExp(`(^|[^\\p{L}])(?:${forms.join('|')})${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu');
+    return sentences.some((sentence) => named.test(sentence));
   };
+  const said = (name: string, asWritten: boolean) => spellings(name).some((word) => saidWord(word, asWritten));
   return (who.ai_left_out ?? []).some((p) => {
     const player = who.roster.find((r) => r.id === p.id);
     if (p.name === NO_NAME) return false;
     const whole = [player?.name, player?.first_name, player?.last_name, p.name].filter((n): n is string => !!n);
-    return whole.some((n) => said(n, true)) || whole.some((n) => n.split(/[\s\p{Pd}]+/u).some((part) => said(part, false)));
+    // Half of a hyphenated name counts when it is long enough not to be an everyday word (Ji-Won, "we won").
+    const halves = whole.flatMap((n) => n.split(/[\s\p{Pd}]+/u)).filter((half) => half.length > 3);
+    return whole.some((n) => said(n, true)) || [...p.name.split(/\s+/), ...halves].some((part) => said(part, false));
   });
 }
 
