@@ -15,6 +15,8 @@ import {
 } from '../../../data/coachhelm-chat-shape';
 import { ASK_STATS, matchStats } from '../../../data/coachhelm-mentions';
 import { matchSlash, slashQuery, type ChAskSlash } from '../../../data/coachhelm-slash';
+import { publishedKeyboard } from '../../../lib/published-keyboard';
+import { translateYOf } from './use-keyboard-ride';
 import { markTall } from '../../../lib/field-lines';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
@@ -78,6 +80,8 @@ export function useRefuseOffline(): () => boolean {
 }
 
 export interface AskComposerProps {
+  /** The box is riding the keyboard (use-keyboard-ride.ts): a list that is not up yet waits until it stops. */
+  riding?: boolean;
   /** Ask v2's scope chips (E-COMP): what the next answer will read, from the words so far. None: no chips. */
   scopeOf?: (text: string) => string[];
   /** Ask v2's `/` list (ask 05). A pick fills the box. */
@@ -126,20 +130,31 @@ const PICK_GAP = 8;
  */
 const PICK_MIN_BELOW = 240;
 
+/** How long a tap on the `@` button waits for a keyboard before it shows the list without one (a hardware keyboard). */
+const PICK_HOLD_MS = 100;
+
 /**
  * Where the picker opens and how tall it may be there: from the box to the nearest edge that would clip it. That edge is
  * the closest ancestor that clips its overflow (the Ask sheet's panel, a page's scroller) or the visible viewport (the
  * phone's keyboard); the CSS caps take the smaller of this and their own height. `preferBelow` (the desktop's new-chat
  * box) opens below while it has PICK_MIN_BELOW, else on the roomier side. Remeasured on a resize or the keyboard moving.
+ * In the app the web view keeps its height, so the keyboard shows only in `--keyboard-height` and `body.keyboard-open`:
+ * those are watched too (a growing keyboard is measured at once, a leaving one when the ride ends). On the phone the edge
+ * above is the title bar, and a ride's transform is taken off, so the box is measured where it rests (RD-007 fix 1).
  */
-function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, preferBelow: boolean): { room: number | null; below: boolean } {
+function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, preferBelow: boolean, phone: boolean, riding: boolean): { room: number | null; below: boolean } {
   const [fit, setFit] = useState<{ room: number; below: boolean } | null>(null);
+  const ridingNow = useRef(riding);
+  ridingNow.current = riding;
   useLayoutEffect(() => {
     if (!open) return;
     const measure = () => {
       const el = anchor.current;
       if (!el) return;
-      const r = el.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const dock = el.closest('.ch-ask-dock');
+      const lift = dock ? translateYOf(dock) : 0;
+      const r = { top: box.top - lift, bottom: box.bottom - lift };
       const vv = window.visualViewport;
       let top = vv ? vv.offsetTop : 0;
       let bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
@@ -150,22 +165,40 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
         top = Math.max(top, pr.top);
         bottom = Math.min(bottom, pr.bottom);
       }
+      const bar = phone ? document.querySelector('.ch-topbar') : null;
+      if (bar) top = Math.max(top, bar.getBoundingClientRect().bottom);
       const under = Math.max(0, Math.floor(bottom - r.bottom - PICK_GAP - PICK_EDGE));
       const over = Math.max(0, Math.floor(r.top - top - PICK_GAP - PICK_EDGE));
       const below = preferBelow && (under >= PICK_MIN_BELOW || under >= over);
       setFit((was) => (was && was.room === (below ? under : over) && was.below === below ? was : { room: below ? under : over, below }));
     };
-    measure();
+    if (!ridingNow.current) measure();
+    let keyboard = publishedKeyboard();
+    let frame = 0;
+    const moved = () => {
+      const next = publishedKeyboard();
+      const grew = next >= keyboard;
+      keyboard = next;
+      cancelAnimationFrame(frame);
+      if (grew) measure();
+      // A leaving keyboard is measured once the box has landed; with no ride (none starts) that is the next frame.
+      else frame = requestAnimationFrame(() => (ridingNow.current ? undefined : measure()));
+    };
+    const watch = new MutationObserver(moved);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', measure);
     window.visualViewport?.addEventListener('resize', measure);
     // iOS pans the viewport over the keyboard without resizing it.
     window.visualViewport?.addEventListener('scroll', measure);
     return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);
     };
-  }, [anchor, open, preferBelow]);
+  }, [anchor, open, preferBelow, phone, riding]);
   return open && fit ? fit : { room: null, below: preferBelow };
 }
 
@@ -183,7 +216,7 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  *  - Offline, Send is refused before anything is sent: an error toast (CH-1903) and the text stays.
  *  - A send that failed puts its text back (once, into an empty box); a card awaiting a decision disables Send.
  */
-export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
+export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [], riding = false }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
   // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
   const hold = useContext(AskOfflineQueue);
@@ -276,7 +309,21 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const matches = useMemo(() => (roster ? matchPlayers(players, query ?? '', value) : []), [roster, players, query, value]);
   const stats = useMemo(() => matchStats(ASK_STATS, query ?? '', value), [query, value]);
   const pickable = matches.length + stats.length > 0;
-  const { room, below: pickBelow } = usePickerRoom(frame, pickerOpen, hero && !phone);
+  // The list waits while the box is moving: a tap on the @ button holds it for the keyboard that tap raises. Once it is
+  // up it stays up and rides with the box.
+  const [held, setHeld] = useState(false);
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    if (!pickerOpen) setShown(false);
+    else if (!riding && !held) setShown(true);
+  }, [pickerOpen, riding, held]);
+  useEffect(() => {
+    if (!held) return;
+    const t = window.setTimeout(() => setHeld(false), PICK_HOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [held]);
+  const listUp = pickerOpen && shown;
+  const { room, below: pickBelow } = usePickerRoom(frame, listUp, hero && !phone, phone, riding);
   const typedSlash = slashQuery(value);
   const slashes = useMemo(() => (typedSlash === null || dismissed ? [] : matchSlash(slash, typedSlash)), [slash, typedSlash, dismissed]);
   const [slashAt, setSlashAt] = useState(0);
@@ -322,6 +369,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const openPlayers = (chip = false) => {
     setDismissed(false);
     opened.current = null;
+    // With the keyboard down on a phone, this tap raises it: the list comes once the box has landed.
+    if (chip && phone && publishedKeyboard() === 0) setHeld(true);
     if (chip && mentionQuery(value) === null) opened.current = `${value && !/\s$/.test(value) ? ' ' : ''}@`;
     setValue((v) => (mentionQuery(v) !== null ? v : `${v}${v && !/\s$/.test(v) ? ' ' : ''}@`));
     focusEnd();
@@ -356,7 +405,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
     }
     // The picker's keys go to cmdk's root. It sits beside the box, not around it, so a closed picker never takes Enter,
     // the arrows or a Shift+Enter from the text. Tab picks as Enter does.
-    if (pickerOpen && pickable && PICKER_KEYS.has(e.key) && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
+    if (listUp && pickable && PICKER_KEYS.has(e.key) && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       cmd.current?.dispatchEvent(new KeyboardEvent('keydown', { key: e.key === 'Tab' ? 'Enter' : e.key, bubbles: true, cancelable: true }));
       return;
@@ -465,8 +514,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
           placeholder={placeholder}
           aria-describedby={blocked ? `${listId}-blocked` : undefined}
           aria-autocomplete="list"
-          aria-controls={pickerOpen ? pickIds.list : undefined}
-          aria-activedescendant={pickerOpen && pickable ? pickIds.active : undefined}
+          aria-controls={listUp ? pickIds.list : undefined}
+          aria-activedescendant={listUp && pickable ? pickIds.active : undefined}
           onChange={(e) => {
             setValue(e.target.value);
             setDismissed(false);
@@ -530,11 +579,11 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
             </div>
           </div>
         )}
-        {pickerOpen && (
+        {listUp && (
           // A press on the picker never moves the focus: the text box keeps it, and the phone its keyboard.
           // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- not a control; it only keeps the focus in the text box
           <div
-            className="ch-ask-pick"
+            className="ch-ask-pick ch-ask-pick--at"
             data-side={hero && !phone && !pickBelow ? 'up' : undefined}
             data-ch-code="CH-13821"
             // The CSS caps the list by this, so a short sheet or a raised keyboard never cuts it off.

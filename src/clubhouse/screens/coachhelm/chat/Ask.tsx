@@ -26,6 +26,7 @@ import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { PhoneTop, usePhoneStackHistory, usePhoneTabsHidden } from '../../../shell/phone-chrome';
 import { AskComposer, useRefuseOffline } from './Composer';
+import { useKeyboardRide } from './use-keyboard-ride';
 import { askDraftKey, useAskKept, useSeedOnce } from './drafts';
 import { AskEvidencePanel } from './EvidencePanel';
 import { conversationHref, HistoryDrawer, HistoryPanel } from './History';
@@ -434,9 +435,15 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     window.history.replaceState(window.history.state, '', url);
   }, [seededQuestion]);
 
+  // Before `composer`, which the home draws while this component is still rendering.
+  const askRoot = useRef<HTMLElement>(null);
+  useSafariKeyboardFit(askRoot, phone, 'shell');
+  const riding = useKeyboardRide(askRoot, phone);
+
   const composer = (variant: 'hero' | 'dock') => (
     <SectionBoundary surface="coachhelm.ask.composer" label="The message box" code="CH-13225">
       <AskComposer
+        riding={riding}
         seed={seededQuestion}
         hint={player ? 'Ask about your game' : 'Ask about your team'}
         // Nothing of a player's is kept, so each question is answered on its own: "a follow-up" would promise that the last one is remembered.
@@ -534,8 +541,6 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   };
   // ASK-2, ASK-P-01: on Safari the keyboard covers the page without moving it, and --keyboard-height is the app's. The shell's
   // bar and the box follow what's visible together, so the heading stays under the bar and the dock sits on the keys.
-  const askRoot = useRef<HTMLElement>(null);
-  useSafariKeyboardFit(askRoot, phone, 'shell');
   useAskPageAtRest(askRoot);
   const dock = useDockHeight();
   const back = useAskBack();

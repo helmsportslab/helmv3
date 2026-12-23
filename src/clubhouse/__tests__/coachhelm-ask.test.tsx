@@ -567,6 +567,8 @@ describe('the composer on the phone', () => {
     await userEvent.click(box());
     await userEvent.click(screen.getByRole('button', { name: 'Mention a player or stat' }));
     expect(box().value).toBe('@');
+    // RD-007 fix 1: with no keyboard up, a tap on @ gives one 100ms to rise before the list shows.
+    await screen.findByRole('listbox', { name: 'Mention a player or stat' });
     // The box keeps the focus (and the phone its keyboard): no dialog, no second field to type into.
     expect(box()).toHaveFocus();
     expect(document.querySelector('dialog[open]')).toBeNull();

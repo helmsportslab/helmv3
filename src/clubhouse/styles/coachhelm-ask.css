@@ -781,6 +781,17 @@
   overscroll-behavior: contain;
   scroll-padding-block: 6px;
 }
+/* The @ list takes the room the composer measures, up to 292px (RD-007 fix 1); the slash list keeps the caps above. */
+.ch-ask-cmp .ch-ask-pick--at .ch-ask-pick__list {
+  max-height: min(292px, var(--ch-ask-pick-room, 292px));
+}
+/* Reduce Motion: the list only fades, with no rise and no growing. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-ask-pick--at {
+    --ch-arrive-t: none;
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 /* Group headings: the quiet word over each kind of row, in sentence case. */
 .ch-ask-pick [cmdk-group-heading] {
   padding: 8px 8px 4px;
@@ -992,6 +1003,9 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   .ch-ask-cmp.is-phone .ch-ask-pick__list {
     max-height: min(212px, calc((100dvh - var(--keyboard-height, 0px)) * 0.4), var(--ch-ask-pick-room, 212px));
     padding: 4px 6px;
+  }
+  .ch-ask-cmp.is-phone .ch-ask-pick--at .ch-ask-pick__list {
+    max-height: min(292px, var(--ch-ask-pick-room, 292px));
   }
   .ch-ask-cmp.is-phone .ch-ask-pick__row {
     font-size: calc(16 * var(--ch-type-k));

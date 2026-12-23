@@ -2873,6 +2873,15 @@
         "src/clubhouse/styles/coachhelm-ask-a.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
         "src/clubhouse/styles/coachhelm-ask.css",
+        "src/clubhouse/styles/practice-builder-frame.css",
+        "src/clubhouse/styles/quick-chat.css",
+        "src/clubhouse/styles/rounds-setup.css",
+        "src/clubhouse/styles/rounds-track.css",
+        "src/clubhouse/styles/section-menu.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/tokens.css",
+        "src/clubhouse/styles/top-bar.css",
         "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
@@ -19843,6 +19852,7 @@
         "ch-ask-hist__new",
         "ch-ask-hist__row",
         "ch-ask-main",
+        "ch-ask-pick--at",
         "ch-ask-scroll",
         "ch-btn",
         "ch-btn--ghost",
@@ -20999,6 +21009,7 @@
         "ch-ask-main",
         "ch-ask-ph__title",
         "ch-ask-pick",
+        "ch-ask-pick--at",
         "ch-ask-pick__list",
         "ch-ask-pick__mark",
         "ch-ask-pick__name",
@@ -21039,6 +21050,16 @@
           "name": "--ch-arrive-t",
           "value": "scale(0.96)",
           "scope": ".ch-ask-pick"
+        },
+        {
+          "name": "--ch-arrive-t",
+          "value": "none",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask-pick--at"
+        },
+        {
+          "name": "--ch-rm-animation",
+          "value": "var(--ch-dur-crossfade-rm)",
+          "scope": "@media (prefers-reduced-motion: reduce) → .ch-ask-pick--at"
         },
         {
           "name": "--ch-ink-700",
