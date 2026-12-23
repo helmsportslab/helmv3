@@ -61,9 +61,10 @@ function joinWithAnd(parts: string[]): string {
 }
 
 /** Counts per kind in the briefing's order, for the line and its icons. */
-export function kindCounts(unread: readonly Pick<UnifiedNotificationItem, 'category'>[]): Array<{ kind: NotificationCategoryId; n: number; words: string }> {
+export function kindCounts(unread: readonly Pick<UnifiedNotificationItem, 'category' | 'count'>[]): Array<{ kind: NotificationCategoryId; n: number; words: string }> {
   const counts = new Map<NotificationCategoryId, number>();
-  for (const i of unread) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
+  // A chat's row stands for every message unread in it.
+  for (const i of unread) counts.set(i.category, (counts.get(i.category) ?? 0) + (i.count ?? 1));
   return BRIEFING_KIND_ORDER.filter((k) => counts.has(k)).map((kind) => {
     const n = counts.get(kind) ?? 0;
     return { kind, n, words: `${n} ${n === 1 ? KIND_WORDS[kind].one : KIND_WORDS[kind].many}` };
@@ -71,7 +72,7 @@ export function kindCounts(unread: readonly Pick<UnifiedNotificationItem, 'categ
 }
 
 /** "2 messages, 1 event update, 1 CoachHelm update and 1 team update." */
-export function briefingLine(unread: readonly Pick<UnifiedNotificationItem, 'category'>[]): string {
+export function briefingLine(unread: readonly Pick<UnifiedNotificationItem, 'category' | 'count'>[]): string {
   const parts = kindCounts(unread).map((c) => c.words);
   return parts.length ? `${joinWithAnd(parts)}.` : '';
 }

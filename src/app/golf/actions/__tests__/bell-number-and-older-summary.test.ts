@@ -98,3 +98,63 @@ describe('the summary of older bell rows says what they are', () => {
     expect(summary?.action_url).toBe('/golf/dashboard/messages');
   });
 });
+
+// Item 67: the bell drew one row for every chat message.
+describe('the bell shows one row per chat', () => {
+  const TEAM_CHAT = '33333333-3333-4333-8333-333333333333';
+  const DM = '44444444-4444-4444-8444-444444444444';
+  const msg = (chat: string, age: number, from = 'Coach Reyes', read = false) => ({
+    ...row('message', age, read),
+    title: `Message from ${from}`,
+    message: `words ${age}`,
+    action_url: `/golf/dashboard/messages?conversation=${chat}`,
+  });
+
+  function seedChats(rows: ReturnType<typeof row>[]) {
+    seed(rows);
+    (world.client as ReturnType<typeof createFakeSupabase>) = createFakeSupabase({
+      user: { id: USER },
+      tables: {
+        golf_calendar_notifications: rows,
+        notifications: [],
+        golf_conversations: [
+          { id: TEAM_CHAT, title: 'Varsity team', is_team_chat: true, is_team_channel: true, team: { id: 't1', name: 'Varsity' } },
+          { id: DM, title: null, is_team_chat: false, is_team_channel: false, team: { id: 't1', name: 'Varsity' } },
+        ],
+      },
+    });
+  }
+
+  it('names the chat with how many are new, and carries every unread row to mark', async () => {
+    const rows = [
+      ...Array.from({ length: 14 }, (_, i) => msg(TEAM_CHAT, 0.01 * (i + 1))),
+      msg(DM, 0.5, 'Jonah Okafor'),
+      msg(DM, 0.6, 'Jonah Okafor'),
+      msg(DM, 2, 'Jonah Okafor', true),
+      row('event_reminder_24h', 0.2),
+    ];
+    seedChats(rows);
+    const res = await getUnifiedNotifications({ limit: 30 });
+    const chats = res.data!.items.filter((i) => i.category === 'messages');
+    expect(chats.map((c) => [c.title, c.count])).toEqual([['Varsity team, 14 new', 14], ['Jonah Okafor, 2 new', 2]]);
+    expect(chats[0]!.body).toBe('words 0.01');
+    expect(chats[0]!.ids).toHaveLength(14);
+    expect(chats[0]!.action_url).toBe(`/golf/dashboard/messages?conversation=${TEAM_CHAT}`);
+    expect(chats[0]!.read_at).toBeNull();
+    expect(res.data!.items).toHaveLength(3);
+  });
+
+  it('counts past the page: 40 unread rows are one row that says 40', async () => {
+    seedChats(Array.from({ length: 40 }, (_, i) => msg(TEAM_CHAT, 0.01 * (i + 1))));
+    const res = await getUnifiedNotifications({ limit: 30 });
+    expect(res.data!.items.map((i) => i.title)).toEqual(['Varsity team, 40 new']);
+  });
+
+  it('a chat with nothing unread is one read row with its newest words', async () => {
+    seedChats([msg(TEAM_CHAT, 1, 'Coach Reyes', true), msg(TEAM_CHAT, 2, 'Coach Reyes', true)]);
+    const res = await getUnifiedNotifications({ limit: 30 });
+    expect(res.data!.items).toHaveLength(1);
+    expect(res.data!.items[0]).toMatchObject({ title: 'Message from Coach Reyes', body: 'words 1' });
+    expect(res.data!.items[0]!.read_at).not.toBeNull();
+  });
+});

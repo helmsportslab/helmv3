@@ -56,8 +56,12 @@ import {
   type RawNotificationRow,
   type UnifiedNotificationItem,
   OLDER_KINDS,
+  conversationIdOf,
+  groupChatRows,
+  type ChatName,
 } from './unified-notifications-model';
-import { bellCalendarUnread } from '@/lib/golf/bell-unread';
+import { BELL_CHAT_TYPE, bellCalendarUnread } from '@/lib/golf/bell-unread';
+import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { describeError } from '@/lib/utils/describe-error';
 
 export interface ActionResult<T = void> {
@@ -169,6 +173,37 @@ async function withTeams(
   });
 }
 
+/** How many unread message rows the first page reads to count each chat's; past this a count stops growing. */
+const UNREAD_CHAT_ROWS = 500;
+
+/** The bell's message rows: every unread one (newest first, capped) and the newest read ones, for chats with none unread. */
+async function readChatRows(supabase: ServerClient, userId: string, cutoff: string, limit: number) {
+  const rows = () =>
+    supabase
+      .from('golf_calendar_notifications')
+      .select('id, notification_type, title, message, action_url, created_at, read_at')
+      .eq('user_id', userId)
+      .eq('notification_type', BELL_CHAT_TYPE)
+      .gte('created_at', cutoff)
+      .order('created_at', { ascending: false });
+  const [unread, read] = await Promise.all([rows().is('read_at', null).limit(UNREAD_CHAT_ROWS), rows().not('read_at', 'is', null).limit(limit)]);
+  return { data: [...(unread.data ?? []), ...(read.data ?? [])], error: unread.error ?? read.error };
+}
+
+/** The names of the chats those rows belong to. A failed read leaves each named by its sender, and is logged. */
+async function chatNames(supabase: ServerClient, items: readonly UnifiedNotificationItem[]): Promise<ReadonlyMap<string, ChatName>> {
+  const ids = [...new Set(items.map((i) => conversationIdOf(i.action_url)).filter((id): id is string => !!id))];
+  if (!ids.length) return new Map();
+  try {
+    const { data, error } = await supabase.from('golf_conversations').select('id, title, is_team_chat, is_team_channel').in('id', ids);
+    if (error) throw error;
+    return new Map((data ?? []).map((c) => [c.id, { title: c.title, group: !!(c.is_team_chat || c.is_team_channel) }]));
+  } catch (error) {
+    await logServerError(`getUnifiedNotifications: chat names failed: ${describeError(error)}`, { action: 'getUnifiedNotifications', featureArea: 'notifications' });
+    return new Map();
+  }
+}
+
 // ============================================================================
 // GET UNIFIED NOTIFICATIONS (the feed panel + home "Latest" module)
 // ============================================================================
@@ -206,11 +241,14 @@ async function getUnifiedNotificationsImpl(
       .order('created_at', { ascending: false })
       .limit(limit);
     if (before) calendarQuery = calendarQuery.lt('created_at', before);
-    else calendarQuery = calendarQuery.gte('created_at', calendarCutoff);
+    // The first page shows one row per chat (item 67), from message rows read on their own below.
+    else calendarQuery = calendarQuery.gte('created_at', calendarCutoff).neq('notification_type', BELL_CHAT_TYPE);
+    const messageRows = before ? Promise.resolve({ data: [], error: null }) : readChatRows(supabase, user.id, calendarCutoff, limit);
 
-    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleReads] = await Promise.all([
+    const [notificationsResult, calendarResult, messagesResult, notificationsUnread, calendarUnread, staleReads] = await Promise.all([
       notificationsQuery,
       calendarQuery,
+      messageRows,
       supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
@@ -242,6 +280,7 @@ async function getUnifiedNotificationsImpl(
       [
         ['notifications', notificationsResult.error],
         ['golf_calendar_notifications', calendarResult.error],
+        ['golf_calendar_notifications message rows', messagesResult.error],
         ['notifications unread count', notificationsUnread.error],
         ['golf_calendar_notifications unread count', calendarUnread.error],
         ['golf_calendar_notifications older count', staleCalendar.error],
@@ -265,8 +304,11 @@ async function getUnifiedNotificationsImpl(
     const notificationItems = notificationRows
       .filter((row) => !expired.has(row.id))
       .map((row) => normalizeNotificationRow(row));
-    const calendarRows = (calendarResult.data ?? []) as RawCalendarNotificationRow[];
-    const calendarItems = calendarRows.map((row) => normalizeCalendarNotificationRow(row));
+    const chatRows = (messagesResult.data ?? []) as RawCalendarNotificationRow[];
+    const calendarRows = [...((calendarResult.data ?? []) as RawCalendarNotificationRow[]), ...chatRows];
+    const eventItems = ((calendarResult.data ?? []) as RawCalendarNotificationRow[]).map((row) => normalizeCalendarNotificationRow(row));
+    const chatItems = chatRows.map((row) => normalizeCalendarNotificationRow(row));
+    const calendarItems = before ? eventItems : [...eventItems, ...groupChatRows(chatItems, await chatNames(supabase, chatItems))];
     const teamRefs = new Map<string, NotificationTeamRef>();
     for (const row of notificationRows) {
       const ref = notificationTeamRef(row);
@@ -411,6 +453,45 @@ const observedMarkNotificationRead = withAdminObserved(
 
 export async function markNotificationRead(id: string, source: NotificationSource): Promise<ActionResult> {
   return observedMarkNotificationRead(id, source);
+}
+
+/** A chat's grouped row (item 67): marks each of the caller's own calendar rows in it. */
+async function markNotificationRowsReadImpl(ids: string[]): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: true, authExpired: true };
+  }
+
+  try {
+    const readAt = new Date().toISOString();
+    for (const chunk of chunkIds(ids.slice(0, UNREAD_CHAT_ROWS))) {
+      const { error } = await supabase
+        .from('golf_calendar_notifications')
+        .update({ read_at: readAt })
+        .in('id', chunk)
+        .eq('user_id', user.id);
+      if (error) throw error;
+    }
+    revalidatePath('/golf/dashboard');
+    return { success: true };
+  } catch (error) {
+    await logServerError(`markNotificationRowsRead failed: ${describeError(error)}`, {
+      action: 'markNotificationRowsRead',
+      featureArea: 'notifications',
+    });
+    return { success: false, error: 'Failed to mark notification read' };
+  }
+}
+
+const observedMarkNotificationRowsRead = withAdminObserved(
+  'markNotificationRowsRead',
+  { sport: 'golf', feature: 'notifications' },
+  markNotificationRowsReadImpl,
+);
+
+export async function markNotificationRowsRead(ids: string[]): Promise<ActionResult> {
+  return observedMarkNotificationRowsRead(ids);
 }
 
 // ============================================================================

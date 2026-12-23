@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { createPortal } from 'react-dom';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
 import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
-import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/golf/actions/unified-notifications';
+import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead, markNotificationRowsRead } from '@/app/golf/actions/unified-notifications';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
 import { countUnread, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
@@ -95,6 +95,11 @@ export function BellSourceProvider({ api, children }: { api: ChBellApi; children
   return <BellSource.Provider value={api}>{children}</BellSource.Provider>;
 }
 
+/** Marks what opening a row reads: a chat's row every unread message in it (item 67), any other its own row. */
+export function markBellItemRead(item: UnifiedNotificationItem) {
+  return item.ids?.length ? markNotificationRowsRead(item.ids) : markNotificationRead(item.id, item.source);
+}
+
 function useLiveBell(): ChBellApi {
   const badges = useNotificationBadges();
   const refetch = badges.refetch;
@@ -103,7 +108,7 @@ function useLiveBell(): ChBellApi {
       unread: badges.notificationsUnread + badges.calendarNotifications,
       load: () => getUnifiedNotifications({ limit: FEED_LIMIT }),
       markRead: (item: UnifiedNotificationItem) =>
-        markNotificationRead(item.id, item.source).then((r) => {
+        markBellItemRead(item).then((r) => {
           refetch();
           // The action answers { success: false } rather than throwing; the bell needs the answer to put the row back.
           return r;

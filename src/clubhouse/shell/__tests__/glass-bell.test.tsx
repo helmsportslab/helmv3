@@ -16,13 +16,15 @@ vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSe
 const routerSpy = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => routerSpy, usePathname: () => '/golf/dashboard' }));
 vi.mock('@/contexts/notification-badge-context', () => ({ useNotificationBadges: () => ({ notificationsUnread: 3, calendarNotifications: 0, messages: 0, announcements: 0, tasks: 0, travel: 0, refetch: vi.fn() }) }));
-vi.mock('@/app/golf/actions/unified-notifications', () => ({ getUnifiedNotifications: vi.fn(), markNotificationRead: vi.fn(), markAllNotificationsRead: vi.fn() }));
+vi.mock('@/app/golf/actions/unified-notifications', () => ({ getUnifiedNotifications: vi.fn(), markNotificationRead: vi.fn(async () => ({ success: true })), markNotificationRowsRead: vi.fn(async () => ({ success: true })), markAllNotificationsRead: vi.fn() }));
 vi.mock('@/app/golf/actions/team-switcher', () => ({ setActiveTeam: vi.fn() }));
 vi.mock('../../lib/use-phone', async (orig) => ({ ...(await orig<object>()), useChPhone: () => false }));
 vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => null, useGolfUser: () => null }));
 
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
-import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
+import { markNotificationRead, markNotificationRowsRead } from '@/app/golf/actions/unified-notifications';
+import { Bell, BellSourceProvider, markBellItemRead, type ChBellApi } from '../Bell';
+import { kindCounts } from '../bell-briefing';
 import { KEPT_STORAGE_KEY } from '../bell-briefing';
 import { ToastProvider } from '../../ui/Toast';
 
@@ -84,6 +86,23 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => vi.clearAllMocks());
+
+// Item 67: a chat's row stands for all its unread messages.
+describe('a chat’s row in the Bell', () => {
+  const chat = { ...item('n9', 'messages', 'Varsity team, 3 new', 2), source: 'golf_calendar_notifications' as const, count: 3, ids: ['n9', 'n8', 'n7'] };
+
+  it('opening it marks every unread message in it', async () => {
+    await markBellItemRead(chat);
+    expect(markNotificationRowsRead).toHaveBeenCalledWith(['n9', 'n8', 'n7']);
+    expect(markNotificationRead).not.toHaveBeenCalled();
+    await markBellItemRead(FEED[0]!);
+    expect(markNotificationRead).toHaveBeenCalledWith('n1', 'notifications');
+  });
+
+  it('counts its messages in the briefing, not the row', () => {
+    expect(kindCounts([chat, FEED[0]!]).map((k) => k.words)).toEqual(['4 messages']);
+  });
+});
 
 describe('the glass Bell', () => {
   it('opens a 420px modal panel over the blurred, inert app, with a sharp glass Bell and its badge above the blur', async () => {

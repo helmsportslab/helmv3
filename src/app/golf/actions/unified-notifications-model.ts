@@ -61,6 +61,9 @@ export interface UnifiedNotificationItem {
    * Clubhouse labels another team's item in the bell and leaves it out of Team Hub (coach audit 13 Nov 2026, §2 and §7).
    */
   team?: NotificationTeam | null;
+  /** A chat's grouped row (`groupChatRows`): how many of its messages are unread, and those rows' ids to mark read. */
+  count?: number;
+  ids?: string[];
   /**
    * The keys a rich bell card reads (docs/clubhouse/notifications/DATA-CONTRACT.md), picked from the row's `data` by
    * `notificationPreviewData`: only those keys, so nothing else a row's data holds reaches the browser. Absent when the
@@ -522,6 +525,37 @@ export function conversationIdOf(actionUrl: string | null): string | null {
   if (!query) return null;
   const id = new URLSearchParams(query).get('conversation');
   return id && UUID.test(id) ? id : null;
+}
+
+/** A chat's name for its bell row: a group's or channel's title; `group` false is a chat of two. */
+export type ChatName = { title: string | null; group: boolean };
+
+/**
+ * One bell row per chat (item 67), from its message rows newest first: "Varsity team, 14 new" with the newest words, or
+ * the newest row as it was once nothing is unread. It keeps the newest row's id and time and carries every unread row's
+ * id, so opening it marks them all. A row that names no chat stays as it is.
+ */
+export function groupChatRows(rows: readonly UnifiedNotificationItem[], chats: ReadonlyMap<string, ChatName>): UnifiedNotificationItem[] {
+  const groups = new Map<string, UnifiedNotificationItem[]>();
+  const out: UnifiedNotificationItem[] = [];
+  for (const row of rows) {
+    const chat = conversationIdOf(row.action_url);
+    if (!chat) out.push(row);
+    else groups.set(chat, [...(groups.get(chat) ?? []), row]);
+  }
+  for (const [chat, group] of groups) {
+    const newest = group.reduce((a, b) => (timeValue(b.created_at) > timeValue(a.created_at) ? b : a));
+    const unread = group.filter((r) => !r.read_at).map((r) => r.id);
+    if (!unread.length) {
+      out.push(newest);
+      continue;
+    }
+    // A chat of two is named by who wrote, which the row's own title says ("Message from Jonah", "Poll from Coach").
+    const info = chats.get(chat);
+    const name = (info?.group && info.title?.trim()) || / from (.+)$/.exec(newest.title)?.[1] || info?.title?.trim() || 'Chat';
+    out.push({ ...newest, title: `${name}, ${unread.length.toLocaleString('en-US')} new`, read_at: null, count: unread.length, ids: unread });
+  }
+  return out;
 }
 
 /**
