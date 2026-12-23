@@ -8,7 +8,7 @@ import { DELIVERY_NOTIFICATION_GROUPS, type DeliveryNotificationKey } from './ty
  * (`shouldSendPush`, `shouldSendEmail`). A new golf sender needs its line here: notice-rows.test.ts reads the senders and fails without one.
  *
  * Not here: a player's CoachHelm updates, which have a list of their own, kind by kind (`dispatch.ts`), and what only the bell shows
- * (requests to join), which has no switch.
+ * (requests to join, and the day's finished rounds), which has no switch.
  */
 export type NoticeRole = 'coach' | 'player';
 export interface NoticeSender {
@@ -82,5 +82,5 @@ const ROWS: Record<NoticeRole, readonly NoticeRow[]> = { coach: rowsFor('coach')
 /** The email and push rows Settings draws for this role, each switch one that something sent to this role reads. */
 export const noticeRowsFor = (role: NoticeRole): readonly NoticeRow[] => ROWS[role];
 
-/** Said on a coach's page, because it has no switch to find: a request to join is a bell row and nothing else. */
-export const BELL_ONLY_FOR_COACH = 'Requests to join your team show in the bell.';
+/** Said on a coach's page, because neither has a switch to find: a request to join, and the day's rounds (rounds-posted-notice.ts), are bell rows. */
+export const BELL_ONLY_FOR_COACH = 'Requests to join your team show in the bell. So does one line a day for finished rounds.';

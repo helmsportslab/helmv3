@@ -19779,6 +19779,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/rounds-posted-notice.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/schedule-vision.ts",
           "anchor": "src/lib/supabase/admin"
         },

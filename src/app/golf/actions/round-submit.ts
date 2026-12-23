@@ -1810,9 +1810,9 @@ async function submitGolfRoundComprehensiveImpl(
       });
     });
 
-    // Push notification to coaches: player submitted a round (fire-and-forget)
+    // The coaches' bell line and push. In after(), so the server stays up until both are out; the answer never waits for them.
     if (teamId) {
-      (async () => {
+      after(async () => {
         try {
           // Get player name for the notification
           const { data: playerInfo } = await supabase
@@ -1832,11 +1832,15 @@ async function submitGolfRoundComprehensiveImpl(
             .map((row: { coach: { user_id: string | null } | null }) => row.coach?.user_id)
             .filter((id): id is string => typeof id === 'string' && id.length > 0);
 
+          const playerName = playerInfo?.first_name && playerInfo?.last_name
+            ? `${playerInfo.first_name} ${playerInfo.last_name}`
+            : 'A player';
+          // The bell's one line a day (SET-C4), whatever each coach's push switch says. It counts rounds by id, so a double tap adds nothing.
+          const { recordRoundPosted } = await import('@/lib/golf/rounds-posted-notice');
+          await recordRoundPosted(createAdminClient(), { teamId, roundId: round.id, playerName });
+
           if (userIds.length) {
             const { sendBulkPushNotification } = await import('@/lib/notifications/push');
-            const playerName = playerInfo?.first_name && playerInfo?.last_name
-              ? `${playerInfo.first_name} ${playerInfo.last_name}`
-              : 'A player';
             await sendBulkPushNotification(
               'round_submitted',
               userIds,
@@ -1846,7 +1850,7 @@ async function submitGolfRoundComprehensiveImpl(
         } catch (pushErr) {
           await logServerError(`[Push] round_submitted notification failed: ${describeError(pushErr)}`, { action: 'golf.submitGolfRoundComprehensive' });
         }
-      })();
+      });
     }
 
     return { success: true, data: { roundId: round.id, warnings: detailWarnings } };

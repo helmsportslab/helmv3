@@ -74,6 +74,14 @@ describe('who can get each notice (SET-C9)', () => {
     }
   });
 
+  it("a coach's finished-rounds switch moves nothing but finished rounds (settings-24)", () => {
+    const rounds = NOTICE_SENDERS.find((n) => n.type === 'round_submitted')!;
+    const toCoaches = NOTICE_SENDERS.filter((n) => n.to.includes('coach'));
+    expect(toCoaches.filter((n) => n.key === rounds.key)).toEqual([rounds]);
+    // A player's event pushes read the same key on the player's own row of the table, never the coach's.
+    expect(rounds.to).toEqual(['coach']);
+  });
+
   it('a coach is offered messages, finished rounds and CoachHelm; a player has the CoachHelm list of their own instead', () => {
     expect(noticeRowsFor('coach').map((r) => [r.label, !!r.emailKey, !!r.pushKey])).toEqual([
       ['Messages', true, true],
