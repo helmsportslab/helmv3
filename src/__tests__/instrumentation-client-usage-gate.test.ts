@@ -6,7 +6,7 @@ const initMock = vi.fn();
 const sent: unknown[] = [];
 vi.mock('@sentry/nextjs', () => ({
   init: initMock,
-  getReplay: () => undefined,
+  getClient: () => undefined,
   makeFetchTransport: () => ({ send: async (e: unknown) => (sent.push(e), { statusCode: 200 }), flush: async () => true }),
   dedupeIntegration: () => ({ name: 'Dedupe' }),
   replayIntegration: () => ({ name: 'Replay' }),

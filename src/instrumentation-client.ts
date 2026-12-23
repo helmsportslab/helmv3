@@ -14,7 +14,7 @@ import { createRepeatErrorSampler } from '@/lib/observability/repeat-error-sampl
 import { uiSurfaceForPath } from '@/lib/observability/ui-surface';
 import { recordOncePageIsUp } from '@/lib/observability/record-once-page-is-up';
 import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
-import { followTheChoice, sendOnlyWithAYes } from '@/lib/observability/sentry-usage-gate';
+import { followTheChoice, sendOnlyWithAYes, type Recorder } from '@/lib/observability/sentry-usage-gate';
 
 /**
  * MAC-12 (production audit 2026-11-15): the same error sent on every render or retry rate limited the Sentry tunnel
@@ -94,7 +94,11 @@ const clientOptions = buildClientSentryOptions(
 
 // "Share how I use the app" is off until a yes. The recorder starts by keeping only the last minute, for a crash, and
 // timings are held back as they leave (lib/observability/sentry-usage-gate.ts).
-const recordings = followTheChoice(() => Sentry.getReplay(), clientOptions.replaysSessionSampleRate);
+// Asked for by name: Sentry's own replay getter would put the recorder's code in every page's first files (ALL-C11).
+const recordings = followTheChoice(
+  () => Sentry.getClient?.()?.getIntegrationByName?.('Replay') as Recorder | undefined,
+  clientOptions.replaysSessionSampleRate,
+);
 
 Sentry.init({
   ...clientOptions,
