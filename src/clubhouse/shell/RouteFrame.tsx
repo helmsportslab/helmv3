@@ -172,6 +172,44 @@ function restoreScroll(to: { canvas: number; win: number }): () => void {
 }
 
 /**
+ * VoiceOver lands on the new page's heading as the page changes, not when its move ends (RD-011). The heading is
+ * waited for while a skeleton stands. Focus is left where someone is typing and inside a dialog, which places its own.
+ */
+function useHeadingFocus(frame: RefObject<HTMLDivElement | null>, routeKey: string, armed: boolean): void {
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!armed || !el) return;
+    const busy = () => document.activeElement?.closest('input, textarea, select, [contenteditable="true"], dialog, [role="dialog"]');
+    const land = () => {
+      const heading = el.querySelector<HTMLElement>('main:not([aria-busy="true"]) h1');
+      if (!heading) return false;
+      if (!busy()) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.setAttribute('data-ch-focus-heading', '');
+        heading.focus({ preventScroll: true });
+      }
+      return true;
+    };
+    if (land()) return;
+    const watch = new MutationObserver(() => {
+      if (land()) watch.disconnect();
+    });
+    watch.observe(el, { childList: true, subtree: true });
+    // A read that takes this long is read by hand: focus never jumps under someone who has moved on.
+    const lapse = window.setTimeout(() => watch.disconnect(), 8000);
+    const moved = () => watch.disconnect();
+    el.addEventListener('pointerdown', moved, { once: true });
+    el.addEventListener('keydown', moved, { once: true });
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(lapse);
+      el.removeEventListener('pointerdown', moved);
+      el.removeEventListener('keydown', moved);
+    };
+  }, [frame, routeKey, armed]);
+}
+
+/**
  * `scrollKey` names the screen for scroll memory when the address's query picks the screen (Stats' `?player=`: the team
  * page and a player's are one route). Back from a player returned the team page to its top (Simulator, 2026-10-14).
  * Defaults to `routeKey`; it never remounts the route.
@@ -265,6 +303,7 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
   // never server-drawn, after a push, on a return or under Reduce Motion. The layout effect above has run, so the
   // first view is spent whatever the answer.
   const arrived = cameByNavigation || navigated;
+  useHeadingFocus(frame, routeKey, arrived);
   useLayoutEffect(() => {
     const page = routeKey.split('\u0000')[0] ?? routeKey;
     const plays = arrived && motion.crossfade && !reduced && mode === 'full' && !chReturning() && !frame.current?.querySelector(ROUTE_SKELETON);

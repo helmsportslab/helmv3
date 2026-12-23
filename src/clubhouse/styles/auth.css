@@ -2188,6 +2188,11 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
       background: var(--ch-green-800);
     }
   }
+  /* The app's own transparency setting (the iPhone's, which WebKit's CSS cannot read). */
+  :root[data-reduce-transparency] .ch-au[data-sheet='hug'] .ch-au-scrim {
+    height: calc(env(safe-area-inset-top) + 64px);
+    background: var(--ch-green-800);
+  }
   /* The course's share of the screen: what the sheet leaves, never under 220px (120px when type is very large). The
      shade at its foot carries the lockup's ivory over any sky. */
   .ch-au[data-sheet='hug'] .ch-au-art {
