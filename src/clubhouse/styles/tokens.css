@@ -1051,6 +1051,8 @@
   --ch-btn-off-bg: #e4e0d6;
   --ch-btn-off-ink: #55524b;
   --ch-btn-off-edge: #bdb7a6;
+  /* The blocked key's ring on a green panel. */
+  --ch-btn-off-green-ring: inset 0 0 0 1.5px rgb(244 238 221 / 0.3);
   --ch-action-ghost-press: #c2d8c9;
   /* A box a person types or picks in: warm stone, never green, with an edge that reads on every surface. */
   --ch-field-bg: #f8f5ed;

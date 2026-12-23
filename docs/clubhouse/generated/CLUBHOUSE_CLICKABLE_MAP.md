@@ -1872,10 +1872,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/rounds/track/parts.tsx`
 
-- CTL-P011-145 39 `button` "{label}{{note}|}" (button, onClick)
-- CTL-P011-146 173 `button` "{name}" (button, onClick)
-- CTL-P011-147 427 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
-- CTL-P011-148 473 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
+- CTL-P011-145 40 `button` "{label}{{note}|}" (button, onClick)
+- CTL-P011-146 176 `button` "{name}" (button, onClick)
+- CTL-P011-147 430 `button` "{length} {pluralWord}{· {plural…" (button, onClick)
+- CTL-P011-148 476 `button` "Change shot {shotNumber}: {shot…" (button, onClick)
 
 ### `src/clubhouse/screens/rounds/track/round-sheets.tsx`
 

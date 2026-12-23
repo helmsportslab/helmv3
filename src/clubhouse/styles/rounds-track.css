@@ -3487,7 +3487,7 @@ path.ch-rt-map__shot {
   .ch-rt-bar__row > .ch-btn.ch-btn.ch-rt-bar__go:is(:disabled, .is-blocked):not([aria-busy='true']) {
     background: rgb(244 238 221 / 0.16);
     color: var(--ch-on-green-ink-muted);
-    box-shadow: inset 0 0 0 1.5px rgb(244 238 221 / 0.3);
+    box-shadow: var(--ch-btn-off-green-ring);
   }
   .ch-rt-bar__row > .ch-btn.ch-rt-bar__go.is-blocked {
     font: var(--ch-type-15-medium);

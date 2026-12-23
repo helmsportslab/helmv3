@@ -525,7 +525,7 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     const moves = pull(row, 220);
     expect(moves.every((m) => m.defaultPrevented)).toBe(true);
     expect(haptics.haptic).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
+    expect(haptics.haptic).toHaveBeenCalledWith('press');
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(band()!.dataset.state).toBe('spin');
     // Reduced motion: let go, it settles at the spinner at once.
@@ -537,7 +537,7 @@ describe('CH-1909 pull to refresh in the iPhone app', () => {
     const { band, row } = app();
     touch(row, 'touchstart', 300);
     for (let i = 1; i <= 12; i++) touch(row, 'touchmove', 300 + (220 * i) / 12);
-    expect(haptics.haptic).toHaveBeenCalledWith('threshold');
+    expect(haptics.haptic).toHaveBeenCalledWith('press');
     expect(band()!.dataset.state).toBe('spin');
     expect(router.refresh).not.toHaveBeenCalled();
     touch(row, 'touchend', 520);

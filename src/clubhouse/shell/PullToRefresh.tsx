@@ -285,7 +285,7 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
           spoke.style.opacity = '';
         });
         el.dataset.state = 'spin';
-        haptic('threshold');
+        haptic('press');
       }
     };
     const onEnd = () => {

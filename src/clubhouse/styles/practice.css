@@ -1937,7 +1937,7 @@ html[data-fw-theme='dark'] .ch-prb.is-desk {
 }
 .ch-prb.is-desk .ch-prb-head > .ch-btn.ch-btn.ch-btn--primary:disabled:not([aria-busy='true']) {
   background: rgb(244 238 221 / 0.16);
-  box-shadow: inset 0 0 0 1.5px rgb(244 238 221 / 0.3);
+  box-shadow: var(--ch-btn-off-green-ring);
   color: var(--ch-on-green-ink-muted);
 }
 /* The side panels, full height whatever their content: drawn on the body, with their hairlines. */

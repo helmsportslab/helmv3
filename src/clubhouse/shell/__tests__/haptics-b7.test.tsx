@@ -127,7 +127,7 @@ describe('pull to refresh (B7)', () => {
     touch(row, 'touchstart', 100);
     for (let i = 1; i <= 30; i++) touch(row, 'touchmove', 100 + i * 30);
     expect(hapticSpy).toHaveBeenCalledTimes(1);
-    expect(hapticSpy).toHaveBeenCalledWith('threshold');
+    expect(hapticSpy).toHaveBeenCalledWith('press');
     // The band's translate is d − PULL_MAX: at the most, it stands at 0. A translate's y defaults to 0, and the CSSOM
     // drops a zero y when it reads the value back (`0 0px` reads `0px`), so a missing y is 0; an unset translate is not.
     const t = band().style.translate;

@@ -1743,6 +1743,10 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   min-height: 168px;
   align-content: start;
 }
+/* The coach's season card, at its loaded height (RD-011, nothing moves when the page lands). */
+[data-ch-crh='on'] .ch-rs-tcard--skel.is-coach {
+  min-height: 208px;
+}
 [data-ch-crh='on'] .ch-rs-tcard--skel .ch-skel {
   background: var(--ch-on-green-rule);
 }

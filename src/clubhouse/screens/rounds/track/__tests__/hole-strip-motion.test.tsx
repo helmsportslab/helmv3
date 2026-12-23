@@ -48,6 +48,9 @@ const settle = () => act(async () => void (await new Promise((r) => setTimeout(r
 const plateMoves = () => played.filter((p) => p.el.classList.contains('ch-rt-strip__plate'));
 const markMoves = () => played.filter((p) => p.el.classList.contains('ch-score'));
 
+const { pop } = vi.hoisted(() => ({ pop: vi.fn() }));
+vi.mock('motion/react', async (original) => ({ ...(await original<typeof import('motion/react')>()), animate: pop }));
+
 describe('holing out on the strip', () => {
   it('first paint moves nothing, a resumed round included', async () => {
     render(<TrackStrip holes={holes(10)} current={10} onJump={() => {}} />);
@@ -85,6 +88,15 @@ describe('holing out on the strip', () => {
       { opacity: 1, transform: 'none' },
     ]);
     expect(marks[0]!.options).toMatchObject({ duration: 300, easing: IOS });
+  });
+
+  it('a birdie pops on the celebrate spring, the one mark that overshoots (RD-011)', async () => {
+    const { rerender } = render(<TrackStrip holes={holes(10)} current={10} onJump={() => {}} />);
+    await settle();
+    const under = holes(11).map((h, i) => (i === 10 ? { ...h, score: h.par - 1 } : h));
+    rerender(<TrackStrip holes={under} current={11} onJump={() => {}} />);
+    expect(pop).toHaveBeenCalledTimes(1);
+    expect(pop.mock.calls[0]![2]).toEqual({ type: 'spring', duration: 0.5, bounce: 0.3 });
   });
 
   it('a wrap in play order (18 to 1 on a shotgun start) fades the plate in where it lands, never sweeping back', async () => {

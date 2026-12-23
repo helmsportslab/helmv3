@@ -1,3 +1,5 @@
+'use client';
+
 import { CH_CASCADE, CH_DRAW_ID, CH_DUR_MS, CH_EASE_IOS_CSS } from './motion';
 import { firstView } from './motion-glide';
 import { chMotionModeNow } from './reduced-motion';
