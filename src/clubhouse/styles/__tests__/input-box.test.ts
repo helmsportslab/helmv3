@@ -59,7 +59,7 @@ describe('a box a person types in', () => {
   it.each(['.ch-input', '.ch-setm-field__i', '.ch-ox-big input'])('autofill keeps the outline of an input that is the box: %s', (sel) => {
     const all = covering(sel);
     expect(all.length).toBeGreaterThanOrEqual(2);
-    for (const body of all) expect(body).toMatch(/box-shadow: (var\(--ch-input-ring(-focus)?\)|inset 0 0 0 1\.5px [^,]+), var\(--ch-input-autofill\)/);
+    for (const body of all) expect(body).toMatch(/box-shadow: var\(--ch-input-ring(-focus|-invalid)?\), var\(--ch-input-autofill\)/);
   });
   it('the cover is the box\u2019s own fill, and no page draws another', () => {
     expect(css('tokens.css')).toContain('--ch-input-autofill: inset 0 0 0 100px var(--ch-input-bg)');

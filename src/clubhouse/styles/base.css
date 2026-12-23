@@ -402,7 +402,7 @@ html[data-ch-motion-failed] .ch-root [style*='opacity'] {
 :is(.ch-input, .ch-setm-field__i, .ch-ox-big input, .ch-au-input input, .ch-ox-input input):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
   -webkit-text-fill-color: var(--ch-text-primary);
   caret-color: var(--ch-text-primary);
-  transition: background-color 600000s 0s, color 600000s 0s;
+  transition: background-color var(--ch-input-autofill-hold), color var(--ch-input-autofill-hold);
 }
 /* The edge is drawn inside the box (--ch-input-ring). Where the box wraps the input, the input is clipped short of the
    edge: painted out to it, the cover wiped the outline off and left only its corners (owner, 2026-12-23). */
@@ -422,7 +422,8 @@ html[data-ch-motion-failed] .ch-root [style*='opacity'] {
   box-shadow: var(--ch-input-ring-focus), var(--ch-input-autofill);
 }
 :is(.ch-input[aria-invalid='true'], .ch-ox-big[data-invalid] input):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
-  box-shadow: inset 0 0 0 1.5px var(--ch-danger-600), var(--ch-input-autofill);
+  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
+  box-shadow: var(--ch-input-ring-invalid), var(--ch-input-autofill);
 }
 /* One floor for every Clubhouse field: an input that sets no ::placeholder of its own reads in the placeholder ink, not the
    browser's grey (RC-2: Search courses was 1.8:1). :where() keeps it below every field's own rule. */

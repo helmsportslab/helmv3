@@ -367,6 +367,8 @@
   --ch-input-ring-warning: inset 0 0 0 1.5px var(--ch-warning-600);
   /* Covers the browser's own pale fill on an autofilled field with the box's green (base.css). */
   --ch-input-autofill: inset 0 0 0 100px var(--ch-input-bg);
+  /* Not a movement: it holds the browser's own autofill colours off for good. */
+  --ch-input-autofill-hold: 600000s;
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
