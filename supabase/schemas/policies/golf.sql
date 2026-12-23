@@ -192,6 +192,8 @@ CREATE POLICY "Players can view own round stats" ON "public"."golf_round_stats_c
    FROM "public"."golf_players"
   WHERE ("golf_players"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
 
+CREATE POLICY "golf_round_stats_cache_select_readable_rounds" ON "public"."golf_round_stats_cache" AS RESTRICTIVE FOR SELECT TO "authenticated" USING (("round_id" IN ( SELECT "public"."golf_readable_round_ids"() AS "golf_readable_round_ids")));
+
 CREATE POLICY "Players can view own stats" ON "public"."golf_player_stats_cache" FOR SELECT TO "authenticated" USING (("player_id" IN ( SELECT "golf_players"."id"
    FROM "public"."golf_players"
   WHERE ("golf_players"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
@@ -566,6 +568,8 @@ CREATE POLICY "golf_coaches_delete_own" ON "public"."golf_coaches" FOR DELETE US
 CREATE POLICY "golf_coaches_insert_own" ON "public"."golf_coaches" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 CREATE POLICY "golf_coaches_select" ON "public"."golf_coaches" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."shares_my_golf_organization"("organization_id")));
+
+CREATE POLICY "golf_coaches_select_current_members" ON "public"."golf_coaches" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."golf_organization_is_current"("organization_id")));
 
 CREATE POLICY "golf_coaches_update_own" ON "public"."golf_coaches" FOR UPDATE TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 

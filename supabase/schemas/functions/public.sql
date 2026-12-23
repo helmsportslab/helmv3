@@ -5908,6 +5908,32 @@ ALTER FUNCTION "public"."golf_normalize_name"("p" "text") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."golf_normalize_name"("p" "text") IS 'Normalizes a course/tee name for dedup (lower, trim, drop No./No/#/Number tokens, collapse spaces). Anchored on word boundaries so it cannot strip "No" out of words like "Northwood". IMMUTABLE.';
 
+CREATE OR REPLACE FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT p_org_id IS NOT NULL AND (
+    EXISTS (
+      SELECT 1 FROM public.golf_coaches c
+      WHERE c.user_id = (SELECT auth.uid())
+        AND c.organization_id = p_org_id
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.golf_team_members m
+      JOIN public.golf_players p ON p.id = m.player_id
+      JOIN public.golf_teams t ON t.id = m.team_id
+      WHERE p.user_id = (SELECT auth.uid())
+        AND t.organization_id = p_org_id
+        AND m.status IS DISTINCT FROM 'removed'::public.team_member_status
+    )
+  );
+$$;
+
+ALTER FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_organization_is_current"("p_org_id" "uuid") IS 'True when the caller coaches in this organization, or has a membership in one of its teams that is not removed.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_player_anonymize_on_unlink"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
