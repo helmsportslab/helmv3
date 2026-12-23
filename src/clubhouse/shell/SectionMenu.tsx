@@ -419,8 +419,12 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   );
 }
 
-function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
+export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
   const left = useCountdown(next.startsAt);
+  // The first time drawn stands still; only a minute that changes afterwards rolls in. The menu is always in the document,
+  // so without this its hidden pill moved every time a page opened.
+  const [first, setFirst] = useState(left);
+  if (first === null && left !== null) setFirst(left);
   const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
@@ -430,7 +434,7 @@ function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: stri
         <span>{next.eyebrow}</span>
         {left && (
           <span className="ch-smenu-next__pill ch-num" role="img" aria-label={`Starts ${left}`}>
-            <span key={left} data-tick="true">
+            <span key={left} data-tick={first !== null && left !== first ? 'true' : undefined}>
               {left}
             </span>
           </span>

@@ -1,5 +1,7 @@
 // The motion gate's desktop interaction rules (e2e/clubhouse-gate/desk.ts), without a browser: the palette's open and
 // close beats and its still result rows, and a desktop history Back that never runs on an ease-in.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   DESK_SAMPLER,
@@ -11,21 +13,22 @@ import {
   startsSlow,
   type DeskRow,
 } from '../../../e2e/clubhouse-gate/desk';
-import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_PALETTE_MS } from '../lib/motion';
+import { CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT } from '../lib/motion';
 
 const row = (over: Partial<DeskRow> = {}): DeskRow => ({
   at: 16, tags: [], kind: 'Animation', name: '', target: 'div.ch-modal__panel.ch-cmd-panel', pseudo: null, duration: 100, delay: 0, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', ...over,
 });
 
 describe('the palette beats are the doctrine', () => {
-  it('opens within CH_PALETTE_MS and closes over the press beat', () => {
-    expect(PALETTE_OPEN_MS).toBe(CH_PALETTE_MS);
+  it('opens over the glass search\'s own beat in tokens.css and closes over the press beat', () => {
+    const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
+    expect(PALETTE_OPEN_MS).toBe(Number(/--ch-gl-in:\s*(\d+)ms/.exec(tokens)?.[1]));
     expect(PALETTE_CLOSE_MS).toBe(CH_DUR_MS.press);
   });
 });
 
 describe('judgePalette', () => {
-  it('passes a 100 ms open, a 110 ms close and still rows', () => {
+  it('passes an open inside the beat, a 110 ms close and still rows', () => {
     expect(judgePalette({
       open: [row({ tags: ['panel'], duration: 100 }), row({ target: 'dialog.ch-cmd-dialog', duration: 100 })],
       typed: [],
@@ -33,22 +36,22 @@ describe('judgePalette', () => {
     })).toEqual([]);
   });
 
-  it('counts the delay: a panel that waits before it opens has not opened in 100 ms', () => {
-    expect(judgePalette({ open: [row({ tags: ['panel'], duration: 80, delay: 40 })], close: [] })).toEqual([
-      'palette: the panel opens over 120 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 100',
+  it('counts the delay: a panel that waits before it opens is late', () => {
+    expect(judgePalette({ open: [row({ tags: ['panel'], duration: 300, delay: 40 })], close: [] })).toEqual([
+      'palette: the panel opens over 340 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 320',
     ]);
   });
 
   it('fails a slow open, a slow close and a result row moving in any phase', () => {
     expect(judgePalette({
-      open: [row({ tags: ['panel'], duration: 180 }), row({ tags: ['row'], target: 'div.ch-cmd-item', kind: 'CSSAnimation', name: 'ch-arrive', duration: 180 })],
+      open: [row({ tags: ['panel'], duration: 420 }), row({ tags: ['row'], target: 'div.ch-cmd-item', kind: 'CSSAnimation', name: 'ch-arrive', duration: 180 })],
       typed: [row({ tags: ['row'], target: 'div.ch-cmd-item', kind: 'CSSTransition', name: 'transform', duration: 260 })],
       close: [row({ tags: ['panel'], duration: 180 })],
     })).toEqual([
       'palette: a result row animates as it opens (div.ch-cmd-item ch-arrive)',
       'palette: a result row animates as you type (div.ch-cmd-item transform)',
       'palette: the panel closes over 180 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 110',
-      'palette: the panel opens over 180 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 100',
+      'palette: the panel opens over 420 ms (div.ch-modal__panel.ch-cmd-panel Animation), at most 320',
     ]);
   });
 

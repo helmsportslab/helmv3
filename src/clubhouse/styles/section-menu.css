@@ -412,6 +412,9 @@
 
   /* ---------- The menu button: three lines to an X ---------- */
   .ch-menubtn {
+    /* The group's own colours follow the bar at once: the base button's ease ran as a page opened, when the bar changes
+       from a section's to a page's. Its lines and its press keep their own motion. */
+    transition: none;
     position: relative;
     display: grid;
     flex: none;

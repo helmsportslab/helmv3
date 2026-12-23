@@ -134,6 +134,13 @@
   opacity: 1;
   transition: opacity var(--ch-dur-press) var(--ch-ease-out);
 }
+/* Narrowed to the crossfade under Reduce Motion, in and out, wherever a key is drawn (a pop up in a portal included). */
+@media (prefers-reduced-motion: reduce) {
+  .ch-press-well,
+  :root:not([data-ch-scrolling]) [data-ch-pressed]:not(:disabled, [aria-disabled='true']) > .ch-press-well {
+    transition: opacity var(--ch-dur-quick) linear;
+  }
+}
 /* A key with the well steps its elevation down while pressed: the ring stays, the cast and the lit top edge go, and the
    well draws the inset the pressed token used to (so it fades in instead of arriving at once). `:root` lifts these
    over the later mouse-hover rules, which tie on specificity, so the step-down holds under a mouse too. */

@@ -1509,6 +1509,13 @@ button.ch-more__row[disabled] {
     background: var(--ch-push-dim);
     pointer-events: none;
   }
+  /* Under Reduce Motion the page beneath never dims (PhoneUnderlay keeps the scrim off), and the reduced-motion floor's own
+     opacity fade would still run on it as a page opens, so it is not drawn at all. */
+  @media (prefers-reduced-motion: reduce) {
+    .ch-pscrim {
+      display: none;
+    }
+  }
   /* A screen with another pushed over it dims the same way: in on the push's spring, back on the pop's ease-out. */
   .ch-pscreen::after {
     position: absolute;
