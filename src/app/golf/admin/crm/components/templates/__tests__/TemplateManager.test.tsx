@@ -20,9 +20,10 @@ const coach = (id: string, over: Partial<Coach> = {}) => ({ id, name: `Coach ${i
 const template = (id: string, over: Partial<CrmEmailTemplate> = {}) => ({ id, name: `Template ${id}`, subject: 'Hello', body: `Hi {first_name},\n\nReply STOP to stop.\n${ADDRESS}`, category: 'cold_outreach', format: 'text', is_default: false, last_used_at: null, ...over }) as CrmEmailTemplate;
 const loaded = <T,>(data: T) => ({ data, error: null, loading: false, reload: vi.fn() });
 const write = vi.fn();
+const writeMany = vi.fn();
 async function open(list: CrmEmailTemplate[], putAway: CrmEmailTemplate[] = []) {
   const settings = { ...NO_SETTINGS, postalAddress: ADDRESS };
-  const kit: EmailKit = { coaches: [coach('a'), coach('b')], templates: loaded(list), putAway, details: loaded(settings), settings, gmail: loaded({ configured: true }), first: null, setFirst: () => {}, write, fix: () => {} };
+  const kit: EmailKit = { coaches: [coach('a'), coach('b')], templates: loaded(list), putAway, details: loaded(settings), settings, gmail: loaded({ configured: true }), first: null, setFirst: () => {}, write, writeMany, fix: () => {} };
   await act(async () => { render(<EmailKitContext.Provider value={kit}><TemplateManager onOpenSettings={() => {}} /></EmailKitContext.Provider>); });
 }
 beforeEach(() => { vi.clearAllMocks(); mocks.results.mockResolvedValue([]); });
@@ -93,6 +94,16 @@ describe('Templates', () => {
     fireEvent.change(screen.getByLabelText('Coach'), { target: { value: 'coach b' } });
     fireEvent.click(screen.getByRole('button', { name: 'Coach b, Lakeside' }));
     expect(write).toHaveBeenCalledWith({ coachId: 'b', start: 'good' });
+  });
+
+  it('has the designed ones on the shelf too, to copy or to send to many', async () => {
+    await open([template('good')]);
+    fireEvent.click(screen.getByRole('button', { name: /^Before the season\s*Designed/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Write to many' }));
+    expect(writeMany).toHaveBeenCalledWith('design:season');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy and edit' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'New template' })).getByRole('button', { name: 'Add template' }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Before the season', format: 'html' })));
   });
 
   it('doesn’t call a template without results a failure, or a failed read no results', async () => {

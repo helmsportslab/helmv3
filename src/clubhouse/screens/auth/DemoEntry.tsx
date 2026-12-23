@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { enterDemo } from '@/app/golf/actions/demo-access';
 import { DEMO_COACHHELM_LANDING_PATH, DEMO_LANDING_PATH } from '@/lib/demo/config';
-import { probeSignedIn } from '@/lib/demo/gate-probe';
+import { isDemoMetadataUser, probeSignedIn } from '@/lib/demo/gate-probe';
 import { logError } from '@/lib/error-logging';
 import { createClient } from '@/lib/supabase/client';
 import { haptic } from '../../lib/haptics';
@@ -18,25 +18,29 @@ import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 export interface DemoWrites {
   enter: typeof enterDemo;
-  /** Whether someone is already signed in on this browser. */
-  signedIn: () => Promise<boolean>;
+  /** Who is already signed in on this browser: a visitor still in the demo, someone with an account of their own, or nobody. */
+  signedIn: () => Promise<Inside | null>;
 }
+type Inside = 'demo' | 'own';
 
 const defaultWrites: DemoWrites = {
   enter: enterDemo,
   async signedIn() {
     // A hard deadline, and any failure reads as signed out, so a stale cookie can never leave this on "checking".
-    return (await probeSignedIn(createClient())) !== null;
+    const user = await probeSignedIn(createClient());
+    return user && (isDemoMetadataUser(user) ? 'demo' : 'own');
   },
 };
 
-type Stage = 'checking' | 'signedin' | 'form';
+type Stage = 'checking' | 'indemo' | 'signedin' | 'form';
 
 /**
  * /golf/demo in Clubhouse: three questions and a live team to look around, no password. Today's page, with the same
  * `enterDemo` (which signs into the shared demo account and redirects to where the demo lands) and the same ways in:
  * `?ref=` fills the address a demo-invite email was sent to, `?destination=coachhelm` lands on CoachHelm, and
- * `?message=demo_session_expired` explains a timed-out session. Someone already signed in goes straight on.
+ * `?message=demo_session_expired` explains a timed-out session. A visitor still in the demo goes straight
+ * back in. Someone with an account of their own is told the demo takes its place, and can still go in: they used to be sent
+ * to their own dashboard, which made the link look broken.
  */
 export function DemoEntry({ writes = defaultWrites, initial, navigate }: { writes?: DemoWrites; initial?: { stage?: Stage; email?: string; error?: string; problem?: DemoField; expired?: boolean; coachhelm?: boolean }; navigate?: (href: string) => void } = {}) {
   const router = useRouter();
@@ -67,7 +71,7 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
   useEffect(() => {
     if (initial?.stage) return;
     let live = true;
-    void writes.signedIn().then((yes) => live && go(yes ? 'signedin' : 'form'));
+    void writes.signedIn().then((who) => live && go(who === 'demo' ? 'indemo' : who === 'own' ? 'signedin' : 'form'));
     return () => {
       live = false;
     };
@@ -115,6 +119,7 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
     }
   }
 
+  const onward = () => (navigate ? navigate(landing) : router.push(landing));
   const shake = nonce > 0 && problem?.field ? (nonce % 2 ? 'a' : 'b') : undefined;
   const clear = () => problem && setProblem(null);
   const errId = `${ids}-err`;
@@ -134,11 +139,22 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
     >
       {view === 'checking' ? (
         <GateChecking title="Try the live demo" line="Checking your sign-in…" rows={3} code="CH-15435" />
+      ) : view === 'indemo' ? (
+        <div className="ch-au-form" data-ch-code="CH-15971">
+          <h1>Try the live demo</h1>
+          <p className="ch-au-sub">You’re already in the demo. Continue where you left off.</p>
+          <GateKey data-ctl="CTL-P015-005" idle="Go back in" working="Opening…" type="button" onClick={onward} />
+        </div>
       ) : view === 'signedin' ? (
         <div className="ch-au-form" data-ch-code="CH-15971">
           <h1>Try the live demo</h1>
-          <p className="ch-au-sub">You’re already signed in. Continue where you left off.</p>
-          <GateKey data-ctl="CTL-P015-005" idle="Continue to dashboard" working="Opening…" type="button" onClick={() => (navigate ? navigate(landing) : router.push(landing))} />
+          <p className="ch-au-sub">You’re signed in to your own account. The demo opens in its place, so you’ll sign in again when you’re done.</p>
+          <GateKey data-ctl="CTL-P015-095" idle="Open the live demo" working="Opening…" type="button" onClick={() => go('form')} />
+          <p className="ch-au-alt">
+            <button data-ctl="CTL-P015-096" type="button" className="ch-au-linkbtn" onClick={onward}>
+              Go to your dashboard
+            </button>
+          </p>
         </div>
       ) : (
         <form className="ch-au-form" onSubmit={submit} noValidate aria-label="Demo access form" data-ch-code="CH-15970">

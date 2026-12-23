@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1969 controls in 447 files; 20 forward their caller's id.
+1971 controls in 447 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -2594,7 +2594,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P015 Auth
 
-93 controls.
+95 controls.
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
@@ -2604,8 +2604,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/DemoEntry.tsx`
 
-- CTL-P015-004 128 `Link` "Sign in" (link, href)
-- CTL-P015-005 141 `GateKey` "Continue to dashboard (ledger)" (onClick) CH-15971
+- CTL-P015-004 133 `Link` "Sign in" (link, href)
+- CTL-P015-005 146 `GateKey` "Go back in (ledger)" (onClick) CH-15971
+- CTL-P015-095 152 `GateKey` "Open the live demo (ledger)" (onClick) CH-15971
+- CTL-P015-096 154 `button` "Go to your dashboard" (button, onClick) CH-15971
 
 ### `src/clubhouse/screens/auth/ForgotPassword.tsx`
 

@@ -130,9 +130,25 @@ one-press fixes are `spam-compliance.ts`; the ready-written emails are
 can start from a design (`email-designs.ts`). The sign-off, booking link and postal address are written
 once, in Settings (`crm_settings`), and never in code.
 
-**Templates is one shelf by moment**, own ones before the ready-written ones. One
-nobody uses is put away (`archived_at`), not deleted: its results stay, it can be
+**Templates is one shelf by moment**: own ones, then the ready-written ones, then
+the designs. "Write to many" on any of them asks who gets it. One nobody uses is put away (`archived_at`), not deleted: its results stay, it can be
 brought back, and one that a sequence sends can't be put away.
+
+**A mass email is one email each, never a shared one.** "Who gets it?"
+(`email/PickGroupDialog.tsx`, rules in `pick-group.ts`) takes a list, a division
+and how long to leave people alone, and puts whoever has waited longest first.
+Customers, people who unsubscribed and second records of one address are left out.
+The email window then shows how each coach's email starts (`email/greeting.ts`).
+Helm sends up to 500 a day through Resend; Gmail sends one every few seconds
+(`sendOneByOne` in `send-mail.ts`), only as many as the day still allows, and stops
+at the first failure. Both need `CRM_UNSUB_SECRET`: without it the window says so
+and Send is off. One Gmail draft with everyone in BCC remains only while the CRM
+can't send from Gmail itself.
+
+**The demo link is written once** (`src/lib/crm/demo-link.ts`), and Settings shows
+it with the booking link, to copy or open. Pasted in as the booking page it is
+refused with the reason. The page behind it is in
+[golf-demo-team.md](golf-demo-team.md).
 
 **A follow-up is a rule, not a template.** `sendCoachViaGmail({ followUp: true })`
 refuses someone who wrote back, asked for or toured the demo, never had an email,

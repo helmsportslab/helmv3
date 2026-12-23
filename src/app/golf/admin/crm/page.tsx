@@ -51,6 +51,7 @@ import { PhoneBarContext, type BarItem } from './components/shell/phone-bar';
 import { CrmPageHead } from './components/shell/CrmPageHead';
 import { CrmSegmented } from './components/shell/CrmSegmented';
 import { EmailKitContext, useEmailKitState, type WriteRequest } from './components/email/email-kit';
+import { PickGroupDialog } from './components/email/PickGroupDialog';
 import { WriteDialog } from './components/email/WriteDialog';
 import { TodayView } from './components/today/TodayView';
 import { CoachTable, type CoachTableProps } from './components/CoachTable';
@@ -94,6 +95,7 @@ import { SequencesView } from './components/sequences/SequencesView';
 import { TemplateManager } from './components/TemplateManager';
 import { AutomationsList } from './components/automations/AutomationsList';
 import { SuppressionsAdminPanel } from './components/suppressions/SuppressionsAdminPanel';
+import { LinksCard } from './components/settings/LinksCard';
 import { SendingCard } from './components/settings/SendingCard';
 import { YourDetails } from './components/settings/YourDetails';
 import { SyncStatusPanel } from './components/sync/SyncStatusPanel';
@@ -249,6 +251,9 @@ export default function CRMPage() {
   const [editingEvent, setEditingEvent] = useState<CRMEvent | null>(null);
   const [showBulkEmailModal, setShowBulkEmailModal] = useState(false);
   const [bulkEmailCoaches, setBulkEmailCoaches] = useState<Coach[]>([]);
+  /** What the mass email starts from, once its coaches are picked. Undefined while nobody is picking. */
+  const [groupFor, setGroupFor] = useState<{ start?: string }>();
+  const [bulkStart, setBulkStart] = useState<string>();
   const [followupRecipients, setFollowupRecipients] = useState<
     Array<{ email: string; name?: string | null; coach_id?: string | null }>
   >([]);
@@ -259,6 +264,7 @@ export default function CRMPage() {
   /** Who the writing window is open for. */
   const [writing, setWriting] = useState<WriteRequest[] | null>(null);
   const write = useCallback((requests: WriteRequest | WriteRequest[]) => setWriting([requests].flat()), []);
+  const writeMany = useCallback((start?: string) => setGroupFor({ start }), []);
 
   // Google Calendar connection of the signed-in admin; null until known.
   const [calendarConnected, setCalendarConnected] = useState<boolean | null>(null);
@@ -344,7 +350,7 @@ export default function CRMPage() {
     setActiveTab(templateId ? 'templates' : 'settings');
     setFixing(templateId);
   }, [setActiveTab]);
-  const emailKit = useEmailKitState(allCoaches, write, fix);
+  const emailKit = useEmailKitState(allCoaches, write, fix, writeMany);
 
   // Switch the active Outreach sub-tab and mirror it to ?outreach= so deep
   // links to a specific email surface still work.
@@ -1473,7 +1479,10 @@ export default function CRMPage() {
             <div className="space-y-4 lg:space-y-6">
               <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
                 <YourDetails />
-                <SendingCard />
+                <div className="space-y-4 lg:space-y-6">
+                  <LinksCard />
+                  <SendingCard />
+                </div>
               </div>
               <SyncStatusPanel
                 onOpenCoach={(coachId) => {
@@ -1516,9 +1525,7 @@ export default function CRMPage() {
           // Only ever the coaches the operator picked. This used to open the
           // bulk composer addressed to the whole CRM.
           if (selectedIds.size === 0) {
-            setCoachView('table');
-            setActiveTab('list');
-            toast('Select the coaches to email, then choose Email');
+            writeMany();
             return;
           }
           setBulkEmailCoaches(allCoaches.filter((c) => selectedIds.has(c.id)));
@@ -1632,13 +1639,29 @@ export default function CRMPage() {
           onSuccess={() => { setShowImportModal(false); refreshData(); }}
         />
       )}
+      {groupFor && (
+        <PickGroupDialog
+          coaches={allCoaches}
+          lists={lists}
+          onClose={() => setGroupFor(undefined)}
+          onPick={(picked) => {
+            setBulkEmailCoaches(picked);
+            setBulkStart(groupFor.start ?? '');
+            setGroupFor(undefined);
+            setShowBulkEmailModal(true);
+          }}
+        />
+      )}
       {showBulkEmailModal && (bulkEmailCoaches.length > 0 || followupRecipients.length > 0) && (
         <BulkEmailModal
           coaches={bulkEmailCoaches}
+          start={bulkStart}
+          sorted={bulkStart !== undefined}
           prefilledRecipients={followupRecipients}
           onClose={() => {
             setShowBulkEmailModal(false);
             setBulkEmailCoaches([]);
+            setBulkStart(undefined);
             setFollowupRecipients([]);
           }}
           onSuccess={() => { setSelectedIds(new Set()); refreshData(); }}

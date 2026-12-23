@@ -79,7 +79,7 @@ describe('starting designs', () => {
     expect(html).not.toContain('javascript:');
   });
   it('can be read on its own colours', () => {
-    const pairs = [[COLORS.onGreen, COLORS.green], [COLORS.green, COLORS.card], [COLORS.text, COLORS.card], [COLORS.text, COLORS.wash], [COLORS.ink, COLORS.card], [COLORS.quiet, COLORS.page]] as const;
+    const pairs = [[COLORS.onGreen, COLORS.green], [COLORS.green, COLORS.card], [COLORS.text, COLORS.card], [COLORS.text, COLORS.wash], [COLORS.ink, COLORS.card], [COLORS.quiet, COLORS.page], [COLORS.onDeep, COLORS.deep], [COLORS.ink, COLORS.wash], [COLORS.quiet, COLORS.wash]] as const;
     for (const [ink, paper] of pairs) expect(ratio(ink, paper), `${ink} on ${paper}`).toBeGreaterThanOrEqual(4.5);
   });
 });

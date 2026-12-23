@@ -34,9 +34,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const demoWrites = (over: { enter?: ReturnType<typeof vi.fn>; signedIn?: boolean } = {}) => ({
+const demoWrites = (over: { enter?: ReturnType<typeof vi.fn>; signedIn?: 'demo' | 'own' | null } = {}) => ({
   enter: (over.enter ?? vi.fn(async () => ({ success: false as const, error: 'preview' }))) as never,
-  signedIn: vi.fn(async () => over.signedIn ?? false),
+  signedIn: vi.fn(async () => over.signedIn ?? null),
 });
 
 describe('the demo entry', () => {
@@ -47,18 +47,34 @@ describe('the demo entry', () => {
     expect(document.querySelector('[data-ch-code="CH-15970"]')).not.toBeNull();
   });
 
-  it('CH-15971 someone already signed in goes straight on, to where the demo lands', async () => {
+  it('CH-15971 a visitor still in the demo goes straight back in', async () => {
     const user = userEvent.setup();
-    render(<DemoEntry writes={demoWrites({ signedIn: true })} />);
-    await user.click(await screen.findByRole('button', { name: 'Continue to dashboard' }));
+    render(<DemoEntry writes={demoWrites({ signedIn: 'demo' })} />);
+    await user.click(await screen.findByRole('button', { name: 'Go back in' }));
+    expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
+  });
+
+  it('CH-15971 someone signed in to their own account can still see the demo, and is told it takes its place', async () => {
+    const user = userEvent.setup();
+    render(<DemoEntry writes={demoWrites({ signedIn: 'own' })} />);
+    expect(await screen.findByText(/The demo opens in its place/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open the live demo' }));
+    expect(await screen.findByLabelText('Work email')).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('CH-15971 and can go to their own dashboard instead', async () => {
+    const user = userEvent.setup();
+    render(<DemoEntry writes={demoWrites({ signedIn: 'own' })} />);
+    await user.click(await screen.findByRole('button', { name: 'Go to your dashboard' }));
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
   });
 
   it('CH-15971 a CoachHelm invitation lands on CoachHelm', async () => {
     at('/golf/demo?destination=coachhelm');
     const user = userEvent.setup();
-    render(<DemoEntry writes={demoWrites({ signedIn: true })} />);
-    await user.click(await screen.findByRole('button', { name: 'Continue to dashboard' }));
+    render(<DemoEntry writes={demoWrites({ signedIn: 'demo' })} />);
+    await user.click(await screen.findByRole('button', { name: 'Go back in' }));
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard/intelligence');
   });
 

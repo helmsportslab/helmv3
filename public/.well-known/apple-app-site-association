@@ -5,6 +5,8 @@
       {
         "appIDs": ["MK49MSX29G.com.helmsportslabs.golfhelm"],
         "components": [
+          { "/": "/golf/demo", "exclude": true, "comment": "The live demo opens in the browser. The app never shows its door." },
+          { "/": "/golf/demo/*", "exclude": true },
           { "/": "/golf/*" }
         ]
       }
