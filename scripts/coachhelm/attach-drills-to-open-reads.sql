@@ -13,6 +13,15 @@
 -- counts as a weakness only when its number is worse than the one beside it.
 -- Drills are matched as the app does it when it saves a read: the library
 -- drill that practises the read's number, three at most.
+--
+-- RUN ORDER, for these four scripts:
+--   1 to 3  the retire scripts: retire-overstated-reads.sql,
+--           retire-old-approach-and-driver-reads.sql,
+--           retire-reads-with-no-cost.sql
+--   4       this one, last
+-- An added drill counts as acting on a read, so running this first would keep
+-- every read those scripts retire. A player's rating, or a note left with one,
+-- does not count as acting on a read there.
 
 BEGIN;
 

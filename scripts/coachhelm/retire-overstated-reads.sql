@@ -19,10 +19,16 @@
 --
 -- Left alone: a read somebody acknowledged, addressed or acted on (a goal, a
 -- focus area, a correction, a saved action or an added drill), a resolved read
--- and a dismissed one. The first list counts them. A thumbs up or down
--- by itself does not keep a read.
+-- and a dismissed one. The first list counts them. A player's rating (thumbs
+-- up or down), or a note left with one, does not count as acting on a read, so
+-- it does not keep one.
 --
--- Run it before attach-drills-to-open-reads.sql, or the drills that script adds
+-- RUN ORDER, for these four scripts:
+--   1 to 3  the retire scripts: retire-overstated-reads.sql,
+--           retire-old-approach-and-driver-reads.sql,
+--           retire-reads-with-no-cost.sql
+--   4       attach-drills-to-open-reads.sql, last
+-- An added drill counts as acting on a read, so running attach-drills first
 -- would keep every read here.
 
 BEGIN;
