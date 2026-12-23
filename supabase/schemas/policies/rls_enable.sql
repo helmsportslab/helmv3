@@ -4,6 +4,8 @@ ALTER TABLE ONLY "public"."billing_customers" FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY "public"."billing_invoices" FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE "public"."account_deletion_requests" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "public"."admin_allowlist" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."admin_analytics_events" ENABLE ROW LEVEL SECURITY;

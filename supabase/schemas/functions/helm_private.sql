@@ -527,6 +527,46 @@ ALTER FUNCTION "helm_private"."guard_golf_round_lifecycle"() OWNER TO "postgres"
 
 COMMENT ON FUNCTION "helm_private"."guard_golf_round_lifecycle"() IS 'Blocks direct completed-round mutation and started-round identity changes. The protected atomic submit RPC is the sole terminal-write bypass and enforces its own player authorization and durable qualifier identity.';
 
+CREATE OR REPLACE FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(p_value = any (array[
+    lower(p_details ->> p_key),
+    lower(p_details -> 'metadata' ->> p_key),
+    lower(p_details -> 'extra' ->> p_key)
+  ]), false);
+$$;
+
+ALTER FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_gone constant text[] := array[
+    'ip', 'userAgent', 'browser', 'userEmail', 'email', 'userId'
+  ];
+  v_details jsonb := p_details;
+  v_part text;
+begin
+  if jsonb_typeof(v_details) = 'object' then
+    v_details := v_details - v_gone;
+    foreach v_part in array array['metadata', 'extra'] loop
+      if jsonb_typeof(v_details -> v_part) = 'object' then
+        v_details := jsonb_set(
+          v_details, array[v_part], (v_details -> v_part) - v_gone
+        );
+      end if;
+    end loop;
+  end if;
+  return helm_private.without_email(v_details::text, p_pattern)::jsonb;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."prevent_active_team_member_deactivation"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public'
@@ -2506,3 +2546,70 @@ end;
 $$;
 
 ALTER FUNCTION "helm_private"."helm_lifting_athlete_anonymize"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."users_forget_in_logs"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_email text := lower(nullif(btrim(old.email), ''));
+  -- The email as a pattern: every sign escaped, and @ and + also as a link
+  -- writes them.
+  v_pattern text := replace(replace(
+    regexp_replace(v_email, '([.\\+*?()\[\]{}|^$])', '\\\1', 'g'),
+    '\+', '(\+|%2B)'), '@', '(@|%40)');
+begin
+  delete from public.login_attempts as a where lower(a.email) = v_email;
+
+  insert into public.account_deletion_requests (company, user_id, email)
+  select c.company, old.id, v_email
+  from unnest(array['sentry', 'datadog', 'posthog', 'resend']) as c (company);
+
+  update public.admin_events as e
+  set
+    user_id = null,
+    user_email = null,
+    browser_info = null,
+    session_id = null,
+    url = regexp_replace(e.url, '[?#].*$', ''),
+    title = helm_private.without_email(e.title, v_pattern),
+    message = helm_private.without_email(e.message, v_pattern),
+    stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
+  where e.user_id = old.id
+    or lower(e.user_email) = v_email
+    or helm_private.log_details_hold(e.metadata, 'email', v_email)
+    or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
+    or (e.user_id is null
+      and helm_private.log_details_hold(e.metadata, 'userId', old.id::text));
+
+  update public.error_logs as l
+  set
+    user_id = null,
+    user_agent = null,
+    ip = null,
+    url = regexp_replace(l.url, '[?#].*$', ''),
+    message = helm_private.without_email(l.message, v_pattern),
+    stack = helm_private.without_email(l.stack, v_pattern),
+    context = helm_private.log_details_without_person(l.context, v_pattern)
+  where l.user_id = old.id
+    or helm_private.log_details_hold(l.context, 'email', v_email)
+    or helm_private.log_details_hold(l.context, 'userEmail', v_email)
+    or (l.user_id is null
+      and helm_private.log_details_hold(l.context, 'userId', old.id::text));
+
+  return old;
+end;
+$_$;
+
+ALTER FUNCTION "helm_private"."users_forget_in_logs"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select case when p_pattern is null then p_text
+    else regexp_replace(p_text, p_pattern, '[removed]', 'gi') end;
+$$;
+
+ALTER FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") OWNER TO "postgres";

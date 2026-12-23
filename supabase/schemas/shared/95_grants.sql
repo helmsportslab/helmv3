@@ -1,3 +1,5 @@
+GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
+
 GRANT USAGE ON SCHEMA "extensions" TO "anon";
 
 GRANT USAGE ON SCHEMA "extensions" TO "authenticated";
