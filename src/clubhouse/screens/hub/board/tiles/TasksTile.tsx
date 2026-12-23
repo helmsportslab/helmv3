@@ -96,7 +96,7 @@ export function TasksTile({
                     <small>/{t.done[1]}</small>
                   </span>
                   <span className="ch-sl-meter" aria-hidden="true">
-                    <i style={{ width: `${meterShare(t) * 100}%` }} data-slips-grow="left" />
+                    <i style={{ width: `${meterShare(t) * 100}%` }} />
                   </span>
                 </span>
               ) : null}
