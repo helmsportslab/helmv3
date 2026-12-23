@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS "public"."account_deletion_requests" (
     "due_at" timestamp with time zone DEFAULT ("now"() + '30 days'::interval) NOT NULL,
     "done_at" timestamp with time zone,
     "answer" "text",
-    CONSTRAINT "account_deletion_requests_company_check" CHECK (("company" = ANY (ARRAY['sentry'::"text", 'datadog'::"text", 'posthog'::"text", 'resend'::"text"]))),
+    CONSTRAINT "account_deletion_requests_company_check" CHECK (("company" = ANY (ARRAY['sentry'::"text", 'datadog'::"text", 'posthog'::"text", 'resend'::"text", 'own_logs'::"text"]))),
     CONSTRAINT "account_deletion_requests_done_forgets_person" CHECK ((("done_at" IS NULL) OR (("user_id" IS NULL) AND ("email" IS NULL))))
 );
 
