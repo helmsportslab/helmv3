@@ -21,6 +21,6 @@ paths:
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.
 - Supabase: the claude.ai connector with all its current tools (SQL, migrations, branches, logs, advisors, edge
   functions, notebooks); `project_id` picks production (`qmnssrrolpinvwjjnufo`) or staging (`ybmwektreyrwjscxlogv`).
-  Nothing blocks a tool or a destructive statement: check the target first. Guidance: the `supabase` and
+  Nothing blocks a tool or a destructive statement (`apply_migration` only asks first): check the target. Guidance: the `supabase` and
   `supabase-postgres-best-practices` skills (Supabase's official agent skills), plus `helm-supabase` for this repo's
   traps. What is enforced: `docs/CONTROL_PLANE_ENFORCEMENT.md`.
