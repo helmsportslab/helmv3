@@ -48,8 +48,9 @@ describe('recruiting calendar · Division I golf', () => {
     expect(line('ncaa-d1', 'womens', '2027-01-02')).toBe('Contact period through Jul 31 · in-person contact for prospects from Aug 1 before their junior year');
   });
 
-  it('a day outside the covered season has no answer, never the nearest period', () => {
-    expect(line('ncaa-d1', 'mens', '2027-08-01')).toBeNull();
+  it('a day after the covered season says the new dates aren’t out; a day before it has no answer; neither is the nearest period', () => {
+    expect(line('ncaa-d1', 'mens', '2027-08-01')).toBe('New recruiting dates aren’t out yet');
+    expect(line('ncaa-d1', null, '2027-08-01')).toBe('New recruiting dates aren’t out yet');
     expect(line('ncaa-d1', 'mens', '2026-07-31')).toBeNull();
   });
 
@@ -73,6 +74,11 @@ describe('recruiting calendar · Division I golf', () => {
       for (const p of ps) expect(p.source).toMatch(/^https:\/\/web3\.ncaa\.org\/lsdbi\//);
     }
   });
+});
+
+it('the dates have at least 60 days left: when this fails, author the next season from the new rule books (REC-C16)', () => {
+  const left = (Date.parse(`${RECRUITING_SEASON.to}T12:00:00Z`) - Date.now()) / 86_400_000;
+  expect(left, `src/clubhouse/data/recruiting-calendar.ts ends on ${RECRUITING_SEASON.to}`).toBeGreaterThan(60);
 });
 
 describe('recruiting calendar · Division II, III, NAIA, NJCAA', () => {

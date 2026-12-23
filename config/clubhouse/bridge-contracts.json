@@ -21027,7 +21027,7 @@
     "item": 5,
     "name": "A_FILE_OVER_25_MB",
     "chCode": "CH-14105",
-    "meaning": "A file over its limit: 25 MB for a document or an image, 100 MB for film (MP4, MOV, M4V)",
+    "meaning": "A file over its limit: 25 MB for a document or an image, 50 MB for film (MP4, MOV, M4V)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },

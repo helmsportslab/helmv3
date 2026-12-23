@@ -2567,10 +2567,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/recruiting/ProspectForm.tsx`
 
-- CTL-P014-013 234 `button` "Delete prospect" (button, onClick)
-- CTL-P014-014 254 `button` "Save prospect (Enter) (ledger)" (button)
-- CTL-P014-015 277 `Button` "Cancel" (button, onClick)
-- CTL-P014-016 280 `Button` "{Saving…|{Add|Save changes}}" (button, onClick)
+- CTL-P014-013 297 `button` "Delete prospect" (button, onClick)
+- CTL-P014-014 317 `button` "Save prospect (Enter) (ledger)" (button)
+- CTL-P014-015 340 `Button` "Cancel" (button, onClick)
+- CTL-P014-016 343 `Button` "{Saving…|{Add|Save changes}}" (button, onClick)
 
 ### `src/clubhouse/screens/recruiting/RecruitingDesktop.tsx`
 
@@ -2596,8 +2596,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/recruiting/RecruitingView.tsx`
 
-- CTL-P014-033 462 `Button` "Keep them" (button, onClick) CH-14501
-- CTL-P014-034 465 `Button` "{Deleting…|Delete pros…" (button, onClick) CH-14501
+- CTL-P014-033 491 `Button` "Keep them" (button, onClick) CH-14501
+- CTL-P014-034 494 `Button` "{Deleting…|Delete pros…" (button, onClick) CH-14501
 
 ### `src/clubhouse/screens/recruiting/parts.tsx`
 

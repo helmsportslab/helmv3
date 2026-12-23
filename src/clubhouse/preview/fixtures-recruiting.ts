@@ -67,13 +67,15 @@ export const PREVIEW_RECRUITING_EMPTY: ChRecruiting = { prospects: [], error: fa
 export const PREVIEW_RECRUITING_FAILED: ChRecruiting = { prospects: [], error: true, now: PREVIEW_RECRUITING_NOW };
 
 /**
- * The premium pass (P014 C1, C2): the same list once the next-step columns exist (`nextStep`), with steps on four
+ * The premium pass (P014 C1, C2): the same list once the next-step columns exist (`nextStep`), with steps on five
  * prospects, and a Division I men's program from the team, so the calendar line reads from the team. Mason's visit is
- * this month and due; Lila's decision is past; Caleb's call is beyond the two-week plate; Owen has a label and no day.
+ * this month and due; Jack's call is late; Lila's decision is past but she
+ * has committed, so it isn't; Caleb's call is beyond the two-week plate; Owen has a label and no day.
  */
 const NEXT_STEPS: Record<string, Pick<ChProspect, 'nextStepLabel' | 'nextStepDate'>> = {
   'p-mason': { nextStepLabel: 'Official visit', nextStepDate: '2026-09-30' },
   'p-lila': { nextStepLabel: 'Decision due', nextStepDate: '2026-09-20' },
+  'p-jack': { nextStepLabel: 'Call', nextStepDate: '2026-09-22' },
   'p-caleb': { nextStepLabel: 'Call', nextStepDate: '2026-10-28' },
   'p-owen': { nextStepLabel: 'Unofficial visit', nextStepDate: null },
 };

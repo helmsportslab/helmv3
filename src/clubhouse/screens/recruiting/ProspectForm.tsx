@@ -5,11 +5,13 @@ import { useEffect, useId, useState, type InputHTMLAttributes } from 'react';
 import {
   CH_STAGES,
   NEXT_STEP_SUGGESTIONS,
+  alreadyListed,
   changesFrom,
   checkDraft,
   clashLines,
   draftOf,
   inputFromDraft,
+  isPastClass,
   rebaseDraft,
   takeTheirs,
   type ChClash,
@@ -19,6 +21,8 @@ import {
   type ChProspect,
   type ChRecruitInput,
   type ChStage,
+  stageMeta,
+  subtitleOf,
 } from '../../data/recruiting-shape';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
@@ -40,6 +44,9 @@ export interface RecFormState {
   clash?: ChClash;
 }
 
+type Check = { key: string; twin: ChProspect } | { key: string; year: number };
+const NO_CHECK = { check: null, agreed: [] } as const;
+
 const keyOf = (f: RecFormState | null) => (f ? `${f.mode}:${f.prospect?.id ?? ''}:${f.nonce}` : '');
 /**
  * Which form an opening is: every Add is the same form, whatever its nonce. Each Edit is its own, so Cancel on an edit
@@ -58,6 +65,10 @@ interface Held {
   /** The clash already taken into the draft, and whether the coach still has to answer it. */
   clash: ChClash | null;
   asking: boolean;
+  /** A question a save raised once (REC-C11, REC-C12): this person is listed already, or this class has finished school. */
+  check: Check | null;
+  /** The questions already answered with "yes, save it", so none is asked twice. */
+  agreed: readonly string[];
   problems: ChDraftProblem[];
   open: boolean;
   /** Closed by Cancel, Esc or the backdrop: what was typed waits for the same form to open again. */
@@ -78,33 +89,43 @@ export function ProspectForm({
   phone,
   nextStep = false,
   saving,
+  prospects,
+  now,
+  tz,
   onAdd,
   onEdit,
   onClose,
   onDelete,
+  onOpen,
 }: {
   form: RecFormState | null;
   phone: boolean;
   /** C1: the next-step columns exist, so the form shows and sends the next step. */
   nextStep?: boolean;
   saving: boolean;
+  /** The list as the page holds it, looked through before a new prospect is added. */
+  prospects: readonly ChProspect[];
+  now: Date;
+  tz?: string;
   onAdd: (input: ChRecruitInput, form: RecFormState) => void;
   /** The changed fields, and what each held when the form opened. */
   onEdit: (p: ChProspect, input: Partial<ChRecruitInput>, was: Partial<ChRecruitInput>) => void;
   onClose: () => void;
   onDelete: (p: ChProspect) => void;
+  /** Opens the prospect who is on the list already, in place of adding them again. */
+  onOpen: (p: ChProspect) => void;
 }) {
   const uid = useId();
   const key = keyOf(form);
-  const [held, setHeld] = useState<Held>({ key: '', slot: '', opening: null, draft: draftOf(null), opened: draftOf(null), clash: null, asking: false, problems: [], open: false, cancelled: false });
+  const [held, setHeld] = useState<Held>({ key: '', slot: '', opening: null, draft: draftOf(null), opened: draftOf(null), clash: null, asking: false, ...NO_CHECK, problems: [], open: false, cancelled: false });
   // Each opening starts from the prospect as it is now, and from nothing for a new one, unless an Add was cancelled
   // with something typed: that comes back.
   if (form && held.key !== key) {
     const slot = slotOf(form);
     setHeld(
       held.cancelled && held.slot === slot
-        ? { ...held, key, problems: [], open: true, cancelled: false }
-        : { key, slot, opening: form, draft: draftOf(form.prospect), opened: draftOf(form.prospect), clash: null, asking: false, problems: [], open: true, cancelled: false },
+        ? { ...held, key, check: null, problems: [], open: true, cancelled: false }
+        : { key, slot, opening: form, draft: draftOf(form.prospect), opened: draftOf(form.prospect), clash: null, asking: false, ...NO_CHECK, problems: [], open: true, cancelled: false },
     );
   } else if (!form && held.open) {
     // Closed without Cancel: the save landed (or the prospect went), so the draft is done with.
@@ -117,7 +138,7 @@ export function ProspectForm({
     setHeld((h) => ({ ...h, cancelled: true }));
     onClose();
   };
-  const setDraft = (next: ChDraft) => setHeld((h) => ({ ...h, draft: next, problems: h.problems.length ? checkDraft(next) : [] }));
+  const setDraft = (next: ChDraft) => setHeld((h) => ({ ...h, draft: next, check: null, problems: h.problems.length ? checkDraft(next, h.opened) : [] }));
 
   // The field to start in: the one a shortcut named (Add beside "No notes yet"), else the first name. A phone editing a prospect
   // starts with no field, so the keyboard doesn't cover the sheet before anything is asked of it.
@@ -131,18 +152,30 @@ export function ProspectForm({
   // The question sits at the top of a form that may be scrolled to its Save.
   const clashId = `${uid}-clash`;
   useEffect(() => {
-    if (form?.clash) document.getElementById(clashId)?.scrollIntoView?.({ block: 'nearest' });
-  }, [form?.clash, clashId]);
+    if (form?.clash || held.check) document.getElementById(clashId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [form?.clash, held.check, clashId]);
 
-  const submit = () => {
+  /** What a save should ask about first, unless the coach has already said yes to it. */
+  const questionFor = (agreed: readonly string[]): Check | null => {
+    const twin = form?.mode === 'add' ? alreadyListed(draft, prospects) : null;
+    if (twin && !agreed.includes(`twin:${twin.id}`)) return { key: `twin:${twin.id}`, twin };
+    const year = Number(draft.classYear);
+    if (year && draft.classYear !== held.opened.classYear && isPastClass(year, now, tz) && !agreed.includes(`class:${year}`)) return { key: `class:${year}`, year };
+    return null;
+  };
+
+  const submit = (agreed: readonly string[] = held.agreed) => {
     if (!form || saving) return;
     // CH-14804: each refusal is beside its field (role=alert, aria-invalid, described by it) and focus goes to the first.
-    const found = checkDraft(draft);
+    const found = checkDraft(draft, held.opened);
     if (found.length) {
       setHeld((h) => ({ ...h, problems: found }));
       requestAnimationFrame(() => document.getElementById(`${uid}-${found[0]!.field}`)?.focus());
       return;
     }
+    const question = questionFor(agreed);
+    setHeld((h) => ({ ...h, agreed, check: question }));
+    if (question) return;
     if (form.mode === 'add' || !form.prospect) {
       onAdd(inputFromDraft(draft, { nextStep }), held.opening ?? form);
       return;
@@ -173,9 +206,39 @@ export function ProspectForm({
             }
             useLabel="Keep mine"
             freshLabel="Use theirs"
-            onUse={submit}
+            onUse={() => submit()}
             onFresh={() => setHeld((h) => (h.clash ? { ...h, draft: takeTheirs(h.draft, h.clash), asking: false } : h))}
           />
+        </div>
+      )}
+      {held.check && (
+        <div id={clashId} role="alert">
+          {'twin' in held.check ? (
+            <DraftOffer
+              title={`${held.check.twin.name} is already on your list`}
+              body={[subtitleOf(held.check.twin), stageMeta(held.check.twin.stage).label].filter(Boolean).join(' · ')}
+              useLabel="Open"
+              freshLabel="Add anyway"
+              onUse={() => {
+                const { twin } = held.check as Extract<Check, { twin: ChProspect }>;
+                close();
+                onOpen(twin);
+              }}
+              onFresh={() => submit([...held.agreed, held.check!.key])}
+            />
+          ) : (
+            <DraftOffer
+              title={`The class of ${held.check.year} has finished high school`}
+              body="Save them as they are if they’re a transfer."
+              useLabel="Save anyway"
+              freshLabel="Change the year"
+              onUse={() => submit([...held.agreed, held.check!.key])}
+              onFresh={() => {
+                setHeld((h) => ({ ...h, check: null }));
+                document.getElementById(`${uid}-classYear`)?.focus();
+              }}
+            />
+          )}
         </div>
       )}
       <div className="ch-rec-form__grid">
@@ -257,7 +320,7 @@ export function ProspectForm({
 
   if (phone) {
     return (
-      <RecFormSheet open={!!form} onClose={close} title={adding ? 'New prospect' : 'Prospect'} actionLabel={adding ? 'Add' : 'Save'} onAction={submit} busy={saving} dirty={dirty}>
+      <RecFormSheet open={!!form} onClose={close} title={adding ? 'New prospect' : 'Prospect'} actionLabel={adding ? 'Add' : 'Save'} onAction={() => submit()} busy={saving} dirty={dirty}>
         {form && body}
       </RecFormSheet>
     );
@@ -277,7 +340,7 @@ export function ProspectForm({
           <Button data-ctl="CTL-P014-015" variant="ghost" disabled={saving} onClick={guard.requestClose}>
             Cancel
           </Button>
-          <Button data-ctl="CTL-P014-016" variant="primary" busy={saving} onClick={submit}>
+          <Button data-ctl="CTL-P014-016" variant="primary" busy={saving} onClick={() => submit()}>
             {saving ? <span data-ch-code="CH-14403">Saving…</span> : adding ? 'Add' : 'Save changes'}
           </Button>
         </>

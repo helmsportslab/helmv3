@@ -15,12 +15,15 @@ import { z } from 'zod';
 import { isPlayerContext, type ReadTool, type ToolResult } from './engine/tool';
 import { freeWriting, isLeftOutPlayer } from './ai-left-out';
 import { hideOwnName, hideProspects, prospectLabel } from './prospect-names';
+import { RECRUIT_STAGE_WORD } from '@/lib/golf/recruit-rules';
 import { nowIso } from './provenance';
 import { failed, notice } from './reader-kit';
 import { UI_ONLY_KEY } from './ui-only';
 
 const STAGES = ['recruiting', 'watched', 'offered', 'committed'] as const;
-const STAGE_WORDS: Record<string, string> = { recruiting: 'recruiting', watched: 'watching', offered: 'offered', committed: 'committed' };
+const STAGE_WORDS: Record<string, string> = Object.fromEntries(Object.entries(RECRUIT_STAGE_WORD).map(([k, word]) => [k, word.toLowerCase()]));
+/** The most one read lists. A coach's list runs past forty (REC-C17). */
+const LIST_MAX = 100;
 const NOTE_MAX = 200;
 /** How far back a name is looked for, asked for or in a note. A coach's list is tens long. */
 const NAME_SCAN = 500;
@@ -29,7 +32,7 @@ const clip = (s: string | null): string | null => {
   return t ? (t.length > NOTE_MAX ? `${t.slice(0, NOTE_MAX - 1)}…` : t) : null;
 };
 
-const Input = z.object({ stage: z.enum(STAGES).optional(), limit: z.number().int().min(1).max(40).default(20), name: z.string().trim().min(1).max(120).optional() });
+const Input = z.object({ stage: z.enum(STAGES).optional(), limit: z.number().int().min(1).max(LIST_MAX).default(20), name: z.string().trim().min(1).max(120).optional() });
 
 const fullName = (r: { first_name: string | null; last_name: string | null }) => [r.first_name, r.last_name].map((n) => (n ?? '').trim()).filter(Boolean).join(' ');
 
@@ -48,7 +51,7 @@ export const getRecruits: ReadTool<z.infer<typeof Input>> = {
     const asked = input.name?.toLowerCase().split(/\s+/);
     const found = (data ?? []).filter((r) => !asked || asked.every((word) => fullName(r).toLowerCase().includes(word)));
     const more = found.length > input.limit;
-    const limited = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to 40).` : null;
+    const limited = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to ${LIST_MAX}).` : null;
     const listed = found.slice(0, input.limit);
     // Every prospect of the team, listed here or not: the notes of one can name any other. Without them, no notes are sent.
     const all = await ctx.sb.from('golf_recruits').select('id, first_name, last_name').eq('team_id', ctx.who.team_id).order('updated_at', { ascending: false }).limit(NAME_SCAN);
