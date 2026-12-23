@@ -159,6 +159,11 @@ export function Messages({ data }: { data: ChMessagesData }) {
     if (selectedId) setOpened((ids) => (ids.has(selectedId) ? ids : new Set(ids).add(selectedId)));
   }, [selectedId]);
   const convs = useMemo(() => (started && !loadedConvs.some((c) => c.id === started.id) ? [started, ...loadedConvs] : loadedConvs), [started, loadedConvs]);
+  // What was unread when this conversation was picked: opening it reads it, and the thread still opens at the first of
+  // those (item 92). Kept for the visit, taken again the next time it is picked.
+  const [visit, setVisit] = useState<{ id: string | null; unread: number }>({ id: null, unread: 0 });
+  const picked = selectedId ? loadedConvs.find((c) => c.id === selectedId) : undefined;
+  if (visit.id !== selectedId && (!selectedId || picked)) setVisit({ id: selectedId, unread: picked?.unread ?? 0 });
   // The nav badge follows the rail: it polls every 45 s, so reading a thread left the tab's count up for that long, and
   // a new message raised the rail long before the badge (audit 2026-10-31). A beat after the rail's total moves, after
   // the read mark has landed, the badge reads again.
@@ -848,6 +853,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     clock: hours,
     now,
     teamName: data.teamName,
+    openedUnread: visit.id === selectedId ? visit.unread : (picked?.unread ?? 0),
     ...inboxApi,
     ...threadApi,
     ...overlayApi,

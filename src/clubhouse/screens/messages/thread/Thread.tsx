@@ -23,6 +23,7 @@ import { convAvatarId, convAvatarName } from '../shared/conv-ui';
 import { ThreadClassSub } from '../ThreadClassSub';
 import { Tooltip } from '../../../ui/Tooltip';
 import { ConversationSearch } from '../details-v2';
+import { useFirstUnread, useOpenAtUnread } from '../use-first-unread';
 import { useThreadHistory } from './use-thread-history';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
@@ -94,10 +95,6 @@ export function Thread({
     if (empty && !touchKeyboard()) section.current?.querySelector<HTMLTextAreaElement>(".ch-ms-comp textarea")?.focus({ preventScroll: true });
   }, [empty, conv.id]);
   const scroller = useRef<HTMLDivElement | null>(null);
-  const items = useMemo(
-    () => threadItems(api.msgs, api.now, api.timeZone),
-    [api.msgs, api.now, api.timeZone],
-  );
   // Schedule opens Calendar's New event editor (D-47). A direct thread with a
   // player invites that player alone (`with=`, D-52); a group or coach thread none.
   const other = !conv.group ? personOf(api, conv.memberIds[0] ?? "") : undefined;
@@ -111,7 +108,11 @@ export function Thread({
   // (useFocusMessage) until the thread has come to the message and its mark has faded.
   const focusing = !!api.focusMessageId || (!!api.foundMessageId && api.msgs.some((m) => m.id === api.foundMessageId));
   const history = useThreadHistory(scroller, api, conv.id);
-  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing });
+  const unread = useFirstUnread(api, conv, focusing);
+  const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone, unread.messageId), [api.msgs, api.now, api.timeZone, unread.messageId]);
+  const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing || unread.holding });
+  // After the anchor's own effects, so the New line has the last word on where the thread opens.
+  useOpenAtUnread(scroller, conv.id, unread.messageId, unread.settled);
   const reducedMotion = useChReducedMotion();
   useThreadMakeRoom(scroller, history.count, true, reducedMotion);
   // The same send, arrival and jump hooks as the phone (MOT-SEND-7, -12, MOT-JMP-3): the artifact runs them on both devices.

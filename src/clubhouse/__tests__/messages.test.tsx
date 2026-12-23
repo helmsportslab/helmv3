@@ -1674,13 +1674,51 @@ describe('Messages · wave 5 feedback', () => {
     expect(await screen.findByText('Muted until Oct 21 · 2:40 PM')).toBeTruthy();
   });
 
-  it('#17 a thread opened with something unread draws no "New" marker: the design has none, the jump key counts what is new', async () => {
+  // Item 92 (Nick, 23 Dec 2026): a chat always opened at its end; it opens at the first unread message, under a New line.
+  const newLine = () => screen.queryByRole('separator', { name: 'New messages' });
+  const msg = (id: string, sender_id: string, content: string, minute: number) => ({ id, conversation_id: 'team', sender_id, content, created_at: `2026-10-14T18:0${minute}:00Z`, isRead: false });
+  const scrolledTo = () => {
+    const seen: Element[] = [];
+    const spy = vi.fn(function (this: Element) {
+      seen.push(this);
+    });
+    Element.prototype.scrollIntoView = spy as never;
+    return seen;
+  };
+
+  it('a thread with unread messages opens at the first of them, under a New line', async () => {
+    const seen = scrolledTo();
+    live.convs.conversations = [{ ...team, unread_count: 2, last_message: { content: 'Which tee?', created_at: '2026-10-14T18:04:00Z', sender_id: 'eli' } }];
+    live.msgs.messages = [mine, msg('a', 'jonah', 'Old news', 1), msg('b', 'jonah', 'Which bay?', 2), msg('c', 'me', 'Bay 3', 3), msg('d', 'eli', 'Which tee?', 4)];
+    show();
+    await screen.findByText('Which tee?', { selector: '.ch-ms-bub' });
+    const line = newLine()!;
+    expect(line.textContent).toBe('New');
+    // Two unread: the line stands above the earlier of the last two from others, not above my own reply.
+    expect(line.compareDocumentPosition(document.getElementById('ch-ms-message-b')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(document.getElementById('ch-ms-message-a')!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    await waitFor(() => expect(seen).toContain(line));
+  });
+
+  it('the phone draws it too, and it stays after the chat is read', async () => {
+    const user = userEvent.setup();
     live.convs.conversations = [{ ...team, unread_count: 1 }];
     live.msgs.messages = [mine, jonahMsg];
+    showPhone();
+    await user.click(await screen.findByRole('button', { name: /^(?!Actions for ).*Varsity team/ }));
+    await screen.findByText(jonahMsg.content, { selector: '.ch-ms-bub' });
+    expect(newLine()).toBeTruthy();
+    live.convs.conversations = [{ ...team, unread_count: 0 }];
+    await new Promise((r) => setTimeout(r, 20));
+    expect(newLine()).toBeTruthy();
+  });
+
+  it('with nothing unread there is no line, and the thread opens at its end as before', async () => {
+    live.convs.conversations = [{ ...team, unread_count: 0 }];
+    live.msgs.messages = [mine, jonahMsg];
     show();
-    expect(await screen.findByText(jonahMsg.content)).toBeTruthy();
-    expect(screen.queryByRole('separator', { name: 'New messages' })).toBeNull();
-    expect(document.querySelector('.ch-ms-day.is-new')).toBeNull();
+    expect(await screen.findByText(jonahMsg.content, { selector: '.ch-ms-bub' })).toBeTruthy();
+    expect(newLine()).toBeNull();
   });
 
   describe('phone', () => {

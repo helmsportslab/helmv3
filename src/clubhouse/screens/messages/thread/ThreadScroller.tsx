@@ -9,6 +9,7 @@ import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useBusyReveal } from '../../../lib/use-busy';
 import { KeepPlace, ThreadTop } from './ThreadTop';
 import { useArrivalAnnouncement } from './use-arrival-announcement';
+import { NEW_LINE_ID } from '../use-first-unread';
 
 type MsgItem = Extract<ChThreadItem, { kind: 'msg' }>;
 
@@ -97,7 +98,15 @@ export function ThreadScroller({
             // Older messages going in above are a cut, not arrivals: they are there at once, and the reader's place holds (KeepPlace).
             <ListPresence key={conv.id} flip={false} view={api.msgs[0]?.id}>
               {items.flatMap<ReactNode>((it) =>
-                it.kind === "day"
+                it.kind === "new"
+                  ? [
+                      <PresenceRow as="div" key={it.key} className="ch-ms-newline">
+                        <div id={NEW_LINE_ID} role="separator" aria-label="New messages">
+                          <span>New</span>
+                        </div>
+                      </PresenceRow>,
+                    ]
+                  : it.kind === "day"
                   ? [
                       <PresenceRow as="div" key={it.key} className="ch-ms-day">
                         <span className="ch-num">{it.label}<b> {clock(it.at, api.timeZone, api.clock)}</b></span>

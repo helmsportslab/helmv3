@@ -72,6 +72,8 @@ export interface ChMessagesApi {
   /** The thread's refresh failed while an earlier copy is shown (CH-7216). */
   msgsStale?: boolean;
   refetchMsgs: () => void;
+  /** How many messages were unread when the open conversation was picked, before reading it took the count down. */
+  openedUnread?: number;
   /** What is above the messages loaded (messages-01): pages of older ones as the reader scrolls up. */
   older?: OlderMessages;
   /** Go to a message of the open conversation, reading back to it when it isn't loaded. */
