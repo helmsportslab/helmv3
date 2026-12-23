@@ -2217,7 +2217,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_team_members" (
     "player_id" "uuid" NOT NULL,
     "status" "public"."team_member_status" DEFAULT 'pending'::"public"."team_member_status",
     "jersey_number" integer,
-    "joined_at" timestamp with time zone,
+    "joined_at" timestamp with time zone DEFAULT "now"(),
     "approved_by" "uuid",
     "approved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
