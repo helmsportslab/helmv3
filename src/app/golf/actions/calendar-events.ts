@@ -22,6 +22,7 @@ import { formatNoticeWhen } from '@/lib/calendar/timezone';
 import { dateString, getCoachTeamId } from './golf-action-shared';
 import { addDayString, copyKey, copySkipReason, COPY_WEEK_MAX, shiftZoned, type CopySkip, type CopySourceRow } from '@/lib/calendar/copy-week';
 import type { ActionResult } from './golf-action-shared';
+import { refuseScoredDelete, SCORED_PRACTICE_CODE } from '@/lib/golf/practice-event-delete';
 
 // ============================================================================
 // ACTION RESULT DATA TYPES
@@ -1158,6 +1159,10 @@ async function deleteGolfEventImpl(
         }
       }
 
+      // PRAC-C11: the plan and every drill score hang off the event, so deleting it erased players' scores without a word.
+      const scored = await refuseScoredDelete(supabase, [eventId], 'event');
+      if (scored) return { success: false, error: scored };
+
       const { data: deletedRows, error } = await supabase
         .from('golf_events')
         .delete()
@@ -1169,6 +1174,10 @@ async function deleteGolfEventImpl(
       // at commit, 23503). Its tournament owns it.
       if (error && (error as { code?: string }).code === '23503') {
         return { success: false, error: 'This round belongs to a tournament. Manage it in Tournaments.' };
+      }
+      // A score saved between the check and the delete: the database refuses it, and the check now names it.
+      if (error && (error as { code?: string }).code === SCORED_PRACTICE_CODE) {
+        return { success: false, error: (await refuseScoredDelete(supabase, [eventId], 'event')) ?? 'Failed to delete event' };
       }
       if (error) {
         void logServerError(`deleteGolfEvent hard-delete failed: ${describeError(error)}`, {

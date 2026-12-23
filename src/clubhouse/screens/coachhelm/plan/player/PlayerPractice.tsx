@@ -31,6 +31,8 @@ export interface PlayerStop {
 }
 export interface PlayerPracticeData {
   context: string;
+  /** When it starts: epoch ms, and the clock time in the team's zone (a player's scores open then, PRAC-C17). */
+  starts?: { at: number; time: string };
   title: string;
   when: string;
   focus: string;

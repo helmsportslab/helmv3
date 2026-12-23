@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { civicDayOf, DEFAULT_HOURS_SETTINGS, divisionFromText, limitsFor, limitsLine, segmentOf, type ChHoursSettings } from '../rules';
-import { draftHours, hoursCsv, hoursWeek, weekTitle, whoCounts, type ChHoursEventIn } from '../model';
+import { draftHours, hoursCsv, hoursWeek, sharedWords, weekTitle, whoCounts, type ChHoursEventIn } from '../model';
 
 /** Launch readiness F-03: the practice-hours log, drafted from the calendar and read against the bylaws (2026-27 Manuals). */
 const settings = (over: Partial<ChHoursSettings> = {}): ChHoursSettings => ({ ...DEFAULT_HOURS_SETTINGS, ...over });
@@ -25,6 +25,70 @@ const ev = (over: Partial<ChHoursEventIn> & { id: string; date: string }): ChHou
 });
 const D1 = limitsFor(settings(), WEEK[0]!);
 const rowOf = (w: ReturnType<typeof draftHours>, id: string) => w.rows.find((r) => r.id === id)!;
+
+describe('two events at the same time', () => {
+  const day = WEEK[0]!;
+  const draft = (events: ChHoursEventIn[]) => draftHours({ days: WEEK, events, people: PEOPLE, limits: D1 });
+  const first = ev({ id: 'a', date: day, title: 'Practice', start: 15, end: 17 });
+
+  it('counts 3 to 5 and 4 to 6 as 3 hours, and says why under the second one', () => {
+    const w = draft([ev({ id: 'b', date: day, title: 'Short game', start: 16, end: 18 }), first]);
+    expect(rowOf(w, 'ava').days[0]!.hours).toBe(3);
+    expect(rowOf(w, 'ava').total).toBe(3);
+    expect(rowOf(w, 'ava').days[0]!.items.map((i) => i.hours)).toEqual([2, 1]);
+    expect(w.lines.map((l) => l.sharedWith)).toEqual([null, 'Practice']);
+    expect(sharedWords(w.lines[1]!)).toBe('Same time as Practice, not counted twice');
+    expect(sharedWords(w.lines[0]!)).toBeNull();
+  });
+
+  it('still adds times that only touch', () => {
+    const w = draft([first, ev({ id: 'b', date: day, title: 'Short game', start: 17, end: 18 })]);
+    expect(rowOf(w, 'ava').days[0]!.hours).toBe(3);
+    expect(w.lines.map((l) => l.sharedWith)).toEqual([null, null]);
+  });
+
+  it('counts nothing more for an event inside another, and reads a third against both', () => {
+    const w = draft([
+      ev({ id: 'a', date: day, title: 'Practice', start: 13, end: 17 }),
+      ev({ id: 'b', date: day, title: 'Putting', start: 14, end: 15 }),
+      ev({ id: 'c', date: day, title: 'Meeting', start: 16, end: 18 }),
+    ]);
+    expect(rowOf(w, 'ava').days[0]!.hours).toBe(5);
+    expect(w.lines.map((l) => l.sharedWith)).toEqual([null, 'Practice', 'Practice']);
+  });
+
+  it('gives a day its limit warning on the hours a player really had', () => {
+    const w = draft([ev({ id: 'a', date: day, start: 13, end: 16 }), ev({ id: 'b', date: day, title: 'Lift', start: 14, end: 17 })]);
+    expect(rowOf(w, 'ava').days[0]!.hours).toBe(4);
+    expect(rowOf(w, 'ava').flags.filter((f) => f.kind === 'day')).toEqual([]);
+  });
+
+  it('is each player’s own: two groups at the same time share nothing', () => {
+    const w = draft([
+      ev({ id: 'a', date: day, invitedList: true, people: ['ava'], start: 15, end: 17 }),
+      ev({ id: 'b', date: day, invitedList: true, people: ['theo'], start: 16, end: 18 }),
+    ]);
+    expect([rowOf(w, 'ava').total, rowOf(w, 'theo').total]).toEqual([2, 2]);
+    expect(w.lines.map((l) => l.sharedWith)).toEqual([null, null]);
+  });
+
+  it('leaves a figure the coach set as it was set', () => {
+    const w = draftHours({
+      days: WEEK,
+      events: [first, ev({ id: 'b', date: day, title: 'Short game', start: 16, end: 18 })],
+      people: PEOPLE,
+      limits: D1,
+      adjustments: { b: { counted: true, hours: 2, note: null } },
+    });
+    expect(rowOf(w, 'ava').days[0]!.hours).toBe(4);
+    expect(w.lines[1]!.sharedWith).toBeNull();
+  });
+
+  it('says so in the export', () => {
+    const csv = hoursCsv(draft([first, ev({ id: 'b', date: day, title: 'Short game', start: 16, end: 18 })]), null);
+    expect(csv.rows[0]![6]).toBe('Practice (2); Short game (1, same time as Practice)');
+  });
+});
 
 describe('limits', () => {
   it('Division I in the playing season: 4 a day, 20 a week, one day off, a competition day 3, the practice-round exception (17.1.7.1, 17.1.7.1.1, 17.1.7.3.2, 17.1.7.4)', () => {

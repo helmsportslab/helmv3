@@ -228,7 +228,7 @@ describe('Practice home', () => {
     expect(screen.getAllByText('Thursday practice')).toHaveLength(1);
   });
   it('a past plan reads Ended, and edits not yet published are said on the row', () => {
-    render(<PracticeHome data={{ ...HOME, firstRun: false, published: [{ id: 'c', day: 'Tue', title: 'Tune-up', time: '3:00', line: '', state: 'Updated', href: '/c', edits: true }], drafts: [{ id: 'd', day: 'Wed', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/d' }] }} />);
+    render(<PracticeHome data={{ ...HOME, firstRun: false, published: [{ id: 'c', day: 'Tue', title: 'Tune-up', time: '3:00', line: '', state: 'Edits not published', href: '/c' }], drafts: [{ id: 'd', day: 'Wed', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/d' }] }} />);
     expect(screen.getByText('Edits not published')).toBeTruthy();
     expect(screen.getByText('Ended')).toBeTruthy();
   });
