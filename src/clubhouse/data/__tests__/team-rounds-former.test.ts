@@ -73,10 +73,17 @@ describe('RND-C37: a player who left', () => {
     expect((await loadTeamRounds({ teamId: 't1' })).rounds.list.map((r) => r.id)).toEqual(['a1']);
   });
 
-  it('keeps their row on a past qualifier’s board', async () => {
+  it('keeps their row on a past qualifier’s board, below the field with no place, as on the qualifier page', async () => {
+    const entry = (player: string) => ({ id: `e-${player}`, qualifier_id: 'q1', player_id: player, status: 'entered' });
+    tables.current['rpc:golf_player_profiles'] = { data: [{ id: 'ann', first_name: 'Ann', last_name: 'Test', graduation_year: 2028 }] };
+    tables.current.golf_qualifier_entries = { data: [entry('ann'), entry('gone')] };
+    tables.current['rpc:golf_qualifier_entrant_names'] = { data: [{ qualifier_id: 'q1', player_id: 'gone', first_name: null, last_name: null, on_team: false, member_status: null }] };
     ROWS = [posted('a1', 'ann', 2, { round_type: 'qualifier', qualifier_id: 'q1', qualifier_round_number: 1 }), posted('g1', 'gone', 2, { round_type: 'qualifier', qualifier_id: 'q1', qualifier_round_number: 1, total_score: 70, score_to_par: -2, front_nine: 35, back_nine: 35 })];
     const data = await load();
-    expect(data.events[0]?.board.map((b) => b.player)).toEqual([FORMER_MEMBER, 'Ann Test']);
+    expect(data.events[0]?.board.map((b) => [b.playerId, b.position, b.total])).toEqual([['ann', 1, 74], ['gone', null, 70]]);
+    expect(data.events[0]?.roundsPlayed).toBe(1);
+    // A page that lists none of their rounds (CoachHelm’s Ask) doesn’t list them on the board either.
+    expect((await loadTeamRounds({ teamId: 't1' })).events[0]?.board.map((b) => b.playerId)).toEqual(['ann']);
   });
 });
 

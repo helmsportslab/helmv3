@@ -9,6 +9,7 @@ import type { TourLinkCandidateRow } from '@/lib/golf/tournaments-tables';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
 import { loadSeasonBoards } from './qualifiers';
+import { FORMER_MEMBER } from '../lib/person-fallback';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
 import { type ChEventSuggestion, teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 import { readUnsentRows, toUnsentRounds } from './unsent-rounds';
@@ -82,6 +83,8 @@ export async function loadTeamRounds(input: {
 
   const rows: ChTeamRoundRow[] = [];
   let failed = false;
+  // Who left but has rounds in the history: listed on the boards those rounds are part of (RND-C37).
+  let left: Array<{ id: string; name: string }> = [];
   // Chunked and paged: a team's history is past PostgREST's 1,000-row cap in a few seasons, and a long id list overruns the URL.
   for (const ids of chunkIds(roster.map((p) => p.id))) {
     const res = await fetchAllRowsResult<ChTeamRoundRow>(
@@ -121,7 +124,9 @@ export async function loadTeamRounds(input: {
       log('former', res.error);
       failed = true;
     } else {
-      rows.push(...(res.data ?? []).filter((r) => !onRoster.has(r.player_id) && !input.excludePlayerIds?.includes(r.player_id)));
+      const theirs = (res.data ?? []).filter((r) => !onRoster.has(r.player_id) && !input.excludePlayerIds?.includes(r.player_id));
+      rows.push(...theirs);
+      left = [...new Set(theirs.map((r) => r.player_id))].map((id) => ({ id, name: FORMER_MEMBER }));
     }
   }
 
@@ -146,7 +151,7 @@ export async function loadTeamRounds(input: {
       log('events', tourRes.error ?? statusRes.error ?? qualRes.error);
     } else {
       eventNames = new Map(qualRes.data.flatMap((q) => (q.name?.trim() ? [[q.id, q.name.trim()] as const] : [])));
-      const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: roster });
+      const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: [...roster, ...left] });
       events = season.events;
       linked = list.map((r) => ({ ...r, event: season.roundEvents.get(r.id) ?? null }));
     }

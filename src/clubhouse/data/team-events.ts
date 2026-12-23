@@ -242,9 +242,10 @@ function qualifierBoard(draft: Draft, show: ReadonlySet<string> | null): { board
   };
   const listed = (rows: readonly ChQRow[]) => rows.filter((r) => !show || show.has(r.playerId)).map(entry);
   const field = listed(board.rows);
-  // A player who withdrew or was disqualified sits below the field, as on the qualifier page; one who left the team isn't listed here.
-  const out = listed((board.out ?? []).filter((r) => r.out !== 'left'));
-  return { board: [...field, ...out], roundsPlayed: field.reduce((m, e) => Math.max(m, e.rounds.length), 0), countBest: board.countBest ?? null };
+  // A player who withdrew, was disqualified or has left the team sits below the field with no place, as on the qualifier page. One who
+  // left is here only where the page lists their rounds (RND-C37).
+  const out = listed(board.out ?? []);
+  return { board: [...field, ...out], roundsPlayed: (field.length ? field : out).reduce((m, e) => Math.max(m, e.rounds.length), 0), countBest: board.countBest ?? null };
 }
 
 /**
