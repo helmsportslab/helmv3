@@ -1,6 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { openWorkspace } from './hub-board-helpers';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -432,40 +432,30 @@ describe('posts are marked seen when a player has Announcements on screen, up to
     await new Promise((r) => setTimeout(r, 10));
     expect(badges.refetch).not.toHaveBeenCalled();
   });
+});
 
-  it('a mark that failed is tried once more on its own, then whenever the tab is opened again', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const answers = [{ success: false, error: 'no' }, { success: false, error: 'no' }, { success: true }];
-      const markAnnouncementsSeen = vi.fn(() => Promise.resolve(answers.shift()!));
-      render(tree(PREVIEW_HUB_PLAYER, writes({ markAnnouncementsSeen }), 'ann'));
-      await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
-      await act(() => vi.advanceTimersByTimeAsync(5_000));
-      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(2);
-      await act(() => vi.advanceTimersByTimeAsync(60_000));
-      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(2);
-      expect(badges.refetch).not.toHaveBeenCalled();
-      const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      for (const name of ['Travel', 'Announcements']) await openWorkspace(u, name);
-      await waitFor(() => expect(badges.refetch).toHaveBeenCalledTimes(1));
-      expect(markAnnouncementsSeen.mock.calls).toEqual([[newest], [newest], [newest]]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+describe('a seen mark that fails is tried again the next time the tab opens', () => {
+  const refusedOnce = () => vi.fn(ok).mockImplementationOnce(() => Promise.resolve({ success: false, error: 'no' }) as never);
 
-  it('a mark that failed is not tried from another tab', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const markAnnouncementsSeen = vi.fn(() => Promise.resolve({ success: false, error: 'no' }));
-      render(tree(PREVIEW_HUB_PLAYER, writes({ markAnnouncementsSeen }), 'ann'));
-      await waitFor(() => expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1));
-      await openWorkspace(userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), 'Travel');
-      await act(() => vi.advanceTimersByTimeAsync(60_000));
-      expect(markAnnouncementsSeen).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it.each([
+    ['Announcements', 'markAnnouncementsSeen'],
+    ['Travel', 'markTravelSeen'],
+  ] as const)('%s: again after a refusal, not after a success', async (name, action) => {
+    const mark = refusedOnce();
+    show(PREVIEW_HUB_PLAYER, writes({ [action]: mark }), 'home');
+    const u = userEvent.setup();
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(badges.refetch).not.toHaveBeenCalled();
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mark).toHaveBeenCalledTimes(2);
   });
 });
 

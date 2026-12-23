@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 /**
  * Fairway player hub (Home / Team Hub, getPlayerHubSummaryData): the
@@ -52,13 +52,18 @@ const hubEvent = (id: string, event_type: string, rsvp_status: string | null) =>
   is_mandatory: false, rsvp_status, going_count: 0, maybe_count: 0,
 });
 
+/** Each `p_since` the events were asked for with. */
+const since: string[] = [];
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: (table: string) => chain(table),
-    rpc: async () => ({
-      data: [hubEvent('practice', 'practice', null), hubEvent('one-on-one', 'meeting', null), hubEvent('captains', 'meeting', 'pending')],
-      error: null,
-    }),
+    rpc: async (_name: string, args: { p_since: string }) => {
+      since.push(args.p_since);
+      return {
+        data: [hubEvent('practice', 'practice', null), hubEvent('one-on-one', 'meeting', null), hubEvent('captains', 'meeting', 'pending')],
+        error: null,
+      };
+    },
   }),
 }));
 
@@ -71,6 +76,7 @@ beforeEach(() => {
   logServerError.mockClear();
   outcomes.clear();
   tablesRead.length = 0;
+  since.length = 0;
   session.value = { userId: 'u1', role: 'player', coach: null, player: { id: 'p1' } };
   outcomes.set('golf_event_attendance', { data: [{ event_id: 'captains', player_id: 'p1' }], error: null });
 });
@@ -90,5 +96,17 @@ describe('player hub: meetings are for their invitees', () => {
     session.value = { userId: 'u2', role: 'coach', coach: { id: 'c1', organization_id: 'o1' }, player: null };
     expect(await hubEventIds()).toEqual(['practice', 'one-on-one', 'captains']);
     expect(tablesRead).not.toContain('golf_event_attendance');
+  });
+});
+
+describe('player hub: how far back events are read', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('reaches a one-day all-day event in the evening of its own day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 8:30 PM in New York on 14 October; the event is stored at 00:00 UTC that day.
+    vi.setSystemTime(new Date('2026-10-15T00:30:00Z'));
+    await hubEventIds();
+    expect(Date.parse(since[0]!)).toBeLessThanOrEqual(Date.parse('2026-10-14T00:00:00Z'));
   });
 });

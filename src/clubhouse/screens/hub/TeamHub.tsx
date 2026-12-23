@@ -26,7 +26,6 @@ import { HubBoard } from './board/HubBoard';
 import { CreateMenu, type CreateActions } from './board/CreateMenu';
 import { HubWorkspace, type WorkspaceTab } from './board/HubWorkspace';
 import { uploadRefusal } from './upload-rules';
-import { useSeenMark } from './use-seen-mark';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
 import '../../styles/hub.css';
@@ -324,13 +323,51 @@ export function TeamHub({
   };
 
   // A player's Travel tab clears the travel part of the badge, once a visit: production's Travel page does this on
-  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab.
-  useSeenMark(!coach && tab === 'travel' ? 'travel' : '', writes.markTravelSeen, recount, { surface: 'hub.travel', action: 'markTravelSeen' });
+  // mount (markTravelSeen), and /golf/dashboard/travel now opens this tab. A failed mark leaves the badge as it was, and the next time they open the tab tries again.
+  const travelSeen = useRef(false);
+  useEffect(() => {
+    if (coach || tab !== 'travel' || travelSeen.current || !writes.markTravelSeen) return;
+    travelSeen.current = true;
+    const failed = (err: unknown) => {
+      travelSeen.current = false;
+      chReport(err, { surface: 'hub.travel', action: 'markTravelSeen', severity: 'low' });
+    };
+    void writes
+      .markTravelSeen()
+      .then((res) => {
+        const seen = normalise(res);
+        if (seen.success) recount();
+        else failed(new Error(seen.error || 'travel seen mark failed'));
+      })
+      .catch(failed);
+    // recount reads the badge context of this render; it is stable enough for a one-off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coach, tab, writes]);
 
   // Announcements does the same for ordinary posts, up to the newest one it shows: once a visit, and again only if a newer
   // post arrives while the tab is open. A post that asks for a Got it counts until it has one.
   const newestPost = coach || data.announcements.error ? '' : data.announcements.rows.reduce((at, a) => (a.createdAt > at ? a.createdAt : at), '');
-  useSeenMark(tab === 'ann' ? newestPost : '', writes.markAnnouncementsSeen, recount, { surface: 'hub.announcements', action: 'markAnnouncementsSeen' });
+  const postsSeen = useRef('');
+  useEffect(() => {
+    if (tab !== 'ann' || !newestPost || newestPost <= postsSeen.current || !writes.markAnnouncementsSeen) return;
+    const before = postsSeen.current;
+    postsSeen.current = newestPost;
+    const failed = (err: unknown) => {
+      // Unless a newer post was marked meanwhile, the next time they open the tab tries again.
+      if (postsSeen.current === newestPost) postsSeen.current = before;
+      chReport(err, { surface: 'hub.announcements', action: 'markAnnouncementsSeen', severity: 'low' });
+    };
+    void writes
+      .markAnnouncementsSeen(newestPost)
+      .then((res) => {
+        const seen = normalise(res);
+        if (seen.success) recount();
+        else failed(new Error(seen.error || 'announcements seen mark failed'));
+      })
+      .catch(failed);
+    // recount reads the badge context of this render; it is stable enough for a one-off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newestPost, tab, writes]);
 
   const onReply = reply;
   const onAck = ack;
