@@ -692,7 +692,7 @@ function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: 
       if (normalise(res).success) onClose();
       return res;
     },
-    { done: `Reason saved for ${c.name}`, failed: 'Couldn’t save the reason', hint: 'The place is still theirs. Try again.', code: 'CH-09010' },
+    { done: `Reason saved for ${c.name}`, failed: 'Couldn’t save the reason', hint: 'Nothing changed. Try again.', code: 'CH-09010' },
   );
   return (
     <Modal

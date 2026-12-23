@@ -238,6 +238,7 @@ export function selectionReason(error: string | undefined): string | null {
   if (/places at the cut locked/i.test(error)) return 'Places at the cut are given once you start selecting.';
   if (/slots filled/i.test(error)) return 'Every pick is taken. Remove one first.';
   if (/places at the cut are chosen/i.test(error)) return 'Every place at the cut is given. Take one back first.';
+  if (/no longer theirs/i.test(error)) return 'That place was taken back, so the reason wasn’t saved. Reload to see who has it.';
   if (/not tied at the cut/i.test(error)) return 'That player isn’t level at the cut any more. Reload to see the standings.';
   if (/keep the reason to/i.test(error)) return error;
   if (/reasoning required/i.test(error)) return 'Say why you picked this player.';

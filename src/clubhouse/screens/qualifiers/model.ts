@@ -359,8 +359,11 @@ export function buildBoard(input: {
   status: ChQStatus;
   selectionState: ChQSelectionState;
   selections: ChQSelection[] | null;
-  /** Players holding a saved place while selection is closed: the coach's board marks them "Picked, not confirmed". */
-  saved?: readonly string[];
+  /**
+   * The places saved while selection is closed: the coach's board marks them "Picked, not confirmed". A squad reopened
+   * after a confirm still holds its places on score (`top_score`), which nobody picked: those are marked only at a tie.
+   */
+  saved?: readonly Pick<ChQSelection, 'playerId' | 'type'>[];
   /**
    * The rounds scheduled. With it, a player is on the Bubble only with at least `bubbleMinRounds` rounds in (P009-C2).
    * Every Clubhouse caller passes it; a caller without it (an older test of the shared ranking) gets the ungated state.
@@ -410,8 +413,11 @@ export function buildBoard(input: {
 
   // A place on score needs no mark of its own; a pick, an exempt player and a settled tie do, until the squad is confirmed.
   if (input.saved?.length && input.selectionState === 'closed') {
-    const held = new Set(input.saved);
-    for (const row of [...scored, ...unscored]) if (held.has(row.playerId) && row.state !== 'qualified') row.saved = true;
+    const held = new Map(input.saved.map((s) => [s.playerId, s.type]));
+    for (const row of [...scored, ...unscored]) {
+      const type = held.get(row.playerId);
+      if (type === 'coach_pick' || (type && row.state === 'tie')) row.saved = true;
+    }
   }
 
   const mixed = mixedLengthRounds(input.rounds);

@@ -99,10 +99,26 @@ describe('zonesOf', () => {
   });
 
   it('closed: a pick the coach saved is counted and marked, and is not on the team yet', () => {
-    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 5, picks: 1, status: 'completed', selectionState: 'closed', selections: null, saved: ['theo', 'sam'], numRounds: 2 });
+    const b = buildBoard({ entrants: FIELD, rounds: TWO_ROUNDS, squad: 5, picks: 1, status: 'completed', selectionState: 'closed', selections: null, saved: [{ playerId: 'theo', type: 'top_score' }, { playerId: 'sam', type: 'coach_pick' }], numRounds: 2 });
     // A place on score needs no mark; the pick with no round in does.
     expect([...b.rows, ...b.unscored].filter((r) => r.saved).map((r) => r.playerId)).toEqual(['sam']);
     expect(zonesOf(b, 'completed', 'closed').find((z) => z.id === 'waiting')!.caption).toBe('1 of 1 pick made, not confirmed');
+  });
+
+  it('reopened: the places on score left from the last confirm are not picks, wherever those players stand now', () => {
+    const was = ['theo', 'eli', 'ava', 'mia'].map((playerId) => ({ playerId, type: 'top_score' as const }));
+    const reopened = (status: ChQStatus, rounds = TWO_ROUNDS) =>
+      buildBoard({ entrants: FIELD, rounds, squad: 5, picks: 1, status, selectionState: 'closed', selections: null, saved: [...was, { playerId: 'sam', type: 'coach_pick' }], numRounds: 2 });
+    const marked = (b: ReturnType<typeof reopened>) => [...b.rows, ...b.unscored].filter((r) => r.saved).map((r) => r.playerId);
+    expect(marked(reopened('in_progress'))).toEqual(['sam']);
+    // Mia was in on score when the squad was confirmed and is below the line now.
+    const b = reopened('completed');
+    expect(marked(b)).toEqual(['sam']);
+    expect(zonesOf(b, 'completed', 'closed').find((z) => z.id === 'waiting')!.caption).toBe('1 of 1 pick made, not confirmed');
+    // Level at the cut, a place is the coach's to give, so the one given is marked.
+    const tie = reopened('completed', [...TWO_ROUNDS.filter((r) => r.playerId !== 'mia'), round('mia', 1, 1), round('mia', 2, 2)]);
+    expect(tie.rows.filter((r) => r.state === 'tie').map((r) => r.playerId).sort()).toEqual(['jonah', 'mia']);
+    expect(marked(tie).sort()).toEqual(['mia', 'sam']);
   });
 
   it('confirmed: a player placed with no round in is on the team, not among those who missed it', () => {

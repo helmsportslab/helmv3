@@ -22,7 +22,8 @@ Held items:     none
 - **A place for a player with no round.** An exempt player or a coach's pick now
   reads as made the team once the squad is confirmed.
 - **Saved picks.** While a closed qualifier waits for the coach, saved places are
-  marked "Picked, not confirmed" on the coach's board. Players don't see them.
+  marked "Picked, not confirmed" on the coach's board. Players don't see them. In
+  a reopened squad, the places the scores gave are not marked as picks.
 - **After the last day.** A player reads "Past last day · awaiting coach's final",
   not "Closed", and the page still offers the round until the coach closes it.
 - **Closing.** The closed note, the confirm and the round sheet say that a round
@@ -35,10 +36,11 @@ Held items:     none
 - **Before the standings close.** The question a coach confirms names who gains,
   loses or ties for a place on score, and which exempt players take a pick.
 - **Exempt players when selecting starts.** With fewer picks than exempt players,
-  the coach is told how many have no place. A player who withdrew no longer takes
-  a pick. An exempt player with no round in can be picked.
+  the coach is told how many have no place. A player who withdrew or left the team
+  no longer takes a pick. An exempt player with no round in can be picked.
 - **A tie at the cut.** The coach can add why a level player got the place, up to
-  280 characters. Only coaches see it.
+  280 characters. Only coaches see it. If the place was taken back meanwhile, the
+  reason isn't saved and the place stays taken back.
 - **Choosing a pick.** Each player shows their last three totals, season average
   and average at this qualifier's courses. Practice and 9-hole rounds are left
   out, as on the roster.

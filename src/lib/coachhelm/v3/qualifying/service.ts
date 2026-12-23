@@ -24,7 +24,7 @@ import { notifyPlayersOfSelectionOutcome, notifySquadReopened } from './player-n
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { exemptAtClose, exemptPickReason, readQualifierExemptions } from '@/lib/golf/qualifier-exemptions';
-import { entryOutOf, readScoreCorrections } from '@/lib/golf/qualifier-adjustments';
+import { entryOutOf, readEntrantNames, readScoreCorrections, stillMember } from '@/lib/golf/qualifier-adjustments';
 
 /** The refusal when the squad is confirmed: it is frozen until the coach reopens it (qualifiers audit 2026-12-02, P1 1). */
 export const SQUAD_FROZEN = 'the squad is confirmed: reopen the squad first';
@@ -125,14 +125,17 @@ async function placeExemptPlayers(supabase: Sb, qualifier_id: string, user_id: s
     const read = await readQualifierExemptions(supabase, qualifier_id);
     if (read.error) throw new Error(read.error.message);
     if (!read.exemptions.length) return 0;
-    const [{ data: q, error: qErr }, { data: entries, error: eErr }, { data: picks, error: pErr }] = await Promise.all([
+    const [{ data: q, error: qErr }, { data: entries, error: eErr }, { data: picks, error: pErr }, names] = await Promise.all([
       supabase.from('golf_qualifiers').select('selection_slots_coach_pick').eq('id', qualifier_id).maybeSingle(),
       supabase.from('golf_qualifier_entries').select('player_id, status').eq('qualifier_id', qualifier_id),
       supabase.from('golf_qualifier_selections').select('player_id').eq('qualifier_id', qualifier_id).eq('selection_type', 'coach_pick'),
+      readEntrantNames(supabase, [qualifier_id]),
     ]);
-    if (qErr || eErr || pErr || !q) throw new Error(describeError(qErr ?? eErr ?? pErr ?? 'qualifier not found'));
-    // Q10: a player who withdrew or was disqualified is never a pick, exempt or not.
-    const entered = new Set((entries ?? []).filter((e) => !entryOutOf(e.status)).map((e) => e.player_id));
+    if (qErr || eErr || pErr || names.error || !q) throw new Error(describeError(qErr ?? eErr ?? pErr ?? names.error ?? 'qualifier not found'));
+    // Q10: a player who withdrew or was disqualified is never a pick, exempt or not. Nor is one who has left the team,
+    // whom the board shows out of the field too (Q11).
+    const left = new Set(names.rows.filter((n) => !stillMember(n)).map((n) => n.player_id));
+    const entered = new Set((entries ?? []).filter((e) => !entryOutOf(e.status) && !left.has(e.player_id)).map((e) => e.player_id));
     const picked = new Set((picks ?? []).map((p) => p.player_id));
     const now = new Date().toISOString();
     const due = exemptAtClose(read.exemptions, { entered, picked, slots: q.selection_slots_coach_pick });
@@ -273,7 +276,8 @@ export async function setCoachPick(
  * selection before confirm), or take it back. Only while selection is closed,
  * only for a player tied at the cut, and never more than the places the tie
  * leaves. The player is level on score, so why is asked but never required: given, it is kept with the place through
- * confirm; left out, a reason already there stays.
+ * confirm; left out, a reason already there stays. A reason only ever goes on a place the player holds: when another
+ * coach has taken it back, saving one is refused and never gives the place again.
  */
 export async function chooseTiePlace(
   supabase: Sb,
@@ -289,15 +293,15 @@ export async function chooseTiePlace(
   if (!tie || !cand?.tied_at_cut) return { ok: false, error: 'player is not tied at the cut' };
 
   if (args.give) {
-    // The place is theirs already: only a new reason is left to write.
-    if (cand.is_top_score_slot && args.reason === undefined) return { ok: true, data: undefined };
-    if (!cand.is_top_score_slot && tie.chosen >= tie.places) return { ok: false, error: `all ${tie.places} places at the cut are chosen` };
+    if (args.reason !== undefined) return writeTieReason(supabase, { ...args, reason: args.reason, held: cand.is_top_score_slot });
+    if (cand.is_top_score_slot) return { ok: true, data: undefined };
+    if (tie.chosen >= tie.places) return { ok: false, error: `all ${tie.places} places at the cut are chosen` };
     const { error } = await writeSelections(supabase, [
       {
         qualifier_id: args.qualifier_id,
         player_id: args.player_id,
         selection_type: 'top_score',
-        coach_reasoning: args.reason?.trim() || null,
+        coach_reasoning: null,
         selected_by_user_id: args.user_id,
         selected_at: new Date().toISOString(),
       },
@@ -314,6 +318,24 @@ export async function chooseTiePlace(
     .eq('selection_type', 'top_score');
   if (error) return { ok: false, error: error.message };
   return { ok: true, data: undefined };
+}
+
+/** The reason on a place already given: an UPDATE of the row there is, so a place taken back since it was read stays taken back. */
+async function writeTieReason(
+  supabase: Sb,
+  args: { qualifier_id: string; player_id: string; reason: string; held: boolean },
+): Promise<ServiceResult> {
+  const gone = { ok: false as const, error: 'the place at the cut is no longer theirs' };
+  if (!args.held) return gone;
+  const { data, error } = await supabase
+    .from('golf_qualifier_selections')
+    .update({ coach_reasoning: args.reason.trim() || null })
+    .eq('qualifier_id', args.qualifier_id)
+    .eq('player_id', args.player_id)
+    .eq('selection_type', 'top_score')
+    .select('player_id');
+  if (error) return { ok: false, error: error.message };
+  return data?.length ? { ok: true, data: undefined } : gone;
 }
 
 /**

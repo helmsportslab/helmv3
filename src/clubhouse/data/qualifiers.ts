@@ -707,7 +707,13 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
           status: as,
           selectionState,
           selections,
-          saved: selectionState === 'closed' ? (selRes.data ?? []).map((s) => s.player_id) : undefined,
+          saved:
+            selectionState === 'closed'
+              ? ((selRes.data ?? []) as Array<{ player_id: string; selection_type: string }>).map((s) => ({
+                  playerId: s.player_id,
+                  type: s.selection_type === 'coach_pick' ? ('coach_pick' as const) : ('top_score' as const),
+                }))
+              : undefined,
           numRounds: q.num_rounds,
           tieRule: rulesRead.rules.tieRule,
           countBest: rulesRead.rules.countBest,
