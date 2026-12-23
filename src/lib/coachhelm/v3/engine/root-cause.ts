@@ -73,6 +73,7 @@ import {
 import { getMetricRenderConfig } from '../standing/metric-config';
 import { comparisonNumber } from './comparison-number';
 import { proportionDiffInterval } from '../stats/intervals';
+import { firstPuttRangeOf, puttLeaveRangeOf } from '@/lib/golf/putt-make';
 import type {
   Diagnosis,
   DiagnosisBasis,
@@ -151,7 +152,7 @@ export interface SequenceTarget {
   rollup: SequenceEventKind | 'coverage';
   /** approach: the `bandOf` band. */
   band?: string;
-  /** putt: first-putt distance range in feet, `[min, max)`; max null = open. */
+  /** putt: first-putt distance range in feet, `(min, max]` as in putt-make; max null = open. */
   puttRange?: readonly [number, number | null];
   /** par: which par. */
   par?: number;
@@ -311,8 +312,8 @@ function fmtDir(dir: string | null): string {
  *  is not recorded: an unrecorded step is not a path (review S1). */
 function recoveryLeave(feet: number | null): string | null {
   if (feet === null) return null;
-  if (feet < 6) return 'inside 6 ft';
-  if (feet < 20) return '6–20 ft';
+  if (feet <= 6) return 'inside 6 ft';
+  if (feet <= 20) return '6–20 ft';
   return '20+ ft';
 }
 
@@ -330,12 +331,9 @@ function lieWord(lie: string | null): string {
  *  the leave is not recorded (the putt family's data gap names it). */
 function leaveBucket(feet: number | null): string | null {
   if (feet === null) return null;
-  if (feet < 3) return 'inside 3 ft';
-  if (feet < 6) return '3–6 ft';
-  if (feet < 10) return '6–10 ft';
-  if (feet < 20) return '10–20 ft';
-  if (feet < 35) return '20–35 ft';
-  return '35+ ft';
+  // Fine up to 10 ft, then the first-putt ranges: one set of edges and words.
+  const leave = puttLeaveRangeOf(feet);
+  return leave.hi === null ? firstPuttRangeOf(feet).label : leave.label;
 }
 
 function isHoled(s: ShotFact): boolean {
@@ -481,7 +479,7 @@ function holeOccurrences(
       const first = shots[idx]!;
       const d = first.distance_to_hole_before_feet;
       const [min, max] = target.puttRange!;
-      if (d === null || d < min || (max !== null && d >= max)) return out;
+      if (d === null || (min > 0 && d <= min) || (max !== null && d > max)) return out;
       const failed = !isHoled(first);
       const ev = eventFor(events, first.shot_number);
       let pattern: string | null = null;

@@ -26,7 +26,7 @@ describe('putt-distance copy (F-0070)', () => {
     expect(c.content).not.toContain('95% range');
     expect(c.content).not.toContain('~');
     expect(count(c.content, '35%')).toBe(1);
-    expect(c.content).toMatch(/\(30 days, 40 attempts, likely \d+–\d+%\)\. PGA/);
+    expect(c.content).toMatch(/\(30 days, 40 attempts, likely \d+–\d+%\); PGA/);
     expect(c.evidence.comparison_value).toBe(56.64);
   });
   it("the read's sentence and its bar give the same Tour figure for 3 to 5 feet (CH-C31)", () => {

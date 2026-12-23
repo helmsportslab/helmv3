@@ -229,9 +229,8 @@ export function composeUnderReading(agg: UnderReadingAggregate): ComposedContent
     ...inBothVoices((v) => ({
       title: 'Breaking putts are missing on the low side',
       content:
-        `Of the ${a.tagged} misses on breaking putts ${v.player} tagged with a side (${covPct}% of ${a.misses} misses), ${a.low} finished low (${a.low_pct}%) and ${a.high} high. ` +
+        `Of the ${a.tagged} misses on breaking putts ${v.player} tagged with a side (${covPct}% of ${a.misses} misses), ${a.low} finished low (${a.low_pct}%) and ${a.high} high; ${v.your} teammates' were ${teamPct}% low. ` +
         `${breakText('Left-to-right:', r.by_break.left_to_right)}; ${breakText('right-to-left:', r.by_break.right_to_left)}.` +
-        ` ${v.Your} teammates' tagged misses were ${teamPct}% low.` +
         ' A low miss comes from too little break or too soft a pace; the tags do not say which.',
     })),
     priority: 'low',

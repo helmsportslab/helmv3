@@ -124,7 +124,7 @@ describe('ScramblingGenerator', () => {
     expect(c.evidence.comparison_value).toBe(45);
     expect(c.evidence.comparison_label).toBe('LPGA Tour sand save avg');
     expect(c.evidence.comparison_source).toBe('pga_baseline');
-    expect(c.content).toContain('LPGA Tour sand-save average is 45%.');
+    expect(c.content).toContain('; the LPGA Tour averages 45%.');
     expect(c.content).not.toContain('55%');
     expect(c.content.toLowerCase()).not.toMatch(/college|estimated/);
   });
@@ -133,7 +133,7 @@ describe('ScramblingGenerator', () => {
     const g = new ScramblingGenerator(PLAYER_ID, 'sand');
     const c = g.composeContent(makeAgg({ playerValue: 30, attempts: 12, rounds_played: 20, gender: 'mens' }));
     expect(c.evidence.comparison_value).toBe(54.84);
-    expect(c.content).toContain('PGA Tour sand-save average is 55%.');
+    expect(c.content).toContain('; the PGA Tour averages 55%.');
   });
 
   it('exposes the player\'s own sand attempts/round for attempt-rate sizing', () => {
@@ -174,7 +174,7 @@ describe('ScramblingGenerator — Phase E honest 90d window + attempt disclosure
   it('discloses the bunker attempt count alongside the sand-save rate', () => {
     const c = new ScramblingGenerator(PLAYER_ID, 'sand')
       .composeContent(makeAgg({ attempts: 20, failure_mode: 'mixed' }));
-    expect(c.content).toMatch(/20 attempts/);
+    expect(c.content).toMatch(/of 20 sand shots/);
     expect(c.evidence.sample_n).toBe(20);
   });
 });
@@ -288,7 +288,7 @@ describe('audit row 28 — bunker play recomputed from raw shots', () => {
     const agg = await g.aggregate();
     expect(agg!.failure_mode).toBe('mixed');
     const c = g.composeContent(agg!);
-    expect(c.content).toContain('13 reached the green, and 2 of those 13 needed one putt or none.');
+    expect(c.content).toContain('13 of 30 sand shots reached the green, and 2 of those 13 needed one putt or none.');
     expect(`${c.title} ${c.content}`).not.toMatch(/fine|not the escape|not your splash/i);
   });
 
@@ -297,7 +297,7 @@ describe('audit row 28 — bunker play recomputed from raw shots', () => {
       playerValue: 25, attempts: 12, rounds_played: 8, reached_green_n: 9, failed_escape_n: 3,
       two_putt_after_reach_n: 6, failure_mode: 'mixed',
     }));
-    expect(c.content).toContain('(12 attempts). 9 reached the green, and 3 of those 9 needed one putt or none.');
+    expect(c.content).toContain('9 of 12 sand shots reached the green, and 3 of those 9 needed one putt or none.');
     expect(`${c.title} ${c.content}`).not.toMatch(/the lag|is the leak|driver is|splash/i);
   });
 

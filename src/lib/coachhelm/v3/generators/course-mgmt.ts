@@ -319,7 +319,7 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
 
     if (agg.variant === 'penalty') {
       const valueDisp = agg.metric_value.toFixed(1);
-      const anchorClause = `The ${agg.anchor_label} averages ~${agg.anchor_value.toFixed(1)}`;
+      const anchorClause = `the ${agg.anchor_label} averages ~${agg.anchor_value.toFixed(1)}`;
       return {
         ...inBothVoices((v) => framing === 'strength' ? {
           title: `Few penalty strokes: ${valueDisp} per round`,
@@ -331,9 +331,9 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
           title: `Penalty strokes: ${valueDisp} per round`,
           content:
             `Across all ${agg.rounds_played} rounds on file ${v.pick("you're", 'the player is')} averaging ` +
-            `${valueDisp} penalty strokes per round. ${anchorClause}.` +
+            `${valueDisp} penalty strokes per round; ${anchorClause}.` +
             causeClause(v) + worstClause(v) +
-            ` Every penalty avoided is worth ~1.5 strokes per round.` +
+            ` Each penalty costs about 1.5 strokes.` +
             staleDataSuffix(agg.last_round_date),
         }),
         framing,
@@ -371,7 +371,7 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
 
     // big_number variant
     const valueDisp = `${agg.metric_value.toFixed(1)}%`;
-    const anchorClause = `The ${agg.anchor_label} is ~${agg.anchor_value.toFixed(1)}%`;
+    const anchorClause = `the ${agg.anchor_label} is ~${agg.anchor_value.toFixed(1)}%`;
     return {
       ...inBothVoices((v) => framing === 'strength' ? {
         title: `Few double bogeys: ${valueDisp} of holes`,
@@ -383,7 +383,7 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
         title: `Double bogey-or-worse rate: ${valueDisp}`,
         content:
           `Across all ${agg.rounds_played} rounds on file, ${valueDisp} of ${v.pick('holes', "the player's holes")} ` +
-          `ended in double bogey or worse. ${anchorClause}.` +
+          `ended in double bogey or worse; ${anchorClause}.` +
           causeClause(v) + worstClause(v) + staleDataSuffix(agg.last_round_date),
       }),
       framing,

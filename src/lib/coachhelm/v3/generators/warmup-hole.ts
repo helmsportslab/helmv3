@@ -201,12 +201,11 @@ export class WarmupHoleGenerator extends BaseGenerator<WarmupHoleAggregate> {
       content:
         `Across ${v.players} last ${agg.rounds_with_hole1} rounds, hole 1 plays ` +
         `${absDelta} strokes ${direction} than same-par holes 2-18 ` +
-        `(hole 1 = ${hole1Disp}/hole; matched rest of round = ${restDisp}/hole).` +
+        `(hole 1 = ${hole1Disp}/hole; matched rest of round = ${restDisp}/hole); the Tour average is about 0.1 strokes.` +
         causeClause(v) +
         (agg.delta_ci_low != null && agg.delta_ci_high != null
           ? ` 95% range +${agg.delta_ci_low.toFixed(2)} to +${agg.delta_ci_high.toFixed(2)} strokes.`
           : '') +
-        ` The Tour average is about 0.1 strokes.` +
         staleDataSuffix(agg.last_round_date),
     }));
 

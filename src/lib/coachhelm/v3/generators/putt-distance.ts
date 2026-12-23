@@ -113,8 +113,7 @@ const BUCKET_BAND_CLASS: Record<PuttBucketKey, 'makeable' | 'lag'> = {
   '25_plus_ft': 'lag',
 };
 
-/** A makeable band is "well below" Tour when this many pp short — the
- *  highest-leverage verdict. Below the smaller gap = a watch verdict. */
+/** A makeable band is "well below" Tour when this many points short, and is ranked above a smaller gap. */
 const MAKEABLE_BIG_GAP_PP = 15;
 
 interface PuttDistanceAggregate extends GeneratorAggregate {
@@ -238,7 +237,9 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
 
     const signature = `putt_distance:${agg.bucket}`;
     const bandClass = BUCKET_BAND_CLASS[agg.bucket];
-    const gapPp = pgaValue - agg.playerValue; // positive = below anchor
+    // Positive = below the Tour. Worked out from the two whole numbers the sentence prints, so a reader who subtracts them
+    // gets the same answer (CH-C60).
+    const gapPp = Math.round(pgaValue) - Math.round(agg.playerValue);
     const gate = attemptGate(agg.attempts);
     // 95% interval on the band rate (audit row 24): an 8-12 putt band moves
     // 8-12 points on a single putt, so the number never ships bare.
@@ -252,7 +253,7 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
     ].filter(Boolean);
     const base = (v: Voice) =>
       `${v.Player} ${v.pick('make', 'makes')} ${valueDisp} of putts from ${label} over ${v.your} last ${agg.rounds_played} rounds` +
-      `${aside.length ? ` (${aside.join(', ')})` : ''}. ` +
+      `${aside.length ? ` (${aside.join(', ')})` : ''}; ` +
       `${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour players make ${pgaValue.toFixed(0)}%.`;
 
     let verdict: (v: Voice) => string;
@@ -261,12 +262,11 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
       verdict = (v) => ` ${v.Youre} at or above the Tour rate here, a strength, leave it alone.`;
       composedPriority = 'low';
     } else if (bandClass === 'makeable') {
-      // Makeable distance below Tour = the highest-leverage, fastest-to-fix leak.
-      const lead = (v: Voice) => gapPp >= MAKEABLE_BIG_GAP_PP
-        ? `This is ${v.your} highest-leverage putting band:`
-        : `Worth tightening:`;
+      // Each range is written on its own, so none may call itself the player's biggest: that let one player hold two
+      // "highest-leverage" ranges (CH-C60). The order of the reads says which one comes first.
+      const lead = gapPp >= MAKEABLE_BIG_GAP_PP ? 'Worth regular practice:' : 'Worth tightening:';
       verdict = (v) =>
-        ` ${lead(v)} ${label} is makeable distance and ${v.youre} ${Math.round(gapPp)} points below Tour. ` +
+        ` ${lead} ${label} is makeable distance and ${v.youre} ${gapPp} ${gapPp === 1 ? 'point' : 'points'} below Tour. ` +
         `The fix is a gate drill (two tees a ball-width apart) plus a daily short-putt ladder: ` +
         `pure-strike reps, not green-reading.`;
       composedPriority = gapPp >= MAKEABLE_BIG_GAP_PP ? 'medium' : 'low';

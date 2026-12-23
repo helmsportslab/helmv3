@@ -281,12 +281,13 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
             : '';
         title = `Sand save rate: ${saveDisp}`;
         driver =
-          `Across ${agg.rounds_played} rounds ${v.player} got up-and-down ${saveDisp} of the time from sand (${agg.attempts} attempts). ` +
-          `${agg.reached_green_n} reached the green${thenPutted}. ` +
+          `Across ${agg.rounds_played} rounds ${agg.reached_green_n} of ${agg.attempts} sand shots reached the green${thenPutted}. ` +
           `The shots on file don't show which half costs more saves.`;
       }
+      // The Tour's rate goes in the first line, beside the player's own (CH-C59).
       const content =
-        `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ${Math.round(anchor)}%.` +
+        `${v.Player} ${v.pick('get', 'gets')} up-and-down from sand ${saveDisp} of the time; ` +
+        `the ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour averages ${Math.round(anchor)}%. ${driver}${rangeClause}` +
         staleDataSuffix(agg.last_round_date);
       return { title, content };
     });

@@ -407,7 +407,7 @@ describe('short_side_scrambling_chain', () => {
     for (let i = 0; i < 12; i++) ctx.short_game_shots.push(shortGameShot({ distance_to_hole_after: 22 }));
     for (let i = 0; i < 3; i++) ctx.short_game_shots.push(missedGreen(40));
     const c = shortSideScrambling.compose(shortSideScrambling.detect([], ctx)!);
-    expect(c.content).toContain('12 finished on the green and left 22 ft on average');
+    expect(c.content).toContain('the 12 that finished on the green left 22 ft on average');
     expect(c.content).toContain('The other 3 missed the green.');
     expect(c.evidence.sample_n).toBe(12);
     expect(c.evidence.comparison_source).toBe('absolute_target');

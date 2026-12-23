@@ -113,11 +113,11 @@ describe('PuttDistanceGenerator', () => {
   });
 
 describe('PuttDistanceGenerator — synthesized priority + action (PLAY: driver+action)', () => {
-  it('short-makeable band well below PGA → highest-leverage verdict + gate drill (Nick 3-5ft 46.5%)', () => {
+  it('short-makeable band well below PGA → regular-practice verdict + gate drill (Nick 3-5ft 46.5%)', () => {
     const c = new PuttDistanceGenerator(PLAYER_ID, '3_5ft')
       .composeContent(makeAgg({ bucket: '3_5ft', playerValue: 46.5, rounds_played: 15 }));
     // Quality contract: names the gap, the WHY (makeable distance), a SPECIFIC drill.
-    expect(c.content.toLowerCase()).toContain('highest-leverage');
+    expect(c.content.toLowerCase()).toContain('worth regular practice');
     expect(c.content.toLowerCase()).toMatch(/gate drill|short-putt/);
     expect(c.content).toContain('88%'); // the PGA Tour's 88.03%, as a whole number
   });

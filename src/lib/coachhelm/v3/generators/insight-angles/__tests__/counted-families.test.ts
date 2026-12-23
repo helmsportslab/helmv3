@@ -413,7 +413,7 @@ describe('breaking-putt misses on the low side', () => {
     const c = composeUnderReading(toUnderReadingAggregate(r)!);
     expect(c.evidence.comparison_source).toBe('team_avg');
     expect(c.evidence.comparison_value).toBe(r.team!.low_pct);
-    expect(c.content).toContain(`Your teammates' tagged misses were ${r.team!.low_pct}% low.`);
+    expect(c.content).toContain(`; your teammates' were ${r.team!.low_pct}% low.`);
   });
 });
 

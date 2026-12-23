@@ -125,9 +125,9 @@ const rule: CompositeRule = {
       ...inBothVoices((v) => ({
         title: 'Rough and sand recoveries are leaving long putts',
         content:
-          `${v.Player} hit ${attempts} short-game shots from rough or bunker (${dominant}). ` +
-          `${onGreen} finished on the green and left ${leaveDisplay} ft on average, ` +
-          `longer than the ${TARGET_LEAVE_FT} ft target. ${missedClause} ` +
+          `${v.Player} hit ${attempts} short-game shots from rough or bunker (${dominant}), ` +
+          `and the ${onGreen} that finished on the green left ${leaveDisplay} ft on average, ` +
+          `longer than the ${TARGET_LEAVE_FT} ft practice target. ${missedClause} ` +
           `Whether these were short-sided misses is not recorded: check pin position and ` +
           `miss side on the next few rounds before treating this as a short-side pattern. ` +
           `Recommended: recovery reps from rough and sand to a 10-ft circle. The ` +
