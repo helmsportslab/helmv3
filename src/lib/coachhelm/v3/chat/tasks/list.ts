@@ -15,6 +15,8 @@ import { messageTaskTools } from './message-tasks';
 import { qualifierFlowTools } from './qualifier-flow-tasks';
 import { qualifierTools } from './qualifier-tasks';
 import { taskTaskTools } from './task-tasks';
+import { tournamentEditTools } from './tournament-edit-tasks';
+import { tournamentTools } from './tournament-tasks';
 
 export function contextTaskTools(): ChatTool[] {
   return [
@@ -31,5 +33,8 @@ export function contextTaskTools(): ChatTool[] {
     ...lineupTools(),
     ...messageTaskTools(),
     ...editTaskTools(),
+    // 21 Dec 2026: a tournament made, changed, cancelled and restored. All deferred.
+    ...tournamentTools(),
+    ...tournamentEditTools(),
   ] as ChatTool[];
 }

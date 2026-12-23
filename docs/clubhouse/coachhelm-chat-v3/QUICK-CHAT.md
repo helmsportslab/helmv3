@@ -43,8 +43,8 @@ already has keeps its `MO-` id; a row that is new here is `MQ-<moment>-<n>`.
 | | Phone (the shell's phone layout) | Desktop |
 | --- | --- | --- |
 | Shape | A sheet hung from the bar: 8px from each side, top 6px under the bar, foot 8px above the home indicator. Radius `--ch-radius-xl`. | A panel anchored to the key: 432px wide, right edge 14px from the window's, top 6px under the bar, height `min(640px, window height - bar - 28px)`. |
-| At 1440x900 | n/a | 432 x 640. It does not widen with the window: a chat column reads best at about 52 characters, and the page beside it is the point. |
-| Narrow or short window | Below the shell's phone breakpoint the sheet is used. | Width `min(432px, window - 28px)`; height follows the window down to 360px. |
+| At 1440x900 | n/a | 520 wide, radius 24 (RD-006 PR 5, was 432). While fresh it is only as tall as its greeting and starts; from the first send it is 640 high. It does not widen with the window, and the page beside it is the point. |
+| Narrow or short window | Below the shell's phone breakpoint the sheet is used. | Width `min(520px, window - 28px)`; height follows the window down to 360px. |
 | Scrim | The whole page under the bar, `--ch-scrim` at 24% (`CH_UNDERLAY_SHIFT`), no blur. | The same, over the canvas and the sidebar. The bar is not veiled: the key lives there. |
 | Keyboard | The sheet's frame never changes. The composer is the part that rides: it sits where the keyboard will leave it. | n/a |
 | Where it comes from | `transform-origin` = the key's centre in the panel's own box (`pourOrigin`, offsets, never a rect read mid-scale). | same |
@@ -63,8 +63,8 @@ keyboard; nothing is lost, because the composer is the last thing in it.
 | --- | --- |
 | `ST-1.closed` | The key. Nothing else. |
 | `ST-1.opening` | Panel between the key and its frame; scrim rising. The page is still live: it becomes inert only when the pour has ended. |
-| `ST-1.open.empty` | Header ("CoachHelm", "Open in Ask" disabled until a conversation exists, Close). Starts for this screen. Context chip. Composer, focused. On the phone the keyboard is rising or up. |
-| `ST-1.open.restoring` | Opened before today's thread has been read (first open after a reload): header and composer are there and usable; the body is empty. It becomes `open.thread` or `open.empty` when the read answers. Never shown if the read answers within the content rise (120 ms). |
+| `ST-1.open.empty` | Header (the brass wheel, "CoachHelm", New chat dimmed until there is a turn, "Open in Ask", Close; the same row for the whole sitting). Starts for this screen. Context chip. Composer, focused. On the phone the keyboard is rising or up. |
+| `ST-1.open.restoring` | Opened before today's thread has been read (first open after a reload): header and composer are there and usable; the starts for this screen are drawn at once, so there is something to tap before the read answers (RD-006). It becomes `open.thread` or `open.empty` when the read answers. Never shown if the read answers within the content rise (120 ms). |
 | `ST-1.open.thread` | Header; today's thread at the bottom of its last page; chip; composer. Desktop: composer focused. Phone: composer not focused, keyboard down (they came to read; the keyboard would cover half of it). |
 | `ST-1.open.live` | Reopened while a turn or a hold runs: the live turn at its current state, drawn at rest (no replayed arrivals). Phone: keyboard down. |
 | `ST-1.dragging` | Phone: the sheet is under the finger (header or grab bar). Scrim follows the travel. |
@@ -215,13 +215,14 @@ arrow. A start sends at once.
   that read rounds are replaced by ones that make things. Until then the rows
   above are offered and the answer says
   what is missing.
-- Above the starts: nothing. No greeting, no headline: the composer is focused
-  and the keyboard is up; the starts are
-  a shortcut, not a welcome.
+- Above the starts: the greeting (time of day, then the coach's first name:
+  "Good afternoon, Maya.") and, in the second tone, "What should we look at?"
+  Without a first name the greeting drops it. (RD-006 PR 3, 2026-12-17; the
+  sheet used to open on the starts alone.)
 - Below them, when a thread exists from an earlier day: nothing (it is in Ask's
   history; the header's Open in Ask is
-  disabled until this conversation exists, and reads "Open Ask" when there is
-  none, going to Ask's home).
+  always "Open in Ask": it opens this conversation once there is one, and
+  Ask's home when there is none; New chat is dimmed until there is a turn).
 
 | ID | Trigger | What moves | Property | From > to | Duration, easing | Delay / stagger | Interrupted by | Reduce Motion | Haptic | Why |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -400,7 +401,7 @@ sentence in three true steps.
 | `ST-9.qc.newday` | The empty start. Yesterday's thread is in Ask's history. The session's conversation is dropped at local midnight or on the first open of a new day, never while a turn runs. |
 | `ST-9.qc.live` | The live turn where it is; the pill has shrunk into the key. |
 | `ST-9.qc.unread` | A turn finished or a card started waiting while the panel was closed: the key carries its flag. Opening shows the thread at the top of that turn (the question at the top of the page, Rule P), not at the bottom, because it has not been read. |
-| `ST-9.to-ask` | "Open in Ask": the panel closes into the key while Ask pushes in on the same conversation, the same store (`useQuickChatRun`), the same scroll position expressed as "the top of the last page". A turn in flight keeps running. |
+| `ST-9.to-ask` | "Open in Ask": the panel closes into the key while Ask pushes in on the same conversation, the same store (`useQuickChatRun`), the same scroll position expressed as "the top of the last page". A turn in flight keeps running: Ask picks it up where it is, and the words already on screen are there at once, not typed again (`chat/joined-run.ts`). |
 | `ST-9.from-ask` | The key is hidden on CoachHelm (existing). Leaving Ask for another page and pressing the key shows the same conversation if it was started today; Ask's other threads never appear in quick chat. |
 | `ST-9.restore-failed` | The read failed: the empty start, with no error. Sending starts a new conversation; the old one is in Ask. |
 
@@ -709,13 +710,17 @@ and are in the open list.
 
 1. **The thread is the Ask lane's.** `AskThread` with `density="compact"`,
    `phone` (the panel is a phone-wide column
-   on a desk too), `jumpHost` the panel's body, `onCardPhase` to the landing.
+   on a desk too), `jumpHost` the panel (the Latest key stands on the message
+   box and rides the keyboard with it), `onCardPhase` to the landing.
    Evidence opens as the app's sheet over the
    panel. The "Earlier today" rule is now a quiet sticky line at the top of the
    panel's body, shown until the first
    question of this sitting (the thread is one unit, so the rule cannot sit
    between two of its pages).
-2. **The island has a place.** The header's centre is its slot (`.qc__isl`).
+2. **The island has a place.** (Replaced 2026-12-17, RD-006 PR 2: the header
+   is one fixed row and steps draw in the thread, as Ask draws them.
+   The text below is the earlier decision.) The header's centre is its slot
+   (`.qc__isl`).
    While an island is shown the name steps
    back by opacity; on the phone the way into Ask is its arrow alone, so the
    island has the row's centre.

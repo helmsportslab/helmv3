@@ -1,8 +1,32 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { logError } from '@/lib/error-logging';
-import { Button } from '@/components/ui/button';
+import { NATIVE_VIEWPORT_LOCK } from '@/lib/native/native-viewport';
+import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
+import { PlainErrorScreen } from '@/lib/recovery/PlainErrorScreen';
+
+/**
+ * The last-resort error page: what shows when the root layout itself fails, in the browser and in the iOS app. It
+ * replaces the root layout, so it draws its own <html> and <body> with nothing the layout provides (no providers, no
+ * app CSS, no fonts): its look lives in PlainErrorScreen (lib/recovery/PlainErrorScreen.tsx), kept to Clubhouse's own route error (RouteErrorView in
+ * src/clubhouse/ui/Notices.tsx) so that, inside the app, a crash reads as the app's own calm error state and not as a web
+ * page's: the canvas colour by day and by night (prefers-color-scheme), clear of the notch and home indicator, a brick
+ * medallion, one primary Try again, a quiet way Home, and the reference for support small underneath (App Store
+ * readiness, 2026-12-16).
+ */
+
+/** Where Home is for the app that crashed: the sport's own start, and GolfHelm's dashboard for everything else. */
+function globalErrorHome(pathname: string | undefined): string {
+  if (pathname === '/baseball' || pathname?.startsWith('/baseball/')) return '/baseball';
+  if (pathname === '/lifting' || pathname?.startsWith('/lifting/')) return '/lifting';
+  return '/golf/dashboard';
+}
+
+const noSubscription = () => () => {};
+
+/** The page around the screen: the root layout's own margins and canvas are gone with it. */
+const PAGE_STYLE = 'html,body{margin:0;min-height:100%;background:#fbf9f4}@media (prefers-color-scheme:dark){html,body{background:#101411}}body{-webkit-text-size-adjust:100%;text-size-adjust:100%}';
 
 export default function GlobalError({
   error,
@@ -11,6 +35,12 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // The address bar is read on the client; the server, which has none, draws GolfHelm's.
+  const home = useSyncExternalStore(noSubscription, () => globalErrorHome(window.location.pathname), () => '/golf/dashboard');
+  // This page replaces the root <head>, and with it the app's no-zoom viewport (lib/native/native-viewport.ts): its own
+  // tag carries the lock in the app. WebKit applies a viewport tag's content when it changes.
+  const inApp = useSyncExternalStore(noSubscription, isNativeAppBrowser, () => false);
+
   useEffect(() => {
     // Deliberately no explicit console.error here (Phase A finding #2). It
     // used to sit before logError() and raced its own dedup marker:
@@ -32,59 +62,20 @@ export default function GlobalError({
 
   return (
     <html lang="en">
+      <head>
+        <meta name="viewport" content={`width=device-width, initial-scale=1, viewport-fit=cover${inApp ? `, ${NATIVE_VIEWPORT_LOCK}` : ''}`} />
+        <meta name="color-scheme" content="light dark" />
+        <title>Something went wrong</title>
+        <style dangerouslySetInnerHTML={{ __html: PAGE_STYLE }} />
+      </head>
       <body>
-        <div className="min-h-dvh bg-[#FAF6F1] flex items-center justify-center p-4">
-          <div className="text-center max-w-md">
-            <div className="mb-8">
-              <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-10 h-10 text-red-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
-              </div>
-              <h2 className="text-2xl font-semibold text-warm-900">Critical Error</h2>
-              <p className="text-warm-500 mt-2">
-                We encountered a critical error. Please refresh the page.
-              </p>
-              {error.digest && (
-                <p className="text-xs text-warm-400 mt-2 font-mono">
-                  Error ID: {error.digest}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button variant="ghost"
-                onClick={reset}
-                className="px-4 py-2 bg-cream-50 hover:bg-warm-50 text-warm-700 border border-warm-200 hover:border-warm-300 rounded-lg font-medium transition-colors"
-              >
-                Try again
-              </Button>
-              <a
-                href="/"
-                className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium transition-colors"
-              >
-                Go to Home
-              </a>
-            </div>
-
-            <p className="text-sm text-warm-400 mt-8">
-              If this problem persists,{' '}
-              <a href="mailto:admin@helmsportslabs.com" className="text-primary-600 hover:underline">
-                contact support
-              </a>
-            </p>
-          </div>
-        </div>
+        <PlainErrorScreen
+          title="Something went wrong"
+          body="This screen couldn’t open. Nothing you saved is lost. Try again."
+          onRetry={reset}
+          home={{ href: home, label: 'Go to Home' }}
+          reference={error.digest}
+        />
       </body>
     </html>
   );

@@ -336,8 +336,7 @@ docs/archive/ui-audits-2026-08/**/*.jpg
 # deliberately — the report embeds a HEAD SHA and an ISO timestamp that
 # change on every regeneration, which would make every future `npm run
 # janitor` run (or any edit that moves HEAD) show as an unrelated diff on
-# these two files. Same precedent as knip-report.txt / npm-audit.json: the
-# weekly CircleCI `janitor` job publishes both as build artifacts; run
+# these two files. Same precedent as knip-report.txt / npm-audit.json; run
 # `npm run janitor` locally to read them.
 docs/generated/JANITOR_REPORT.md
 docs/generated/janitor-findings.json

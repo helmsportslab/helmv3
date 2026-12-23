@@ -14,6 +14,7 @@
  * No admin client in this file. A read that fails throws `CardReadError`: a card built on a read that did not happen
  * would be a guess, so there is no card.
  */
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
@@ -28,7 +29,7 @@ import { diffVersions, parsePlanBody, parseVersionBody, pathFor, validatePlan, t
 import { askTables } from './ask-db';
 import type { ActionProposal } from './action-types';
 import type { CardDelivery, CardNotReached, CardPerson, CardUndo } from './card-types';
-import { CoachContextError, requireRosterPlayer, type CoachChatContext } from './context';
+import { CoachContextError, requireReadablePlayer, requireRosterPlayer, type CoachChatContext } from './context';
 
 type Sb = SupabaseClient<Database>;
 
@@ -298,7 +299,7 @@ export interface SeenRound {
 
 /** The round the note goes on, only if it is that roster player's own. */
 export async function seenRound(sb: Sb, ctx: CoachChatContext, roundId: string, playerId: string): Promise<SeenRound> {
-  const player = requireRosterPlayer(ctx, playerId);
+  const player = requireReadablePlayer(ctx, playerId);
   const { data, error } = await sb.from('golf_rounds').select('id, player_id, course_name, round_date, total_score').eq('id', roundId).maybeSingle();
   if (error) throw new CardReadError('That round could not be read just now, so nothing was prepared. Try again in a moment.');
   if (!data || data.player_id !== player.id) throw new CoachContextError(`That round is not one of ${player.name}’s. Find it with the rounds reader first.`, 403);
@@ -328,7 +329,8 @@ export interface SeenGoalBase {
  * The baseline `createGoal` will measure (the same two functions, the same window), read with the coach's own client.
  * A target on the wrong side of it is refused here with the action's own sentence, before a card exists.
  */
-export async function seenGoalBase(sb: Sb, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+export async function seenGoalBase(sb: Sb, ctx: CoachChatContext, playerId: string, metricId: string, target: number): Promise<SeenGoalBase> {
+  requireReadablePlayer(ctx, playerId);
   const cfg = getMetricRenderConfig(metricId);
   const direction = cfg?.direction ?? 'higher_better';
   const startedAt = new Date().toISOString();
@@ -387,8 +389,11 @@ export async function seenPublish(sb: Sb, ctx: CoachChatContext, planId: string,
   if (!row || row.team_id !== ctx.team_id) throw new CoachContextError('That plan is not one of your team’s. Ask the coach to press Publish on the plan.', 403);
   const body = parsePlanBody(row.body);
   if (!body) throw new CardReadError('This plan was saved in a newer form, so it cannot be published from here.');
-  const { data: event, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
+  const { data: eventRow, error: eventError } = row.event_id ? await sb.from('golf_events').select('start_time, end_time, team_id').eq('id', row.event_id).maybeSingle() : { data: null, error: null };
   if (eventError) throw new CardReadError('The plan’s practice could not be read just now, so nothing was prepared. Try again in a moment.');
+  // O-2: the plan's own time when it has one: the check and the notices use the time players are given.
+  const own = eventRow && row.event_id ? (await readPlanWindows(sb, [row.event_id])).byEvent.get(row.event_id) : undefined;
+  const event = eventRow ? { ...eventRow, ...planTimeOf(eventRow, own) } : null;
   const zone = ctx.timezone;
   const eventStart = event ? new Date(event.start_time) : new Date();
   const check = validatePlan(body, { eventStart, eventEnd: event?.end_time ? new Date(event.end_time) : undefined, zone });

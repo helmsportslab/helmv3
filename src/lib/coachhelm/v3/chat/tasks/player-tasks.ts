@@ -117,7 +117,7 @@ export const rsvpEventTool: TaskTool<RsvpInput, StoredProposal> = {
   commit: async (ctx, proposal) => {
     const name = 'rsvp_event';
     const parsed = RsvpStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     if (!samePlayer(ctx, s)) return failed(name, 'This card is not yours to confirm. Nothing was changed.', false);
     const words = REPLY_WORDS[s.reply].toLowerCase();
@@ -195,7 +195,7 @@ export const acknowledgeAnnouncementTool: TaskTool<AckInput, StoredProposal> = {
       idempotency_key: keyOf(['acknowledge_announcement', a.id]),
       ...NOTHING_SENT,
       visible_note: 'Your coaches see that you acknowledged it, and when. Nobody gets a notification.',
-      undo: { window: true, after: 'None after the window: an acknowledgement cannot be taken back in the app.' },
+      undo: { window: true, after: 'Once saved, an acknowledgement cannot be taken back in the app.' },
       tool: 'acknowledge_announcement',
       input: { announcement_id: a.id, player_id: me.player_id, title: a.title, asked: input },
       planned_at: now(),
@@ -204,7 +204,7 @@ export const acknowledgeAnnouncementTool: TaskTool<AckInput, StoredProposal> = {
   commit: async (ctx, proposal) => {
     const name = 'acknowledge_announcement';
     const parsed = AckStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     if (!samePlayer(ctx, s)) return failed(name, 'This card is not yours to confirm. Nothing was changed.', false);
     return settle({

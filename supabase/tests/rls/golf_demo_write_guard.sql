@@ -12,8 +12,9 @@ SELECT plan(14);
 SELECT is(
   (SELECT count(*)::int FROM pg_trigger
     WHERE tgname = 'golf_demo_write_guard' AND NOT tgisinternal AND tgenabled = 'O'),
-  18,
-  'the guard is on all 18 tables'
+  -- 19 since 20261216120000 put it on golf_content_reports (a report on the demo team is a demo write).
+  19,
+  'the guard is on all 19 tables'
 );
 
 SELECT ok(

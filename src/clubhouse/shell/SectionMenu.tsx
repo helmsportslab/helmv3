@@ -2,21 +2,26 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
 import { formatFixed } from '../lib/format';
 import { CH_DUR_MS, CH_EASE_OUT, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET, chBezier } from '../lib/motion';
 import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
+import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
+import { openCommandPalette } from './command/palette-open';
 import { CH_PHONE_TABS, type ChNavItem } from './nav';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 import { useSectionSwitch } from './section-switch';
 import { useIdleRowsAhead, usePrefetchTabs } from './use-prefetch-tabs';
+
+/** How long a chosen section may take to arrive before the menu closes over the page it left. */
+const SWITCH_GIVE_UP_MS = 5000;
 
 /**
  * The phone's section menu (docs/clubhouse/section-menu), the phone's one section switcher (owner, 13 Dec 2026: no flag,
@@ -36,6 +41,9 @@ export function SectionMenu() {
   const mode = useChMotionMode();
   const { setOpen, pathname, role } = menu;
   const close = useCallback(() => setOpen(false), [setOpen]);
+  const giveUp = useRef(0);
+  useEffect(() => () => window.clearTimeout(giveUp.current), []);
+  useEffect(() => window.clearTimeout(giveUp.current), [pathname]);
 
   // The first sections are fetched whole ahead of the tap (P0-2), as the tab bar's and then the strip's were, and so are
   // the last two others visited, for the way back; the rest by an idle sweep. At every width (the frame mounts the menu at
@@ -76,10 +84,16 @@ export function SectionMenu() {
         window.scrollTo({ top: 0, behavior: mode === 'full' ? 'smooth' : 'instant' });
         return;
       }
+      // The page is asked for on the tap and the menu stays up over the old one until the new address commits (the
+      // provider shuts it on the route change, and the Panel hands the drawn-back page to the new one), so the old page
+      // never slides back in between. If the address never moves, the menu gives up and closes (SWITCH_GIVE_UP_MS).
       e.preventDefault();
       sw.choose(item);
-      close();
-      requestAnimationFrame(() => window.setTimeout(() => router.push(item.href, { scroll: false }), 0));
+      router.push(item.href, { scroll: false });
+      window.clearTimeout(giveUp.current);
+      giveUp.current = window.setTimeout(() => {
+        if ((window.location.pathname.replace(/\/$/, '') || '/') !== item.href) close();
+      }, SWITCH_GIVE_UP_MS);
     },
     [sw, close, pathname, mode, router],
   );
@@ -99,6 +113,7 @@ export function SectionMenu() {
       folded={m.folded}
       items={m.items}
       onAccount={() => sw?.setAccountOpen(true)}
+      coach={role === 'coach'}
     />
   );
 }
@@ -126,7 +141,9 @@ function Panel({
   folded,
   items,
   onAccount,
+  coach,
 }: {
+  coach: boolean;
   open: boolean;
   onClose: () => void;
   /** Opens the account sheet (AccountSheet.tsx) once the menu is closing. */
@@ -161,6 +178,20 @@ function Panel({
     };
   }, [open, onClose]);
 
+  // A route change while the menu is up swaps #ch-content for the new page's (RouteFrame keys it by route). The new one is
+  // marked open before it paints, so it arrives already drawn back under the menu and grows into place as the menu goes,
+  // instead of the old page returning and the new one snapping in.
+  const openRef = useRef(open);
+  openRef.current = open;
+  useLayoutEffect(() => {
+    if (!openRef.current) return;
+    const page = document.getElementById('ch-content');
+    if (page && page.dataset.smenu !== 'open') {
+      page.dataset.smenuMotion = mode;
+      page.dataset.smenu = 'open';
+    }
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- once per address
+
   // The page behind draws back (the PhoneUnderlay idea, mirrored): the route's frame carries data-smenu while the menu is
   // open and while it closes, so the top bar stays where it is.
   useEffect(() => {
@@ -188,8 +219,9 @@ function Panel({
     const slop = CH_SECTION_MENU.dragSlopPx;
     let x0 = 0;
     let y0 = 0;
-    let t0 = 0;
     let dx = 0;
+    /** Time and travel toward closing, for the speed the finger leaves at. */
+    let samples: Array<[number, number]> = [];
     let on = false;
     let decided = false;
     let dragged = false; // the click that ends a drag is not a tap on the ground
@@ -200,8 +232,8 @@ function Panel({
     const down = (e: PointerEvent) => {
       x0 = e.clientX;
       y0 = e.clientY;
-      t0 = e.timeStamp;
       dx = 0;
+      samples = [[e.timeStamp, 0]];
       on = true;
       decided = false;
       dragged = false;
@@ -224,21 +256,29 @@ function Panel({
         }
       }
       dx = mx < 0 ? mx : mx * CH_RUBBER_BAND;
+      samples.push([e.timeStamp, -dx]);
+      if (samples.length > 12) samples.shift();
       if (mode === 'full') set(dx);
     };
-    const up = (e: PointerEvent) => {
-      if (!on || !decided) {
-        on = false;
-        return;
-      }
+    /** The finger is gone: the menu is let go toward its open place. True when there was a drag to let go of. */
+    const letGo = () => {
+      const was = on && decided;
       on = false;
-      const w = el.offsetWidth || 1;
-      const v = -dx / Math.max(1, e.timeStamp - t0);
+      if (!was) return false;
       delete host.dataset.drag;
       if (page) delete page.dataset.smenuDrag;
       set(0);
+      return true;
+    };
+    const up = (e: PointerEvent) => {
+      if (!letGo()) return;
+      const w = el.offsetWidth || 1;
+      // The speed of the last stretch (the sheets' rule): a pause before letting go is not a flick, however fast it began.
+      const v = releaseSpeed(samples, e.timeStamp);
       if (-dx / w >= CH_SHEET.commitFraction || v >= CH_SHEET.commitVelocity) onClose();
     };
+    // The system took the touch (a call, a scroll, the app switcher): nobody let go, so nothing is chosen and the menu stays.
+    const cancel = () => void letGo();
     // A tap on the panel's own ground (between and around the cards, not on one) closes it, as a tap on the dimmed page
     // edge would (SPEC 5). Pointer only: Escape and the button's X are the keyboard's way out.
     const ground = (e: Event) => {
@@ -251,14 +291,14 @@ function Panel({
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointercancel', cancel);
     el.addEventListener('click', ground);
     return () => {
       el.removeEventListener('click', ground);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('pointercancel', cancel);
     };
   }, [open, mode, onClose]);
 
@@ -278,6 +318,22 @@ function Panel({
     >
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
+          {/* Every screen's way to the search, also where a page's own action has the bar's room (SET-C32). */}
+          {coach && (
+            <button data-ctl="CTL-P001-096"
+              type="button"
+              className="ch-smenu-search ch-smenu-step"
+              style={step(0)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                onClose();
+                openCommandPalette();
+              }}
+            >
+              <Icon icon={Search} size={17} />
+              Search Clubhouse
+            </button>
+          )}
           <UpNextCard next={upNext} pathname={pathname} onGo={onClose} />
 
           <div className="ch-smenu-tiles">
@@ -383,8 +439,12 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   );
 }
 
-function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
+export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
   const left = useCountdown(next.startsAt);
+  // The first time drawn stands still; only a minute that changes afterwards rolls in. The menu is always in the document,
+  // so without this its hidden pill moved every time a page opened.
+  const [first, setFirst] = useState(left);
+  if (first === null && left !== null) setFirst(left);
   const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
@@ -394,7 +454,7 @@ function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: stri
         <span>{next.eyebrow}</span>
         {left && (
           <span className="ch-smenu-next__pill ch-num" role="img" aria-label={`Starts ${left}`}>
-            <span key={left} data-tick="true">
+            <span key={left} data-tick={first !== null && left !== first ? 'true' : undefined}>
               {left}
             </span>
           </span>

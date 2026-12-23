@@ -68,17 +68,29 @@ const tile = (name: RegExp) => within(menu()).getByRole('link', { name });
 const waitAFrame = () => act(() => new Promise<void>((r) => setTimeout(r, 50)));
 
 describe('choosing another section in the menu (F-0008; MOTION-AND-VISUAL 3.3)', () => {
-  it('closes the menu, ticks once, shows the section at once, and navigates only after a frame, with Next’s scroll off', async () => {
-    show();
+  it('asks for the page on the tap, ticks once, shows the section at once, and keeps the menu up until the address moves', () => {
+    const view = show();
     const target = tile(/^Calendar/);
     fireEvent.click(target);
-    expect(router.push).not.toHaveBeenCalled();
-    expect(haptics.haptic.mock.calls).toEqual([['select']]);
-    expect(screen.getByTestId('switch').textContent).toBe('calendar switching');
-    expect(document.getElementById('ch-smenu')!.getAttribute('data-open')).toBe('false');
-    await waitAFrame();
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith(target.getAttribute('href'), { scroll: false });
+    expect(haptics.haptic.mock.calls).toEqual([['select']]);
+    expect(screen.getByTestId('switch').textContent).toBe('calendar switching');
+    // Still up: the old page never slides back in while the new one loads.
+    expect(document.getElementById('ch-smenu')!.getAttribute('data-open')).toBe('true');
+    // The new address commits: the menu goes.
+    view.rerender(
+      // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
+      <SectionSwitchProvider pathname="/golf/dashboard/calendar" role="coach" shell={PREVIEW_SHELL}>
+        {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
+        <SectionMenuProvider pathname="/golf/dashboard/calendar" role="coach" shell={PREVIEW_SHELL}>
+          <MenuButton />
+          <SectionMenu />
+          <SwitchState />
+        </SectionMenuProvider>
+      </SectionSwitchProvider>,
+    );
+    expect(document.getElementById('ch-smenu')!.getAttribute('data-open')).toBe('false');
   });
 
   it('a row in the list does the same', async () => {
@@ -86,7 +98,6 @@ describe('choosing another section in the menu (F-0008; MOTION-AND-VISUAL 3.3)',
     const row = within(menu()).getByRole('link', { name: /^Messages/ });
     fireEvent.click(row);
     expect(screen.getByTestId('switch').textContent).toBe('messages switching');
-    await waitAFrame();
     expect(router.push).toHaveBeenCalledWith(row.getAttribute('href'), { scroll: false });
   });
 
@@ -149,5 +160,50 @@ describe('what the shell reads of the menu’s links (lib/section-links.ts)', ()
     expect(roots[0]).toBe('/golf/dashboard');
     expect(roots).toContain('/golf/dashboard/tournaments');
     expect(roots).toContain('/golf/dashboard/settings');
+  });
+});
+
+describe('the swipe that closes the menu (ALL-C9)', () => {
+  const isOpen = () => document.getElementById('ch-smenu')!.getAttribute('data-open') === 'true';
+  /** One pointer event at `x`, `ms` after the finger came down (jsdom's own events carry no such time). */
+  const finger = (type: string, x: number, ms: number) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 300 });
+    Object.defineProperty(e, 'timeStamp', { value: 1000 + ms });
+    act(() => void menu().dispatchEvent(e));
+  };
+  const down = () => {
+    Object.defineProperty(menu(), 'offsetWidth', { value: 390, configurable: true });
+    finger('pointerdown', 300, 0);
+  };
+
+  it('closes on a flick after a pause: the speed is the last stretch, not the whole time the finger was down', () => {
+    show();
+    down();
+    finger('pointermove', 288, 40);
+    // The finger rests for most of a second, then flicks 50px: short of the quarter that closes on distance alone.
+    finger('pointermove', 288, 900);
+    finger('pointermove', 268, 916);
+    finger('pointermove', 238, 932);
+    finger('pointerup', 238, 936);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('stays open when a quick start came to rest before the finger lifted', () => {
+    show();
+    down();
+    finger('pointermove', 270, 16);
+    finger('pointermove', 240, 32);
+    finger('pointerup', 240, 140);
+    expect(isOpen()).toBe(true);
+  });
+
+  it('goes home when the system takes the touch, however far it had gone', () => {
+    show();
+    down();
+    finger('pointermove', 200, 40);
+    finger('pointermove', 60, 80);
+    finger('pointercancel', 60, 84);
+    expect(isOpen()).toBe(true);
+    expect(document.getElementById('ch-smenu')!.style.getPropertyValue('--ch-smenu-dx')).toBe('0px');
   });
 });

@@ -73,7 +73,9 @@ describe('Rounds library: the share chip (CH-16631)', () => {
 
 describe('Team rounds: the Live now band (CH-16630)', () => {
   it('shows who is out above the book, three lanes at most', () => {
-    const { container } = render(shell(<TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" live={PREVIEW_LIVE} liveNow={PREVIEW_LIVE_NOW} />));
+    // An event round on the course takes the feature slot as the live event card (RD-004, team-rounds-live.test); the band is for rounds with no event, here practice.
+    const practiceOnly = { ...PREVIEW_LIVE, lanes: PREVIEW_LIVE.lanes.map((l) => ({ ...l, roundType: 'practice' as const, qualifierId: null })), events: [] };
+    const { container } = render(shell(<TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" live={practiceOnly} liveNow={PREVIEW_LIVE_NOW} />));
     expect(screen.getByRole('heading', { name: 'Live now' }).getAttribute('data-ch-code')).toBe('CH-16630');
     expect(container.querySelectorAll('.ch-lv-lane').length).toBeLessThanOrEqual(3);
     expect(container.querySelectorAll('.ch-lv-lane').length).toBeGreaterThan(0);

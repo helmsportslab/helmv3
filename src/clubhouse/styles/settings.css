@@ -739,9 +739,6 @@
     justify-content: flex-start;
     overflow-x: auto;
   }
-  .ch-surface__head {
-    flex-wrap: wrap;
-  }
   .ch-set-matrix__row,
   .ch-set-matrix.is-3 .ch-set-matrix__row {
     grid-template-columns: minmax(0, 1fr) 48px 48px;
@@ -1250,16 +1247,18 @@
   .ch-setm-field__i {
     flex: 1;
     min-width: 0;
-    height: 32px;
-    padding: 0;
+    height: 44px;
+    padding: 0 var(--ch-space-3);
     border: 0;
     outline: 0;
-    background: transparent;
+    background: var(--ch-input-bg);
     caret-color: var(--ch-green-600);
     /* 16px, so iOS doesn't zoom the page when a field takes focus */
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-primary);
+    border-radius: var(--ch-radius-md);
+    box-shadow: var(--ch-input-ring);
   }
   .ch-setm-field__i::placeholder {
     color: var(--ch-text-placeholder);
@@ -1857,4 +1856,26 @@ html[data-fw-theme='dark'] .ch-set-rank__n {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* Settings › Account › Blocked people (App Store 1.2). */
+.ch-set-blocked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ch-set-blocked__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3, 12px);
+  min-height: 44px;
+  padding: var(--ch-space-2, 8px) 0;
+}
+.ch-set-blocked__row + .ch-set-blocked__row {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-set-blocked__none {
+  margin: 0;
+  color: var(--ch-text-secondary);
 }

@@ -36,7 +36,7 @@ export function UpNextUnaccepted({ u }: { u: ChUpNextUnaccepted }) {
     <span className="ch-hm-next__tf">
       <span className="ch-hm-next__counts">{u.words}</span>
       {u.nudge && (
-        <Link data-ctl="CTL-P002-079" href={u.nudge.href} className="ch-hm-next__nudge" aria-label={u.nudge.aria} onClick={() => chTrail('home nudge from up next')} data-ch-press="">
+        <Link data-ctl="CTL-P002-104" href={u.nudge.href} className="ch-hm-next__nudge" aria-label={u.nudge.aria} onClick={() => chTrail('home nudge from up next')} data-ch-press="">
           <Icon icon={MessageSquare} size={15} />
           {u.nudge.label}
         </Link>

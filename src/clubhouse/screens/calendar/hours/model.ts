@@ -121,9 +121,9 @@ const ON_YOUR_OWN = /\boyo\b|\bon your own\b/i;
 /** A calendar entry that marks a day off ("OFF", "Off day", "OFF DAY"), whatever type it was saved as. */
 const DAY_OFF = /^\s*off\b(\s*day)?\s*$|\boff\s+day\b/i;
 
-/** "Tue 3 Nov". */
+/** "Tue, Nov 3". */
 export function shortDay(date: string): string {
-  return `${dowOf(date)} ${dayNum(date)} ${monthName(date).slice(0, 3)}`;
+  return `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}`;
 }
 
 const sameText = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();

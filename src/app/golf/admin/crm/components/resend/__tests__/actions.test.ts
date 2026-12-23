@@ -8,7 +8,7 @@
  *   - admin-gating: non-admin/unauthenticated callers get {0, 0}, no query
  *   - happy path: counts come straight from the two `count: 'exact'` queries
  *     regardless of how many actual rows exist (i.e. not capped at 150/200)
- *   - query error: fails safe to {0, 0} + logs, rather than throwing
+ *   - query error: null + a log, never a 0 that reads as "nothing bounced"
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -107,7 +107,7 @@ describe('getFailedEmailCounts', () => {
     );
   });
 
-  it('fails safe to {0, 0} and logs when a count query errors', async () => {
+  it('says it does not know, and logs, when a count query errors', async () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'admin-1' } } });
     mocks.singleProfile.mockResolvedValue({ data: { role: 'admin' } });
     mocks.bounced.mockResolvedValue({ count: null, error: { message: 'boom' } });
@@ -115,7 +115,7 @@ describe('getFailedEmailCounts', () => {
 
     const result = await getFailedEmailCounts();
 
-    expect(result).toEqual({ bounced: 0, complained: 0 });
+    expect(result).toBeNull();
     expect(mocks.logServerError).toHaveBeenCalledTimes(1);
   });
 });

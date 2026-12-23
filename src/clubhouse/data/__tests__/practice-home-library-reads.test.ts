@@ -129,6 +129,37 @@ describe('the coach’s Practice', () => {
     if (load.status !== 'ready') throw new Error(load.status);
     expect(load.data.upNext?.when).toContain('11:00 AM to 1:00 PM');
   });
+
+  // O-2: a plan can run at its own time while its calendar event stays put. Up next goes by when the plan runs.
+  it('keeps a plan in Up next until its own time ends, even after its calendar event has ended', async () => {
+    // The event ran 7 to 8 AM today and is over at 9 AM; its plan runs 11 AM to noon. Thursday has a later practice.
+    const early = event('e-early', '2026-12-01T12:00:00Z', '2026-12-01T13:00:00Z');
+    tables.current = {
+      ...base,
+      golf_practice_plans: { data: [plan('p-late', 'e-early', 'draft')], count: 1 },
+      golf_events: { data: [early, coming] },
+      'rpc:golf_practice_plan_windows': { data: [{ event_id: 'e-early', starts_at: '2026-12-01T16:00:00Z', ends_at: '2026-12-01T17:00:00Z' }] },
+    };
+    const load = await loadCoachPracticeHome('t1', NOW);
+    if (load.status !== 'ready') throw new Error(load.status);
+    expect(load.data.upNext?.title).toBe('p-late');
+    expect(load.data.upNext?.when).toContain('11:00 AM to 12:00 PM');
+  });
+
+  it('skips a plan whose own time is already over, even when its calendar event is still to come', async () => {
+    // The event runs 2 to 3 PM today; its plan was moved to 7 to 8 AM and is over at 9 AM. Thursday's practice is next.
+    const later = event('e-later', '2026-12-01T19:00:00Z', '2026-12-01T20:00:00Z');
+    tables.current = {
+      ...base,
+      golf_practice_plans: { data: [plan('p-moved', 'e-later', 'draft')], count: 1 },
+      golf_events: { data: [later, coming] },
+      'rpc:golf_practice_plan_windows': { data: [{ event_id: 'e-later', starts_at: '2026-12-01T12:00:00Z', ends_at: '2026-12-01T13:00:00Z' }] },
+    };
+    const load = await loadCoachPracticeHome('t1', NOW);
+    if (load.status !== 'ready') throw new Error(load.status);
+    expect(load.data.upNext?.title).not.toBe('p-moved');
+    expect(load.data.upNext?.when).toMatch(/^Thu/);
+  });
 });
 
 describe('a drill', () => {

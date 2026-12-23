@@ -1,25 +1,56 @@
 /**
- * Deterministic spam-compliance linting for CRM email templates.
- *
- * Pure + synchronous so the template editor can re-lint on every keystroke.
- * Two kinds of checks:
- *  - CAN-SPAM structural requirements (unsubscribe path, postal address,
- *    non-deceptive subject) — these FAIL when missing.
- *  - Deliverability heuristics (trigger vocabulary, caps/exclamation density,
- *    link balance, thin content) — these WARN; they hurt inbox placement but
- *    aren't legal requirements.
- *
- * Merge tags ({first_name} etc.) are validated against the known tag set —
- * an unknown tag FAILS because it would render as literal braces in a send.
+ * What to look at in an email before it goes out. Pure, so an editor can run it on every keystroke.
+ *  - What the law asks of outreach (a way out, a postal address, an honest subject) FAILS when it is missing.
+ *  - What makes a filter call it spam (stock phrases, shouting, links, hardly any text) WARNS.
+ *  - What would read wrong to some coaches: a detail they don't have, a claim that isn't true of their conference,
+ *    a greeting that comes twice. These need the format, or the people it could go to.
+ * Where the fix is one thing, the check carries it.
  */
+import { escapeHtml, MERGE_TOKENS, SERVER_TOKENS, tagsIn, type MergeToken } from '@/lib/crm/merge-tags';
+import { addressesIn, hasPostalAddress } from '@/lib/crm/postal-address';
 
 export type ComplianceLevel = 'pass' | 'warn' | 'fail';
+
+/** The email with the problem gone. */
+export interface Fix {
+  label: string;
+  subject?: string;
+  body?: string;
+}
+
+/** `draft` with the fix made. */
+export const withFix = <D extends { subject: string; body: string }>(draft: D, fix: Pick<Fix, 'subject' | 'body'> | undefined): D => ({
+  ...draft,
+  subject: fix?.subject ?? draft.subject,
+  body: fix?.body ?? draft.body,
+});
 
 export interface ComplianceCheck {
   id: string;
   level: ComplianceLevel;
   label: string;
   detail: string;
+  fix?: Fix;
+}
+
+/** The coaches it could go to, counted. */
+export interface Audience {
+  total: number;
+  /** How many have nothing on file for a detail. */
+  missing: Partial<Record<MergeToken, number>>;
+  /** How many have a customer in their conference. */
+  nearCustomers: number;
+}
+
+export interface LintInput {
+  subject: string;
+  body: string;
+  format: 'plain' | 'html' | 'text';
+  /** For someone you're already talking to, so the rules for outreach don't apply. */
+  conversation?: boolean;
+  /** From Settings. A Helm letter carries it by itself. */
+  postalAddress?: string;
+  audience?: Audience;
 }
 
 export interface ComplianceReport {
@@ -28,8 +59,6 @@ export interface ComplianceReport {
   score: number;
   checks: ComplianceCheck[];
 }
-
-import { MERGE_TOKENS, SERVER_TOKENS } from '@/lib/crm/merge-tags';
 
 /** Every tag the send pipeline resolves — canonical client tokens plus the
     server-resolved ones ({unsubscribe_url} becomes the real link on send). */
@@ -82,101 +111,192 @@ function check(
   return { id, level, label, detail };
 }
 
-export function lintTemplate(input: {
-  subject: string;
-  body: string;
-  format: 'plain' | 'html' | 'text';
-}): ComplianceReport {
-  const { subject, format } = input;
+/** What to say to a coach who doesn't have the detail. Nothing for a last name: "Hi Coach {last_name}," is a greeting without it. */
+const OTHERWISE: Partial<Record<MergeToken, string>> = {
+  name: 'Coach',
+  first_name: 'Coach',
+  last_name: '',
+  title: 'coach',
+  school: 'your school',
+  conference: 'your conference',
+  division: 'your division',
+  program: 'golf',
+  current_software: 'what you use now',
+  competitor: 'what you use now',
+};
+
+/** Gives each of these details words to use where there is none: `{conference}` becomes `{conference|your conference}`. */
+export const withOtherwise = (tokens: readonly string[], text: string): string =>
+  tokens.reduce((out, token) => {
+    const words = OTHERWISE[token as MergeToken];
+    return words === undefined ? out : out.replaceAll(`{${token}}`, `{${token}|${words}}`);
+  }, text);
+
+/** A line that only greets: "Hi {name}," and not "Hi Coach, a quick question". */
+const GREETING = /^\s*(?:(?:hi|hello|hey|dear|good (?:morning|afternoon))\b[^\n,]{0,40}|coach [^\n,]{1,30}),?[ \t]*(?:\n|$)/i;
+const SIGN_OFF = /\n[ \t]*(?:best|best regards|kind regards|regards|thanks|thank you|many thanks|sincerely|cheers|talk soon),?[ \t]*(?:\n[^\n]{0,60}){0,4}\s*$/i;
+/** True on the day it was written. */
+const GOES_STALE = /\b(?:since (?:we )?launch(?:ing|ed)(?: last \w+)?|(?:just|recently) launched|last (?:week|month)|this (?:fall|autumn|winter|spring|summer|semester))\b/i;
+const PEOPLE = /\b(?:programs?|teams?|schools?|coaches|colleges)\b/i;
+const ALREADY = /\b(?:us(?:e|es|ing|ed)|run(?:s|ning)?|switch(?:ed|ing)|join(?:ed|ing)|already|working with|on board|trust)\b/i;
+
+/** Adds a line at the end: in a page of HTML, inside it. */
+function withLine(body: string, isHtml: boolean, line: string, html = line): string {
+  if (!isHtml) return `${body.trimEnd()}\n\n${line}`;
+  const p = `<p style="margin:16px 0 0;font-size:12px;color:#78716c;">${html}</p>`;
+  const end = body.toLowerCase().lastIndexOf('</body>');
+  return end < 0 ? `${body}\n${p}` : `${body.slice(0, end)}${p}\n${body.slice(end)}`;
+}
+
+export function lintTemplate(input: LintInput): ComplianceReport {
+  const { subject, format, conversation = false, postalAddress = '', audience } = input;
   const isHtml = format === 'html';
+  /** Helm ends a letter with a way out and, once it is saved in Settings, the address. */
+  const isLetter = format === 'plain';
   const bodyText = isHtml ? htmlToText(input.body) : input.body;
   const combined = `${subject}\n${bodyText}`;
   const checks: ComplianceCheck[] = [];
+  const written = input.body.trim().length > 0;
 
   // ── CAN-SPAM: opt-out path ────────────────────────────────────────────────
   const hasOptOut =
-    /unsubscribe|opt[- ]?out|stop receiving|no longer (wish|want) to (receive|hear)|reply\s+(with\s+)?["“']?(stop|no)\b/i.test(
+    /unsubscribe|opt[- ]?out|stop receiving|no longer (wish|want) to (receive|hear)|don[’']t want these emails|(reply|write)\s+(with\s+)?["“']?(stop|no)\b/i.test(
       combined,
-    );
+    ) || /\{unsubscribe_url\}/.test(input.body);
   checks.push(
-    hasOptOut
-      ? check('opt-out', 'pass', 'Opt-out path', 'An unsubscribe / opt-out line is present.')
-      : check(
+    hasOptOut || isLetter || conversation
+      ? check(
           'opt-out',
-          'fail',
-          'Opt-out path',
-          'CAN-SPAM requires a clear way to stop receiving email — add an unsubscribe or "reply STOP" line.',
-        ),
+          'pass',
+          'Way to unsubscribe',
+          hasOptOut ? 'There’s a way to stop these emails.' : isLetter ? 'Helm puts one under its signature.' : 'You’re already talking, so they can just tell you.',
+        )
+      : {
+          ...check('opt-out', 'fail', 'Way to unsubscribe', 'The law asks for a way to stop these emails. Link {unsubscribe_url}, or write "Reply STOP".'),
+          ...(written && {
+            fix: { label: 'Add one', body: withLine(input.body, isHtml, 'If you’d rather not hear from me, reply STOP.', '<a href="{unsubscribe_url}" style="color:#78716c;">Unsubscribe</a>') },
+          }),
+        },
   );
 
   // ── CAN-SPAM: physical postal address ─────────────────────────────────────
-  const hasAddress =
-    /\b\d{1,6}\s+[A-Za-z0-9.'\- ]{3,40}\b(st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|way|ct|court|suite|ste|floor)\b/i.test(
-      combined,
-    ) || /\b[A-Z][a-z]+,?\s+(?:[A-Z]{2})\s+\d{5}(?:-\d{4})?\b/.test(combined);
+  const others = postalAddress ? addressesIn(input.body).filter((a) => a !== postalAddress) : [];
+  const asWritten = isHtml ? escapeHtml(postalAddress) : postalAddress;
+  const hasAddress = (postalAddress !== '' && combined.includes(postalAddress)) || hasPostalAddress(combined);
+  const letterHasIt = isLetter && postalAddress !== '';
   checks.push(
-    hasAddress
-      ? check('address', 'pass', 'Postal address', 'A physical mailing address is present.')
-      : check(
+    others.length > 0
+      ? {
+          ...check('address', 'warn', 'Postal address', `It says ${others.map((a) => `“${a}”`).join(' and ')}, and Settings says “${postalAddress}”.`),
+          fix: { label: 'Use the one in Settings', body: others.reduce((out, a) => out.replaceAll(a, asWritten), input.body) },
+        }
+    : hasAddress || letterHasIt || conversation
+      ? check(
           'address',
-          'fail',
+          'pass',
           'Postal address',
-          'CAN-SPAM requires a valid physical postal address in every commercial email.',
-        ),
+          hasAddress ? 'Your postal address is there.' : letterHasIt ? 'Helm puts yours under its signature.' : 'Only outreach needs one.',
+        )
+      : {
+          ...check(
+            'address',
+            'fail',
+            'Postal address',
+            `The law asks for your postal address in every sales email.${postalAddress ? '' : ' Save yours in Settings and Helm can add it.'}`,
+          ),
+          ...(written && postalAddress && {
+            fix: { label: 'Add mine', body: withLine(input.body, isHtml, asWritten) },
+          }),
+        },
   );
 
   // ── CAN-SPAM: non-deceptive subject ───────────────────────────────────────
-  const fakeThread = /^\s*(re|fwd?):/i.test(subject);
+  const fakeThread = !conversation && /^\s*(re|fwd?):/i.test(subject);
   checks.push(
     fakeThread
       ? check(
           'subject-honesty',
           'fail',
           'Honest subject',
-          '"Re:"/"Fwd:" on a first-touch email fakes a prior conversation — deceptive subjects violate CAN-SPAM.',
+          '"Re:" or "Fwd:" on a first email pretends you already talked. The law forbids misleading subjects.',
         )
-      : check('subject-honesty', 'pass', 'Honest subject', 'Subject does not fake a prior thread.'),
+      : check('subject-honesty', 'pass', 'Honest subject', 'It doesn’t pretend to be a reply.'),
   );
 
   // ── Merge-tag hygiene ─────────────────────────────────────────────────────
-  const tags = [...combined.matchAll(/\{([a-z0-9_]+)\}/gi)].map((m) => m[1]!.toLowerCase());
-  const unknownTags = [...new Set(tags.filter((t) => !KNOWN_MERGE_TAGS.has(t)))];
+  const tags = [...combined.matchAll(/\{([^{}\n]{1,80})\}/g)].map((m) => ({ whole: m[0], token: m[1]!.split('|')[0]! }));
+  const unknownTags = [...new Set(tags.filter((t) => !KNOWN_MERGE_TAGS.has(t.token)).map((t) => t.whole))];
   checks.push(
     unknownTags.length === 0
-      ? check('merge-tags', 'pass', 'Merge tags', tags.length ? 'All merge tags are resolvable.' : 'No merge tags used.')
-      : check(
-          'merge-tags',
-          'fail',
-          'Merge tags',
-          `Unknown tag(s) would render literally: ${unknownTags.map((t) => `{${t}}`).join(', ')}.`,
-        ),
+      ? check('merge-tags', 'pass', 'Filled-in details', tags.length ? 'Every {detail} can be filled in.' : 'Nothing to fill in.')
+      : check('merge-tags', 'fail', 'Filled-in details', `Coaches would see ${unknownTags.length === 1 ? 'this' : 'these'} as written: ${unknownTags.join(', ')}.`),
   );
+
+  // ── What some coaches would read wrong ────────────────────────────────────
+  if (audience && audience.total > 0) {
+    const bare = [...new Set(tagsIn(`${subject}\n${input.body}`).filter((t) => t.otherwise === null).map((t) => t.token))] as MergeToken[];
+    const gaps = bare.filter((token) => (audience.missing[token] ?? 0) > 0);
+    if (gaps.length > 0) {
+      const fixable = gaps.some((token) => OTHERWISE[token] !== undefined);
+      checks.push({
+        ...check(
+          'gaps',
+          'warn',
+          'Details some coaches don’t have',
+          `${gaps.map((t) => `${audience.missing[t]!.toLocaleString()} have no ${t.replace(/_/g, ' ')}`).join(', ')}, of ${audience.total.toLocaleString()} coaches. Their email would have a blank there.`,
+        ),
+        ...(fixable && { fix: { label: 'Add words for them', subject: withOtherwise(gaps, subject), body: withOtherwise(gaps, input.body) } }),
+      });
+    } else if (bare.length > 0) {
+      checks.push(check('gaps', 'pass', 'Details some coaches don’t have', 'Every coach has the details it uses.'));
+    }
+    const claim = bodyText.split(/[.!?\n]/).find((line) => /\{conference/.test(line) && PEOPLE.test(line) && ALREADY.test(line));
+    if (claim && audience.nearCustomers < audience.total) {
+      checks.push(
+        check(
+          'conference-claim',
+          'warn',
+          'True for everyone it goes to',
+          `“${claim.trim().slice(0, 80)}” is only true for ${audience.nearCustomers.toLocaleString()} of ${audience.total.toLocaleString()} coaches: nobody else has a customer in their conference.`,
+        ),
+      );
+    }
+  }
+  if (isLetter && (GREETING.test(input.body) || SIGN_OFF.test(input.body))) {
+    const twice = [GREETING.test(input.body) && 'greeting', SIGN_OFF.test(input.body) && 'sign-off'].filter(Boolean).join(' and ');
+    checks.push({
+      ...check('twice', 'warn', 'Said twice', `Helm’s letter has its own greeting and signature, so coaches would read your ${twice} as well.`),
+      fix: { label: 'Take mine out', body: input.body.replace(GREETING, '').replace(SIGN_OFF, '').trim() },
+    });
+  }
+  const stale = combined.match(GOES_STALE)?.[0];
+  if (stale) checks.push(check('stale', 'warn', 'Goes out of date', `“${stale}” is wrong by the time a later coach reads it.`));
 
   // ── Subject length ────────────────────────────────────────────────────────
   if (!subject.trim()) {
-    checks.push(check('subject-length', 'fail', 'Subject length', 'Subject is empty.'));
+    checks.push(check('subject-length', 'fail', 'Subject length', 'There’s no subject yet.'));
   } else if (subject.length > 70) {
     checks.push(
       check(
         'subject-length',
         'warn',
         'Subject length',
-        `${subject.length} chars — subjects over ~70 get truncated and correlate with spam filtering.`,
+        `${subject.length} characters. Past 70, inboxes cut it off and filters trust it less.`,
       ),
     );
   } else {
-    checks.push(check('subject-length', 'pass', 'Subject length', `${subject.length} chars.`));
+    checks.push(check('subject-length', 'pass', 'Subject length', `${subject.length} characters.`));
   }
 
   // ── Trigger vocabulary ────────────────────────────────────────────────────
   const hits = SPAM_TRIGGER_PATTERNS.filter(({ re }) => re.test(combined)).map((h) => h.phrase);
   checks.push(
     hits.length === 0
-      ? check('trigger-words', 'pass', 'Trigger words', 'No common spam-trigger phrases found.')
+      ? check('trigger-words', 'pass', 'Spammy phrases', 'None of the usual ones.')
       : check(
           'trigger-words',
           hits.length >= 3 ? 'fail' : 'warn',
-          'Trigger words',
+          'Spammy phrases',
           `Found: ${hits.join(', ')}.`,
         ),
   );
@@ -190,29 +310,40 @@ export function lintTemplate(input: {
       check(
         'shouting',
         'warn',
-        'Caps & punctuation',
-        `${Math.round(capsRatio * 100)}% caps, ${exclamations} exclamation marks — reads as shouting to filters.`,
+        'Capitals and exclamation marks',
+        `${Math.round(capsRatio * 100)}% capitals and ${exclamations} exclamation marks. Filters read that as shouting.`,
       ),
     );
   } else {
-    checks.push(check('shouting', 'pass', 'Caps & punctuation', 'Caps and punctuation look natural.'));
+    checks.push(check('shouting', 'pass', 'Capitals and exclamation marks', 'Reads like normal writing.'));
   }
 
   // ── Body substance ────────────────────────────────────────────────────────
   const wordCount = bodyText.split(/\s+/).filter(Boolean).length;
   if (wordCount === 0) {
-    checks.push(check('substance', 'fail', 'Body content', 'Body is empty.'));
-  } else if (wordCount < 35) {
+    checks.push(check('substance', 'fail', 'Length', 'There’s no message yet.'));
+  } else if (wordCount < 35 && !conversation) {
     checks.push(
       check(
         'substance',
         'warn',
-        'Body content',
-        `${wordCount} words — very thin content is a spam signal (and rarely converts).`,
+        'Length',
+        `${wordCount} words. Very short emails look like spam and rarely get an answer.`,
       ),
     );
   } else {
-    checks.push(check('substance', 'pass', 'Body content', `${wordCount} words.`));
+    checks.push(check('substance', 'pass', 'Length', `${wordCount} words.`));
+  }
+
+  // ── Links in plain writing ────────────────────────────────────────────────
+  if (!isHtml) {
+    const links = input.body.match(/https?:\/\/\S+/gi) ?? [];
+    const short = links.find((l) => /\/\/(bit\.ly|tinyurl\.com|goo\.gl|t\.co|ow\.ly|rebrand\.ly)\//i.test(l));
+    checks.push(
+      short || links.length > 3
+        ? check('links', 'warn', 'Links', short ? 'A shortened link hides where it goes, which filters distrust. Use the real one.' : `${links.length} links. One or two is plenty in an email you typed.`)
+        : check('links', 'pass', 'Links', links.length === 0 ? 'No links.' : `${links.length} in total.`),
+    );
   }
 
   // ── HTML-specific: link balance + insecure links + image-only ─────────────
@@ -221,12 +352,12 @@ export function lintTemplate(input: {
     const insecure = links.filter((href) => /^http:\/\//i.test(href));
     checks.push(
       insecure.length === 0
-        ? check('link-security', 'pass', 'Link security', links.length ? 'All links are https.' : 'No links.')
+        ? check('link-security', 'pass', 'Safe links', links.length ? 'All links are https.' : 'No links.')
         : check(
             'link-security',
             'warn',
-            'Link security',
-            `${insecure.length} plain-http link(s) — filters distrust them.`,
+            'Safe links',
+            `${insecure.length === 1 ? 'One link starts' : `${insecure.length} links start`} with http, not https. Filters distrust those.`,
           ),
     );
 
@@ -235,12 +366,12 @@ export function lintTemplate(input: {
         check(
           'link-balance',
           'warn',
-          'Link balance',
-          `${links.length} links for ${wordCount} words — link-heavy emails score worse.`,
+          'Number of links',
+          `${links.length} links in ${wordCount} words. Emails full of links do worse.`,
         ),
       );
     } else {
-      checks.push(check('link-balance', 'pass', 'Link balance', `${links.length} link(s).`));
+      checks.push(check('link-balance', 'pass', 'Number of links', `${links.length} in total.`));
     }
 
     const hasImages = /<img\s/i.test(input.body);
@@ -249,12 +380,12 @@ export function lintTemplate(input: {
         check(
           'image-only',
           'warn',
-          'Image/text ratio',
-          'Mostly-image emails with little text are a classic spam signature.',
+          'Pictures and text',
+          'Mostly pictures and hardly any text, which is how spam often looks.',
         ),
       );
     } else {
-      checks.push(check('image-only', 'pass', 'Image/text ratio', 'Healthy text-to-image balance.'));
+      checks.push(check('image-only', 'pass', 'Pictures and text', 'Enough text beside the pictures.'));
     }
   }
 

@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getPublishableKey } from '@/lib/supabase/keys.mjs';
-import { isAccountCreationRoute } from '@/lib/native/account-creation-routes';
+import { isNativeWebOnlyRoute } from '@/lib/native/account-creation-routes';
 import {
   SUPABASE_TRACE_PROPAGATION,
   withSupabaseTracing,
@@ -21,7 +21,7 @@ import {
   parseLastActivity,
 } from '@/lib/auth/session-idle-shared';
 import { getUserFromClaimsResilient } from '@/lib/auth/resilient-get-user';
-import { golfPlayerRedirect, isGolfPlayerOnly } from '@/lib/golf/player-redirects';
+import { golfOldAddress, golfRedirectRole, isGolfOldAddress } from '@/lib/golf/old-addresses';
 import {
   isBounceWhenAuthedRoute,
   resolvePostAuthDestination,
@@ -573,7 +573,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  if (isNativeUserAgent(request) && (isMarketingRoute(pathname) || isAccountCreationRoute(pathname))) {
+  if (isNativeUserAgent(request) && (isMarketingRoute(pathname) || isNativeWebOnlyRoute(pathname))) {
     return NextResponse.redirect(new URL('/golf/login', request.url));
   }
 
@@ -897,21 +897,21 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // PMAC-11: a coach-only GolfHelm address opened by a player answers with a 307 here, before anything renders. Its
-  // layout redirect ran inside the dashboard's loading boundary, after the 200 had started streaming, so the player saw
-  // the coach page's title and a client-side bounce. Two indexed reads, and only on these few addresses.
-  if (user && sport === 'golf') {
-    const playerTarget = golfPlayerRedirect(pathname);
-    if (playerTarget) {
-      const [coachRow, playerRow] = await Promise.all([
-        supabase.from('golf_coaches').select('id').eq('user_id', user.id).maybeSingle(),
-        supabase.from('golf_players').select('id').eq('user_id', user.id).maybeSingle(),
-      ]);
-      if (!coachRow.error && !playerRow.error && isGolfPlayerOnly({ coach: coachRow.data, player: playerRow.data })) {
-        const res = NextResponse.redirect(new URL(playerTarget, request.url));
-        supabaseResponse.cookies.getAll().forEach((cookie) => res.cookies.set(cookie));
-        return res;
-      }
+  // PMAC-11, ALL-C34: an old GolfHelm address that goes somewhere different for a coach and a player answers with a 307
+  // here, before anything renders. Its layout redirect ran inside the dashboard's loading boundary, after the 200 had
+  // started streaming, so the reader saw one page begin to draw and the browser load a second. Two indexed reads, and
+  // only on these few addresses; a read that fails leaves the address to its layout.
+  if (user && sport === 'golf' && isGolfOldAddress(pathname)) {
+    const [coachRow, playerRow] = await Promise.all([
+      supabase.from('golf_coaches').select('id, onboarding_completed').eq('user_id', user.id).maybeSingle(),
+      supabase.from('golf_players').select('id, onboarding_completed').eq('user_id', user.id).maybeSingle(),
+    ]);
+    const role = coachRow.error || playerRow.error ? null : golfRedirectRole({ coach: coachRow.data, player: playerRow.data });
+    const target = role ? golfOldAddress(pathname, request.nextUrl.searchParams, role) : null;
+    if (target) {
+      const res = NextResponse.redirect(new URL(target, request.url));
+      supabaseResponse.cookies.getAll().forEach((cookie) => res.cookies.set(cookie));
+      return res;
     }
   }
 

@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { formatFixed, formatSigned } from '../../../lib/format';
 import { lineTicks, linePath, slotPositions, washOf } from '../../../ui/charts/Line';
-import type { ChLedgerEvent } from '../../../data/stats-ledger';
-import { shortDay } from './ledger-model';
+import type { ChLedgerEvent, ChLedgerUsual } from '../../../data/stats-ledger';
+import { placePinLabels, shortDay } from './ledger-model';
 
 /**
  * The hero's trend (SPEC 3, Hero): the team's strokes gained a round each week against the Tour line at zero, the axis on the
- * right, tournaments as pins on the week they started in. Built on the line chart's own geometry (ui/charts/Line: slots spaced by
+ * right, tournaments as pins on the week they started in (the dot sits on the foot of the chart, so an open dot on the line only ever means a week on few rounds). Built on the line chart's own geometry (ui/charts/Line: slots spaced by
  * real time, the path, the wash). Desktop reads a week under the pointer in a tip; the phone has no hover. The summary it is
  * named by is the caller's (start, end and change).
  */
@@ -21,6 +21,8 @@ export function LedgerTrend({
   label,
   height,
   hover,
+  usual,
+  thin,
 }: {
   weeks: ReadonlyArray<number | null>;
   starts?: ReadonlyArray<string>;
@@ -30,6 +32,10 @@ export function LedgerTrend({
   label: string;
   height: number;
   hover: boolean;
+  /** The team's usual week, drawn as a band behind the line. */
+  usual?: ChLedgerUsual;
+  /** The weeks that rest on too few rounds: drawn as open dots. */
+  thin?: ReadonlyArray<boolean>;
 }) {
   // The phone draws at its own width (SPEC 2: 330 wide) so its 12px labels stay 12px; the desk at 640.
   const W = hover ? 640 : 330;
@@ -39,8 +45,8 @@ export function LedgerTrend({
   const left = 8;
   const right = 36;
   const known = weeks.filter((v): v is number => v != null);
-  const lo = Math.min(-1, Math.floor(Math.min(0, ...known)));
-  const hi = Math.max(0, Math.ceil(Math.max(0, ...known)));
+  const lo = Math.min(-1, Math.floor(Math.min(0, usual?.lo ?? 0, ...known)));
+  const hi = Math.max(0, Math.ceil(Math.max(0, usual?.hi ?? 0, ...known)));
   const at = starts?.map((s) => Date.parse(`${s}T00:00:00Z`));
   const slots = slotPositions(weeks.length, at);
   const x = (i: number) => left + (slots[i] ?? 0) * (W - left - right);
@@ -59,6 +65,8 @@ export function LedgerTrend({
     return i >= 0 ? [{ e, i }] : [];
   });
   const pinOf = (i: number) => pins.find((p) => p.i === i)?.e;
+  // Names that would run off the chart or over the one before are left out; their pins stay (SPEC 3, phone width).
+  const pinLabels = placePinLabels(pins.map(({ e, i }) => ({ id: e.id, name: e.name, x: x(i) })), { minX: 0, maxX: W });
   const onMove = (clientX: number, box: DOMRect) => {
     const px = ((clientX - box.left) / box.width) * W;
     let best = -1;
@@ -83,6 +91,7 @@ export function LedgerTrend({
         onPointerMove={hover ? (ev) => onMove(ev.clientX, ev.currentTarget.getBoundingClientRect()) : undefined}
         onPointerLeave={hover ? () => setRead(null) : undefined}
       >
+        {usual && <rect className="ch-stl-trend__usual" data-ch-ledger-usual="" x={left} width={W - left - right} y={y(usual.hi)} height={y(usual.lo) - y(usual.hi)} />}
         {ticks.map((t) => (
           <g key={t}>
             <line className={'ch-stl-trend__grid' + (t === 0 ? ' is-zero' : '')} x1={left} x2={W - right} y1={y(t)} y2={y(t)} />
@@ -99,13 +108,16 @@ export function LedgerTrend({
         {pins.map(({ e, i }) => (
           <g key={e.id} className="ch-stl-trend__pin" data-ch-ledger-pin="">
             <line x1={x(i)} x2={x(i)} y1={weeks[i] != null ? y(weeks[i]!) : top} y2={H - bottom} />
-            <circle cx={x(i)} cy={weeks[i] != null ? y(weeks[i]!) : top} r={5} />
-            <text x={x(i)} y={H - 8} textAnchor="middle">
-              {e.name.length > 18 ? `${e.name.slice(0, 17)}…` : e.name}
-            </text>
+            <circle cx={x(i)} cy={H - bottom} r={3.5} />
           </g>
         ))}
-        {lastIdx >= 0 && (
+        {pinLabels.map((l) => (
+          <text key={l.id} className="ch-stl-trend__pinname" x={l.x} y={H - 8} textAnchor={l.anchor}>
+            {l.text}
+          </text>
+        ))}
+        {weeks.map((v, i) => v != null && thin?.[i] && <circle key={i} className="ch-stl-trend__thin" data-ch-ledger-thin="" cx={x(i)} cy={y(v)} r={4} />)}
+        {lastIdx >= 0 && !thin?.[lastIdx] && (
           <g className="ch-stl-trend__last" data-ch-ledger-end="">
             <circle className="ch-stl-trend__halo" cx={x(lastIdx)} cy={y(weeks[lastIdx]!)} r={9} />
             <circle cx={x(lastIdx)} cy={y(weeks[lastIdx]!)} r={4} />
@@ -115,7 +127,7 @@ export function LedgerTrend({
       </svg>
       {read != null && weeks[read] != null && (
         <span className="ch-stl-trend__tip" style={{ left: `${(x(read) / W) * 100}%` }}>
-          {[`Week of ${starts?.[read] ? shortDay(starts[read]!) : labels[read]}`, formatFixed(weeks[read])].concat(pinOf(read) ? [pinOf(read)!.name] : []).join(' · ')}
+          {[`Week of ${starts?.[read] ? shortDay(starts[read]!) : labels[read]}`, formatFixed(weeks[read])].concat(thin?.[read] ? ['few rounds'] : [], pinOf(read) ? [pinOf(read)!.name] : []).join(' · ')}
         </span>
       )}
     </figure>

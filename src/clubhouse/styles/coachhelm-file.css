@@ -287,7 +287,7 @@
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
 .ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }
-.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
+.ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
 .ch-hf .note::placeholder { color: var(--ch-text-placeholder); }
 .ch-hf .card__h h4 { flex: none; max-width: 70%; }
 .ch-hf .card__h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -303,6 +303,16 @@
 .ch-hf .r.r--chip > :first-child { grid-column: 1; grid-row: 2; justify-self: start; }
 .ch-hf .r.r--chip > .r__t > small { grid-column: 2; grid-row: 2; align-self: center; }
 .ch-hf .r.r--chip > .r__e { grid-column: 3; grid-row: 1 / span 2; }
+/* The reads still learning: one closed line at the card's foot, the same disclosure as Standing's "About these numbers". */
+.ch-hf-learn { border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+.card > .ch-hf-learn:first-child { border-top: 0; }
+.ch-hf-learn > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ch-space-3); min-height: 52px; padding: var(--ch-space-2) var(--ch-space-4); cursor: pointer; list-style: none; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-ink-2); }
+.ch-hf-learn > summary::-webkit-details-marker { display: none; }
+.ch-hf-learn > summary svg { color: var(--ch-hf-a-ink-3); transition: rotate var(--ch-dur-quick) var(--ch-ease-out); }
+.ch-hf-learn[open] > summary svg { rotate: 180deg; }
+.ch-hf-learn > summary:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: -2px; border-radius: var(--ch-radius-sm); }
+.ch-hf .r.r--learn { grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+.ch-hf .r.r--learn b { color: var(--ch-hf-a-ink-2); }
 .ch-hf .dhead > div { min-width: 0; }
 .ch-hf .dhead .lt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-hf .grid2.one { grid-template-columns: minmax(0, 640px); }

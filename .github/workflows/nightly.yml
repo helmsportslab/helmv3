@@ -102,6 +102,10 @@ jobs:
       - name: Setup Node and install dependencies
         uses: ./.github/actions/setup-node-npm
 
+      # review-gate-rules.test.mjs fails in CI without it.
+      - name: Install ast-grep
+        run: bash .github/scripts/install-ast-grep.sh
+
       - name: Unit tests at ${{ matrix.tz }} (shard ${{ matrix.shard }}/3)
         env:
           TZ: ${{ matrix.tz }}

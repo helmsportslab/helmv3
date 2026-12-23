@@ -16,16 +16,27 @@
  * "chat publication"): a rejected turn's TEXT — whether an ungrounded claim
  * or a fragment from a stream that never finished — must never reappear as
  * ordinary, accepted prose just because it happens to survive as `content` or
- * as a `text` part in `ui_parts`. See `computeTurnVerdict`
+ * as a `text` part in `ui_parts`. An answer the person STOPPED is neither: they
+ * read those words and ended it there, so it comes back as it stood, with its
+ * note after it (`wasStopped`; 22 Dec 2026). See `computeTurnVerdict`
  * (`chat/verdict.ts`) for how `route.ts` decides that status. An action
  * proposal or receipt on that same turn is NOT prose and is not part of
  * this override (#1997 review) — see `restoreFailedTurn`'s doc comment.
  * ========================================================================== */
 
-import { isChatErrorKind, type ChatUIMessage as UIMessage } from './engine/protocol';
+import { isChatErrorKind, retryBegan, stillAnswering, wasStopped, type ChatUIMessage as UIMessage, type ChatUIPart } from './engine/protocol';
 import type { ChatMessage } from './types';
+import { inTurnOrder } from './turn-order';
 import { STREAM_INCOMPLETE_NOTE } from './verdict';
 import { withoutSelfTalk } from './self-talk';
+
+/** What a restored question carries for the chat hook (`useCoachHelmChat`). */
+export interface RestoredQuestion {
+  /** The key it was sent under. */
+  client_turn_id: string;
+  /** Its answer was still being written when the thread was read. */
+  answering?: true;
+}
 
 /** A part shape we are willing to replay. Anything else is dropped. */
 const REPLAYABLE = new Set([
@@ -124,16 +135,27 @@ function isCardDecision(p: unknown, cardKeys: ReadonlySet<string>): boolean {
  */
 export function restoreUIMessages(messages: ChatMessage[], options: { steps?: boolean } = {}): UIMessage[] {
   const out: UIMessage[] = [];
+  const rows = inTurnOrder(messages);
+  const partsOf = (row: ChatMessage) => (Array.isArray(row.ui_parts) ? (row.ui_parts as ChatUIPart[]) : null);
+  // The question whose answer is still being written as the thread is read (the page was opened again part-way), or null.
+  const lastAsked = [...rows].reverse().find((r) => r.role === 'user');
+  const itsAnswer = lastAsked?.client_turn_id ? rows.find((r) => r.role === 'assistant' && r.client_turn_id === lastAsked.client_turn_id) : undefined;
+  const answering = rows.at(-1) === (itsAnswer ?? lastAsked) && stillAnswering(itsAnswer ? (itsAnswer.status === 'failed' ? retryBegan(partsOf(itsAnswer)) : null) : lastAsked?.created_at) ? lastAsked : null;
   // A restored question carries the key it was sent under, so Try again after a reload resends under it (the server then answers the
-  // stored turn, or runs the one whose answer failed) instead of storing the question twice.
-  const metaOf = (row: ChatMessage): { metadata?: { client_turn_id: string } } => (row.role === 'user' && row.client_turn_id ? { metadata: { client_turn_id: row.client_turn_id } } : {});
+  // stored turn, or runs the one whose answer failed) instead of storing the question twice. `answering`: its answer is on its way.
+  const metaOf = (row: ChatMessage): { metadata?: RestoredQuestion } => (row.role === 'user' && row.client_turn_id ? { metadata: { client_turn_id: row.client_turn_id, ...(row === answering ? { answering: true as const } : {}) } } : {});
 
-  for (const row of messages) {
+  for (const row of rows) {
     if (row.role === 'tool') continue;
 
     if (row.role === 'assistant' && row.status === 'failed') {
-      out.push(restoreFailedTurn(row));
-      continue;
+      // The try that failed gives way to the one being written now.
+      if (answering && row === itsAnswer) continue;
+      // An answer the person stopped is theirs as far as it got: it is drawn below as any other, its note after it.
+      if (!wasStopped(partsOf(row))) {
+        out.push(restoreFailedTurn(row));
+        continue;
+      }
     }
 
     if (Array.isArray(row.ui_parts) && row.ui_parts.length > 0) {

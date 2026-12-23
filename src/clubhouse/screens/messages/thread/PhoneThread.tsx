@@ -21,7 +21,7 @@ import { GroupMark, convAvatarId, convAvatarName, convYear } from '../shared/con
 import { Avatar } from '../../../ui/Avatar';
 import { ThreadClassSub } from '../ThreadClassSub';
 import { personOf } from '../person-of';
-import { Info, Reply, Copy, Pencil, Trash2 } from 'lucide-react';
+import { Info, Reply, Copy, Pencil, Trash2, Flag, Ban, ShieldMinus } from 'lucide-react';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
@@ -32,6 +32,7 @@ import { HoldLift } from '../hold-lift';
 import { HoldReactKeys } from '../overlays/HoldKeys';
 import { PollSheetRows, SheetRow, SeenSheetRow } from '../overlays/sheet-rows';
 import { DeleteMessageModal } from '../overlays/message-modals';
+import { useSafetySheets } from '../overlays/safety-sheets';
 
 /**
  * A conversation on the phone: the pushed screen, and the thread inside it. The screen's content renders a frame after
@@ -132,6 +133,8 @@ function PhoneThreadContent({
     setHoldClose((n) => n + 1);
   };
   const [deleting, setDeleting] = useState<ChMsg | null>(null);
+  // App Store 1.2: Report, Block and a coach's Remove message on someone else's message.
+  const safetySheets = useSafetySheets(api);
   const scroller = useRef<HTMLDivElement | null>(null);
   const items = useMemo(() => threadItems(api.msgs, api.now, api.timeZone), [api.msgs, api.now, api.timeZone]);
   // The thread follows its end only while the reader is there (audit T25); see useThreadAnchor. A search hit holds it
@@ -257,9 +260,18 @@ function PhoneThreadContent({
           {conv.group && acting.mine && <HoldSeenRow api={api} m={acting} onOpen={() => pickHold(() => seenList.open(acting, null))} />}
           {acting.mine && <hr />}
           {acting.mine && <SheetRow data-ctl="CTL-P007-137" hold icon={Trash2} label="Delete" danger onClick={() => pickHold(() => setDeleting(acting))} />}
+          {safetySheets.offers(acting) && <hr />}
+          {safetySheets.offers(acting) && <SheetRow data-ctl="CTL-P007-162" hold icon={Flag} label="Report…" danger onClick={() => pickHold(() => safetySheets.openReport(acting))} />}
+          {safetySheets.offers(acting) && !api.safety?.isBlocked(acting.senderId) && (
+            <SheetRow data-ctl="CTL-P007-163" hold icon={Ban} label={`Block ${safetySheets.senderFirst(acting)}`} danger onClick={() => pickHold(() => safetySheets.openBlock(acting.senderId))} />
+          )}
+          {safetySheets.offers(acting) && safetySheets.canRemove && (
+            <SheetRow data-ctl="CTL-P007-164" hold icon={ShieldMinus} label="Remove message" danger onClick={() => pickHold(() => safetySheets.openRemove(acting))} />
+          )}
         </HoldLift>
       )}
       <DeleteMessageModal api={api} message={deleting} onClose={() => setDeleting(null)} />
+      {safetySheets.render()}
       {seenList.render(api, true)}
     </PollThreadContext.Provider>
   );

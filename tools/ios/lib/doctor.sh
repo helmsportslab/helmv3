@@ -96,7 +96,14 @@ check rocketsim recommended "install from rocketsim.app (no Homebrew cask)" app_
 step "agent tooling"
 check claude recommended "install Claude Code" claude --version
 check mcp-xcode recommended "claude mcp add --scope user xcode -- xcrun mcpbridge" mcp_registered xcode
-check mcp-mobilebuild recommended "npm i -g mobilebuildmcp, then claude mcp add --scope user mobilebuildmcp -- mobilebuildmcp mcp" mcp_registered mobilebuildmcp
+# Registered as XcodeBuildMCP: the apple-ui-craft agents call its tools by that name. Tapping, dark mode and typing are
+# off unless MOBILEBUILDMCP_ENABLED_WORKFLOWS names ui-automation (the old XCODEBUILDMCP_ prefix is ignored).
+simulator_mcp_ok() {
+  mcp_registered XcodeBuildMCP >/dev/null || return 1
+  jq -e '.mcpServers.XcodeBuildMCP.env.MOBILEBUILDMCP_ENABLED_WORKFLOWS // "" | contains("ui-automation")' \
+    "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json" >/dev/null 2>&1 && echo "registered, ui-automation on"
+}
+check mcp-simulator recommended "npm i -g mobilebuildmcp, then claude mcp add --scope user XcodeBuildMCP --env MOBILEBUILDMCP_ENABLED_WORKFLOWS=session-management,project-discovery,simulator,simulator-management,ui-automation,debugging,utilities,xcode-ide -- mobilebuildmcp mcp" simulator_mcp_ok
 check mcp-maestro recommended "claude mcp add --scope user maestro -- maestro mcp" mcp_registered maestro
 check mcp-safari recommended "claude mcp add --scope user safari-mcp -- /usr/bin/safaridriver --mcp" mcp_registered safari-mcp
 check xcode-mcp-bridge recommended "needs Xcode with Intelligence > Model Context Protocol > Allow External Agents on" xcrun --find mcpbridge

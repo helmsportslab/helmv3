@@ -55,6 +55,11 @@ export interface ToolContext {
    * figures are copied by the server and never typed by the model.
    */
   reads: ReadonlyMap<string, ToolEnvelope>;
+  /**
+   * What the coach has open where they are asking, already checked to be their team's (`turnContext`). Set by the route for a message,
+   * absent for a decision and whenever the screen names nothing: a tool falls back to it only when the model names no id itself.
+   */
+  open?: { plan_id?: string };
 }
 
 /** A UI part a tool wants in the thread besides its evidence chip: the stored `ui_parts` shapes (`data-visual-composition`, `data-artifact`, `data-brief`, …). */
@@ -87,6 +92,11 @@ export type ToolResult = ToolEnvelope & {
    * the first measurement's sample ("10 rounds") when the read has one. Never a figure the answer should state.
    */
   progress_detail?: string;
+  /**
+   * The accounts, the signed-in coach's aside, whose own words, votes or names this read holds (`get_messages`). Kept with the stored
+   * turn and nowhere else: the model and the browser are never given it (`TURN_WORDS_FROM_PART`).
+   */
+  words_from?: readonly string[];
   /** A small drawing for the finished progress row, in the shape the thread's read pictures take (`practice-pictures.ts`). Not sent to the model. */
   progress_picture?: unknown;
 };

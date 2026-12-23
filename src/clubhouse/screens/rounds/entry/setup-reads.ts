@@ -30,6 +30,25 @@ async function read<T>(action: string, run: () => Promise<ChResult<T>>): Promise
   }
 }
 
+/**
+ * A request the phone dropped before the server answered: Safari says "Load failed", Chrome "Failed to fetch". A tee list
+ * lost this way (production 2026-12-18, Sentry f0f5e4f94b94) is worth one more ask before the player sees a failure; any
+ * other error is the server's answer and is not asked twice.
+ */
+export const isNetworkDrop = (err: unknown) => err instanceof TypeError && /load failed|failed to fetch|network connection was lost|networkerror/i.test(err.message);
+
+export const TEE_RETRY_MS = 300;
+
+async function retryOnNetworkDrop<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (!isNetworkDrop(err)) throw err;
+    await new Promise((resolve) => setTimeout(resolve, TEE_RETRY_MS));
+    return run();
+  }
+}
+
 const place = (c: Pick<GolfCourse, 'city' | 'state'>) => [c.city?.trim(), c.state?.trim()].filter(Boolean).join(', ') || null;
 
 const course = (c: GolfCourse, group: ChSetupCourse['group']): ChSetupCourse => ({
@@ -208,10 +227,36 @@ export function listTeesRead(courseId: string): Promise<ChResult<ChSetupTee[]>> 
       };
       return { ok: true, data: [tee] };
     }
-    const detail = await getCourseDetail(courseId);
+    const detail = await retryOnNetworkDrop(() => getCourseDetail(courseId));
     if (!detail) return { ok: false, error: 'That course could not be read.' };
     return { ok: true, data: detail.tees.map(teeFrom) };
   });
+}
+
+/**
+ * A course typed in by hand that is, by name (and state, when both have one), a course the picker lists with a tee to play.
+ * Such a round would start with no `tee_id`, which the tee-based views of the round read later (tee yardage, the 9-hole
+ * tee card, the tee-name fallback), so Start asks for the library's tee instead. Only what the player can then do is asked
+ * for: the course must be one the picker shows (its own list, not the whole library), and have a tee that is not a draft
+ * (the picker disables drafts and sends the player to add the course by hand). Null when the pick is not a hand-typed
+ * course, no such course matches, or the list could not be read: a failed check never stops a round.
+ */
+export async function libraryCourseWithTees(pick: ChSetupForm['pick']): Promise<{ id: string; name: string } | null> {
+  if (!pick || pick.teeId || pick.courseId || pick.savedId) return null;
+  const key = nameKey(pick.courseName);
+  if (!key) return null;
+  try {
+    const listed = await listCoursesRead();
+    if (!listed.ok) return null;
+    const state = nameKey(pick.state ?? '');
+    const match = listed.data.find((c) => !c.saved && nameKey(c.name) === key && (!state || !c.state || nameKey(c.state) === state));
+    if (!match) return null;
+    const detail = await retryOnNetworkDrop(() => getCourseDetail(match.id));
+    return detail && detail.tees.some((t) => !t.is_draft) ? { id: match.id, name: match.name } : null;
+  } catch (err) {
+    chReport(err, { surface: 'rounds', action: 'rounds.start.teeCheck', severity: 'low' });
+    return null;
+  }
 }
 
 /** A tee's card, in hole order. A hole with no yardage stays blank, and Start names it (CH-11107). */

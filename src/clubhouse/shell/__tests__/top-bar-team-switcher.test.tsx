@@ -109,6 +109,47 @@ describe('Top bar part A: the Team switcher', () => {
   });
 });
 
+describe('the page’s name and the search field (every-page-16)', () => {
+  const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
+  const rule = (selector: string) => css.slice(css.indexOf(`\n  ${selector} {`)).split('}')[0]!;
+
+  it('the field holds a place in the row, so a long name can’t run under it', () => {
+    expect(rule('.ch-topbar__find')).not.toMatch(/position: absolute/);
+    expect(rule('.ch-topbar__find')).toMatch(/flex: 0 1 min\(44%, 560px\);/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs')).toMatch(/flex: 1 1 0;/);
+    expect(rule('.ch-topbar__find ~ .ch-topbar__actions')).toMatch(/flex: 1 1 /);
+  });
+
+  it('a name too long for its place ends in an ellipsis, and the section before it gives way first', () => {
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb > :not(svg)')).toMatch(/text-overflow: ellipsis;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb')).toMatch(/flex: 0 3 auto;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb:last-child')).toMatch(/flex-shrink: 1;/);
+  });
+});
+
+describe('the search field beside CoachHelm’s switch', () => {
+  const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
+  const beside = (rule: string) => css.slice(css.indexOf('/* CoachHelm’s views put'.replace('’', "'"))).includes(rule);
+
+  it('stands in the row after the switch, and never on top of it: it gives up its width, and the switch gives up none until then', () => {
+    expect(css).toMatch(/\.ch-topbar__find:has\(~ \.ch-topbar__dslot > \.ch-hsw\) \{\s*position: static;\s*order: 1;[^}]*flex: 0 9999 min\(44%, 560px\);\s*min-width: 36px;/);
+    expect(beside('.ch-topbar__find ~ .ch-topbar__dslot:has(> .ch-hsw) ~ .ch-topbar__actions {\n    flex: none;\n    order: 2;')).toBe(true);
+  });
+
+  it('is centred again only on a coach’s page, and only where that clears Team and Ask', () => {
+    expect(css.match(/\.ch-hsw\[data-ch-switch='(\w+)'\]\) \{\s*position: absolute;/g)).toHaveLength(1);
+    expect(css).toMatch(/@container \(min-width: 960px\) \{\s*\.ch-topbar__find:has\(~ \.ch-topbar__dslot > \.ch-hsw\[data-ch-switch='coach'\]\) \{\s*position: absolute;/);
+  });
+
+  it('gives up its key hint, then its words, never its icon, and is still called Search', () => {
+    const at = (w: number) => css.slice(css.indexOf(`@container ch-find (max-width: ${w}px)`)).split('\n  }\n')[0]!;
+    expect(at(180)).toMatch(/\.ch-cmd-keys \{\s*display: none;/);
+    // Out of sight, not out of the page: a key with no words left on it would have no name.
+    expect(at(96)).toMatch(/\.ch-topbar__search-t \{[^}]*clip-path: inset\(50%\);/);
+    expect(at(96)).not.toMatch(/\.ch-topbar__search-t \{[^}]*display: none/);
+  });
+});
+
 describe('Top bar part A: hit areas', () => {
   it('the bar’s toggle and field are drawn at 36 and reach 44 (4px past each edge)', () => {
     const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');

@@ -26,7 +26,7 @@ import { judgeIdle, judgeMotion, motionTokens, namedBeats, type IdleRow, type Mo
  * what its opening animates is judged the same way, without the first-paint rule.
  * Last, the interruption probe (motion audit 2026-12-03, B3): the bell's drop and a sheet are reversed mid-flight, and
  * their offset, sampled every frame, must turn from where it is: no pop and no teleport (clubhouse-gate/interrupt.ts).
- * And on a desktop window: the command palette opens within 100 ms and closes in 110 with no result row moving, and a
+ * And on a desktop window: the search opens within 320 ms and closes in 110 with no result row moving, and a
  * history Back's page crossfade never runs on an ease-in (clubhouse-gate/desk.ts).
  * A screen's known breaks are in `clubhouse-gate/motion-known.ts`; a new one fails, and the list only shrinks.
  * It cannot judge smoothness or feel: that is tier D (`helm-safari-performance`).
@@ -279,7 +279,7 @@ test.describe('interrupt', () => {
   });
 });
 
-// The desktop interaction checks (motion audit 2026-12-03, Lane 1): the command palette's beats and still rows, and a
+// The desktop interaction checks (motion audit 2026-12-03, Lane 1): the search's beats and still rows, and a
 // history Back that never runs on an ease-in. WebKit at a desktop window, motion on.
 test.describe('desk', () => {
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
@@ -299,7 +299,7 @@ test.describe('desk', () => {
     await page.evaluate(DESK_SAMPLER);
   }
 
-  test('DESK the palette opens within 100 ms, closes in 110, and no result row moves @motion', async ({ page }) => {
+  test('DESK the search opens within 320 ms, closes in 110, and no result row moves @motion', async ({ page }) => {
     await openHome(page);
     const tags: DeskTag[] = [['panel', '.ch-cmd-panel', 'self'], ['row', PALETTE_ROW, 'inside']];
     const open = await deskWatch(page, tags, 600, () => page.keyboard.press('ControlOrMeta+k'));

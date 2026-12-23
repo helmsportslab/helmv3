@@ -212,7 +212,9 @@
   height: 32px;
   padding: 0 8px;
   border-radius: var(--ch-radius-md);
-  font: 500 14px/1 var(--ch-font-sans);
+  /* The label clips what is outside its line, so the line is the detail role's 14/20, not the font size: at 14/14 the g in
+     Settings and Messages lost its tail (ALL-C23). The row's height is set, so nothing moves. */
+  font: var(--ch-type-detail);
   letter-spacing: var(--ch-track-14);
   text-decoration: none;
   transition: background-color var(--ch-dur-quick) var(--ch-ease), color var(--ch-dur-quick) var(--ch-ease),
@@ -719,6 +721,13 @@
   gap: 8px;
   margin-top: 12px;
 }
+/* The first action, then the other under it, as the empty designs draw them on a phone. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-empty__action {
+    flex-direction: column;
+    align-items: center;
+  }
+}
 
 /* The notice (InlineNotice, PageNotice): a part of the page could not load. Inside a card, and on the desktop Ledger
    (lead decision under the owner's full-auto brief, 2026-10-08), it draws nothing of its own, no fill, no ring and no
@@ -1171,7 +1180,8 @@ button.ch-more__row[disabled] {
     /* No bar at the bottom (section-strip.md): the page runs to the edge, its last row clear of the home indicator. */
     padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
   }
-  /* The owner's phone top bar (m-shell.jsx MTop): ivory at 90%, a hairline, a 44px row under the status bar. */
+  /* The owner's phone top bar (m-shell.jsx MTop): ivory at 90%, a hairline, a 44px row under the status bar. Its left edge is the page's,
+     and the menu key moves it in (section-menu.css): say the edge once, here, or the two tie and the sheet that loads last decides. */
   .ch-topbar {
     gap: 8px;
     height: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
@@ -1195,9 +1205,6 @@ button.ch-more__row[disabled] {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ch-topbar[data-phone='page'] {
-    padding-left: var(--ch-page-x-phone);
-  }
   /* A page's own top replaces the title and the bell (its action takes the right edge). */
   .ch-topbar[data-phone='page'] .ch-topbar__ptitle,
   .ch-topbar[data-phone='page'] .ch-topbar__actions {
@@ -1211,9 +1218,6 @@ button.ch-more__row[disabled] {
     display: contents;
   }
   /* A tab root that draws its own title (PhoneTop start, no action): its title, and the bell stays. */
-  .ch-topbar[data-phone='start'] {
-    padding-left: var(--ch-page-x-phone);
-  }
   .ch-topbar[data-phone='start'] .ch-topbar__ptitle {
     display: none;
   }
@@ -1505,6 +1509,13 @@ button.ch-more__row[disabled] {
     background: var(--ch-push-dim);
     pointer-events: none;
   }
+  /* Under Reduce Motion the page beneath never dims (PhoneUnderlay keeps the scrim off), and the reduced-motion floor's own
+     opacity fade would still run on it as a page opens, so it is not drawn at all. */
+  @media (prefers-reduced-motion: reduce) {
+    .ch-pscrim {
+      display: none;
+    }
+  }
   /* A screen with another pushed over it dims the same way: in on the push's spring, back on the pop's ease-out. */
   .ch-pscreen::after {
     position: absolute;
@@ -1553,31 +1564,41 @@ button.ch-more__row[disabled] {
   background: rgb(21 90 57 / 0.08);
 }
 
-/* Offline banner (CH-1901). An overlay, never in the page's flow (motion audit 2026-12-03, L7 and F8: in the flow it
-   pushed the page down about 35 px). The anchor is a zero-height sticky line under the bar (on a phone, safe area
-   included, MOB-SHELL-5), just beneath the bar's layer so the banner slides out from under it; the banner hangs from it.
-   Only its transform and opacity move (OfflineBanner.tsx). */
+/* The offline line (CH-1901, OfflineBanner.tsx). It has its own room in the top bar, so it never lies over the page's
+   title and never moves the page. On a desk it stands before the bar's keys; the phone's place is in the phone rules
+   below. Only its opacity moves. */
 .ch-offline-anchor {
-  position: sticky;
-  top: var(--ch-offline-top, var(--ch-topbar-h));
-  z-index: calc(var(--ch-z-sticky) - 1);
-  height: 0;
+  flex: none;
+  margin-left: auto;
+}
+.ch-offline-anchor:empty {
+  display: none;
+}
+.ch-offline-anchor:not(:empty) ~ .ch-topbar__actions {
+  margin-left: 0;
 }
 .ch-offline {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-bottom: 1px solid rgb(148 96 14 / 0.18);
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ch-radius-full);
   background: var(--ch-warning-100);
-  font: var(--ch-type-footnote);
+  font: var(--ch-type-caption);
   color: var(--ch-warning-600);
-  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ch-offline__t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1100px) {
+  .ch-offline__at {
+    display: none;
+  }
 }
 
 /* Print (Calendar's More › Print week): the page alone, unclipped, without the frame, sidebar, top bar or tabs. */
@@ -2568,9 +2589,6 @@ html[data-fw-theme='dark'] .ch-scrim {
 }
 html[data-fw-theme='dark'] .ch-topbar__actions .ch-iconbtn.is-on {
   background: rgb(107 187 140 / 0.12);
-}
-html[data-fw-theme='dark'] .ch-offline {
-  border-bottom-color: rgb(227 169 79 / 0.25);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   html[data-fw-theme='dark'] .ch-root[data-phone-hero] .ch-ptr {
@@ -4089,8 +4107,82 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
     flex: 1;
     min-width: 0;
   }
-  .ch-root {
-    --ch-offline-top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top));
+
+  /* Offline, the bar's 44px row holds two lines: its title moves up 8px and the offline line stands under it. At a tab's
+     root the anchor is a zero-width item before the title, so the line starts where the title does (its 12px margin and
+     the bar's gap, top-bar.css); on a page with a centred title the line is centred too. */
+  .ch-offline-anchor {
+    position: relative;
+    align-self: stretch;
+    width: 0;
+    margin: 0 calc(-1 * var(--ch-space-2)) 0 0;
+  }
+  .ch-offline {
+    position: absolute;
+    bottom: 3px;
+    left: calc(var(--ch-space-2) + var(--ch-space-3));
+    gap: var(--ch-space-1);
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    line-height: var(--ch-lead-tight);
+    color: var(--ch-on-green-ink);
+  }
+  .ch-offline__at {
+    display: inline;
+  }
+  /* The whole height of the row answers a tap: the title above it is plain text. */
+  .ch-offline::before {
+    position: absolute;
+    right: -8px;
+    bottom: -3px;
+    left: -8px;
+    height: 44px;
+    content: '';
+  }
+  .ch-topbar[data-phone='page'] .ch-offline-anchor {
+    position: static;
+  }
+  .ch-topbar[data-phone='page'] .ch-offline {
+    bottom: 9px;
+    left: 50%;
+    max-width: 52%;
+    translate: -50% 0;
+  }
+  .ch-root .ch-topbar:has(.ch-offline) :is(.ch-topbar__ptitle, .ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title) {
+    translate: 0 -8px;
+  }
+  /* A title that is itself a control keeps its taps: the line answers on its own height there. */
+  .ch-topbar:has(.ch-pbar__title :is(button, a)) .ch-offline::before {
+    height: 24px;
+  }
+  /* A bar led by a face and two lines (a conversation, a builder) has no room under them: the mark alone, at the end. */
+  .ch-topbar:has(.ch-pbar__lead) .ch-offline-anchor {
+    position: relative;
+    order: 1;
+    align-self: center;
+    width: auto;
+    margin: 0;
+  }
+  .ch-topbar:has(.ch-pbar__lead) .ch-offline {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    max-width: none;
+    height: 44px;
+    translate: none;
+  }
+  .ch-topbar:has(.ch-pbar__lead) .ch-offline::before {
+    content: none;
+  }
+  .ch-topbar:has(.ch-pbar__lead) .ch-offline__t {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(50%);
   }
 }
 
@@ -4104,11 +4196,17 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   pointer-events: none;
 }
 
-/* ST-10: the line a stalled route skeleton shows after 8 seconds (shell/RouteFrame.tsx StallLine). */
+/* CH-1916: the line under a loading screen that has stood for 4 seconds, and its Try again at 10 (shell/StallLine.tsx). */
 .ch-stall {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-3);
   margin: 16px auto 0;
   max-width: var(--ch-measure-reading);
   padding: 0 var(--ch-page-x-phone);
+}
+.ch-stall > p {
+  margin: 0;
   text-align: center;
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);

@@ -115,6 +115,11 @@
 .ch-akc-change { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-akc-change b { color: var(--ch-text-primary); }
 
+/* A tournament's rounds: a line each, a hairline between, so three starts read as a list and not a sentence. */
+.ch-akc-rounds { margin: 0; padding: 0; list-style: none; }
+.ch-akc-rounds > li { padding: var(--ch-space-2) 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); overflow-wrap: anywhere; }
+.ch-akc-rounds > li + li { border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+
 /* What changes: how it stands now, struck through, and how it will stand under it. */
 .ch-akc-diff { display: grid; gap: 4px; }
 .ch-akc-diff > p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; text-wrap: pretty; }
@@ -142,7 +147,8 @@
 .ch-akc-more > * { min-width: 0; margin: 0; }
 
 /* ---------- edit mode: the plan's editable fields, each in the app's own control ---------- */
-.ch-akc-edit { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator-strong); }
+/* It is scrolled to as it opens: clear of the switch above the thread, and of the soft edge over the message box. */
+.ch-akc-edit { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator-strong); scroll-margin-block: var(--ch-space-4) var(--ch-space-2); }
 .ch-akc-edit > * { min-width: 0; margin: 0; }
 .ch-akc-edit__lede, .ch-akc-edit__fixed { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-akc-edit__fixed { color: var(--ch-text-tertiary); }
@@ -199,15 +205,6 @@
 .ch-akc-poll li > i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ch-border-strong); }
 .ch-akc-poll[data-multi] li > i { border-radius: var(--ch-radius-sm); }
 .ch-akc-poll li > span:last-child { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
-.ch-akc-plan { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ch-akc-plan > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; }
-.ch-akc-plan > li + li { border-top: var(--ch-hairline-w) solid var(--ch-separator); }
-.ch-akc-plan time { font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-text-secondary); }
-.ch-akc-plan li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ch-akc-plan b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; }
-.ch-akc-plan small { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); overflow-wrap: anywhere; }
-.ch-akc-plan em { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); font-style: normal; color: var(--ch-text-tertiary); white-space: nowrap; }
-.ch-akc-plan__why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
 .ch-akc-brief { display: flex; flex-direction: column; gap: 12px; }
 .ch-akc-brief > section { display: flex; flex-direction: column; gap: 6px; }
 .ch-akc-brief h4 { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-600); }
@@ -232,7 +229,9 @@
 .ch-akc-all__tx > b { display: inline-flex; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); }
 .ch-akc-all__tx > span { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 .ch-akc-all[data-phase='stopped'] .ch-akc-all__tx > b { color: var(--ch-loss); }
-.ch-akc-all__top > .ch-btn { flex: none; min-height: 44px; }
+.ch-akc-all:focus { outline: none; }
+.ch-akc-all__keys { display: flex; flex: none; flex-wrap: wrap; gap: var(--ch-space-2); }
+.ch-akc-all__keys > .ch-btn { flex: 1 1 auto; min-height: 44px; }
 .ch-akc-all__list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 12px 0 0; list-style: none; border-top: var(--ch-hairline-w) solid var(--ch-separator-strong); }
 .ch-akc-all__list > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-primary); }
 .ch-akc-all__list > li[data-left] > span { color: var(--ch-text-tertiary); }

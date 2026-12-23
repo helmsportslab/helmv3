@@ -105,7 +105,7 @@ export const setQualifierPick: TaskTool<PickInput, StoredProposal> = {
     const name = 'set_qualifier_coach_pick';
     const who = coachOnly(ctx);
     const parsed = PickStored.safeParse(proposal.input);
-    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false);
+    if (!parsed.success) return failed(name, 'This card could not be read back, so it was not run. Nothing was changed.', false, 'card_out_of_date');
     const s = parsed.data;
     if (!who.roster.some((p) => p.id === s.player_id)) return failed(name, 'That player is no longer on your roster. Nothing was changed.', false);
     return settle({

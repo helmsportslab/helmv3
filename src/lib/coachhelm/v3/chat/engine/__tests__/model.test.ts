@@ -14,20 +14,20 @@ const tool = (input: z.ZodType<unknown>, kind: 'read' | 'task' = 'read'): ChatTo
 
 const rounds = tool(z.object({ player_id: z.string().uuid().describe('Player id from the roster.'), window: z.enum(['last5', 'last10']).default('last10'), last_n: z.number().int().min(1).max(20).optional() }));
 const messages = [{ role: 'user' as const, content: 'How is Avery scoring?' }];
-const SONNET = MODEL_PROFILES['claude-sonnet-5-5'];
+const SONNET = MODEL_PROFILES['claude-sonnet-5-6'];
 const HAIKU = MODEL_PROFILES['claude-haiku-5-5'];
 /** A request on the Haiku profile unless a test names another: the feature tests below are the same on either model. */
 const request = (features?: ChatFeatures, extra: Partial<Parameters<typeof buildModelRequest>[0]> = {}) => buildModelRequest({ tools: [rounds, tool(z.object({ title: z.string() }), 'task')], system: { stable: 'POLICY', team: 'TEAM' }, messages, profile: HAIKU, ...(features ? { features } : {}), ...extra });
 const response = (usage: Record<string, unknown>, dropped = 0) => ({ usage, input_transformations: Array.from({ length: dropped }, () => ({ type: 'thinking_dropped' })) }) as never;
 
 describe('the model each surface runs on', () => {
-  it('a coach’s three surfaces are Claude Sonnet 5.5 and a player’s Ask is Claude Haiku 5.5, one line per surface', () => {
-    expect(SURFACE_MODEL).toEqual({ ask: 'claude-sonnet-5-5', quick_chat: 'claude-sonnet-5-5', practice_helper: 'claude-sonnet-5-5', player: 'claude-haiku-5-5' });
+  it('a coach’s three surfaces are Claude Sonnet 5.6 and a player’s Ask is Claude Haiku 5.5, one line per surface', () => {
+    expect(SURFACE_MODEL).toEqual({ ask: 'claude-sonnet-5-6', quick_chat: 'claude-sonnet-5-6', practice_helper: 'claude-sonnet-5-6', player: 'claude-haiku-5-5' });
     expect(CHAT_MODEL_OVERRIDE).toBeNull();
     for (const surface of ['ask', 'quick_chat', 'practice_helper'] as const) expect(profileFor(surface)).toBe(SONNET);
     expect(profileFor('player')).toMatchObject({ modelId: 'claude-haiku-5-5', effort: 'high' });
     // The ledger and the budget gate use each profile's own id.
-    expect(MODEL_FOR_TASK.coach_chat).toBe('anthropic/claude-sonnet-5-5');
+    expect(MODEL_FOR_TASK.coach_chat).toBe('anthropic/claude-sonnet-5-6');
     expect(PLAYER_CHAT_MODEL).toBe('anthropic/claude-haiku-5-5');
     expect(SONNET.ledgerId).toBe(MODEL_FOR_TASK.coach_chat);
     expect(profileFor('player').ledgerId).toBe(PLAYER_CHAT_MODEL);
@@ -35,29 +35,29 @@ describe('the model each surface runs on', () => {
     expect(estimateCostUsd(HAIKU.ledgerId, 1_000_000, 1_000_000)).toBeCloseTo(0.6, 10);
     // A player never has the model's code, on whichever model.
     // A player never has the model's code, on whichever model, and gets no suggestions after an answer.
-    expect(chatFeatures('player')).toEqual({ ...HAIKU.features, programmaticReads: false, suggestions: false, toolSearch: false });
+    expect(chatFeatures('player')).toEqual({ ...HAIKU.features, programmaticReads: false, suggestions: false, toolSearch: false, thinkingTitles: false });
     expect(chatFeatures('ask')).toBe(CHAT_FEATURES);
     expect(CHAT_FEATURES).toBe(SONNET.features);
   });
 
   it('one override puts every surface on one model, for the eval; a player still gets no code tool', () => {
     for (const surface of ['ask', 'quick_chat', 'practice_helper'] as const) expect(profileFor(surface, 'claude-haiku-5-5')).toBe(HAIKU);
-    expect(profileFor('player', 'claude-sonnet-5-5')).toMatchObject({ modelId: 'claude-sonnet-5-5', effort: 'medium', features: { ...SONNET.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false } });
-    expect(profileFor('ask', 'claude-sonnet-5-5')).toBe(SONNET);
+    expect(profileFor('player', 'claude-sonnet-5-6')).toMatchObject({ modelId: 'claude-sonnet-5-6', effort: 'medium', features: { ...SONNET.features, programmaticReads: false, suggestions: false, toolSearch: false, turnEffort: false, thinkingTitles: false } });
+    expect(profileFor('ask', 'claude-sonnet-5-6')).toBe(SONNET);
   });
 
-  it('Sonnet 5.5: effort medium, adaptive thinking, the refusal fallback and progress notes on, never a forced tool', () => {
+  it('Sonnet 5.6: effort medium, adaptive thinking, the refusal fallback and thinking titles on, never a forced tool', () => {
     const sent = request(undefined, { profile: SONNET });
-    expect(sent.model).toBe('claude-sonnet-5-5');
+    expect(sent.model).toBe('claude-sonnet-5-6');
     expect(sent.output_config).toEqual({ effort: 'medium' });
-    expect(sent.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'updates' });
+    expect(sent.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'titles' });
     // The scalar fallback form and its own header (the array form's header with it is a 400).
     expect(sent.fallbacks).toBe('default');
-    expect(sent.betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-updates-2026-08-18', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
+    expect(sent.betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-titles-2026-12-01', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
     expect(sent.tool_choice).toEqual({ type: 'auto' });
     expect(request(undefined, { profile: SONNET, answerOnly: true }).tool_choice).toEqual({ type: 'none' });
     for (const rejected of ['temperature', 'top_p', 'top_k']) expect(sent).not.toHaveProperty(rejected);
-    expect(SONNET.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true });
+    expect(SONNET.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: false, compaction: true, taskBudgetTokens: null, thinkingTitles: true, progressNotes: true, cacheDiagnosis: true, programmaticReads: true, refusalFallback: true, suggestions: true, toolSearch: true, turnEffort: true });
     // A why question is raised to high for its turn by a per-message effort (engine/effort.ts); every other turn runs at medium.
     expect(SONNET.whyEffort).toBe('high');
   });
@@ -71,7 +71,7 @@ describe('the model each surface runs on', () => {
     expect(sent.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
     expect(sent.betas).toEqual(['thinking-binding-controls-2026-08-01', 'compact-2026-01-12']);
     expect(sent.tool_choice).toEqual({ type: 'auto' });
-    expect(HAIKU.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: true, compaction: true, taskBudgetTokens: null, progressNotes: false, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false });
+    expect(HAIKU.features).toEqual({ dropStaleThinking: true, strictTools: false, citations: false, compaction: true, taskBudgetTokens: null, thinkingTitles: true, progressNotes: false, cacheDiagnosis: true, programmaticReads: true, refusalFallback: false, suggestions: true, toolSearch: true, turnEffort: false });
     // Haiku 5.5 takes per-message effort, but its level is already high and a profile never goes above high: nothing to raise.
     expect(HAIKU.whyEffort).toBe(HAIKU.effort);
     // A player has nothing deferred, so their requests carry no search tool.
@@ -81,7 +81,7 @@ describe('the model each surface runs on', () => {
   it('what is kept of a turn a refusal fallback took over: text and everything after the last boundary; not the declining model’s thinking or tool calls', () => {
     const thinking = (signature: string) => ({ type: 'thinking', thinking: '', signature });
     const text = (value: string) => ({ type: 'text', text: value, citations: null });
-    const hop = { type: 'fallback', from: { model: 'claude-sonnet-5-5' }, to: { model: 'claude-sonnet-5' }, trigger: { type: 'refusal', category: 'cyber' } };
+    const hop = { type: 'fallback', from: { model: 'claude-sonnet-5-6' }, to: { model: 'claude-sonnet-5' }, trigger: { type: 'refusal', category: 'cyber' } };
     const paired = [{ type: 'server_tool_use', id: 'srv_1', name: 'code_execution', input: {} }, { type: 'code_execution_tool_result', tool_use_id: 'srv_1', content: {} }];
     const turn = [thinking('a'), text('Looking at '), { type: 'tool_use', id: 'tu_dropped', name: 'get_rounds', input: {} }, ...paired, { type: 'server_tool_use', id: 'srv_open', name: 'code_execution', input: {} }, hop, thinking('b'), text('the team.'), { type: 'tool_use', id: 'tu_kept', name: 'get_rounds', input: {} }];
     expect(echoable(turn as never)).toEqual([text('Looking at '), ...paired, hop, thinking('b'), text('the team.'), { type: 'tool_use', id: 'tu_kept', name: 'get_rounds', input: {} }]);
@@ -130,7 +130,7 @@ describe('the model request', () => {
   });
 
   it('each optional feature is one field: on, the request carries its header and shape; off, neither', () => {
-    const off: ChatFeatures = { dropStaleThinking: false, strictTools: false, citations: false, compaction: false, taskBudgetTokens: null, progressNotes: false, programmaticReads: false, refusalFallback: false, suggestions: false, toolSearch: false, turnEffort: false };
+    const off: ChatFeatures = { dropStaleThinking: false, strictTools: false, citations: false, compaction: false, taskBudgetTokens: null, thinkingTitles: false, progressNotes: false, cacheDiagnosis: false, programmaticReads: false, refusalFallback: false, suggestions: false, toolSearch: false, turnEffort: false };
     const plain = request(off);
     expect(plain).not.toHaveProperty('betas');
     expect(plain).not.toHaveProperty('context_management');
@@ -154,6 +154,17 @@ describe('the model request', () => {
     const notes = request({ ...off, progressNotes: true });
     expect(notes.betas).toEqual(['thinking-display-updates-2026-08-18']);
     expect(notes.thinking).toEqual({ type: 'adaptive', display: 'updates' });
+    // The titles win when both are on: a request has one `display`.
+    const titled = request({ ...off, thinkingTitles: true, progressNotes: true });
+    expect(titled.betas).toEqual(['thinking-display-titles-2026-12-01']);
+    expect(titled.thinking).toEqual({ type: 'adaptive', display: 'titles' });
+
+    // The cache diagnosis is stable (no header): null opts a turn's first call in, the next ones name the response before them.
+    const first = request({ ...off, cacheDiagnosis: true });
+    expect(first).not.toHaveProperty('betas');
+    expect(first.diagnostics).toEqual({ previous_message_id: null });
+    expect(request({ ...off, cacheDiagnosis: true }, { previousMessageId: 'msg_1' }).diagnostics).toEqual({ previous_message_id: 'msg_1' });
+    expect(request(off, { previousMessageId: 'msg_1' })).not.toHaveProperty('diagnostics');
 
     const fallback = request({ ...off, refusalFallback: true });
     expect(fallback.betas).toEqual(['server-side-fallback-2026-07-01']);
@@ -260,16 +271,18 @@ describe('the model request', () => {
   });
 
   it('the features form groups, given up one at a time in a fixed order unless the API names one', () => {
-    expect(FEATURE_GROUPS).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(FEATURE_GROUPS).toEqual(['thinking_titles', 'cache_diagnosis', 'tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'task_budget', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
     // `strict_tools` is still a group, but no profile carries it: nothing is sent strict.
-    expect(groupsOn(SONNET.features)).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'compaction', 'programmatic_reads', 'thinking_binding']);
-    expect(groupsOn({ ...SONNET.features, strictTools: true })).toEqual(['tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
-    expect(groupsOn(chatFeatures('player'))).toEqual(['compaction', 'thinking_binding']);
+    expect(groupsOn(SONNET.features)).toEqual(['thinking_titles', 'cache_diagnosis', 'tool_search', 'refusal_fallback', 'turn_effort', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(groupsOn({ ...SONNET.features, strictTools: true })).toEqual(['thinking_titles', 'cache_diagnosis', 'tool_search', 'refusal_fallback', 'turn_effort', 'strict_tools', 'compaction', 'programmatic_reads', 'thinking_binding']);
+    expect(groupsOn(chatFeatures('player'))).toEqual(['cache_diagnosis', 'compaction', 'thinking_binding']);
+    // The model's own notes are in the request only once the titles are not: one `display` is sent at a time.
+    expect(groupsOn(withoutGroup(SONNET.features, 'thinking_titles'))).toEqual(['cache_diagnosis', 'tool_search', 'progress_notes', 'refusal_fallback', 'turn_effort', 'compaction', 'programmatic_reads', 'thinking_binding']);
     // Giving up a group changes that group's field and nothing else.
     expect(withoutGroup({ ...SONNET.features, strictTools: true }, 'strict_tools')).toEqual(SONNET.features);
     expect(withoutGroup({ ...SONNET.features, taskBudgetTokens: 60_000 }, 'task_budget')).toEqual(SONNET.features);
     expect(request(withoutGroup(SONNET.features, 'refusal_fallback'), { profile: SONNET })).not.toHaveProperty('fallbacks');
-    expect(request(withoutGroup(SONNET.features, 'refusal_fallback'), { profile: SONNET }).betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-updates-2026-08-18', 'compact-2026-01-12']);
+    expect(request(withoutGroup(SONNET.features, 'refusal_fallback'), { profile: SONNET }).betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-titles-2026-12-01', 'compact-2026-01-12']);
 
     // The API's message names one group the request carries: that one goes.
     // With a strict tool in the request (none today), these are the API's own sentences about it; the third is the one of 11 Nov 2026.
@@ -287,17 +300,22 @@ describe('the model request', () => {
     expect(groupToDrop({ ...SONNET.features, taskBudgetTokens: 60_000 }, 'output_config.task_budget: Input should be greater than or equal to 20000')).toBe('task_budget');
     expect(groupToDrop(SONNET.features, 'Unexpected value(s) `compact-2026-01-12` for the `anthropic-beta` header.')).toBe('compaction');
     expect(groupToDrop(SONNET.features, 'fallbacks: Input should be a valid list')).toBe('refusal_fallback');
-    expect(groupToDrop(SONNET.features, 'thinking.display: Input should be \'summarized\' or \'omitted\'')).toBe('progress_notes');
+    expect(groupToDrop(SONNET.features, 'thinking.display: Input should be \'summarized\' or \'omitted\'')).toBe('thinking_titles');
+    expect(groupToDrop(withoutGroup(SONNET.features, 'thinking_titles'), 'thinking.display: Input should be \'summarized\' or \'omitted\'')).toBe('progress_notes');
+    expect(groupToDrop(SONNET.features, 'diagnostics.previous_message_id: Extra inputs are not permitted')).toBe('cache_diagnosis');
     expect(groupToDrop(SONNET.features, 'tools.3.custom.allowed_callers: Extra inputs are not permitted')).toBe('programmatic_reads');
     // It names none, or more than one, or one the request does not carry: the next in order.
     expect(groupToDrop(SONNET.features, 'tools.40.defer_loading: Extra inputs are not permitted')).toBe('tool_search');
     expect(groupToDrop(SONNET.features, "Tool reference 'create_trip' not found in available tools")).toBe('tool_search');
-    // Without it every tool is loaded: an unexplained rejection gives it up first, since that costs tokens, never an answer.
-    expect(groupToDrop(SONNET.features, 'messages.2: unexpected role')).toBe('tool_search');
-    expect(groupToDrop(STRICT, 'tools.3: a strict tool cannot be given allowed_callers')).toBe('tool_search');
-    expect(groupToDrop(chatFeatures('player'), 'fallbacks: not supported on this model')).toBe('compaction');
-    expect(groupToDrop(withoutGroup(SONNET.features, 'tool_search'), 'messages.2: unexpected role')).toBe('progress_notes');
-    expect(groupToDrop(withoutGroup(withoutGroup(SONNET.features, 'tool_search'), 'progress_notes'), 'messages.2: unexpected role')).toBe('refusal_fallback');
+    // An unexplained rejection gives up first what costs the coach least: the titles, then the diagnosis, then the search (every
+    // tool is then loaded, which costs tokens, never an answer).
+    expect(groupToDrop(SONNET.features, 'messages.2: unexpected role')).toBe('thinking_titles');
+    expect(groupToDrop(STRICT, 'tools.3: a strict tool cannot be given allowed_callers')).toBe('thinking_titles');
+    const quiet = withoutGroup(withoutGroup(SONNET.features, 'thinking_titles'), 'cache_diagnosis');
+    expect(groupToDrop(quiet, 'messages.2: unexpected role')).toBe('tool_search');
+    expect(groupToDrop(withoutGroup(chatFeatures('player'), 'cache_diagnosis'), 'fallbacks: not supported on this model')).toBe('compaction');
+    expect(groupToDrop(withoutGroup(quiet, 'tool_search'), 'messages.2: unexpected role')).toBe('progress_notes');
+    expect(groupToDrop(withoutGroup(withoutGroup(quiet, 'tool_search'), 'progress_notes'), 'messages.2: unexpected role')).toBe('refusal_fallback');
     // Nothing left to give up.
     expect(groupToDrop(plainFeatures(SONNET.features), 'messages: invalid')).toBeNull();
   });
@@ -329,7 +347,7 @@ describe('the model request', () => {
     expect(sent).not.toHaveProperty('betas');
     expect(sent).not.toHaveProperty('fallbacks');
     // The plain request keeps the profile's model and effort: only what is optional goes.
-    expect(request(plain, { profile: SONNET })).toMatchObject({ model: 'claude-sonnet-5-5', output_config: { effort: 'medium' }, thinking: { type: 'adaptive' } });
+    expect(request(plain, { profile: SONNET })).toMatchObject({ model: 'claude-sonnet-5-6', output_config: { effort: 'medium' }, thinking: { type: 'adaptive' } });
     expect(request(plain, { profile: SONNET })).not.toHaveProperty('fallbacks');
     expect((sent.tools as Array<{ name: string }>).map((t) => t.name)).toEqual(['get_rounds', 'create_event']);
     expect(JSON.stringify(sent.tools)).not.toContain('allowed_callers');
@@ -380,23 +398,23 @@ describe('what a turn costs', () => {
     expect(turnCostUsd(usage)).toBeCloseTo(cost(short) + cost(long), 12);
   });
 
-  it('Sonnet 5.5 is $2 in and $10 out at every prompt length, with the same cache multipliers and no second rate card', () => {
+  it('Sonnet 5.6 is $2 in and $10 out at every prompt length, cache hits at 0.05x, and no second rate card', () => {
     const sonnet = (usage: Record<string, unknown>) => {
       const total = emptyUsage();
-      addUsage(total, response(usage), 'claude-sonnet-5-5');
+      addUsage(total, response(usage), 'claude-sonnet-5-6');
       return total.calls[0]!;
     };
     const call = sonnet({ input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 4000, cache_creation: { ephemeral_1h_input_tokens: 3000 } });
-    expect(call.model).toBe('claude-sonnet-5-5');
-    // 1,000 fresh; 20,000 read at $0.20; 1,000 written for five minutes at $2.50 and 3,000 for an hour at $4; 500 out at $10.
-    expect(callCostUsd(call)).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 1000 * 2.5 + 3000 * 4 + 500 * 10) / 1e6, 12);
+    expect(call.model).toBe('claude-sonnet-5-6');
+    // 1,000 fresh; 20,000 read at $0.10 (0.05x of input: Sonnet 5.6's own hit price); 1,000 written for five minutes at $2.50 and 3,000 for an hour at $4; 500 out at $10.
+    expect(callCostUsd(call)).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 1000 * 2.5 + 3000 * 4 + 500 * 10) / 1e6, 12);
     const big = sonnet({ input_tokens: 150_000, output_tokens: 0 });
     expect(onLongCard(big)).toBe(false);
     expect(callCostUsd(big)).toBeCloseTo((150_000 * 2) / 1e6, 12);
     // A model id with a date suffix is the same model; one the table does not hold is charged at the dearest card, never as free.
     expect(ratesFor('claude-haiku-5-5-20261101')).toBe(ratesFor('claude-haiku-5-5'));
-    expect(ratesFor('claude-sonnet-5-20260801')).toEqual({ input: 2, output: 10 });
-    expect(ratesFor('some-future-model')).toEqual({ input: 2, output: 10 });
+    expect(ratesFor('claude-sonnet-5-20260801')).toEqual({ input: 2, output: 10, cacheRead: 0.1 });
+    expect(ratesFor('some-future-model')).toEqual({ input: 8, output: 40, cacheRead: 0.1 });
   });
 
   it('a refusal fallback is billed per attempt: the attempt that declined and the substitute that answered, each at its own model’s rate', () => {
@@ -409,21 +427,21 @@ describe('what a turn costs', () => {
         usage: {
           input_tokens: 900, output_tokens: 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 0,
           iterations: [
-            { type: 'message', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 40, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 },
+            { type: 'message', model: 'claude-sonnet-5-6', input_tokens: 1000, output_tokens: 40, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 },
             { type: 'fallback_message', model: 'claude-sonnet-5', input_tokens: 900, output_tokens: 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 21_000 },
           ],
         },
         input_transformations: [{ type: 'thinking_dropped' }],
       },
-      'claude-sonnet-5-5',
+      'claude-sonnet-5-6',
     );
-    expect(usage.calls.map((c) => [c.model, c.kind, c.dropped_thinking])).toEqual([['claude-sonnet-5-5', 'message', 1], ['claude-sonnet-5', 'fallback_message', 0]]);
+    expect(usage.calls.map((c) => [c.model, c.kind, c.dropped_thinking])).toEqual([['claude-sonnet-5-6', 'message', 1], ['claude-sonnet-5', 'fallback_message', 0]]);
     expect(fallbackModelOf(usage)).toBe('claude-sonnet-5');
     expect(usage.output).toBe(340);
-    expect(turnCostUsd(usage)).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 40 * 10 + 900 * 2 + 21_000 * 2.5 + 300 * 10) / 1e6, 12);
+    expect(turnCostUsd(usage)).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 40 * 10 + 900 * 2 + 21_000 * 2.5 + 300 * 10) / 1e6, 12);
     // No fallback: nothing to name.
     const plain = emptyUsage();
-    addUsage(plain, response({ input_tokens: 1, output_tokens: 1 }), 'claude-sonnet-5-5');
+    addUsage(plain, response({ input_tokens: 1, output_tokens: 1 }), 'claude-sonnet-5-6');
     expect(fallbackModelOf(plain)).toBeNull();
   });
 

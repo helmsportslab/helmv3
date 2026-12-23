@@ -548,6 +548,9 @@ ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_calendar_notifications"
+    ADD CONSTRAINT "golf_calendar_notifications_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."golf_messages"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_causal_relationships"
@@ -745,6 +748,9 @@ ALTER TABLE ONLY "public"."golf_events"
 
 ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."golf_coaches"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_events"
+    ADD CONSTRAINT "golf_events_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "public"."golf_practice_plans"("id") ON DELETE SET NULL;
 
 ALTER TABLE ONLY "public"."golf_events"
     ADD CONSTRAINT "golf_events_parent_event_id_fkey" FOREIGN KEY ("parent_event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
@@ -1524,6 +1530,10 @@ ALTER TABLE ONLY "public"."golf_tournament_score_notes"
 ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD CONSTRAINT "golf_practice_plans_publish_at_shape" CHECK ((("publish_at" IS NULL) = ("publish_at_set_by" IS NULL)));
 
+-- Practice (HELD 20261217200000).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD CONSTRAINT "golf_practice_plans_own_time_shape" CHECK ((("ends_at" IS NULL) OR (("starts_at" IS NOT NULL) AND ("ends_at" > "starts_at"))));
+
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD CONSTRAINT "golf_team_drills_score_format_shape" CHECK ((("score_format" IS NULL) OR
 CASE
@@ -1589,3 +1599,46 @@ ALTER TABLE ONLY "public"."golf_coachhelm_chat_feedback"
 
 ALTER TABLE ONLY "public"."golf_coachhelm_chat_feedback"
     ADD CONSTRAINT "golf_coachhelm_chat_feedback_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "public"."golf_coachhelm_chat_conversations"("id") ON DELETE CASCADE;
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reporter_message_key" UNIQUE ("reporter_id", "message_id");
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reporter_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."golf_messages"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "public"."golf_conversations"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_reported_user_id_fkey" FOREIGN KEY ("reported_user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_content_reports"
+    ADD CONSTRAINT "golf_content_reports_resolved_by_fkey" FOREIGN KEY ("resolved_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_pkey" PRIMARY KEY ("blocker_id", "blocked_id");
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_blocker_id_fkey" FOREIGN KEY ("blocker_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_user_blocks"
+    ADD CONSTRAINT "golf_user_blocks_blocked_id_fkey" FOREIGN KEY ("blocked_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_pkey" PRIMARY KEY ("trip_id", "player_id");
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_trip_id_fkey" FOREIGN KEY ("trip_id") REFERENCES "public"."golf_travel_itineraries"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;

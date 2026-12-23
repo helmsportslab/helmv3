@@ -37,10 +37,10 @@ the tie-breaker.
 7. **A task never runs without the coach's Confirm**, and the closing words repeat what the tool result
    says happened (held for Undo, committed, cancelled, failed). The receipt card is the record.
 8. **Model settings live in one place** (`src/lib/coachhelm/v3/llm/types.ts` and `engine/model.ts`): a model PROFILE
-   per surface (`profileFor(surface)`: Ask, quick chat and the practice helper on Claude Sonnet 5.5 at effort
+   per surface (`profileFor(surface)`: Ask, quick chat and the practice helper on Claude Sonnet 5.6 at effort
    `medium`; the player's Ask on Claude Haiku 5.5 at `high`, sent explicitly because it defaults to `medium`), max
    output, the cache breakpoints, and every optional feature as one field of the profile's `features` with a tested
-   off path. Sonnet 5.5 is sent `fallbacks: 'default'`; Haiku 5.5 has no server-side refusal fallback and is never
+   off path. Sonnet 5.6 is sent `fallbacks: 'default'`; Haiku 5.5 has no server-side refusal fallback and is never
    sent the parameter. A refusal is a complete turn with a sentence the coach can act on. Changing a model or an
    effort is an owner decision; measure it on the eval first.
 8a. **A request the API rejects is a fault, not a fallback.** The loop gives up one feature group at a time
@@ -53,11 +53,14 @@ the tie-breaker.
 9. **The prompt prefix is stable, byte for byte.** Tools in a fixed order, the policy, golf and data-map blocks
    identical for every team, then the team block (team, season rule, timezone, roster). Nothing that changes during
    a conversation's life goes in `system` or `tools`: today's date, the screen the coach is on and the coach's notes
-   travel as a `{ role: 'system' }` message after the user's message and are stored with the turn. A changed prefix
+   open the coach's message as an `<app_note>` text block (`turn.ts`) and are stored with the turn. They are not a
+   `{ role: 'system' }` message after the question: Anthropic's guide for Sonnet 5.6 says that can cause a wrong
+   answer. The only system message after a question is the empty one that sets a turn's effort. A changed prefix
    invalidates replayed thinking blocks; `drop_block` keeps a deploy from breaking stored conversations. Check
    `cache_read_input_tokens` in the ledger after a prompt or tool change.
 10. **Privacy.** Every read uses the signed-in session client, so row-level security applies. A player
-    tool overwrites the player id with the caller's own. Thinking is never sent to the browser. No
+    tool overwrites the player id with the caller's own. Thinking is never sent to the browser; a coach sees only its
+   short titles, which are never stored, and a player sees none. No
     prompt, answer, name or figure goes to Sentry or a log.
 
 ## Keys, accounts and the Console
@@ -75,6 +78,8 @@ the tie-breaker.
 - Unit and route tests use a fake Anthropic client. A test never calls the API.
 - A live call costs money. The eval (`scripts/coachhelm/ask-eval.mjs`, with the hand-labelled turns)
   runs only with the owner's approval of the spend, against staging, never production.
+  It signs in demo accounts only (the demo coach, and Jackson Hale as the player), and its expected
+  answers count only the rounds that person may read. Pass `--max-usd`: its default is 25.
 - Every local env file points at the production database. Do not run the app or a script that could
   write through it while testing chat.
 

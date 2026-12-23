@@ -46,6 +46,21 @@ describe('the registry’s tools as the model is given them', () => {
     for (const t of tasks) expect(JSON.stringify(z.toJSONSchema(t.input, { io: 'input', unrepresentable: 'any' }))).not.toMatch(/player/);
   });
 
+  // These four run the plan this server built and sealed, exactly as stored: there is no model input to read back.
+  const RUNS_ITS_OWN_PLAN = new Set(['create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement']);
+  it.each(surfaces.filter(([surface]) => surface !== 'practice_helper'))('%s: a stored card no task can read back is refused before anything is read or written, with the code that offers a new card', async (surface, who) => {
+    const touched = vi.fn(() => {
+      throw new Error('the database was touched');
+    });
+    const ctx = { sb: { from: touched, rpc: touched }, who, now: () => new Date('2026-12-22T15:00:00Z') } as never;
+    const tasks = toolsFor(surface, who as never).flatMap((t) => (t.kind === 'task' && !RUNS_ITS_OWN_PLAN.has(t.name) ? [t] : []));
+    expect(tasks.length).toBeGreaterThan(surface === 'player' ? 1 : 30);
+    const answers = await Promise.all(tasks.map(async (t) => [t.name, await t.commit(ctx, { tool: t.name, input: { not: 'this' }, idempotency_key: 'k', planned_at: '2026-12-22T15:00:00Z', action: 'A', summary: 'S', facts: [], affects: [], notifications: [], missing: [] } as never)] as const));
+    for (const [name, receipt] of answers) expect({ name, status: receipt.status, error: receipt.error, retryable: receipt.retryable }).toEqual({ name, status: 'failed', error: 'card_out_of_date', retryable: false });
+    for (const [name, receipt] of answers) expect(`${name}: ${receipt.summary}`).toMatch(/could not be read back, so .*Nothing was \w+/);
+    expect(touched).not.toHaveBeenCalled();
+  });
+
   const prefix = (surface: ChatSurface, who: unknown, features = chatFeatures(surface)) => {
     const blocks = instructionBlocks(surface, who as never);
     const request = buildModelRequest({ tools: toolsFor(surface, who as never), system: { stable: blocks.policy, team: blocks.team }, messages: [{ role: 'user', content: 'x' }], features });
@@ -159,7 +174,10 @@ describe('the registry’s tools as the model is given them', () => {
     // Changed 12 Dec 2026, on purpose: the player's ceiling 9,500 -> 10,000. The player was given explain_change (133) and
     // its own two tasks, rsvp_event (114) and acknowledge_announcement (116), plus prompt rule 11 for them (owner, 11 Dec
     // 2026); measured together 9,572. Each tool is under 600 (registry-size.test.ts). The coach ceiling is unchanged.
-    for (const [surface] of surfaces) expect(sizes[surface]!).toBeLessThan(surface === 'player' ? 10_000 : 23_000);
+    // Changed 21 Dec 2026, on purpose: the player's ceiling 10,000 -> 10,500 for "What each finding usually calls for" in the golf
+    // block (315), so a player's answer can end on something to do this week. Measured 10,340. The coach ceiling is unchanged.
+    // Changed 21 Dec 2026, on purpose: 10,500 -> 11,700 for `work_out_stat`, the player's own calculator (about 1,100). Measured 11,553.
+    for (const [surface] of surfaces) expect(sizes[surface]!).toBeLessThan(surface === 'player' ? 11_700 : 23_000);
     for (const [surface, who] of surfaces) expect(loaded(surface, who).deferred).toBeLessThan(9_000);
     // Both sides measured the same way (deferred tools left out), so the difference is the code tool and `allowed_callers`
     // alone: above zero, or the comparison measures nothing, and under 600.

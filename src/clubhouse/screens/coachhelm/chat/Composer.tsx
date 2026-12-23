@@ -2,7 +2,7 @@
 
 import { Command, useCommandState } from 'cmdk';
 import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ASK_RANGES,
   ASK_STARTERS,
@@ -15,11 +15,14 @@ import {
 } from '../../../data/coachhelm-chat-shape';
 import { ASK_STATS, matchStats } from '../../../data/coachhelm-mentions';
 import { matchSlash, slashQuery, type ChAskSlash } from '../../../data/coachhelm-slash';
+import { markTall } from '../../../lib/field-lines';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
+import { AskOfflineQueue } from './offline-queue';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
+import { NativeGlass } from '../../../ui/NativeGlass';
 import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
 import { useAskDraft } from './drafts';
@@ -85,6 +88,8 @@ export interface AskComposerProps {
   players: ChAskPlayer[];
   /** Ask v2's home line, one line on a phone (E-HOME). */
   hint?: string;
+  /** The same line once a chat is under way. */
+  followHint?: string;
   /** A task card waits for the coach. The box stays open (a new question sets the card aside) and its hint says so. */
   waiting?: boolean;
   /** A reply is on its way: Send becomes Stop. */
@@ -178,8 +183,10 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  *  - Offline, Send is refused before anything is sent: an error toast (CH-1903) and the text stays.
  *  - A send that failed puts its text back (once, into an empty box); a card awaiting a decision disables Send.
  */
-export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, waiting = false, slash = [] }: AskComposerProps) {
+export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
+  // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
+  const hold = useContext(AskOfflineQueue);
   const finePointer = useFinePointer();
   const hero = variant === 'hero';
   const [value, setValue, clearDraft] = useAskDraft(draftKey);
@@ -234,6 +241,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
     type.observe(root, { attributes: true, attributeFilter: ['style'] });
     let width = el.offsetWidth;
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      // A new height is a line more or a line fewer: the box's shape goes by it.
+      markTall(el);
       // Only a new width re-wraps the text; the height is the one this sets.
       if (el.offsetWidth === width) return;
       width = el.offsetWidth;
@@ -288,10 +297,12 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const submit = () => {
     const typed = value.trim();
     if (!typed || busy || blocked || paused) return;
-    if (refuseOffline()) return;
+    const waits = !!hold && isOffline();
+    if (!waits && refuseOffline()) return;
     last.current = { text: typed, range };
     haptic('press');
-    onSend(withRangeClause(typed, range));
+    if (waits) hold(withRangeClause(typed, range));
+    else onSend(withRangeClause(typed, range));
     setValue('');
     clearDraft();
     setRange(null);
@@ -372,7 +383,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   // The phone's scope line already says it until the coach types; a chip only earns its row there once the words change the scope.
   const scopeChips = scopeOf && (!phone || value.trim()) ? scopeOf(value) : [];
   const first = hero || fresh;
-  const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : 'Ask a follow-up';
+  const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : followHint;
 
   const plus = (
     <Menu
@@ -432,6 +443,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   return (
     <div className={'ch-ask-cmp is-' + variant + (phone ? ' is-phone' : '')}>
       <div className="ch-ask-cmp__box" ref={frame}>
+        {phone && <NativeGlass />}
         {scopeChips.length > 0 && (
           <div className="ch-ak-cscope" role="group" aria-label="What the next answer reads">
             {scopeChips.map((c) => (

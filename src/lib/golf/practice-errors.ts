@@ -7,6 +7,9 @@ export const PRACTICE_ERRORS: Readonly<Record<string, { code: string; message: s
   practice_plan_schedule_late: { code: 'CH-17020', message: 'Pick a time before practice starts.' },
   practice_plan_schedule_nothing: { code: 'CH-17020', message: 'Players already have this plan. Edit it to schedule a republish.' },
   practice_plan_schedule_kind: { code: 'CH-17020', message: 'Only a practice’s plan can be scheduled.' },
+  // A plan-only time (O-2, 20261217200000).
+  practice_plan_time_shape: { code: 'CH-17021', message: 'End the plan after it starts.' },
+  practice_plan_time_kind: { code: 'CH-17021', message: 'Only a practice’s plan has its own time.' },
   practice_plan_not_due: { code: 'CH-17020', message: 'That scheduled publish already went or was cancelled.' },
   practice_plan_event_cancelled: { code: 'CH-17117', message: 'This practice was cancelled, so its plan can’t be published.' },
   practice_plan_not_practice: { code: 'CH-17001', message: 'A plan needs a practice on the calendar.' },

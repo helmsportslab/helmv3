@@ -7,15 +7,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { useChMotionMode } from '../../lib/reduced-motion';
-import { sheetSettleHaptic } from '../../lib/sheet-drag';
+import { chLiveY, sheetSettleHaptic } from '../../lib/sheet-drag';
 import { useChPhone } from '../../lib/use-phone';
 import { useOverlayScrollLock } from '../../lib/overlay-scroll';
-import { BallMark } from '../../screens/coachhelm/chat/BallMark';
+import { CoachMark } from '../../screens/coachhelm/chat/CoachMark';
 import { conversationHref } from '../../screens/coachhelm/chat/History';
 import { Button, IconButton } from '../../ui/Button';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useQcCtx } from './qc-context';
 import { useQcSeam } from './qc-seam';
+import { easeHeight } from './composer-grow';
 import { DRAG_CLOSE_SHARE, DRAG_FLING, DRAG_REST_MS, DRAG_SLOP_PX } from './qc-timing';
 import { QuickChatThread } from './QuickChatThread';
 import { readTodayThread } from './earlier-today';
@@ -25,6 +26,26 @@ import { dragCloses, useQcMotion } from './useQcMotion';
 const ASK_HOME = '/golf/dashboard/coachhelm?view=ask';
 /** The keyboard's height once it has been seen this session, so the next open arrives with the composer already in place (MO-1-3). */
 let knownKeyboard = 0;
+
+/**
+ * The keyboard's height as the app publishes it (RD-006 I-1): CapacitorProvider writes `--keyboard-height` from the native
+ * `keyboardWillShow`. The app keeps the web view at full height (Keyboard resize `ionic`), so `visualViewport` never moves there;
+ * on a web page with no keyboard the property is absent or 0.
+ */
+export function publishedKeyboard(): number {
+  const px = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-height'));
+  return Number.isFinite(px) && px > 0 ? px : 0;
+}
+
+/** How far the composer's drawn bottom stands above the keyboard's top edge. */
+const KEYBOARD_GAP_PX = 8;
+
+/** An element's bottom edge in viewport coordinates from layout alone: a transform in flight (the composer riding) does not move it. */
+function layoutBottom(node: HTMLElement): number {
+  let y = 0;
+  for (let n: HTMLElement | null = node; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+  return y + node.offsetHeight;
+}
 
 /**
  * "Inert others": every sibling of each kept element's ancestors, up to the body, stops taking pointer, key and
@@ -60,10 +81,31 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   const seam = useQcSeam();
   const { keyRef, session, seed } = useQcCtx();
   const panel = useRef<HTMLElement>(null);
+  // RD-006 C-7: on a desk the frame is as tall as the fresh start while it is fresh, and takes its full height from the first send.
+  const [isFresh, setIsFresh] = useState(true);
+  const panelH = useRef(0);
+  const wasFresh = useRef(true);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const changed = wasFresh.current !== isFresh;
+    wasFresh.current = isFresh;
+    // Only a sheet that is on screen has a height to ease from (a closed one reads 0).
+    if (!el || !changed || phone || panelH.current < 1) return;
+    easeHeight(el, panelH.current, el.getBoundingClientRect().height, mode !== 'full');
+  }, [isFresh, phone, mode]);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      panelH.current = el.getBoundingClientRect().height;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const scrim = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [shown, setShown] = useState(open);
-  const [text, setText] = useState(seed?.text ?? initialText);
+  const [text, setText] = useState(seed?.text ?? seam?.text ?? initialText);
   // Words handed over by the search palette's Ask CoachHelm row land in the field, ready to send or change.
   const seededAt = useRef(seed?.at ?? 0);
   useEffect(() => {
@@ -71,7 +113,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     seededAt.current = seed.at;
     setText(seed.text);
   }, [seed]);
-  const [islandSlot, setIslandSlot] = useState<HTMLElement | null>(null);
   /** The speed the sheet was thrown at (px per ms), for the close that follows it; 0 for every other close. */
   const thrown = useRef(0);
   const motion = useQcMotion(mode);
@@ -81,7 +122,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   // `ST-9.qc.today.restored`: today's thread, read once when the key is first warmed. The live hook holds it from then on.
   const live = chat === useCoachHelmChat && !seam;
   const [restored, setRestored] = useState<{ id: string; messages: ChatUIMessage[] } | null>(null);
-  const [restoring, setRestoring] = useState(live);
   // Only this team's thread is picked up again (coach audit, 13 Nov 2026); New chat starts over without leaving the panel.
   const teamId = useGolfUserOptional()?.teamId ?? null;
   const [fresh, setFresh] = useState(0);
@@ -94,7 +134,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       if (!alive) return;
       // A question asked before the read answered starts its own conversation; the earlier one stays in Ask.
       if (thread && !sessionAt.current?.messages.length && !sessionAt.current?.busy) setRestored(thread);
-      setRestoring(false);
     });
     return () => {
       alive = false;
@@ -113,14 +152,27 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   }, [keyRef, phone]);
 
   // MO-1-3: the sheet's frame never changes; the composer rides the keyboard on a transform (the CSS transition on --ch-qc-kb).
+  // I-1: the app's own height (`--keyboard-height`) comes first; the visual viewport is the web's signal, and the preview seam stands in for either.
   const ride = useCallback(
     (predicted?: number) => {
       const el = panel.current;
       if (!el) return;
+      const native = publishedKeyboard();
       const vv = window.visualViewport;
-      const measured = phone && vv ? Math.max(0, Math.round(el.offsetTop + el.offsetHeight - (vv.offsetTop + vv.height) + 8)) : 0;
-      const cover = seam?.keyboard ?? predicted ?? (measured > 120 ? measured : 0);
-      if (predicted === undefined && measured > 120) knownKeyboard = measured;
+      let measured = 0;
+      if (native > 0) {
+        // The keyboard covers the screen's bottom `native` pt. The composer is lifted until its drawn bottom stands 8 pt above the keys.
+        // It is measured where it rests, not where the sheet ends: the phone's grab handle and the footer's padding sit below it.
+        const composer = el.querySelector<HTMLElement>('.qc__foot .cmp');
+        const rest = composer ? layoutBottom(composer) : el.offsetTop + el.offsetHeight;
+        // On the web the published height is `clientHeight - vv.height`, so the keys' top is `vv.offsetTop + vv.height` once Safari pans the view.
+        const keysTop = document.documentElement.clientHeight - native + (vv?.offsetTop ?? 0);
+        measured = Math.max(0, Math.round(rest - (keysTop - KEYBOARD_GAP_PX)));
+      } else if (phone && vv) {
+        measured = Math.max(0, Math.round(el.offsetTop + el.offsetHeight - (vv.offsetTop + vv.height) + KEYBOARD_GAP_PX));
+      }
+      const cover = seam?.keyboard ?? (native > 0 ? measured : (predicted ?? (measured > 120 ? measured : 0)));
+      if ((native > 0 || predicted === undefined) && measured > 120) knownKeyboard = measured;
       el.style.setProperty('--ch-qc-kb', `${cover}px`);
     },
     [phone, seam?.keyboard],
@@ -174,11 +226,17 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   }, [open, phone]);
   useEffect(() => () => releaseInert.current?.(), []);
 
+  // The sheet's top is set when it opens and never again while it is open (I-4): the keyboard moves the composer, not the frame.
+  // Only a change of width (a turned phone, a resized window) places it anew.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !open) return;
+    let width = vv.width;
     const fit = () => {
-      place();
+      if (vv.width !== width) {
+        width = vv.width;
+        place();
+      }
       ride();
     };
     vv.addEventListener('resize', fit);
@@ -188,6 +246,20 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       vv.removeEventListener('scroll', fit);
     };
   }, [open, place, ride]);
+
+  // I-1: in the app nothing resizes, so the keyboard's arrival is the property CapacitorProvider writes on the root.
+  useEffect(() => {
+    if (!open) return;
+    let last = publishedKeyboard();
+    const watch = new MutationObserver(() => {
+      const now = publishedKeyboard();
+      if (now === last) return;
+      last = now;
+      ride();
+    });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    return () => watch.disconnect();
+  }, [open, ride]);
 
   useEffect(() => {
     if (!open) return;
@@ -241,12 +313,13 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   };
 
   // MO-1-5: the header and the grab bar are the sheet's handles. A drag follows the finger from the grab point, either way.
-  const drag = useRef<{ id: number; y0: number; on: boolean; y: number; t: number; v: number } | null>(null);
+  // `base` is where the sheet stood as the finger took it: caught on its way back to rest, it goes on from there.
+  const drag = useRef<{ id: number; y0: number; base: number; on: boolean; y: number; t: number; v: number } | null>(null);
   const handle = phone
     ? {
         onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
           if ((e.target as HTMLElement).closest('button, a')) return;
-          drag.current = { id: e.pointerId, y0: e.clientY, on: false, y: e.clientY, t: e.timeStamp, v: 0 };
+          drag.current = { id: e.pointerId, y0: e.clientY, base: 0, on: false, y: e.clientY, t: e.timeStamp, v: 0 };
         },
         onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
           const d = drag.current;
@@ -257,6 +330,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             if (Math.abs(dy) < DRAG_SLOP_PX) return;
             d.on = true;
             d.y0 += Math.sign(dy) * DRAG_SLOP_PX;
+            d.base = chLiveY(el);
             // A pointer the browser no longer has cannot be captured; the drag still follows its moves.
             try {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -268,14 +342,14 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
           if (dt > 0) d.v = (e.clientY - d.y) / dt;
           d.y = e.clientY;
           d.t = e.timeStamp;
-          motion.dragTo(el, scrim.current, e.clientY - d.y0);
+          motion.dragTo(el, scrim.current, d.base + e.clientY - d.y0);
         },
         onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
           const d = drag.current;
           const el = panel.current;
           drag.current = null;
           if (!d?.on || !el) return;
-          const dy = e.clientY - d.y0;
+          const dy = d.base + e.clientY - d.y0;
           // A finger that rested before it lifted is not a fling: its last speed is stale.
           const v = e.timeStamp - d.t > DRAG_REST_MS ? 0 : d.v;
           if (dragCloses(dy, v, el.offsetHeight, DRAG_CLOSE_SHARE, DRAG_FLING)) {
@@ -288,7 +362,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
         onPointerCancel: () => {
           const d = drag.current;
           drag.current = null;
-          if (d?.on && panel.current) motion.dragBack(panel.current, scrim.current, d.y - d.y0, 0);
+          if (d?.on && panel.current) motion.dragBack(panel.current, scrim.current, d.base + d.y - d.y0, 0);
         },
       }
     : {};
@@ -297,31 +371,29 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
     <div className={'ch-qcs' + (phone ? ' is-phone' : ' is-desk') + (mode !== 'full' ? ' is-reduce' : '')}>
       <div data-ctl="CTL-P001-045" ref={scrim} className="scrim" hidden={!shown} onClick={onClose} aria-hidden="true" />
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the dialog keeps Tab inside itself (AC-QC-PNL-08) */}
-      <section id="ch-qc-panel" ref={panel} className="qc" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
+      <section id="ch-qc-panel" data-fw-keyboard-aware="" data-fresh={isFresh ? '' : undefined} ref={panel} className="qc ch-ask ch-ask-a" role="dialog" aria-modal="true" aria-label="CoachHelm" tabIndex={-1} hidden={!shown} data-ch-qc-panel="" onKeyDown={onPanelKey}>
         <header className="qc__h" data-qc-drag="" {...handle}>
-          {/* The chat's mark, at rest and still. While CoachHelm works the island's line carries the ball, thinking, and this one steps back with the name. */}
+          {/* RD-006 C-1, C-2: the brass wheel, the name, New chat, the way into Ask and Close. The row never changes while a turn runs: the steps draw in the thread, as Ask draws them. */}
           <span className="qc__mark">
-            <BallMark state="rest" on="paper" />
+            <CoachMark size={28} />
           </span>
           <b className="qc__ttl">CoachHelm</b>
-          {/* The activity island's place: one line here while CoachHelm works, opening over the body; empty otherwise. */}
-          <span className="qc__isl" ref={setIslandSlot} />
-          {conversationId && (
-            <IconButton data-ctl="CTL-P001-046"
-              icon={SquarePen}
-              label="New chat"
-              size="sm"
-              className="qc__new"
-              onClick={() => {
-                setRestored(null);
-                setFresh((n) => n + 1);
-                setText('');
-                requestAnimationFrame(() => field.current?.focus());
-              }}
-            />
-          )}
-          <Button data-ctl="CTL-P001-047" variant="ghost" size="sm" className="qc__full" rightIcon={ArrowUpRight} aria={{ label: conversationId ? 'Open in Ask' : 'Open Ask' }} onClick={toAsk}>
-            <span className="qc__full-l">{conversationId ? 'Open in Ask' : 'Open Ask'}</span>
+          {/* C-3: always in the row; dimmed and not pressable while the sheet is fresh, live once there is a turn. */}
+          <IconButton data-ctl="CTL-P001-046"
+            icon={SquarePen}
+            label="New chat"
+            size="sm"
+            className="qc__new"
+            disabled={!conversationId}
+            onClick={() => {
+              setRestored(null);
+              setFresh((n) => n + 1);
+              setText('');
+              requestAnimationFrame(() => field.current?.focus());
+            }}
+          />
+          <Button data-ctl="CTL-P001-047" variant="ghost" size="sm" className="qc__full" rightIcon={ArrowUpRight} aria={{ label: 'Open in Ask' }} onClick={toAsk}>
+            <span className="qc__full-l">Open in Ask</span>
           </Button>
           <IconButton data-ctl="CTL-P001-048" icon={X} label="Close" size="sm" className="qc__x" onClick={onClose} />
         </header>
@@ -332,7 +404,6 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             conversationId={restored?.id ?? null}
             initialMessages={restored?.messages}
             restored={!!restored}
-            restoring={restoring}
             open={open}
             onClose={onClose}
             leaveTo={leaveTo}
@@ -344,7 +415,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             text={text}
             setText={setText}
             field={field}
-            islandSlot={islandSlot}
+            onFresh={setIsFresh}
           />
           {phone && <i className="ch-grab ch-grab--hit" aria-hidden="true" data-qc-drag="" {...handle} />}
         </div>

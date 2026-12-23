@@ -1,6 +1,8 @@
+import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { z } from 'zod';
 import { autoGrid, stationsLen, type PlanBodyV2, type PlanBlock, type PlanWhy } from '../practice-plan/model';
+import { TITLE_LEFT_OUT } from './ai-left-out';
 import { checkGrounding } from './grounding';
 import type { ToolEnvelope } from './provenance';
 import { ActionPlanError } from './action-planners';
@@ -11,6 +13,7 @@ import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
 import { practiceTables } from '@/lib/golf/practice-db';
 import { sendMessage } from '@/app/actions/messages';
 import { pluralize } from '@/lib/utils';
+import { logServerError } from '@/lib/server-error-logger';
 import { createClient } from '@/lib/supabase/server';
 import { getAppBaseUrl } from '@/lib/app-base-url';
 
@@ -87,10 +90,13 @@ function toBlock(b: In['blocks'][number], groupIds: string[]): PlanBlock {
  */
 async function planSheetFor(ctx: CoachChatContext, eventId: string | null) {
   const sb = await createClient();
-  const [{ data: event }, { data: team }] = await Promise.all([
+  const [{ data: eventRow }, { data: team }, windows] = await Promise.all([
     eventId ? sb.from('golf_events').select('start_time, end_time').eq('id', eventId).eq('team_id', ctx.team_id).maybeSingle() : Promise.resolve({ data: null }),
     sb.from('golf_teams').select('organization_id').eq('id', ctx.team_id).maybeSingle(),
+    readPlanWindows(sb, eventId ? [eventId] : []),
   ]);
+  // O-2: the plan's own time when it has one.
+  const event = eventRow && eventId ? planTimeOf(eventRow, windows.byEvent.get(eventId)) : null;
   const { data: coaches } = team?.organization_id ? await sb.from('golf_coaches').select('full_name').eq('organization_id', team.organization_id) : { data: [] };
   return {
     team: ctx.team_name,
@@ -108,6 +114,21 @@ export function evidenceValue(value: unknown): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return String(value).replace(/^-(?=\d)/, '\u2212');
   const shown = String(Math.round(Math.abs(value) * 100) / 100);
   return `${value < 0 && shown !== '0' ? '\u2212' : ''}${shown}`;
+}
+
+/**
+ * The drills a read was sent without a name for, by the coach's own names: the card is the coach's, and only what the AI is sent leaves
+ * a title out. A name that can't be read is left off, and the card says "Swap" there.
+ */
+async function withOwnNames(ctx: CoachChatContext, reads: readonly ToolEnvelope[]): Promise<ToolEnvelope[]> {
+  type Drill = { ref: string; title: string };
+  const drillsOf = (e: ToolEnvelope) => (e.detail as { drills?: Drill[] } | undefined)?.drills ?? [];
+  const unnamed = [...new Set(reads.flatMap(drillsOf).filter((d) => d.title === TITLE_LEFT_OUT && d.ref.startsWith('team:')).map((d) => d.ref.slice(5)))];
+  if (!unnamed.length) return [...reads];
+  const { data, error } = await practiceTables(await createClient()).from('golf_team_drills').select('id, name').eq('team_id', ctx.team_id).in('id', unnamed);
+  if (error) void logServerError(`plan card drill names failed: ${error.message}`, { action: 'coachhelm.ask.plan_card', feature: 'coachhelm_chat', userId: ctx.user_id, errorCode: error.code, handled: true });
+  const names = new Map(((data ?? []) as Array<{ id: string; name: string }>).map((d) => [`team:${d.id}`, d.name]));
+  return reads.map((e) => (drillsOf(e).length ? { ...e, detail: { ...(e.detail as object), drills: drillsOf(e).flatMap((d) => (d.title !== TITLE_LEFT_OUT ? [d] : names.has(d.ref) ? [{ ...d, title: names.get(d.ref)! }] : [])) } } : e));
 }
 
 function planCardMeta(input: In, reads: readonly ToolEnvelope[], byRef: ReadonlyMap<string, ToolEnvelope>) {
@@ -193,7 +214,7 @@ export async function practiceDraft(ctx: CoachChatContext, input: In, reads: Rea
     const d = e.detail as { drills?: unknown; 'drill bank'?: { drills?: unknown } } | undefined;
     return d && !d.drills && d['drill bank']?.drills ? { ...e, detail: { ...d, drills: d['drill bank'].drills } } : e;
   });
-  return { ok: true, message: `A ${Math.round((sum / 60) * 10) / 10} hour plan in ${input.blocks.length} blocks is on the card. Nothing is saved yet.`, card: { version, eventId: input.event_id, title: input.title, draft: { body, why, version }, saveOn: true, sheet: await planSheetFor(ctx, input.event_id), ...planCardMeta(input, flat, reads) } };
+  return { ok: true, message: `A ${Math.round((sum / 60) * 10) / 10} hour plan in ${input.blocks.length} blocks is on the card. Nothing is saved yet.`, card: { version, eventId: input.event_id, title: input.title, draft: { body, why, version }, saveOn: true, sheet: await planSheetFor(ctx, input.event_id), ...planCardMeta(input, await withOwnNames(ctx, flat), reads) } };
 }
 
 /** One text message in the team channel, with no second push. False when it could not post (the publish still stands); the coach must be a participant. */

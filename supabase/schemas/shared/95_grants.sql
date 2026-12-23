@@ -1,3 +1,5 @@
+GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
+
 GRANT USAGE ON SCHEMA "extensions" TO "anon";
 
 GRANT USAGE ON SCHEMA "extensions" TO "authenticated";
@@ -74,6 +76,14 @@ GRANT ALL ON TABLE "public"."crm_automations" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_automations" TO "service_role";
 
+GRANT SELECT ON TABLE "public"."crm_coach_page_checks" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_coach_page_checks" TO "service_role";
+
+GRANT SELECT,DELETE,UPDATE ON TABLE "public"."crm_coach_proposals" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_coach_proposals" TO "service_role";
+
 GRANT ALL ON TABLE "public"."crm_coaches" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_coaches" TO "service_role";
@@ -116,6 +126,14 @@ GRANT ALL ON TABLE "public"."crm_email_templates" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_email_templates" TO "service_role";
 
+GRANT ALL ON TABLE "public"."crm_booking_opens" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_booking_opens" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_demo_opens" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_demo_opens" TO "authenticated";
+
 GRANT ALL ON TABLE "public"."crm_events" TO "anon";
 
 GRANT ALL ON TABLE "public"."crm_events" TO "authenticated";
@@ -133,6 +151,26 @@ GRANT ALL ON TABLE "public"."crm_notes" TO "anon";
 GRANT ALL ON TABLE "public"."crm_notes" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_notes" TO "service_role";
+
+GRANT ALL ON TABLE "public"."crm_competitors" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_competitors" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_school_answers" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_school_answers" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_school_evidence" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_school_evidence" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_school_names" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."crm_school_names" TO "authenticated";
+
+GRANT SELECT,UPDATE ON TABLE "public"."crm_school_pages" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_school_pages" TO "service_role";
 
 GRANT ALL ON TABLE "public"."crm_segments" TO "anon";
 
@@ -157,6 +195,10 @@ GRANT ALL ON TABLE "public"."crm_sequences" TO "anon";
 GRANT ALL ON TABLE "public"."crm_sequences" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."crm_sequences" TO "service_role";
+
+GRANT SELECT,INSERT,UPDATE ON TABLE "public"."crm_settings" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."crm_settings" TO "service_role";
 
 GRANT ALL ON TABLE "public"."crm_stage_transitions" TO "authenticated";
 
@@ -242,6 +284,12 @@ GRANT ALL ON TABLE "public"."users" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."users" TO "service_role";
 
+GRANT ALL ON TABLE "public"."v_crm_school_uses" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."v_crm_school_uses" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."v_crm_answers" TO "service_role";
+
 GRANT ALL ON TABLE "public"."v_crm_coach_activity" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."v_crm_coach_activity" TO "service_role";
@@ -253,6 +301,10 @@ GRANT ALL ON TABLE "public"."v_crm_coach_signal_summary" TO "service_role";
 GRANT SELECT,MAINTAIN ON TABLE "public"."v_crm_coaches_by_school" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."v_crm_coaches_by_school" TO "service_role";
+
+GRANT SELECT ON TABLE "public"."v_crm_people_events" TO "authenticated";
+
+GRANT ALL ON TABLE "public"."v_crm_people_events" TO "service_role";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
 

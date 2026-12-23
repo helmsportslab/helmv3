@@ -458,6 +458,25 @@ export async function loadTeeShotsForStrategy(
   const supabase = createAdminClient();
   const since = new Date(Date.now() - windowDays * 86400_000).toISOString().slice(0, 10);
 
+  // The player's rounds first, then their shots by round_id, as the sibling
+  // loaders above do. Filtering through an embedded `golf_rounds!inner` made
+  // Postgres walk every tee shot app-wide in id order and probe its round
+  // (production 2026-12-16, EXPLAIN ANALYZE: 16,768 shots read for 197 rows,
+  // 3.0 s; pg_stat_statements queryid -7178997803375433190, 627 ms mean).
+  // `round_id IN (...)` is an index range on idx_golf_shots_round_id_covering.
+  const { data: rounds, error: rErr } = await supabase
+    .from('golf_rounds')
+    .select('id')
+    .eq('player_id', playerId)
+    // QA rounds never feed a player's tee read (audit row 29: 14 test-round
+    // tee shots sat in the 90-day window and one stored row included them).
+    .eq('is_test', false)
+    .eq('status', 'completed')
+    .gte('round_date', since);
+  if (rErr) throw new Error(`shot-source rounds query failed: ${rErr.message}`);
+  if (!rounds || rounds.length === 0) return [];
+  const roundIds = rounds.map((r) => r.id);
+
   interface JoinedRow {
     round_id: string;
     hole_number: number | null;
@@ -466,12 +485,6 @@ export async function loadTeeShotsForStrategy(
     shot_distance: number | null;
     distance_to_hole_after: number | null;
     is_penalty: boolean | null;
-    golf_rounds: {
-      player_id: string | null;
-      round_date: string | null;
-      status: string | null;
-      is_test: boolean | null;
-    } | null;
     golf_holes: {
       par: number | null;
       yardage: number | null;
@@ -485,17 +498,11 @@ export async function loadTeeShotsForStrategy(
         `
       round_id, hole_number, club_type, lie_after, shot_distance,
       distance_to_hole_after, is_penalty,
-      golf_rounds!inner ( player_id, round_date, status, is_test ),
       golf_holes!inner ( par, yardage, fairway_hit )
     `,
       )
       .eq('shot_type', 'tee')
-      .eq('golf_rounds.player_id', playerId)
-      .eq('golf_rounds.status', 'completed')
-      // QA rounds never feed a player's tee read (audit row 29: 14 test-round
-      // tee shots sat in the 90-day window and one stored row included them).
-      .eq('golf_rounds.is_test', false)
-      .gte('golf_rounds.round_date', since)
+      .in('round_id', roundIds)
       .order('id', { ascending: true })
       .range(from, to)); // paginate past PostgREST 1000-row cap
   if (error) throw new Error(`shot-source shots query failed: ${error.message}`);
@@ -504,8 +511,7 @@ export async function loadTeeShotsForStrategy(
   const out: TeeStrategyShot[] = [];
   for (const r of data) {
     const hole = r.golf_holes;
-    const round = r.golf_rounds;
-    if (!hole || !round) continue;
+    if (!hole) continue;
     // Par-3 tees excluded — layback decision doesn't apply.
     if (hole.par !== 4 && hole.par !== 5) continue;
     if (r.club_type !== 'driver' && r.club_type !== 'non_driver') continue;

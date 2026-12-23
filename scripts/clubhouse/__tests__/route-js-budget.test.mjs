@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -99,6 +99,46 @@ test('exits 1 over budget, 0 with --report-only or a roomier budget, 2 on bad in
     assert.equal(main(['--route', '/x', '--next', dir], log), 2);
     assert.equal(main(['--budget-kb', 'lots'], log), 2);
     assert.equal(main(['--help'], log), 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('recorded sizes only ever go down: over one fails, a new route must be recorded, --record never raises', () => {
+  const dir = fakeBuild();
+  const file = join(dir, 'ceilings.json');
+  const out = [];
+  const log = (line) => out.push(line);
+  const run = (...more) => main(['--next', dir, '--ceilings', file, ...more], log);
+  const saved = () => JSON.parse(readFileSync(file, 'utf8')).routes;
+  const save = (routes) => writeFileSync(file, JSON.stringify({ routes }));
+  try {
+    save({});
+    assert.equal(run(), 0);
+    assert.match(out.join('\n'), /No sizes are recorded yet/);
+    assert.equal(run('--record'), 0);
+    const today = saved();
+    assert.deepEqual(Object.keys(today), ['/golf/dashboard/heavy', '/golf/dashboard/light']);
+    assert.equal(run(), 0);
+
+    save({ ...today, '/golf/dashboard/heavy': today['/golf/dashboard/heavy'] - 20 });
+    out.length = 0;
+    assert.equal(run(), 1);
+    assert.match(out.join('\n'), /\/golf\/dashboard\/heavy: .* over its recorded/);
+    assert.equal(run('--record'), 1);
+    assert.equal(saved()['/golf/dashboard/heavy'], today['/golf/dashboard/heavy'] - 20);
+
+    save({ '/golf/dashboard/heavy': 9999 });
+    out.length = 0;
+    assert.equal(run(), 1);
+    assert.match(out.join('\n'), /\/golf\/dashboard\/light: .* has no recorded size/);
+    assert.equal(run('--record'), 0);
+    assert.deepEqual(saved(), today);
+
+    save({ ...today, '/golf/dashboard/gone': 10 });
+    assert.equal(run('--record'), 0);
+    assert.deepEqual(saved(), today);
+    assert.equal(main(['--next', dir, '--record'], log), 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

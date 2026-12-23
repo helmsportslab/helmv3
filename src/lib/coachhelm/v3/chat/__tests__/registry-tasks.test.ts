@@ -187,14 +187,27 @@ describe('every task', () => {
     const looked = await tool.commit(ctx(), { ...(await planned(tool)), idempotency_key: 'card-3' });
     expect(looked).toMatchObject({ status: 'failed', retryable: true });
     expect(looked.summary).toMatch(/Nothing was saved\.$/);
+    expect(looked.outcome_unknown).toBeUndefined();
     // When the look itself fails, the receipt says it could not check, and is not offered for a blind retry.
     // (The card is made while the app can be read: a card is never built on a read that failed.)
     const card = await planned(tool);
     world.lookFails = true;
     const blind = await tool.commit(ctx(), { ...card, idempotency_key: 'card-4' });
-    expect(blind).toMatchObject({ status: 'failed', retryable: false });
+    expect(blind).toMatchObject({ status: 'failed', retryable: false, outcome_unknown: true });
     expect(blind.summary).toMatch(/could not check whether anything was saved/);
     expect(blind.summary).not.toMatch(/Nothing was saved/);
+  });
+
+  // These four run the plan this server built and sealed, exactly as stored: there is no model input to read back.
+  const RUNS_ITS_OWN_PLAN = ['create_recurring_practice', 'create_focus_area', 'create_task', 'create_team_announcement'];
+  it.each(Object.keys(SAMPLES).filter((name) => !RUNS_ITS_OWN_PLAN.includes(name)))('%s: a stored card that cannot be read back is refused with the code that offers a new one, and nothing is written', async (name) => {
+    const tool = all().find((t) => t.name === name)!;
+    const card = await planned(tool);
+    const receipt = await tool.commit(ctx(), { ...card, input: { not: 'this' } } as TaskProposal);
+    expect(receipt).toMatchObject({ status: 'failed', retryable: false, error: 'card_out_of_date' });
+    expect(receipt.summary).toMatch(/Nothing was \w+/);
+    expect(world.actionCalls).toEqual([]);
+    expect(world.dbWrites).toEqual([]);
   });
 
   it('publish_artifact: the card says in plain words that players will see it, and how many', async () => {
@@ -279,6 +292,32 @@ describe('where a task lands, and which row it wrote', () => {
     // Another card is another row.
     world.landed = false;
     expect((await tool.commit(ctx(), { ...proposal, idempotency_key: 'card-land-2' })).created[0]!.id).not.toBe(made!.id);
+  });
+
+  it('create_drill: a name the bank already has is said before there is a card, and at the save when it was taken since', async () => {
+    const tool = all().find((t) => t.name === 'create_drill')!;
+    const asked: string[] = [];
+    // A look by name finds the drill that has it; the look for this card's own row (by its id) finds none.
+    const bank = (taken: boolean): ToolContext => {
+      const real = db() as unknown as { from: (table: string) => Record<string, unknown> };
+      const from = (table: string) => ({ ...real.from(table), ...(table === 'golf_team_drills' ? { select: () => byName(taken) } : {}) });
+      return { ...ctx(), sb: { ...real, from } as never };
+    };
+    const byName = (taken: boolean) => {
+      const q: Record<string, unknown> = { maybeSingle: async () => ({ data: null, error: null }), limit: async () => ({ data: taken ? [{ id: 'd-9' }] : [], error: null }) };
+      q.eq = q.is = () => q;
+      q.ilike = (_column: string, pattern: string) => (asked.push(pattern), q);
+      return q;
+    };
+    const input = tool.input.parse({ ...(SAMPLES.create_drill as object), name: ' 100% Ladder ' });
+    await expect(tool.plan(bank(true), input)).rejects.toThrow('The drill bank already has “100% Ladder”. This one needs a different name.');
+    // The coach's own words, never a pattern of ours.
+    expect(asked).toEqual(['100\\% Ladder']);
+
+    const card = await tool.plan(bank(false), input);
+    const receipt = await tool.commit(bank(true), { ...card, idempotency_key: 'drill-taken' });
+    expect(receipt).toMatchObject({ status: 'failed', error: 'card_out_of_date', retryable: false, summary: 'The drill bank already has “100% Ladder”. Nothing was saved.' });
+    expect(world.actionCalls).toEqual([]);
   });
 
   it('blocked time and a recruit name their rows too; a task whose action does not say which row it wrote names none', async () => {
@@ -450,9 +489,12 @@ describe('the card is the truth', () => {
     const card = await plan('set_availability_note', SAMPLES.set_availability_note);
     expect(factOf(card, 'Replaces')).toBe('Class until two on Tuesdays');
     expect(card.visible_to).toBe('coaches');
+    // The model is told a card's summary and receipt, never its facts: the earlier written reason stays on the coach's screen.
+    expect(`${card.summary} ${card.notifications.join(' ')}`).not.toContain('Class until two');
     world.tables.golf_player_availability_coach_notes = [{ note: 'Injured wrist, back next week' }];
     const receipt = await commit('set_availability_note', card);
     expect(receipt).toMatchObject({ status: 'failed', error: 'card_out_of_date' });
+    expect(receipt.summary).not.toMatch(/Class until two|Injured wrist/);
     expect(world.actionCalls).toEqual([]);
     // With nothing saved the card says so, and never takes a "replaces" from the model.
     world.tables.golf_player_availability_coach_notes = [];

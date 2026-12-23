@@ -780,6 +780,44 @@ export async function deleteDocument(documentId: string): Promise<{ success: boo
   return observedDeleteDocument(documentId);
 }
 
+export type DocumentPostsResult = { success: boolean; data?: { posts: Array<{ id: string; title: string }> }; error?: string };
+
+/**
+ * The announcements a document is attached to, for the question that precedes deleting it: the delete takes the file out
+ * of every one of them. Coach-only, as the delete is; a failed read is a failure, never "attached to nothing".
+ */
+async function getDocumentPostsImpl(documentId: string): Promise<DocumentPostsResult> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: 'Unauthorized' };
+
+    const { data: doc, error: docError } = await supabase.from('golf_documents').select('team_id').eq('id', documentId).single();
+    if (docError) throw docError;
+    if ((await resolveTeamRole(supabase, user.id, doc.team_id)) !== 'coach') {
+      return { success: false, error: 'Only a coach on this team can see where a document is attached' };
+    }
+
+    const { data, error } = await supabase.from('golf_announcement_documents').select('golf_announcements(id, title)').eq('document_id', documentId);
+    if (error) throw error;
+    const posts = (data ?? []).flatMap((row) => (row.golf_announcements ? [{ id: row.golf_announcements.id, title: row.golf_announcements.title }] : []));
+    return { success: true, data: { posts } };
+  } catch (error) {
+    await logServerError(`Unexpected error in getDocumentPosts: ${describeError(error)}`, { action: 'documents.getDocumentPosts', featureArea: 'documents' });
+    return { success: false, error: handleError(error) };
+  }
+}
+
+const observedGetDocumentPosts = withAdminObserved(
+  'getDocumentPosts',
+  { demoSafe: true, sport: 'golf', feature: 'documents' },
+  getDocumentPostsImpl,
+);
+
+export async function getDocumentPosts(documentId: string): Promise<DocumentPostsResult> {
+  return observedGetDocumentPosts(documentId);
+}
+
 // ============================================
 // VERSION MANAGEMENT
 // ============================================
@@ -1577,7 +1615,19 @@ async function createGolfDocumentImpl(data: {
       });
 
     if (versionError) {
-      // Version record creation failed but don't fail the whole operation
+      // The version row is what preview, download and delete read the file's path from, so a document without one is a
+      // file nobody can open (team-hub-28). Undo the upload and say so: the row first, then the file, and the file only
+      // once the row is really gone.
+      const { data: undone, error: undoError } = await supabase.from('golf_documents').delete().eq('id', document.id).select('id');
+      const rowGone = !undoError && (undone?.length ?? 0) > 0;
+      const { error: removeError } = rowGone ? await supabase.storage.from('documents').remove([storagePath]) : { error: null };
+      await logServerError(
+        `createGolfDocument version record failed for document ${document.id}: ${describeError(versionError)}` +
+          (rowGone ? '' : `; its row was not removed: ${undoError ? describeError(undoError) : 'no row matched'}`) +
+          (removeError ? `; its file was not removed: ${describeError(removeError)}` : ''),
+        { action: 'documents.createGolfDocument', featureArea: 'documents' },
+      );
+      return { success: false, error: 'That file didn’t save. Try again.' };
     }
 
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).

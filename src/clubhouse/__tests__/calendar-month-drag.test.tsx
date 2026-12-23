@@ -106,9 +106,9 @@ describe('the month grid', () => {
   it('CH-6806 says what is picked up, where it is over, where it lands, and a cancel', () => {
     const a = monthAnnouncements('12');
     const active = { id: 'chip', data: { current: { e: Q } } } as never;
-    expect(a.onDragStart({ active })).toBe('Picked up Fall qualifier R2, Thursday 15 October. Arrow keys choose a day, Space drops, Escape cancels.');
-    expect(a.onDragOver({ active, over: { id: '2026-10-16' } } as never)).toBe('Over Friday 16 October.');
-    expect(a.onDragEnd({ active, over: { id: '2026-10-16' } } as never)).toBe('Fall qualifier R2 moved to Friday 16 October at 8:42 AM.');
-    expect(a.onDragCancel({ active, over: null } as never)).toBe('Move cancelled. Fall qualifier R2 stays on Thursday 15 October.');
+    expect(a.onDragStart({ active })).toBe('Picked up Fall qualifier R2, Thursday, October 15. Arrow keys choose a day, Space drops, Escape cancels.');
+    expect(a.onDragOver({ active, over: { id: '2026-10-16' } } as never)).toBe('Over Friday, October 16.');
+    expect(a.onDragEnd({ active, over: { id: '2026-10-16' } } as never)).toBe('Fall qualifier R2 moved to Friday, October 16 at 8:42 AM.');
+    expect(a.onDragCancel({ active, over: null } as never)).toBe('Move cancelled. Fall qualifier R2 stays on Thursday, October 15.');
   });
 });

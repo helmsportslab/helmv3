@@ -1,9 +1,12 @@
 'use client';
 
-import { Check, TriangleAlert, Undo2 } from 'lucide-react';
+import { Check, RotateCcw, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { ActionProposal } from '@/lib/coachhelm/v3/chat/action-types';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
+import { HoldRing } from '../parts/HoldRing';
+import { bringIntoView } from '../thread-place';
 import { cardCopy } from './catalog';
 import { plural } from './facts';
 
@@ -84,42 +87,135 @@ export function batchPlan(cards: readonly WaitingCard[]): BatchPlan {
 
 export type BatchPhase = 'waiting' | 'confirming' | 'held' | 'saved' | 'undone' | 'stopped';
 
+/** How many of the cards approved together are where. */
+export interface BatchCount {
+  held: number;
+  saved: number;
+  /** Saved only in part: its card says what is missing. */
+  partly: number;
+  /** Not saved, or nobody could say: the one the batch stopped at. */
+  failed: number;
+  undone: number;
+  /** Not run by this batch: back to waiting, or being confirmed somewhere else. */
+  waiting: number;
+}
+
+const everyOne = (n: number): string => (n === 2 ? 'both' : `all ${n}`);
+const EveryOne = (n: number): string => (n === 2 ? 'Both' : `All ${n}`);
+/** "1 saved, 1 undone": cards that did not all go the same way. */
+const apart = (at: BatchCount): string =>
+  [at.saved && `${at.saved} saved`, at.partly && `${at.partly} partly saved`, at.undone && `${at.undone} undone`, at.waiting && `${at.waiting} still waiting`].filter(Boolean).join(', ');
+
+/**
+ * Option A's words for the bar, while its cards go ahead. "Both" and "all" are said only of cards that went the same way: each
+ * card keeps its own Undo, so one can be taken back while the rest save. Once the window has closed the server is at work, so
+ * nothing is said yet about what was saved.
+ */
+export function batchWords(phase: Exclude<BatchPhase, 'stopped'>, n: number, at: BatchCount, seconds: number, undoing = false): { title: string; sub: string; undo: string | null } {
+  if (phase === 'waiting' || phase === 'confirming') return { title: `Approve ${everyOne(n)}`, sub: `One Undo covers ${everyOne(n)} for 8 seconds`, undo: null };
+  if (phase === 'undone') return { title: n === 2 ? 'Undone. Neither was saved' : `Undone. None of the ${n} was saved`, sub: 'Nobody was told', undo: null };
+  if (phase === 'saved') {
+    const sub = at.partly ? 'The cards above say what to check' : at.waiting ? 'What still waits can be confirmed on its own card' : 'Each card above says what it did';
+    return { title: at.saved === n ? `${EveryOne(n)} saved` : apart(at), sub, undo: null };
+  }
+  const together = at.held === n;
+  const undo = together ? `Undo ${everyOne(n)}` : at.held === 1 ? 'Undo' : `Undo these ${at.held}`;
+  if (undoing || seconds === 0) return { title: undoing ? 'Undoing…' : 'Saving…', sub: 'One moment', undo };
+  const when = plural(seconds, 'second');
+  if (together) return { title: `${EveryOne(n)} save in ${when}`, sub: 'Each card has its own Undo too', undo };
+  return { title: `${at.held} of ${n} ${at.held === 1 ? 'saves' : 'save'} in ${when}`, sub: apart(at), undo };
+}
+
+const PLACE = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+/**
+ * Option A's words for a batch that stopped part way. Several cards can share a head ("New drill"), so the card is named by its
+ * place in the answer; what became of the others is counted, because "stopped" alone could mean that nothing was saved.
+ */
+export function stoppedWords(at: BatchCount, place: number, unclear = false): { title: string; sub: string } {
+  const which = PLACE[place - 1] ? `the ${PLACE[place - 1]} card` : `card ${place}`;
+  const rest = apart(at);
+  return {
+    title: unclear ? `Not sure ${which} went through` : `Stopped at ${which}`,
+    sub: `${unclear ? 'That card says where to look.' : 'That card says why.'}${rest ? ` ${rest}.` : ''}`,
+  };
+}
+
 export interface ApproveAllProps {
   cards: readonly WaitingCard[];
   phase?: BatchPhase;
+  /** How many of them are where. Absent: they all went the same way. */
+  count?: BatchCount;
   /** Whole seconds left in the one shared Undo window. */
   seconds?: number;
-  /** `stopped`: the card that failed, and how many after it wait again. */
-  stoppedAt?: { head: string; reopened: number } | null;
+  /** The end of that window, which option A's ring is drawn from. */
+  until?: string | null;
+  /** The shared Undo has been pressed and the server has not answered. */
+  undoing?: boolean;
+  /** `stopped`: the card that failed and its place among them (from 1), how many after it wait again, and whether nobody could check if it was saved. */
+  stoppedAt?: { head: string; place: number; reopened: number; unclear?: boolean } | null;
   onApproveAll?: (keys: string[]) => void;
   onUndoAll?: (keys: string[]) => void;
 }
 
-export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = null, onApproveAll, onUndoAll }: ApproveAllProps) {
+export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until = null, undoing = false, stoppedAt = null, onApproveAll, onUndoAll }: ApproveAllProps) {
+  const root = useRef<HTMLElement>(null);
+  // The shared Undo's key goes when its work is done, so focus moves to the bar that says so. The cards above do not take it.
+  const undoneHere = useRef(false);
+  useEffect(() => {
+    if (phase === 'undone' && undoneHere.current) root.current?.focus({ preventScroll: true });
+  }, [phase]);
   const plan = batchPlan(cards);
   // One card is decided on the card. A bar that approves "all 1" would be a second Confirm for the same thing.
   if (plan.go.length < 2) return null;
   const keys = plan.go.map((g) => g.key);
   const n = plan.go.length;
   const all = plan.left.length === 0;
+  const at: BatchCount = count ?? { held: phase === 'held' ? n : 0, saved: phase === 'saved' ? n : 0, partly: 0, failed: 0, undone: phase === 'undone' ? n : 0, waiting: 0 };
+  const deciding = phase === 'waiting' || phase === 'confirming';
+  const stopped = phase === 'stopped';
+  const a = !all && deciding ? null : phase !== 'stopped' ? batchWords(phase, n, at, seconds, undoing) : stoppedAt ? { ...stoppedWords(at, stoppedAt.place, stoppedAt.unclear), undo: null } : null;
+  const ringEnded = phase === 'held' && (undoing || (!!until && seconds === 0));
+  const undo = () => {
+    undoneHere.current = true;
+    onUndoAll?.(keys);
+  };
+  /** Reading them one at a time starts at the first card, whole, with its own Confirm in hand. */
+  const review = () => {
+    const first = root.current?.closest('.ch-akc-deck')?.querySelector<HTMLElement>('.ch-ak-task');
+    bringIntoView(first, 'start');
+    first?.querySelector<HTMLElement>('.btns .ch-btn--primary')?.focus({ preventScroll: true });
+  };
+  const stop = `${stoppedAt?.unclear ? 'It isn’t clear whether it was saved, so nothing after it was tried.' : 'It could not be saved, so nothing after it was tried.'}${stoppedAt?.reopened ? ` ${plural(stoppedAt.reopened, 'card is', 'cards are')} waiting for you again.` : ''}`;
   return (
-    <section className="ch-akc-all" data-phase={phase} aria-label={`Approve ${all ? 'all' : ''} ${n} together`.replace(/\s+/g, ' ')}>
+    <section ref={root} tabIndex={-1} className="ch-akc-all" data-ch-batch="" data-phase={phase} aria-label={`Approve ${all ? 'all' : ''} ${n} together`.replace(/\s+/g, ' ')}>
       <div className="ch-akc-all__top">
+        {/* Option A: the bar's own mark, in one place: the ring of the shared Undo, then what came of it. */}
+        {phase === 'held' && <HoldRing until={until} seconds={ringEnded ? null : seconds} frozen={ringEnded} />}
+        {(phase === 'saved' || phase === 'undone' || stopped) && (
+          <span className="ck" aria-hidden="true">
+            <Icon icon={phase === 'saved' ? Check : phase === 'undone' ? RotateCcw : TriangleAlert} size={16} />
+          </span>
+        )}
         <div className="ch-akc-all__tx">
-          {phase === 'waiting' || phase === 'confirming' ? (
+          {a ? (
+            <>
+              <b>{a.title}</b>
+              <span>{a.sub}</span>
+            </>
+          ) : deciding ? (
             <>
               <b>{all ? `Approve all ${n} together` : `Approve ${n} of ${cards.length} together`}</b>
               <span>{plan.says}</span>
             </>
           ) : phase === 'held' ? (
             <>
-              <b>{`Not saved yet. All ${n} save in ${plural(seconds, 'second')}.`}</b>
-              <span>One Undo takes back all {n}. Each card still has its own.</span>
+              <b>{`Not saved yet. ${at.held === n ? `All ${n}` : `${at.held} of ${n}`} save in ${plural(seconds, 'second')}.`}</b>
+              <span>One Undo takes back all {at.held}. Each card still has its own.</span>
             </>
           ) : phase === 'saved' ? (
             <>
               <b>
-                <Icon icon={Check} size={15} /> {`All ${n} saved`}
+                <Icon icon={Check} size={15} /> {at.saved === n ? `All ${n} saved` : apart(at)}
               </b>
               <span>Each card above says what it did and who was told.</span>
             </>
@@ -131,27 +227,34 @@ export function ApproveAll({ cards, phase = 'waiting', seconds = 0, stoppedAt = 
           ) : (
             <>
               <b>
-                <Icon icon={TriangleAlert} size={15} /> {`Stopped at “${stoppedAt?.head ?? 'a card'}”`}
+                {`Stopped at “${stoppedAt?.head ?? 'a card'}”`}
               </b>
-              <span>
-                It could not be saved, so nothing after it was tried.
-                {stoppedAt?.reopened ? ` ${plural(stoppedAt.reopened, 'card is', 'cards are')} waiting for you again.` : ''}
-              </span>
+              <span>{stop}</span>
             </>
           )}
         </div>
-        {(phase === 'waiting' || phase === 'confirming') && (
-          <Button data-ctl="CTL-P013-040" variant="secondary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
-            {phase === 'confirming' ? 'Approving…' : all ? `Approve all ${n}` : `Approve these ${n}`}
-          </Button>
-        )}
-        {phase === 'held' && (
-          <Button data-ctl="CTL-P013-041" variant="secondary" leftIcon={Undo2} disabled={!onUndoAll} onClick={() => onUndoAll?.(keys)}>
-            {`Undo all ${n}`}
-          </Button>
+        {(deciding || phase === 'held') && (
+          <div className="ch-akc-all__keys">
+            {/* Option A: the way back to reading them one at a time. It stays, unlit, while they are sent, so nothing moves under the press. */}
+            {deciding && all && (
+              <Button data-ctl="CTL-P013-329" variant="ghost" disabled={phase === 'confirming'} onClick={review}>
+                Review one by one
+              </Button>
+            )}
+            {deciding && (
+              <Button data-ctl="CTL-P013-040" variant="secondary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
+                {phase === 'confirming' ? 'Approving…' : all ? `Approve ${everyOne(n)}` : `Approve these ${n}`}
+              </Button>
+            )}
+            {phase === 'held' && (
+              <Button data-ctl="CTL-P013-041" variant="secondary" disabled={!onUndoAll || ringEnded} onClick={undo}>
+                {a?.undo ?? `Undo all ${at.held}`}
+              </Button>
+            )}
+          </div>
         )}
       </div>
-      {(phase === 'waiting' || phase === 'confirming') && (
+      {deciding && !all && (
         <ol className="ch-akc-all__list">
           {plan.go.map((g) => (
             <li key={g.key}>

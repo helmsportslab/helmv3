@@ -80,7 +80,7 @@ describe('P-5 RoundCard', () => {
       cleanup();
     }
     render(<RoundCard round={card()} />);
-    expect(screen.getByRole('link', { name: 'Round 1, Thursday 5 November, Pinehurst No. 2, first tee 8:42 AM, upcoming' }).getAttribute('href')).toBe('/golf/dashboard/tournaments/t1');
+    expect(screen.getByRole('link', { name: 'Round 1, Thursday, November 5, Pinehurst No. 2, first tee 8:42 AM, upcoming' }).getAttribute('href')).toBe('/golf/dashboard/tournaments/t1');
   });
 
   it('a cancelled card leads its status with Ban and has no status dot', () => {
@@ -96,6 +96,6 @@ describe('P-5 RoundCard', () => {
     expect(roundCardLine({ tee: '08:00', startType: 'shotgun' })).toBe('Shotgun at 8:00 AM');
     expect(roundCardLine({ tee: '08:00', startType: 'two_tees' })).toBe('1 and 10 · first tee 8:00 AM');
     expect(roundCardLine({ tee: null, startType: 'tee_times' })).toBe('Time not set');
-    expect(roundCardName(card({ tee: null, course: null }))).toBe('Round 1, Thursday 5 November, time not set, upcoming');
+    expect(roundCardName(card({ tee: null, course: null }))).toBe('Round 1, Thursday, November 5, time not set, upcoming');
   });
 });

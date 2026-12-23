@@ -10,12 +10,17 @@
  * What the route binds (each wrapped so a throw resolves to null: a failed read is reported as failed, never as empty):
  *
  *   playerFigures      loadPlayersFigures(sb, { timezone }, ids, window)              src/clubhouse/data/player-figures.ts
+ *                        with a scope: the same calculation over `statsFilter` (route.ts), as that loader takes no filter
  *   puttBands          loadPlayerPuttBands(sb, { timezone }, id, window)              src/clubhouse/data/player-figures.ts
  *   teamStrokesGained  loadTeamStrokesGained(sb, { timezone, playerIds }, window)     src/clubhouse/data/team-sg.ts
  *   playerStats        loadPlayerProfile({ viewer, teamId, playerId, window: w === 'season' ? 'season' : 'last10',
- *                        filter: filterForFigureWindow(w) })                          src/clubhouse/data/stats-player.ts
+ *                        filter: statsFilter(w, scope) })                             src/clubhouse/data/stats-player.ts
  *   teamStats          loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10',
- *                        filter: filterForFigureWindow(w) })                          src/clubhouse/data/stats-team.ts
+ *                        filter: statsFilter(w, scope) })                             src/clubhouse/data/stats-team.ts
+ *                        statsFilter: `filterForFigureWindow(w)`, with the scope's kind of round and days laid over it when there is one
+ *   teamDistance       loadSeasonRounds, cut as the Stats page cuts the rounds whose shots it reads (`puttScopeRounds`), then
+ *                        getDetailedStats(playerId, those rounds) per active player    src/app/golf/actions/stats-data.ts
+ *                        coach only
  *   roster             loadRoster({ teamId, coachId })                                src/clubhouse/data/roster.ts
  *   teamRounds         loadTeamRounds({ teamId })                                     src/clubhouse/data/team-rounds.ts
  *   myRounds           loadRoundsLibrary({ playerId, teamId })                        src/clubhouse/data/rounds.ts
@@ -34,12 +39,25 @@
  * board is the one a player sees, so the screen's own privacy rule travels with the loader.
  * Every loader is optional: a tool whose loader is missing says the figure could not be read.
  */
+import type { GolfStats } from '@/lib/utils/golf-stats-calculator-shots';
 import type { TeamSgSource } from './practice-reads';
 import type { FigureWindow, PlayerFiguresSource, PuttBandsSource } from './read-tools';
 
 /** The windows the Stats pages offer: each player's newest 5, 10 or 20 rounds that count, or this season. */
 export type StatsWindow = FigureWindow;
 export const STATS_WINDOWS = ['last5', 'last10', 'last20', 'season'] as const;
+
+/**
+ * The Stats sheet's filters laid over a window: one kind of round, and a stretch of days in place of the window. The route turns it into the
+ * screen's own `ChFilter` (`withTypes`, `withRange`), so a filtered figure is the one the page shows with that filter on. A loader is
+ * handed one only when something was asked (`stats-scope.ts`): with none, the call is exactly the page's default.
+ */
+export interface StatsScope {
+  round_type?: 'practice' | 'qualifier' | 'tournament';
+  /** Days, YYYY-MM-DD, both counted. */
+  from?: string;
+  to?: string;
+}
 
 type Legs = { tee: number | null; approach: number | null; around: number | null; putting: number | null };
 
@@ -96,6 +114,9 @@ export interface StatsRoundRow {
 }
 
 /** Stats, one player (`loadPlayerProfile`). */
+/** The approach cells of the calculator's output the Stats page prints, and the counts behind them (`approachCells`, absent on a read made before it existed). */
+export type DistanceStats = Partial<Pick<GolfStats, 'approachEff30_75' | 'approachEff75_100' | 'approachEff100_125' | 'approachEff125_150' | 'approachProx30_75' | 'approachProx75_100' | 'approachProx100_125' | 'approachProx125_150' | 'approachCells' | 'approachCellHoles' | 'approachCellRounds' | 'atgEffByDistanceLie' | 'atgCells'>>;
+
 export interface PlayerStatsScreen {
   name: string;
   win: {
@@ -149,10 +170,21 @@ export interface PlayerStatsScreen {
     drivingDistanceAvg: number | null;
     drivingDistanceShots?: number;
     puttingByBreak: Record<'left_to_right' | 'right_to_left' | 'straight' | 'multiple', { totalPutts: number; overallMakePct: number | null; makePct3_5: number | null; count3_5: number; makePct5_10: number | null; count5_10: number }>;
-  } | null;
+  } & DistanceStats | null;
   roundsError: boolean;
   statsError: boolean;
   cacheError: boolean;
+}
+
+/** One player's part of the team's strokes-to-hole-out table. */
+export interface TeamDistancePart {
+  player_id: string;
+  /** The window's rounds scored hole by hole: the ones whose shots were read. */
+  rounds: number;
+  window_start: string | null;
+  window_end: string | null;
+  /** Null: this player's shots could not be read, which is not the same as having none. */
+  stats: DistanceStats | null;
 }
 
 /** Team Stats (`loadTeamStats`). `legs` and `legTotals` run off the tee, approach, around the green, putting. */
@@ -162,7 +194,8 @@ export interface TeamStatsScreen {
   roundCount: number;
   figures: Array<{ key: string; label: string; value: number | null; unit: '' | '%'; digits: number; delta: number | null; lowerIsBetter: boolean; context: string; note?: string; sample?: { n: number; made: number; unit: 'holes' | 'attempts'; noun: string }; early?: string }>;
   team: { sgMean: number | null; scoreMean: number | null };
-  grid: Array<{ id: string; name: string; rounds: number; legs: Array<number | null>; total: number | null; change: number | null; avg: number | null; last?: { score: number; toPar: number | null; label: string } | null }>;
+  /** `sgRounds`: how many of a player's rounds their strokes gained rests on (`rounds` counts every one). Optional. */
+  grid: Array<{ id: string; name: string; rounds: number; sgRounds?: number; legs: Array<number | null>; total: number | null; change: number | null; avg: number | null; last?: { score: number; toPar: number | null; label: string } | null }>;
   legTotals: Array<number | null>;
   putting: { bands: StatsPuttBand[]; putts: number } | null;
   bests: Array<{ label: string; playerId: string; name: string; value: string; meta: string }>;
@@ -177,7 +210,7 @@ export interface TeamStatsScreen {
   puttsError: boolean;
 }
 
-/** Roster (`loadRoster`): each player's season, by Roster's rule (full rounds that count since 1 August, practice out). */
+/** Roster (`loadRoster`): each player's season, by Roster's rule (full rounds that count since August 1, practice out). */
 export interface RosterScreen {
   teamName: string;
   season: string | null;
@@ -319,9 +352,14 @@ export interface ScreenLoaders {
   /** Team Stats' strokes gained for a window. */
   teamStrokesGained?: TeamSgSource;
   /** The Stats page of one player for a window. Null: it could not be read, or the player is not on the team. */
-  playerStats?: (playerId: string, window: StatsWindow) => Promise<PlayerStatsScreen | null>;
+  playerStats?: (playerId: string, window: StatsWindow, scope?: StatsScope) => Promise<PlayerStatsScreen | null>;
   /** The Team Stats page for a window. */
-  teamStats?: (window: StatsWindow) => Promise<TeamStatsScreen | null>;
+  teamStats?: (window: StatsWindow, scope?: StatsScope) => Promise<TeamStatsScreen | null>;
+  /**
+   * The strokes-to-hole-out cells of every active player for a window, each from the calculator run the Stats page makes over the same
+   * rounds. Null: the rounds could not be read. A coach's surfaces only: a player's loaders never carry it.
+   */
+  teamDistance?: (window: StatsWindow, scope?: StatsScope) => Promise<TeamDistancePart[] | null>;
   /** The Roster page: each player's season. */
   roster?: () => Promise<RosterScreen | null>;
   /** The Rounds page's team list. */

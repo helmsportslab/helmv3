@@ -55,7 +55,9 @@ runs:
     - name: Log in to ghcr.io (Supabase images)
       if: inputs.github-token != ''
       shell: bash
-      run: echo "${{ inputs.github-token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      env:
+        GHCR_TOKEN: ${{ inputs.github-token }}
+      run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
     - name: Start local Supabase stack
       shell: bash

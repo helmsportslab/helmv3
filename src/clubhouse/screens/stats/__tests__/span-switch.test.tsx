@@ -23,7 +23,7 @@ import { CrumbProvider } from '../../../shell/crumbs';
 import { ToastProvider } from '../../../ui/Toast';
 import { StatsPlayer } from '../StatsPlayer';
 import { StatsTeam } from '../StatsTeam';
-import { TeamScoring } from '../../home/TeamScoring';
+import { TeamScoringTile } from '../../home/ScoringTile';
 import type { ChTeamForm } from '../../../data/home';
 import type { ChTeamStats } from '../../../data/stats-team';
 import type { ChPlayerProfile } from '../../../data/stats-player';
@@ -160,22 +160,45 @@ describe('Coach Home’s Team scoring card', () => {
     avg: 75.6, delta: null, line: [75, 76, 75.5], roundsThisWeek: 2, basis: { rounds: 13, from: '2024-03-01', to: '2026-10-14', girRounds: 13, puttsRounds: 13 },
     gir: { pct: 60, delta: null }, putts: { avg: 31, delta: null },
   };
-  // Prod audit 2026-11-15, HOME-P-11: "Average · each player’s last 10" ran lowercase after a dot. The label is "Average" and the
-  // window is said once, as Stats says it, beside the dates.
-  it('names the window it shows: each player’s last 10 by default, this season on Season, every round on All time', () => {
-    const line = () => document.querySelector('#ch-ph-tm-scoring + .ch-hm-meta')!.textContent;
-    render(shell(<TeamScoring form={form} phone />));
-    expect(document.querySelector('.ch-ph-figs dt')!.textContent).toBe('Average');
-    expect(line()).toMatch(/^Each player’s last 10 · /);
+  // RD-002: the tile says the window once. The desk carries the switch in the title row (its lit window is the figure's window, F-0002);
+  // the phone carries the same switch above the figure. The verdict line says the same window in words.
+  const verdict = () => document.querySelector('.ch-h-verdict')!.textContent;
+  const meta = () => document.querySelector('.ch-h-tile__meta')?.textContent ?? null;
+  const tile = (f: ChTeamForm, phone: boolean) => shell(<TeamScoringTile form={f} win={f.window ?? 'last10'} fail={false} phone={phone} />);
+
+  it('desk: names the window it shows in the switch and in the verdict: each player’s last 10 by default, this season on Season, every round on All time', () => {
+    render(tile(form, false));
+    expect(document.querySelector('.ch-h-avg > span')!.textContent).toBe('average');
+    expect(verdict()).toBe('Team average, each player’s last rounds');
     // F-0002: the pill names the same window as the figure under it.
     expect(radio('Last 10')!.getAttribute('aria-checked')).toBe('true');
     cleanup();
-    render(shell(<TeamScoring form={{ ...form, window: 'season' }} phone />));
-    expect(line()).toMatch(/^This season · /);
+    render(tile({ ...form, window: 'season' }, false));
+    expect(verdict()).toBe('This season, practice left out');
     expect(radio('Season')!.getAttribute('aria-checked')).toBe('true');
     cleanup();
-    render(shell(<TeamScoring form={{ ...form, window: 'all' }} phone />));
-    expect(line()).toMatch(/^All time, every round · /);
+    render(tile({ ...form, window: 'all' }, false));
+    expect(verdict()).toBe('All time, every round type');
     expect(radio('All time')!.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('phone: the same switch above the figure, one of it, and the verdict says the same window (HOME-C31)', () => {
+    const lit = () => screen.getAllByRole('radiogroup', { name: 'Rounds shown' }).map((g) => g.querySelector('[aria-checked="true"]')?.textContent);
+    render(tile(form, true));
+    expect(lit()).toEqual(['Last 10']);
+    expect(meta()).toBeNull();
+    cleanup();
+    render(tile({ ...form, window: 'season' }, true));
+    expect(lit()).toEqual(['Season']);
+    expect(verdict()).toBe('This season, practice left out');
+    cleanup();
+    render(tile({ ...form, window: 'all' }, true));
+    expect(lit()).toEqual(['All time']);
+    expect(verdict()).toBe('All time, every round type');
+  });
+
+  it('on Last 10 with fewer than ten rounds the verdict says how many it has', () => {
+    render(tile({ ...form, basis: { ...form.basis, rounds: 6 } }, true));
+    expect(verdict()).toBe('Team average over 6 rounds');
   });
 });

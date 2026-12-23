@@ -734,7 +734,7 @@ describe('Messages · more actions that fail', () => {
     show({ ...player, signers: { 'c-maya': { name: 'Maya Reyes', title: 'Head coach' } } });
     await openAnnouncement(user);
     const head = document.querySelector('.ch-ms-ann__head')!;
-    expect(head.textContent).toMatch(/Wednesday 14 October/);
+    expect(head.textContent).toMatch(/Wednesday, October 14/);
     expect(head.textContent).toMatch(/Urgent · please acknowledge/);
     expect(document.querySelector('.ch-ms-ann__sig')!.textContent).toBe('Maya ReyesHead coach');
     // No chips: the asks are words.
@@ -1545,6 +1545,40 @@ describe('Messages · wave 5 feedback', () => {
   });
 
   describe('phone', () => {
+    it('I-79 a group half put together survives Cancel and the edge swipe back, and is let go once it exists', async () => {
+      const user = userEvent.setup();
+      a.createGolfTeamBroadcast.mockResolvedValue({ conversationId: 'grp' });
+      window.history.replaceState(null, '', '/');
+      showPhone();
+      const openNew = async () => {
+        await user.click(await screen.findByRole('button', { name: 'New message' }));
+        return within(await screen.findByRole('region', { name: 'New message' }));
+      };
+      // Gone, and its history entry taken back too, so the next one opened is the one Back pops.
+      const level = () => (window.history.state as { chPhone?: number } | null)?.chPhone ?? 0;
+      const gone = () =>
+        waitFor(() => {
+          expect(screen.queryByRole('region', { name: 'New message' })).toBeNull();
+          expect(level()).toBe(0);
+        });
+      const chosen = (r: Awaited<ReturnType<typeof openNew>>) => r.getAllByRole('option', { selected: true }).length;
+      let r = await openNew();
+      await user.click(r.getByRole('option', { name: /Eli Brandt/ }));
+      await user.click(r.getByRole('option', { name: /Jonah Okafor/ }));
+      await user.type(r.getByRole('textbox', { name: 'Name' }), 'Short game');
+      await user.click(r.getByRole('button', { name: 'Cancel' }));
+      await gone();
+      r = await openNew();
+      expect(chosen(r)).toBe(2);
+      expect((r.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Short game');
+      act(() => window.history.back());
+      await gone();
+      r = await openNew();
+      expect(chosen(r)).toBe(2);
+      await user.click(r.getByRole('button', { name: 'Create group' }));
+      await waitFor(() => expect(a.createGolfTeamBroadcast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Short game', selectedPlayerIds: ['p-eli', 'p-jonah'] })));
+    });
+
     it('#4 #7 #18 New message: Return adds a line, the first message survives Cancel, and Next says Starting… while it works', async () => {
       const user = userEvent.setup();
       let finish!: (v: unknown) => void;

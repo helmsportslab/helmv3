@@ -24,15 +24,3 @@ export async function readAskKnows(sb: SupabaseClient<Database>, input: { coachI
   }
   return { tone, facts: (facts.data ?? []) as unknown as AskKnows['facts'] };
 }
-
-const TONE_TEXT: Record<AskTone, string> = {
-  straight: 'Tone: straight. Short, plain sentences; lead with the answer.',
-  detailed: 'Tone: detailed. Walk through how you got there, with the reads in order.',
-  team_talk: 'Tone: team talk. Write it so the coach could read it out to the team, without naming anyone unless asked.',
-};
-
-/** One section, spliced only with Ask v2 on. Figures and tool calls don't change with the tone. */
-export function knowsSection(k: AskKnows): string {
-  const facts = k.facts.length ? `\n\nStanding facts the coach gave:\n${k.facts.map((f) => `- ${f.text}`).join('\n')}` : '';
-  return `## How to answer\n\n${TONE_TEXT[k.tone]} Your tool calls and every figure stay the same whatever the tone.${facts}`;
-}

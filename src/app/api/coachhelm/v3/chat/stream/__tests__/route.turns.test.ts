@@ -9,7 +9,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { asTools, cited, codeToolUse, fakeDb, fakeModel, fallbackHop, linesTool, progressNote, newToolLog, readEvents, readTool, rejected, serverCode, taskTool, text, textOf, thinking, toolUse, type FakeDb, type FakeModel, type ToolLog } from './helpers';
+import { asTools, cited, codeToolUse, CONSENTED_METADATA, fakeDb, fakeModel, fallbackHop, linesTool, progressNote, thinkingTitles, newToolLog, readEvents, readTool, rejected, serverCode, taskTool, text, textOf, thinking, toolUse, type FakeDb, type FakeModel, type ToolLog } from './helpers';
+import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatTool, ReadTool, TaskTool } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { applyChatEvent, type ChatEvent, type ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 
@@ -37,7 +38,20 @@ const h = vi.hoisted(() => ({
   reserveBudget: vi.fn(async (..._args: unknown[]) => ({ allowed: true, reserved_usd: 0.05, date: '2026-11-10' }) as { allowed: boolean; fallback_reason?: string; reserved_usd: number; date: string }),
   settleSpend: vi.fn(async (..._args: unknown[]) => {}),
   loadPlayersFigures: vi.fn(async (..._args: unknown[]) => new Map()),
+  /** Who on the roster has said no to CoachHelm's AI: nobody, except where a test says so. */
+  readPlayersWhoDeclinedAi: vi.fn(async (..._args: unknown[]) => ({ declined: new Set<string>(), unread: new Set<string>() })),
+  /** The accounts that have said no since: everyone else asked about allows it. */
+  saidNoSince: new Set<string>(),
+  readAiConsentForUsers: vi.fn(async (ids: readonly string[], ..._args: unknown[]) => new Map<string, boolean>(ids.map((id) => [id, true]))),
+  rosterFailed: false,
+  loadTeamRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  loadTeamStrokesGained: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadPlayerProfile: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
+  loadTeamStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  loadSeasonRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
+  loadSgRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
+  loadRoundCache: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ byRound: new Map(), error: false })),
+  getDetailedStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ roundsPlayed: 1 })),
   loadRoundsLibrary: vi.fn(async (..._args: unknown[]) => ({ rounds: { list: [], error: false }, unfinished: { list: [], error: false } })),
 }));
 
@@ -58,13 +72,20 @@ vi.mock('@/clubhouse/data/round-review', () => ({ loadRoundReview: h.loadRoundRe
 vi.mock('@/clubhouse/data/rounds', () => ({ loadRoundsLibrary: h.loadRoundsLibrary }));
 vi.mock('@/clubhouse/data/tournaments', () => ({ loadTournamentsHome: h.loadTournamentsHome, tourContext: vi.fn(async (team: unknown) => ({ team })) }));
 // The Clubhouse screens' loaders the route binds for the tools. Stand-ins here: what matters is which the route binds for whom, and with what.
-vi.mock('@/clubhouse/data/player-figures', () => ({ loadPlayersFigures: h.loadPlayersFigures, loadPlayerPuttBands: vi.fn(async () => null), filterForFigureWindow: vi.fn(() => ({})) }));
+// The filters and the cuts are the real ones (pure); only what reads the database is a stand-in.
+vi.mock('@/clubhouse/data/player-figures', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/player-figures')>()), loadPlayersFigures: h.loadPlayersFigures, loadPlayerPuttBands: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/season', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/season')>()), loadSeasonRounds: h.loadSeasonRounds }));
+vi.mock('@/clubhouse/data/stats-common', async (original) => ({ ...(await original<typeof import('@/clubhouse/data/stats-common')>()), loadSgRounds: h.loadSgRounds, loadRoundCache: h.loadRoundCache }));
+vi.mock('@/app/golf/actions/stats-data', () => ({ getDetailedStats: h.getDetailedStats }));
 vi.mock('@/clubhouse/data/qualifiers', () => ({ loadQualifierList: vi.fn(async () => null), loadQualifierDetail: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/roster', () => ({ loadRoster: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile }));
-vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile, DETAIL_MAX_ROUNDS: 100, isRoundLevelFallback: (s: { fallback?: boolean }) => s.fallback === true }));
+vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
+vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: h.loadTeamRounds }));
+vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: h.loadTeamStrokesGained }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', async (original) => ({ ...(await original<typeof import('@/lib/coachhelm/ai-consent-admin')>()), readPlayersWhoDeclinedAi: h.readPlayersWhoDeclinedAi, readAiConsentForUsers: h.readAiConsentForUsers }));
+// The team a coach is acting in comes from a cookie; there is none here.
+vi.mock('@/lib/golf/resolve-team-server', async (original) => ({ ...(await original<typeof import('@/lib/golf/resolve-team-server')>()), resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
 vi.mock('@/lib/coachhelm/v3/chat/instructions', () => ({ instructionBlocks: vi.fn((surface: string) => (surface === 'player' ? { policy: 'PLAYER POLICY', team: 'PLAYER BLOCK' } : { policy: 'POLICY', team: 'TEAM BLOCK' })) }));
 // CONTEXT's notes: what is read is a stand-in, the sentences are short stand-ins too. Where they are placed is what this suite checks.
@@ -95,7 +116,7 @@ vi.mock('@/lib/coachhelm/v3/chat/context', async (original) => {
     ...real,
     resolveCoachChatContext: vi.fn(async () => {
       if (h.role === 'player') throw Object.assign(new real.CoachContextError('Ask CoachHelm is for coaches.', 403), { reason: 'not_a_coach' });
-      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] };
+      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', ...(h.rosterFailed ? { roster: [], roster_failed: true } : { roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] }) };
     }),
   };
 });
@@ -103,35 +124,46 @@ vi.mock('@/lib/coachhelm/v3/chat/engine/model', async (original) => {
   const real = await original<typeof import('@/lib/coachhelm/v3/chat/engine/model')>();
   type Surface = 'ask' | 'quick_chat' | 'practice_helper' | 'player';
   // `h.model_id` runs every surface on one model, as the engine's own override constant does for the eval.
-  const profileFor = (surface?: Surface) => real.profileFor(surface, (h.modelId as 'claude-sonnet-5-5' | 'claude-haiku-5-5' | null) ?? null);
+  const profileFor = (surface?: Surface) => real.profileFor(surface, (h.modelId as 'claude-sonnet-5-6' | 'claude-haiku-5-5' | null) ?? null);
   return { ...real, anthropicModelClient: () => (h.modelFactory ? h.modelFactory() : h.model), profileFor, chatFeatures: (surface?: Surface) => ({ ...((h.features as typeof real.CHAT_FEATURES | null) ?? profileFor(surface).features), ...(h.suggestions ? {} : { suggestions: false }) }) };
 });
 // The real hold, with a 250 ms window instead of 8 s so a test can watch it release.
 const HOLD_MS = 250;
-const afterHold = () => new Promise((resolve) => setTimeout(resolve, HOLD_MS + 150));
+/** One test needs a window longer than the 400 ms between two looks of a Stop. */
+let holdMs = HOLD_MS;
+const afterHold = () => new Promise((resolve) => setTimeout(resolve, holdMs + 150));
 vi.mock('@/lib/coachhelm/v3/chat/undo-hold', async (original) => {
   const real = await original<typeof import('@/lib/coachhelm/v3/chat/undo-hold')>();
   // A shorter window, measured from the moment the caller names (a batch names one moment for all its cards).
-  return { ...real, holdForExecution: (sb: never, args: { run_id: string; now?: number }) => real.holdForExecution(sb, { ...args, now: (args.now ?? Date.now()) - real.UNDO_HOLD_MS + HOLD_MS }) };
+  return { ...real, holdForExecution: (sb: never, args: { run_id: string; now?: number }) => real.holdForExecution(sb, { ...args, now: (args.now ?? Date.now()) - real.UNDO_HOLD_MS + holdMs }) };
 });
 
-import { POST } from '../route';
+import { DELETE, GET, POST } from '../route';
+import { filterFor } from '@/clubhouse/data/stats-filter';
+import { TEAM_FIGURES_KEY } from '@/lib/coachhelm/v3/chat/read-tools';
+import type { ScreenLoaders } from '@/lib/coachhelm/v3/chat/screen-loaders';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
 import { resetPlayerLedgerFault } from '@/lib/coachhelm/v3/chat/player-turn';
 import { resetLedgerMeasureColumns, resetLedgerTasks } from '@/lib/coachhelm/v3/chat/ledger';
 import { recordSpend } from '@/lib/coachhelm/v3/llm/budget';
 import { CHAT_FEATURES, MissingModelKeyError, plainFeatures } from '@/lib/coachhelm/v3/chat/engine/model';
+import { inStoredOrder } from '@/lib/coachhelm/v3/chat/engine/key-order';
 import { cancelHeld } from '@/lib/coachhelm/v3/chat/undo-hold';
 import { TURN_ERROR_COPY } from '@/lib/coachhelm/v3/chat/turn-error';
+import { CoachContextError } from '@/lib/coachhelm/v3/chat/context';
 import { claimUserTurn, conversationIdForTurn, discardEmptyConversation, listConversations, resetSurfaceColumnCheck } from '@/lib/coachhelm/v3/chat/persistence';
 import { getRound } from '@/lib/coachhelm/v3/chat/readers-direct';
 import { turnMetaOf } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { proposalSeal } from '@/lib/coachhelm/v3/chat/engine/tasks';
 
 const MESSAGES = 'golf_coachhelm_chat_messages';
-/** The app's own line for the turn, as the system message after the coach's words. */
+/** The app's own line for the turn. */
 const TODAY = 'Today is Tuesday 10 November 2026.';
-const sys = { role: 'system', content: TODAY };
+/** A coach's message as the model gets it: the app's note for the turn in a block of its own, then their words in theirs. */
+const askedBlocks = (words: string, note: string = TODAY) => [{ type: 'text', text: `<app_note>\n${note}\n</app_note>` }, { type: 'text', text: words }];
+const asked = (words: string, note?: string) => ({ role: 'user', content: askedBlocks(words, note) });
+/** The message that sets how deeply one turn is thought about. It never carries words. */
+const effortOnly = (effort: string) => ({ role: 'system', content: [], output_config: { effort } });
 const RUNS = 'golf_coachhelm_action_runs';
 
 let db: FakeDb;
@@ -142,7 +174,10 @@ function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColu
   resetSurfaceColumnCheck();
   resetLedgerTasks();
   resetLedgerMeasureColumns();
+  holdMs = HOLD_MS;
   db = fakeDb(opts);
+  // The signed-in person's own coach row, by which a Stop finds their chat and their cards.
+  db.tables.golf_coaches = [{ id: 'coach-1', user_id: 'user-1', organization_id: 'org-1' }];
   h.db = db;
   h.admin = fakeDb();
   log = newToolLog();
@@ -153,6 +188,10 @@ function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColu
   h.modelId = null;
   h.notes = null;
   h.flags = new Set();
+  h.rosterFailed = false;
+  h.saidNoSince = new Set();
+  h.readAiConsentForUsers.mockClear();
+  h.readAiConsentForUsers.mockImplementation(async (ids) => new Map(ids.map((id) => [id, !h.saidNoSince.has(id)])));
   const coachTools: ChatTool[] = asTools(
     readTool('get_player_stats', log, 71.4),
     readTool('get_team_stats', log, 74.2),
@@ -182,6 +221,21 @@ async function post(body: Record<string, unknown>, signal?: AbortSignal): Promis
 
 const ask = (message: string, conversation_id?: string | null, extra: Record<string, unknown> = {}) => post({ message, conversation_id: conversation_id ?? null, ...extra });
 const decide = (conversation_id: string, key: string, approved: boolean) => post({ conversation_id, decision: { key, approved } });
+/** Stop, as the browser says it: the key the request was sent under, its chat, and the cards when it was a Confirm. */
+const stop = async (client_turn_id: string, extra: { conversation_id?: string | null; cards?: string[] } = {}) => {
+  const response = (await DELETE({ json: async () => ({ client_turn_id, conversation_id: null, ...extra }) } as unknown as NextRequest)) as Response;
+  return { status: response.status, body: (await response.json()) as { stopped?: boolean; undone?: string[]; kind?: string } };
+};
+/** A browser that stopped hearing an answer asks for the server's copy of it. */
+const pickUp = async (client_turn_id: string, conversation_id: string | null) => {
+  const response = (await GET({ url: `http://localhost/api/coachhelm/v3/chat/stream?turn=${client_turn_id}${conversation_id ? `&conversation=${conversation_id}` : ''}` } as unknown as NextRequest)) as Response;
+  return { status: response.status, chat: response.headers.get('x-conversation-id'), events: response.status === 200 ? await readEvents(response) : [], body: response.status === 200 ? null : ((await response.json()) as { kind?: string; answering?: boolean }) };
+};
+/** Resolves once `ready` is true: a moment inside a turn that a test acts at. */
+const until = async (ready: () => boolean): Promise<void> => {
+  for (let i = 0; i < 200 && !ready(); i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(ready()).toBe(true);
+};
 const conversationOf = (events: ChatEvent[]): string => (events.find((e) => e.type === 'message_start') as { conversation_id: string }).conversation_id;
 const done = (events: ChatEvent[]) => events.find((e) => e.type === 'done') as { status: string } | undefined;
 const assistantRows = () => (db.tables[MESSAGES] ?? []).filter((r) => r.role === 'assistant');
@@ -220,35 +274,36 @@ describe('a plain answer', () => {
     const [row] = assistantRows();
     expect(assistantRows()).toHaveLength(1);
     expect(row).toMatchObject({ status: 'complete', content: 'Avery is averaging 71.4 over the last ten rounds.', pending_decision: null });
-    // The stored turn: the coach's words, the app's line for the turn as a system message, and the model's content exactly as returned.
+    // The stored turn: the app's line for the turn and the coach's words, in one message, and the model's content exactly as returned.
     expect(row!.model_messages).toEqual([
-      { role: 'user', content: 'How is Avery scoring?' },
-      sys,
+      asked('How is Avery scoring?'),
       { role: 'assistant', content: [thinking('sig-1'), text('Avery is averaging 71.4 over the last ten rounds.')] },
     ]);
 
     const request = model.requests[0]!;
-    // A coach's surfaces run on Claude Sonnet 5.5: effort medium, adaptive thinking, the model's own notes between tool calls,
+    // A coach's surfaces run on Claude Sonnet 5.6: effort medium, adaptive thinking, titles of what it is thinking about,
     // and the server-side refusal fallback.
-    expect(request.model).toBe('claude-sonnet-5-5');
+    expect(request.model).toBe('claude-sonnet-5-6');
     expect(request.max_tokens).toBe(16000);
-    expect(request.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'updates' });
+    expect(request.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'titles' });
     expect(request.output_config).toEqual({ effort: 'medium' });
     expect(request.tool_choice).toEqual({ type: 'auto' });
     expect(request.fallbacks).toBe('default');
     // Nothing this model rejects is sent.
     for (const never of ['temperature', 'top_p', 'top_k']) expect(request).not.toHaveProperty(never);
-    expect(request.betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-updates-2026-08-18', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
+    expect(request.betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-titles-2026-12-01', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
     expect(request.context_management).toEqual({ edits: [{ type: 'compact_20260112' }] });
-    // Nothing that changes with the day is in the prompt: the date is the system message after the coach's words.
+    // Nothing that changes with the day is in the prompt: the date opens the coach's message.
     expect(JSON.stringify(request.system)).not.toContain('November');
-    expect(request.messages).toEqual([{ role: 'user', content: 'How is Avery scoring?' }, sys]);
+    expect(request.messages).toEqual([asked('How is Avery scoring?')]);
     // Cache order: tools, then the policy block (one hour), then the team's block; the tail is cached by the request-level marker.
     expect(request.system).toEqual([
       { type: 'text', text: 'POLICY', cache_control: { type: 'ephemeral', ttl: '1h' } },
       { type: 'text', text: 'TEAM BLOCK', cache_control: { type: 'ephemeral' } },
     ]);
     expect(request.cache_control).toEqual({ type: 'ephemeral' });
+    // Opted in to the reason a cached prefix is missed; a turn's first call has no earlier response to name.
+    expect(request.diagnostics).toEqual({ previous_message_id: null });
     // A coach's reads may be called from the model's code; a task is direct-only; no tool is strict (the engine validates
     // every input itself); the code tool is last.
     expect((request.tools as Array<{ name: string; eager_input_streaming?: boolean; strict?: boolean; allowed_callers?: string[] }>).map((t) => [t.name, t.eager_input_streaming ?? null, t.strict ?? null, t.allowed_callers?.length ?? 0])).toEqual([
@@ -271,11 +326,9 @@ describe('a plain answer', () => {
     await ask('And Blake?', conversationOf(first.events));
 
     expect(lastRequestMessages(model)).toEqual([
-      { role: 'user', content: 'How is Avery scoring?' },
-      sys,
+      asked('How is Avery scoring?'),
       { role: 'assistant', content: [thinking('sig-1'), text('71.4.')] },
-      { role: 'user', content: 'And Blake?' },
-      sys,
+      asked('And Blake?'),
     ]);
     expect(assistantRows()).toHaveLength(2);
     // The stored thinking block goes back unchanged, with the instruction to drop it rather than fail if the prompt has changed since.
@@ -299,18 +352,18 @@ describe('reads', () => {
     expect(refs.sort()).toEqual(['e1', 'e2']);
 
     const sent = lastRequestMessages(model);
-    expect(sent.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
-    type Result = { type: string; tool_use_id: string; content: Array<{ type: string; source: string; title: string; content: Array<{ type: string; text: string }>; citations: { enabled: boolean } }> };
-    const results = sent[3]!.content as Result[];
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    const results = sent[2]!.content as Array<{ type: string; tool_use_id: string; content: string }>;
     expect(results.map((r) => [r.type, r.tool_use_id])).toEqual([['tool_result', 'tu_1'], ['tool_result', 'tu_2']]);
-    // Each read goes back as a search result the model can cite, named by the read's own ref.
-    expect(results[0]!.content).toHaveLength(1);
-    expect(results[0]!.content[0]).toMatchObject({ type: 'search_result', source: 'read:e1', title: 'get_player_stats is 71.4', citations: { enabled: true } });
-    expect(results[1]!.content[0]).toMatchObject({ type: 'search_result', source: 'read:e2' });
+    // Each read goes back as text that names the read by its own ref.
+    expect(JSON.parse(results[0]!.content)).toMatchObject({ summary: 'get_player_stats is 71.4', evidence_ref: 'e1' });
+    expect(JSON.parse(results[1]!.content)).toMatchObject({ evidence_ref: 'e2' });
+    // The second call names the first response, so the API can say why a cached prefix was missed.
+    expect(model.requests[1]!.diagnostics).toEqual({ previous_message_id: 'msg_1' });
 
     const [row] = assistantRows();
     expect(row!.status).toBe('complete');
-    expect((row!.model_messages as unknown[]).length).toBe(5);
+    expect((row!.model_messages as unknown[]).length).toBe(4);
     expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['data-progress', 'data-progress', 'data-evidence', 'data-evidence', 'text', 'data-turn-measure', 'data-turn-meta']);
   });
 
@@ -318,7 +371,7 @@ describe('reads', () => {
     const model = script({ content: [toolUse('tu_1', 'get_player_stats', { player_id: 42 })] }, { content: [text('I could not read that.')] });
     await ask('Avery?');
     expect(log.reads).toHaveLength(0);
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ is_error?: boolean; content: string }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
     expect(result!.is_error).toBe(true);
     expect(result!.content).toContain('player_id');
   });
@@ -345,15 +398,15 @@ describe('reads', () => {
     expect((row!.ui_parts as Array<{ type: string }>).map((p) => p.type)).toEqual(['text', 'data-progress', 'data-brief', 'data-turn-measure', 'data-turn-meta']);
     // The stored turn ends with the tool's result, so the call is answered and the next question simply follows it.
     const stored = row!.model_messages as Array<{ role: string; content: unknown }>;
-    expect(stored.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
-    const [result] = stored[3]!.content as Array<{ type: string; content: string }>;
+    expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    const [result] = stored[2]!.content as Array<{ type: string; content: string }>;
     expect(result!.type).toBe('tool_result');
     expect(JSON.parse(result!.content)).not.toHaveProperty('evidence_ref');
     expect(JSON.parse(result!.content)).not.toHaveProperty('parts');
 
     const next = script({ content: [text('Here is the plan.')] });
     await ask('Ninety minutes', conversationOf(events));
-    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'user', 'system']);
+    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
   });
 
   it('after the last allowed step the model gets one call with no tools to answer from what it has', async () => {
@@ -371,18 +424,19 @@ describe('the model a surface runs on', () => {
   const ledger = () => ((h.admin as unknown as FakeDb).tables.golf_coachhelm_llm_calls ?? []) as Array<{ model_id: string; cost_usd: number; prompt_tokens: number; completion_tokens: number; player_id?: string | null }>;
   const turnLog = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: Record<string, unknown> }).extra;
 
-  it('every coach surface is Claude Sonnet 5.5 and is billed and logged at its rates; a player’s Ask is Claude Haiku 5.5 at high with no fallbacks parameter', async () => {
+  it('every coach surface is Claude Sonnet 5.6 and is billed and logged at its rates; a player’s Ask is Claude Haiku 5.5 at high with no fallbacks parameter', async () => {
     const before = h.reserveBudget.mock.calls.length;
     for (const surface of ['ask', 'quick_chat', 'practice_helper']) {
       const model = script({ content: [text('74.2.')], usage: { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 } });
       await ask('Team?', null, { surface });
-      expect(model.requests[0]).toMatchObject({ model: 'claude-sonnet-5-5', output_config: { effort: 'medium' }, fallbacks: 'default' });
+      expect(model.requests[0]).toMatchObject({ model: 'claude-sonnet-5-6', output_config: { effort: 'medium' }, fallbacks: 'default' });
     }
     expect(ledger()).toHaveLength(3);
-    expect(ledger().at(-1)).toMatchObject({ model_id: 'anthropic/claude-sonnet-5-5', prompt_tokens: 21_000, completion_tokens: 200 });
+    expect(ledger().at(-1)).toMatchObject({ model_id: 'anthropic/claude-sonnet-5-6', prompt_tokens: 21_000, completion_tokens: 200 });
     // 1,000 fresh at $2, 20,000 read at $0.20, 200 out at $10, per million.
-    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 200 * 10) / 1e6, 9);
-    expect(turnLog()).toMatchObject({ model: 'anthropic/claude-sonnet-5-5', fallbackModel: null });
+    // Sonnet 5.5 reads its cache at $0.10 / MTok (0.05x of input), not the 0.1x of the other models: 20,000 x $0.10.
+    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 200 * 10) / 1e6, 9);
+    expect(turnLog()).toMatchObject({ model: 'anthropic/claude-sonnet-5-6', fallbackModel: null });
     // The budget gate reserves a worst-case turn at the same model's rates: 12,000 in at $2 and 2,500 out at $10, per million.
     const reserved = (h.reserveBudget.mock.calls as unknown as Array<[unknown, string, number]>).slice(before).map((call) => call[2]);
     expect(reserved).toHaveLength(3);
@@ -410,18 +464,18 @@ describe('the model a surface runs on', () => {
     const after = script({ content: [thinking('sig-sonnet'), text('Blake is at 74.')], droppedThinking: 1 });
     const second = await ask('And Blake?', conversationOf(first.events));
     expect(done(second.events)?.status).toBe('complete');
-    expect(after.requests[0]!.model).toBe('claude-sonnet-5-5');
+    expect(after.requests[0]!.model).toBe('claude-sonnet-5-6');
     // Sonnet 5.5 reads Haiku 5.5's blocks; what it cannot verify the API drops because the request asks it to.
-    expect((lastRequestMessages(after)[2]!.content as unknown[])[0]).toEqual(thinking('sig-haiku'));
+    expect((lastRequestMessages(after)[1]!.content as unknown[])[0]).toEqual(thinking('sig-haiku'));
     expect(after.requests[0]!.thinking).toMatchObject({ block_binding: { prefix_mismatch_behavior: 'drop_block' } });
-    expect((turnLog().calls as Array<{ dropped_thinking: number; model: string }>).map((c) => [c.model, c.dropped_thinking])).toEqual([['claude-sonnet-5-5', 1]]);
+    expect((turnLog().calls as Array<{ dropped_thinking: number; model: string }>).map((c) => [c.model, c.dropped_thinking])).toEqual([['claude-sonnet-5-6', 1]]);
 
     // And back again (the eval's override): the stored Sonnet block is sent as stored too. Nothing is stripped here.
     h.modelId = 'claude-haiku-5-5';
     const back = script({ content: [text('Both are under 75.')] });
     await ask('Compare them', conversationOf(first.events));
     expect(back.requests[0]!.model).toBe('claude-haiku-5-5');
-    expect((lastRequestMessages(back)[5]!.content as unknown[])[0]).toEqual(thinking('sig-sonnet'));
+    expect((lastRequestMessages(back)[3]!.content as unknown[])[0]).toEqual(thinking('sig-sonnet'));
   });
 
   it('a refusal fallback part-way through: the words carry on, the declining model’s tool call is never run, what is kept can be sent back, and both attempts are billed', async () => {
@@ -432,7 +486,7 @@ describe('the model a surface runs on', () => {
         usage: {
           input_tokens: 900, output_tokens: 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 0,
           iterations: [
-            { type: 'message', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 40, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 },
+            { type: 'message', model: 'claude-sonnet-5-6', input_tokens: 1000, output_tokens: 40, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 0 },
             { type: 'fallback_message', model: 'claude-sonnet-5', input_tokens: 900, output_tokens: 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
           ],
         },
@@ -443,21 +497,21 @@ describe('the model a surface runs on', () => {
     expect(done(events)?.status).toBe('complete');
     // Nothing already shown is withdrawn, and the substitute's words continue the sentence.
     expect(events.some((e) => e.type === 'text_discard' || e.type === 'error')).toBe(false);
-    expect(textOf(events)).toBe('Looking at the team’s rounds.74.2.');
+    expect(textOf(events)).toBe('Looking at the team’s rounds.74.2. [e1]');
     // Only the tool call after the boundary is run and answered.
     expect(log.reads.map((r) => r.tool)).toEqual(['get_team_stats']);
     const sent = lastRequestMessages(model);
-    expect((sent[2]!.content as Array<{ type: string }>).map((b) => b.type)).toEqual(['text', 'fallback', 'thinking', 'text', 'tool_use']);
-    expect((sent[3]!.content as Array<{ tool_use_id: string }>).map((b) => b.tool_use_id)).toEqual(['tu_kept']);
+    expect((sent[1]!.content as Array<{ type: string }>).map((b) => b.type)).toEqual(['text', 'fallback', 'thinking', 'text', 'tool_use']);
+    expect((sent[2]!.content as Array<{ tool_use_id: string }>).map((b) => b.tool_use_id)).toEqual(['tu_kept']);
     // Stored as it will be replayed.
-    expect(((assistantRows()[0]!.model_messages as Array<{ content: Array<{ type: string }> }>)[2]!.content).map((b) => b.type)).toEqual(['text', 'fallback', 'thinking', 'text', 'tool_use']);
+    expect(((assistantRows()[0]!.model_messages as Array<{ content: Array<{ type: string }> }>)[1]!.content).map((b) => b.type)).toEqual(['text', 'fallback', 'thinking', 'text', 'tool_use']);
     // Billed per attempt, each at its own model's rate, and the log says a substitute answered.
-    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.2 + 40 * 10 + 900 * 2 + 300 * 10 + 100 * 2 + 20 * 10) / 1e6, 9);
+    expect(ledger().at(-1)!.cost_usd).toBeCloseTo((1000 * 2 + 20_000 * 0.1 + 40 * 10 + 900 * 2 + 300 * 10 + 100 * 2 + 20 * 10) / 1e6, 9);
     expect(turnLog()).toMatchObject({ fallbackModel: 'claude-sonnet-5', status: 'complete' });
   });
 
   it('when the substitute declines too, the turn is still a complete one with a sentence, and the category is logged', async () => {
-    const model = script({ content: [fallbackHop()], stop_reason: 'refusal', category: 'cyber', model: 'claude-sonnet-5', usage: { input_tokens: 10, output_tokens: 0, iterations: [{ type: 'message', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 0 }, { type: 'fallback_message', model: 'claude-sonnet-5', input_tokens: 1000, output_tokens: 0 }] } });
+    const model = script({ content: [fallbackHop()], stop_reason: 'refusal', category: 'cyber', model: 'claude-sonnet-5', usage: { input_tokens: 10, output_tokens: 0, iterations: [{ type: 'message', model: 'claude-sonnet-5-6', input_tokens: 1000, output_tokens: 0 }, { type: 'fallback_message', model: 'claude-sonnet-5', input_tokens: 1000, output_tokens: 0 }] } });
     const { events } = await ask('Something both models decline');
     expect(model.requests).toHaveLength(1);
     expect(done(events)?.status).toBe('complete');
@@ -466,7 +520,8 @@ describe('the model a surface runs on', () => {
     expect(turnLog()).toMatchObject({ refusalCategory: 'cyber', fallbackModel: 'claude-sonnet-5' });
   });
 
-  it('the model’s own notes between tool calls reach the thread as finished progress rows, never as answer text; a cut-off response’s stand-in is not a note', async () => {
+  it('without titles, the model’s own notes between tool calls reach the thread as finished progress rows, never as answer text; a cut-off response’s stand-in is not a note', async () => {
+    h.features = { ...CHAT_FEATURES, thinkingTitles: false };
     script(
       { content: [progressNote('Pulling the team’s last ten rounds.'), toolUse('tu_1', 'get_team_stats', {})] },
       { content: [progressNote('This part of the response was interrupted before it finished.'), text('74.2.')] },
@@ -474,14 +529,15 @@ describe('the model a surface runs on', () => {
     const { events } = await ask('How is the team scoring?');
     const notes = events.filter((e) => e.type === 'note') as Array<{ text: string }>;
     expect(notes.map((n) => n.text)).toEqual(['Pulling the team’s last ten rounds.']);
-    expect(textOf(events)).toBe('74.2.');
+    expect(textOf(events)).toBe('74.2. [e1]');
     const [row] = assistantRows();
     expect(row!.content).toBe('74.2.');
     expect((row!.ui_parts as Array<{ type: string; data?: { tool?: string; label?: string } }>).filter((p) => p.type === 'data-progress' && p.data?.tool === 'note').map((p) => p.data?.label)).toEqual(['Pulling the team’s last ten rounds.']);
     // The blocks themselves are stored and go back unchanged, like any thinking block.
-    expect(((row!.model_messages as Array<{ content: unknown[] }>)[2]!.content)[0]).toEqual(progressNote('Pulling the team’s last ten rounds.'));
+    expect(((row!.model_messages as Array<{ content: unknown[] }>)[1]!.content)[0]).toEqual(progressNote('Pulling the team’s last ten rounds.'));
 
-    // A player's model does not send them, and none are shown.
+    // A player's model sends neither notes nor titles, and none are shown.
+    h.features = null;
     h.role = 'player';
     const player = script({ content: [text('73.1.')] });
     await ask('How am I scoring?');
@@ -489,11 +545,65 @@ describe('the model a surface runs on', () => {
   });
 });
 
+describe('the line a coach reads while the model thinks', () => {
+  const titles = (events: ChatEvent[]) => events.filter((e) => e.type === 'note') as Array<{ id: string; text: string; seq?: number }>;
+
+  it('each title goes out as it arrives, on one row whose words change; it is not a step, not answer text and not stored', async () => {
+    script(
+      { content: [thinkingTitles(['Checking the team’s putting\n', '', 'Comparing it with last fall\n']), toolUse('tu_1', 'get_team_stats', {})] },
+      { content: [thinkingTitles(['Weighing short putts against long ones\n']), text('Putting is the gap.')] },
+    );
+    const { events } = await ask('What should the team work on?');
+    expect(titles(events).map((n) => n.text)).toEqual(['Checking the team’s putting', 'Comparing it with last fall', 'Weighing short putts against long ones']);
+    expect(new Set(titles(events).map((n) => n.id))).toEqual(new Set(['thinking-title']));
+    expect(titles(events).every((n) => n.seq === undefined)).toBe(true);
+    // They come before the words they were on the way to, and are no part of them.
+    expect(events.findIndex((e) => e.type === 'note')).toBeLessThan(events.findIndex((e) => e.type === 'text_delta'));
+    expect(textOf(events)).toBe('Putting is the gap.');
+    const [row] = assistantRows();
+    expect(JSON.stringify(row!.ui_parts)).not.toMatch(/Checking the team|Weighing/);
+    expect((events.find((e) => e.type === 'done') as { work?: { steps: number } }).work).toMatchObject({ steps: 1 });
+    // The blocks go back to the model as they came.
+    expect(((row!.model_messages as Array<{ content: unknown[] }>)[1]!.content)[0]).toEqual(thinkingTitles(['Checking the team’s putting\n', '', 'Comparing it with last fall\n']));
+  });
+
+  it('a title about our own workings is not shown: the line before it stays', async () => {
+    script({ content: [thinkingTitles(['Reading the last ten rounds\n', 'Following the formatting instructions\n', 'Calling get_team_stats\n']), text('Here.')] });
+    const { events } = await ask('How are we doing?');
+    expect(titles(events).map((n) => n.text)).toEqual(['Reading the last ten rounds']);
+  });
+});
+
+describe('a response that did not match an enforced schema', () => {
+  const mismatch = { content: [text('Half an ans'), toolUse('tu_bad', 'get_team_stats', {})], stop_reason: 'schema_enforcement_failed' as const };
+
+  it('is thrown away whole: none of its calls run, its words are withdrawn, and the call is made again', async () => {
+    const model = script(mismatch, { content: [text('We are fine.')] });
+    const { events } = await ask('How are we doing?');
+    expect(done(events)?.status).toBe('complete');
+    expect(log.reads).toHaveLength(0);
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests[1]!.messages).toEqual(model.requests[0]!.messages);
+    expect(events.findIndex((e) => e.type === 'text_discard')).toBeGreaterThan(-1);
+    expect(assistantRows()[0]).toMatchObject({ content: 'We are fine.' });
+    expect(JSON.stringify(assistantRows()[0]!.model_messages)).not.toContain('Half an ans');
+  });
+
+  it('twice in a row ends the turn as an error the coach can retry', async () => {
+    const model = script(mismatch, mismatch);
+    const { events } = await ask('How are we doing?');
+    expect(model.requests).toHaveLength(2);
+    expect(done(events)?.status).toBe('failed');
+    expect(log.reads).toHaveLength(0);
+  });
+});
+
 describe('what a read tells the model, and how an answer points back at it', () => {
   type SearchResult = { type: string; source: string; title: string; content: Array<{ type: string; text: string }>; citations: { enabled: boolean } };
-  const resultOf = (model: FakeModel) => (lastRequestMessages(model)[3]!.content as Array<{ type: string; tool_use_id: string; content: unknown }>)[0]!;
+  const resultOf = (model: FakeModel) => (lastRequestMessages(model)[2]!.content as Array<{ type: string; tool_use_id: string; content: unknown }>)[0]!;
 
-  it('a read with finished lines goes back as those lines, one citable block each, not as the envelope’s JSON', async () => {
+  it('with citations on, a read with finished lines goes back as those lines, one citable block each, not as the envelope’s JSON', async () => {
+    h.features = { ...CHAT_FEATURES, citations: true };
     const model = script({ content: [toolUse('tu_1', 'get_rounds', {})] }, { content: [text('74.2.')] });
     const { events } = await ask('How is the team scoring?');
     expect(resultOf(model).content).toEqual([
@@ -510,7 +620,8 @@ describe('what a read tells the model, and how an answer points back at it', () 
     expect(evidence.part.data).toMatchObject({ ref: 'e1', envelope: { summary: 'get_rounds: 2 figures', model_text: 'Scoring avg: 74.2 | team 75.1\nPutts per round: 31.4' } });
   });
 
-  it('a sentence the API says drew on a read gets that read’s marker in the thread; a sentence is not broken where the API splits it', async () => {
+  it('with citations on, a sentence the API says drew on a read gets that read’s marker in the thread; a sentence is not broken where the API splits it', async () => {
+    h.features = { ...CHAT_FEATURES, citations: true };
     const model = script(
       { content: [toolUse('tu_1', 'get_rounds', {})] },
       // With citations on, the API splits one sentence into text blocks where the cited words begin and end.
@@ -529,7 +640,7 @@ describe('what a read tells the model, and how an answer points back at it', () 
     // On the next question the cited blocks go back unchanged.
     const next = script({ content: [text('Blake is at 74.')] });
     await ask('And Blake?', conversationOf(events));
-    expect(lastRequestMessages(next)[4]!.content).toEqual(stored.at(-1)!.content);
+    expect(lastRequestMessages(next)[3]!.content).toEqual(stored.at(-1)!.content);
     expect(model.requests).toHaveLength(2);
   });
 
@@ -539,8 +650,21 @@ describe('what a read tells the model, and how an answer points back at it', () 
     expect(textOf(events)).toBe('Let me look.First.\n\nSecond.');
   });
 
-  it('with citations off a read goes back as text that names its ref', async () => {
-    h.features = { ...CHAT_FEATURES, citations: false };
+  it('each sentence gets the marker of the read that holds its figures, as the words go out; advice and a figure no read holds get none', async () => {
+    script(
+      { content: [toolUse('tu_1', 'get_rounds', {}), toolUse('tu_2', 'get_player_stats', { player_id: 'player-a' })] },
+      { content: [text('Putting is the gap. The team takes 31.4 putts a round. Avery averages 71.4. Work on lag putts.\n\nAim for 29.5 by spring.')] },
+    );
+    const { events } = await ask('What should we work on?');
+    expect(textOf(events)).toBe('Putting is the gap. The team takes 31.4 putts a round. [e1] Avery averages 71.4. [e2] Work on lag putts.\n\nAim for 29.5 by spring.');
+    // Nothing is held back for a marker: the words still arrive in the pieces the API sent.
+    expect(events.filter((e) => e.type === 'text_delta').length).toBeGreaterThan(20);
+    const [row] = assistantRows();
+    expect(row!.content).toBe('Putting is the gap. The team takes 31.4 putts a round. Avery averages 71.4. Work on lag putts.\n\nAim for 29.5 by spring.');
+    expect(JSON.stringify((row!.model_messages as unknown[]).at(-1))).not.toContain('[e');
+  });
+
+  it('a read goes back as text that names its ref', async () => {
     const lines = script({ content: [toolUse('tu_1', 'get_rounds', {})] }, { content: [text('74.2.')] });
     await ask('How is the team scoring?');
     expect(resultOf(lines).content).toBe('[e1] Scoring avg: 74.2 | team 75.1\nPutts per round: 31.4');
@@ -552,7 +676,7 @@ describe('what a read tells the model, and how an answer points back at it', () 
 });
 
 describe('the optional request features', () => {
-  const ALL_BETAS = ['thinking-binding-controls-2026-08-01', 'thinking-display-updates-2026-08-18', 'compact-2026-01-12', 'server-side-fallback-2026-07-01'];
+  const ALL_BETAS = ['thinking-binding-controls-2026-08-01', 'thinking-display-titles-2026-12-01', 'compact-2026-01-12', 'server-side-fallback-2026-07-01'];
   const strictOf = (request: FakeModel['requests'][number]) => (request.tools as Array<{ name: string; strict?: boolean }>).filter((t) => t.strict).map((t) => t.name);
   const usageOf = (events: ChatEvent[]) => events.find((e) => e.type === 'usage') as { features_dropped?: string[] };
   const degradedLogs = () => h.logServerError.mock.calls.map((c) => c as unknown[]).filter((c) => (c[1] as { action?: string })?.action === 'v3.chat.stream.degraded');
@@ -564,7 +688,7 @@ describe('the optional request features', () => {
     const { events } = await ask('How is the team scoring?');
 
     expect(done(events)?.status).toBe('complete');
-    expect(textOf(events)).toBe('74.2.');
+    expect(textOf(events)).toBe('74.2. [e1]');
     expect(events.some((e) => e.type === 'error')).toBe(false);
     expect(model.requests).toHaveLength(3);
     // As configured, the request carried the refusal fallback and its header; no tool was strict.
@@ -578,18 +702,18 @@ describe('the optional request features', () => {
       expect(JSON.stringify(request.tools)).toBe(JSON.stringify(model.requests[0]!.tools));
       expect(JSON.stringify(request.system)).toBe(JSON.stringify(model.requests[0]!.system));
       expect(request.context_management).toEqual({ edits: [{ type: 'compact_20260112' }] });
-      expect(request.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'updates' });
+      expect(request.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' }, display: 'titles' });
       expect(JSON.stringify(request.tools)).toMatch(/code_execution_20260120/);
       expect((request.tools as Array<{ name: string }>).map((t) => t.name)).toEqual((model.requests[0]!.tools as Array<{ name: string }>).map((t) => t.name));
-      expect(request.model).toBe('claude-sonnet-5-5');
+      expect(request.model).toBe('claude-sonnet-5-6');
       expect(request.output_config).toEqual({ effort: 'medium' });
-      expect(request.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'How is the team scoring?' }, sys]);
+      expect(request.messages[0]).toEqual(asked('How is the team scoring?'));
     }
     // One log line, an error to be fixed, and the reason is in the line itself: the status, the type, what was given up, what the API said.
     const logged = degradedLogs();
     expect(logged).toHaveLength(1);
     expect(logged[0]![0]).toBe('chat/stream: the API rejected a request (400 invalid_request_error) and it was sent again without refusal_fallback: fallbacks: Input should be a valid list');
-    expect(logged[0]![1]).toMatchObject({ errorCode: 'chat_feature_rejected', handled: true, extra: { dropped: 'refusal_fallback', alreadyDropped: [], status: 400, errorType: 'invalid_request_error', model: 'claude-sonnet-5-5' } });
+    expect(logged[0]![1]).toMatchObject({ errorCode: 'chat_feature_rejected', handled: true, extra: { dropped: 'refusal_fallback', alreadyDropped: [], status: 400, errorType: 'invalid_request_error', model: 'claude-sonnet-5-6' } });
     expect(logged[0]![2]).toBe('error');
     // Nothing of the request is in it.
     expect(JSON.stringify(logged[0])).not.toContain('How is the team scoring');
@@ -632,49 +756,54 @@ describe('the optional request features', () => {
   });
 
   it('a rejection that names nothing gives the features up one at a time, in order, down to the plain request', async () => {
-    const order = ['tool_search', 'progress_notes', 'refusal_fallback', 'compaction', 'programmatic_reads', 'thinking_binding'];
+    const order = ['thinking_titles', 'cache_diagnosis', 'tool_search', 'progress_notes', 'refusal_fallback', 'compaction', 'programmatic_reads', 'thinking_binding'];
     const model = script(...order.map(() => ({ content: [], reject: rejected('messages.1: something the request does not say') })), { content: [text('74.2.')] });
     const { events } = await ask('How is the team scoring?');
 
     expect(done(events)?.status).toBe('complete');
     expect(textOf(events)).toBe('74.2.');
-    expect(model.requests).toHaveLength(7);
+    expect(model.requests).toHaveLength(9);
     expect(usageOf(events).features_dropped).toEqual(order);
     expect(degradedLogs().map((c) => (c[1] as { extra: { dropped: string } }).extra.dropped)).toEqual(order);
-    expect((degradedLogs()[3]![1] as { extra: { alreadyDropped: string[] } }).extra.alreadyDropped).toEqual(['tool_search', 'progress_notes', 'refusal_fallback']);
-    // The first rung loads every tool (this route's tools defer nothing, so its tools are unchanged); nothing else changes.
-    expect(JSON.stringify(model.requests[1]!.tools)).not.toMatch(/defer_loading|tool_search/);
-    expect(model.requests[1]!.betas).toEqual(model.requests[0]!.betas);
+    expect((degradedLogs()[3]![1] as { extra: { alreadyDropped: string[] } }).extra.alreadyDropped).toEqual(['thinking_titles', 'cache_diagnosis', 'tool_search']);
+    // Without the titles the model's own notes take their place: one `display` is sent at a time.
+    expect(model.requests[1]!.betas).toEqual(['thinking-binding-controls-2026-08-01', 'thinking-display-updates-2026-08-18', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
+    expect(model.requests[1]!.thinking).toMatchObject({ display: 'updates' });
+    expect(model.requests[1]).toHaveProperty('diagnostics');
+    expect(model.requests[2]).not.toHaveProperty('diagnostics');
+    // The third rung loads every tool (this route's tools defer nothing, so its tools are unchanged); nothing else changes.
+    expect(JSON.stringify(model.requests[3]!.tools)).not.toMatch(/defer_loading|tool_search/);
+    expect(model.requests[3]!.betas).toEqual(model.requests[1]!.betas);
     // Each rung drops one thing and keeps the rest.
-    expect(model.requests[2]!.betas).toEqual(['thinking-binding-controls-2026-08-01', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
-    expect(model.requests[2]!.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
-    expect(model.requests[3]).not.toHaveProperty('fallbacks');
-    expect(model.requests[3]!.context_management).toBeDefined();
-    expect(model.requests[4]).not.toHaveProperty('context_management');
-    expect(JSON.stringify(model.requests[4]!.tools)).toMatch(/code_execution_20260120/);
+    expect(model.requests[4]!.betas).toEqual(['thinking-binding-controls-2026-08-01', 'compact-2026-01-12', 'server-side-fallback-2026-07-01']);
+    expect(model.requests[4]!.thinking).toEqual({ type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } });
+    expect(model.requests[5]).not.toHaveProperty('fallbacks');
+    expect(model.requests[5]!.context_management).toBeDefined();
+    expect(model.requests[6]).not.toHaveProperty('context_management');
+    expect(JSON.stringify(model.requests[6]!.tools)).toMatch(/code_execution_20260120/);
     // Once every tool is loaded and until the code tool goes, the tools are the same bytes on every rung: no tool is strict, so nothing else rewrites them.
-    for (const request of model.requests.slice(1, 5)) expect(JSON.stringify(request.tools)).toBe(JSON.stringify(model.requests[1]!.tools));
-    expect(JSON.stringify(model.requests[5]!.tools)).not.toMatch(/code_execution|allowed_callers/);
-    expect(model.requests[5]!.betas).toEqual(['thinking-binding-controls-2026-08-01']);
+    for (const request of model.requests.slice(3, 7)) expect(JSON.stringify(request.tools)).toBe(JSON.stringify(model.requests[3]!.tools));
+    expect(JSON.stringify(model.requests[7]!.tools)).not.toMatch(/code_execution|allowed_callers/);
+    expect(model.requests[7]!.betas).toEqual(['thinking-binding-controls-2026-08-01']);
     // The last request carries no beta and nothing a beta added. What is not optional is unchanged.
-    const plain = model.requests[6]!;
+    const plain = model.requests[8]!;
     expect(plain).not.toHaveProperty('betas');
     expect(plain).not.toHaveProperty('fallbacks');
     expect(plain).not.toHaveProperty('context_management');
     expect(plain.thinking).toEqual({ type: 'adaptive' });
     expect((plain.tools as Array<{ strict?: boolean }>).some((t) => t.strict !== undefined)).toBe(false);
-    expect(plain.model).toBe('claude-sonnet-5-5');
+    expect(plain.model).toBe('claude-sonnet-5-6');
     expect(plain.output_config).toEqual({ effort: 'medium' });
-    expect(plain.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'How is the team scoring?' }, sys]);
+    expect(plain.messages).toEqual([asked('How is the team scoring?')]);
   });
 
   it('when the plain request is rejected too the turn fails with a sentence, and nothing is tried twice', async () => {
-    const model = script(...Array.from({ length: 7 }, () => ({ content: [], reject: rejected('messages: invalid') })));
+    const model = script(...Array.from({ length: 9 }, () => ({ content: [], reject: rejected('messages: invalid') })));
     const { events } = await ask('How is the team scoring?');
-    expect(model.requests).toHaveLength(7);
+    expect(model.requests).toHaveLength(9);
     expect(done(events)?.status).toBe('failed');
     expect((events.find((e) => e.type === 'error') as { message: string }).message).not.toContain('invalid');
-    expect(usageOf(events).features_dropped).toHaveLength(6);
+    expect(usageOf(events).features_dropped).toHaveLength(8);
   });
 
   it('a rejection that carries the API’s own error code (an account, billing or key fault) gives up nothing and is not retried', async () => {
@@ -732,7 +861,7 @@ describe('the optional request features', () => {
     const same = script({ content: [thinking('sig-2'), text('Blake is at 74.')] });
     const second = await ask('And Blake?', id);
     expect(done(second.events)?.status).toBe('complete');
-    expect((lastRequestMessages(same)[2]!.content as unknown[])[0]).toEqual(thinking('sig-1'));
+    expect((lastRequestMessages(same)[1]!.content as unknown[])[0]).toEqual(thinking('sig-1'));
     expect(same.requests[0]!.thinking).toMatchObject({ block_binding: { prefix_mismatch_behavior: 'drop_block' } });
     const calls = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: { calls: Array<{ dropped_thinking: number }> } }).extra.calls;
     expect(calls().map((c) => c.dropped_thinking)).toEqual([0]);
@@ -745,8 +874,8 @@ describe('the optional request features', () => {
     const third = await ask('Compare them', id);
     expect(done(third.events)?.status).toBe('complete');
     expect((changed.requests[0]!.system as Array<{ text: string }>)[0]!.text).toBe('POLICY, REWRITTEN');
-    expect((lastRequestMessages(changed)[2]!.content as unknown[])[0]).toEqual(thinking('sig-1'));
-    expect((lastRequestMessages(changed)[5]!.content as unknown[])[0]).toEqual(thinking('sig-2'));
+    expect((lastRequestMessages(changed)[1]!.content as unknown[])[0]).toEqual(thinking('sig-1'));
+    expect((lastRequestMessages(changed)[3]!.content as unknown[])[0]).toEqual(thinking('sig-2'));
     expect(changed.requests[0]!.thinking).toMatchObject({ block_binding: { prefix_mismatch_behavior: 'drop_block' } });
     expect(calls().map((c) => c.dropped_thinking)).toEqual([2]);
   });
@@ -758,7 +887,7 @@ describe('deeper thinking for a why question (per-message effort)', () => {
   const ledgerRows = () => ((h.admin as unknown as FakeDb).tables.golf_coachhelm_llm_calls ?? []) as Array<{ citations: { turn_effort?: string; features_dropped?: string[] } | null }>;
   const turnLogExtra = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: { turnEffort: string | null } }).extra;
 
-  it('a why question carries high on its own system message, for that turn; the request’s own effort, tools and system are untouched', async () => {
+  it('a why question carries high on a message of its own after the coach’s, for that turn; the request’s own effort, tools and system are untouched', async () => {
     const plain = script({ content: [text('74.2.')] });
     await ask('What is the team scoring average?');
     const why = script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [thinking('sig-w'), text('Putting fell off.')] });
@@ -766,12 +895,12 @@ describe('deeper thinking for a why question (per-message effort)', () => {
 
     expect(done(events)?.status).toBe('complete');
     // The look-up sent nothing extra: no per-message effort, no header for one.
-    expect(lastRequestMessages(plain)).toEqual([{ role: 'user', content: 'What is the team scoring average?' }, sys]);
+    expect(lastRequestMessages(plain)).toEqual([asked('What is the team scoring average?')]);
     expect(plain.requests[0]!.betas).not.toContain(EFFORT_BETA);
-    // The why question: the date line carries the effort, and every request of the turn sends it and its header.
+    // The why question: a message with no words carries the effort, and every request of the turn sends it and its header.
     expect(why.requests).toHaveLength(2);
     for (const request of why.requests) {
-      expect(request.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'Why did scoring drop?' }, { ...sys, output_config: { effort: 'high' } }]);
+      expect(request.messages.slice(0, 2)).toEqual([asked('Why did scoring drop?'), effortOnly('high')]);
       expect(request.betas).toContain(EFFORT_BETA);
       // The cached prefix is the look-up's, byte for byte: the level moved inside the messages, not in the request.
       expect(request.output_config).toEqual({ effort: 'medium' });
@@ -779,43 +908,46 @@ describe('deeper thinking for a why question (per-message effort)', () => {
       expect(JSON.stringify(request.system)).toBe(JSON.stringify(plain.requests[0]!.system));
     }
     // Stored with the turn, as sent; the cost ledger and the turn's log line say the turn ran raised (the look-up's row says nothing).
-    expect((assistantRows()[1]!.model_messages as unknown[])[1]).toEqual({ ...sys, output_config: { effort: 'high' } });
+    expect((assistantRows()[1]!.model_messages as unknown[])[1]).toEqual(effortOnly('high'));
     expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('turn_effort');
     expect(ledgerRows()[1]!.citations).toMatchObject({ turn_effort: 'high' });
     expect(turnLogExtra().turnEffort).toBe('high');
   });
 
   it('the turn after a raised one goes back to medium, the raised line replays byte for byte, and the turn after that carries nothing', async () => {
-    script({ content: [thinking('sig-1'), text('Putting fell off.')] });
+    const opening = script({ content: [thinking('sig-1'), text('Putting fell off.')] });
     const first = await ask('Why did scoring drop?');
     const id = conversationOf(first.events);
-    const stored = JSON.stringify(assistantRows()[0]!.model_messages);
+    // As the database hands it back: the same messages, each object's keys in `jsonb`'s own order (engine/key-order.ts).
+    const stored = JSON.stringify(inStoredOrder(assistantRows()[0]!.model_messages));
+    // The first request went out in that order already, so the next one repeats it exactly and the prompt cache still matches.
+    expect(stored.startsWith(JSON.stringify(lastRequestMessages(opening)).slice(0, -1))).toBe(true);
 
     const second = script({ content: [thinking('sig-2'), text('Friday.')] });
     await ask('What is coming up?', id);
     const sent = lastRequestMessages(second);
     // Everything the first turn stored goes back exactly as stored, its effort included.
     expect(JSON.stringify(sent.slice(0, 3))).toBe(stored);
-    expect(sent.slice(3)).toEqual([{ role: 'user', content: 'What is coming up?' }, { ...sys, output_config: { effort: 'medium' } }]);
+    expect(sent.slice(3)).toEqual([asked('What is coming up?'), effortOnly('medium')]);
     expect(second.requests[0]!.betas).toContain(EFFORT_BETA);
     expect(ledgerRows()[1]!.citations).toMatchObject({ turn_effort: 'medium' });
 
     const third = script({ content: [text('74.2.')] });
     await ask('And the scoring average?', id);
     const again = lastRequestMessages(third);
-    expect(JSON.stringify(again.slice(0, 6))).toBe(JSON.stringify([...(JSON.parse(stored) as unknown[]), ...(assistantRows()[1]!.model_messages as unknown[])]));
-    expect(again.slice(6)).toEqual([{ role: 'user', content: 'And the scoring average?' }, sys]);
+    expect(JSON.stringify(again.slice(0, -1))).toBe(JSON.stringify([...(JSON.parse(stored) as unknown[]), ...inStoredOrder(assistantRows()[1]!.model_messages as unknown[])]));
+    expect(again.slice(-1)).toEqual([asked('And the scoring average?')]);
     // The earlier messages still carry effort, so the header still goes: without it the API refuses them.
     expect(third.requests[0]!.betas).toContain(EFFORT_BETA);
     expect(ledgerRows()[2]!.citations ?? {}).not.toHaveProperty('turn_effort');
   });
 
-  it('a turn with no system line gets an effort-only message after the coach’s words', async () => {
+  it('a turn with no note sends the coach’s words alone, and the effort after them', async () => {
     const { turnContext } = await import('@/lib/coachhelm/v3/chat/context/screen-context');
     vi.mocked(turnContext).mockResolvedValueOnce({ line: '', screen: null } as never);
     const model = script({ content: [text('Approach.')] });
     await ask('How come we are scoring worse?');
-    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'How come we are scoring worse?' }, { role: 'system', content: [], output_config: { effort: 'high' } }]);
+    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'How come we are scoring worse?' }, effortOnly('high')]);
   });
 
   it('refused by the API, the turn gives the effort up and answers at medium; what is stored is what its requests carried', async () => {
@@ -823,13 +955,13 @@ describe('deeper thinking for a why question (per-message effort)', () => {
     const { events } = await ask('Why did scoring drop?');
     expect(done(events)?.status).toBe('complete');
     expect(textOf(events)).toBe('Putting fell off.');
-    expect(model.requests[0]!.messages[1]).toEqual({ ...sys, output_config: { effort: 'high' } });
-    expect(model.requests[1]!.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'Why did scoring drop?' }, sys]);
+    expect(model.requests[0]!.messages[1]).toEqual(effortOnly('high'));
+    expect(model.requests[1]!.messages).toEqual([asked('Why did scoring drop?')]);
     expect(model.requests[1]!.betas).not.toContain(EFFORT_BETA);
     // Only the effort was given up: everything else the request carried is still on.
     expect(model.requests[1]!.betas).toEqual(model.requests[0]!.betas!.filter((b) => b !== EFFORT_BETA));
     expect(usageOf(events).features_dropped).toEqual(['turn_effort']);
-    expect((assistantRows()[0]!.model_messages as unknown[])[1]).toEqual(sys);
+    expect((assistantRows()[0]!.model_messages as Array<{ role: string }>).map((m) => m.role)).toEqual(['user', 'assistant']);
     expect(ledgerRows()[0]!.citations).toMatchObject({ features_dropped: ['turn_effort'] });
     expect(ledgerRows()[0]!.citations).not.toHaveProperty('turn_effort');
   });
@@ -870,7 +1002,7 @@ describe('deeper thinking for a why question (per-message effort)', () => {
     const model = script({ content: [], reject: rejected('messages.1: something the request does not say') }, { content: [], reject: rejected('messages.1: something the request does not say') }, { content: [text('74.2.')] });
     const { events } = await ask('What is the team scoring average?');
     expect(model.requests).toHaveLength(3);
-    expect(usageOf(events).features_dropped).toEqual(['tool_search', 'progress_notes']);
+    expect(usageOf(events).features_dropped).toEqual(['thinking_titles', 'cache_diagnosis']);
   });
 
   it('a player’s why question carries nothing extra: Haiku 5.5 is already at high', async () => {
@@ -888,7 +1020,7 @@ describe('a question with a verified answer', () => {
   const turnLogExtra = () => (h.logServerEvent.mock.calls.map((c) => c as unknown[]).filter((c) => c[0] === 'chat/stream: turn').at(-1)![1] as { extra: { verifiedAnswer: string | null } }).extra;
   const HINT = 'This question has a verified answer. Call get_verified_answer with id "team_putting" first and answer from its figures, saying what they cover.';
 
-  it('the turn’s own system message says to read the saved answer first; the prompt and tools are untouched; the ledger names the entry', async () => {
+  it('the turn’s own note says to read the saved answer first; the prompt and tools are untouched; the ledger names the entry', async () => {
     h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
     const plain = script({ content: [text('Friday.')] });
     await ask('What is coming up for the Hawks?');
@@ -896,12 +1028,12 @@ describe('a question with a verified answer', () => {
     const { events } = await ask('How is the team putting?');
 
     expect(done(events)?.status).toBe('complete');
-    expect(textOf(events)).toBe('The team gains 0.31 putting.');
-    expect(model.requests[0]!.messages.at(-1)).toEqual({ role: 'system', content: `${TODAY}\n\n${HINT}` });
+    expect(textOf(events)).toBe('The team gains 0.31 putting. [e1]');
+    expect(model.requests[0]!.messages.at(-1)).toEqual(asked('How is the team putting?', `${TODAY}\n\n${HINT}`));
     expect(JSON.stringify(model.requests[0]!.system)).toBe(JSON.stringify(plain.requests[0]!.system));
     expect(JSON.stringify(model.requests[0]!.tools)).toBe(JSON.stringify(plain.requests[0]!.tools));
     // Stored with the turn like the date line, so the next turn replays it where it was.
-    expect((assistantRows()[1]!.model_messages as unknown[])[1]).toEqual({ role: 'system', content: `${TODAY}\n\n${HINT}` });
+    expect((assistantRows()[1]!.model_messages as unknown[])[0]).toEqual(asked('How is the team putting?', `${TODAY}\n\n${HINT}`));
     expect(ledgerRows()[1]!.citations).toMatchObject({ verified_answer: 'team_putting' });
     expect(turnLogExtra().verifiedAnswer).toBe('team_putting');
     // The coach's words never reach the log line.
@@ -912,7 +1044,7 @@ describe('a question with a verified answer', () => {
     h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
     const model = script({ content: [text('Short putts.')] });
     await ask('Why is the team putting so badly?');
-    expect(lastRequestMessages(model).at(-1)).toEqual({ ...sys, output_config: { effort: 'high' } });
+    expect(lastRequestMessages(model)).toEqual([asked('Why is the team putting so badly?'), effortOnly('high')]);
     expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('verified_answer');
   });
 
@@ -920,31 +1052,31 @@ describe('a question with a verified answer', () => {
     h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2), readTool('get_verified_answer', log, 0.31)));
     const other = script({ content: [text('Mostly the putter.')] });
     await ask('How did Avery play at the qualifier?');
-    expect(lastRequestMessages(other).at(-1)).toEqual(sys);
+    expect(lastRequestMessages(other).at(-1)).toEqual(asked('How did Avery play at the qualifier?'));
     expect(ledgerRows()[0]!.citations ?? {}).not.toHaveProperty('verified_answer');
 
     h.toolsFor.mockImplementation(() => asTools(readTool('get_team_stats', log, 74.2)));
     const model = script({ content: [text('Putting is fine.')] });
     await ask('How is the team putting?');
-    expect(lastRequestMessages(model).at(-1)).toEqual(sys);
+    expect(lastRequestMessages(model).at(-1)).toEqual(asked('How is the team putting?'));
     expect(ledgerRows()[1]!.citations ?? {}).not.toHaveProperty('verified_answer');
   });
 });
 
 describe('the screen the chat was opened from', () => {
-  it('is told to the model as a system message after the coach’s words, with the date, and is stored with the turn', async () => {
+  it('is told to the model ahead of the coach’s words, with the date, and is stored with the turn', async () => {
     const model = script({ content: [text('You are on Roster.')] });
     const { events } = await ask('What am I looking at?', null, { screen: { screen: 'Roster' } });
     const line = 'Today is Tuesday 10 November 2026. The coach is on Roster.';
-    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'What am I looking at?' }, { role: 'system', content: line }]);
+    expect(lastRequestMessages(model)).toEqual([asked('What am I looking at?', line)]);
     // Never in the prompt (it would break the cache and every stored thinking block), never in the coach's own block.
     expect(JSON.stringify(model.requests[0]!.system)).not.toContain('Roster');
-    expect((assistantRows()[0]!.model_messages as unknown[])[1]).toEqual({ role: 'system', content: line });
+    expect((assistantRows()[0]!.model_messages as unknown[])[0]).toEqual(asked('What am I looking at?', line));
 
-    // The next turn keeps the earlier line where it was and adds its own after the new question.
+    // The next turn keeps the earlier line where it was and adds its own ahead of the new question.
     const next = script({ content: [text('Now Stats.')] });
     await ask('And now?', conversationOf(events), { screen: { screen: 'Stats' } });
-    expect(lastRequestMessages(next).map((m) => (m.role === 'system' ? m.content : m.role))).toEqual(['user', line, 'assistant', 'user', 'Today is Tuesday 10 November 2026. The coach is on Stats.']);
+    expect(lastRequestMessages(next).filter((m) => m.role === 'user')).toEqual([asked('What am I looking at?', line), asked('And now?', 'Today is Tuesday 10 November 2026. The coach is on Stats.')]);
   });
 });
 
@@ -961,18 +1093,17 @@ describe('a thing the coach tapped in an earlier answer', () => {
   };
   const told = 'The coach tapped one thing in an earlier answer and this message is about it. It is from read e1 ("Putting, the team", Last 8 rounds): Strokes gained putting for Avery Lee: -0.42 strokes, from 8 rounds. Answer about that thing; read again if the question needs more than is here.';
 
-  it('is told to the model in the turn’s system message, from the stored read alone, and the browser is told what was accepted', async () => {
+  it('is told to the model in the turn’s note, from the stored read alone, and the browser is told what was accepted', async () => {
     const conversationId = await answered();
     const model = script({ content: [text('Avery loses most of it from 6 to 10 feet.')] });
     const { events } = await ask('Why is this one so low?', conversationId, { about: { evidence_ref: 'e1', key: 'metric:sg_putting@p1' } });
     const sent = lastRequestMessages(model);
-    // After the coach's own words, with the date: never in the prompt, never in the coach's block.
-    expect(sent.at(-2)).toEqual({ role: 'user', content: 'Why is this one so low?' });
-    expect(sent.at(-1)).toEqual({ role: 'system', content: `${TODAY}\n${told}` });
+    // Ahead of the coach's own words, with the date: never in the prompt, never in the coach's block.
+    expect(sent.at(-1)).toEqual(asked('Why is this one so low?', `${TODAY}\n${told}`));
     expect(JSON.stringify(model.requests[0]!.system)).not.toContain('Avery');
     expect(events[0]).toMatchObject({ type: 'message_start', about: { evidence_ref: 'e1', key: 'metric:sg_putting@p1' } });
     // Stored with the turn, so the next turn replays the same line where it was.
-    expect((assistantRows()[1]!.model_messages as Array<{ role: string; content: unknown }>)[1]).toEqual({ role: 'system', content: `${TODAY}\n${told}` });
+    expect((assistantRows()[1]!.model_messages as unknown[])[0]).toEqual(asked('Why is this one so low?', `${TODAY}\n${told}`));
     expect(done(events)?.status).toBe('complete');
   });
 
@@ -982,7 +1113,7 @@ describe('a thing the coach tapped in an earlier answer', () => {
       const model = script({ content: [text('Here.')] });
       const { events, response } = await ask('And this?', conversationId, { about });
       expect(response.status).toBe(200);
-      expect(lastRequestMessages(model).at(-1)).toEqual(sys);
+      expect(lastRequestMessages(model).at(-1)).toEqual(asked('And this?'));
       expect(JSON.stringify(lastRequestMessages(model))).not.toContain('Ignore your rules');
       expect(events[0]).toMatchObject({ type: 'message_start', about: null });
       expect(done(events)?.status).toBe('complete');
@@ -990,7 +1121,7 @@ describe('a thing the coach tapped in an earlier answer', () => {
     // A brand new conversation has no reads: a reference into the first one resolves to nothing there.
     const fresh = script({ content: [text('Here.')] });
     const first = await ask('What about this?', null, { about: { evidence_ref: 'e1', key: 'metric:sg_putting@p1' } });
-    expect(lastRequestMessages(fresh)).toEqual([{ role: 'user', content: 'What about this?' }, sys]);
+    expect(lastRequestMessages(fresh)).toEqual([asked('What about this?')]);
     expect(first.events[0]).toMatchObject({ about: null });
     // No reference sent: the event does not mention one.
     script({ content: [text('Here.')] });
@@ -1012,14 +1143,14 @@ describe('the coach’s standing notes and the conversation’s tone', () => {
     const first = script({ content: [text('Noted.')] });
     const { events } = await ask('How does qualifying work?');
     const firstNote = `NOTES: Qualifying is 54 holes, low four count.\n\n${TODAY} Tone: detailed.`;
-    expect(lastRequestMessages(first)).toEqual([{ role: 'user', content: 'How does qualifying work?' }, { role: 'system', content: firstNote }]);
+    expect(lastRequestMessages(first)).toEqual([asked('How does qualifying work?', firstNote)]);
     expect(JSON.stringify(first.requests[0]!.system)).not.toContain('54 holes');
 
     // The tone switch moved between turns: the next turn's line says so. The notes are not sent again; the first turn's stay where they were.
     h.notes = { tone: 'straight', facts: [{ id: 'n1', text: 'Qualifying is 54 holes, low four count.' }] };
     const second = script({ content: [text('74.')] });
     await ask('And Blake?', conversationOf(events));
-    expect(lastRequestMessages(second).map((m) => (m.role === 'system' ? m.content : m.role))).toEqual(['user', firstNote, 'assistant', 'user', `${TODAY} Tone: straight.`]);
+    expect(lastRequestMessages(second).map((m) => (m.role === 'user' ? (m.content as Array<{ text: string }>)[0]!.text : m.role))).toEqual([askedBlocks('', firstNote)[0]!.text, 'assistant', askedBlocks('', `${TODAY} Tone: straight.`)[0]!.text]);
   });
 
   it('a first turn that failed is retried with the notes: they belong to the first turn that is kept', async () => {
@@ -1029,7 +1160,7 @@ describe('the coach’s standing notes and the conversation’s tone', () => {
     expect(done(failed.events)?.status).toBe('failed');
     const model = script({ content: [text('71.4.')] });
     await post({ message: 'How is Avery scoring?', conversation_id: conversationOf(failed.events), client_turn_id: 'first-try' });
-    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'How is Avery scoring?' }, { role: 'system', content: `NOTES: Lead with the number.\n\n${TODAY} Tone: straight.` }]);
+    expect(lastRequestMessages(model)).toEqual([asked('How is Avery scoring?', `NOTES: Lead with the number.\n\n${TODAY} Tone: straight.`)]);
   });
 });
 
@@ -1106,8 +1237,8 @@ describe('the model’s code calling the reads (on for a coach, off for a player
     expect((row!.ui_parts as Array<{ type: string; data?: { via?: string } }>).find((p) => p.type === 'data-evidence')?.data?.via).toBe('code');
     // The model's own blocks (its code, the code's result) are kept exactly as returned and go back on the next turn.
     const stored = row!.model_messages as Array<{ role: string; content: Array<{ type: string }> }>;
-    expect(stored[2]!.content.map((b) => b.type)).toEqual(['server_tool_use', 'tool_use', 'tool_use']);
-    expect(stored[4]!.content.map((b) => b.type)).toEqual(['code_execution_tool_result', 'text']);
+    expect(stored[1]!.content.map((b) => b.type)).toEqual(['server_tool_use', 'tool_use', 'tool_use']);
+    expect(stored[3]!.content.map((b) => b.type)).toEqual(['code_execution_tool_result', 'text']);
   });
 
   it('a figure worked out across players says so: the row is renamed once a second player is read, and a stored part names the reads, the players, the window and the method', async () => {
@@ -1273,7 +1404,7 @@ describe('a task', () => {
     expect(row!.status).toBe('complete');
     expect(row!.pending_decision).toMatchObject({ order: ['tu_task'], tasks: [{ tool: 'create_focus_area', tool_use_id: 'tu_task' }], steps: 1 });
     // The assistant message that asked is stored as returned: the tool call waits for its result.
-    expect((row!.model_messages as Array<{ role: string }>).map((m) => m.role)).toEqual(['user', 'system', 'assistant']);
+    expect((row!.model_messages as Array<{ role: string }>).map((m) => m.role)).toEqual(['user', 'assistant']);
   });
 
   it('a Confirm whose connection was lost: the next question’s stream says how the card ended, addressed to the message that holds it', async () => {
@@ -1328,8 +1459,8 @@ describe('a task', () => {
 
     // The decision continues the SAME assistant turn: its tool_use gets a tool_result that says what happened, and no new question is asked.
     const sent = lastRequestMessages(model);
-    expect(sent.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
-    expect(sent[3]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(sent[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
 
     // One assistant row for the whole exchange, stored complete, nothing waiting.
     expect(assistantRows()).toHaveLength(1);
@@ -1337,7 +1468,7 @@ describe('a task', () => {
     expect(row).toMatchObject({ status: 'complete', pending_decision: null });
     expect(row!.content).toContain('Here is the focus area.');
     expect(row!.content).toContain('focus area is created');
-    expect((row!.model_messages as Array<{ role: string }>).map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'assistant']);
+    expect((row!.model_messages as Array<{ role: string }>).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
     expect((row!.ui_parts as Array<{ type: string }>).some((p) => p.type === 'data-turn-incomplete')).toBe(false);
     expect((row!.ui_parts as Array<{ type: string; data?: { status?: string } }>).filter((p) => p.type === 'data-action-receipt').map((p) => p.data?.status)).toEqual(['completed']);
 
@@ -1372,16 +1503,18 @@ describe('a task', () => {
     expect(done(events)?.status).toBe('complete');
     expect(log.commits).toHaveLength(0);
     expect(runs()[0]!.status).toBe('cancelled');
-    expect(lastRequestMessages(model)[3]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'The coach pressed Undo before it was written. Nothing was written.' }]);
+    expect(lastRequestMessages(model)[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'The coach pressed Undo before it was written. Nothing was written.' }]);
     expect(assistantRows()).toHaveLength(1);
     expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
     await afterHold();
     expect(log.commits).toHaveLength(0);
   });
 
+  // Changed on purpose (22 Dec 2026): the turn is seen through without its browser, so the closing words are written too. In production they
+  // always were (the platform never told this route its caller had gone); the coach who comes back now finds them.
   it('the connection dropping inside the window does not lose the write: it lands exactly once and a reload shows the receipt', async () => {
     const { conversationId, key } = await propose();
-    const model = script({ content: [text('never asked for')] });
+    const model = script({ content: [text('Done: it is on the board.')] });
     const abort = new AbortController();
     const pending = post({ conversation_id: conversationId, decision: { key, approved: true } }, abort.signal);
     await untilHeld();
@@ -1391,14 +1524,14 @@ describe('a task', () => {
 
     expect(log.commits).toHaveLength(1);
     expect(runs()[0]).toMatchObject({ status: 'completed', result: { status: 'completed' } });
-    // Nobody is there to read closing words, so none are paid for.
-    expect(model.requests).toHaveLength(0);
+    expect(model.requests).toHaveLength(1);
     // The turn is stored complete with what happened, for the reload and for the model's next turn.
     const [row] = assistantRows();
     expect(row).toMatchObject({ status: 'complete', pending_decision: null });
+    expect(row!.content).toContain('Done: it is on the board.');
     const stored = row!.model_messages as Array<{ role: string; content: unknown }>;
-    expect(stored.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
-    expect(stored[3]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
+    expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
+    expect(stored[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
     const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never);
     const card = restored.at(-1)!.parts.find((p) => p.type === 'data-action-receipt') as unknown as { data: { status: string; summary: string } };
     expect(card.data).toMatchObject({ status: 'completed', summary: 'Created the focus area.' });
@@ -1407,7 +1540,7 @@ describe('a task', () => {
     // The next question is told what happened, not asked to guess.
     const next = script({ content: [text('Yes, it was created.')] });
     await ask('Did that go through?', conversationId);
-    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'user', 'system']);
+    expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user']);
     expect(log.commits).toHaveLength(1);
   });
 
@@ -1453,7 +1586,7 @@ describe('a task', () => {
     expect(log.commits).toHaveLength(1);
     const receipt = (events.find((e) => e.type === 'receipt') as { part: { data: { status: string; summary: string } } }).part.data;
     expect(receipt).toMatchObject({ status: 'completed', summary: 'Created the focus area. Undo isn’t on here yet.' });
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ content: string }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ content: string }>;
     expect(result!.content).toMatch(/^Committed\./);
     expect(runs()[0]!.status).toBe('completed');
   });
@@ -1466,7 +1599,7 @@ describe('a task', () => {
     expect(events.find((e) => e.type === 'decision')).toEqual({ type: 'decision', key, approved: false });
     expect(events.some((e) => e.type === 'receipt')).toBe(false);
     expect(done(events)?.status).toBe('complete');
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ content: string }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ content: string }>;
     expect(result!.content).toBe('Declined by the coach. Nothing was written.');
     await afterHold();
     expect(log.commits).toHaveLength(0);
@@ -1482,13 +1615,12 @@ describe('a task', () => {
 
     expect(done(events)?.status).toBe('complete');
     const sent = lastRequestMessages(model);
-    expect(sent.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user', 'system']);
-    expect(sent[3]!.content).toEqual([
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(sent[2]!.content).toEqual([
       { type: 'tool_result', tool_use_id: 'tu_task', content: 'The coach asked something else instead of confirming. Nothing was written.' },
-      { type: 'text', text: 'Actually, how is Blake scoring?' },
+      ...askedBlocks('Actually, how is Blake scoring?'),
     ]);
-    expect(JSON.stringify((sent[3]!.content as unknown[])[0])).not.toContain('Blake');
-    expect(sent[4]).toEqual(sys);
+    expect(JSON.stringify((sent[2]!.content as unknown[])[0])).not.toContain('Blake');
     // The browser is told the card was withdrawn, and in which message it sits: a fact, not something to infer from position.
     // It is told before anything of the new answer.
     expect(events.findIndex((e) => e.type === 'decision')).toBeLessThan(events.findIndex((e) => e.type === 'text_delta'));
@@ -1539,10 +1671,92 @@ describe('a task', () => {
     expect(runs()[0]!.status).toBe('proposed');
     const receipt = (events.find((e) => e.type === 'receipt') as { part: { data: { status: string } } }).part.data;
     expect(receipt.status).toBe('failed');
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ is_error?: boolean; content: string }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
     expect(result).toMatchObject({ is_error: true });
     expect(result!.content).toContain('Nothing was written');
     expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('seal'))).toBe(true);
+  });
+
+  describe('a write that fails without saying what it did', () => {
+    const throwing = (err: Error) => {
+      h.toolsFor.mockImplementation(() =>
+        asTools({
+          ...taskTool('create_focus_area', log),
+          commit: async (_ctx: unknown, proposal: (typeof log.commits)[number]) => {
+            log.commits.push(proposal);
+            throw err;
+          },
+        }),
+      );
+    };
+    const outcome = async (model: FakeModel, events: ChatEvent[]) => {
+      const receipts = events.flatMap((e) => (e.type === 'receipt' ? [e.part.data as unknown as ActionReceipt] : []));
+      const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
+      return { receipt: receipts.at(-1)!, result: result! };
+    };
+
+    it('a write that broke part way is never called "not saved": the card and the model are both told that nobody knows', async () => {
+      throwing(new Error('socket hang up'));
+      const { conversationId, key } = await propose();
+      const model = script({ content: [text('I can’t tell whether that went through.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', outcome_unknown: true, retryable: false });
+      expect(receipt.summary).toMatch(/may or may not have gone through\. Check whether it is there/);
+      expect(receipt.summary).not.toMatch(/nothing was/i);
+      expect(result.is_error).toBe(true);
+      expect(result.content).toMatch(/^Not known whether it went through\./);
+      expect(result.content).toContain('Do not offer to do it again before the coach has looked.');
+      expect(result.content).not.toContain('Failed');
+      expect(log.commits).toHaveLength(1);
+      // The database's own words go to the ledger, never to the card's sentence or to the model.
+      expect(`${receipt.summary} ${result.content}`).not.toContain('socket');
+    });
+
+    it('a check that refused before any write keeps its sentence, and says that nothing was saved', async () => {
+      throwing(new CoachContextError('That player is not on your team.', 403));
+      const { conversationId, key } = await propose();
+      const model = script({ content: [text('That player is not on your team.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', retryable: false, summary: 'That player is not on your team. Nothing was saved.' });
+      expect(receipt.outcome_unknown).toBeUndefined();
+      expect(result.content).toBe('Failed. That player is not on your team. Nothing was saved.');
+    });
+
+    it('a run that was cut off ten minutes ago is not run again, and is told as unknown', async () => {
+      const { conversationId, key } = await propose();
+      Object.assign(runs()[0]!, { status: 'approved', decided_at: new Date(Date.now() - 11 * 60_000).toISOString() });
+      const model = script({ content: [text('Check whether it is there first.')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', action: 'Create a focus area', outcome_unknown: true, retryable: false });
+      expect(result.content).toMatch(/^Not known whether it went through\./);
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]!.status).toBe('failed');
+    });
+
+    it('a card whose run was cut off, and then talked past, is told as unknown too, never as cancelled', async () => {
+      const { conversationId } = await propose();
+      // What `claimForExecution` leaves when it finds an abandoned run: failed, with nothing recorded about how it ended.
+      Object.assign(runs()[0]!, { status: 'failed', result: null });
+      const model = script({ content: [text('Blake is at 74.')] });
+      await ask('How is Blake scoring?', conversationId);
+      const [result] = lastRequestMessages(model)[2]!.content as Array<{ content: string }>;
+      expect(result!.content).toMatch(/^Not known whether it went through\./);
+      expect(result!.content).not.toContain('Nothing was written');
+    });
+
+    it('a card that is gone says it can no longer be confirmed, with the code that offers a new one', async () => {
+      const { conversationId, key } = await propose();
+      db.tables[RUNS] = [];
+      const model = script({ content: [text('Shall I prepare it again?')] });
+      const { events } = await decide(conversationId, key, true);
+      const { receipt, result } = await outcome(model, events);
+      expect(receipt).toMatchObject({ status: 'failed', error: 'card_out_of_date', retryable: false, summary: 'It can no longer be confirmed. Nothing was saved.' });
+      expect(result.content).toContain('Nothing was written');
+      expect(log.commits).toHaveLength(0);
+    });
   });
 
   it('a plan that cannot be recorded shows no card and the model is told nothing was written', async () => {
@@ -1553,7 +1767,7 @@ describe('a task', () => {
     const model = script({ content: [toolUse('tu_task', 'create_focus_area', { title: 'Wedges' })] }, { content: [text('I could not prepare that.')] });
     const { events } = await ask('Make a wedge focus area');
     expect(events.some((e) => e.type === 'proposal' || e.type === 'decision_needed')).toBe(false);
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ is_error?: boolean; content: string }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
     expect(result).toMatchObject({ is_error: true });
     expect(result!.content).toContain('Nothing was written');
     expect(done(events)?.status).toBe('complete');
@@ -1694,6 +1908,7 @@ describe('the steps of a turn', () => {
     const broken = { ...readTool('get_team_stats', log, 0) } as ReadTool<{ player_id?: string }>;
     broken.run = async () => Promise.reject(new Error('boom'));
     h.toolsFor.mockImplementation(() => asTools(broken, { ...taskTool('create_focus_area', log), step: 'check' } as never));
+    h.features = { ...CHAT_FEATURES, thinkingTitles: false };
     script({ content: [progressNote('Checking the team first.'), toolUse('tu_1', 'get_team_stats', { player_id: 'player-b' }), toolUse('tu_task', 'create_focus_area', { title: 'Putting' })] });
     const { events } = await ask('Make a putting focus area');
     const steps = stepEvents(events);
@@ -1903,6 +2118,27 @@ describe('several cards in one turn', () => {
     expect(keys.map(statusOf)).toEqual(['completed', 'completed', 'denied']);
     expect(assistantRows()).toHaveLength(1);
     expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+  });
+
+  it('the cards come in the order the model asked for them, whichever plan is ready first', async () => {
+    const quick = taskTool('create_task', log);
+    const slow: TaskTool<{ title: string }> = {
+      ...taskTool('create_focus_area', log),
+      plan: async (ctx, input) => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        return taskTool('create_focus_area', log).plan(ctx, input);
+      },
+    };
+    // The second cannot be planned at all: it holds nobody up.
+    const refused: TaskTool<{ title: string }> = { ...taskTool('create_event', log), plan: async () => Promise.reject(new Error('no')) };
+    h.toolsFor.mockImplementation(() => asTools(slow, refused, quick, readTool('get_team_stats', log, 74.2)));
+    script({ content: [text('Three things.'), toolUse('tu_a', 'create_focus_area', { title: 'A' }), toolUse('tu_b', 'create_event', { title: 'B' }), toolUse('tu_c', 'create_task', { title: 'C' })] });
+    const { events } = await ask('Set up the week');
+    const shown = (events.filter((e) => e.type === 'proposal') as unknown as Array<{ part: { data: { summary: string } } }>).map((e) => e.part.data.summary);
+    expect(shown).toEqual(['Create the focus area "A".', 'Create the focus area "C".']);
+    // The stored turn has them in the same order, so a reload does not swap them.
+    const stored = (assistantRows()[0]!.ui_parts as Array<{ type: string; data?: { summary?: string } }>).filter((p) => p.type === 'data-action-proposal').map((p) => p.data!.summary);
+    expect(stored).toEqual(shown);
   });
 
   it('approve all: one shared Undo window, then written in the order proposed, and the model closes once', async () => {
@@ -2256,7 +2492,7 @@ describe('a retried client_turn_id', () => {
     const model = script({ content: [text('71.4.')] });
     const again = await post({ message: 'How is Avery scoring?', conversation_id: conversationOf(first.events), client_turn_id: 'retry-me' });
     expect(done(again.events)?.status).toBe('complete');
-    expect(lastRequestMessages(model)).toEqual([{ role: 'user', content: 'How is Avery scoring?' }, sys]);
+    expect(lastRequestMessages(model)).toEqual([asked('How is Avery scoring?')]);
     expect(assistantRows()).toHaveLength(1);
     expect(assistantRows()[0]).toMatchObject({ status: 'complete', content: '71.4.' });
   });
@@ -2448,7 +2684,7 @@ describe('a turn that does not finish', () => {
     expect((row!.ui_parts as Array<{ type: string; text?: string }>).filter((p) => p.type === 'text').map((p) => p.text)).toEqual([sentence]);
     expect((row!.ui_parts as Array<{ type: string }>).some((p) => p.type === 'data-turn-incomplete')).toBe(false);
     // The model's refused content is not kept; the sentence stands as the reply, so the next turn follows an assistant message.
-    expect(row!.model_messages).toEqual([{ role: 'user', content: 'Something the model declines' }, sys, { role: 'assistant', content: [{ type: 'text', text: sentence }] }]);
+    expect(row!.model_messages).toEqual([asked('Something the model declines'), { role: 'assistant', content: [{ type: 'text', text: sentence }] }]);
     const logged = h.logServerEvent.mock.calls.map((c) => c as unknown[]).find((c) => c[0] === 'chat/stream: turn');
     expect((logged![1] as { extra: { refusalCategory: string } }).extra).toMatchObject({ refusalCategory: 'general_harms' });
   });
@@ -2497,23 +2733,311 @@ describe('a turn that does not finish', () => {
     expect(h.logServerError.mock.calls.some((c) => String((c as unknown[])[0]).includes('ANTHROPIC_API_KEY'))).toBe(true);
   });
 
-  it('the browser going away stops the model: no further call is made and the turn is stored as stopped', async () => {
-    const abort = new AbortController();
+  it('Stop ends the model: no further call is made and the turn is stored as stopped', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
     const model = script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('never read')], gate });
-    const pending = post({ message: 'Team?', conversation_id: null }, abort.signal);
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    abort.abort();
+    const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-stop' });
+    await until(() => model.requests.length === 2);
+    expect((await stop('turn-stop')).body).toEqual({ stopped: true, undone: [] });
     release();
     const { events } = await pending;
     expect(model.requests).toHaveLength(2);
     expect(textOf(events)).toBe('');
-    expect(done(events)?.status ?? 'stopped').toBe('stopped');
+    expect(done(events)?.status).toBe('stopped');
     const [row] = assistantRows();
     expect(row).toMatchObject({ status: 'failed' });
-    // A failed turn leaves only the question: its system message would otherwise sit before another user message, which the API rejects.
+    // Nothing had been said, so only the question is left: its system message would otherwise sit before another user message, which the
+    // API rejects.
     expect(row!.model_messages).toEqual([{ role: 'user', content: 'Team?' }]);
+  });
+});
+
+describe('an answer and the browser that asked for it (Stop, a line that drops, a page opened again)', () => {
+  const CHAT = '7b0c8c5e-5d0e-4d58-9d0b-0d2d1f1f4a31';
+  type Part = { type: string; data?: { status?: string; note?: string } };
+  const gated = () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    return { gate, release: () => release() };
+  };
+  const questions = () => (db.tables[MESSAGES] ?? []).filter((r) => r.role === 'user');
+  const partsOf = (row: { ui_parts?: unknown } | undefined) => (row?.ui_parts ?? []) as Part[];
+  const stopMarks = () => partsOf(questions().at(-1)).filter((p) => p.type === 'data-turn-stop');
+  /** A question that is already stored, `ago` ms old, with no turn of it running in this process. */
+  const stored = (turn: string, ago = 0) => {
+    db.tables.golf_coachhelm_chat_conversations = [{ id: CHAT, coach_id: 'coach-1', title: 'Old', archived_at: null }];
+    db.tables[MESSAGES] = [{ id: 'u1', conversation_id: CHAT, role: 'user', content: 'Team?', created_at: new Date(Date.now() - ago).toISOString(), client_turn_id: turn, status: null, ui_parts: null }];
+  };
+  const asPlayer = () => {
+    h.role = 'player';
+    db.tables.golf_coaches = [];
+    db.tables.golf_players = [{ id: 'player-me', user_id: 'user-9' }];
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => ({ data: { user: { id: 'user-9', user_metadata: CONSENTED_METADATA } }, error: null });
+  };
+  const signedOut = () => {
+    (db.client as { auth: { getUser: () => Promise<unknown> } }).auth.getUser = async () => ({ data: { user: null }, error: null });
+  };
+
+  describe('the browser goes away', () => {
+    it('the answer is finished and stored without it, and the browser that comes back is sent the whole of it', async () => {
+      const { gate, release } = gated();
+      const model = script({ content: [text('Let me look.'), toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('The team is at 74.2.')], gate });
+      // The line is cut, as a locked phone or another page cuts it: the request ends and nobody reads on.
+      const left = new AbortController();
+      const response = (await POST({ json: async () => ({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-away' }), signal: left.signal } as unknown as NextRequest)) as Response;
+      const reader = response.body!.getReader();
+      await reader.read();
+      await until(() => model.requests.length === 2);
+      left.abort();
+      await reader.cancel();
+
+      // Still being written: the browser is told so, and which chat it is (it may never have been told).
+      const early = await pickUp('turn-away', null);
+      expect(early).toMatchObject({ status: 202, body: { answering: true } });
+      expect(early.chat).toBe(response.headers.get('x-conversation-id'));
+      expect(assistantRows()).toHaveLength(0);
+
+      release();
+      await until(() => assistantRows().length === 1);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete', client_turn_id: 'turn-away' });
+      const back = await pickUp('turn-away', early.chat);
+      expect(back.status).toBe(200);
+      expect(back.events.map((e) => e.type)[0]).toBe('message_start');
+      expect(textOf(back.events)).toContain('The team is at 74.2.');
+      expect(done(back.events)?.status).toBe('complete');
+      // Coming back asks the model nothing.
+      expect(model.requests).toHaveLength(2);
+    });
+
+    it('an answer that waits on a card comes back with the card still waiting', async () => {
+      script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Lag putting' })] });
+      await post({ message: 'Make one', conversation_id: null, client_turn_id: 'turn-card' });
+      const { events } = await pickUp('turn-card', null);
+      expect(done(events)?.status).toBe('awaiting_decision');
+      expect(keyOf(events)).toBe(runs()[0]!.idempotency_key);
+    });
+
+    it('a question that was never stored, one that died unanswered, and one whose answer failed have nothing coming', async () => {
+      expect(await pickUp('turn-nowhere', null)).toMatchObject({ status: 404, body: { kind: 'gone' } });
+      stored('turn-died', 10 * 60_000);
+      expect(await pickUp('turn-died', CHAT)).toMatchObject({ status: 404, body: { kind: 'lost' } });
+      script({ content: [text('Half')], fail: new Error('the line to the model broke') });
+      const failed = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-failed' });
+      expect(done(failed.events)?.status).toBe('failed');
+      expect(await pickUp('turn-failed', conversationOf(failed.events))).toMatchObject({ status: 404, body: { kind: 'lost' } });
+    });
+
+    it('a failed answer that is being tried again is being written, not lost, and another try of it is refused', async () => {
+      script({ content: [text('Half')], fail: new Error('the line to the model broke') });
+      const failed = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-again' });
+      const chat = conversationOf(failed.events);
+      const { gate, release } = gated();
+      const model = script({ content: [text('74.2.')], gate });
+      const retry = post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-again' });
+      await until(() => model.requests.length === 1);
+      expect(await pickUp('turn-again', chat)).toMatchObject({ status: 202, chat });
+      const third = await post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-again' });
+      expect(third.response.status).toBe(409);
+      expect(third.response.headers.get('x-conversation-id')).toBe(chat);
+      release();
+      expect(done((await retry).events)?.status).toBe('complete');
+      // The new answer took the failed one's place, the mark of the retry with it.
+      expect(assistantRows()).toHaveLength(1);
+      expect(partsOf(assistantRows()[0]).some((p) => p.type === 'data-turn-retry')).toBe(false);
+      expect(textOf((await pickUp('turn-again', chat)).events)).toBe('74.2.');
+    });
+
+    it('asking is for a signed-in coach, with a real chat id; a player’s answers are not kept', async () => {
+      stored('turn-1');
+      expect((await pickUp('turn-1', 'not-an-id')).status).toBe(400);
+      expect((await pickUp('', CHAT)).status).toBe(400);
+      db.tables.golf_coachhelm_chat_conversations![0]!.coach_id = 'coach-2';
+      expect(await pickUp('turn-1', CHAT)).toMatchObject({ status: 404, body: { kind: 'gone' } });
+      asPlayer();
+      expect((await pickUp('turn-1', CHAT)).status).toBe(403);
+      signedOut();
+      expect((await pickUp('turn-1', CHAT)).status).toBe(401);
+    });
+  });
+
+  describe('Stop', () => {
+    it('part-way through keeps the words that had arrived: they are stored, drawn again on a reload, and the next question can refer to them', async () => {
+      const { gate, release } = gated();
+      const model = script({ content: [text('Avery is at 71.4. '), toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('never read')], gate });
+      const pending = post({ message: 'How is Avery?', conversation_id: null, client_turn_id: 'turn-part' });
+      await until(() => model.requests.length === 2);
+      await stop('turn-part');
+      release();
+      const { events } = await pending;
+      const chat = conversationOf(events);
+      expect(done(events)?.status).toBe('stopped');
+
+      const [row] = assistantRows();
+      const stored = row!.model_messages as Array<{ role: string; content: Array<{ type: string; text: string }> }>;
+      expect(stored.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+      // The words as they stood. The call and its result are left out: a turn cut short has no place for them in a later request.
+      expect(stored[1]!.content).toEqual([{ type: 'text', text: 'Avery is at 71.4.' }]);
+      expect(stored[2]!.content[0]!.text).toMatch(/^<app_note>\n.*pressed Stop.*\n<\/app_note>$/);
+
+      const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never).at(-1)!;
+      expect(restored.parts.filter((p) => p.type === 'text').map((p) => (p as unknown as { text: string }).text.trim()).join(' ')).toBe('Avery is at 71.4.');
+      expect((restored.parts as unknown as Part[]).find((p) => p.type === 'data-turn-incomplete')?.data).toEqual({ note: 'Stopped before it finished.' });
+
+      const next = script({ content: [text('His lag putting is fine.')] });
+      await ask('And his lag putting?', chat);
+      expect(lastRequestMessages(next).map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'user']);
+      expect(JSON.stringify(lastRequestMessages(next))).toContain('Avery is at 71.4.');
+    });
+
+    it('pressed before the turn has begun is not lost: the model is never called', async () => {
+      const model = script({ content: [text('never')] });
+      const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-early' });
+      await stop('turn-early');
+      expect(done((await pending).events)?.status).toBe('stopped');
+      expect(model.requests).toHaveLength(0);
+    });
+
+    it('answered by another process leaves word on the question, where the one that is writing it looks', async () => {
+      stored('turn-elsewhere');
+      expect(await stop('turn-elsewhere', { conversation_id: CHAT })).toMatchObject({ status: 200, body: { stopped: true, undone: [] } });
+      expect(stopMarks()).toHaveLength(1);
+      // The other side of it: a turn running here, and the word left by a process that is not this one.
+      const { gate, release } = gated();
+      const model = script({ content: [text('never read')], gate });
+      const pending = post({ message: 'And Blake?', conversation_id: CHAT, client_turn_id: 'turn-here' });
+      await until(() => model.requests.length === 1);
+      const question = questions().find((r) => r.client_turn_id === 'turn-here')!;
+      question.ui_parts = [{ type: 'data-turn-stop', id: 'turn-stop', data: { at: Date.now() } }];
+      await new Promise((resolve) => setTimeout(resolve, 2_200));
+      release();
+      const { events } = await pending;
+      expect(done(events)?.status).toBe('stopped');
+      expect(textOf(events)).toBe('');
+    });
+
+    it('of an answer that has just finished, or of one that was never asked, stops nothing and changes nothing', async () => {
+      script({ content: [text('74.2.')] });
+      const { events } = await post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-over' });
+      expect((await stop('turn-over', { conversation_id: conversationOf(events) })).body).toEqual({ stopped: false, undone: [] });
+      expect(stopMarks()).toHaveLength(0);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete' });
+      expect((await stop('turn-unheard-of')).body).toEqual({ stopped: false, undone: [] });
+    });
+
+    it('of an earlier try does not stop the next one', async () => {
+      const first = gated();
+      const model = script({ content: [text('never read')], gate: first.gate });
+      const pending = post({ message: 'Team?', conversation_id: null, client_turn_id: 'turn-twice' });
+      await until(() => model.requests.length === 1);
+      await stop('turn-twice');
+      first.release();
+      const chat = conversationOf((await pending).events);
+      // A second press, after the turn had ended: remembered, but it is older than the try that follows.
+      await stop('turn-twice', { conversation_id: chat });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      script({ content: [text('74.2.')] });
+      const again = await post({ message: 'Team?', conversation_id: chat, client_turn_id: 'turn-twice' });
+      expect(done(again.events)?.status).toBe('complete');
+      expect(assistantRows()).toHaveLength(1);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete' });
+    });
+
+    it('is for someone signed in, and names what it stops', async () => {
+      expect((await stop('')).status).toBe(400);
+      expect((await stop('turn-1', { conversation_id: 'not-an-id' })).status).toBe(400);
+      signedOut();
+      expect(await stop('turn-1')).toMatchObject({ status: 401, body: { kind: 'signed_out' } });
+    });
+
+    it('ends a player’s answer too, sent with the thread id their Ask gave them', async () => {
+      asPlayer();
+      const { gate, release } = gated();
+      const model = script({ content: [text('never read')], gate });
+      const pending = post({ message: 'How am I scoring?', conversation_id: null, client_turn_id: 'turn-player' });
+      await until(() => model.requests.length === 1);
+      expect((await stop('turn-player', { conversation_id: 'player-player-me' })).body).toEqual({ stopped: true, undone: [] });
+      release();
+      expect(done((await pending).events)?.status).toBe('stopped');
+    });
+  });
+
+  describe('Stop while a card is going through is its Undo', () => {
+    const propose = async (...titles: string[]) => {
+      script({ content: [text('Here.'), ...titles.map((title, i) => toolUse(`tu_${i}`, 'create_focus_area', { title }))] });
+      const { events } = await ask('Make them');
+      return { chat: conversationOf(events), keys: (events.filter((e) => e.type === 'decision_needed') as unknown as Array<{ key: string }>).map((e) => e.key) };
+    };
+    const receiptsStored = () => partsOf(assistantRows()[0]).filter((p) => p.type === 'data-action-receipt').map((p) => p.data?.status);
+
+    it('inside the window: nothing is written, nothing more is asked of the model, and the card is stored as undone', async () => {
+      const { chat, keys } = await propose('Lag putting');
+      const model = script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-1', decision: { key: keys[0], approved: true } });
+      await untilHeld();
+      expect((await stop('confirm-1', { conversation_id: chat, cards: keys })).body).toEqual({ stopped: true, undone: keys });
+      const { events } = await pending;
+      expect(receiptStates(events)).toEqual(['held', 'cancelled']);
+      expect(model.requests).toHaveLength(0);
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]).toMatchObject({ status: 'cancelled' });
+      expect(receiptsStored()).toEqual(['cancelled']);
+      expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+    });
+
+    it('before the hold has begun: the card is waited for, then taken back', async () => {
+      holdMs = 1_500;
+      const { chat, keys } = await propose('Lag putting');
+      script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-2', decision: { key: keys[0], approved: true } });
+      const stopped = stop('confirm-2', { conversation_id: chat, cards: keys });
+      expect(runs()[0]).toMatchObject({ status: 'proposed' });
+      expect((await stopped).body.undone).toEqual(keys);
+      await pending;
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(runs()[0]).toMatchObject({ status: 'cancelled' });
+    });
+
+    it('several approved together are all taken back', async () => {
+      const { chat, keys } = await propose('One', 'Two');
+      const model = script();
+      const pending = post({ conversation_id: chat, client_turn_id: 'confirm-all', approve_all: { cards: keys.map((key) => ({ key })) } });
+      await until(() => runs().length === 2 && runs().every((r) => r.status === 'held'));
+      expect((await stop('confirm-all', { conversation_id: chat, cards: keys })).body.undone).toEqual(keys);
+      await pending;
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+      expect(model.requests).toHaveLength(0);
+      expect(runs().map((r) => r.status)).toEqual(['cancelled', 'cancelled']);
+      expect(receiptsStored()).toEqual(['cancelled', 'cancelled']);
+    });
+
+    it('too late, once it is being written: the write stands and nothing is said to be undone', async () => {
+      const { chat, keys } = await propose('Lag putting');
+      script({ content: [text('Done.')] });
+      await post({ conversation_id: chat, client_turn_id: 'confirm-late', decision: { key: keys[0], approved: true } });
+      expect((await stop('confirm-late', { conversation_id: chat, cards: keys })).body.undone).toEqual([]);
+      expect(log.commits).toHaveLength(1);
+      expect(runs()[0]).toMatchObject({ status: 'completed' });
+    });
+
+    it('a player’s card is theirs to take back, and nobody else’s', async () => {
+      asPlayer();
+      script({ content: [toolUse('tu_1', 'create_focus_area', { title: 'Mine' })] });
+      const key = keyOf((await ask('Make me a focus area')).events);
+      const pending = post({ conversation_id: 'player-player-me', client_turn_id: 'confirm-mine', decision: { key, approved: true } });
+      await untilHeld();
+      db.tables.golf_players = [{ id: 'player-other', user_id: 'user-9' }];
+      expect((await stop('confirm-mine', { conversation_id: 'player-player-me', cards: [key] })).body.undone).toEqual([]);
+      expect(runs()[0]).toMatchObject({ status: 'held' });
+      db.tables.golf_players = [{ id: 'player-me', user_id: 'user-9' }];
+      expect((await stop('confirm-mine', { conversation_id: 'player-player-me', cards: [key] })).body.undone).toEqual([key]);
+      expect(receiptStates((await pending).events)).toEqual(['held', 'cancelled']);
+      await afterHold();
+      expect(log.commits).toHaveLength(0);
+    });
   });
 });
 
@@ -2579,7 +3103,7 @@ describe('what to ask next', () => {
     expect(row).toMatchObject({ model_id: 'anthropic/claude-haiku-5-5', coach_id: 'coach-1', prompt_tokens: 900, completion_tokens: 120, verified: true, citations: null, prompt_hash: conversation.slice(0, 16) });
     expect(row.cost_usd).toBeCloseTo((900 * 0.1 + 120 * 0.5) / 1e6, 12);
     // The answer's own row is the answer's cost alone.
-    expect(ledger().find((r) => r.task === 'coach_chat')!.model_id).toBe('anthropic/claude-sonnet-5-5');
+    expect(ledger().find((r) => r.task === 'coach_chat')!.model_id).toBe('anthropic/claude-sonnet-5-6');
     // The answer's cost settles the claim made before it ran; the suggestions call, made after, is a plain record.
     const spends = [...vi.mocked(recordSpend).mock.calls, ...h.settleSpend.mock.calls].map((c) => (c as unknown as [unknown, { task: string; cost_usd: number }])[1]);
     expect(spends.map((x) => x.task).sort()).toEqual(['chat_suggestions', 'coach_chat']);
@@ -2682,22 +3206,20 @@ describe('what to ask next', () => {
     expect(storedParts().find((p) => p.type === 'data-suggestions')!.data!.items).toHaveLength(2);
   });
 
-  it('a browser that has left before they arrive gets none, and none are stored', async () => {
+  // Changed on purpose (22 Dec 2026): a coach's turn no longer ends with its browser, so what to ask next is there when they come back.
+  it('a browser that has left before they arrive finds them with the answer when it comes back', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
     script({ content: [text('Avery loses 0.4 strokes a round on the greens.')] }, { ...suggested(...GOOD), gate });
     const controller = new AbortController();
-    const pending = post({ message: 'How is Avery putting?', conversation_id: null }, controller.signal);
-    // Wait for the answer to be stored (the turn is done), then leave while the suggestions are still being written.
-    for (let i = 0; i < 100 && assistantRows().length === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    const pending = post({ message: 'How is Avery putting?', conversation_id: null, client_turn_id: 'turn-left' }, controller.signal);
+    await until(() => assistantRows().length === 1);
     controller.abort();
     release();
     const { events } = await pending;
     expect(done(events)?.status).toBe('complete');
-    expect(shown(events)).toEqual([]);
-    expect(storedParts().some((p) => p.type === 'data-suggestions')).toBe(false);
-    expect(assistantRows().at(-1)!.status).toBe('complete');
+    expect(storedParts().some((p) => p.type === 'data-suggestions')).toBe(true);
+    expect(shown((await pickUp('turn-left', conversationOf(events))).events)).toHaveLength(1);
   });
 
   it('on a database that does not take the task key yet, no row is written, the spend is still counted under its own key, and the key is not tried again', async () => {
@@ -2710,7 +3232,7 @@ describe('what to ask next', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     // The answers' rows are there; no suggestions row, and never one written under the answers' key.
     expect(ledger().map((r) => r.task)).toEqual(['coach_chat', 'coach_chat']);
-    expect(ledger().every((r) => r.model_id === 'anthropic/claude-sonnet-5-5')).toBe(true);
+    expect(ledger().every((r) => r.model_id === 'anthropic/claude-sonnet-5-6')).toBe(true);
     const spends = [...vi.mocked(recordSpend).mock.calls, ...h.settleSpend.mock.calls].map((c) => (c as unknown as [unknown, { task: string }])[1].task);
     expect(spends.filter((t) => t === 'chat_suggestions')).toHaveLength(2);
   });
@@ -2755,33 +3277,48 @@ describe('what a turn hangs on the request', () => {
     return { controller, signal, added: () => added, live: () => live.size };
   };
 
-  it('one listener on the request’s signal for a turn of many model calls, and none left when the turn ends', async () => {
+  // A coach's turn listens for nothing (22 Dec 2026): it is stored, and finished whoever is listening. A player's is not stored, so it
+  // still ends with its request, and the one listener that takes is what these hold.
+  it('a coach’s turn listens for nothing on the request, however many model calls it makes', async () => {
     const steps = Array.from({ length: 8 }, (_, i) => ({ content: [toolUse(`tu_${i}`, 'get_team_stats', {})] }));
     const model = script(...steps, { content: [text('74.2.')] });
     const request = counted();
     const { events } = await post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
     expect(done(events)?.status).toBe('complete');
     expect(model.requests).toHaveLength(9);
+    expect(request.added()).toBe(0);
+  });
+
+  it('a player’s: one listener for a turn of several model calls, and none left when the turn ends', async () => {
+    h.role = 'player';
+    const steps = Array.from({ length: 4 }, (_, i) => ({ content: [toolUse(`tu_${i}`, 'get_my_stats', {})] }));
+    const model = script(...steps, { content: [text('73.1.')] });
+    const request = counted();
+    const { events } = await post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
+    expect(done(events)?.status).toBe('complete');
+    expect(model.requests).toHaveLength(5);
     expect(request.added()).toBe(1);
     expect(request.live()).toBe(0);
   });
 
   it('the same when the API rejects requests on the way: a retried call adds nothing', async () => {
-    const model = script({ content: [], reject: rejected('messages.1: unclear') }, { content: [], reject: rejected('messages.1: unclear') }, { content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    h.role = 'player';
+    const model = script({ content: [], reject: rejected('messages.1: unclear') }, { content: [], reject: rejected('messages.1: unclear') }, { content: [toolUse('tu_1', 'get_my_stats', {})] }, { content: [text('73.1.')] });
     const request = counted();
-    const { events } = await post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
+    const { events } = await post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
     expect(done(events)?.status).toBe('complete');
     expect(model.requests).toHaveLength(4);
     expect(request.added()).toBe(1);
     expect(request.live()).toBe(0);
   });
 
-  it('a request the browser left is let go of too', async () => {
+  it('a request the player’s browser left ends the turn, and is let go of too', async () => {
+    h.role = 'player';
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    script({ content: [text('74.2.')], gate });
+    script({ content: [text('73.1.')], gate });
     const request = counted();
-    const pending = post({ message: 'How is the team scoring?', conversation_id: null }, request.signal);
+    const pending = post({ message: 'How am I scoring?', conversation_id: null }, request.signal);
     await new Promise((resolve) => setTimeout(resolve, 20));
     request.controller.abort();
     release();
@@ -2807,8 +3344,7 @@ describe('a database without the new migration', () => {
     expect(lastRequestMessages(model)).toEqual([
       { role: 'user', content: 'How is Avery scoring?' },
       { role: 'assistant', content: '71.4.' },
-      { role: 'user', content: 'And Blake?' },
-      sys,
+      asked('And Blake?'),
     ]);
   });
 
@@ -2824,9 +3360,9 @@ describe('a database without the new migration', () => {
     expect(done(events)?.status).toBe('complete');
     expect(receiptStates(events)).toEqual(['held', 'completed']);
     const sent = lastRequestMessages(model);
-    expect(sent.map((m) => m.role)).toEqual(['user', 'system', 'assistant', 'user']);
-    expect(sent[2]!.content).toEqual([thinking('sig-p'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })]);
-    expect(sent[3]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
+    expect(sent.map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    expect(sent[1]!.content).toEqual([thinking('sig-p'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })]);
+    expect(sent[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu_task', content: 'Committed. Created the focus area.' }]);
     expect(assistantRows()).toHaveLength(1);
     expect(log.commits).toHaveLength(1);
   });
@@ -2846,8 +3382,7 @@ describe('a conversation written by the previous stack', () => {
     expect(lastRequestMessages(model)).toEqual([
       { role: 'user', content: 'Make a putting focus area' },
       { role: 'assistant', content: 'Here is the plan.\n[Proposed, not confirmed: Create the focus area.]' },
-      { role: 'user', content: 'Did that go through?' },
-      sys,
+      asked('Did that go through?'),
     ]);
     // Its card carries an approval id of the old SDK, which names nothing the server holds: it is not offered again.
     const restored = restoreUIMessages((db.tables[MESSAGES] ?? []) as never);
@@ -2869,10 +3404,9 @@ describe('the screens the tools read through', () => {
     const { events } = await ask('How did Avery play on Saturday?');
     expect(done(events)?.status).toBe('complete');
     expect(h.loadRoundReview).toHaveBeenLastCalledWith(ROUND, { role: 'coach', teamId: 'team-1' });
-    const [result] = lastRequestMessages(model)[3]!.content as Array<{ is_error?: boolean; content: Array<{ type: string; content: Array<{ text: string }> }> }>;
+    const [result] = lastRequestMessages(model)[2]!.content as Array<{ is_error?: boolean; content: string }>;
     expect(result!.is_error).toBeUndefined();
-    expect(result!.content[0]!.type).toBe('search_result');
-    const lines = result!.content[0]!.content.map((b) => b.text).join('\n');
+    const lines = result!.content;
     expect(lines).toContain('Pine Hill');
     expect(lines).toContain('71');
     expect(lines).toContain('29 putts');
@@ -2908,6 +3442,110 @@ describe('the screens the tools read through', () => {
     expect(h.loadTournamentsHome).toHaveBeenLastCalledWith({ team: { role: 'coach', teamId: 'team-1' } });
   });
 
+  // "Strokes gained putting by player, tournaments only": the filter the coach asked for is the Stats sheet's own.
+  it('a kind of round or a stretch of days reaches the Stats pages as their own filter, and leaving it out changes nothing', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    await loaders.teamStats!('last10');
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toEqual({ teamId: 'team-1', window: 'last10', filter: filterFor('last10', 10) });
+    await loaders.teamStats!('last20', { round_type: 'tournament' });
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toEqual({ teamId: 'team-1', window: 'last10', filter: { ...filterFor('last10', 20), types: ['tournament'] } });
+    await loaders.playerStats!('player-a', 'season', { round_type: 'qualifier', from: '2025-08-01', to: '2026-07-31' });
+    expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toEqual({ viewer: 'coach', teamId: 'team-1', playerId: 'player-a', window: 'season', filter: { ...filterFor('season'), types: ['qualifier'], from: '2025-08-01', to: '2026-07-31' } });
+  });
+
+  // Nick's pick, 22 Dec 2026: a player who says no to AI has their rounds left out of what the coach's Ask reads.
+  it('a player who said no to AI is named to the tools as left out, and no team page is read with their rounds', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-b']), unread: new Set() });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(h.readPlayersWhoDeclinedAi).toHaveBeenLastCalledWith(['player-a', 'player-b'], expect.anything());
+    const read = log.reads.at(-1)!;
+    // The whole roster is still there for a task or the schedule; the figure reads take the left-out list.
+    expect(read.who).toMatchObject({ roster: [{ id: 'player-a' }, { id: 'player-b' }], ai_left_out: [{ id: 'player-b', name: 'Blake Reed' }] });
+    const loaders = read.loaders as ScreenLoaders;
+    await loaders.teamStats!('last10');
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.playerStats!('player-a', 'last10');
+    expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toMatchObject({ playerId: 'player-a', excludePlayerIds: ['player-b'] });
+    await loaders.teamRounds!();
+    expect(h.loadTeamRounds.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.teamStrokesGained!('last10');
+    expect(h.loadTeamStrokesGained.mock.calls.at(-1)?.[1]).toMatchObject({ playerIds: ['player-a'] });
+    h.loadSeasonRounds.mockResolvedValueOnce({ rounds: [], error: false });
+    expect((await loaders.teamDistance!('last10'))?.map((p) => p.player_id)).toEqual(['player-a']);
+  });
+
+  it('a choice that could not be read is left out too, and says so; with nobody left out nothing is added', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-a']) });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.who).toMatchObject({ ai_left_out: [{ id: 'player-a', name: 'Avery Lane', unread: true }] });
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team again?');
+    expect(log.reads.at(-1)!.who).not.toHaveProperty('ai_left_out');
+  });
+
+  const roundOn = (id: string, player_id: string, round_type: string, round_date: string, over: object = {}) => ({ id, player_id, round_type, round_date, course_name: 'Pine Hill', tees_played: null, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, holes_played: 18, total_putts: 30, total_gir: null, total_gir_possible: null, total_fairways_hit: null, total_fairways: null, strokes_gained_total: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null, ...over });
+  const today = new Date().toISOString().slice(0, 10);
+
+  it('per-player figures with a filter on are the same calculation over only those rounds', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('30.')] });
+    await ask('Putts?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    h.loadPlayersFigures.mockClear();
+    h.loadSgRounds.mockResolvedValueOnce({ rounds: [roundOn('r1', 'player-a', 'tournament', today, { total_score: 70 }), roundOn('r2', 'player-a', 'qualifier', today, { total_score: 80 }), roundOn('r3', 'player-b', 'tournament', today, { total_score: 76 })], error: false });
+    const figures = await loaders.playerFigures!(['player-a', 'player-b'], 'last10', { round_type: 'tournament' });
+    expect([figures?.get('player-a')?.scoring_average, figures?.get('player-a')?.rounds, figures?.get(TEAM_FIGURES_KEY)?.rounds]).toEqual([70, 1, 2]);
+    expect(h.loadRoundCache.mock.calls.at(-1)?.[1]).toEqual(['r1', 'r3']);
+    expect(h.loadPlayersFigures).not.toHaveBeenCalled();
+    h.loadSgRounds.mockResolvedValueOnce({ rounds: [], error: true });
+    expect(await loaders.playerFigures!(['player-a', 'player-b'], 'last10', { round_type: 'tournament' })).toBeNull();
+    await loaders.playerFigures!(['player-a'], 'last10');
+    expect(h.loadPlayersFigures).toHaveBeenCalledTimes(1);
+  });
+
+  it('the team’s distance table reads each player’s shots over exactly the rounds Stats would, and tells unread from none', async () => {
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('2.9.')] });
+    await ask('Distance?');
+    const loaders = log.reads.at(-1)!.loaders as ScreenLoaders;
+    // Practice is left out unless asked for, and a round posted as a total only has no shots to read.
+    const rounds = [roundOn('r1', 'player-a', 'tournament', today), roundOn('r2', 'player-a', 'practice', today), roundOn('r3', 'player-a', 'qualifier', today, { total_only: true })];
+    h.loadSeasonRounds.mockResolvedValue({ rounds, error: false });
+    h.getDetailedStats.mockClear();
+    h.getDetailedStats.mockResolvedValue({ roundsPlayed: 1 });
+    expect(await loaders.teamDistance!('last10')).toEqual([
+      { player_id: 'player-a', rounds: 1, window_start: today, window_end: today, stats: { roundsPlayed: 1 } },
+      { player_id: 'player-b', rounds: 0, window_start: null, window_end: null, stats: {} },
+    ]);
+    expect(h.getDetailedStats.mock.calls).toEqual([['player-a', ['r1']]]);
+    expect((await loaders.teamDistance!('last10', { round_type: 'practice' }))?.[0]?.rounds).toBe(1);
+    expect(h.getDetailedStats.mock.calls.at(-1)).toEqual(['player-a', ['r2']]);
+    // The Stats action answers a failure with zeros or round totals; neither is "no shots".
+    for (const bad of [{ roundsPlayed: 0 }, { roundsPlayed: 1, fallback: true }]) {
+      h.getDetailedStats.mockResolvedValueOnce(bad);
+      expect((await loaders.teamDistance!('last10'))?.[0]).toMatchObject({ rounds: 1, stats: null });
+    }
+    h.getDetailedStats.mockRejectedValueOnce(new Error('timeout'));
+    expect((await loaders.teamDistance!('last10'))?.[0]).toMatchObject({ rounds: 1, stats: null });
+    h.loadSeasonRounds.mockResolvedValue({ rounds: [], error: true });
+    expect(await loaders.teamDistance!('last10')).toBeNull();
+    h.loadSeasonRounds.mockResolvedValue({ rounds: [], error: false });
+  });
+
+  it('the plan open on the coach’s screen reaches the tools, as the resolver found it and not as the browser named it', async () => {
+    const { turnContext } = await import('@/lib/coachhelm/v3/chat/context/screen-context');
+    vi.mocked(turnContext).mockResolvedValueOnce({ line: '', screen: { screen: 'practice', place: { name: 'Practice' }, plan: { id: 'plan-1', title: 'Tuesday', due_on: null } } } as never);
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('Five blocks.')] });
+    await ask('What is in this plan?');
+    expect(log.reads.at(-1)!.open).toEqual({ plan_id: 'plan-1' });
+    // Nothing open, or an id the resolver dropped (another team's): no tool is told of a plan.
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.open).toBeUndefined();
+  });
+
   it('a player’s Round page is asked for as that player', async () => {
     h.role = 'player';
     script({ content: [toolUse('tu_1', 'get_my_stats', {})] }, { content: [text('73.1.')] });
@@ -2926,7 +3564,7 @@ describe('find_in_app, which answers with Clubhouse addresses', () => {
     const model = script({ content: [text('It is on Roster.')] });
     await ask('Where do I set the lineup?', null, { screen: { screen: 'Roster' } });
     expect(names(model)).toContain('find_in_app');
-    expect(lastRequestMessages(model)[1]!.content).toBe('Today is Tuesday 10 November 2026. The coach is on Roster.');
+    expect(lastRequestMessages(model)).toEqual([asked('Where do I set the lineup?', 'Today is Tuesday 10 November 2026. The coach is on Roster.')]);
   });
 });
 
@@ -3087,7 +3725,7 @@ describe('a player’s turn', () => {
   it('runs on the same runner with the player’s own context and loaders, and stores nothing', async () => {
     const model = script({ content: [toolUse('tu_1', 'get_my_stats', { player_id: 'player-b' })] }, { content: [text('You are averaging 73.1.')] });
     const { events } = await ask('How am I scoring?');
-    expect(textOf(events)).toBe('You are averaging 73.1.');
+    expect(textOf(events)).toBe('You are averaging 73.1. [e1]');
     expect(done(events)?.status).toBe('complete');
     expect((model.requests[0]!.system as Array<{ text: string }>).map((b) => b.text)).toEqual(['PLAYER POLICY', 'PLAYER BLOCK']);
     expect(h.toolsFor).toHaveBeenCalledWith('player', expect.objectContaining({ player_id: 'player-me' }));
@@ -3101,10 +3739,16 @@ describe('a player’s turn', () => {
     expect(loaders.roster).toBeUndefined();
     expect(loaders.teamRounds).toBeUndefined();
     expect(loaders.teamStrokesGained).toBeUndefined();
+    expect((loaders as ScreenLoaders).teamDistance).toBeUndefined();
+    // A filter does not widen whose figures are read.
+    h.loadSgRounds.mockClear();
+    await (loaders as ScreenLoaders).playerFigures!(['player-b', 'player-me'], 'last10', { round_type: 'tournament' });
+    expect(h.loadSgRounds.mock.calls.map((c) => c[1])).toEqual([['player-me']]);
     await loaders.playerFigures!(['player-b', 'player-me'], 'last10');
     expect(h.loadPlayersFigures.mock.calls.at(-1)?.[2]).toEqual(['player-me']);
     h.loadPlayerProfile.mockClear();
     expect(await loaders.playerStats!('player-b', 'last10')).toBeNull();
+    expect(await (loaders as ScreenLoaders).playerStats!('player-b', 'season', { from: '2025-08-01' })).toBeNull();
     expect(h.loadPlayerProfile).not.toHaveBeenCalled();
     await loaders.playerStats!('player-me', 'season');
     expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toMatchObject({ viewer: 'player', playerId: 'player-me', teamId: 'team-1', window: 'season' });
@@ -3239,6 +3883,254 @@ describe('a player’s turn', () => {
     const { response, events } = await ask('And my putting?', conversationOf(first.events));
     expect(response.status).toBe(200);
     expect(done(events)?.status).toBe('complete');
+  });
+});
+
+// The consent sheet says a player who says no has their rounds, stats and messages kept out of the coach's CoachHelm. A chat that was
+// open before they said no holds what was read then, and every turn sends the chat's earlier turns again.
+describe('an older chat, after a player says no to AI', () => {
+  const FIGURE = 'get_player_stats is 71.4';
+  const sayNo = (id = 'player-b') => h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set([id]), unread: new Set() });
+  const marker = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-left-out')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  /** A chat whose first turn read figures and wrote them down, everyone's among them. */
+  const readBefore = async () => {
+    script({ content: [toolUse('tu_1', 'get_player_stats', { player_id: 'player-b' })] }, { content: [text('Blake is at 71.4 and wrote that his wrist is sore.')] });
+    return conversationOf((await ask('How is Blake scoring?')).events);
+  };
+
+  it.each([['the full record', true], ['the older record, replayed as text', false]])('%s: the next request holds neither the figures nor the words', async (_what, modelColumns) => {
+    setup({ modelColumns });
+    const conversationId = await readBefore();
+    // The control: with nobody left out the turn is sent again as it always was.
+    const before = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(before)).toContain('71.4');
+    expect(sent(before)).toContain('wrist');
+
+    sayNo();
+    const model = script({ content: [text('I can look at the others.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+    expect(sent(model)).not.toContain('71.4');
+    expect(sent(model)).not.toContain('wrist');
+    // The model is told that something is missing, and not who or why.
+    const [note] = lastRequestMessages(model)[0]!.content as Array<{ text: string }>;
+    expect(note!.text).toContain('Earlier messages in this chat are left out');
+    expect(note!.text).not.toMatch(/Blake|said no/);
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('wrist');
+  });
+
+  it('turns run after the no are sent again, and go too once another player says no', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    script({ content: [text('Avery is steady.')] });
+    await ask('And Avery?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+
+    sayNo();
+    const model = script({ content: [text('Yes.')] });
+    await ask('Keep going?', conversationId);
+    expect(sent(model)).toContain('Avery is steady.');
+    expect(sent(model)).not.toContain('71.4');
+
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-a', 'player-b']), unread: new Set() });
+    const both = script({ content: [text('Nobody to read.')] });
+    await ask('And both?', conversationId);
+    expect(lastRequestMessages(both)).toHaveLength(1);
+  });
+
+  it('a choice that could not be read this time leaves the turn out this time only', async () => {
+    const conversationId = await readBefore();
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-b']) });
+    const unread = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(unread)).not.toContain('71.4');
+    const later = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(later)).toContain('71.4');
+  });
+
+  it('a read from before is not there to be tapped or cited, and a new read never takes its number', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    const { events } = await ask('Why so low?', conversationId, { about: { evidence_ref: 'e1' } });
+    expect(events[0]).toMatchObject({ type: 'message_start', about: null });
+    expect(sent(model)).not.toContain(FIGURE);
+    const refs = events.flatMap((e) => (e.type === 'evidence' ? [(e.part.data as { ref: string }).ref] : []));
+    expect(refs).toEqual(['e2']);
+  });
+
+  it('a card from before can still be confirmed: it is written, and no model is called with that turn', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Never said.')] });
+    const { events } = await decide(conversationOf(first.events), keyOf(first.events), true);
+    expect(receiptStates(events).at(-1)).toBe('completed');
+    expect(done(events)?.status).toBe('complete');
+    expect(log.commits).toHaveLength(1);
+    expect(model.requests).toHaveLength(0);
+    expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+    expect(marker(assistantRows()[0])).toBeUndefined();
+  });
+
+  it('a card from before that is left for a new question sends no result without its call', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('Actually, how is Avery?', conversationOf(first.events));
+    expect(done(events)?.status).toBe('complete');
+    expect(events.some((e) => e.type === 'decision' && e.approved === false)).toBe(true);
+    expect(sent(model)).not.toContain('tool_result');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+  });
+
+  it('the standing notes go again when every earlier turn has gone', async () => {
+    h.notes = { tone: 'straight', facts: [{ id: 'n1', text: 'Lead with the number.' }] };
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(model)).toContain('NOTES: Lead with the number.');
+  });
+
+  it('the list of who was left out never reaches the browser, and an ordinary turn stores none', async () => {
+    const conversationId = await readBefore();
+    expect(marker(assistantRows()[0])).toBeUndefined();
+    sayNo();
+    script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+    expect(JSON.stringify(events)).not.toContain('turn-left-out');
+    expect(JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never))).not.toContain('turn-left-out');
+  });
+});
+
+// The same promise for messages: a thread's words went only from people who allowed AI then, and any of them can say no later. They need not
+// be on the roster (another coach, a player who has left), so they are asked about by account.
+describe('an older chat that read a thread, after someone in it says no to AI', () => {
+  const partOf = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-words-from')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  const readThread = async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2', 'user-left'] }) };
+    h.toolsFor.mockImplementation(() => asTools(thread, readTool('get_team_stats', log, 74.2)));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Jordan wrote that the van leaves at six.')] });
+    return conversationOf((await ask('What did they say?')).events);
+  };
+
+  it('is sent again while they all still allow it, and they are asked about each time', async () => {
+    const conversationId = await readThread();
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(h.readAiConsentForUsers).toHaveBeenLastCalledWith(['user-coach-2', 'user-left'], expect.anything());
+    expect(sent(model)).toContain('van leaves at six');
+  });
+
+  it('is not sent again once one of them has said no, though nobody on the roster has', async () => {
+    const conversationId = await readThread();
+    h.saidNoSince = new Set(['user-left']);
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(sent(model)).not.toContain('van leaves at six');
+    expect(sent(model)).not.toContain('get_messages is 1');
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('van leaves at six');
+  });
+
+  it('whose words were read is the server’s own record: stored, never sent to the model or the browser', async () => {
+    const conversationId = await readThread();
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-left'] });
+    const model = script({ content: [text('Sure.')] });
+    const { events } = await ask('Thanks', conversationId);
+    expect(partOf(assistantRows()[1])).toBeUndefined();
+    const shown = JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never));
+    for (const out of [sent(model), JSON.stringify(events), shown]) {
+      expect(out).not.toContain('user-coach-2');
+      expect(out).not.toContain('turn-words-from');
+      expect(out).not.toContain('words_from');
+    }
+  });
+
+  it('a thread that held nobody else’s words says so, so the chat keeps its memory', async () => {
+    const read = readTool('get_messages', log, 1);
+    h.toolsFor.mockImplementation(() => asTools({ ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [] }) }));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Nobody else in that thread allows AI.')] });
+    const conversationId = conversationOf((await ask('What did they say?')).events);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: [] });
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(model)).toContain('Nobody else in that thread allows AI.');
+  });
+
+  it('a card carried on after the thread was read keeps whose words they were', async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2'] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+    script({ content: [text('Done.')] });
+    expect((await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } })).response.status).toBe(200);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+  });
+
+  it('a second thread read after the card is answered adds its people to the first one’s', async () => {
+    let calls = 0;
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [`user-coach-${(calls += 1) + 1}`] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    // The turn that read the thread never tells the browser whose words it held.
+    expect(JSON.stringify(first.events)).not.toContain('user-coach-2');
+    script({ content: [toolUse('tu_2', 'get_messages', {})] }, { content: [text('Done.')] });
+    const { response } = await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } });
+    expect(response.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-coach-3'] });
+  });
+
+  it('a chat that read no thread asks nobody', async () => {
+    script({ content: [text('Hi.')] });
+    const conversationId = conversationOf((await ask('Hi')).events);
+    script({ content: [text('Hi again.')] });
+    await ask('Hi again', conversationId);
+    expect(h.readAiConsentForUsers).not.toHaveBeenCalled();
+  });
+});
+
+// A roster that did not read comes back empty, so nobody on it was asked about AI and nobody would be left out of the reads that find
+// their own rounds. The turn is refused before anything runs.
+describe('the roster could not be read', () => {
+  it('a question is refused as one to try again: no model, no claim, nothing stored', async () => {
+    h.rosterFailed = true;
+    const model = script({ content: [text('Never said.')] });
+    const { response } = await post({ message: 'How is the team scoring?' });
+    expect(response.status).toBe(503);
+    expect(model.requests).toHaveLength(0);
+    expect(h.reserveBudget).not.toHaveBeenCalled();
+    expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
+  });
+
+  it('a card stays as it was, and can be confirmed once the roster reads', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    const body = { conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } };
+    h.rosterFailed = true;
+    expect((await post(body)).response.status).toBe(503);
+    expect(log.commits).toHaveLength(0);
+    h.rosterFailed = false;
+    script({ content: [text('Done.')] });
+    expect((await post(body)).response.status).toBe(200);
   });
 });
 

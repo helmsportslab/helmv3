@@ -158,22 +158,22 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 
 | Page | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P001 | 3 | 2 | 1 | 7 | — | 22 | 10 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 125 |
+| P001 | 3 | 2 | 1 | 7 | — | 22 | 13 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 128 |
 | P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
 | P005 | 4 | 4 | 2 | 23 | 3 | 26 | 3 | 6 | 1 | — | 1 | 2 | — | 1 | 1 | 4 | 3 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 102 |
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
-| P007 | 4 | 12 | 1 | 11 | 6 | 49 | 2 | 2 | 2 | 1 | 4 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 136 |
-| P008 | 2 | 1 | 3 | 6 | 15 | 45 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 142 |
-| P009 | 12 | 7 | 4 | 12 | 17 | 42 | 8 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 161 |
-| P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
-| P011 | 16 | 16 | — | 28 | 11 | 49 | 22 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 11 | 3 | 1 | 1 | — | 1 | 2 | 3 | 222 |
+| P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
+| P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
+| P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
+| P010 | 3 | 11 | — | 18 | 11 | 27 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 99 |
+| P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
-| P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
-| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 143 |
+| P015 | — | 7 | 2 | 3 | 12 | 24 | 28 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 122 |
+| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
 ## P001 Shell
@@ -223,6 +223,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 10706 | CH-1910 | 07 Network / offline | `TWO_NOTICES_ABOUT_THE_SAME_THING_IN` | reserved | Two notices about the same thing in a row (Conversation muted, then Notifications back on) |
 | 10707 | CH-1912 | 07 Network / offline | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | implemented | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | 07 Network / offline | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | implemented | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
+| 10709 | CH-1915 | 07 Network / offline | `A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE` | implemented | A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit |
+| 10710 | CH-1914 | 07 Network / offline | `THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE` | implemented | The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself |
+| 10711 | CH-1916 | 07 Network / offline | `A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR` | implemented | A page's loading screen has stood for 4 seconds |
 | 10790 | CH-1990 | 07 Network / offline | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | implemented | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | 07 Network / offline | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | implemented | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 | 10801 | — | 08 Permission / authorization | `CLUBHOUSE_GATE` | implemented | Clubhouse renders for a coach or a player (isClubhouseFor); it is the only coach and player UI since Fairway's retirement (owner, 2026-11-14). Anyone with no dashboard role gets no Clubhouse screen, and held server actions refuse them through the same check. |
@@ -260,7 +263,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 11703 | CH-1703 | 17 Haptic | `ANY_SAVE_OR_SEND_FAILS` | implemented | Any save or send fails |
 | 11704 | CH-1704 | 17 Haptic | `OPENING_MORE_SWIPING_THE_SHEET_AWAY` | reserved | Opening the account sheet; swiping it away |
 | 11705 | CH-1705 | 17 Haptic | `OPENING_THE_BELL_A_NOTIFICATION_OR_A` | implemented | Opening the bell, a notification, or a menu item |
-| 11706 | CH-1706 | 17 Haptic | `THE_CONNECTION_DROPS` | implemented | The connection drops |
+| 11706 | CH-1706 | 17 Haptic | `THE_CONNECTION_DROPS` | reserved | The connection drops |
 | 11707 | CH-1707 | 17 Haptic | `PICKING_ANOTHER_TEAM_IN_THE_SWITCHER` | implemented | Picking another team in the switcher |
 | 11708 | CH-1708 | 17 Haptic | `A_FINGER_SCRUBS_A_SLIDER` | implemented | A finger scrubs a slider |
 | 11709 | CH-1709 | 17 Haptic | `A_PULL_TO_REFRESH_PASSES_ITS_TRIGGER` | implemented | A pull to refresh passes its trigger (the iPhone app, CH-1909) |
@@ -312,29 +315,29 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | --- | --- | --- | --- | --- | --- |
 | 20101 | — | 01 Default / core UI | `COACH_HOME_READY` | implemented | Coach Home opens with the date, the greeting and the brief, Up next beside the hero, Today and the team's scoring form, the team's four parts and the latest round, all read on the server for the first paint; a team with nothing yet gets the first-run page. The leaderboard and the week are not on Home (Roster, Stats and Calendar). |
 | 20102 | — | 01 Default / core UI | `PLAYER_HOME_READY` | implemented | Player Home opens with the date and the greeting (no brief line: owner, 2026-10-06), Message coach, the week beside Up next and Your latest round in one sheet, then Scoring and the four parts of the game, all read on the server for the first paint; a new player gets the first-run page (CH-2312), and on a phone the same data is drawn as the phone Home (21901). |
-| 20103 | — | 01 Default / core UI | `LINKS_OPEN_WHAT_THEY_NAME` | implemented | Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's "Nothing else this week" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's stats link that player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's "Waiting on you" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), a name in the team's four parts that player's Game tab on Stats on the same Last 10 (?player=&tab=game) and Team stats Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds "Team stats" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and "See all in Team Hub" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn. |
-| 20104 | — | 01 Default / core UI | `COACH_QUEUE_COUNTS_AS_ITS_SCREEN` | implemented | Coach Home's "Waiting on you" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say "not accepted", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220). |
-| 20105 | — | 01 Default / core UI | `TEAM_PARTS_ON_THE_FORMS_LAST_10` | implemented | Coach Home's four parts (The team's game; under the team's form on desktop, after Team scoring on the phone) read the form's own Last 10 rounds of the active roster, hole-level only (Q-123): strokes gained per round in each part is Team Stats' own team figure (teamStrokesGained): the rounds of the players who have 3 rounds with strokes gained in that window, so a player's first round or two moves it neither here nor on Stats (no player at that floor: none), its change against the same players' previous ten (Q-112) coloured only when it clears its standard error, the part's plain stat (Fairways, Greens, Up and down, Putts) with the Tour's mark from the team's tour, and who gains and loses most from Team Stats' ranking (ties share a place and are named together; one ranked player, or everyone in one place, loses nothing). No other player's round reaches the figures. |
+| 20103 | — | 01 Default / core UI | `LINKS_OPEN_WHAT_THEY_NAME` | implemented | Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's "Nothing else this week" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's "Waiting on you" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds "Team stats" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and "See all in Team Hub" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn. |
+| 20104 | — | 01 Default / core UI | `COACH_QUEUE_COUNTS_AS_ITS_SCREEN` | implemented | Coach Home's "Waiting on you" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say "not accepted", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220). |
+| 20105 | — | 01 Default / core UI | `TEAM_SCORING_ON_THE_FORMS_LAST_10` | implemented | Coach Home's Team scoring tile reads the form's own rounds of the active roster, hole-level only (Q-123), for the window the span switch names (each player's newest ten, this season, or all): the average is Team Stats' own team figure, its change against the same players' previous ten (Q-112) is printed only when it clears its standard error, and the line is the team's average on each of its round days. Fewer than two round days draws the designed empty card. No other player's round reaches the figures. |
 | 20201 | CH-2401 | 02 Initial loading / skeleton | `HOME_IS_LOADING` | implemented | Home is loading |
 | 20202 | CH-2470 | 02 Initial loading / skeleton | `THE_SHEET_OPENS_BEFORE_THE_CLASS_DAY` | implemented | The sheet opens before the class day has arrived |
-| 20301 | — | 03 Background loading / refresh | `CLOCK_KEEPS_TIME` | implemented | The phone's Up next line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3). |
+| 20301 | — | 03 Background loading / refresh | `CLOCK_KEEPS_TIME` | implemented | The Up next card's line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3). |
 | 20401 | CH-2301 | 04 Empty | `NOTHING_IS_ON_THE_CALENDAR_TODAY` | implemented | Nothing is on the calendar today |
-| 20402 | CH-2302 | 04 Empty | `NO_ROUNDS_THIS_SEASON` | implemented | No rounds this season |
+| 20402 | CH-2302 | 04 Empty | `NO_ROUNDS_THIS_SEASON` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) No rounds this season |
 | 20403 | CH-2303 | 04 Empty | `THE_NEWEST_ROUND_WAS_POSTED_AS_A` | implemented | The newest round was posted as a total |
 | 20404 | CH-2304 | 04 Empty | `NO_PLAYERS_ON_THE_ROSTER` | implemented | No players on the roster |
 | 20405 | CH-2305 | 04 Empty | `PLAYERS_BUT_NO_18_HOLE_ROUNDS` | implemented | Players, but no 18-hole rounds |
 | 20406 | CH-2306 | 04 Empty | `A_PLAYER_HAS_FEWER_THAN_THREE_ROUNDS` | implemented | A player has fewer than three rounds |
 | 20407 | CH-2307 | 04 Empty | `A_COACH_WITH_NO_ACTIVE_TEAM` | implemented | A coach with no active team (a team read that fails is the route's error view with Try again instead, 20802) |
-| 20408 | CH-2308 | 04 Empty | `A_TEAM_WITH_NOTHING_YET_NO_PLAYERS` | implemented | A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar) |
+| 20408 | CH-2308 | 04 Empty | `A_TEAM_WITH_NOTHING_YET_NO_PLAYERS` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar) |
 | 20409 | CH-2309 | 04 Empty | `NOTHING_ON_THE_CALENDAR_AHEAD` | implemented | Nothing on the calendar ahead, this week or after it: no event and no trip, and every read behind that answered (the trips and the events after the week too; else CH-2223) (phone). A player: "Your coach’s practices and events will show here with a countdown.", no quick adds |
-| 20410 | CH-2310 | 04 Empty | `FEWER_THAN_TWO_18_HOLE_ROUNDS` | implemented | Fewer than two 18-hole rounds (player Home Scoring) |
-| 20411 | CH-2311 | 04 Empty | `NO_FAIRWAYS_GREENS_SCRAMBLING_OR_PUTTS_LOGGED` | implemented | No fairways, greens, scrambling or putts logged (player Home) |
+| 20410 | CH-2310 | 04 Empty | `FEWER_THAN_TWO_18_HOLE_ROUNDS` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Fewer than two 18-hole rounds (player Home Scoring) |
+| 20411 | CH-2311 | 04 Empty | `NO_FAIRWAYS_GREENS_SCRAMBLING_OR_PUTTS_LOGGED` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) No fairways, greens, scrambling or putts logged (player Home) |
 | 20412 | CH-2312 | 04 Empty | `A_NEW_PLAYER_NO_ROUNDS_NOTHING_ON` | implemented | A new player: no rounds, every read answered (v2 first-run, D-71). "No rounds" is the rounds read itself, nines included: a player with only nines has posted (CH-2317) |
 | 20413 | CH-2313 | 04 Empty | `A_PLAYER_ON_NO_ACTIVE_TEAM` | implemented | A player on no active team |
-| 20414 | CH-2314 | 04 Empty | `NO_ROUND_IN_THE_TEAMS_LAST_10` | implemented | No round in the team's last 10 has hole scores (coach Home, the team's four parts) |
-| 20415 | CH-2315 | 04 Empty | `ROUNDS_WITH_HOLE_SCORES_BUT_NO_PLAYER` | implemented | Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts) |
+| 20414 | CH-2314 | 04 Empty | `NO_ROUND_IN_THE_TEAMS_LAST_10` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) No round in the team's last 10 has hole scores (coach Home, the team's four parts) |
+| 20415 | CH-2315 | 04 Empty | `ROUNDS_WITH_HOLE_SCORES_BUT_NO_PLAYER` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts) |
 | 20416 | CH-2370 | 04 Empty | `NOBODY_ON_THE_TEAM_HAS_A_CLASS` | implemented | Nobody on the team has a class today (the sheet is open) |
-| 20417 | CH-2316 | 04 Empty | `NOTHING_LEFT_THIS_WEEK_BUT_AN_EVENT` | implemented | Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week) |
+| 20417 | CH-2316 | 04 Empty | `NOTHING_LEFT_THIS_WEEK_BUT_AN_EVENT` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week) |
 | 20418 | CH-2317 | 04 Empty | `THE_PLAYER_HAS_POSTED_ROUNDS_NONE_OF` | implemented | The player has posted rounds, none of them 18 holes (nines; player Home) |
 | 20501 | CH-2170 | 05 Validation | `THE_LAST_DAY_OF_CLASSES_IS_NOT` | implemented | The last day of classes is not after the first |
 | 20502 | CH-2171 | 05 Validation | `A_TERM_SHORTER_THAN_4_WEEKS_OR` | implemented | A term shorter than 4 weeks or longer than about 6 months |
@@ -345,7 +348,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 20507 | CH-2176 | 05 Validation | `A_NO_CLASS_RANGE_ENDS_BEFORE_IT` | implemented | A no-class range ends before it starts |
 | 20508 | CH-2177 | 05 Validation | `A_NO_CLASS_RANGE_IS_LONGER_THAN` | implemented | A no-class range is longer than 21 days |
 | 20601 | CH-2201 | 06 Server / system error | `THE_WEEKS_EVENTS_DONT_LOAD` | implemented | The week's events don't load |
-| 20602 | CH-2202 | 06 Server / system error | `SEASON_ROUNDS_DONT_LOAD` | implemented | Season rounds (or the roster behind them) don't load |
+| 20602 | CH-2202 | 06 Server / system error | `SEASON_ROUNDS_DONT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Season rounds (or the roster behind them) don't load |
 | 20603 | CH-2203 | 06 Server / system error | `A_ROUND_LOADS_BUT_ITS_HOLE_BY` | implemented | A round loads but its hole-by-hole scores don't |
 | 20604 | CH-2204 | 06 Server / system error | `SEASON_ROUNDS_DONT_LOAD_2` | implemented | Season rounds don't load (the leaderboard's source) |
 | 20605 | CH-2205 | 06 Server / system error | `THE_WEEK_SECTION_CRASHES_WHILE_DRAWING` | implemented | The week section crashes while drawing |
@@ -354,18 +357,18 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 20608 | CH-2208 | 06 Server / system error | `THE_TEAM_CHAT_DOESNT_LOAD` | deprecated | (retired 2026-11-07, with Message team) The team chat doesn't load |
 | 20609 | CH-2209 | 06 Server / system error | `EVENT_REPLIES_DONT_LOAD` | implemented | Event replies don't load |
 | 20610 | CH-2210 | 06 Server / system error | `THE_TEAMS_TIMEZONE_DOESNT_LOAD` | implemented | The team's timezone doesn't load |
-| 20611 | CH-2211 | 06 Server / system error | `THE_TEAMS_FORM_DOESNT_LOAD` | implemented | The team's form doesn't load (phone) |
+| 20611 | CH-2211 | 06 Server / system error | `THE_TEAMS_FORM_DOESNT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) The team's form doesn't load (phone) |
 | 20612 | CH-2212 | 06 Server / system error | `THE_TEAMS_FORM_CRASHES_WHILE_DRAWING` | implemented | The team's form crashes while drawing (phone) |
 | 20613 | CH-2213 | 06 Server / system error | `UP_NEXT_CRASHES_WHILE_DRAWING` | implemented | Up next crashes while drawing (phone) |
 | 20614 | CH-2214 | 06 Server / system error | `TODAY_CRASHES_WHILE_DRAWING` | implemented | Today crashes while drawing (phone) |
-| 20615 | CH-2215 | 06 Server / system error | `A_PLAYERS_OWN_ROUNDS_DONT_LOAD` | implemented | A player's own rounds don't load (player Home) |
-| 20616 | CH-2216 | 06 Server / system error | `SCRAMBLING_AND_THREE_PUTTS_DONT_LOAD` | implemented | Scrambling and three-putts don't load (player Home) |
-| 20617 | CH-2217 | 06 Server / system error | `THE_PLAYERS_SCORING_OR_PARTS_OF_THE` | implemented | The player's scoring or parts of the game crash while drawing |
+| 20615 | CH-2215 | 06 Server / system error | `A_PLAYERS_OWN_ROUNDS_DONT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) A player's own rounds don't load (player Home) |
+| 20616 | CH-2216 | 06 Server / system error | `SCRAMBLING_AND_THREE_PUTTS_DONT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Scrambling and three-putts don't load (player Home) |
+| 20617 | CH-2217 | 06 Server / system error | `THE_PLAYERS_SCORING_OR_PARTS_OF_THE` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) The player's scoring or parts of the game crash while drawing |
 | 20618 | — | 06 Server / system error | `UNKNOWN_TIMEZONE_READS_AS_EASTERN` | implemented | A stored team timezone that is not a real zone reads like a missing one: the date, greeting and week are read in Eastern time, the bad value is logged as clubhouse.home.timezone, and Home still opens instead of failing the page. |
-| 20619 | CH-2218 | 06 Server / system error | `UP_AND_DOWN_FIGURES_DONT_LOAD` | implemented | Up-and-down figures don't load (coach Home, the team's four parts) |
-| 20620 | CH-2219 | 06 Server / system error | `THE_TOURS_MARKS_DONT_LOAD` | implemented | The Tour's marks don't load (coach Home, the team's four parts) |
+| 20619 | CH-2218 | 06 Server / system error | `UP_AND_DOWN_FIGURES_DONT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) Up-and-down figures don't load (coach Home, the team's four parts) |
+| 20620 | CH-2219 | 06 Server / system error | `THE_TOURS_MARKS_DONT_LOAD` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) The Tour's marks don't load (coach Home, the team's four parts) |
 | 20621 | CH-2220 | 06 Server / system error | `A_PART_OF_WAITING_ON_YOU_DOESNT` | implemented | A part of "Waiting on you" doesn't load (join requests, replies, tasks or posts) |
-| 20622 | CH-2221 | 06 Server / system error | `THE_TEAMS_FOUR_PARTS_CRASH_WHILE_DRAWING` | implemented | The team's four parts crash while drawing (coach Home, desktop and phone) |
+| 20622 | CH-2221 | 06 Server / system error | `THE_TEAMS_FOUR_PARTS_CRASH_WHILE_DRAWING` | deprecated | (retired 2026-12-17, with the RD-002 Tile board) The team's four parts crash while drawing (coach Home, desktop and phone) |
 | 20623 | CH-2070 | 06 Server / system error | `SAVING_THE_TERM_DATES_FAILS` | implemented | Saving the term dates fails (class status, P-10) |
 | 20624 | CH-2071 | 06 Server / system error | `SAVING_A_TEAM_NO_CLASS_RANGE_FAILS` | implemented | Saving a team no-class range fails |
 | 20625 | CH-2072 | 06 Server / system error | `REMOVING_A_TEAM_NO_CLASS_RANGE_FAILS` | implemented | Removing a team no-class range fails |
@@ -385,13 +388,13 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 21101 | CH-2570 | 11 Destructive | `THE_COACH_REMOVES_A_TEAM_NO_CLASS` | implemented | The coach removes a team no-class range |
 | 21401 | CH-2402 | 14 Retry / recovery | `TRY_AGAIN_WAS_PRESSED_ON_A_SECTION` | reserved | Try again was pressed on a section |
 | 21402 | — | 14 Retry / recovery | `TRY_AGAIN_ASKS_THE_SERVER_AGAIN` | implemented | Try again on a section that did not load asks the server for the whole page again (router.refresh) and, offline, says so and asks nothing; a section that crashed only draws itself again and does not ask the server. |
-| 21601 | CH-2601 | 16 Micro animation | `PAGING_THE_LATEST_ROUND` | implemented | Paging the latest round |
+| 21601 | CH-2601 | 16 Micro animation | `PAGING_THE_LATEST_ROUND` | reserved | Paging the latest round |
 | 21602 | CH-2602 | 16 Micro animation | `HOVERING_OR_PRESSING_A_LEADERBOARD_ROW` | implemented | Hovering or pressing a leaderboard row |
 | 21603 | CH-2670 | 16 Micro animation | `THE_HOME_CLASS_LINE_CHANGES` | implemented | The Home class line changes (a minute tick, a refetch) |
 | 21604 | CH-2603 | 16 Micro animation | `OPENING_THE_LATEST_ROUNDS_RECAP` | reserved | Opening the latest round's recap (phone) |
 | 21701 | CH-2701 | 17 Haptic | `PAGING_THE_LATEST_ROUND_2` | reserved | Paging the latest round |
 | 21702 | CH-2702 | 17 Haptic | `NEW_EVENT` | reserved | New event (button or the N key) |
-| 21703 | — | 17 Haptic | `TAPS_FOLLOW_THE_GRAMMAR` | implemented | Home's taps follow the haptic grammar: a selection tick for paging the latest round, opening a round's card, choosing a quick event type and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic. |
+| 21703 | — | 17 Haptic | `TAPS_FOLLOW_THE_GRAMMAR` | implemented | Home's taps follow the haptic grammar: a selection tick for opening a round's card and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic. |
 | 21801 | CH-2801 | 18 Accessibility | `N_OPENS_A_NEW_EVENT_FROM_ANYWHERE` | reserved | N opens a new event from anywhere on Home, but never while typing or inside a dialog |
 | 21802 | CH-2802 | 18 Accessibility | `EACH_DAY_IN_THE_WEEK_STRIP_IS` | reserved | Each day in the week strip is read as words ("Tuesday 14, 4 events", "competition, 1 event", "on the road (Fall Invitational)"); today is marked |
 | 21803 | CH-2803 | 18 Accessibility | `THE_LEADERBOARD_AND_BOTH_NINES_OF_THE` | reserved | The leaderboard and both nines of the scorecard are tables: every value sits in a cell under a column header |
@@ -400,9 +403,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 21806 | CH-2806 | 18 Accessibility | `ON_A_PHONE_THE_SCORECARD_SCROLLS_SIDEWAYS` | reserved | On a phone the scorecard scrolls sideways; it is a named region that takes focus, so the arrow keys scroll it |
 | 21807 | — | 18 Accessibility | `COUNTDOWN_IS_A_NAMED_TIMER` | deprecated | Retired 2026-11-07 (Dashboard cuts: the player Home has no countdown). The player's countdown is a timer named for a screen reader as Starts in N days, N hours and N minutes (singular at one), and its digits, the ticking seconds included, are hidden from a screen reader, so it is heard once, not every second. |
 | 21808 | CH-2870 | 18 Accessibility | `THE_HOME_CLASS_LINE` | implemented | The Home class line |
-| 21901 | — | 19 Responsive layout | `PHONE_HOME` | implemented | At 820px and below both roles get the phone Home, never the desktop page shrunk: a hero with Up next, then for a coach Today, the team's scoring form, This week and Latest rounds, and for a player This week, Today, Your latest round, Scoring and the parts of the game; wider canvases get the desktop Home. |
+| 21901 | — | 19 Responsive layout | `PHONE_HOME` | implemented | At 820px and below both roles get the phone board, never the desktop page shrunk: one column of tiles in the order Up next, Today's plan, Scoring, Week, Queue (coach) or Latest rounds (player); wider canvases get the twelve-column desktop board. |
 | 22101 | — | 21 Performance | `LOADERS_NEVER_THROW` | implemented | Each Home is read on the server before its first paint, and a failed read is logged through chLogServer('home', {read}) and flagged on its own section instead of throwing, so one failed read never takes the page down. |
-| 22301 | — | 23 Logging / observability | `FAILURES_REPORTED` | implemented | A section that crashes while drawing is reported through chReport with surface home.<section> (week, latestRound, leaderboard, upNext, today, form, game, legs) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round). |
+| 22301 | — | 23 Logging / observability | `FAILURES_REPORTED` | implemented | A tile that crashes while drawing is reported through chReport with surface home.<section> (live, upNext, today, form, latestRound, week, queue) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round). |
 | 22401 | — | 24 CI / automated test | `TESTS_NAME_CONTRACTS` | implemented | src/clubhouse/__tests__/home.test.tsx and player-home.test.tsx name in a test title every Home catalog code of kinds 0 to 5 that is not marked preview, and each hand contract on this page. |
 | 22501 | — | 25 Helm Bridge action | `OPEN_IN_BRIDGE` | implemented | The Bridge opens P002 Home as a dossier (B02): its contract, states, controls, actions and docs, read from the graph this deploy shipped with. |
 | 22502 | — | 25 Helm Bridge action | `SIGNAL_THE_BRIDGE_READS` | reserved | P002 Home's signals (views, actions, outcomes, failures) reach the Bridge through POST /api/ch/signal and are read against the graph (plan §4). |
@@ -977,6 +980,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 70647 | CH-7272 | 06 Server / system error | `A_COACH_IN_A_GROUP_OF_THEIR` | implemented | A coach, in a group of their own team with at least one player in a class or an exam (P-10) |
 | 70648 | CH-7273 | 06 Server / system error | `A_COACH_OPENS_DETAILS_ON_A_1` | implemented | A coach opens Details on a 1:1 with a player of their team (P-10) |
 | 70649 | CH-7219 | 06 Server / system error | `A_TEAM_CHATS_LAST_MESSAGE_DOESNT_LOAD` | implemented | A team chat's last message doesn't load (the read of its newest message failed; the conversations did) |
+| 70650 | CH-7032 | 06 Server / system error | `SENDING_A_REPORT_FAILS` | implemented | Sending a report fails (Report message › Send) |
+| 70651 | CH-7033 | 06 Server / system error | `BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS` | implemented | Blocking or unblocking someone from Messages fails |
+| 70652 | CH-7034 | 06 Server / system error | `A_COACHS_REMOVE_MESSAGE_FAILS` | implemented | A coach's Remove message fails (not a coach of the team, offline, or the server refuses) |
 | 70701 | CH-7005 | 07 Network / offline | `THE_NETWORK_DROPS_MID_SEND` | implemented | The network drops mid-send (Safari's "Load failed", Chrome's "Failed to fetch", Firefox's "NetworkError…": the same test the bubble's CH-7017 uses, so the toast and the bubble agree; the browser's text is never shown) |
 | 70702 | — | 07 Network / offline | `A_MESSAGE_WAITS_FOR_SIGNAL` | implemented | MSG-1 (owner pick, 3 Dec 2026; changes 10703 for message text): a text written with no signal waits on the device, drawn in the thread as "Waiting for signal · sends when you’re back", and sends itself when the signal returns, oldest first and before any new send, each under the id it was written with (so never twice). Kept per signed-in user and conversation in this device’s storage, so a reload keeps it; every sign-out empties it. A send that fails on the wire stays waiting (resending its id is safe: the server answers a duplicate as the success it is, before any push), nothing overtakes it, and the drain tries again after a backoff (2, 5, 15, 30 s) and on every reconnect; only a refusal is kept as Not delivered. Send now and Delete message from its menu. If storage refuses, it is Not delivered as before (CH-1903). Attachments, edits and reactions are still refused offline. |
 | 70801 | CH-7001 | 08 Permission / authorization | `A_LINK_OPENS_A_PLAYER_WHO_ISNT` | implemented | A link opens a player (`?player=`) or a person (`?user=`, a player's Message coach) who isn't on the team |
@@ -988,6 +994,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 71102 | CH-7502 | 11 Destructive | `LEAVE_A_GROUP` | implemented | Leave a group |
 | 71103 | CH-7503 | 11 Destructive | `DELETE_A_CONVERSATION` | implemented | Delete a conversation |
 | 71104 | CH-7504 | 11 Destructive | `REMOVE_A_MEMBER` | implemented | Remove a member (the group's creator, never their own row) |
+| 71105 | CH-7505 | 11 Destructive | `A_REPORT_WAS_SENT` | implemented | A report was sent |
+| 71106 | CH-7506 | 11 Destructive | `REPORT_SOMEONE_ELSES_MESSAGE` | implemented | Report someone else's message (hold › Report…, or the desktop menu) |
+| 71107 | CH-7507 | 11 Destructive | `BLOCK_SOMEONE` | implemented | Block someone (hold › Block Eli, or from the report confirmation) |
+| 71108 | CH-7508 | 11 Destructive | `A_COACH_REMOVES_SOMEONES_MESSAGE` | implemented | A coach removes someone's message (hold › Remove message) |
 | 71201 | — | 12 State preservation | `DRAFT_KEPT_ON_FAILURE` | implemented | A send that fails puts the text and files back in the composer; nothing the person wrote is lost. |
 | 71202 | — | 12 State preservation | `DRAFT_KEPT_ACROSS_THREADS` | implemented | An unsent draft is kept per conversation: switching to another thread and back finds it where it was; a send that lands clears it. |
 | 71301 | — | 13 Optimistic UI | `OPTIMISTIC_SEND` | implemented | A sent message appears at once under its final id and is reconciled in place when the server echoes it; a refused send stays in the thread marked Not delivered (CH-7016), never silently removed; one written offline waits for signal (70702). |
@@ -1047,6 +1057,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80404 | CH-8304 | 04 Empty | `NO_PROFILE_PHOTO` | implemented | No profile photo |
 | 80405 | — | 04 Empty | `SETTINGS_OPEN_WITHOUT_A_TEAM` | implemented | A coach or player with no team still gets Settings, never a no-team page: Account, Notifications and Preferences work, a coach's Team section says why it is empty (CH-8301) and a player's Golf profile offers Join a team (CH-8302). |
 | 80406 | CH-8320 | 04 Empty | `THE_TEAMS_COURSE_LOCATION` | implemented | The team's course location (Team; migration 20261008150000, applied 2026-10-11) |
+| 80407 | CH-8305 | 04 Empty | `BLOCKED_PEOPLE_NOBODY_BLOCKED` | implemented | Blocked people, nobody blocked (phone sheet and desktop card) |
 | 80501 | CH-8101 | 05 Validation | `A_COACH_CLEARS_THEIR_NAME` | implemented | A coach clears their name |
 | 80502 | CH-8102 | 05 Validation | `A_PLAYER_CLEARS_FIRST_OR_LAST_NAME` | implemented | A player clears first or last name |
 | 80503 | CH-8103 | 05 Validation | `NEW_EMAIL_ISNT_AN_ADDRESS` | implemented | New email isn't an address |
@@ -1107,6 +1118,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 80643 | CH-8030 | 06 Server / system error | `HOLD_DURING_CLASS_FAILS_TO_SAVE` | implemented | Hold during class fails to save (P-10) |
 | 80644 | CH-8216 | 06 Server / system error | `A_PLAYER_WITH_CLASS_STATUS_ON_OPENS` | implemented | A player with class status on opens Notifications (P-10) |
 | 80645 | CH-8217 | 06 Server / system error | `THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR` | implemented | The team CoachHelm switch's access check or team row read fails (coach) |
+| 80646 | CH-8031 | 06 Server / system error | `UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS` | implemented | Unblocking someone in Blocked people fails |
+| 80647 | CH-8218 | 06 Server / system error | `THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD` | implemented | The Blocked people list doesn't load |
 | 80701 | — | 07 Network / offline | `INSTANT_SAVE_REFUSED_OFFLINE` | implemented | While the browser is offline a switch, or a CoachHelm autosave, is refused before it changes anything: it stays where it was, nothing is sent, the error haptic fires and an error toast (CH-1903) says nothing was changed. |
 | 80702 | CH-8901 | 07 Network / offline | `CUSTOMER_EMAIL_IS_SWITCHED_OFF_FOR_EVERYONE` | implemented | Customer email is switched off for everyone (`HELM_CUSTOMER_EMAIL_ENABLED` is not `true`, `src/lib/email/outbound-gate.ts`), so no email setting can send anything |
 | 80780 | CH-8980 | 07 Network / offline | `SETTINGS_PREFERENCES_TIME_FORMAT` | implemented | Settings › Preferences › Time format (a device preference, like the distance unit) |
@@ -1284,6 +1297,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90706 | CH-09907 | 07 Network / offline | `PLAYER_THE_SQUAD_IS_CONFIRMED` | reserved | Player: the squad is confirmed |
 | 90707 | CH-09908 | 07 Network / offline | `PLAYER_THEIR_OWN_RANKED_ROW_ON_A` | implemented | Player: their own ranked row on a board that draws a line |
 | 90708 | CH-09909 | 07 Network / offline | `COACH_A_ROUND_NUMBERS_CARDS_MIX_9` | implemented | Coach: a round number's cards mix 9 and 18 holes |
+| 90709 | CH-09910 | 07 Network / offline | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | implemented | Coach, concluded, board v2: the winner |
+| 90710 | CH-09911 | 07 Network / offline | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | implemented | Coach, concluded, board v2: who made the team |
 | 90801 | CH-09310 | 08 Permission / authorization | `THE_QUALIFIER_ISNT_ON_THE_VIEWERS_TEAM` | implemented | The qualifier isn't on the viewer's team, or doesn't exist |
 | 90802 | CH-09311 | 08 Permission / authorization | `A_PLAYER_OPENS_NEW_OR_EDIT` | implemented | A player opens /new, /edit or /selection |
 | 90803 | — | 08 Permission / authorization | `COACH_ADDRESSES_READ_NOTHING_FOR_A_PLAYER` | implemented | For a player, /qualifiers/new, /qualifiers/[id]/edit and /qualifiers/[id]/selection stop at the coach-only page (CH-09311) before any loader runs, so nothing of the qualifier is read for them. |
@@ -1362,12 +1377,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100209 | CH-10409 | 02 Initial loading / skeleton | `A_PLAYERS_ACKNOWLEDGMENT_IS_BEING_SENT` | implemented | A player's acknowledgment is being sent |
 | 100210 | CH-10410 | 02 Initial loading / skeleton | `A_PLAYERS_TASK_COMPLETION_OR_REOPENING_IS` | implemented | A player's task completion or reopening is being saved |
 | 100211 | CH-10411 | 02 Initial loading / skeleton | `A_POSTS_ATTACHMENT_LIST_IS_OPENED_FOR` | implemented | A post's attachment list is opened for the first time and its files are being read |
-| 100401 | CH-10301 | 04 Empty | `NO_EVENTS_NEED_A_REPLY` | implemented | No events in the next 7 days |
+| 100401 | CH-10301 | 04 Empty | `NO_EVENTS_NEED_A_REPLY` | deprecated | (retired 2026-12-23, with Home) No events in the next 7 days |
 | 100402 | CH-10302 | 04 Empty | `NO_UPDATES` | deprecated | (retired 2026-12-13, with the old Updates tab) No updates: "Nothing new" |
 | 100403 | CH-10303 | 04 Empty | `NO_TASKS` | implemented | No tasks |
 | 100404 | CH-10304 | 04 Empty | `NO_DOCUMENTS` | implemented | No documents |
-| 100405 | CH-10305 | 04 Empty | `A_COACH_WITH_NOTHING_POSTED` | implemented | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
-| 100406 | CH-10306 | 04 Empty | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | implemented | A player with nothing from their coaches (EMPTY.hub.player) |
+| 100405 | CH-10305 | 04 Empty | `A_COACH_WITH_NOTHING_POSTED` | deprecated | (retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
+| 100406 | CH-10306 | 04 Empty | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | deprecated | (retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player) |
 | 100407 | CH-10307 | 04 Empty | `NO_ANNOUNCEMENTS` | implemented | No announcements |
 | 100408 | CH-10308 | 04 Empty | `NO_TRIPS` | implemented | No trips |
 | 100409 | CH-10309 | 04 Empty | `NO_TEAM` | implemented | No team |
@@ -1375,7 +1390,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100411 | CH-10310 | 04 Empty | `A_TEAM_WITH_NOBODY_ON_THE_ROSTER` | implemented | A team with nobody on the roster |
 | 100412 | CH-10311 | 04 Empty | `A_TEAM_WITH_NO_DOCUMENTS` | implemented | A team with no documents |
 | 100413 | CH-10312 | 04 Empty | `PLAN_A_TRIP_NO_UPCOMING_EVENTS_IN` | implemented | Plan a trip: no upcoming events in the next four months |
-| 100414 | CH-10313 | 04 Empty | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | implemented | Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step) |
+| 100414 | CH-10313 | 04 Empty | `PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH` | implemented | Plan a trip: the Travelers step when its event has left the list while the sheet was open |
 | 100415 | CH-10314 | 04 Empty | `NEW_ANNOUNCEMENT_FILES_THAT_PLAYERS_CANT_OPEN` | implemented | New announcement: files that players can't open are left out of the attach list |
 | 100416 | CH-10315 | 04 Empty | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | implemented | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | 04 Empty | `A_LINK_TO_A_TASK_THAT_ISNT` | implemented | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
@@ -1390,6 +1405,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100508 | CH-10108 | 05 Validation | `A_TASK_FOR_NOBODY` | implemented | A task for nobody |
 | 100509 | CH-10109 | 05 Validation | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | implemented | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | 05 Validation | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | implemented | Plan a trip: a chosen traveler has a class during the trip |
+| 100511 | CH-10111 | 05 Validation | `A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY` | implemented | A trip for some players with nobody chosen (Plan a trip, Edit travelers) |
 | 100601 | CH-10001 | 06 Server / system error | `A_PLAYERS_RSVP_REPLY_FAILS` | implemented | A player's accept fails |
 | 100602 | CH-10002 | 06 Server / system error | `ACKNOWLEDGING_A_POST_FAILS` | implemented | Acknowledging a post fails |
 | 100603 | CH-10003 | 06 Server / system error | `CHECKING_OFF_A_TASK_FAILS` | implemented | Checking off a task fails |
@@ -1400,7 +1416,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100608 | CH-10008 | 06 Server / system error | `UPLOADING_A_FILE_FAILS` | implemented | Uploading a file fails |
 | 100609 | CH-10009 | 06 Server / system error | `DELETING_A_POST_TASK_OR_FILE_FAILS` | implemented | Deleting a post, task, file or trip fails |
 | 100610 | CH-10201 | 06 Server / system error | `RSVPS_DONT_LOAD` | implemented | RSVPs don't load |
-| 100611 | CH-10202 | 06 Server / system error | `UPDATES_DONT_LOAD` | implemented | Updates don't load |
+| 100611 | CH-10202 | 06 Server / system error | `UPDATES_DONT_LOAD` | deprecated | (retired 2026-12-23, with Home's Updates list) Updates don't load |
 | 100612 | CH-10203 | 06 Server / system error | `TASKS_DONT_LOAD` | implemented | Tasks don't load |
 | 100613 | CH-10204 | 06 Server / system error | `DOCUMENTS_DONT_LOAD` | implemented | Documents don't load |
 | 100614 | CH-10205 | 06 Server / system error | `A_SECTION_CRASHES_WHILE_DRAWING` | implemented | A section crashes while drawing |
@@ -1415,6 +1431,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 100623 | CH-10012 | 06 Server / system error | `A_POST_GOES_OUT_BUT_ITS_FILES` | implemented | A post goes out but its files don't attach |
 | 100624 | CH-10212 | 06 Server / system error | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | implemented | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | 06 Server / system error | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | implemented | Saving an edit to a trip fails |
+| 100626 | CH-10014 | 06 Server / system error | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | implemented | Saving who is on a trip fails (Edit on Travelers) |
+| 100627 | CH-10213 | 06 Server / system error | `RECENT_ROUNDS_DONT_LOAD` | implemented | Recent rounds don't load |
 | 100701 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Every write on the page (an accept, Got it, checking off a task, opening a file, posting an announcement, saving a trip, assigning a task, uploading a file, deleting a post, task or file) is refused while the browser is offline: nothing is sent, the shell's toast names what did not happen (CH-1903), the error haptic fires and nothing moves on; opening a file opens no blank tab. |
 | 100801 | — | 08 Permission / authorization | `CONTROLS_FOLLOW_THE_ROLE` | implemented | The role from the session decides the controls: a player is never drawn New announcement, Plan a trip, Assign, the drop zone or a delete menu, and a coach is never drawn Accept, Got it or a task box. |
 | 100802 | — | 08 Permission / authorization | `PLAYER_GETS_ONLY_WHAT_IS_THEIRS` | implemented | A player's data carries none of their teammates' read receipts (an announcement's acknowledged and recipient counts), replies, task completions, traveler lists or names, and no roster; those are in a coach's data only, where the same post reads 5 of 6. |
@@ -1430,11 +1448,11 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 101401 | — | 14 Retry / recovery | `RETRY_FINISHES_THE_JOB` | implemented | The error toast's Retry runs the same write again with the same arguments, and when it lands everything the button would have done follows: Accepted, Got it or task tick shows, the file opens in a tab of its own, the sheet closes and clears, the page reads again, the deleted row leaves and its dialog closes, and the drop zone reads Uploading. This holds for all nine writes: an accept, Got it, a task check, opening a file, posting, planning a trip, assigning a task, uploading, and deleting a post, a task or a file. |
 | 101402 | — | 14 Retry / recovery | `TRY_AGAIN_REREADS_THE_PAGE` | implemented | Try again on a failed-read notice has the server read the whole page again; none re-reads a section on its own. |
 | 101501 | — | 15 Data freshness / sync | `PAGE_READS_AGAIN_AFTER_A_CHANGE` | implemented | After a coach's post, trip, task, upload or delete lands, the page reads again from the server (router.refresh). |
-| 101601 | CH-10602 | 16 Micro animation | `CHANGING_TABS` | implemented | Changing tabs |
-| 101602 | CH-10603 | 16 Micro animation | `THE_TABS_PANEL_SWAPS` | implemented | The tab's panel swaps |
-| 101701 | CH-10701 | 17 Haptic | `A_TAB_AN_RSVP_REPLY_AN_AUDIENCE` | implemented | A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off |
+| 101601 | CH-10602 | 16 Micro animation | `CHANGING_TABS` | reserved | Changing tabs |
+| 101602 | CH-10603 | 16 Micro animation | `THE_TABS_PANEL_SWAPS` | reserved | The tab's panel swaps |
+| 101701 | CH-10701 | 17 Haptic | `A_TAB_AN_RSVP_REPLY_AN_AUDIENCE` | reserved | A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off |
 | 101702 | CH-10702 | 17 Haptic | `DELETE_A_FORM_SENT_WITH_A_MISTAKE` | implemented | Delete (before the question), a form sent with a mistake |
-| 101801 | CH-10801 | 18 Accessibility | `THE_SECTIONS_ARE_REAL_TABS_AN_RSVP` | implemented | The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event ("Accept Team dinner"); a task's box names the task and says when it's done |
+| 101801 | CH-10801 | 18 Accessibility | `THE_SECTIONS_ARE_REAL_TABS_AN_RSVP` | reserved | The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event ("Accept Team dinner"); a task's box names the task and says when it's done |
 | 101802 | CH-10802 | 18 Accessibility | `NO_AXE_VIOLATIONS_IN_ANY_PREVIEW_STATE` | reserved | No axe violations in any preview state, 1280px and 390px |
 | 101901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below Team Hub is the phone build, never a shrunken desktop: the page takes the phone frame, the title is read by a screen reader instead of drawn, and the same tabs, writes and sheets are there. State, writes and sheets are the desktop's. |
 | 102001 | — | 20 Keyboard / input | `TABS_AND_REPLIES_WORK_FROM_THE_KEYBOARD` | implemented | The tabs are one stop in the tab order: left and right arrows (wrapping), Home and End move between them and select, and Tab goes on to the panel. Accept is a native button: Enter or Space presses it. Esc closes a sheet and focus goes back to the button that opened it. |
@@ -1480,6 +1498,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110213 | CH-11412 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_REFRESHING_WITH_THE_PAGE` | implemented | Team rounds is refreshing (a Try again is running) with the page on screen |
 | 110214 | CH-11413 | 02 Initial loading / skeleton | `TEAM_ROUNDS_IS_LOADING` | implemented | Team rounds is loading |
 | 110215 | CH-11421 | 02 Initial loading / skeleton | `THE_COURSE_PAGE_DIDNT_LOAD` | implemented | The course page didn't load (P-7) |
+| 110216 | CH-11414 | 02 Initial loading / skeleton | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | implemented | Team rounds: a player is picked or cleared |
 | 110280 | CH-11480 | 02 Initial loading / skeleton | `EXPORT_IS_READING_THE_HOLES_OF_THE` | implemented | Export is reading the holes of the rounds it holds (F-02) |
 | 110401 | CH-11301 | 04 Empty | `NO_ROUND_POSTED_AND_NONE_IN_PROGRESS` | implemented | No round posted and none in progress |
 | 110402 | CH-11302 | 04 Empty | `ROUNDS_POSTED_BUT_NO_COUNTABLE_18_HOLE` | implemented | Rounds posted, but no countable 18-hole round since August 1 |
@@ -1507,6 +1526,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110424 | CH-11330 | 04 Empty | `A_COURSE_PAGE_THIS_VIEWER_HAS_NO` | implemented | A course page this viewer has no rounds at: a valid key with no rounds, or another player's course |
 | 110425 | CH-11331 | 04 Empty | `A_COACHS_COURSE_PAGE_FOR_A_PLAYER` | implemented | A coach's course page for a player who isn't on their team |
 | 110426 | CH-11333 | 04 Empty | `THE_COURSE_PAGES_HOLE_BY_HOLE_WITH` | implemented | The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load) |
+| 110427 | CH-11323 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER` | implemented | Team rounds, Events tab: a picked player has played no event this season |
+| 110428 | CH-11324 | 04 Empty | `TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT` | implemented | Team rounds: the search matches no event, round, player or course |
+| 110429 | CH-11325 | 04 Empty | `TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS` | implemented | Team rounds, Practice tab: no practice rounds |
+| 110430 | CH-11326 | 04 Empty | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS` | implemented | Team rounds, Events tab: the season has no tournament or qualifier round yet |
 | 110490 | CH-11390 | 04 Empty | `A_COACH_ON_A_PLAYERS_ROUND_FLOW` | implemented | A coach on a player's round flow: /rounds/new, /rounds/recover or /rounds/continue/[id] (GAP-R-12) |
 | 110491 | CH-11391 | 04 Empty | `A_COACH_ON_A_COURSE_PAGE_WITH` | implemented | A coach on a course page with no player named, or a player id that isn't one (GAP-S-20) |
 | 110501 | CH-11101 | 05 Validation | `NEXT_SHOT_CANT_BE_RECORDED_YET` | implemented | Next shot can't be recorded yet |
@@ -1574,7 +1597,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110703 | CH-11902 | 07 Network / offline | `THE_ROUND_CHANGED_ON_ANOTHER_DEVICE_AND` | implemented | The round changed on another device and this one stopped saving |
 | 110704 | CH-11903 | 07 Network / offline | `THE_ENGINE_REPORTS_THAT_AUTO_SAVE_IS` | implemented | The engine reports that auto-save is having trouble ("Auto-save is having trouble. …", both engines) |
 | 110705 | CH-11904 | 07 Network / offline | `THE_DEVICE_COULDNT_KEEP_ITS_QUICK_LOCAL` | implemented | The device couldn't keep its quick local backup |
-| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | implemented | A submit couldn't reach the server, and the round is saved on the device |
+| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | reserved | A submit couldn't reach the server, and the round is saved on the device |
 | 110707 | CH-11906 | 07 Network / offline | `A_CLOSED_QUALIFIER_ROUND_IS_CHANGED_TO` | implemented | A closed-qualifier round is changed to practice |
 | 110708 | CH-11907 | 07 Network / offline | `STARTING_A_QUALIFIER_ROUND_FINDS_THE_PLAYERS` | implemented | Starting a qualifier round finds the player's own round in progress for that qualifier |
 | 110709 | CH-11908 | 07 Network / offline | `ANY_OTHER_NOTE_AN_ENGINE_RAISES` | implemented | Any other note an engine raises (an error outside an action, or a wording this screen doesn't know) |
@@ -1588,6 +1611,16 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110717 | CH-11922 | 07 Network / offline | `SAVE_IMAGE_DOWNLOADED_THE_PICTURE` | implemented | Save image downloaded the picture |
 | 110718 | CH-11923 | 07 Network / offline | `SHARING_THE_CARD_FAILS` | implemented | Sharing the card fails (not closing the share sheet, not a refused share) |
 | 110719 | CH-11924 | 07 Network / offline | `THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST` | implemented | The review is opened straight from Post round (`?just=submitted`) |
+| 110720 | CH-11926 | 07 Network / offline | `TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON` | implemented | Team rounds: a withdrawal or disqualification on an event board |
+| 110721 | CH-11927 | 07 Network / offline | `TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT` | implemented | Team rounds: the words around an event board |
+| 110722 | CH-11925 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | implemented | Team rounds, Events tab: the season has one event |
+| 110723 | CH-11928 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | implemented | Team rounds, Events tab: counted rounds that belong to no event |
+| 110724 | CH-11929 | 07 Network / offline | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | implemented | Team rounds, Practice: the days |
+| 110725 | CH-11930 | 07 Network / offline | `TEAM_ROUNDS_A_PLAYER_IS_PICKED` | implemented | Team rounds: a player is picked (Select on the phone, or `?player=<id>`) |
+| 110726 | CH-11931 | 07 Network / offline | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | reserved | Team rounds, desktop: the top row |
+| 110727 | CH-11932 | 07 Network / offline | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | implemented | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
+| 110728 | CH-11933 | 07 Network / offline | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | implemented | The live card's second line and rows |
+| 110729 | CH-11934 | 07 Network / offline | `THE_LIVE_CARDS_FOOT` | implemented | The live card's foot |
 | 110760 | CH-11960 | 07 Network / offline | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | implemented | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | 07 Network / offline | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | implemented | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | 07 Network / offline | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | implemented | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
@@ -1660,6 +1693,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 111809 | — | 18 Accessibility | `NO_AXE_VIOLATIONS_IN_THE_SCANNED_PREVIEW_PAGES` | reserved | No axe violations on the 12 Rounds preview pages in clubhouse:a11y (the library: default, empty, failed; the review: default, coach, no shots; setup: default and failed courses; tracking: default, putt, holed and card) at 1280px and 390px, 24 scans, clean on 2026-09-30 after the fixes. It is a script (scripts/clubhouse/a11y.mjs), not a vitest test, so this stays reserved; the other preview states, the open sheets and the untouched tracking states are not scanned. |
 | 111810 | — | 18 Accessibility | `THE_SCORECARD_SCROLLS_IN_A_FOCUSABLE_REGION` | implemented | The scorecard on the shot screen's sheets (Scorecard and Round complete) scrolls sideways inside a labelled, focusable region (role region, tabIndex 0, "Scorecard"), so the keyboard can scroll it (axe scrollable-region-focusable). Found and fixed on 2026-09-30 by clubhouse:a11y; rounds-contracts.test.tsx asserts the region on both sheets. |
 | 111811 | — | 18 Accessibility | `FIGURES_ARE_DEFINITION_LISTS` | implemented | The season and review figures are description lists in which a term is followed by its value and then its sub-line as a second description (label, figure, then "avg · +1.9 to par" or "+1"), never a bare span inside the list (axe definition-list). |
+| 111812 | CH-11809 | 18 Accessibility | `TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN` | implemented | Team rounds: a screen reader reaches an event board |
 | 111901 | — | 19 Responsive layout | `LIBRARY_AND_REVIEW_PHONE_LAYOUT` | implemented | At phone width the library and the review are the phone build (useChPhone), not a shrunken desktop. The library's top bar is the tab root's "Rounds" with no back link and it keeps its own header; below 860px the round card and the season card stack, and at 640px and below the book drops Out · In · Tot and the meters to a date tile, the course and tee, and the to-par box (a group's header drops its average and low). The review's top bar is "Round" with "‹ Rounds" (or "‹ Stats" for a coach), its hero stacks and its card scrolls sideways inside its own frame. Tested in rounds-contracts.test.tsx with the shell's top-bar slot (the top bars) and against the stylesheet's container rules (the stacking and the dropped columns); seen headless at 390 on 2026-09-30, not on an iPhone. |
 | 111902 | — | 19 Responsive layout | `PHONE_RIBBON_DRAWS_THE_LAST_TEN` | implemented | On the phone the season ribbon draws the last ten rounds on a narrower canvas, so its labels stay readable; the desktop draws the last twenty. |
 | 111903 | — | 19 Responsive layout | `SETUP_AND_TRACKING_ARE_FULL_SCREEN_ON_THE_PHONE` | implemented | A new round and the shot screen are full-screen flows on the phone: the tab bar hides while either is open (usePhoneTabsHidden). Setup keeps Start round in a dock above the home indicator and Back in its band; the shot screen keeps Exit and Scorecard in its own top bar. Tested in rounds-contracts.test.tsx (the tab bar hides while either is open and returns when it closes; Start round is in the dock, Exit and Scorecard in the shot screen's top bar); setup and tracking were also driven in real Chromium at 390 on 2026-09-30 (a shot recorded; the dock read "Finley GC · Blue · 18 holes · Par 72"), not on an iPhone. |
@@ -1890,12 +1924,12 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 130702 | — | 07 Network / offline | `WRITES_REFUSE_OFFLINE` | implemented | Assign as focus, Dismiss and Undo are refused while the browser is offline, before anything is sent: the shell's toast (CH-1903) names what did not happen (Couldn’t assign the focus to Jonah: you’re offline), the error haptic fires and Retry is offered. Dismiss's warning haptic has already fired when the refusal comes. |
 | 130703 | CH-13902 | 07 Network / offline | `A_PROPOSED_FOCUS_AREA_IS_ACCEPTED_OR` | implemented | A proposed focus area is accepted or declined |
 | 130704 | CH-13920 | 07 Network / offline | `ASK_SEND_WHILE_OFFLINE` | implemented | Ask: Send while offline |
-| 130705 | CH-13921 | 07 Network / offline | `ASK_A_SEND_FAILS` | implemented | Ask: A send fails |
+| 130705 | CH-13921 | 07 Network / offline | `ASK_A_SEND_FAILS` | implemented | Ask: A send is refused for good (no Try again) |
 | 130706 | CH-13922 | 07 Network / offline | `ASK_A_NEW_THREAD_STARTS` | implemented | Ask: A new thread starts |
 | 130707 | CH-13923 | 07 Network / offline | `ASK_THE_SUB_TAB_STRIP` | implemented | Ask: The sub-tab strip |
 | 130708 | CH-13950 | 07 Network / offline | `ASK_COPY_AN_ANSWER` | reserved | Ask: Copy an answer |
 | 130709 | CH-13951 | 07 Network / offline | `ASK_COACHHELM_PROPOSES_AN_ACTION` | implemented | Ask: CoachHelm proposes an action |
-| 130710 | CH-13952 | 07 Network / offline | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | reserved | Ask: A proposed action is cancelled |
+| 130710 | CH-13952 | 07 Network / offline | `ASK_A_PROPOSED_ACTION_IS_CANCELLED` | reserved | Ask: A proposed action is set aside |
 | 130711 | CH-13953 | 07 Network / offline | `ASK_A_CONFIRMED_ACTION_LANDS` | reserved | Ask: A confirmed action lands |
 | 130712 | CH-13930 | 07 Network / offline | `PLAYER_THE_SUB_NAVIGATION` | implemented | Player: the sub-navigation |
 | 130713 | CH-13931 | 07 Network / offline | `PLAYER_DEVELOPMENT` | reserved | Player: Development |
@@ -2011,7 +2045,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 131820 | CH-13861 | 18 Accessibility | `READ_THE_LINKS_READ_IS_NO_LONGER` | implemented | Read: the link's read is no longer open |
 | 131821 | CH-13866 | 18 Accessibility | `READ_THE_READ_DIDNT_LOAD` | implemented | Read: the read didn't load |
 | 131822 | CH-13895 | 18 Accessibility | `PRACTICE_A_BLOCKS_SHEET_ON_A_PHONE` | implemented | Practice: a block's sheet on a phone, or Swap |
-| 131823 | CH-13896 | 18 Accessibility | `PRACTICE_THE_TIME_RIBBON_CHANGES` | implemented | Practice: the time ribbon changes |
+| 131823 | CH-13896 | 18 Accessibility | `PRACTICE_THE_TIME_RIBBON_CHANGES` | reserved | Practice: the time ribbon changes |
 | 131901 | — | 19 Responsive layout | `PHONE_LAYOUT` | implemented | At 820px and below CoachHelm is the phone build, never a shrunken desktop: the page takes its phone frame, the shell's top bar reads CoachHelm, and the views are a row of chips that scrolls sideways. The pages' writes and states are the desktop's. |
 | 132101 | — | 21 Performance | `LOADER_READS_IN_ROUNDS` | implemented | The loaders read on the server before first paint, in a few rounds and never per row. A coach: the gate; the roster, then the players' names; then the program pulse, the visible insights (paginated) and each player's top insight (one per player, so only it counts as shown in the effectiveness ledger) together; then the drills and the focus areas made from those insights together. A player: the gate, the feed (up to 30), then the drills; the dismissal and visible reads and the rounds count are read only when the feed comes back empty. A drill or focus-area read that fails is logged and the board draws without it. |
 | 132301 | — | 23 Logging / observability | `FAILURES_REPORTED` | implemented | A read that fails in a loader is logged through chLogServer('coachhelm', {read}, …) under the coachhelm feature (gate, feed, visible, dismissed, rounds, drills, assigned, roster, players, heads) and named on the page; a write that fails is reported through chReport under the coachhelm surface with its action (coachhelm.assign, coachhelm.dismiss, coachhelm.undo), at low severity when the server refused it, after a chTrail breadcrumb for the intent; a section that crashes reports under its own surface (coachhelm.focus, coachhelm.side, coachhelm.pulse, coachhelm.players). |
@@ -2175,6 +2209,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 150728 | CH-15970 | 07 Network / offline | `GOLF_DEMO` | implemented | `/golf/demo` |
 | 150729 | CH-15971 | 07 Network / offline | `THE_DEMO_IS_OPENED_BY_SOMEONE_ALREADY` | implemented | The demo is opened by someone already signed in |
 | 150730 | CH-15972 | 07 Network / offline | `MESSAGE_DEMO_SESSION_EXPIRED` | implemented | `?message=demo_session_expired` |
+| 150731 | CH-15973 | 07 Network / offline | `GOLF_DEMO_C_NAMES_A_COACH_IN` | implemented | `/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`) |
 | 150801 | CH-15902 | 08 Permission / authorization | `WHERE_A_SIGN_IN_GOES` | implemented | Where a sign-in goes |
 | 150802 | CH-15903 | 08 Permission / authorization | `THE_WELCOME_IS_OPENED_WITH_A_SESSION` | implemented | The welcome is opened with a session the auth server has ruled invalid |
 | 150901 | CH-15904 | 09 Success | `GOLF_LOGIN_MESSAGE_NAMES_A_NOTICE` | implemented | `/golf/login?message=` names a notice |
@@ -2362,6 +2397,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161602 | CH-16650 | 16 Micro animation | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE` | implemented | Home: a tournament arrives while the page is open (another tab or coach set it up; P-5 M9) |
 | 161603 | CH-16690 | 16 Micro animation | `LINEUP_A_PLAYER_IS_ADDED_MOVED_OR` | implemented | Lineup: a player is added, moved or taken out (MO-10) |
 | 161604 | CH-16691 | 16 Micro animation | `LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS` | implemented | Live round: a score changes who counts (MO-14) |
+| 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
+| 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
+| 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

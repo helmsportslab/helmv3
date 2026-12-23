@@ -23,13 +23,13 @@ const input = { since_days: 60 };
 describe('get_shots asks for the drawer for a coach, never for a player', () => {
   it('a coach: drawer on', async () => {
     await getShots.run(coach, input as never);
-    expect(pattern.mock.calls[0]![2]).toMatchObject({ drawer: true, mode: 'approach' });
+    expect(pattern.mock.calls[0]![2]).toMatchObject({ drawer: true, since_days: 60 });
   });
 
   it('a coach on another team: drawer on as well', async () => {
     const other = { ...coach, who: { ...(coach as unknown as { who: object }).who, team_id: 'team-2' } } as unknown as ToolContext;
     await getShots.run(other, input as never);
-    expect(pattern.mock.calls[0]![2]).toMatchObject({ drawer: true, mode: 'approach' });
+    expect(pattern.mock.calls[0]![2]).toMatchObject({ drawer: true, since_days: 60 });
   });
 
   it('a player’s own Ask never gets it', async () => {

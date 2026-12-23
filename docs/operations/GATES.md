@@ -15,7 +15,8 @@ is slowing them down.
   `test:all` and `test:coverage` take both slots. `check:changed` queues its
   two vitest steps the same way, one slot each.
 - **build**: `node scripts/serialize.mjs --weight 2 -- next build --turbopack`. Turbopack
-  is what Vercel runs (`vercel.json` `buildCommand: npm run build`); its build
+  is what Vercel runs (`vercel.json` `buildCommand`: `npm run build` with a
+  12 GB heap, as in `ci.yml`; 8 GB unless the caller sets one); its build
   cache lives in `.next/cache/turbopack`. Static generation is capped at 3
   workers by `experimental.cpus` in `next.config.mjs`.
 - **build:webpack**: the previous webpack build (`next build --webpack`, with

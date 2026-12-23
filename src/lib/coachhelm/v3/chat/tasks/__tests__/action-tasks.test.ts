@@ -5,6 +5,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+// Everyone here has allowed CoachHelm's AI; who has not is `message-reads-consent.test.ts`.
+vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({ readAiConsentForUsers: async (ids: readonly string[]) => new Map(ids.map((id) => [id, true])) }));
 const a = vi.hoisted(() => ({ closeGolfPoll: vi.fn(), takeDownPracticePlan: vi.fn(), updateRecruit: vi.fn() }));
 vi.mock('@/app/golf/actions/message-polls', () => ({ closeGolfPoll: a.closeGolfPoll }));
 vi.mock('@/app/golf/actions/practice-publish', () => ({ takeDownPracticePlan: a.takeDownPracticePlan }));
@@ -51,7 +53,7 @@ describe('close_poll', () => {
     expect(fact(p, 'Cannot answer after this')).toBe('Blake Ortiz');
     expect(fact(p, 'Who is told')).toBe('Nobody. The poll reads closed in the thread.');
     expect([p.recipients, p.delivery, p.notifications]).toEqual([[], null, ['Nobody is told.']]);
-    expect(p.undo).toEqual({ window: true, after: 'None after the window: the app cannot reopen a poll.' });
+    expect(p.undo).toEqual({ window: true, after: 'Once closed, a poll cannot be reopened in the app.' });
   });
 
   it('draws no card for a poll the app would not let this coach close', async () => {
@@ -215,5 +217,37 @@ describe('get_recruits', () => {
     expect(r.model_text).toContain('Mara Ellison, class of 2027, watching, from Austin, TX. Next step: Call by 2027-01-02. Notes: Strong wedges [recruit r1]');
     expect(r.model_text).not.toMatch(/m@x\.test|555/);
     expect(await getRecruits.run(toolCtx(sb, playerWho(), 'player'), { limit: 20 })).toMatchObject({ coverage: 'unavailable' });
+  });
+
+  it('leaves out a note that names a player who said no to AI, keeps the recruit, and says so', async () => {
+    const who = coachWho();
+    const [out] = who.roster;
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', hs_class: 2027, status: 'watched', notes: `Longer than ${out!.name}, who shot 82` },
+      { id: 'r2', team_id: TEAM, first_name: 'Remy', last_name: 'Vale', hs_class: 2028, status: 'watched', notes: 'Strong wedges' },
+    ];
+    const read = async (w: typeof who & { ai_left_out?: Array<{ id: string; name: string }> }) => (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, w), { limit: 20 })) as { model_text: string; coverage: string; coverage_note: string | null; detail: unknown };
+    const r = await read({ ...who, ai_left_out: [{ id: out!.id, name: out!.name }] });
+    expect(JSON.stringify(r)).not.toMatch(/shot 82/);
+    expect(r.model_text).toContain('Mara Ellison, class of 2027, watching [recruit r1]');
+    expect(r.model_text).toContain('Notes: Strong wedges');
+    expect([r.coverage, r.coverage_note]).toEqual(['partial', '1 piece of writing isn’t included: it names a player whose data CoachHelm’s AI doesn’t use.']);
+    expect(r.model_text).toContain(r.coverage_note);
+    expect((await read(who)).model_text).toContain('who shot 82');
+  });
+
+  it('leaves out a next step that names them, and everything written about a recruit who is that player', async () => {
+    const who = coachWho();
+    const out = who.roster[0]!;
+    const [first, ...rest] = out.name.split(' ');
+    const rows = [
+      { id: 'r1', team_id: TEAM, first_name: 'Mara', last_name: 'Ellison', status: 'watched', next_step_label: `Call after ${first}’s 82`, notes: 'Strong wedges' },
+      { id: 'r2', team_id: TEAM, first_name: first, last_name: rest.join(' '), status: 'committed', next_step_label: 'Go over the 79', notes: 'Shot 82 in the rain' },
+    ];
+    const r = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, { ...who, ai_left_out: [{ id: out.id, name: out.name }] } as typeof who), { limit: 20 })) as { model_text: string; coverage_note: string };
+    expect(JSON.stringify(r)).not.toMatch(/82|79/);
+    expect(r.model_text).toContain('Mara Ellison, watching. Notes: Strong wedges [recruit r1]');
+    expect(r.model_text).toContain(`${out.name}, committed [recruit r2]`);
+    expect(r.coverage_note).toContain('3 pieces of writing aren’t included');
   });
 });

@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { freeWriting } from './ai-left-out';
 import { requireRosterPlayer, type CoachChatContext } from './context';
 import { stripSelfReferences } from './knowledge/reference-plain';
 import { storedInsightText } from './stored-text';
@@ -34,13 +35,14 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
   if (error) return unavailableEnvelope('Could not read the calendar.', 'The events query failed. This is not the same as a free week.');
   const rows = data ?? [];
   const [attendance, conflicts] = rows.length ? await Promise.all([attendanceByEvent(sb, rows.map((e) => e.id)), classConflicts(sb, ctx, rows)]) : [null, null];
+  const writing = freeWriting(ctx);
   const events = rows.map((e) => ({
     id: e.id,
-    title: e.title,
+    title: writing.title(e.title),
     event_type: e.event_type,
     start_time: e.start_time,
     end_time: e.end_time,
-    location: e.location,
+    location: writing.place(e.location),
     status: e.status,
     // Where a row has a screen of its own, the row carries its address (CAPABILITIES E-34). Never read out to the model.
     href: `/golf/dashboard/calendar?event=${e.id}`,
@@ -52,17 +54,18 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
     conflicts?.failed ? 'Class times could not be read for some days, so class conflicts are missing.' : null,
     conflicts?.capped ? 'Class conflicts are shown for the first 14 days with events only.' : null,
     rows.length >= 200 ? 'Only the first 200 events are listed.' : null,
+    writing.note(),
   ].filter((n): n is string => !!n);
   return { summary: `${rows.length} events on the team calendar.`, measurements: [], series: [], detail: { zone, events, from: input.from, to: input.to }, coverage: notes.length ? 'partial' : 'complete', coverage_note: notes.length ? notes.join(' ') : null, as_of: nowIso() };
 }
 
-/** Par, yardage and handicap by hole, and this team's scoring to par by hole from its rounds. */
+/** Par, yardage and handicap by hole, and this team's scoring to par by hole from the rounds of the players on `ctx.roster`. */
 export async function getCourse(sb: Sb, ctx: CoachChatContext, input: { course_id: string }): Promise<ToolEnvelope> {
   const tee = await sb.from('golf_course_tees').select('id').eq('course_id', input.course_id).limit(1).maybeSingle();
   if (tee.error) return unavailableEnvelope('Could not read that course.', 'The course query failed.');
   const holes = tee.data ? await sb.from('golf_course_tee_holes').select('hole_number, par, yardage, handicap_index').eq('tee_id', tee.data.id).order('hole_number') : { data: [], error: null };
   if (holes.error) return unavailableEnvelope('Could not read that course.', 'The holes query failed.');
-  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).limit(200);
+  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).in('player_id', ctx.roster.map((p) => p.id)).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).order('round_date', { ascending: false }).order('id', { ascending: true }).limit(200);
   if (rounds.error) return unavailableEnvelope('Could not read that course.', 'The rounds query failed.');
   const ids = (rounds.data ?? []).map((r) => r.id);
   // Up to 200 rounds of 18 holes is 3,600 rows, past PostgREST's 1,000 a request: page it, on the primary key so pages
@@ -84,7 +87,7 @@ export async function getCourse(sb: Sb, ctx: CoachChatContext, input: { course_i
   const entity = { kind: 'team' as const, id: ctx.team_id, label: ctx.team_name };
   const points = list.flatMap((h) => (h.team.to_par == null ? [] : [{ at: `Hole ${h.hole_number}`, value: h.team.to_par, bucket: `Hole ${h.hole_number}`, sample_size: h.team.rounds }]));
   const series = points.length ? [{ metric_id: 'team_to_par_by_hole', metric_label: 'Team scoring to par by hole', unit: 'score' as const, entity, points, window_start: null, window_end: null, as_of: nowIso(), coverage: 'complete' as const, coverage_note: null, source: 'rounds', method: 'mean_hole_score_minus_par', benchmark: null, direction: 'lower_better' as const }] : [];
-  return { summary: `Course read: ${list.length} holes, ${ids.length} team rounds.`, measurements: [], series, detail: { kind: 'hole_strip', holes: list }, coverage: list.length ? 'complete' : 'empty', coverage_note: list.length ? null : 'No hole data for this course.', as_of: nowIso() };
+  return { summary: `Course read: ${list.length} holes, ${ids.length === 200 ? 'the newest 200' : ids.length} team rounds, practice included.`, measurements: [], series, detail: { kind: 'hole_strip', holes: list }, coverage: list.length ? 'complete' : 'empty', coverage_note: list.length ? null : 'No hole data for this course.', as_of: nowIso() };
 }
 
 /** This season against last, with last season's usual range: mean plus or minus one standard deviation of round values. The method is in the note. */

@@ -31,7 +31,7 @@ required Static checks and Lint jobs.
 | UI check | Every live coach and player screen (25 fixtures, `e2e/clubhouse-ui-check/screens.ts`, held to `CH_REBUILT_ROUTES`): renders with no uncaught error, a full axe WCAG 2.2 A/AA pass against `e2e/clubhouse-ui-check/known-axe.json` (may only shrink), a full-page screenshot each | W iPhone 17 Pro, C 1440 | `clubhouse-quality.yml` job "Clubhouse UI check", every non-draft push; built to block, not yet required | `CH_QUALITY=1 npx playwright test -c playwright.clubhouse.config.ts --project ui-phone --project ui-desktop` |
 | Presentation gate | 36 fixture screens × light/dark: card escape, clipped and cramped text, nested surfaces, phone text, 44 pt targets, row inset, page edge, contrast | W 390, C 1440 | PRs (ready) | `npm run clubhouse:quality` |
 | Motion gate | Every phone gate screen from its first frame, Reduce Motion on and off, plus every popup opening: no layout property animated, every duration a `--ch-dur-*` token, no first-paint entrance or stagger, nothing moving under Reduce Motion. Known breaks in `e2e/clubhouse-gate/motion-known.ts` (recorded 15 Nov from a Mac run and a CI run) may only shrink | W 390 | Same, after the gate; advisory for its first week on `main`, then it fails the job | `CH_QUALITY=1 npx playwright test -c playwright.clubhouse.config.ts --project motion-phone` |
-| Pixel regression | Any changed pixel on the gate screens, phone and desktop, light and dark | W 390 at 3× (device pixels, mobile, touch, so hairlines and shadows render as on the iPhone), C 1440 | A dispatched run on `main` renders baselines (artifact `clubhouse-pixel-baselines`); PRs compare against the newest, advisory | `CH_QUALITY=1 CH_PIXELS=1 CH_VISUAL_BASELINES=<dir> npx playwright test -c playwright.clubhouse.config.ts --project pixels-phone --project pixels-desktop` |
+| Pixel regression | Any changed pixel on the gate screens, phone and desktop, light and dark | W 390 at 3× (device pixels, mobile, touch, so hairlines and shadows render as on the iPhone), C 1440 | `gh workflow run clubhouse-quality.yml --ref main -f baselines=true` renders baselines (artifact `clubhouse-pixel-baselines`, kept 30 days): run it after a change to how Clubhouse looks lands. PRs compare against the newest, advisory, and warn when it is over 7 days old | `CH_QUALITY=1 CH_PIXELS=1 CH_VISUAL_BASELINES=<dir> npx playwright test -c playwright.clubhouse.config.ts --project pixels-phone --project pixels-desktop` |
 | Write journeys | Calendar, Qualifiers, Team Hub, Settings and Messages writes, and the round, each checked in the database | W + C, local Supabase | On dispatch | `CH_BASE=… npx playwright test -c playwright.clubhouse-journeys.config.ts` |
 | Production public lane | The five public pages of the live site: status, sideways scroll, axe WCAG 2.2 AA, LCP, targets, clipped text, console errors, origins, any write tried on load. GET only; telemetry held | W, iPhone 17 Pro | On dispatch (`clubhouse-prod-public.yml`) | `node scripts/clubhouse/audit/prod-public.mjs` |
 | Visual inventory | What actually paints on a screen, value by value: the type sizes and weights, colours, spacing, corner radii, border widths and shadows in use, how often, where, and whether each came from a `--ch-*` token or is custom. A map for design work (how many type styles does this screen carry, which colours appear once), not a rule: a custom value is neither right nor wrong. Reads computed style, so it also sees inline styles, `calc()` results and third-party components | W + C, any screen | Every screen sweep (a `n type · n colour · n radius · n shadow` chip and the custom values per Clubhouse shot); any Playwright MCP page; `e2e/clubhouse-probe-inventory.spec.ts` proves it | `window.__chAudit.inventory()` (`scripts/clubhouse/audit/probe.js`) |
@@ -90,6 +90,8 @@ tests passed. This validates installation and tool discovery; a connected
 browser audit requires the client reload and a subsequent profiling session.
 On 2026-12-09, 1.15.0 with `--devtoolsComments` reported 52 tools, including the
 four DevTools comment tools the `ux-check` skill uses.
+On 2026-12-16, 1.16.0 reported the same 52 tools with no flag: the comment tools
+are on by default, so `--devtoolsComments` left `.mcp.json` and the Codex template.
 
 React DevTools is pinned with its Electron desktop runtime. The profile
 command launches the standalone application; a browser/app connection is a
@@ -187,12 +189,16 @@ the build manifest's runtime plus every server-component entry's chunks in
 each page's client reference manifest, gzipped at level 9. `own KB` is what a
 route adds beyond the chunks every listed route shares, which is where a
 route-level split shows. `--chunks` lists a route's chunks with the client
-modules that pull each in. It is an npm script only: it is not yet in a
-required workflow, because on 15 Nov 2026 every Clubhouse route was over
-300 KB (the runtime alone, PostHog, Sentry and Supabase in the root layout, is
-278 KB; the shell every route shares is 848 KB). Run it after `next build` in
-the CI `Next build` job with `--report-only` first, then as a gate once the
-shared shell is under budget.
+modules that pull each in. On 15 Nov 2026
+every Clubhouse route was over 300 KB (the runtime alone, PostHog, Sentry and
+Supabase in the root layout, is 278 KB; the shell every route shares is 848 KB).
+
+So CI holds each route to its own recorded size instead (ALL-C10): after the
+build, `ci.yml` runs it with `--ceilings config/clubhouse/route-js-ceilings.json`.
+A route that grew past its size fails, and so does a new route nobody recorded.
+After a finished build, add `--record` to write the sizes down: it lowers and
+adds, never raises. While the file names no route, the step says so and holds
+nothing.
 
 ## Tooling verification — 2026-10-06
 

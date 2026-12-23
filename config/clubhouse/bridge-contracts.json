@@ -479,6 +479,39 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10709,
+    "page": "P001",
+    "category": 7,
+    "item": 9,
+    "name": "A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE",
+    "chCode": "CH-1915",
+    "meaning": "A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
+    "id": 10710,
+    "page": "P001",
+    "category": 7,
+    "item": 10,
+    "name": "THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE",
+    "chCode": "CH-1914",
+    "meaning": "The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
+    "id": 10711,
+    "page": "P001",
+    "category": 7,
+    "item": 11,
+    "name": "A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR",
+    "chCode": "CH-1916",
+    "meaning": "A page's loading screen has stood for 4 seconds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -907,7 +940,7 @@
     "name": "THE_CONNECTION_DROPS",
     "chCode": "CH-1706",
     "meaning": "The connection drops",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1435,9 +1468,9 @@
     "category": 1,
     "item": 3,
     "name": "LINKS_OPEN_WHAT_THEY_NAME",
-    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's stats link that player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), a name in the team's four parts that player's Game tab on Stats on the same Last 10 (?player=&tab=game) and Team stats Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
+    "meaning": "Every link out of Home opens the thing it names: Message team the team chat (?conversation=) or Messages when the chat did not load, Up next and a Today row that event in Calendar (?date=&event=), or a trip with no event of its own that trip on Team Hub's Travel (/golf/dashboard/team-hub?tab=travel&trip=), and Up next's \"Nothing else this week\" card the next event or trip it names, a week day Calendar's day view (?view=day&date=), New event, Plan, Add event and the quick event types the editor (?new=1, with &type=), a leaderboard row and a latest round's card its player's stats (?player=), My stats the player's own stats, Message coach the coach's thread (?user=), the first run's Invite players Roster with its invite sheet open (/golf/dashboard/roster?invite=1), each part of the coach's \"Waiting on you\" the screen that holds it (join requests Roster, events not accepted that event in Calendar when one event holds them and Calendar when more do, the capsule naming that event or how many (HOME-10), overdue tasks Team Hub's Tasks ?tab=tasks, posts awaiting acknowledgement its Announcements ?tab=ann), and the Team scoring tile Team stats on Stats, the coach's Next row Nudge and the phone's Up next Nudge (HOME-2) Messages prefilled for who hasn't accepted (never sent), a name in the coach's brief that player's peek (HOME-7) with Message, Player stats and CoachHelm, the coach's Latest rounds \"Team stats\" (HOME-8) Stats, a player's ask on Home (HOME-6) that task on Team Hub's Tasks (?tab=tasks&task=) and \"See all in Team Hub\" Team Hub, and CoachHelm in the player peek and the phone's round sheet that player's deep dive (/golf/dashboard/coachhelm?view=deep-dive&player=); a link to a screen not yet rebuilt for the viewer's role is not drawn.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomeActions.tsx#HomeActions; src/clubhouse/screens/home/HomePhone.tsx#UpNext, Today, WeekStrip, NoEvents, RoundSheet; src/clubhouse/screens/home/Leaderboard.tsx#Row; src/clubhouse/screens/home/LatestRound.tsx#LatestRound; src/clubhouse/screens/home/player-links.ts; src/clubhouse/screens/home/CoachQueue.tsx#queueParts; src/clubhouse/screens/home/TeamLegs.tsx#legPlayerHref; src/clubhouse/screens/home/Week.tsx#nextReplies; src/clubhouse/ui/PlayerPeek.tsx#coachHelmPlayerHref",
+    "where": "src/clubhouse/screens/home/HomeActions.tsx#HomeActions; src/clubhouse/screens/home/HomeBoard.tsx#emptyActions, NewEventButton, InvitePlayersButton; src/clubhouse/screens/home/UpNext.tsx#UpNext; src/clubhouse/screens/home/UpNextSlot.tsx#UpNextSlot; src/clubhouse/screens/home/WeekTile.tsx#WeekTile; src/clubhouse/screens/home/RoundsTile.tsx#RoundsTile; src/clubhouse/screens/home/RoundSheet.tsx#RoundSheet; src/clubhouse/screens/home/QueueTile.tsx#QueueTile; src/clubhouse/screens/home/ScoringTile.tsx#TeamScoringTile; src/clubhouse/screens/home/Leaderboard.tsx#Row; src/clubhouse/screens/home/player-links.ts; src/clubhouse/screens/home/CoachQueue.tsx#queueParts; src/clubhouse/screens/home/Week.tsx#nextReplies; src/clubhouse/ui/PlayerPeek.tsx#coachHelmPlayerHref",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx",
@@ -1451,7 +1484,7 @@
     "category": 1,
     "item": 4,
     "name": "COACH_QUEUE_COUNTS_AS_ITS_SCREEN",
-    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
+    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
     "status": "implemented",
     "where": "src/clubhouse/data/home-queue.ts#loadCoachQueue; src/clubhouse/data/hub.ts#rsvpQueue, overdueTaskCount, unackedPostCount; src/clubhouse/screens/home/CoachQueue.tsx#CoachQueue, queueParts",
     "tests": [
@@ -1466,10 +1499,10 @@
     "page": "P002",
     "category": 1,
     "item": 5,
-    "name": "TEAM_PARTS_ON_THE_FORMS_LAST_10",
-    "meaning": "Coach Home's four parts (The team's game; under the team's form on desktop, after Team scoring on the phone) read the form's own Last 10 rounds of the active roster, hole-level only (Q-123): strokes gained per round in each part is Team Stats' own team figure (teamStrokesGained): the rounds of the players who have 3 rounds with strokes gained in that window, so a player's first round or two moves it neither here nor on Stats (no player at that floor: none), its change against the same players' previous ten (Q-112) coloured only when it clears its standard error, the part's plain stat (Fairways, Greens, Up and down, Putts) with the Tour's mark from the team's tour, and who gains and loses most from Team Stats' ranking (ties share a place and are named together; one ranked player, or everyone in one place, loses nothing). No other player's round reaches the figures.",
+    "name": "TEAM_SCORING_ON_THE_FORMS_LAST_10",
+    "meaning": "Coach Home's Team scoring tile reads the form's own rounds of the active roster, hole-level only (Q-123), for the window the span switch names (each player's newest ten, this season, or all): the average is Team Stats' own team figure, its change against the same players' previous ten (Q-112) is printed only when it clears its standard error, and the line is the team's average on each of its round days. Fewer than two round days draws the designed empty card. No other player's round reaches the figures.",
     "status": "implemented",
-    "where": "src/clubhouse/data/home.ts#teamLegs, legPeople, teamWindows; src/clubhouse/data/leg-rows.ts#legRows; src/clubhouse/data/stats-team.ts#teamGrid; src/clubhouse/screens/home/TeamLegs.tsx#TeamLegs, TeamLegsPhone",
+    "where": "src/clubhouse/data/home.ts#teamWindows, teamFormWindows; src/clubhouse/data/stats-team.ts#teamGrid; src/clubhouse/screens/home/ScoringTile.tsx#TeamScoringTile",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/home-data-completeness.test.ts",
@@ -1505,9 +1538,9 @@
     "category": 3,
     "item": 1,
     "name": "CLOCK_KEEPS_TIME",
-    "meaning": "The phone's Up next line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3).",
+    "meaning": "The Up next card's line (In 50 min, Happening now) is recomputed from the device clock every minute, so it needs no reload; when the event in Up next ends, the card moves on to the next timed event today from the page's own list, and with none left the page reads itself again once (HOME-3).",
     "status": "implemented",
-    "where": "src/clubhouse/lib/use-now.ts#useNow; src/clubhouse/screens/home/HomePhone.tsx#whenLabel",
+    "where": "src/clubhouse/lib/use-now.ts#useNow; src/clubhouse/screens/home/UpNext.tsx#upNextLine",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx"
     ]
@@ -1530,8 +1563,8 @@
     "item": 2,
     "name": "NO_ROUNDS_THIS_SEASON",
     "chCode": "CH-2302",
-    "meaning": "No rounds this season",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No rounds this season",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1596,8 +1629,8 @@
     "item": 8,
     "name": "A_TEAM_WITH_NOTHING_YET_NO_PLAYERS",
     "chCode": "CH-2308",
-    "meaning": "A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) A team with nobody on it yet: no players, no rounds, and every read answered (events or not: it rests on the people, not the calendar)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1618,8 +1651,8 @@
     "item": 10,
     "name": "FEWER_THAN_TWO_18_HOLE_ROUNDS",
     "chCode": "CH-2310",
-    "meaning": "Fewer than two 18-hole rounds (player Home Scoring)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Fewer than two 18-hole rounds (player Home Scoring)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1629,8 +1662,8 @@
     "item": 11,
     "name": "NO_FAIRWAYS_GREENS_SCRAMBLING_OR_PUTTS_LOGGED",
     "chCode": "CH-2311",
-    "meaning": "No fairways, greens, scrambling or putts logged (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No fairways, greens, scrambling or putts logged (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1662,8 +1695,8 @@
     "item": 14,
     "name": "NO_ROUND_IN_THE_TEAMS_LAST_10",
     "chCode": "CH-2314",
-    "meaning": "No round in the team's last 10 has hole scores (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) No round in the team's last 10 has hole scores (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1673,8 +1706,8 @@
     "item": 15,
     "name": "ROUNDS_WITH_HOLE_SCORES_BUT_NO_PLAYER",
     "chCode": "CH-2315",
-    "meaning": "Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Rounds with hole scores, but no player with 3 of them (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1695,8 +1728,8 @@
     "item": 17,
     "name": "NOTHING_LEFT_THIS_WEEK_BUT_AN_EVENT",
     "chCode": "CH-2316",
-    "meaning": "Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Nothing left this week, but an event or a trip after it (F-0006; a player is not told of a meeting past the loaded week)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1816,8 +1849,8 @@
     "item": 2,
     "name": "SEASON_ROUNDS_DONT_LOAD",
     "chCode": "CH-2202",
-    "meaning": "Season rounds (or the roster behind them) don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Season rounds (or the roster behind them) don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1915,8 +1948,8 @@
     "item": 11,
     "name": "THE_TEAMS_FORM_DOESNT_LOAD",
     "chCode": "CH-2211",
-    "meaning": "The team's form doesn't load (phone)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The team's form doesn't load (phone)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1959,8 +1992,8 @@
     "item": 15,
     "name": "A_PLAYERS_OWN_ROUNDS_DONT_LOAD",
     "chCode": "CH-2215",
-    "meaning": "A player's own rounds don't load (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) A player's own rounds don't load (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1970,8 +2003,8 @@
     "item": 16,
     "name": "SCRAMBLING_AND_THREE_PUTTS_DONT_LOAD",
     "chCode": "CH-2216",
-    "meaning": "Scrambling and three-putts don't load (player Home)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Scrambling and three-putts don't load (player Home)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -1981,8 +2014,8 @@
     "item": 17,
     "name": "THE_PLAYERS_SCORING_OR_PARTS_OF_THE",
     "chCode": "CH-2217",
-    "meaning": "The player's scoring or parts of the game crash while drawing",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The player's scoring or parts of the game crash while drawing",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2005,8 +2038,8 @@
     "item": 19,
     "name": "UP_AND_DOWN_FIGURES_DONT_LOAD",
     "chCode": "CH-2218",
-    "meaning": "Up-and-down figures don't load (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) Up-and-down figures don't load (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2016,8 +2049,8 @@
     "item": 20,
     "name": "THE_TOURS_MARKS_DONT_LOAD",
     "chCode": "CH-2219",
-    "meaning": "The Tour's marks don't load (coach Home, the team's four parts)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The Tour's marks don't load (coach Home, the team's four parts)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2038,8 +2071,8 @@
     "item": 22,
     "name": "THE_TEAMS_FOUR_PARTS_CRASH_WHILE_DRAWING",
     "chCode": "CH-2221",
-    "meaning": "The team's four parts crash while drawing (coach Home, desktop and phone)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-17, with the RD-002 Tile board) The team's four parts crash while drawing (coach Home, desktop and phone)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2225,7 +2258,7 @@
     "name": "CONTROLS_STAY_WITH_THEIR_ROLE",
     "meaning": "Home draws its own role's controls only: Player Home has no Message team, New event or N shortcut, no Plan, Add event or quick event types, no leaderboard and no link to another player's stats or thread, and Coach Home has no Message coach, New round or countdown; the \"not accepted\" line and Nudge on Up next are the coach's (HOME-2).",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/screens/home/PlayerHomePhone.tsx#PlayerHomePhone; src/clubhouse/screens/home/CoachHome.tsx#CoachHome",
+    "where": "src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/screens/home/CoachHome.tsx#CoachHome",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2274,7 +2307,7 @@
     "name": "PAGING_THE_LATEST_ROUND",
     "chCode": "CH-2601",
     "meaning": "Paging the latest round",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/home.md"
   },
   {
@@ -2338,9 +2371,9 @@
     "category": 17,
     "item": 3,
     "name": "TAPS_FOLLOW_THE_GRAMMAR",
-    "meaning": "Home's taps follow the haptic grammar: a selection tick for paging the latest round, opening a round's card, choosing a quick event type and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic.",
+    "meaning": "Home's taps follow the haptic grammar: a selection tick for opening a round's card and choosing the Scoring window, the light tap for New event (button or N), Add event and, on the phone, Message coach, and nothing for Message team; Home makes no change, so none of its own controls fires a success or error haptic.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomePhone.tsx; src/clubhouse/screens/home/PlayerHomePhone.tsx; src/clubhouse/screens/home/LatestRound.tsx; src/clubhouse/screens/home/PlayerGame.tsx",
+    "where": "src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomeBoard.tsx; src/clubhouse/screens/home/RoundsTile.tsx; src/clubhouse/screens/home/RoundSheet.tsx; src/clubhouse/screens/home/HomeSpanSwitch.tsx",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2438,9 +2471,9 @@
     "category": 19,
     "item": 1,
     "name": "PHONE_HOME",
-    "meaning": "At 820px and below both roles get the phone Home, never the desktop page shrunk: a hero with Up next, then for a coach Today, the team's scoring form, This week and Latest rounds, and for a player This week, Today, Your latest round, Scoring and the parts of the game; wider canvases get the desktop Home.",
+    "meaning": "At 820px and below both roles get the phone board, never the desktop page shrunk: one column of tiles in the order Up next, Today's plan, Scoring, Week, Queue (coach) or Latest rounds (player); wider canvases get the twelve-column desktop board.",
     "status": "implemented",
-    "where": "src/clubhouse/screens/home/HomePhone.tsx#HomePhone; src/clubhouse/screens/home/PlayerHomePhone.tsx#PlayerHomePhone; src/clubhouse/lib/use-phone.ts#useChPhone",
+    "where": "src/clubhouse/screens/home/HomeBoard.tsx#BoardPage; src/clubhouse/screens/home/CoachHome.tsx#CoachHome; src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome; src/clubhouse/lib/use-phone.ts#useChPhone",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -2466,9 +2499,9 @@
     "category": 23,
     "item": 1,
     "name": "FAILURES_REPORTED",
-    "meaning": "A section that crashes while drawing is reported through chReport with surface home.<section> (week, latestRound, leaderboard, upNext, today, form, game, legs) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round).",
+    "meaning": "A tile that crashes while drawing is reported through chReport with surface home.<section> (live, upNext, today, form, latestRound, week, queue) at high severity, a failed server read is logged through chLogServer('home', {read}), and the N shortcut and opening Up next or a round leave chTrail breadcrumbs (home new event (keyboard), home open next event, home open round).",
     "status": "implemented",
-    "where": "src/clubhouse/ui/SectionBoundary.tsx; src/clubhouse/data/home.ts; src/clubhouse/data/player-home.ts; src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/HomePhone.tsx",
+    "where": "src/clubhouse/ui/SectionBoundary.tsx; src/clubhouse/data/home.ts; src/clubhouse/data/player-home.ts; src/clubhouse/screens/home/HomeActions.tsx; src/clubhouse/screens/home/CoachHome.tsx; src/clubhouse/screens/home/PlayerHome.tsx",
     "tests": [
       "src/clubhouse/__tests__/home.test.tsx",
       "src/clubhouse/__tests__/player-home.test.tsx"
@@ -8771,6 +8804,39 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70650,
+    "page": "P007",
+    "category": 6,
+    "item": 50,
+    "name": "SENDING_A_REPORT_FAILS",
+    "chCode": "CH-7032",
+    "meaning": "Sending a report fails (Report message › Send)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70651,
+    "page": "P007",
+    "category": 6,
+    "item": 51,
+    "name": "BLOCKING_OR_UNBLOCKING_SOMEONE_FROM_MESSAGES_FAILS",
+    "chCode": "CH-7033",
+    "meaning": "Blocking or unblocking someone from Messages fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70652,
+    "page": "P007",
+    "category": 6,
+    "item": 52,
+    "name": "A_COACHS_REMOVE_MESSAGE_FAILS",
+    "chCode": "CH-7034",
+    "meaning": "A coach's Remove message fails (not a coach of the team, offline, or the server refuses)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -8896,6 +8962,50 @@
     "name": "REMOVE_A_MEMBER",
     "chCode": "CH-7504",
     "meaning": "Remove a member (the group's creator, never their own row)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71105,
+    "page": "P007",
+    "category": 11,
+    "item": 5,
+    "name": "A_REPORT_WAS_SENT",
+    "chCode": "CH-7505",
+    "meaning": "A report was sent",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71106,
+    "page": "P007",
+    "category": 11,
+    "item": 6,
+    "name": "REPORT_SOMEONE_ELSES_MESSAGE",
+    "chCode": "CH-7506",
+    "meaning": "Report someone else's message (hold › Report…, or the desktop menu)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71107,
+    "page": "P007",
+    "category": 11,
+    "item": 7,
+    "name": "BLOCK_SOMEONE",
+    "chCode": "CH-7507",
+    "meaning": "Block someone (hold › Block Eli, or from the report confirmation)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 71108,
+    "page": "P007",
+    "category": 11,
+    "item": 8,
+    "name": "A_COACH_REMOVES_SOMEONES_MESSAGE",
+    "chCode": "CH-7508",
+    "meaning": "A coach removes someone's message (hold › Remove message)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
@@ -9538,6 +9648,17 @@
     "name": "THE_TEAMS_COURSE_LOCATION",
     "chCode": "CH-8320",
     "meaning": "The team's course location (Team; migration 20261008150000, applied 2026-10-11)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80407,
+    "page": "P008",
+    "category": 4,
+    "item": 7,
+    "name": "BLOCKED_PEOPLE_NOBODY_BLOCKED",
+    "chCode": "CH-8305",
+    "meaning": "Blocked people, nobody blocked (phone sheet and desktop card)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10198,6 +10319,28 @@
     "name": "THE_TEAM_COACHHELM_SWITCHS_ACCESS_CHECK_OR",
     "chCode": "CH-8217",
     "meaning": "The team CoachHelm switch's access check or team row read fails (coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80646,
+    "page": "P008",
+    "category": 6,
+    "item": 46,
+    "name": "UNBLOCKING_SOMEONE_IN_BLOCKED_PEOPLE_FAILS",
+    "chCode": "CH-8031",
+    "meaning": "Unblocking someone in Blocked people fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80647,
+    "page": "P008",
+    "category": 6,
+    "item": 47,
+    "name": "THE_BLOCKED_PEOPLE_LIST_DOESNT_LOAD",
+    "chCode": "CH-8218",
+    "meaning": "The Blocked people list doesn't load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -12190,6 +12333,28 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90709,
+    "page": "P009",
+    "category": 7,
+    "item": 9,
+    "name": "COACH_CONCLUDED_BOARD_V2_THE_WINNER",
+    "chCode": "CH-09910",
+    "meaning": "Coach, concluded, board v2: the winner",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90710,
+    "page": "P009",
+    "category": 7,
+    "item": 10,
+    "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
+    "chCode": "CH-09911",
+    "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90801,
     "page": "P009",
     "category": 8,
@@ -13089,8 +13254,8 @@
     "item": 1,
     "name": "NO_EVENTS_NEED_A_REPLY",
     "chCode": "CH-10301",
-    "meaning": "No events in the next 7 days",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) No events in the next 7 days",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13133,8 +13298,8 @@
     "item": 5,
     "name": "A_COACH_WITH_NOTHING_POSTED",
     "chCode": "CH-10305",
-    "meaning": "A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13144,8 +13309,8 @@
     "item": 6,
     "name": "A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES",
     "chCode": "CH-10306",
-    "meaning": "A player with nothing from their coaches (EMPTY.hub.player)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13234,7 +13399,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13393,6 +13558,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100511,
+    "page": "P010",
+    "category": 5,
+    "item": 11,
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
+    "chCode": "CH-10111",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13509,8 +13685,8 @@
     "item": 11,
     "name": "UPDATES_DONT_LOAD",
     "chCode": "CH-10202",
-    "meaning": "Updates don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home's Updates list) Updates don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13664,6 +13840,28 @@
     "name": "SAVING_AN_EDIT_TO_A_TRIP_FAILS",
     "chCode": "CH-10013",
     "meaning": "Saving an edit to a trip fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100626,
+    "page": "P010",
+    "category": 6,
+    "item": 26,
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
+    "chCode": "CH-10014",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "RECENT_ROUNDS_DONT_LOAD",
+    "chCode": "CH-10213",
+    "meaning": "Recent rounds don't load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13859,7 +14057,7 @@
     "name": "CHANGING_TABS",
     "chCode": "CH-10602",
     "meaning": "Changing tabs",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13870,7 +14068,7 @@
     "name": "THE_TABS_PANEL_SWAPS",
     "chCode": "CH-10603",
     "meaning": "The tab's panel swaps",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13881,7 +14079,7 @@
     "name": "A_TAB_AN_RSVP_REPLY_AN_AUDIENCE",
     "chCode": "CH-10701",
     "meaning": "A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13903,7 +14101,7 @@
     "name": "THE_SECTIONS_ARE_REAL_TABS_AN_RSVP",
     "chCode": "CH-10801",
     "meaning": "The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event (\"Accept Team dinner\"); a task's box names the task and says when it's done",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14400,6 +14598,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110216,
+    "page": "P011",
+    "category": 2,
+    "item": 16,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR",
+    "chCode": "CH-11414",
+    "meaning": "Team rounds: a player is picked or cleared",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110280,
     "page": "P011",
     "category": 2,
@@ -14695,6 +14904,50 @@
     "name": "THE_COURSE_PAGES_HOLE_BY_HOLE_WITH",
     "chCode": "CH-11333",
     "meaning": "The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110427,
+    "page": "P011",
+    "category": 4,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER",
+    "chCode": "CH-11323",
+    "meaning": "Team rounds, Events tab: a picked player has played no event this season",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110428,
+    "page": "P011",
+    "category": 4,
+    "item": 28,
+    "name": "TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT",
+    "chCode": "CH-11324",
+    "meaning": "Team rounds: the search matches no event, round, player or course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110429,
+    "page": "P011",
+    "category": 4,
+    "item": 29,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS",
+    "chCode": "CH-11325",
+    "meaning": "Team rounds, Practice tab: no practice rounds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110430,
+    "page": "P011",
+    "category": 4,
+    "item": 30,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS",
+    "chCode": "CH-11326",
+    "meaning": "Team rounds, Events tab: the season has no tournament or qualifier round yet",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -15453,7 +15706,7 @@
     "name": "A_SUBMIT_COULDNT_REACH_THE_SERVER_AND",
     "chCode": "CH-11905",
     "meaning": "A submit couldn't reach the server, and the round is saved on the device",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
@@ -15596,6 +15849,116 @@
     "name": "THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST",
     "chCode": "CH-11924",
     "meaning": "The review is opened straight from Post round (`?just=submitted`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110720,
+    "page": "P011",
+    "category": 7,
+    "item": 20,
+    "name": "TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON",
+    "chCode": "CH-11926",
+    "meaning": "Team rounds: a withdrawal or disqualification on an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110721,
+    "page": "P011",
+    "category": 7,
+    "item": 21,
+    "name": "TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT",
+    "chCode": "CH-11927",
+    "meaning": "Team rounds: the words around an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110722,
+    "page": "P011",
+    "category": 7,
+    "item": 22,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2",
+    "chCode": "CH-11925",
+    "meaning": "Team rounds, Events tab: the season has one event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110723,
+    "page": "P011",
+    "category": 7,
+    "item": 23,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT",
+    "chCode": "CH-11928",
+    "meaning": "Team rounds, Events tab: counted rounds that belong to no event",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110724,
+    "page": "P011",
+    "category": 7,
+    "item": 24,
+    "name": "TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS",
+    "chCode": "CH-11929",
+    "meaning": "Team rounds, Practice: the days",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110725,
+    "page": "P011",
+    "category": 7,
+    "item": 25,
+    "name": "TEAM_ROUNDS_A_PLAYER_IS_PICKED",
+    "chCode": "CH-11930",
+    "meaning": "Team rounds: a player is picked (Select on the phone, or `?player=<id>`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110726,
+    "page": "P011",
+    "category": 7,
+    "item": 26,
+    "name": "TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE",
+    "chCode": "CH-11931",
+    "meaning": "Team rounds, desktop: the top row",
+    "status": "reserved",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110727,
+    "page": "P011",
+    "category": 7,
+    "item": 27,
+    "name": "TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR",
+    "chCode": "CH-11932",
+    "meaning": "Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110728,
+    "page": "P011",
+    "category": 7,
+    "item": 28,
+    "name": "THE_LIVE_CARDS_SECOND_LINE_AND_ROWS",
+    "chCode": "CH-11933",
+    "meaning": "The live card's second line and rows",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110729,
+    "page": "P011",
+    "category": 7,
+    "item": 29,
+    "name": "THE_LIVE_CARDS_FOOT",
+    "chCode": "CH-11934",
+    "meaning": "The live card's foot",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
@@ -16442,6 +16805,17 @@
       "src/clubhouse/__tests__/round-review.test.tsx",
       "src/clubhouse/__tests__/rounds.test.tsx"
     ]
+  },
+  {
+    "id": 111812,
+    "page": "P011",
+    "category": 18,
+    "item": 12,
+    "name": "TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN",
+    "chCode": "CH-11809",
+    "meaning": "Team rounds: a screen reader reaches an event board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
     "id": 111901,
@@ -18966,7 +19340,7 @@
     "item": 5,
     "name": "ASK_A_SEND_FAILS",
     "chCode": "CH-13921",
-    "meaning": "Ask: A send fails",
+    "meaning": "Ask: A send is refused for good (no Try again)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
@@ -19021,7 +19395,7 @@
     "item": 10,
     "name": "ASK_A_PROPOSED_ACTION_IS_CANCELLED",
     "chCode": "CH-13952",
-    "meaning": "Ask: A proposed action is cancelled",
+    "meaning": "Ask: A proposed action is set aside",
     "status": "reserved",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
@@ -20326,7 +20700,7 @@
     "name": "PRACTICE_THE_TIME_RIBBON_CHANGES",
     "chCode": "CH-13896",
     "meaning": "Practice: the time ribbon changes",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
@@ -22021,6 +22395,17 @@
     "name": "MESSAGE_DEMO_SESSION_EXPIRED",
     "chCode": "CH-15972",
     "meaning": "`?message=demo_session_expired`",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150731,
+    "page": "P015",
+    "category": 7,
+    "item": 31,
+    "name": "GOLF_DEMO_C_NAMES_A_COACH_IN",
+    "chCode": "CH-15973",
+    "meaning": "`/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -24036,6 +24421,39 @@
     "name": "LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS",
     "chCode": "CH-16691",
     "meaning": "Live round: a score changes who counts (MO-14)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161605,
+    "page": "P016",
+    "category": 16,
+    "item": 5,
+    "name": "PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE",
+    "chCode": "CH-16686",
+    "meaning": "Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161606,
+    "page": "P016",
+    "category": 16,
+    "item": 6,
+    "name": "PLAYER_HOME_A_ROUND_FROM_AN_EARLIER",
+    "chCode": "CH-16687",
+    "meaning": "Player Home: a round from an earlier day with some holes in, not posted (home-02)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161607,
+    "page": "P016",
+    "category": 16,
+    "item": 7,
+    "name": "THE_LINE_UNDER_THE_COURSE_ON_EITHER",
+    "chCode": "CH-16688",
+    "meaning": "The line under the course on either card (home-02)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

@@ -84,7 +84,7 @@ describe('stage 4: since the focus was set', () => {
   it('says the rounds since and the number on the day', () => {
     const r = focusRead({ ...link, set_on: dates[dates.length - 4]! }, sheet);
     expect(r.rounds_since).toBe(3);
-    expect(r.since_text).toMatch(/^Focus set \d{1,2} [A-Z][a-z]{2} on approach, 2\.0 strokes a round lost then\. Since then: 3 rounds, from 2\.0 to 0\.\d strokes a round lost\.$/);
+    expect(r.since_text).toMatch(/^Focus set [A-Z][a-z]{2} \d{1,2} on approach, 2\.0 strokes a round lost then\. Since then: 3 rounds, from 2\.0 to 0\.\d strokes a round lost\.$/);
     expect(r.word).toBe('too_early');
     expect(r.word_text).toBe('Too early: the verdict comes after 8 rounds');
     const figures = Object.values(r.figures).join(' ');
@@ -106,7 +106,7 @@ describe('stage 4: since the focus was set', () => {
   });
   it('the line the moment a focus is set: no round counted yet', () => {
     const r = focusJustSet({ ...link, set_on: '2026-11-03' });
-    expect(r.since_text).toBe('Focus set 3 Nov on approach, 2.0 strokes a round lost then. No round counted since yet.');
+    expect(r.since_text).toBe('Focus set Nov 3 on approach, 2.0 strokes a round lost then. No round counted since yet.');
     expect(r.word).toBe('too_early');
   });
 });

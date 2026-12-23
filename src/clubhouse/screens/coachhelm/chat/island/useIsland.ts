@@ -80,7 +80,8 @@ export function useIsland({ messages, busy, ended = false }: { messages: UIMessa
   }, [busy]);
 
   const waitingForCoach = !!turn && !live && turn.blocks.some((b) => b.kind === 'proposal' && (b.view.status === 'live' || b.view.status === 'preparing'));
-  const seconds = s && s.endedAt !== null ? (s.endedAt - s.at) / 1000 : turn?.durationMs != null ? turn.durationMs / 1000 : null;
+  // The server's figure once there is one, so the turn says the same when the thread is opened again; until then this browser's count.
+  const seconds = turn?.durationMs != null ? turn.durationMs / 1000 : s && s.endedAt !== null ? (s.endedAt - s.at) / 1000 : null;
 
   // Real work only: two steps, or one that is still running after a beat.
   const fresh = s ? steps - s.base : 0;

@@ -49,8 +49,8 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   { jobType: 'v3-goal-suggestions-write', path: '/api/cron/v3/goal-suggestions-write', cadenceMinutes: DAILY, schedule: '20 3 * * *' },
   { jobType: 'v3-goal-suggestions-evaluate', path: '/api/cron/v3/goal-suggestions-evaluate', cadenceMinutes: DAILY, schedule: '20 4 * * *' },
   { jobType: 'integrity-check', path: '/api/cron/integrity-check', cadenceMinutes: DAILY, schedule: '0 7 * * *' },
-  // The shared demo login restore (the route keeps its old golf-demo-refresh name). The daily demo team regeneration it once
-  // also ran was removed with golf_demo_refresh_v1 (never on in production); the generator runs by hand (npm run golf:demo:refresh).
+  // Restores the shared demo login, then regenerates the demo team for today. The team part does nothing until a first run by
+  // hand (npm run golf:demo:refresh -- --apply) has written to the database.
   { jobType: 'golf-demo-refresh', path: '/api/cron/golf-demo-refresh', cadenceMinutes: DAILY, schedule: '35 9 * * *' },
   { jobType: 'log-retention', path: '/api/cron/log-retention', cadenceMinutes: DAILY, schedule: '30 7 * * *' },
   { jobType: 'admin-digest', path: '/api/cron/admin-digest', cadenceMinutes: DAILY, schedule: '0 11 * * *' },
@@ -71,6 +71,9 @@ export const CRON_REGISTRY: readonly CronRegistryEntry[] = [
   // offset to :20 so it doesn't land on the same minute as event-reminders
   // (top of hour) or task-reminders (:05).
   { jobType: 'ingest-gmail-replies', path: '/api/cron/ingest-gmail-replies', cadenceMinutes: 60, schedule: '20 * * * *' },
+  // Meetings coaches booked on Google, read into the CRM. A 200 that says so while no calendar is connected in its Settings.
+  { jobType: 'crm-bookings', path: '/api/cron/crm-bookings', cadenceMinutes: 15, schedule: '*/15 * * * *' },
+  { jobType: 'refresh-coach-pages', path: '/api/cron/refresh-coach-pages', cadenceMinutes: 15, schedule: '*/15 * * * *' },
   { jobType: 'helm-debug-prune', path: '/api/cron/helm-debug-prune', cadenceMinutes: DAILY, schedule: '30 4 * * *' },
   // Supabase zero-cost observability Phase 1 (#1786): schedules mirror vercel.json byte-for-byte.
   { jobType: 'db-health-sampler', path: '/api/cron/db-health-sampler', cadenceMinutes: 5, schedule: '*/5 * * * *' },

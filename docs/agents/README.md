@@ -59,7 +59,10 @@ Vendor skills installed with `npx skills` are tracked in `skills-lock.json`.
 | `code-reviewer` | fresh-context review of a non-trivial diff |
 | `security-reviewer` | auth, RLS, PII, API routes, storage, secrets |
 | `db-migration-reviewer` | schema, RLS, grants or migrations |
+| `design-researcher` | before new or redesigned UI: real references, three directions, a checkable bar |
 | `clubhouse-design-reviewer` | Clubhouse design review with browser evidence |
+| `native-designer`, `hig-critic` | spec a native iOS surface; grade iOS screenshots against Apple's guidelines |
+| `sim-qa`, `perf` | run and triage the iOS checks; explain dropped frames |
 | `verifier` | an independent check of a done claim |
 | `helm-reader`, `helm-worker` | read-only investigation and bounded implementation; used by the workflows |
 | `playwright-test-planner`, `-generator`, `-healer` | plan, write, repair e2e |
@@ -68,7 +71,7 @@ Generic research and planning use Claude's built-in Explore and Plan.
 
 ## Commands and workflows
 `/gates` (pick and run checks), `/worktree` (isolated checkout), `/status` (repo health), `/held`
-(held migrations), `/cleanup-db` (unused-object report), `/land` (merge, only when Nick says).
+(held migrations), `/cleanup-db` (unused-object report), `/land` (merge; who may: `AGENTS.md` "Invariants").
 Multi-agent workflows in `.claude/workflows/`: `/helm-review` and `/helm-fix-ci`.
 
 ## Hooks (registered in `.claude/settings.json`)
@@ -105,7 +108,7 @@ In an audit session (`HELM_AUDIT=1`) one hook refuses production targets. CI on 
 
 Worktree cleanup: `npm run worktrees:park` / `worktrees:retire`. STANDING OWNER AUTHORIZATION covers
 checkouts the tool verdicts PARKABLE and branches it verdicts merged; `npm run pr:land -- <n>` runs `--retire`
-itself after a merge (and merging waits on Nick's word).
+itself after a merge.
 
 ## Drift between docs, settings and tools
 

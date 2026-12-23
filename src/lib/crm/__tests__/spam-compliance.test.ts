@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { lintTemplate, KNOWN_MERGE_TAGS } from '@/lib/crm/spam-compliance';
+import { lintTemplate, KNOWN_MERGE_TAGS, withFix } from '@/lib/crm/spam-compliance';
 
+// Plain text carries its own greeting, sign-off and way out, so nothing is added to it.
 const COMPLIANT_PLAIN = {
   subject: 'Quick intro — {school} Golf',
-  format: 'plain' as const,
+  format: 'text' as const,
   body: [
     'Hi {first_name},',
     '',
@@ -143,5 +144,54 @@ describe('lintTemplate — HTML-specific checks', () => {
       format: 'html',
     });
     expect(report.checks.find((c) => c.id === 'substance')?.level).toBe('pass');
+  });
+});
+
+describe('lintTemplate — what some coaches would read wrong', () => {
+  const ADDRESS = '12 Main Street, Springfield, NC 27000';
+  const check = (id: string, input: Parameters<typeof lintTemplate>[0]) => lintTemplate(input).checks.find((c) => c.id === id);
+  const everyone = { total: 100, missing: {}, nearCustomers: 4 };
+
+  it('adds a way out and the saved address where they are missing', () => {
+    const draft = { subject: 'Hello', body: 'Would a walkthrough help?', format: 'text' as const, postalAddress: ADDRESS };
+    const wayOut = withFix(draft, check('opt-out', draft)!.fix);
+    const both = withFix(wayOut, check('address', wayOut)!.fix);
+    expect(both.body).toContain(ADDRESS);
+    expect(lintTemplate(both).checks.filter((c) => c.level === 'fail')).toEqual([]);
+  });
+
+  it('puts the fix inside a page of HTML, not after it', () => {
+    const { fix } = check('opt-out', { subject: 'Hello', body: '<html><body><p>Hi</p></body></html>', format: 'html' })!;
+    expect(fix!.body).toMatch(/unsubscribe_url[^]*<\/body><\/html>$/);
+  });
+
+  it('corrects an address that is not the one in Settings', () => {
+    const draft = { subject: 'Hello', body: 'Reply STOP to stop.\n9 Oak Ave, Springfield, NC 27001', format: 'text' as const, postalAddress: ADDRESS };
+    expect(check('address', draft)!.level).toBe('warn');
+    expect(withFix(draft, check('address', draft)!.fix).body).toBe(`Reply STOP to stop.\n${ADDRESS}`);
+  });
+
+  it('asks nothing of a letter that Helm finishes itself, but says when it greets twice', () => {
+    const letter = { subject: 'Hello', body: 'Hi {first_name},\n\nWould a walkthrough help?\n\nBest,\nSam', format: 'plain' as const, postalAddress: ADDRESS };
+    expect([check('opt-out', letter)!.level, check('address', letter)!.level, check('twice', letter)!.level]).toEqual(['pass', 'pass', 'warn']);
+    expect(check('twice', letter)!.fix!.body).toBe('Would a walkthrough help?');
+  });
+
+  it('counts who has a detail missing, and gives them other words', () => {
+    const draft = { subject: 'Golf at {school}', body: 'Hi {first_name},', format: 'text' as const, audience: { ...everyone, missing: { school: 3 } } };
+    expect(check('gaps', draft)).toMatchObject({ level: 'warn', detail: expect.stringContaining('3 have no school') });
+    expect(check('gaps', draft)!.fix!.subject).toBe('Golf at {school|your school}');
+  });
+
+  it('says how few a claim about their conference is true for', () => {
+    const claim = { subject: 'Hello', body: 'A few {conference} programs use us.', format: 'text' as const };
+    expect(check('conference-claim', { ...claim, audience: everyone })!.detail).toContain('4 of 100');
+    expect(check('conference-claim', { ...claim, audience: { ...everyone, nearCustomers: 100 } })).toBeUndefined();
+    expect(check('conference-claim', { ...claim, body: 'Who runs golf in the {conference}?', audience: everyone })).toBeUndefined();
+  });
+
+  it('asks for neither an address nor a way out in a conversation', () => {
+    const answer = lintTemplate({ subject: 'Re: price', body: 'Hi Pat, how many players do you have?', format: 'text', conversation: true });
+    expect(answer.checks.filter((c) => c.level !== 'pass')).toEqual([]);
   });
 });

@@ -103,7 +103,7 @@ const MEANING: Record<VerdictWord, string> = {
   cant_tell: 'the rounds since cannot tell',
 };
 
-/** "Focus set 3 Nov on approach, 1.4 strokes a round lost then." From the link alone. */
+/** "Focus set Nov 3 on approach, 1.4 strokes a round lost then." From the link alone. */
 export function focusSetText(link: Pick<FocusLink, 'set_on' | 'part' | 'value_on_day'>, f: Figures = new Figures()): string {
   const day = f.put('focus_day', dayText(link.set_on));
   const was = f.put('focus_was', oneDecimal(link.value_on_day));

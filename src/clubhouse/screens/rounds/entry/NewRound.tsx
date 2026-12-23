@@ -21,7 +21,7 @@ import { RecoveryHost, RoundRuntime, type RoundRuntimeRoutes } from './RoundRunt
 import { useRoundDoneKey } from './use-done-key';
 import { ENGINE_ROUTES } from './routes';
 import { roundHeading, trackingRound, type ChRoundSession } from './session';
-import { afterSavedCourseStart, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
+import { afterSavedCourseStart, libraryCourseWithTees, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
 import type { ChCourseGlance } from '../../../data/course-glance';
 import { canvasScrollNow } from '../../../lib/smooth-scroll';
 
@@ -95,6 +95,11 @@ export function NewRound({
     () => ({
       ...SETUP_READ_PORTS,
       start: async (form) => {
+        // A course typed in by hand that the library has, with tees: the round would have no tee, so pick it from the list.
+        const inLibrary = await libraryCourseWithTees(form.pick);
+        if (inLibrary) {
+          return { ok: false, error: `${inLibrary.name} is in the course list with its tees. Choose it there, so your round keeps its tee.`, kind: 'final' };
+        }
         const result = await latest.current.start(toStartForm(form));
         if (result.ok) {
           // A round from one of the player's saved courses: its use is noted, and one with no library course behind it

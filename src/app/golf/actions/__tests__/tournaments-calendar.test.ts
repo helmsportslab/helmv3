@@ -113,7 +113,7 @@ describe('createTournamentFromCalendar', () => {
     m.rpc.golf_tournament_create_from_calendar = () => made();
     await createTournamentFromCalendar(input({ requiresRsvp: true }));
     expect(m.notices).toHaveBeenCalledTimes(1);
-    expect(m.notices.mock.calls[0]![0]).toMatchObject({ eventId: R1, userIds: ['u-p1'], title: 'You’re invited: Pinehurst Invitational', message: 'Thu 5 to Sat 7 Nov at Pinehurst No. 2. Reply for each round.', refresh: false });
+    expect(m.notices.mock.calls[0]![0]).toMatchObject({ eventId: R1, userIds: ['u-p1'], title: 'You’re invited: Pinehurst Invitational', message: 'Thu, Nov 5 to Sat 7 at Pinehurst No. 2. Reply for each round.', refresh: false });
     expect(m.after).toHaveLength(1);
     await m.after[0]!();
     expect(m.fanInvite).toHaveBeenCalledTimes(1);
@@ -242,6 +242,12 @@ describe('setTournamentCancelled', () => {
     m.rpc.golf_tournament_set_cancelled = () => ({ data: { version: 5, changed_event_ids: [R1, R2] }, error: null });
     await setTournamentCancelled(TID, null, true, null, 4);
     expect(m.after).toHaveLength(1);
+    await m.after[0]!();
+    expect(m.fanCancel.mock.calls[0]![0]).toMatchObject({ eventId: R1, title: 'Pinehurst Invitational' });
+  });
+  it('the notice is the first round’s, whatever order the database gives the changed rounds in', async () => {
+    m.rpc.golf_tournament_set_cancelled = () => ({ data: { version: 5, changed_event_ids: [R2, R1] }, error: null });
+    await setTournamentCancelled(TID, null, true, null, 4);
     await m.after[0]!();
     expect(m.fanCancel.mock.calls[0]![0]).toMatchObject({ eventId: R1, title: 'Pinehurst Invitational' });
   });

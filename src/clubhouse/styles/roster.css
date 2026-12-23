@@ -496,9 +496,6 @@ a.ch-rs-peek__dev:focus-visible {
   vertical-align: -0.15em;
 }
 /* Strokes gained by leg under the figures, and the CoachHelm counts' "Didn't load". The figure takes the gain or loss ink. */
-.ch-rs-peek__memo {
-  background: var(--ch-ivory-50);
-}
 /* Availability (desktop panel and phone profile): the choice, a note when injured or away, and what it does not do. */
 .ch-rs-avail__seg {
   display: flex;
@@ -571,17 +568,17 @@ a.ch-rs-peek__dev:focus-visible {
   min-height: 44px;
   padding: 6px 8px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-ivory-25);
-  box-shadow: 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   /* motion audit F6: no paint-property transition */
 }
 @media (hover: hover) {
   .ch-rs-em__box:hover {
-    box-shadow: 0 0 0 1px var(--ch-border-strong), inset 0 1px 2px rgb(28 25 18 / 0.06);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-rs-em__box:focus-within {
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-rs-em__box[data-invalid]:not(:focus-within) {
   box-shadow: 0 0 0 1px var(--ch-danger-600), 0 0 0 4px rgb(176 58 46 / 0.1);
@@ -2705,13 +2702,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* The first action, then the other under it, as the empty designs draw them on a phone. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  [data-ch-crh='on'] .ch-empty__action {
-    flex-direction: column;
-    align-items: center;
-  }
 }
 /* A player's page sits on the same page colour as the Roster it came from. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {

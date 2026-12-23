@@ -1,8 +1,12 @@
 'use client';
 
+import { Lock } from 'lucide-react';
+import { Avatar } from '../../../../ui/Avatar';
+import { CoachMark } from '../CoachMark';
+import { Icon } from '../../../../ui/Icon';
 import { missingRows, unsetOf, type BodyProps } from './bodies-schedule';
 import { count, dayWords, factOf, peopleOf, plural, restOf, valueOf } from './facts';
-import { Body, Bubble, Change, Clamp, Delivery, Diff, Meta, Notice, People, Quote, Thing, Who, sentence, tense } from './kit';
+import { Body, Bubble, Change, Clamp, Delivery, Diff, Meta, Notice, People, Quote, Thing, Warning, Who, sentence, tense } from './kit';
 import type { CardPerson } from './types';
 import { pluralWord } from '../../../../lib/plural';
 
@@ -228,8 +232,39 @@ export function PublishPlanBody(props: BodyProps) {
   const everyone = pub?.people;
   const people = everyone ? everyone.map((x) => ({ id: x.id ?? x.name, name: x.name })) : (pub?.coins ?? []).map((c) => who(roster, c.name));
   const lede = tense(phase, { will: `Sends to ${tells}`, did: `Sent to ${tells}`, not: `Not sent. It would have gone to ${tells}.` });
+  const lead =
+    pub ? (
+      <div className="ch-akc-pubA">
+        <div className="ch-akc-pubA__who">
+          <span className="ch-akc-pubA__avs" aria-hidden="true">
+            {pub.coins.slice(0, 3).map((c) => (
+              <Avatar key={c.name} name={c.name} size="xs" />
+            ))}
+            {pub.coins.length - 3 + (pub.coinsMore ?? 0) > 0 && <span className="ch-akc-pubA__more ch-num">+{pub.coins.length - 3 + (pub.coinsMore ?? 0)}</span>}
+          </span>
+          <span className="ch-akc-pubA__tells">{tells}</span>
+          {pub.teamChat !== undefined && (
+            <span className="ch-akc-pubA__lock">
+              <Icon icon={Lock} size={12} /> Team only
+            </span>
+          )}
+        </div>
+        {pub.sample && (
+          <div className="ch-akc-pubA__sample">
+            <span className="ch-akc-pubA__app" aria-hidden="true">
+              <CoachMark />
+            </span>
+            <span>
+              <small>What {pub.sample.player} sees in Team chat</small>
+              <b>{pub.sample.title}</b>
+              <span>{pub.sample.body}</span>
+            </span>
+          </div>
+        )}
+      </div>
+    ) : undefined;
   return (
-    <Body label={lede} card={props}>
+    <Body label={lede} card={props} lead={lead}>
       <Who proposal={p} density={density}>
         <People people={people} total={everyone ? people.length : people.length + (pub?.coinsMore ?? 0)} density={density} label="people" />
       </Who>
@@ -305,21 +340,27 @@ export function PlanBody(props: BodyProps) {
   const now = valueOf(p, 'Now');
   const after = valueOf(p, 'After');
   const subject = ['Event', 'Focus area', 'Goal', 'Signal', 'Task', 'Qualifier'].map((l) => valueOf(p, l)).find(Boolean);
+  // The plan's summary is this card's title: only what it leaves out ("Fri 22 to Sun 24 Jan") is said under it.
+  const more = subject?.split(' · ').filter((part) => !p.summary.includes(part)).join(' · ');
+  const check = valueOf(p, 'Check first');
+  const happens = valueOf(p, 'What happens');
   const sees = factOf(p, 'They see') ?? factOf(p, 'In the app they see');
   const [title, ...rest] = (sees?.value ?? '').split('\n');
   // How far a change to one date of a series goes is said in view: it is what the change leaves alone.
   const series = valueOf(p, 'Series');
   return (
-    <Body label={lede} card={props} rows={[...missingRows(p), ...restOf(p, [...SAID, ...(series ? ['Series'] : []), ...(subject ? ['Event', 'Focus area', 'Goal', 'Signal', 'Task', 'Qualifier'] : []), ...(now && after ? ['Now', 'After'] : [])])]} wordless={!title}>
+    <Body label={lede} card={props} rows={[...missingRows(p), ...restOf(p, [...SAID, 'Check first', 'What happens', ...(series ? ['Series'] : []), ...(subject ? ['Event', 'Focus area', 'Goal', 'Signal', 'Task', 'Qualifier'] : []), ...(now && after ? ['Now', 'After'] : [])])]} wordless={!title}>
       <Who proposal={p} density={density}>
         {copy.reach === 'sends' && <People people={people} density={density} />}
       </Who>
-      {subject && <p className="ch-akc-subject">{subject}</p>}
+      {check && <Warning>{check.split('\n').join(' ')}</Warning>}
+      {more && <p className="ch-akc-subject">{more}</p>}
       {now && after && <Diff now={now} after={after} />}
       <Delivery proposal={p} phase={phase} density={density}>
         {copy.reach === 'sends' && title && <Notice title={title} body={rest.join('\n')} caption="What each of them gets" density={density} />}
       </Delivery>
       {series && <Change>{sentence(series)}</Change>}
+      {happens && <Change>{sentence(happens)}</Change>}
     </Body>
   );
 }

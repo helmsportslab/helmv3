@@ -32,6 +32,8 @@ CREATE OR REPLACE TRIGGER "trg_crm_tasks_updated_at" BEFORE UPDATE ON "public"."
 
 CREATE OR REPLACE TRIGGER "trg_guard_users_role_self_change" BEFORE UPDATE OF "role" ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."guard_users_role_self_change"();
 
+CREATE OR REPLACE TRIGGER "trg_crm_contact_log_touch_coach" AFTER INSERT ON "public"."crm_contact_log" FOR EACH ROW EXECUTE FUNCTION "public"."crm_contact_log_touch_coach"();
+
 CREATE OR REPLACE TRIGGER "trg_stop_sequences_on_reply" AFTER INSERT ON "public"."crm_replies" FOR EACH ROW EXECUTE FUNCTION "public"."stop_sequences_on_reply"();
 
 CREATE OR REPLACE TRIGGER "trg_write_suppression_on_unsubscribe" AFTER INSERT ON "public"."email_events" FOR EACH ROW EXECUTE FUNCTION "public"."write_suppression_on_unsubscribe"();
@@ -39,6 +41,8 @@ CREATE OR REPLACE TRIGGER "trg_write_suppression_on_unsubscribe" AFTER INSERT ON
 CREATE OR REPLACE TRIGGER "update_demo_requests_updated_at" BEFORE UPDATE ON "public"."demo_requests" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
 
 CREATE OR REPLACE TRIGGER "update_login_attempts_updated_at" BEFORE UPDATE ON "public"."login_attempts" FOR EACH ROW EXECUTE FUNCTION "public"."update_updated_at_column"();
+
+CREATE OR REPLACE TRIGGER "users_forget_in_logs_on_delete" BEFORE DELETE ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "helm_private"."users_forget_in_logs"();
 
 CREATE OR REPLACE TRIGGER "validate_notification_preferences_trigger" BEFORE INSERT OR UPDATE ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."validate_notification_preferences"();
 

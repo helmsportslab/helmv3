@@ -65,6 +65,12 @@ describe('public player profile inside the real (public) LazyMotion scope', () =
     // `inkSettles` starts hidden; without a working LazyMotion ancestor the
     // surname would stay invisible forever — the exact bug PublicMotionScope
     // was introduced to fix, re-asserted through this page's own tree.
-    await waitFor(() => expect(screen.getByText('Delgado')).toBeVisible());
+    // Read as a number: Motion 15 mounts the hidden variant at 0.001, not 0,
+    // which jest-dom's `toBeVisible()` already counts as visible, so it
+    // would pass with the name still stuck. No inline opacity means settled.
+    await waitFor(() => {
+      const { opacity } = screen.getByText('Delgado').style;
+      expect(opacity === '' ? 1 : Number(opacity)).toBeGreaterThan(0.001);
+    });
   });
 });

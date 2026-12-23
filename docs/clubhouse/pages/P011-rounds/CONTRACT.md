@@ -44,6 +44,64 @@ the preview, from fixtures and fake ports. Picking a hole in the review changes
 state only, so a reload opens on the first hole over par again. A test covers
 110101 to 110115.
 
+### Team rounds (RD-004): event boards and a player filter
+
+The coach's Team rounds (`screens/rounds/TeamRounds.tsx`), top to bottom:
+header, the four season figures, tools (search, a player Select, Events |
+Practice | All, Export), the picked player's form card, the latest event, the
+other events and Practice (on desktop the latest event and Practice sit side by
+side in one top row, then the other events two across; there is no Players
+rail). Codes: CH-11809, CH-11925 to CH-11934 in the catalog.
+
+- **Tabs.** Events (default) shows one leaderboard per tournament or qualifier
+  this season, newest first, then the counted rounds that belong to no event
+  ("Other counted rounds"). Practice shows practice rounds by day (one row per
+  date: "N players · course", first names, a "Best" plate). All is the old
+  ledger, unchanged. The tab, the search and the player come back with the page
+  (session state).
+- **Boards and ranking.** `buildTeamEvents` (`data/team-events.ts`, run on the
+  server by `loadTeamRounds`) ranks each event by the qualifier page's rule;
+  ties print "T2", a withdrawal sorts last with "WD after N" and does not rank.
+  A row is one link to the player's latest round in the event. The latest event
+  is the green feature board (top 3 on the phone, top 5 on desktop, foot "Team
+  low" at the left and "All N players ›" at the right: a link to the event, else
+  it expands in place); the phone feature prints short names ("Theo M."); the
+  leader's position is champagne; the rest are plain boards, two across when the
+  main column is 720px or wider. An event with five or more rounds folds each
+  row (name, then the plates).
+- **Player filter.** The player Select in the tools row ("All players" first;
+  phone and desktop alike) picks one player, mirrored in `?player=<id>`
+  (replaced, never pushed; an id off the roster is ignored). The figures become
+  that player's four; the boards keep only their events, with the player's row
+  tinted and shown after a "…" gap when below the shown rows; a form card shows
+  the last 6 (desktop 12) counted rounds and one trend line ("N a round better
+  since August"; the line under the name is the class, Sr, Jr, So or Fr). The
+  pick is announced in a polite live region (CH-11414); focus stays where it
+  was.
+- **Live card.** While a tournament or qualifier round has a player on the
+  course, `LiveEventCard` takes the feature slot (CH-11932 to CH-11934): "Live ·
+  Round 1 of 2", the type pill, the event name, "course · team +1 counting
+  four", a row per player (first name on the phone, five tiles with full names
+  on desktop; "thru 14", to par; the dot is champagne), then "Updates as each
+  hole is posted". The event has no board of its own meanwhile, and the newest
+  finished event becomes the first ordinary board. It reads the page's
+  `LiveSnapshot` and is current through `useLiveRounds`; the match is made on
+  the client. Hidden when a player is picked who is not on the course. A failed
+  live read is never an empty slot: CH-2222 with Try again when nothing is on
+  the card, CH-16604 or CH-16605 on its foot when lanes are kept. When only
+  practice rounds are out, the old "Live now" band (CH-16630) still shows above
+  the book.
+- **States.** Loading, empty, no match, one event, long names, WD rows, the
+  events read failing (CH-11221, the other tabs still work), stale data and the
+  roster failing each have a preview state
+  (`/clubhouse-preview/team-rounds?state=`).
+- **Motion, a named exception.** On this page alone the first view in a session
+  rises in with a staggered entrance and the four figures count up
+  (DESIGN_RULES, the ninth exception; `team-motion.ts`; pinned in
+  `motion-gate.test.ts`). Under Reduce Motion both are one 180 ms opacity fade
+  (`CH_FADE_MS`); never again on a revisit, tab change, player pick or search.
+  The live dot pulses three times and rests (`.ch-pulse`).
+
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 110101 | — | `LIBRARY_READY` | Rounds opens for a player on "Your rounds", read on the server before first paint: the round in progress (or the idle card, "No round in progress") beside the season card, then the search and grouping tools and every posted round by month or by course. The header reads "Since August 1 · N counted rounds". Only the player's own rounds are read (110803). |
@@ -96,6 +154,7 @@ a course's tees (CH-11404), the scorecard (CH-11405), and a hole saving
 | 110213 | CH-11412 | `TEAM_ROUNDS_IS_REFRESHING_WITH_THE_PAGE` | Team rounds is refreshing (a Try again is running) with the page on screen |
 | 110214 | CH-11413 | `TEAM_ROUNDS_IS_LOADING` | Team rounds is loading |
 | 110215 | CH-11421 | `THE_COURSE_PAGE_DIDNT_LOAD` | The course page didn't load (P-7) |
+| 110216 | CH-11414 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED_OR` | Team rounds: a player is picked or cleared |
 | 110280 | CH-11480 | `EXPORT_IS_READING_THE_HOLES_OF_THE` | Export is reading the holes of the rounds it holds (F-02) |
 
 ## 03 — Background loading / refresh
@@ -150,6 +209,10 @@ was empty (110413). A test covers 110413.
 | 110424 | CH-11330 | `A_COURSE_PAGE_THIS_VIEWER_HAS_NO` | A course page this viewer has no rounds at: a valid key with no rounds, or another player's course |
 | 110425 | CH-11331 | `A_COACHS_COURSE_PAGE_FOR_A_PLAYER` | A coach's course page for a player who isn't on their team |
 | 110426 | CH-11333 | `THE_COURSE_PAGES_HOLE_BY_HOLE_WITH` | The course page's Hole by hole with no round here entered hole by hole (or the holes didn't load) |
+| 110427 | CH-11323 | `TEAM_ROUNDS_EVENTS_TAB_A_PICKED_PLAYER` | Team rounds, Events tab: a picked player has played no event this season |
+| 110428 | CH-11324 | `TEAM_ROUNDS_THE_SEARCH_MATCHES_NO_EVENT` | Team rounds: the search matches no event, round, player or course |
+| 110429 | CH-11325 | `TEAM_ROUNDS_PRACTICE_TAB_NO_PRACTICE_ROUNDS` | Team rounds, Practice tab: no practice rounds |
+| 110430 | CH-11326 | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS` | Team rounds, Events tab: the season has no tournament or qualifier round yet |
 | 110490 | CH-11390 | `A_COACH_ON_A_PLAYERS_ROUND_FLOW` | A coach on a player's round flow: /rounds/new, /rounds/recover or /rounds/continue/[id] (GAP-R-12) |
 | 110491 | CH-11391 | `A_COACH_ON_A_COURSE_PAGE_WITH` | A coach on a course page with no player named, or a player id that isn't one (GAP-S-20) |
 
@@ -294,13 +357,23 @@ load, with Try again (CH-11208 to CH-11210).
 | 110717 | CH-11922 | `SAVE_IMAGE_DOWNLOADED_THE_PICTURE` | Save image downloaded the picture |
 | 110718 | CH-11923 | `SHARING_THE_CARD_FAILS` | Sharing the card fails (not closing the share sheet, not a refused share) |
 | 110719 | CH-11924 | `THE_REVIEW_IS_OPENED_STRAIGHT_FROM_POST` | The review is opened straight from Post round (`?just=submitted`) |
+| 110720 | CH-11926 | `TEAM_ROUNDS_A_WITHDRAWAL_OR_DISQUALIFICATION_ON` | Team rounds: a withdrawal or disqualification on an event board |
+| 110721 | CH-11927 | `TEAM_ROUNDS_THE_WORDS_AROUND_AN_EVENT` | Team rounds: the words around an event board |
+| 110722 | CH-11925 | `TEAM_ROUNDS_EVENTS_TAB_THE_SEASON_HAS_2` | Team rounds, Events tab: the season has one event |
+| 110723 | CH-11928 | `TEAM_ROUNDS_EVENTS_TAB_COUNTED_ROUNDS_THAT` | Team rounds, Events tab: counted rounds that belong to no event |
+| 110724 | CH-11929 | `TEAM_ROUNDS_PRACTICE_TAB_THE_WEEKS` | Team rounds, Practice: the days |
+| 110725 | CH-11930 | `TEAM_ROUNDS_A_PLAYER_IS_PICKED` | Team rounds: a player is picked (Select on the phone, or `?player=<id>`) |
+| 110726 | CH-11931 | `TEAM_ROUNDS_DESKTOP_THE_PLAYERS_RAIL_BESIDE` | Team rounds, desktop: the top row |
+| 110727 | CH-11932 | `TEAM_ROUNDS_EVENTS_TAB_A_TOURNAMENT_OR` | Team rounds, Events tab: a tournament or qualifier round is on the course (any lane in a non-practice round is `on_course`) and the picked player, if any, is on the course |
+| 110728 | CH-11933 | `THE_LIVE_CARDS_SECOND_LINE_AND_ROWS` | The live card's second line and rows |
+| 110729 | CH-11934 | `THE_LIVE_CARDS_FOOT` | The live card's foot |
 | 110760 | CH-11960 | `COACHHELMS_PUTT_MISS_ASK_THE_HOLES_FIRST` | CoachHelm's putt-miss ask (chs-22, Slice 8a): the hole's first putt missed from a distance band one of the player's open reads is waiting on, and it has no miss tag |
 | 110761 | CH-11961 | `THE_RECOVERY_TAP_THE_LAST_SHOT_RECORDED` | The recovery tap (chs-23, Slice 8b): the last shot recorded is a tee shot into the rough or an 'other' lie, not yet answered |
 | 110762 | CH-11962 | `THE_COURSE_NUDGE_THE_ROUND_HAS_NO` | The course nudge (chs-23, Slice 8b): the round has no library course (a course typed by hand) |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -596,6 +669,7 @@ CH-1842, 11825 CH-1816.
 | 111809 | — | `NO_AXE_VIOLATIONS_IN_THE_SCANNED_PREVIEW_PAGES` | No axe violations on the 12 Rounds preview pages in clubhouse:a11y (the library: default, empty, failed; the review: default, coach, no shots; setup: default and failed courses; tracking: default, putt, holed and card) at 1280px and 390px, 24 scans, clean on 2026-09-30 after the fixes. It is a script (scripts/clubhouse/a11y.mjs), not a vitest test, so this stays reserved; the other preview states, the open sheets and the untouched tracking states are not scanned. |
 | 111810 | — | `THE_SCORECARD_SCROLLS_IN_A_FOCUSABLE_REGION` | The scorecard on the shot screen's sheets (Scorecard and Round complete) scrolls sideways inside a labelled, focusable region (role region, tabIndex 0, "Scorecard"), so the keyboard can scroll it (axe scrollable-region-focusable). Found and fixed on 2026-09-30 by clubhouse:a11y; rounds-contracts.test.tsx asserts the region on both sheets. |
 | 111811 | — | `FIGURES_ARE_DEFINITION_LISTS` | The season and review figures are description lists in which a term is followed by its value and then its sub-line as a second description (label, figure, then "avg · +1.9 to par" or "+1"), never a bare span inside the list (axe definition-list). |
+| 111812 | CH-11809 | `TEAM_ROUNDS_A_SCREEN_READER_REACHES_AN` | Team rounds: a screen reader reaches an event board |
 
 From the shell (P001): 11801 CH-1801, 11802 CH-1802, 11803 CH-1803,
 11804 CH-1804, 11805 CH-1805, 11806 CH-1806, 11807 CH-1807, 11808 CH-1808,

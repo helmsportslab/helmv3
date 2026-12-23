@@ -109,7 +109,7 @@ describe('CH-1618 the page draws back under a pushed screen', () => {
     return null;
   }
 
-  it('holds the page back while a screen is up, and lets go when it leaves', () => {
+  it('holds the page back while a screen is up (once its content has painted), and lets go when it leaves', async () => {
     const seen = vi.fn();
     const view = render(
       <Pushed>
@@ -119,6 +119,9 @@ describe('CH-1618 the page draws back under a pushed screen', () => {
         </PhoneScreen>
       </Pushed>,
     );
+    // The screen slides, and the page draws back, once its content is in and a frame has painted (PhoneScreen).
+    expect(seen).toHaveBeenLastCalledWith(false);
+    await act(() => new Promise<void>((r) => setTimeout(r, 80)));
     expect(seen).toHaveBeenLastCalledWith(true);
     view.rerender(
       <Pushed>

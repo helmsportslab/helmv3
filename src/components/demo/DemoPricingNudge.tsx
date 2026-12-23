@@ -14,7 +14,7 @@
  * Renders null; it's a pure side-effect leaf, the same pattern as
  * DemoEnterTracker.
  *
- * WHO GETS IT: ClubhouseFrame mounts this only when the signed-in account is
+ * WHO GETS IT: ClubhouseFrame mounts this (through DemoTour) only when the signed-in account is
  * the shared demo coach (`shell.demo`, which the dashboard layout sets from
  * `user_metadata.is_demo` or the demo email, as the middleware tells it).
  * `?demo=1` alone is a link anyone can open, so it never arms this for a real
@@ -96,7 +96,8 @@ export function endDemoTour(): void {
   }
 }
 
-export function DemoPricingNudge() {
+/** `waiting`: the welcome is still open, so nothing counts yet. The tour itself has begun. */
+export function DemoPricingNudge({ waiting = false }: { waiting?: boolean }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -127,7 +128,7 @@ export function DemoPricingNudge() {
       writeSessionFlag(DEMO_TOUR_STORAGE_KEY, '1');
     }
 
-    if (!shouldArm) return;
+    if (waiting || !shouldArm) return;
 
     const armedAt = Date.now();
     let clicks = 0;
@@ -141,7 +142,7 @@ export function DemoPricingNudge() {
       writeSessionFlag(DEMO_PRICING_NUDGED_STORAGE_KEY, '1');
 
       toast('Interested in pricing?', {
-        description: 'Grab a quick 15-minute call for your program.',
+        description: 'Pick a time and we’ll go through it for your program.',
         duration: Infinity,
         action: {
           label: 'Schedule a call',
@@ -168,7 +169,7 @@ export function DemoPricingNudge() {
       clearTimeout(timer);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, []);
+  }, [waiting]);
 
   return null;
 }

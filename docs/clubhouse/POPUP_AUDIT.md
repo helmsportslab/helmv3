@@ -176,7 +176,7 @@ Lines identify the audited source snapshot and can shift as implementation evolv
 | coachhelm | AskEvidencePanel | Modal | [EvidencePanel.tsx](../../src/clubhouse/screens/coachhelm/chat/EvidencePanel.tsx), line 40 |
 | coachhelm | HistoryDrawer | dialog | [History.tsx](../../src/clubhouse/screens/coachhelm/chat/History.tsx), line 143 |
 | coachhelm | DeepDive | PhoneScreen | [DeepDive.tsx](../../src/clubhouse/screens/coachhelm/views/DeepDive.tsx), line 502 |
-| home | RoundSheet | Modal | [HomePhone.tsx](../../src/clubhouse/screens/home/HomePhone.tsx), line 437 |
+| home | RoundSheet | Modal | [RoundSheet.tsx](../../src/clubhouse/screens/home/RoundSheet.tsx), line 80 |
 | hub | Announcement | Menu | [parts.tsx](../../src/clubhouse/screens/hub/parts.tsx), line 200 |
 | hub | TripPass | Menu | [parts.tsx](../../src/clubhouse/screens/hub/parts.tsx), line 267 |
 | hub | TaskRow | Menu | [parts.tsx](../../src/clubhouse/screens/hub/parts.tsx), line 471 |

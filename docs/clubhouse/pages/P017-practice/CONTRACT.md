@@ -66,7 +66,7 @@ Rules from `RULES.md` (1 Dec 2026), enforced by `validatePlan`:
   the block" check.
 - CH-17116 is "Add a block to publish" (an empty plan) and stays an error. Time past the end is CH-17106 and was already a warning.
 - R9, Publish needs a clean save: it waits for a pending save, refuses while the last save failed, is offline or stale, and one
-  press starts one 10 second hold (a second press is ignored).
+  press starts one 5 second hold (a second press is ignored).
 - R11, the confirm counts the players told ("Publish to 9 players"). Coaches are not notified, so they are not counted.
 
 | Bridge ID | Code | Name | Meaning |
@@ -151,7 +151,7 @@ dropped. Kept scores are cleared when they send and on sign-out (`clearAllKeptSc
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

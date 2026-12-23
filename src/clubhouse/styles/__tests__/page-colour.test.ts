@@ -11,6 +11,12 @@ import { describe, expect, it } from 'vitest';
  * nothing white. One paint (`--ch-page-paint`) serves the phone page, a pushed screen, a crash screen and the page
  * copies that slide during a push, so one walk through the app crosses one page.
  */
+/*
+ * Nick, 17 Dec 2026, replaces the linen: the page is the flat light ivory #fbf9f4 (Ask option A's page), the cards a
+ * slightly whiter cream #fefdf9 ("a slightly whiter card like this cream you see the difference"), never #ffffff, and
+ * nothing grainy ("make it so it's not grainy"), so the ivory light no longer paints a soft gradient that bands. The
+ * night page is option A's #101411. The paint keeps its layers; the light layers are flat.
+ */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
 const shell = postcss.parse(read('shell.css'));
@@ -66,17 +72,17 @@ const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
 describe('the page: ivory light over a deeper linen', () => {
-  it('--ch-workspace is the linen, #e8e3d5 by day and #131814 at night (audit S1.1)', () => {
+  it('--ch-workspace is the light ivory, #fbf9f4 by day and #101411 at night (Nick, 17 Dec 2026)', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#e8e3d5', dark: false },
-      { value: '#131814', dark: true },
+      { value: '#fbf9f4', dark: false },
+      { value: '#101411', dark: true },
     ]);
   });
 
-  it('--ch-bg-page is the same linen by day and the recessed #111512 at night (audit S1.2)', () => {
+  it('--ch-bg-page is the same ivory by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#e8e3d5', dark: false },
-      { value: '#111512', dark: true },
+      { value: '#fbf9f4', dark: false },
+      { value: '#101411', dark: true },
     ]);
   });
 
@@ -91,6 +97,11 @@ describe('the page: ivory light over a deeper linen', () => {
         throw new Error(`a phone block redefines ${d.prop}: ${d.value}`);
       });
     });
+  });
+
+  it('the light and the paper tint are flat in both themes, so the page has no soft gradient to band (17 Dec 2026)', () => {
+    expect(values('--ch-light-canvas').map((v) => v.value)).toEqual(['linear-gradient(transparent, transparent)', 'linear-gradient(transparent, transparent)']);
+    expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
   });
 
   it('--ch-page-paint is the light, the paper tint and the linen, defined once', () => {
@@ -138,11 +149,11 @@ describe('the page: ivory light over a deeper linen', () => {
   });
 });
 
-describe('ivory cards on the linen, nothing white', () => {
-  it('the card is ivory paper #faf7ef, 1.20:1 on the page by day (Nick, 15 Nov)', () => {
-    expect(resolve('--ch-card-bg', false)).toBe('#faf7ef');
-    expect(resolve('--ch-bg-surface', false)).toBe('#faf7ef');
-    expect(ratio(resolve('--ch-card-bg', false), resolve('--ch-workspace', false))).toBeGreaterThanOrEqual(1.19);
+describe('cream cards on the ivory page, never white', () => {
+  it('the card is a slightly whiter cream #fefdf9 than the #fbf9f4 page by day (Nick, 17 Dec 2026)', () => {
+    expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
+    expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
+    expect(luminance(resolve('--ch-card-bg', false))).toBeGreaterThan(luminance(resolve('--ch-workspace', false)));
   });
 
   it('tiles and wells inside a card are #f1ede2', () => {
@@ -151,12 +162,13 @@ describe('ivory cards on the linen, nothing white', () => {
   });
 
   it.each(['--ch-card-bg', '--ch-bg-surface', '--ch-bg-elevated', '--ch-sheet-bg', '--ch-chart-paper', '--ch-bubble-theirs-bg', '--ch-raised-bg', '--ch-ivory-0', '--ch-ivory-25', '--ch-ivory-50'])(
-    '%s is not white by day (every channel under 252, the audit counts 247 and up as near-white coverage)',
+    '%s is cream, never white, by day (blue channel at least 4 under red, so it keeps its warmth)',
     (name) => {
       const hex = resolve(name, false);
       expect(hex, name).toMatch(/^#[0-9a-f]{6}$/);
-      expect(Math.max(...rgb(hex)), `${name} ${hex}`).toBeLessThan(253);
-      expect(Math.min(...rgb(hex)), `${name} ${hex}`).toBeLessThan(247);
+      expect(hex, name).not.toBe('#ffffff');
+      const [r, , b] = rgb(hex);
+      expect(r! - b!, `${name} ${hex}`).toBeGreaterThanOrEqual(4);
     },
   );
 

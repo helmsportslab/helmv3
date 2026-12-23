@@ -19,7 +19,8 @@ const hexOf = (block: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a
 
 describe('elevation tokens (B4)', () => {
   // Audit spec S1.3 and S1.6 (Nick, 15 Nov 2026): one raised step. #2c322d over the #212722 card at night, and by day
-  // #fcfaf5 over the #faf7ef card, the one step that floats, carried by --ch-elevation-raised. The unused second step
+  // #fffefb over the #fefdf9 card (Nick, 17 Dec 2026: the light ivory page and a slightly whiter cream card), the one
+  // step that floats, carried by --ch-elevation-raised. The unused second step
   // (--ch-bg-elevated-2) is gone.
   it('in dark, the raised step is lighter than the card', () => {
     const dark = darkBlock();
@@ -29,10 +30,11 @@ describe('elevation tokens (B4)', () => {
     expect(css('tokens.css')).not.toContain('--ch-bg-elevated-2');
   });
 
-  it('in light, the raised step is a hair lighter than the ivory card, and not white', () => {
+  it('in light, the raised step is a hair lighter than the cream card, and not white', () => {
     const light = css('tokens.css');
-    expect(hexOf(light, 'ch-bg-surface')).toBe('#faf7ef');
-    expect(hexOf(light, 'ch-bg-elevated')).toBe('#fcfaf5');
+    expect(hexOf(light, 'ch-bg-surface')).toBe('#fefdf9');
+    expect(hexOf(light, 'ch-bg-elevated')).toBe('#fffefb');
+    expect(hexOf(light, 'ch-bg-elevated')).not.toBe('#ffffff');
   });
 
   it.each([
@@ -53,6 +55,8 @@ describe('elevation tokens (B4)', () => {
     for (const file of walk(join(ROOT, 'styles'), /\.css$/)) {
       // Declarations only: an @supports condition names the property too.
       for (const m of css(basename(file)).matchAll(/^\s*(?:-webkit-)?backdrop-filter:\s*([^;]+);/gm)) {
+        // Ask's message bar and its Latest key (Nick, 22 Dec 2026) and sign in's panel (Nick, 23 Dec 2026) are Liquid Glass, a recipe of their own, in those files only.
+        if (['coachhelm-ask-a.css', 'auth.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-lg-filter)') continue;
         // The bar material's recipe (--ch-glass-filter, Mat1) is built from --ch-glass-blur in tokens.css.
         if (m[1]!.trim() !== 'none' && !m[1]!.includes('var(--ch-glass-blur)') && m[1]!.trim() !== 'var(--ch-glass-filter)') raw.push(`${basename(file)}: ${m[1]}`);
       }
@@ -125,15 +129,14 @@ const RAW_SHADOW: Record<string, number> = {
   'styles/calendar.css': 26,
   'styles/classes.css': 6,
   'styles/controls.css': 4,
-  'styles/home.css': 8,
+  'styles/home.css': 5,
   'styles/hub.css': 3,
   'styles/messages.css': 7,
-  'styles/onboard.css': 17,
+  'styles/onboard.css': 15,
   'styles/qualifiers.css': 7,
-  'styles/recruiting.css': 1,
   'styles/roster.css': 2,
-  'styles/rounds-setup.css': 13,
-  'styles/rounds-track.css': 14,
+  'styles/rounds-setup.css': 10,
+  'styles/rounds-track.css': 12,
   'styles/rounds.css': 18,
   'styles/settings.css': 3,
   'styles/shell.css': 9,

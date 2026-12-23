@@ -270,10 +270,12 @@ category only because its kind (network and UX) defaults here.
 | 90706 | CH-09907 | `PLAYER_THE_SQUAD_IS_CONFIRMED` | Player: the squad is confirmed |
 | 90707 | CH-09908 | `PLAYER_THEIR_OWN_RANKED_ROW_ON_A` | Player: their own ranked row on a board that draws a line |
 | 90708 | CH-09909 | `COACH_A_ROUND_NUMBERS_CARDS_MIX_9` | Coach: a round number's cards mix 9 and 18 holes |
+| 90709 | CH-09910 | `COACH_CONCLUDED_BOARD_V2_THE_WINNER` | Coach, concluded, board v2: the winner |
+| 90710 | CH-09911 | `COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE` | Coach, concluded, board v2: who made the team |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 

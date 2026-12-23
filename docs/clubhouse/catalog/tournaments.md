@@ -23,7 +23,7 @@ the file ownership):
 | 60–69 | lineup (event form, lineup builder) |
 | 70–89 | live |
 | 90–99 | player |
-| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16685 stay Live rounds’) |
+| 80–89 in kinds 0–5, 8 and 9 | launch readiness (QUEUE lr-f01 to lr-f07, the Clubhouse parity & pages window; CH-16680 to CH-16688 stay Live rounds’) |
 
 The plan's provisional codes (CH-16009 NoTeam, CH-16010 NotFound, CH-16011
 CoachOnly, CH-16400 to 16418, 16420 to 16424, 16460 to 16463 and 16520 to
@@ -176,7 +176,7 @@ sync` mints its Bridge ID.
 ## Live rounds (P-6)
 
 > Rows CH-16600 to CH-16677 (CH-16650 to CH-16653 are the tournaments lanes')
-  and CH-16680 to CH-16685 belong to Clubhouse P-6, Live rounds, which registers
+  and CH-16680 to CH-16688 belong to Clubhouse P-6, Live rounds, which registers
   no page of its own. Plan: handoff 4.34.6; notes in
   `docs/clubhouse/live-rounds/`.
 
@@ -238,7 +238,7 @@ Where things live:
 | CH-16616 | A player's sheet, the hole they play next | "12 · Par 4 · 412 yds"; yards are left out when unknown | `PlayerLiveBody`, `LIVE_COPY.nextHole` | live-rounds-copy.test › CH-16616 |
 | CH-16617 | A player's sheet, Moments | A list of up to eight lines, newest first: "Birdie on 12", "Double on 13", "Caught up · thru 15", "{name} posted {total} ({toPar})", each with its time | `PlayerLiveBody`, `momentsFrom` | live-rounds-copy.test › CH-16617 |
 | CH-16618 | Wide live view, nobody selected | "Where everyone is": the course in two rows of nine, a token on the hole each player plays next | `CourseRibbon` | live-rounds-copy.test › CH-16618 |
-| CH-16619 | Nobody is on the course | "No one is on the course right now" and "Rounds show up here as soon as a player starts one." in the shared page empty state with Live's glyph (G6; it was two grey lines with no card) | `LiveEmpty` (`EmptyState size="page"`) | live-rounds-copy.test › CH-16619 |
+| CH-16619 | Nobody is on the course | "No one is on the course right now" and "Qualifier and tournament rounds show up here as soon as a player starts one." in the shared page empty state with Live's glyph (G6; it was two grey lines with no card) | `LiveEmpty` (`EmptyState size="page"`) | live-rounds-copy.test › CH-16619 |
 | CH-16620 | Qualifier detail (built in slice 4) | "On the course · {n}" above the board: compact lanes for this qualifier's rounds in progress | `QualifierLiveSection` | live-rounds-copy.test › CH-16620 |
 | CH-16621 | A player with their own round on this qualifier (slice 4) | "Standings update when your round is posted." The board holds its state at the start of their round | `QualifierDetail` | live-rounds-copy.test › CH-16621 |
 | CH-16622 | The qualifier list (slice 4) | "Round {r} live · {n} on the course" under the qualifier's name | `QualifiersList` | live-rounds-copy.test › CH-16622 |
@@ -272,3 +272,6 @@ Where things live:
 | CH-16683 | The player's own live card, not saved for 10 minutes (slice 1) | "Last saved {n} min ago" | `OwnLiveCard` | live-rounds-copy.test › CH-16683 |
 | CH-16684 | Round setup, open call (a) version 2 (slice 2) | "Not live keeps this round off live views. Your team can still open it in Rounds." The raw round reads are unchanged until the owner decides | `LiveShareField` | live-rounds-copy.test › CH-16684 |
 | CH-16685 | Coach Home, a tournament tracks a live round | One 44px row per live tournament: "{event} · live" with the static dot, linking to the tournament's own live view. Tracked rounds get no lane | `LiveNowCard`, `readLiveEvents` | live-rounds-copy.test › CH-16685 |
+| CH-16686 | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) | "Ready to post", with Post round as the card's one action. It stays until the round is posted or discarded | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16686 |
+| CH-16687 | Player Home: a round from an earlier day with some holes in, not posted (home-02) | "Round not finished", with Continue | `OwnLiveCard`, `pickOpenRound` | open-round-card.test › CH-16687 |
+| CH-16688 | The line under the course on either card (home-02) | "{day}, all {n} holes scored, not posted yet", "{day}, {n} of {total} holes scored", or "{day}, scores didn’t load" when the holes couldn't be read | `OwnLiveCard` | open-round-card.test › CH-16688 |

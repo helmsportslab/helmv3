@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NO_SETTINGS } from '@/lib/crm/settings';
+import { EmailKitContext, type EmailKit } from './email/email-kit';
 import { TodayQueue } from './TodayQueue';
 import type { Coach } from '../crm-config';
 
@@ -46,6 +49,8 @@ function makeCoach(overrides: Partial<Coach> = {}): Coach {
 }
 
 const noop = () => {};
+const idle = { data: undefined, error: null, loading: false, reload: noop };
+const idleKit: EmailKit = { coaches: [], templates: idle, details: idle, settings: NO_SETTINGS, gmail: idle, first: null, setFirst: noop, write: noop, fix: noop };
 
 describe('TodayQueue eligibility filter', () => {
   it('includes a new_lead coach with a valid (or unset) email_status', () => {
@@ -54,9 +59,7 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText('Jamie Coach')).toBeTruthy();
@@ -68,13 +71,21 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
     expect(screen.getByText('All caught up')).toBeTruthy();
+  });
+
+  it('excludes a coach on the do-not-email list', () => {
+    render(<TodayQueue coaches={[makeCoach({ email_status: 'blocked' })]} onCoachClick={noop} onLogTouch={noop} />);
+    expect(screen.queryByText('Jamie Coach')).toBeNull();
+  });
+
+  it('says when it could not check who a sequence is emailing', () => {
+    render(<TodayQueue coaches={[makeCoach()]} enrollmentsFailed onCoachClick={noop} onLogTouch={noop} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t check who a sequence is already emailing');
   });
 
   it('excludes a coach whose email_status is complained', () => {
@@ -83,9 +94,7 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
@@ -97,16 +106,41 @@ describe('TodayQueue eligibility filter', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText('Jamie Coach')).toBeNull();
   });
 });
 
+describe('TodayQueue sequence enrollments', () => {
+  const daysFromNow = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  const show = (next_send_at: string | null) =>
+    render(
+      <TodayQueue
+        coaches={[makeCoach({ id: 'enrolled', school: 'Enrolled State' })]}
+        enrollmentMap={{ enrolled: { status: 'active', next_send_at } }}
+        onCoachClick={noop}
+        onLogTouch={noop}
+      />,
+    );
+
+  it('hides a school whose sequence is about to send', () => {
+    show(daysFromNow(1));
+    expect(screen.queryByText('Jamie Coach')).toBeNull();
+  });
+
+  it('shows a school whose sequence stopped sending months ago', () => {
+    show(daysFromNow(-180));
+    expect(screen.getByText('Jamie Coach')).toBeTruthy();
+  });
+});
+
 describe('TodayQueue fit ranking (priority weighting)', () => {
+  const odacCustomers = [1, 2, 3, 4].map((n) =>
+    makeCoach({ id: `won-${n}`, name: `Customer ${n}`, school: `Customer School ${n}`, status: 'won' }),
+  );
+
   it('ranks a Hot-priority coach above a stronger conference bonus (priority dominates)', () => {
     const conferenceCoach = makeCoach({
       id: 'conf-1',
@@ -126,11 +160,9 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
     });
     render(
       <TodayQueue
-        coaches={[conferenceCoach, hotCoach]}
+        coaches={[conferenceCoach, hotCoach, ...odacCustomers]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
@@ -153,9 +185,7 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
       <TodayQueue
         coaches={[coach]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText(/High priority · D1/)).toBeTruthy();
@@ -165,21 +195,19 @@ describe('TodayQueue fit ranking (priority weighting)', () => {
     const coach = makeCoach({
       name: 'Conference Wins Coach',
       school: 'Conference Wins State',
-      conference: 'Old Dominion', // base fit score 40
+      conference: 'Old Dominion', // four customers: base fit score 40
       division: 'D3',
       priority: 1, // High (priority 1) * 30 = 30 < 40, conference still wins
     });
     render(
       <TodayQueue
-        coaches={[coach]}
+        coaches={[coach, ...odacCustomers]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.queryByText(/High priority/)).toBeNull();
-    expect(screen.getByText(/ODAC/)).toBeTruthy();
+    expect(screen.getByText('Old Dominion · 4 customers')).toBeTruthy();
   });
 });
 
@@ -189,9 +217,7 @@ describe('TodayQueue loading state', () => {
       <TodayQueue
         coaches={[]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
         loading
       />,
     );
@@ -203,11 +229,36 @@ describe('TodayQueue loading state', () => {
       <TodayQueue
         coaches={[]}
         onCoachClick={noop}
-        onOpenInGmail={noop}
         onLogTouch={noop}
-        manualTemplateArmed={false}
       />,
     );
     expect(screen.getByText('All caught up')).toBeTruthy();
+  });
+});
+
+describe('TodayQueue Write button', () => {
+  it('works before a template is picked', async () => {
+    const write = vi.fn();
+    render(
+      <EmailKitContext.Provider value={{ ...idleKit, write }}>
+        <TodayQueue coaches={[makeCoach({ id: 'jamie' })]} onCoachClick={noop} onLogTouch={noop} />
+      </EmailKitContext.Provider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Write to Jamie Coach' }));
+    expect(write).toHaveBeenCalledWith({ coachId: 'jamie' });
+  });
+
+  it('offers to send to everyone only when the CRM can send from Gmail', () => {
+    const two = [makeCoach({ school: 'One' }), makeCoach({ school: 'Two' })];
+    const show = (configured: boolean) => render(
+      <EmailKitContext.Provider value={{ ...idleKit, gmail: { ...idleKit.gmail, data: { configured } } }}>
+        <TodayQueue coaches={two} onCoachClick={noop} onLogTouch={noop} />
+      </EmailKitContext.Provider>,
+    );
+    const { unmount } = show(false);
+    expect(screen.queryByRole('button', { name: 'Send to 2 who never had an email' })).not.toBeInTheDocument();
+    unmount();
+    show(true);
+    expect(screen.getByRole('button', { name: 'Send to 2 who never had an email' })).toBeInTheDocument();
   });
 });

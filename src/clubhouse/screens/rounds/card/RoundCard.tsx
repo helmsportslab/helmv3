@@ -7,6 +7,7 @@ import type { ChRoundReview } from '../../../data/round-review-shape';
 import { formatSigned, formatToPar, NO_DATA } from '../../../lib/format';
 import { NoData } from '../../../ui/NoData';
 import { haptic } from '../../../lib/haptics';
+import { chInApp, useChInApp } from '../../../lib/in-app-files';
 import { chReport, chTrail } from '../../../lib/track';
 import { Button } from '../../../ui/Button';
 import { Modal } from '../../../ui/Modal';
@@ -255,7 +256,11 @@ function ShareSheet({ open, onClose, model, dateIso }: { open: boolean; onClose:
     if (!file || busy) return;
     setBusy(true);
     try {
-      const res = await deliverCard(file, `${model.course} · ${figure(model.total.score)}`, { nav: typeof navigator === 'undefined' ? undefined : navigator, download: (f) => downloadFile(f) });
+      const res = await deliverCard(file, `${model.course} · ${figure(model.total.score)}`, {
+        nav: typeof navigator === 'undefined' ? undefined : navigator,
+        download: (f) => downloadFile(f),
+        inApp: chInApp(),
+      });
       if (res === 'cancelled') return;
       haptic('success');
       if (res === 'downloaded') toast({ tone: 'done', title: 'Card saved', body: name, code: 'CH-11922' });
@@ -316,6 +321,7 @@ export function RoundCard({ review: r, phone, just }: { review: ChRoundReview; p
   const team = user?.teamName ?? null;
   const m = useMemo(() => buildCard(r, { name, team }), [r, name, team]);
   const story = useMemo(() => (just ? storyLine(r) : null), [just, r]);
+  const inApp = useChInApp();
   const [sharing, setSharing] = useState(false);
   const tone = m.total.toPar == null || m.total.toPar === 0 ? '' : m.total.toPar < 0 ? ' is-under' : ' is-over';
   return (
@@ -369,7 +375,8 @@ export function RoundCard({ review: r, phone, just }: { review: ChRoundReview; p
         <Button data-ctl="CTL-P011-064" size={phone ? 'lg' : 'md'} leftIcon={Share} onClick={() => setSharing(true)}>
           Share card
         </Button>
-        {!phone && (
+        {/* The app's web view has no print (window.print() does nothing there): Share card is the way out, and its sheet prints. */}
+        {!phone && !inApp && (
           <Button data-ctl="CTL-P011-065" variant="ghost" leftIcon={Printer} onClick={() => window.print()}>
             Print
           </Button>

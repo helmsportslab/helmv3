@@ -1,4 +1,5 @@
 import type { ChHubAnnouncement, ChHubDay, ChHubTrip, ChTeamHub } from '../data/hub';
+import { HUB_LONG_COURSE, HUB_LONG_NAME, HUB_ROUNDS_COACH, HUB_ROUNDS_EMPTY, HUB_ROUNDS_FAILED_SAMPLE, HUB_ROUNDS_LONG, HUB_ROUNDS_ONE, HUB_ROUNDS_PLAYER } from './fixtures-hub-rounds';
 
 /** Team Hub sample data: design/handoff/hub-data.js (Varsity, the week of 14 October). */
 
@@ -56,7 +57,7 @@ const TRIPS: ChHubTrip[] = [
     id: 'cfi',
     name: 'Carolina Fall Invitational',
     destination: 'Pine Needles · Southern Pines, NC',
-    dates: 'Mon 3 – Wed 5 Nov',
+    dates: 'Mon, Nov 3 – Wed 5',
     departDate: '2026-11-03',
     depart: 'Mon · 12:00 PM',
     departTime: '12:00',
@@ -83,7 +84,7 @@ const TRIPS: ChHubTrip[] = [
     id: 'sea',
     name: 'Seahawk Intercollegiate',
     destination: 'Country Club of Landfall · Wilmington, NC',
-    dates: 'Fri 14 – Sun 16 Nov',
+    dates: 'Fri, Nov 14 – Sun 16',
     departDate: '2026-11-14',
     depart: 'Fri · 11:00 AM',
     departTime: '11:00',
@@ -154,6 +155,7 @@ export const PREVIEW_HUB_PLAYER: ChTeamHub = {
   ...BASE,
   role: 'player',
   viewerPlayerId: 'theo',
+  rounds: HUB_ROUNDS_PLAYER,
   players: [],
   // A player's read returns only files players can open; the coach-only ones never reach them.
   documents: { ...BASE.documents, folders: BASE.documents.folders.map((f) => ({ ...f, files: f.files.filter((x) => x.isPublic) })).filter((f) => f.files.length > 0) },
@@ -187,6 +189,7 @@ export const PREVIEW_HUB_COACH: ChTeamHub = {
   ...BASE,
   role: 'coach',
   viewerPlayerId: null,
+  rounds: HUB_ROUNDS_COACH,
   players: PLAYERS.map(([id, name]) => ({ id, name })),
   tripEvents: {
     error: false,
@@ -258,6 +261,7 @@ const empty = (d: ChTeamHub): ChTeamHub => ({
   tasks: { rows: [], error: false },
   documents: { folders: [], error: false },
   updates: { rows: [], error: false },
+  rounds: HUB_ROUNDS_EMPTY,
   week: { days: d.week.days.map((x) => ({ ...x, events: [], trip: null })), error: false },
   ledger: d.ledger?.map((r) => ({ ...r, replies: [], posts: [], tasks: [] })),
 });
@@ -274,6 +278,7 @@ const failed = (d: ChTeamHub): ChTeamHub => ({
   tasks: { rows: [], error: true },
   documents: { folders: [], error: true },
   updates: { rows: [], error: true },
+  rounds: HUB_ROUNDS_FAILED_SAMPLE,
   week: { days: [], error: true },
   pulse: d.pulse === undefined ? undefined : null,
   ledger: d.ledger ? [] : undefined,
@@ -282,3 +287,39 @@ export const PREVIEW_HUB_PLAYER_FAILED = failed(PREVIEW_HUB_PLAYER);
 export const PREVIEW_HUB_COACH_FAILED = failed(PREVIEW_HUB_COACH);
 /** Some reads failed and the rest answered: Announcements and Tasks say so in place, the rest of the Hub draws. */
 export const PREVIEW_HUB_COACH_PARTIAL: ChTeamHub = { ...PREVIEW_HUB_COACH, announcements: { rows: [], error: true }, tasks: { rows: [], error: true } };
+
+/** ?state=one: one of everything, so there are no peeking slips, no pager, and the copy is singular. */
+const one = (d: ChTeamHub): ChTeamHub => ({
+  ...d,
+  rounds: { ...HUB_ROUNDS_ONE, rows: HUB_ROUNDS_ONE.rows.map((r) => (d.role === 'player' ? { ...r, playerId: 'theo', player: 'Theo Marchetti', posted: 1 } : r)) },
+  trips: { ...d.trips, rows: d.trips.rows.slice(0, 1) },
+  tasks: { ...d.tasks, rows: d.tasks.rows.slice(0, 1) },
+  documents: { ...d.documents, folders: d.documents.folders.slice(0, 1).map((f) => ({ ...f, files: f.files.slice(0, 1) })) },
+});
+export const PREVIEW_HUB_COACH_ONE = one(PREVIEW_HUB_COACH);
+export const PREVIEW_HUB_PLAYER_ONE = one(PREVIEW_HUB_PLAYER);
+
+/** ?state=roundsfail: only the rounds read failed; every other section answered. */
+export const PREVIEW_HUB_COACH_ROUNDSFAIL: ChTeamHub = { ...PREVIEW_HUB_COACH, rounds: HUB_ROUNDS_FAILED_SAMPLE };
+export const PREVIEW_HUB_PLAYER_ROUNDSFAIL: ChTeamHub = { ...PREVIEW_HUB_PLAYER, rounds: HUB_ROUNDS_FAILED_SAMPLE };
+/** The player's some-reads-failed case: Announcements and To do didn't load (the coach's `partial` is the same two). */
+export const PREVIEW_HUB_PLAYER_PARTIAL: ChTeamHub = { ...PREVIEW_HUB_PLAYER, announcements: { rows: [], error: true }, tasks: { rows: [], error: true } };
+
+/**
+ * ?state=long: 40-character names, a 60-character course, event, trip, task and file titles, and a 300-word notice, every
+ * one a single run with few break points: what overflows is seen here (I-1, I-3, I-4, I-11).
+ */
+const LONG_TITLE = 'Quarterfinal pairings and warm-up assignments for the Carolina Fall Invitational';
+const NOTICE = Array.from({ length: 300 }, (_, i) => ['Bring', 'your', 'yardage', 'book', 'and', 'two', 'dozen', 'balls', 'to', 'the', 'range'][i % 11]).join(' ') + '.';
+const long = (d: ChTeamHub): ChTeamHub => ({
+  ...d,
+  teamName: HUB_LONG_NAME,
+  rounds: { ...HUB_ROUNDS_LONG, rows: d.role === 'player' ? HUB_ROUNDS_LONG.rows.map((r) => ({ ...r, playerId: 'theo', player: HUB_LONG_NAME })) : HUB_ROUNDS_LONG.rows, total: 25 },
+  announcements: { ...d.announcements, rows: d.announcements.rows.map((a, i) => (i === 0 ? { ...a, title: LONG_TITLE, body: NOTICE, by: HUB_LONG_NAME } : { ...a, title: `${LONG_TITLE} ${i + 1}` })) },
+  trips: { ...d.trips, rows: d.trips.rows.map((t) => ({ ...t, name: `${HUB_LONG_COURSE} Invitational`, destination: HUB_LONG_COURSE })) },
+  tasks: { ...d.tasks, rows: d.tasks.rows.map((t) => ({ ...t, title: `${LONG_TITLE}: ${t.title}` })) },
+  documents: { ...d.documents, folders: d.documents.folders.map((f) => ({ ...f, files: f.files.map((x) => ({ ...x, title: `${HUB_LONG_COURSE} ${x.title}` })) })) },
+  week: { ...d.week, days: d.week.days.map((day) => ({ ...day, events: day.events.map((e) => ({ ...e, title: `${LONG_TITLE}`, place: HUB_LONG_COURSE })) })) },
+});
+export const PREVIEW_HUB_COACH_LONG = long(PREVIEW_HUB_COACH);
+export const PREVIEW_HUB_PLAYER_LONG = long(PREVIEW_HUB_PLAYER);

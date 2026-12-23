@@ -12,7 +12,7 @@
  * buttons must also stay disabled until that list has loaded at least once,
  * so a fast click can't race ahead of the suppression check.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@/test/utils';
 import type { Coach } from '../crm-config';
 import type { EmailSuppression } from '../types/foundations';
@@ -25,23 +25,15 @@ vi.mock('@/app/golf/actions/crm-foundations', () => ({
   getSuppressions: (...args: [string[]?]) => getSuppressionsMock(...args),
 }));
 
-// BulkEmailModal renders TemplatePicker (mode defaults to 'helm'), which fetches
-// templates via a direct supabase-client call on mount. Stub the chain it uses
-// (`.from().select().order().order()`) so that fetch resolves to an empty list
-// instead of throwing in this environment.
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    from: () => ({
-      select: () => ({
-        order: () => ({
-          order: () => Promise.resolve({ data: [], error: null }),
-        }),
-      }),
-    }),
-  }),
-}));
+vi.mock('@/app/golf/actions/crm-templates', () => ({ listTemplates: vi.fn(async () => []) }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
+const sending = vi.hoisted(() => ({ health: vi.fn(), one: vi.fn() }));
+vi.mock('@/app/golf/actions/crm-sync-health', () => ({ getSendingHealth: sending.health }));
+vi.mock('@/app/golf/actions/crm-gmail-send', () => ({ getGmailSendStatus: vi.fn(), sendCoachViaGmail: sending.one }));
 
+import { NO_SETTINGS } from '@/lib/crm/settings';
 import { BulkEmailModal } from './BulkEmailModal';
+import { EmailKitContext, type EmailKit } from './email/email-kit';
 
 function makeCoach(overrides: Partial<Coach> = {}): Coach {
   return {
@@ -100,6 +92,7 @@ function makeSuppression(overrides: Partial<EmailSuppression> = {}): EmailSuppre
 
 const noop = () => {};
 
+beforeEach(() => { sending.health.mockResolvedValue({ unsubKey: true, resend: true, gmail: true }); });
 afterEach(() => {
   vi.clearAllMocks();
   getSuppressionsMock.mockResolvedValue([]);
@@ -113,11 +106,10 @@ describe('BulkEmailModal recipient suppression gate', () => {
     render(<BulkEmailModal coaches={[validCoach, bouncedCoach]} onClose={noop} onSuccess={noop} />);
 
     await waitFor(() => expect(getSuppressionsMock).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.getByText(/1 excluded — unsubscribed\/bounced/)).toBeTruthy();
-    expect(screen.getByText(/1 coach excluded \(unsubscribed\/bounced\): Bounced Coach/)).toBeTruthy();
-    // The excluded coach must never appear in the recipient chip list.
-    expect(screen.queryByText('Bounced Coach')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.getByText('Bounced Coach is left out: unsubscribed, bounced or marked us as spam.')).toBeTruthy();
+    // The excluded coach must never appear among the people it goes to.
+    expect(screen.getByText('To').nextElementSibling).toHaveTextContent(/^Jamie Coach$/);
   });
 
   it('excludes a coach on the crm_email_suppressions do-not-contact list even when email_status is valid', async () => {
@@ -139,9 +131,9 @@ describe('BulkEmailModal recipient suppression gate', () => {
         expect.arrayContaining(['valid@example.edu', 'suppressed@example.edu']),
       ),
     );
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.getByText(/1 excluded — unsubscribed\/bounced/)).toBeTruthy();
-    expect(screen.queryByText('Suppressed Coach')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.getByText(/^Suppressed Coach is left out/)).toBeTruthy();
+    expect(screen.getByText('To').nextElementSibling).toHaveTextContent(/^Jamie Coach$/);
   });
 
   it('keeps the send button disabled (and labeled) while the suppression list is loading, then enables it once loaded', async () => {
@@ -154,7 +146,7 @@ describe('BulkEmailModal recipient suppression gate', () => {
     const coach = makeCoach({ id: 'c-1', email: 'a@example.edu', email_status: 'valid' });
     render(<BulkEmailModal coaches={[coach]} onClose={noop} onSuccess={noop} />);
 
-    expect(screen.getByRole('button', { name: /checking suppressions/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /checking who unsubscribed/i })).toBeDisabled();
 
     resolveSuppressions([]);
 
@@ -167,7 +159,116 @@ describe('BulkEmailModal recipient suppression gate', () => {
     const coach = makeCoach({ id: 'c-clean', email: 'clean@example.edu', email_status: 'valid' });
     render(<BulkEmailModal coaches={[coach]} onClose={noop} onSuccess={noop} />);
 
-    await waitFor(() => expect(screen.getByText('1 recipient selected')).toBeTruthy());
-    expect(screen.queryByText(/excluded — unsubscribed\/bounced/)).toBeNull();
+    await waitFor(() => expect(screen.getByText('Goes to 1 coach.')).toBeTruthy());
+    expect(screen.queryByText(/left out/)).toBeNull();
+  });
+
+  it('will not open Gmail when it cannot tell who unsubscribed', async () => {
+    getSuppressionsMock.mockRejectedValueOnce(new Error('down'));
+    const { user } = render(<BulkEmailModal coaches={[makeCoach({ id: 'c-1' })]} onClose={noop} onSuccess={noop} />);
+    expect(await screen.findByText('Couldn’t read the do-not-email list')).toBeTruthy();
+    // Helm checks the list again as it sends. Gmail has nothing behind it.
+    expect(screen.getByRole('button', { name: 'Send to 1 coach' })).toBeEnabled();
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    expect(screen.getByRole('button', { name: 'Open Gmail for 1 coach' })).toBeDisabled();
+  });
+});
+
+describe('BulkEmailModal, one email each', () => {
+  const loaded = <T,>(data: T) => ({ data, error: null, loading: false, reload: vi.fn() });
+  const fix = vi.fn();
+  const kit = (gmail: EmailKit['gmail']['data']): EmailKit => ({ coaches: [], templates: loaded([]), details: loaded(NO_SETTINGS), settings: NO_SETTINGS, gmail: loaded(gmail), first: null, setFirst: vi.fn(), write: vi.fn(), fix });
+  const two = [makeCoach({ id: 'a', name: 'Alex Reed', email: 'a@example.edu' }), makeCoach({ id: 'b', name: 'Sam Hill', email: 'b@example.edu' })];
+  const open = (props: Partial<Parameters<typeof BulkEmailModal>[0]> = {}, gmail: EmailKit['gmail']['data'] = { configured: false }) =>
+    render(<EmailKitContext.Provider value={kit(gmail)}><BulkEmailModal coaches={two} onClose={noop} onSuccess={noop} {...props} /></EmailKitContext.Provider>);
+
+  it('shows how each coach is greeted', async () => {
+    const { user } = open({ start: 'ready:first-email', sorted: true });
+    await user.click(await screen.findByRole('button', { name: 'Show how each one starts' }));
+    expect(screen.getByText('Hi Coach Reed,')).toBeInTheDocument();
+    expect(screen.getByText('Hi Coach Hill,')).toBeInTheDocument();
+  });
+
+  it('opens a design as words to change, not as code', async () => {
+    open({ start: 'design:scorecard', sorted: true });
+    expect(await screen.findByLabelText('Button')).toHaveValue('See it for a whole team');
+    expect(screen.queryByLabelText('Code')).toBeNull();
+  });
+
+  it('says before you write that Helm can’t send, and where to put it right', async () => {
+    sending.health.mockResolvedValue({ unsubKey: false, resend: true, gmail: true });
+    const { user } = open({ start: 'ready:first-email', sorted: true });
+    expect(await screen.findByText('Helm can’t send yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send to 2 coaches' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(fix).toHaveBeenCalledWith(null);
+  });
+
+  it('sends from Gmail to each coach by themselves once the CRM can, and leaves out whoever the server refuses', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
+    // The pause between two emails is a random two to six seconds; the longest would outlast the wait below.
+    const chance = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      sending.one.mockResolvedValueOnce({ status: 'skipped', reason: 'Contacted 2 days ago' }).mockResolvedValue({ status: 'sent' });
+      const { user } = open({ start: 'ready:first-email', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
+      await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+      await user.click(await screen.findByRole('button', { name: 'Send to 2 coaches' }));
+      expect(await screen.findByRole('dialog', { name: '1 email sent' }, { timeout: 5_000 })).toBeInTheDocument();
+      expect(sending.one.mock.calls.map(([sent]) => (sent as { coachId: string; cold: boolean }))).toMatchObject([{ coachId: 'a', cold: true }, { coachId: 'b', cold: true }]);
+      expect(screen.getByText('Contacted 2 days ago')).toBeInTheDocument();
+    } finally {
+      chance.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends only what Gmail still takes today', async () => {
+    sending.one.mockResolvedValue({ status: 'sent' });
+    const { user } = open({ start: 'ready:first-email', sorted: true }, { configured: true, sentToday: 49, dailyCap: 50 });
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    expect(await screen.findByText('Only the first one goes today')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send to 1 coach' }));
+    expect(await screen.findByRole('dialog', { name: '1 email sent' })).toBeInTheDocument();
+    expect(sending.one).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends once to an address two records share, and says so', async () => {
+    const { user } = open({ coaches: [two[0]!, makeCoach({ id: 'c', name: 'Alex Again', email: 'A@example.edu' })], start: 'ready:first-email', sorted: true });
+    expect(await screen.findByRole('button', { name: 'Send to 1 coach' })).toBeInTheDocument();
+    expect(screen.getByText(/Alex Again shares an address/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+  });
+
+  it('is never a personal answer, whatever it starts from', async () => {
+    sending.one.mockResolvedValue({ status: 'sent' });
+    const { user } = open({ coaches: [two[0]!], start: 'ready:after-tour', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    await user.click(await screen.findByRole('button', { name: 'Send to 1 coach' }));
+    await screen.findByRole('dialog', { name: '1 email sent' });
+    expect(sending.one).toHaveBeenCalledWith(expect.objectContaining({ cold: true }));
+  });
+
+  it('stops when you leave the page', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      sending.one.mockResolvedValue({ status: 'sent' });
+      const { user, unmount } = open({ start: 'ready:first-email', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
+      await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+      await user.click(await screen.findByRole('button', { name: 'Send to 2 coaches' }));
+      await waitFor(() => expect(sending.one).toHaveBeenCalledTimes(1));
+      unmount();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(sending.one).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('names nobody in a link that everyone shares', async () => {
+    const { user } = open({ start: 'ready:first-email', sorted: true });
+    await user.click(screen.getByRole('tab', { name: 'From your Gmail' }));
+    const link = await screen.findByRole('link', { name: /Open Gmail for 2 coaches/ });
+    expect(decodeURIComponent(link.getAttribute('href')!)).toContain('helmsportslabs.com/demo');
+    expect(decodeURIComponent(link.getAttribute('href')!)).not.toMatch(/demo\?|\{email\}/);
   });
 });

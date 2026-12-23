@@ -8,7 +8,7 @@ import { LEGS_LIST as LEGS } from '../legs';
 import type { ChSgTour } from '../../../lib/sg';
 import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
-import { deltaTone } from '../../../lib/stats-signal';
+import { deltaTone, SIGNAL_Z, WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
 import { LEDGER_PILLARS, type LedgerPillar } from './ledger-pillars';
 
 export type LedgerTone = 'gain' | 'loss' | 'flat';
@@ -47,16 +47,36 @@ export function changeChip(f: Pick<ChFigure, 'delta' | 'se' | 'lowerIsBetter' | 
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** "From −2.8 in August to −2.2 now", or without the month when the page has no week starts. */
-export function gapWords(gap: NonNullable<ChTeamStats['gapClosed']>): string {
-  const m = gap.fromWeek ? MONTHS[Number(gap.fromWeek.slice(5, 7)) - 1] : undefined;
-  return `From ${formatFixed(gap.from)}${m ? ` in ${m}` : ''} to ${formatFixed(gap.to)} now`;
+/**
+ * The hero's one sentence on the trend, from the figure's tested change, or the weeks' newer half against their older half when the
+ * window has none before it (a season). It says better or worse only past the normal swing (`SIGNAL_Z` standard errors), and always
+ * says how large that swing is. Null with no change to read.
+ */
+export function changeSentence(data: Pick<ChTeamStats, 'figures' | 'team'>): string | null {
+  const f = figureOf(data, 'sg');
+  const halves = f?.delta == null;
+  const c = halves ? data.team.sgHalves : { delta: f.delta!, se: f.se };
+  if (!c) return null;
+  const by = printedDelta(c.delta, 1);
+  const size = formatFixed(Math.abs(c.delta), 1);
+  const from = halves ? 'the older weeks' : 'the window before';
+  if (by === 0) return `Level with ${from}.`;
+  const way = `${by > 0 ? 'Up' : 'Down'} ${size}`;
+  if (c.se == null || !(c.se > 0)) return `${way} from ${from}, on too few rounds to call it a change.`;
+  const swing = `${way}, and ${formatFixed(SIGNAL_Z * c.se, 1)} either way is a normal swing.`;
+  const tone = deltaTone(c.delta, c.se, false);
+  if (!tone) return `No clear change${halves ? ', newer weeks against older' : ' from the window before'}. ${swing}`;
+  return `${tone === 'is-gain' ? 'Better' : 'Worse'} than ${from}. ${swing}`;
 }
 
-/** The phone hero's one caption: "21% of August’s gap to the Tour is closed. Dots are tournaments." */
-export function gapCaption(gap: NonNullable<ChTeamStats['gapClosed']>, pins: boolean): string {
-  const m = gap.fromWeek ? MONTHS[Number(gap.fromWeek.slice(5, 7)) - 1] : undefined;
-  return `${gap.pct}% of ${m ? `${m}’s` : 'the first week’s'} gap to the Tour is closed.${pins ? ' Dots are tournaments.' : ''}`;
+/** What the trend's marks mean, only those drawn: the band, the open dots, and on the phone the tournaments' dots. */
+export function trendKey({ usual, thin, pins }: { usual: boolean; thin: boolean; pins: boolean }): string | null {
+  const parts = [
+    usual && 'The band is the team’s usual week.',
+    thin && `Open dots rest on under ${WEEK_MIN_ROUNDS} rounds.`,
+    pins && 'Dots along the bottom are tournaments.',
+  ].filter(Boolean);
+  return parts.length ? parts.join(' ') : null;
 }
 
 /** The ledger note's one sentence (OPEN-DECISIONS 3: the 125-yard sentence is dropped). Null without a biggest gap. */
@@ -160,4 +180,48 @@ export function daysUntil(today: string, start: string): number {
 export function shortDay(iso: string): string {
   const m = MONTHS[Number(iso.slice(5, 7)) - 1]?.slice(0, 3) ?? '';
   return `${m} ${Number(iso.slice(8, 10))}`;
+}
+
+/** A tournament's name under the trend, placed so it neither runs off the chart nor over the name before it. */
+export interface PinLabel {
+  id: string;
+  text: string;
+  x: number;
+  anchor: 'start' | 'middle' | 'end';
+}
+
+/**
+ * Names for the trend's tournament pins (review-team pass 2026-12-16: two events a week apart printed on top of each other at
+ * phone width, and the first was cut off at the left edge). Left to right, a name is kept only when it clears the one kept before
+ * it by `gap`; a dropped name keeps its pin, and the desk's tip still names it. A name near an edge is anchored to that edge so
+ * it stays inside `[minX, maxX]`. `charW` is a generous width per character for the caption type in the chart's own units.
+ */
+export function placePinLabels(
+  pins: ReadonlyArray<{ id: string; name: string; x: number }>,
+  bounds: { minX: number; maxX: number },
+  charW = 7.5,
+  gap = 8,
+): PinLabel[] {
+  const out: PinLabel[] = [];
+  let lastRight = -Infinity;
+  for (const p of [...pins].sort((a, b) => a.x - b.x)) {
+    const text = p.name.length > 18 ? `${p.name.slice(0, 17)}…` : p.name;
+    const w = text.length * charW;
+    let start = p.x - w / 2;
+    let anchor: PinLabel['anchor'] = 'middle';
+    let x = p.x;
+    if (start < bounds.minX) {
+      start = bounds.minX;
+      anchor = 'start';
+      x = bounds.minX;
+    } else if (start + w > bounds.maxX) {
+      start = bounds.maxX - w;
+      anchor = 'end';
+      x = bounds.maxX;
+    }
+    if (start < lastRight + gap) continue;
+    out.push({ id: p.id, text, x, anchor });
+    lastRight = start + w;
+  }
+  return out;
 }

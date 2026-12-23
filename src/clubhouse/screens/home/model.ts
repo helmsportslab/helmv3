@@ -1,4 +1,4 @@
-import type { ChCoachHome, ChLatestRound } from '../../data/home';
+import type { ChLatestRound } from '../../data/home';
 import type { ChPlayerHome } from '../../data/player-home';
 import type { LiveFeed } from '../../live/use-live-rounds';
 import type { ChForm } from '../../data/season';
@@ -269,33 +269,6 @@ export function homeSubline(allRows: ChSublineRow[], opts: SublineOpts): string 
 }
 
 /**
- * The parts of Home whose reads failed, named as they read inside the page notice's sentence (CH-1209: "This week’s
- * schedule, recent rounds and the leaderboard didn’t load"). Two or more get the one page notice with the one Try
- * again, and each part's own notice keeps only its title (`covered`). Each entry tests the flag that draws that part's
- * notice, so the sentence never names a part with no gap under it. The phone draws team scoring where the desktop
- * draws the leaderboard.
- */
-export function coachFailedParts(data: Pick<ChCoachHome, 'week' | 'latestRounds' | 'leaderboard' | 'phone' | 'legs' | 'queue'>, phone: boolean): string[] {
-  const parts: string[] = [];
-  const q = data.queue;
-  // "Waiting on you" (CH-2220): a part of it that didn't load is never counted as 0.
-  if (q && (q.joinRequests == null || q.replies == null || q.overdueTasks == null || q.unackedPosts == null)) parts.push('what’s waiting on you');
-  if (data.week.error) parts.push('this week’s schedule');
-  if (phone && data.latestRounds.error && !data.phone.form) parts.push('team scoring');
-  // The team's four parts are drawn under the form: their notices (CH-2218, CH-2219) only where they are.
-  const legs = data.phone.form ? data.legs : null;
-  if (legs?.cacheError) parts.push('up-and-down figures');
-  if (legs?.tourError) parts.push('Tour marks');
-  if (data.latestRounds.error) parts.push('recent rounds');
-  if (!phone && data.leaderboard.error) parts.push('the leaderboard');
-  return parts;
-}
-
-/**
- * The player's (the phone and the desktop draw the same parts). The latest round and the scoring line read the same
- * rounds, so they fail together and are named by their sections, not twice as "rounds".
- */
-/**
  * A player with no round posted yet, both rounds reads answered: a failed read is never taken for "new" (CH-2312). A
  * malformed read is not "none" either; it is left to its section's boundary. "No round" is the rounds read itself
  * (`hasRounds`, nines and rounds of any length included), not the 18-hole lists drawn from it: a player with only nines
@@ -307,29 +280,6 @@ export function noRoundsYet(data: Pick<ChPlayerHome, 'latest' | 'scoring' | 'has
   if (latest.error || scoring.error || !Array.isArray(scoring.points) || !Array.isArray(latest.rounds)) return false;
   if (data.hasRounds !== undefined) return !data.hasRounds;
   return scoring.points.length === 0 && latest.rounds.length === 0;
-}
-
-export function playerFailedParts(data: Pick<ChPlayerHome, 'week' | 'latest' | 'scoring' | 'legs' | 'asksError'>): string[] {
-  const parts: string[] = [];
-  // "From your coach" (CH-2225), drawn on the desk and the phone alike.
-  if (data.asksError) parts.push('what your coach is waiting on');
-  if (data.week.error) parts.push('this week’s schedule');
-  if (data.latest.error) parts.push('your latest round');
-  if (data.scoring.error) parts.push('your scoring');
-  if (data.legs?.cacheError) parts.push('some of your figures');
-  return parts;
-}
-
-/**
- * The phone's own parts on top of the role's list (the desk draws neither): Up next when what comes after the week didn't
- * load (CH-2223), and "Since you last looked" when the schedule changes didn't (CH-2224). Coach and player phones pass
- * their own fields.
- */
-export function phoneFailedParts(data: { afterError?: boolean; changesError?: boolean }): string[] {
-  const parts: string[] = [];
-  if (data.afterError) parts.push('what’s up next');
-  if (data.changesError) parts.push('recent schedule changes');
-  return parts;
 }
 
 /**

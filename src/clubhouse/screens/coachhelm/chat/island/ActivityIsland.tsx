@@ -65,14 +65,15 @@ export function LeadMark({ live, settled }: { live: boolean; /** What the line s
   return <StepMark state={settled} fresh={watched.current} />;
 }
 
-/** The island's clock: the seconds the live turn has worked, ticking here so nothing above re-renders for it. */
-function Clock({ since }: { since: number }) {
+/** The island's clock: the seconds the live turn has worked, ticking here so nothing above re-renders for it. `after`: silent until then. */
+export function Clock({ since, after = 0 }: { since: number; after?: number }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, []);
-  return <>{elapsedWords((performance.now() - since) / 1000)}</>;
+  const seconds = (performance.now() - since) / 1000;
+  return seconds < after ? null : <>{elapsedWords(seconds)}</>;
 }
 
 export function StepRow({ step, onOpen }: { step: IslandStep; onOpen?: (ref: string, label: string) => void }) {

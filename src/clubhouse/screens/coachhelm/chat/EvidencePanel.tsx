@@ -30,7 +30,7 @@ export function AskEvidencePanel({ focus, messages, phone, onClose, open = true 
     </div>
   );
   const subtitle = read ? (basis ? sourceLine(basis, zone) : 'What CoachHelm read') : model.subtitle;
-  const title = read ? focus.label : 'Evidence';
+  const title = read ? focus.label : 'What I read';
   const body = readBody || (
     // `is-phone`: the sheet's figures are rows on the sheet, not tiles (coachhelm-thread.css, the cardless pass).
     <div className={'ch-th-evp__body ch-aks-ev' + (phone ? ' is-phone' : '')}>
@@ -70,10 +70,10 @@ export function AskEvidencePanel({ focus, messages, phone, onClose, open = true 
       </Modal>
     );
   }
-  return <DesktopPanel title={title} subtitle={subtitle} onClose={onClose}>{body}</DesktopPanel>;
+  return <DesktopPanel title={title} label="What I read" subtitle={subtitle} onClose={onClose}>{body}</DesktopPanel>;
 }
 
-function DesktopPanel({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
+function DesktopPanel({ title, label, subtitle, onClose, children }: { title: string; label: string; subtitle: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   // Focus goes to the panel when it opens and back to the control that opened it when it closes.
   useEffect(() => {
@@ -89,7 +89,7 @@ function DesktopPanel({ title, subtitle, onClose, children }: { title: string; s
     <aside
       ref={ref}
       className="ch-th-evp"
-      aria-label="Evidence"
+      aria-label={label}
       tabIndex={-1}
       data-ch-code="CH-13851"
       onKeyDown={(e) => {

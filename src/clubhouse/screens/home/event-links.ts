@@ -10,21 +10,51 @@ export const eventHref = (e: ChHomeEvent) =>
   e.trip ? `/golf/dashboard/team-hub?tab=travel&trip=${encodeURIComponent(e.trip.id)}` : `${CALENDAR}?date=${e.date}&event=${e.id}`;
 
 /**
- * "In 50 min", "In 2 h", "Happening now", "Tomorrow · 3:30 PM", "Thu · 8:42 AM". Before the clock is known, the day only. One
- * that has ended on a page left open reads as when it was, "Today · 3:30 PM", never a countdown.
+ * "In 50 min", "In 2 h", "Happening now", "Tomorrow · 3:30 PM", "Thu · 8:42 AM", "Fri, Jan 15 · 10:00 AM" past this week, "Day 2
+ * of 3" while a longer event is on. Before the clock is known, the date and time. One that has ended on a page left open reads
+ * as when it was, "Today · 3:30 PM", never a countdown.
  */
 export function whenLabel(e: ChHomeEvent, now: Date | null): { text: string; soon: boolean } {
   if (e.trip) return tripWhen(e, e.trip, now);
-  if (e.allDay) return { text: now && dayDiff(e.date, now, e.timezone) === 0 ? 'Today · all day' : `${weekday(e.date)} · all day`, soon: false };
-  if (!now) return { text: e.startLabel, soon: false };
+  const running = dayOfSpan(e, now);
+  if (running) return { text: running, soon: false };
+  const day = dayWord(e.date, now, e.timezone);
+  if (e.allDay) return { text: `${day ?? 'Today'} · all day`, soon: false };
+  if (day || !now) return { text: `${day} · ${e.startLabel}`, soon: false };
   const mins = Math.round((Date.parse(e.startIso) - now.getTime()) / 60000);
-  const days = dayDiff(e.date, now, e.timezone);
-  if (days === 0) {
-    if (mins <= 0) return now.getTime() < eventEnd(e) ? { text: 'Happening now', soon: true } : { text: `Today · ${e.startLabel}`, soon: false };
-    if (mins < 60) return { text: `In ${mins} min`, soon: true };
-    return { text: `In ${hoursMinutes(mins)}`, soon: false };
-  }
-  return { text: `${days === 1 ? 'Tomorrow' : weekday(e.date)} · ${e.startLabel}`, soon: false };
+  if (mins <= 0) return now.getTime() < eventEnd(e) ? { text: 'Happening now', soon: true } : { text: `Today · ${e.startLabel}`, soon: false };
+  if (mins < 60) return { text: `In ${mins} min`, soon: true };
+  return { text: `In ${hoursMinutes(mins)}`, soon: false };
+}
+
+/**
+ * The one way Home names an event's day (HOME-C3): nothing today, "Tomorrow", the weekday alone for the next six days, and the
+ * weekday with its date past that or before the clock is known, so "Fri" is always this coming Friday.
+ */
+export function dayWord(date: string, now: Date | null, timezone?: string): string | null {
+  const days = now ? dayDiff(date, now, timezone) : null;
+  if (days === 0) return null;
+  if (days === 1) return 'Tomorrow';
+  return days !== null && days > 1 && days < 7 ? weekday(date) : dayMonth(date);
+}
+
+const DAY_MS = 86_400_000;
+
+/** "Day 2 of 3" while an event of more than a day is on; null for any other (one that only runs past midnight included). */
+export function dayOfSpan(e: ChHomeEvent, now: Date | null): string | null {
+  if (!now || e.trip || !e.lastDate || e.lastDate === e.date) return null;
+  if (!e.allDay && !(e.endIso && Date.parse(e.endIso) - Date.parse(e.startIso) >= DAY_MS)) return null;
+  const into = -dayDiff(e.date, now, e.timezone);
+  const days = Math.round((Date.parse(`${e.lastDate}T12:00:00Z`) - Date.parse(`${e.date}T12:00:00Z`)) / DAY_MS) + 1;
+  return into >= 0 && into < days ? `Day ${into + 1} of ${days}` : null;
+}
+
+/** "Now, ends 1:06 PM" while a timed event is on ("Now" with no end saved); null before and after. */
+export function onNow(e: ChHomeEvent, now: Date | null): string | null {
+  if (!now || e.allDay || e.trip) return null;
+  const t = now.getTime();
+  if (t < Date.parse(e.startIso) || t >= eventEnd(e)) return null;
+  return e.endIso ? `Now, ends ${clockAt(e.endIso, e.timezone)}` : 'Now';
 }
 
 const HOUR_MS = 3_600_000;
@@ -64,7 +94,7 @@ const weekday = (date: string) => WD.format(new Date(`${date}T12:00:00Z`));
 export const countdownTo = (e: ChHomeEvent): string | null => (e.trip ? e.trip.leaves : e.allDay ? null : e.startIso);
 
 /**
- * The next thing after this week, in words (F-0006): its day, "Tue 17 Nov", and its time, "2:00 PM", "all day", or a trip's
+ * The next thing after this week, in words (F-0006): its day, "Tue, Nov 17", and its time, "2:00 PM", "all day", or a trip's
  * "leaves 7:30 AM" (null with no time saved). The day is past this week, so it is named in full, not as a weekday.
  */
 export function afterWhen(e: ChHomeEvent): { day: string; time: string | null } {
@@ -89,13 +119,13 @@ function tripWhen(e: ChHomeEvent, trip: NonNullable<ChHomeEvent['trip']>, now: D
   const gone = trip.leaves ? Date.parse(trip.leaves) <= now.getTime() : toLeave <= 0;
   if (gone) {
     const toBack = dayDiff(trip.back, now, e.timezone);
-    return { text: `On the road · back ${toBack <= 0 ? 'today' : toBack === 1 ? 'tomorrow' : weekday(trip.back)}`, soon: false };
+    return { text: `On the road · back ${toBack <= 0 ? 'today' : toBack === 1 ? 'tomorrow' : dayWord(trip.back, now, e.timezone)}`, soon: false };
   }
   if (trip.leaves && toLeave <= 0) {
     const mins = Math.max(1, Math.round((Date.parse(trip.leaves) - now.getTime()) / 60000));
     return mins < 60 ? { text: `Leaves in ${mins} min`, soon: true } : { text: `Leaves in ${hoursMinutes(mins)}`, soon: false };
   }
-  return { text: `Leaves ${toLeave === 1 ? 'tomorrow' : weekday(e.date)}${leavesAt}`, soon: false };
+  return { text: `Leaves ${toLeave === 1 ? 'tomorrow' : dayWord(e.date, now, e.timezone)}${leavesAt}`, soon: false };
 }
 
 /**
@@ -104,8 +134,8 @@ function tripWhen(e: ChHomeEvent, trip: NonNullable<ChHomeEvent['trip']>, now: D
  * `clock` writes the start in the viewer's 12 or 24 hour choice.
  */
 export function nextLine(e: ChHomeEvent, now: Date | null, label: string, clock: (text: string) => string = (t) => t): string {
-  const days = now ? dayDiff(e.date, now, e.timezone) : 0;
-  const day = days === 0 ? '' : days === 1 ? ' Tomorrow' : ` ${weekday(e.date)}`;
+  const named = now ? dayWord(e.date, now, e.timezone) : null;
+  const day = named ? ` ${named}` : '';
   const when = e.allDay ? `${day || ' Today'} all day` : `${day} at ${clock(e.startLabel)}`;
   return `${label}${when}${e.location ? ` · ${e.location}` : ''}`;
 }

@@ -238,5 +238,18 @@ export function useAutosave({ planId, version, snapshot, folder = 'Practice plan
   /** Whether this tab holds edits no save has landed: Back asks before it leaves them (coach audit 13 Nov: work lost silently). */
   const unsaved = useCallback(() => !preview && JSON.stringify(latest.current) !== saved.current, [preview]);
 
-  return { status: preview ? ('saved' as const) : status, error: preview ? null : error, staleBy: preview ? null : staleBy, flush, retry, unsaved };
+  /** A publish landed: the server's plan is now at this version, so the next save is made on it (the page stays open after Publish). */
+  const adopt = useCallback((next: number) => {
+    versionRef.current = next;
+  }, []);
+
+  /** A publish came back stale: another coach's save beat it. The same keep-and-offer the save's own stale answer makes. */
+  const markStale = useCallback(() => {
+    keepMine(planId, latest.current);
+    forget(planId);
+    setStaleBy(null);
+    setStatus('stale');
+  }, [planId]);
+
+  return { status: preview ? ('saved' as const) : status, error: preview ? null : error, staleBy: preview ? null : staleBy, flush, retry, unsaved, adopt, markStale };
 }

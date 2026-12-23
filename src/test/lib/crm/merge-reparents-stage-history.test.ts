@@ -31,31 +31,38 @@ const SOURCE = readFileSync(
   'utf8',
 );
 
-/** The declaration block, isolated so prose elsewhere cannot satisfy the test. */
-function coachChildTablesBlock(): string {
-  const start = SOURCE.indexOf('const COACH_CHILD_TABLES');
-  expect(start, 'COACH_CHILD_TABLES declaration not found').toBeGreaterThan(-1);
+/** A declaration block, isolated so prose elsewhere cannot satisfy the test. */
+function block(name: string): string {
+  const start = SOURCE.indexOf(`const ${name}`);
+  expect(start, `${name} declaration not found`).toBeGreaterThan(-1);
   const end = SOURCE.indexOf('] as const;', start);
-  expect(end, 'COACH_CHILD_TABLES terminator not found').toBeGreaterThan(start);
-  return SOURCE.slice(start, end);
-}
-
-/** Quoted entries only — comments in the block must not count as membership. */
-function enrolledTables(): string[] {
-  const block = coachChildTablesBlock()
+  expect(end, `${name} terminator not found`).toBeGreaterThan(start);
+  // Comments in the block must not count as membership.
+  return SOURCE.slice(start, end)
     .split('\n')
     .filter((line) => !line.trim().startsWith('//'))
     .join('\n');
-  // `m[1]` is `string | undefined` under strict mode even though a matched
-  // capture group is always present; filter rather than assert non-null.
-  return [...block.matchAll(/'([a-z_]+)'/g)]
-    .map((m) => m[1])
-    .filter((name): name is string => typeof name === 'string');
 }
+
+/** Moved as the signed-in admin, whom row security lets change them. */
+const asAdmin = () => [...block('COACH_CHILD_TABLES').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
+/** Moved with the service role: an admin can read these, not change them. */
+const asService = () => [...block('COACH_LINKS').matchAll(/table: '([a-z_]+)', column: 'coach_id'/g)].map((m) => m[1]!);
+/** Every table re-pointed by `coach_id`, whichever client moves it. */
+const enrolledTables = () => [...asAdmin(), ...asService()];
 
 describe('mergeCoaches re-parents every coach-keyed child table', () => {
   it('includes crm_stage_transitions — the one that was missing', () => {
     expect(enrolledTables()).toContain('crm_stage_transitions');
+  });
+
+  /**
+   * It has a SELECT policy and no UPDATE policy, so as the signed-in admin the
+   * update changed 0 rows and returned no error: enrolled, and still stranded.
+   */
+  it('moves crm_stage_transitions with the service role', () => {
+    expect(asService()).toContain('crm_stage_transitions');
+    expect(asAdmin()).not.toContain('crm_stage_transitions');
   });
 
   /**
@@ -72,6 +79,9 @@ describe('mergeCoaches re-parents every coach-keyed child table', () => {
       'crm_notes',
       'crm_tasks',
       'crm_stage_transitions',
+      'crm_events',
+      'crm_booking_opens',
+      'crm_demo_opens',
     ]) {
       expect(enrolled, `${table} must be re-pointed on merge`).toContain(table);
     }
@@ -89,6 +99,6 @@ describe('mergeCoaches re-parents every coach-keyed child table', () => {
   it('extractor finds a plausible list rather than silently matching nothing', () => {
     const enrolled = enrolledTables();
     expect(enrolled.length).toBeGreaterThanOrEqual(6);
-    expect(enrolled.every((t) => t.startsWith('crm_'))).toBe(true);
+    expect(asAdmin().every((t) => t.startsWith('crm_'))).toBe(true);
   });
 });

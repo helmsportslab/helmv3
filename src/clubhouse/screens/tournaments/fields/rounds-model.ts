@@ -247,10 +247,10 @@ export function lockAt(rounds: readonly Pick<ChRoundDraft, 'date' | 'tee' | 'can
 }
 
 export { rangeText, shortDay };
-/** "Thursday 5 November", for speech. */
+/** "Thursday, November 5", for speech. */
 export function spokenDay(d: string): string {
   const long: Record<string, string> = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
-  return `${long[dowOf(d)] ?? dowOf(d)} ${dayNum(d)} ${monthName(d)}`;
+  return `${long[dowOf(d)] ?? dowOf(d)}, ${monthName(d)} ${dayNum(d)}`;
 }
 export const teeText = (tee: string, clock: ChClock = '12') => fmtHour(teeMinutes(tee) / 60, true, clock);
 

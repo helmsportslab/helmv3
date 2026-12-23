@@ -143,7 +143,7 @@ async function requireAdmin() {
 
 export async function getResendActivityStats(
   window: ActivityWindow = '7d'
-): Promise<ResendActivityStats | null> {
+): Promise<ResendActivityStats> {
   const supabase = await requireAdmin();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -153,7 +153,7 @@ export async function getResendActivityStats(
 
   if (error) {
     await logServerError(`[resend-activity] stats rpc failed: ${describeError(error)}`, { action: 'resend_activity.getResendActivityStats' });
-    return null;
+    throw new Error('The email totals didn’t load.');
   }
 
   return data as ResendActivityStats;
@@ -163,10 +163,15 @@ export async function getResendActivityStats(
 // getEmailsList — searchable, filterable table of all emails
 // ---------------------------------------------------------------------------
 
+/** Their ids travel in the address of the next request, which breaks at about 585 of them. */
+const MOST_MATCHES = 500;
+
 export async function getEmailsList(
   filters: EmailsListFilters = {}
-): Promise<{ rows: EmailRow[]; count: number }> {
+): Promise<{ rows: EmailRow[]; count: number; cut: boolean }> {
   const supabase = await requireAdmin();
+  /** More addresses matched than one request can carry, so older mail is missing. */
+  let cut = false;
 
   const limit = Math.min(filters.limit ?? 50, 200);
   const offset = filters.offset ?? 0;
@@ -183,7 +188,8 @@ export async function getEmailsList(
   }
 
   if (filters.since) {
-    query = query.gte('last_event_at', filters.since);
+    // The same rule as get_resend_activity_stats, so the list and the totals above it count the same emails.
+    query = query.or(`sent_at.gte.${filters.since},first_seen_at.gte.${filters.since}`);
   }
 
   if (filters.search && filters.search.trim()) {
@@ -194,8 +200,23 @@ export async function getEmailsList(
     // this, admin-supplied search input can inject arbitrary filter terms.
     const q = filters.search.trim().replace(/[,()\\:{}%]/g, '');
     if (q) {
+      // to_addresses is an array, and PostgREST can only match a whole entry of it. Part of an address is found through
+      // the send events, one per email.
+      const { data: sentTo, error: sentToError } = await supabase
+        .from('email_events')
+        .select('resend_message_id')
+        .eq('event_type', 'email.sent')
+        .ilike('recipient_email', `%${q}%`)
+        .order('occurred_at', { ascending: false })
+        .limit(MOST_MATCHES);
+      if (sentToError) {
+        await logServerError(`[resend-activity] recipient search failed: ${describeError(sentToError)}`, { action: 'resend_activity.getEmailsList' });
+        throw new Error('The search didn’t work.');
+      }
+      cut = (sentTo ?? []).length === MOST_MATCHES;
+      const ids = [...new Set((sentTo ?? []).map((e) => e.resend_message_id))];
       query = query.or(
-        `subject.ilike.%${q}%,from_address.ilike.%${q}%,to_addresses.cs.{${q}}`
+        [`subject.ilike.%${q}%`, `from_address.ilike.%${q}%`, `to_addresses.cs.{${q}}`, ids.length > 0 && `resend_message_id.in.(${ids.join(',')})`].filter(Boolean).join(','),
       );
     }
   }
@@ -230,12 +251,13 @@ export async function getEmailsList(
 
   if (error) {
     await logServerError(`[resend-activity] emails list failed: ${describeError(error)}`, { action: 'resend_activity.getEmailsList' });
-    return { rows: [], count: 0 };
+    throw new Error('The emails didn’t load.');
   }
 
   return {
     rows: (data ?? []) as EmailRow[],
     count: count ?? 0,
+    cut,
   };
 }
 
@@ -267,6 +289,7 @@ export async function getEmailDetail(resendMessageId: string): Promise<{
 
     if (emailRes.error) {
       await logServerError(`[resend-activity] email detail query failed: ${describeError(emailRes.error)}`, { action: 'resend_activity.getEmailDetail' });
+      throw new Error('The email didn’t load.');
     }
     if (eventsRes.error) {
       await logServerError(`[resend-activity] email detail events query failed: ${describeError(eventsRes.error)}`, { action: 'resend_activity.getEmailDetail' });
@@ -298,14 +321,8 @@ export async function getDomainBreakdown(
 
   if (error) {
     await logServerError(`[resend-activity] domain breakdown rpc failed: ${describeError(error)}`, { action: 'resend_activity.getDomainBreakdown' });
-    // Deliberate, not a swallow: this is an internal admin monitoring
-    // dashboard (Resend Activity) with no error-state UI at any of its
-    // callers today — an honest empty list/count is the existing,
-    // shipped contract for a failed panel fetch. Failure is logged above
-    // (visible in Sentry/logs), so it is no longer silent; wiring a
-    // dedicated "couldn't load" state per panel is a follow-up, not a
-    // change this ratchet paydown should make unreviewed.
-    return [];
+    // Thrown, so the card says it didn't load. An empty list would read as "nothing bounced".
+    throw new Error('The email activity didn’t load.');
   }
 
   return (data ?? []) as DomainStats[];
@@ -327,14 +344,8 @@ export async function getRecentActivityFeed(limit = 50): Promise<EmailEventRow[]
 
   if (error) {
     await logServerError(`[resend-activity] feed failed: ${describeError(error)}`, { action: 'resend_activity.getRecentActivityFeed' });
-    // Deliberate, not a swallow: this is an internal admin monitoring
-    // dashboard (Resend Activity) with no error-state UI at any of its
-    // callers today — an honest empty list/count is the existing,
-    // shipped contract for a failed panel fetch. Failure is logged above
-    // (visible in Sentry/logs), so it is no longer silent; wiring a
-    // dedicated "couldn't load" state per panel is a follow-up, not a
-    // change this ratchet paydown should make unreviewed.
-    return [];
+    // Thrown, so the card says it didn't load. An empty list would read as "nothing bounced".
+    throw new Error('The email activity didn’t load.');
   }
 
   return (data ?? []) as EmailEventRow[];
@@ -358,14 +369,8 @@ export async function getEmailClicks(
 
   if (error) {
     await logServerError(`[resend-activity] email clicks query failed: ${describeError(error)}`, { action: 'resend_activity.getEmailClicks' });
-    // Deliberate, not a swallow: this is an internal admin monitoring
-    // dashboard (Resend Activity) with no error-state UI at any of its
-    // callers today — an honest empty list/count is the existing,
-    // shipped contract for a failed panel fetch. Failure is logged above
-    // (visible in Sentry/logs), so it is no longer silent; wiring a
-    // dedicated "couldn't load" state per panel is a follow-up, not a
-    // change this ratchet paydown should make unreviewed.
-    return [];
+    // Thrown, so the card says it didn't load. An empty list would read as "nothing bounced".
+    throw new Error('The email activity didn’t load.');
   }
 
   return (data ?? []) as EmailClick[];
@@ -435,14 +440,8 @@ export async function getFailedEmails(limit = 100): Promise<EmailRow[]> {
 
   if (error) {
     await logServerError(`[resend-activity] failed emails query failed: ${describeError(error)}`, { action: 'resend_activity.getFailedEmails' });
-    // Deliberate, not a swallow: this is an internal admin monitoring
-    // dashboard (Resend Activity) with no error-state UI at any of its
-    // callers today — an honest empty list/count is the existing,
-    // shipped contract for a failed panel fetch. Failure is logged above
-    // (visible in Sentry/logs), so it is no longer silent; wiring a
-    // dedicated "couldn't load" state per panel is a follow-up, not a
-    // change this ratchet paydown should make unreviewed.
-    return [];
+    // Thrown, so the card says it didn't load. An empty list would read as "nothing bounced".
+    throw new Error('The email activity didn’t load.');
   }
 
   return (data ?? []) as EmailRow[];

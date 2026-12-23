@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { GateNotFound } from '@/clubhouse/screens/auth/GateError';
+import { GateNotFound } from '@/clubhouse/screens/auth/GateErrorRoom';
 
 /**
  * GolfHelm's 404 outside the dashboard shell (CH-1306): `notFound()` from a join link or onboarding, or a `/golf`

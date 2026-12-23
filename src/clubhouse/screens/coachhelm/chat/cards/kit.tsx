@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronDown, Pencil, TriangleAlert } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, Clock, Pencil, TriangleAlert } from 'lucide-react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ActionProposal, ProposalFact } from '@/lib/coachhelm/v3/chat/action-types';
 import { Avatar } from '../../../../ui/Avatar';
 import { Button } from '../../../../ui/Button';
@@ -10,7 +10,10 @@ import { Segmented } from '../../../../ui/Segmented';
 import { Select } from '../../../../ui/Select';
 import type { CardCopy } from './catalog';
 import { EditForm } from './edit';
-import { count, dayParts, dayWords, tellsSomebody } from './facts';
+import { FactsPanelA, type PanelRow } from './FactsPanelA';
+import { clockRange, count, dayParts, dayWords, tellsSomebody } from './facts';
+import { rangeWords, minutesOf } from './time-sheet';
+import { TimeSheetA } from './TimeSheetA';
 import { channelChip, channelWords, editableOf, recipientWords } from './truth';
 import { isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPerson, type CardPhase } from './types';
 
@@ -21,6 +24,14 @@ import { isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPe
  * chip or a table of fields (owner, 11 Nov). Nothing here moves: a body is drawn whole, and a disclosure changes its
  * height in one frame on the coach's own tap.
  */
+
+/** What the card said before the time sheet changed it ("2 to 5 PM"), for the body to set under the new time. Null: nothing was changed. */
+export const CardWas = createContext<string | null>(null);
+/** "Was 2 to 5 PM", set under a time the coach has just changed. Drawn inside a body, where the card gives it. */
+export function WasLine() {
+  const was = useContext(CardWas);
+  return was ? <p className="ch-aka-was">Was {was}</p> : null;
+}
 
 /** The words for a state: what will happen, what did, or that it did not. */
 export function tense(phase: CardPhase, words: { will: string; did?: string; not?: string }): string {
@@ -37,9 +48,11 @@ export function sentence(text: string): string {
 
 /**
  * The reach sentence: from the plan when it lists who is sent something, else the body's own reading of an older card.
- * A plan that lists nobody says so in the catalogue's word, whatever the older reading was.
+ * A plan that lists nobody says so in the catalogue's word, whatever the older reading was. Empty when nothing was saved
+ * and nobody was to be sent anything: who would have seen it is not true of a card that was undone, so it is not said.
  */
 export function reachLine(copy: CardCopy, phase: CardPhase, proposal: ActionProposal | undefined, lede: string): string {
+  if (copy.reach !== 'sends' && isWithdrawn(phase)) return '';
   if (proposal?.recipients === undefined) return (copy.reach !== 'sends' && proposal?.visible_note) || lede;
   if (copy.reach !== 'sends') return proposal.visible_note ?? (proposal.recipients.length === 0 && /^(Sends|Sent|Not sent)\b/.test(lede) ? copy.mark : lede);
   const people = proposal.recipients;
@@ -399,7 +412,7 @@ function toldLine(card: CardBodyProps & { copy: CardCopy }, lede: string, wordle
  * `rows`: the facts the body has not set in its own words. `wordless`: the body has no words of its own to show when the
  * plan carries none (an older card).
  */
-export function Body({ label, card, wordless = false, rows = [], children }: { label: string; card: CardBodyProps & { copy: CardCopy }; wordless?: boolean; rows?: readonly ProposalFact[]; children: ReactNode }) {
+export function Body({ label, card, wordless = false, rows = [], lead, children }: { label: string; card: CardBodyProps & { copy: CardCopy }; wordless?: boolean; rows?: readonly ProposalFact[]; /** Option A: what the card leads with. The rest of the body waits behind Details. */ lead?: ReactNode; children: ReactNode }) {
   const { proposal: p, phase, density, receipt } = card;
   const fields = editableOf(p);
   const canEdit = phase === 'proposed' && !!card.onEdit && fields.length > 0;
@@ -422,6 +435,27 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
     setOpenFor(null);
     tellShell.current?.(false);
   }, [stale]);
+  // The form took the Edit key's place. When it closes, by its own key or by the server's re-planned card, the key has the focus
+  // back, unless the coach has put it somewhere else by then.
+  const root = useRef<HTMLDivElement>(null);
+  const hadForm = useRef(false);
+  useEffect(() => {
+    if (hadForm.current && !open && document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[data-ch-card-edit]')?.focus({ preventScroll: true });
+    hadForm.current = open;
+  }, [open]);
+  // Option A's time sheet for a card with a date, a start and an end (BUILD step 9). It is opened by its own key beside Edit.
+  const valueOf = (key: string) => {
+    const v = fields.find((f) => f.key === key)?.value;
+    return typeof v === 'string' && v ? v : null;
+  };
+  const when = card.tool === 'create_event' && valueOf('date') && valueOf('start') && valueOf('end') ? { date: valueOf('date')!, start: valueOf('start')!, end: valueOf('end')! } : null;
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [was, setWas] = useState<{ version: string; text: string } | null>(null);
+  const canTime = !!when && canEdit && !open;
+  const openTime = (next: boolean) => {
+    setTimeOpen(next);
+    card.onEditOpen?.(next);
+  };
   const [more, setMore] = useState(false);
   const moreId = useId();
   const missed = receipt?.missed ?? [];
@@ -430,49 +464,93 @@ export function Body({ label, card, wordless = false, rows = [], children }: { l
   const unset = rows.filter((f) => f.missing);
   const rest = rows.filter((f) => !f.missing);
   const assumed = rest.filter((f) => f.source).length;
-  const undo = isWithdrawn(phase) ? null : p.undo;
+  const undo = isWithdrawn(phase) || phase === 'unclear' ? null : p.undo;
   const { final, back } = undoParts(undo?.after);
   const after = !undo ? null : undo.window ? (back ? `After the 8 seconds: ${back}` : 'Undo is there for 8 seconds after you confirm.') : back ? `Afterwards: ${back}` : null;
   const channels = p.delivery?.note ?? null;
-  const hasMore = rest.length > 0 || !!channels || !!after;
+  // Option A's event card while it waits: the four facts a coach checks, as a panel; the week and the notice wait behind Details.
+  const cal = card.proposal.visual?.kind === 'cal' ? card.proposal.visual : null;
+  const led = !!lead && !open;
+  const panelled = (card.tool === 'create_event' && !!cal && !open && !timeOpen) || led;
+  const editable = phase === 'proposed';
+  const how = p.delivery ? p.delivery.channels.map((c, i) => (i === 0 ? channelChip(c) : channelChip(c).toLowerCase())) : [];
+  const panelRows: PanelRow[] = !panelled || !cal
+    ? []
+    : [
+        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: !editable ? undefined : canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
+        ...(cal.where ? [{ label: 'Where', value: cal.where, onEdit: editable && canEdit && fields.some((f) => f.key === 'location') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-328', editLabel: 'Edit where' }] : []),
+        ...(cal.who ? [{ label: 'Who', value: cal.who }] : []),
+        ...(card.copy.reach === 'sends' && how.length ? [{ label: 'Tells them', value: `${how.length > 1 ? `${how.slice(0, -1).join(', ')} and ${how[how.length - 1]}` : how[0]}, right away` }] : []),
+      ];
+  const hasMore = rest.length > 0 || !!channels || !!after || panelled;
+  const hasKeys = (canEdit && !open) || canTime || hasMore;
   return (
-    <div className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
-      {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && (
+    <div ref={root} className="ch-akc" role="group" aria-label={reachLine(card.copy, phase, p, label) || sentence(p.summary)} data-ch-card-body={card.tool} data-density={density} data-phase={phase} data-reach={card.copy.reach} data-editing={open ? '' : undefined}>
+      {p.undo?.window === false && !isSaved(phase) && !isWithdrawn(phase) && phase !== 'unclear' && (
         <Warning first>
           <b>This happens the moment you press.</b> There is no Undo.
         </Warning>
       )}
-      {children}
+      {/* The card glows once when its time changes: a green ring that fades, keyed to the version so a new one plays again (MOTION, "Card updates after edit"). */}
+      {was && was.version !== version && <span key={version} className="ch-akc-glow" aria-hidden="true" />}
+      {panelled && !led && <FactsPanelA rows={panelRows} />}
+      {led && lead}
+      {!panelled && <CardWas.Provider value={was && was.version !== version ? was.text : null}>{children}</CardWas.Provider>}
       <Rows facts={unset} density={density} subject={p.summary} onAsk={asking} />
       {missed.length > 0 && <p className="ch-akc-missed">Did not get it: {missed.map((m) => `${m.name} (${m.reason})`).join(', ')}</p>}
-      <div className="ch-akc-foot">
-        <p className="ch-akc-told" data-withdrawn={isWithdrawn(phase) ? '' : undefined}>
-          {told}
-          {note && <span> {note}</span>}
-        </p>
-        {final && <p className="ch-akc-final">{final}</p>}
-        {((canEdit && !open) || hasMore) && (
-          <div className="ch-akc-keys">
-            {canEdit && !open && (
-              <Button data-ctl="CTL-P013-052" variant="ghost" size="sm" leftIcon={Pencil} onClick={() => setOpen(true)} data={{ 'data-ch-card-edit': '' }}>
-                Edit
-              </Button>
-            )}
-            {hasMore && (
-              <Button data-ctl="CTL-P013-053" variant="ghost" size="sm" rightIcon={ChevronDown} aria={{ expanded: more, controls: moreId }} onClick={() => setMore((v) => !v)} data={{ 'data-ch-card-more': '' }}>
-                {assumed > 0 ? `Details · ${count(assumed)} assumed` : 'Details'}
-              </Button>
-            )}
-          </div>
-        )}
-        {more && hasMore && (
-          <div id={moreId} className="ch-akc-more">
-            <Rows facts={rest} density={density} subject={p.summary} />
-            {channels && <p className="ch-akc-after">{channels}</p>}
-            {after && <p className="ch-akc-after">{after}</p>}
-          </div>
-        )}
-      </div>
+      {(told || final || hasKeys) && (
+        <div className={'ch-akc-foot' + (panelled ? ' is-panelled' : '')}>
+          {told && (
+            <p className="ch-akc-told" data-withdrawn={isWithdrawn(phase) ? '' : undefined}>
+              {told}
+              {note && <span> {note}</span>}
+            </p>
+          )}
+          {final && <p className="ch-akc-final">{final}</p>}
+          {hasKeys && (
+            <div className="ch-akc-keys">
+              {canEdit && !open && (
+                <Button data-ctl="CTL-P013-052" variant="ghost" size="sm" leftIcon={Pencil} onClick={() => setOpen(true)} data={{ 'data-ch-card-edit': '' }}>
+                  Edit
+                </Button>
+              )}
+              {canTime && (
+                <Button data-ctl="CTL-P013-325" variant="ghost" size="sm" leftIcon={Clock} onClick={() => openTime(true)} data={{ 'data-ch-card-time': '' }}>
+                  Change time
+                </Button>
+              )}
+              {hasMore && (
+                <Button data-ctl="CTL-P013-053" variant="ghost" size="sm" rightIcon={ChevronDown} aria={{ expanded: more, controls: moreId }} onClick={() => setMore((v) => !v)} data={{ 'data-ch-card-more': '' }}>
+                  {assumed > 0 ? `Details · ${count(assumed)} assumed` : 'Details'}
+                </Button>
+              )}
+            </div>
+          )}
+          {more && hasMore && (
+            <div id={moreId} className="ch-akc-more">
+              {panelled && <CardWas.Provider value={null}>{children}</CardWas.Provider>}
+              <Rows facts={rest} density={density} subject={p.summary} />
+              {channels && <p className="ch-akc-after">{channels}</p>}
+              {after && <p className="ch-akc-after">{after}</p>}
+            </div>
+          )}
+        </div>
+      )}
+      {when && timeOpen && (
+        <TimeSheetA
+          open
+          initial={when}
+          name={p.summary}
+          busy={!!card.editing}
+          error={card.editError ?? null}
+          onClose={() => openTime(false)}
+          onDone={(patch) => {
+            setWas({ version, text: rangeWords(minutesOf(when.start), minutesOf(when.end)) });
+            setTimeOpen(false);
+            card.onEdit?.(patch);
+          }}
+        />
+      )}
       {open && <EditForm fields={fields} busy={!!card.editing} error={card.editError ?? null} onSubmit={(patch) => card.onEdit?.(patch)} onClose={() => setOpen(false)} />}
     </div>
   );

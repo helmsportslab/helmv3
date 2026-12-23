@@ -50,7 +50,7 @@ export function dropHandoffCurtain(): void {
   // The dashboard's page paint (tokens.css --ch-page-paint: the ivory light over the paper and the linen), resolved on the
   // welcome, which paints its paper and its rising sheet with it: the curtain holds the frame the fold ended on, and lifts
   // onto the same page. The flat linen it was brightened under the lift.
-  const page = token(from, '--ch-page-paint', token(from, '--ch-bg-page', '#e8e3d5'));
+  const page = token(from, '--ch-page-paint', token(from, '--ch-bg-page', '#fbf9f4'));
   // The dashboard draws its sidebar folded to the rail when this browser last folded it (RailToggle), so the curtain's
   // canvas starts where the dashboard's will.
   const folded = document.cookie.split('; ').includes(`${CH_RAIL_COOKIE}=1`);

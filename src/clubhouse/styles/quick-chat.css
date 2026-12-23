@@ -25,8 +25,8 @@ html[data-fw-theme='dark'] .ch-qcs {
 .ch-qcs .qc__sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ch-qcs .qc__inner { gap: 12px; }
 .ch-qcs .qc__comp { padding: 6px 12px 12px; border-top: 0; background: none; }
-.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-card-bg); box-shadow: var(--ch-qc-shadow-11); }
-:where(html[data-fw-theme='dark']) .ch-qcs .cmp:not(:focus-within) { box-shadow: var(--ch-qc-shadow-12); }
+.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-11); }
+:where(html[data-fw-theme='dark']) .ch-qcs .cmp:not(:focus-within) { box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-12); }
 .ch-qcs .cmp__plus, .ch-qcs .cmp__mic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; color: var(--ch-text-secondary); background: var(--ch-well-bg-flat); cursor: pointer; }
 .ch-qcs .cmp__mic { background: none; color: var(--ch-text-tertiary); }
 .ch-qcs .cmp__plus svg, .ch-qcs .cmp__mic svg { width: 18px; height: 18px; stroke-width: 2; }
@@ -135,7 +135,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
   box-shadow: none;
 }
 .ch-qcs .cmp:focus-within {
-  box-shadow: 0 0 0 2px var(--ch-border-focus), var(--ch-qc-shadow-11);
+  box-shadow: var(--ch-input-ring-focus), var(--ch-qc-shadow-11);
 }
 
 /* Quick chat sweep. */
@@ -180,8 +180,6 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc__h { position: relative; }
 .ch-qcs :is(.qc__ttl, .qc__mark) { transition: opacity var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-qcs .qc__h:has(.ch-isl):not(:has(.ch-isl.is-leaving)) :is(.qc__ttl, .qc__mark) { opacity: 0; }
-/* On the phone the way into Ask is its arrow alone (its name is the button's accessible name): the row's centre is the island's. */
-.ch-qcs.is-phone .qc__full-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ch-qcs .qc__new { flex: none; }
 .ch-qcs .qc__x { flex: none; }
 /* Finding 6 (audit 2026-12-02): New chat, Open Ask and Close draw at 30px but answer a 44pt target. The header's 52px row has
@@ -195,14 +193,19 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 
 /* MO-1-3: the composer is the part that rides the keyboard; the sheet's frame does not move. --ch-qc-kb is how much
    of the sheet the keyboard covers (QuickChatSession's ride). The body's floor is set in the same frame. */
-.ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard) var(--ch-ease-ios); }
+/* RD-006 I-4: the foot and the body's floor move together on the iOS keyboard's own beat (250 ms, its curve), so nothing moves against the keys.
+   They used to take 480 ms and 0 ms. Reduce Motion: both jump to place. */
+.ch-qcs .qc__foot { flex: none; transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
 .ch-qcs.is-reduce .qc__foot { transition: none; }
+/* The Latest key stands on the composer, so its strip rides the keys with it. */
+.ch-qcs [data-ch-jump] { transform: translateY(calc(-1 * var(--ch-qc-kb, 0px))); transition: transform var(--ch-dur-keyboard-ios) var(--ch-ease-keyboard); }
+.ch-qcs.is-reduce [data-ch-jump] { transition: none; }
 .ch-qcs .qc__body { padding-bottom: calc(16px + var(--ch-qc-kb, 0px)); }
 .ch-qcs .qc__body .qc__inner { position: relative; min-height: 100%; }
 /* The starts sit on the composer they feed, at the foot of the open page; the one that is tapped rises to its top as the question. */
 .ch-qcs .qc__inner > .qc-starts:not(.is-leaving) { margin-top: auto; }
 /* Late content crossfades in on the quick beat, with no rise (MOTION-AND-VISUAL 3.5; motion.css ch-in). */
-.ch-qcs .qc__inner[data-late], .ch-qcs .qc-starts[data-late] { animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards; }
+.ch-qcs .qc__inner[data-late] { animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) backwards; }
 /* The capture browser has no keyboard: the preview draws where one would be. Never in the app. */
 .ch-qcs .qc-kbd-stand-in { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--ch-z-overlay); display: grid; place-items: center; background: var(--ch-well-bg-flat); box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline); }
 
@@ -268,3 +271,83 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc__body:has(.ch-th) .qc-rule { margin-left: 16px; margin-right: 16px; }
 /* Send and Stop change in the frame of the tap (07 "Never animate": colour). */
 .ch-qcs .cmp__send { transition: none; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 2: the sheet wears Ask's option A (the .ch-ask.ch-ask-a scope its section carries; coachhelm-ask-a.css maps
+   the colour roles). Paper ground, brass wheel, fixed header chrome (C-1 to C-4). The page-level rules in that file are
+   narrowed to :not(.qc), so the sheet never repaints the app behind it.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs .qc { background: var(--ch-qc-bg); color: var(--ch-qc-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* .ch-ask is the page's frame (a screen tall, its own ground): the sheet keeps its own size. */
+.ch-qcs.is-phone .qc { height: auto; border-radius: var(--ch-radius-xl); }
+.ch-qcs.is-desk .qc { border-radius: var(--ch-radius-xl); }
+/* The handle: 36 x 5, 8 from the top of the sheet (its tap zone, above, is the 21pt tall one). */
+.ch-qcs.is-phone .qc .ch-grab { position: absolute; top: var(--ch-space-2); left: 50%; width: 36px; height: 5px; margin: 0; border-radius: var(--ch-radius-full); background: var(--ch-qc-line2); transform: translateX(-50%); z-index: 2; }
+/* The header: chrome like an iOS navigation bar, so the title and the pill's label are fixed pixels (C-4). */
+.ch-qcs .qc .qc__h { min-height: 56px; gap: 0; padding: var(--ch-space-1) var(--ch-space-1) var(--ch-space-1) calc(var(--ch-space-4) - var(--ch-space-0_5)); }
+.ch-qcs.is-phone .qc .qc__h { padding-top: var(--ch-space-3); }
+.ch-qcs .qc .qc__ttl { margin-left: var(--ch-space-2); font: var(--ch-type-qc-title); letter-spacing: var(--ch-track-17); color: var(--ch-qc-ink); }
+.ch-qcs .qc .qc__mark { color: var(--ch-qc-brass); }
+.ch-qcs .qc :is(.qc__new, .qc__x) { width: 44px; height: 44px; min-width: 44px; color: var(--ch-qc-ink); }
+.ch-qcs .qc :is(.qc__new, .qc__x) svg { width: 22px; height: 22px; stroke-width: 1.9; }
+/* Fresh sheet: New chat is there, dimmed and not pressable (C-3); it never jumps in and out of the row. */
+.ch-qcs .qc .qc__new:disabled { opacity: 0.35; }
+.ch-qcs .qc :is(.qc__new, .qc__x)::after { display: none; }
+.ch-qcs .qc .qc__full { height: 36px; min-height: 36px; margin: 0 var(--ch-space-0_5) 0 0; padding: 0 calc(var(--ch-space-2) + var(--ch-space-0_5)) 0 var(--ch-space-3); gap: var(--ch-space-1); border: 0; border-radius: var(--ch-radius-full); background: var(--ch-qc-sf2); color: var(--ch-qc-ink); font: var(--ch-type-qc-pill); letter-spacing: normal; }
+.ch-qcs .qc .qc__full svg { color: var(--ch-qc-gr); }
+/* The pill draws 36 tall and answers a 44 tall tap. */
+.ch-qcs .qc .qc__full::after { inset: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-1_5)); }
+/* The body is the page: paper, no card inside the sheet. */
+.ch-qcs .qc .qc__body { margin: 0; border-radius: 0; background: none; box-shadow: none; padding: var(--ch-space-2) var(--ch-space-1) calc(var(--ch-space-4) + var(--ch-qc-kb, 0px)); }
+.ch-qcs .qc .qc-rule { background: var(--ch-qc-bg); }
+/* The composer: the green box every field takes (owner, 2026-12-22), the green send. */
+.ch-qcs .qc .qc__comp { padding: var(--ch-space-1_5) calc(var(--ch-space-2) + var(--ch-space-0_5)) calc(var(--ch-space-2) + var(--ch-space-0_5)); }
+.ch-qcs .qc .cmp { background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp:focus-within { box-shadow: var(--ch-input-ring-focus), var(--ch-shadow-qc-composer); }
+.ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
+.ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
+.ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }
+.ch-qcs .qc .cmp__send { background: var(--ch-qc-gr); color: var(--ch-qc-on-gr); box-shadow: none; }
+.ch-qcs .qc .cmp__send.off { background: var(--ch-qc-sf2); color: var(--ch-qc-ink3); }
+.ch-qcs .qc .cmp__send.stop { background: var(--ch-qc-ink); color: var(--ch-qc-bg); }
+.ch-qcs .qc .qc-offline { padding: 0 var(--ch-space-3) var(--ch-space-2); font: var(--ch-type-qc-note); letter-spacing: normal; color: var(--ch-qc-ink3); }
+.ch-qcs .qc :is(.qc-start__d, .qc-start__go) { color: var(--ch-qc-ink2); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 3: the fresh sheet (C-5). A greeting in two lines, then today's starts in one white card. The starts are
+   today's, no new content; they sit under the greeting now, not on the composer.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs .qc .qc__body:has(.qc-hi) { padding-inline: var(--ch-space-5); }
+.ch-qcs .qc .qc-hi { margin: var(--ch-space-1) 0 var(--ch-space-2); color: var(--ch-qc-ink); text-wrap: wrap; }
+.ch-qcs .qc .qc-hi > span { display: block; }
+.ch-qcs .qc .qc-hi__q { color: var(--ch-qc-ink3); }
+.ch-qcs .qc .qc__inner > .qc-starts:not(.is-leaving) { margin-top: 0; }
+.ch-qcs .qc .qc-starts { padding: 0 calc(var(--ch-space-4) + var(--ch-space-0_5)); border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-xl); background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-card); }
+.ch-qcs .qc .qc-starts li + li { border-top: var(--ch-hairline-w) solid var(--ch-qc-line); box-shadow: none; }
+.ch-qcs .qc .qc-start { grid-template-columns: minmax(0, 1fr) 20px; grid-template-rows: auto auto; row-gap: var(--ch-space-0_5); min-height: 64px; padding: var(--ch-space-3) 0; color: var(--ch-qc-ink); font: var(--ch-type-headline); letter-spacing: normal; }
+.ch-qcs .qc .qc-start__q { grid-column: 1; grid-row: 1; }
+.ch-qcs .qc .qc-start__d { grid-column: 1; grid-row: 2; white-space: normal; font: var(--ch-type-qc-note); letter-spacing: normal; }
+.ch-qcs .qc .qc-start__go { grid-column: 2; grid-row: 1 / 3; width: 20px; height: 20px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 4: the composer (I-6, I-10). A 56 high field on option A's body type, which scales with Text Size and is never
+   under 16 px; its plus is a plain 44 x 44 key; it grows to five lines (composer-grow.ts) and the sixth scrolls inside it.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs .qc .cmp { min-height: 56px; gap: 0; padding: var(--ch-space-1_5) var(--ch-space-2) var(--ch-space-1_5) var(--ch-space-1_5); border-radius: var(--ch-radius-full); }
+/* One line is a capsule. With more, the box takes a corner (a capsule that grows is an oval) and its keys stay at the foot, by the last line. */
+.ch-qcs .qc .cmp:has(.cmp__t[data-tall]) { align-items: flex-end; border-radius: var(--ch-radius-xl); }
+.ch-qcs .qc .cmp__t[data-tall] ~ :is(.cmp__mic, .cmp__send) { margin-block-end: var(--ch-space-1); }
+.ch-qcs .qc .cmp__t { min-height: 0; padding: var(--ch-space-2) var(--ch-space-1); overflow-y: hidden; }
+.ch-qcs .qc .cmp__plus { width: 44px; height: 44px; background: none; color: var(--ch-qc-ink); }
+.ch-qcs .qc .cmp__plus svg { width: 22px; height: 22px; stroke-width: 2; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   RD-006 PR 5: the desk (C-7, I-14). 520 wide, radius 24 (above). While the sheet is fresh it is only as tall as its content;
+   on the first send it takes the desk height rule and eases there (QuickChatSession, easeHeight). The starts are a 2 by 2 grid.
+   --------------------------------------------------------------------------------------------------------------- */
+.ch-qcs.is-desk .qc { width: min(520px, calc(100vw - 28px)); }
+.ch-qcs.is-desk .qc[data-fresh] { height: auto; min-height: 0; max-height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); }
+.ch-qcs .qc .qc-starts.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ch-space-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-xl); background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-card); }
+.ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
+.ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }

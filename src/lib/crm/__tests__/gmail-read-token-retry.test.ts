@@ -62,7 +62,7 @@ describe('getReadToken (via listInboundMessages): Google token exchange', () => 
     vi.stubGlobal('fetch', fetchMock);
 
     const { listInboundMessages } = await import('../gmail-read');
-    await expect(listInboundMessages(2, 10)).resolves.toEqual([]);
+    await expect(listInboundMessages(2, 10)).resolves.toEqual({ messages: [], listed: 0, skipped: 0 });
     expect(tokenCalls).toBe(2);
   });
 

@@ -44,6 +44,9 @@ import { ASK_NOW, PREVIEW_ASK_DATA } from '../preview/fixtures-ask';
 import { ASK_MSGS_ANSWER } from '../preview/fixtures-ask-thread';
 import { COACHHELM_HREF } from '../screens/coachhelm/chat/SubTabs';
 
+/** A chat's link by its title: the row also says when the chat was last used. */
+const chatNamed = (title: string) => new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 
 /** What the conversation hook would return, with spies on everything the frame can ask of it. */
@@ -119,7 +122,7 @@ describe('History’s Try again', () => {
     failed.rerenderWith(ready({ conversations: PREVIEW_ASK_DATA.conversations }));
     expect(code('CH-13222')).toBeNull();
     const first = PREVIEW_ASK_DATA.conversations.list[0]!;
-    expect(within(screen.getByRole('complementary', { name: 'Chats' })).getByRole('link', { name: first.title })).toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: 'Chats' })).getByRole('link', { name: chatNamed(first.title) })).toBeInTheDocument();
   });
 
   it('CH-13222 a retry that fails again keeps the notice; a list that is verified empty is "No chats yet", only then', () => {
@@ -141,15 +144,15 @@ describe('History’s Try again', () => {
       await Promise.resolve();
     });
     const panel = () => within(screen.getByRole('complementary', { name: 'Chats' }));
-    expect(panel().getAllByRole('link', { name: 'Why are we missing so many short putts lately?' })).toHaveLength(1);
+    expect(panel().getAllByRole('link', { name: chatNamed('Why are we missing so many short putts lately?') })).toHaveLength(1);
     // A refresh whose list does not hold it yet (the write is still landing) keeps it.
     view.rerenderWith(ready({ conversations: PREVIEW_ASK_DATA.conversations }));
-    expect(panel().getAllByRole('link', { name: 'Why are we missing so many short putts lately?' })).toHaveLength(1);
+    expect(panel().getAllByRole('link', { name: chatNamed('Why are we missing so many short putts lately?') })).toHaveLength(1);
     // The server's list now holds it, under its own title: one row, not two.
     const held = { id: 'c-new', title: 'Short putts', updatedAt: ASK_NOW };
     view.rerenderWith(ready({ conversations: { list: [held, ...PREVIEW_ASK_DATA.conversations.list], error: false } }));
-    expect(panel().queryAllByRole('link', { name: 'Why are we missing so many short putts lately?' })).toHaveLength(0);
-    expect(panel().getAllByRole('link', { name: 'Short putts' })).toHaveLength(1);
+    expect(panel().queryAllByRole('link', { name: chatNamed('Why are we missing so many short putts lately?') })).toHaveLength(0);
+    expect(panel().getAllByRole('link', { name: chatNamed('Short putts') })).toHaveLength(1);
   });
 });
 
@@ -207,7 +210,7 @@ describe('New chat while a reply is on its way', () => {
     late('c-abandoned');
     await flush();
     expect(replaceState).not.toHaveBeenCalled();
-    expect(panel().queryByRole('link', { name: 'Why are we missing so many short putts lately?' })).toBeNull();
+    expect(panel().queryByRole('link', { name: chatNamed('Why are we missing so many short putts lately?') })).toBeNull();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('New chat');
   });
 
@@ -225,7 +228,7 @@ describe('New chat while a reply is on its way', () => {
       await Promise.resolve();
     });
     expect(replaceState).toHaveBeenLastCalledWith(window.history.state, '', `${COACHHELM_HREF.ask}&c=c-second`);
-    expect(panel().getAllByRole('link', { name: 'Who is trending up?' })).toHaveLength(1);
+    expect(panel().getAllByRole('link', { name: chatNamed('Who is trending up?') })).toHaveLength(1);
   });
 
   describe('GAP-H-08 the chat a New chat left comes back with Undo (CH-13925)', () => {

@@ -41,7 +41,7 @@
 -- VERIFY:     or (table_name = 'notifications'
 -- VERIFY:       and column_name = 'snoozed_until'))) = 3;
 --
--- ROLLBACK (one transaction; supabase/rollbacks/
+-- ROLLBACK: one transaction (supabase/rollbacks/
 --   20261212150000_golf_bell_card_data_and_keep.rollback.sql): drop the three
 --   columns. Cost: any card data and keep times written since are lost; the
 --   cards fall back to title and body and kept items show as unread.

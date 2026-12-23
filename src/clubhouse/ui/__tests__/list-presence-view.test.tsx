@@ -42,7 +42,8 @@ describe('ListPresence view', () => {
   it('a row a new view brings appears where it stands, without the rise', () => {
     const { rerender } = render(list(['a'], 'all'));
     rerender(list(['a', 'z'], 'mine'));
-    expect(screen.getByText('z').style.opacity).not.toBe('0');
+    // A rise would start hidden: 0 on Motion 14, 0.001 on Motion 15 (which mounts a fade painted but not yet seen).
+    expect(['0', '0.001']).not.toContain(screen.getByText('z').style.opacity);
   });
 });
 

@@ -100,7 +100,11 @@ export const metadata: Metadata = {
   },
 };
 
-// Viewport settings - allows zoom for accessibility (WCAG 2.1 Level AA compliance)
+// Zoom: the website keeps pinch-zoom (a browser user may need it, WCAG 1.4.4). The iOS app does not pinch-zoom, as no
+// native screen does (a web-wrapper tell, App Store Guideline 4.2); its size control is Dynamic Type, which Clubhouse
+// follows (src/clubhouse/lib/dynamic-type.ts). The app's lock is added before first paint by the root <head> boot script
+// (SkyScript, on the shell's user agent; src/lib/native/native-viewport.ts), not here: telling the app apart here would
+// mean reading the request's headers, which would make every page dynamic.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,

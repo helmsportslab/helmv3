@@ -167,7 +167,6 @@ wrapped in `withBaseballAction`/`withLiftingAction` — purely to add
 |---|---|---|
 | Canonical `useToast()` / `addToast()` | `src/components/ui/sonner.tsx:212-222` (dispatch via `dispatchByType()` at line 195) | **Use this.** Returns `{showToast(message, type)` [legacy 2-arg], `addToast({type,title,description,action,duration})` [options object], `removeToast(id)}`, all routed through Sonner's `toast.success/error/warning/info`. `Toaster` mounted once in `src/app/layout.tsx`. |
 | Direct `toast.error(...)` sonner import | 31 files, e.g. `src/app/golf/admin/crm/page.tsx:839,843,886,985,996` | Accepted legacy pattern, not broken. Don't "fix" these as a drive-by in an unrelated change; steer *new* code to `useToast()` instead. |
-| Local `useToast()` / `ToastContext` collision | `src/app/golf/admin/crm/components/Toast.tsx:29` (`ToastContext` at line 27) | **Name collision, not a duplicate.** Own React Context, own `toast(message, type)` API — completely separate from and incompatible with the canonical sonner-backed `useToast()`. Importing the wrong one in a golf/admin/crm file throws (`useToast must be used within a ToastProvider`) or silently no-ops depending on which is in scope. Pick by **import path**, not by name. |
 
 ### Data access
 
@@ -345,8 +344,7 @@ Eight traps found with concrete repo evidence (not assumed from memory).
    design** (cost control) — a red/skipped Vercel preview check on a PR is
    expected, not a CI failure to chase. `docs/archive/audits-2026-08/REPO_UNTANGLE_AND_CLEAN_BASE.md:96`
    (archived) attributed a red `lighthouse-preview` check to this — that job
-   was never defined in `.circleci/config.yml`; see `.circleci/README.md` and
-   `.claude/rules/integrations.md` for the correction. Flipping the Ignored Build Step back on is a
+   was never defined. Flipping the Ignored Build Step back on is a
    manual, owner-gated step (line 127) — easy to forget, don't do it
    unprompted.
 
@@ -422,9 +420,7 @@ Eight traps found with concrete repo evidence (not assumed from memory).
       scoping. Layer `withAdminObserved` on top only if the action also
       needs `admin_events` soft-failure capture — don't pick one instead
       of the other where both apply.
-- [ ] **Toasts.** Import `useToast` from `@/components/ui/sonner` by path,
-      not by name — a same-named, incompatible `useToast` exists at
-      `src/app/golf/admin/crm/components/Toast.tsx`.
+- [ ] **Toasts.** Import `useToast` from `@/components/ui/sonner`.
 - [ ] **Data access.** New hand-typed table → extend `UntypedTable` in
       `src/lib/supabase/untyped.ts`, don't scatter `as any`.
       `createAdminClient()` only inside `src/lib/supabase/admin*` or

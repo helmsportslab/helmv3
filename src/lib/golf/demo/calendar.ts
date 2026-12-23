@@ -30,10 +30,10 @@ export function weekdayName(iso: string): string {
   return WEEKDAY_NAMES[weekday(iso)]!;
 }
 
-/** "Thursday 13 Nov", for copy. */
+/** "Thursday, Nov 13", for copy. */
 export function dayLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
-  return `${weekdayName(iso)} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`;
+  return `${weekdayName(iso)}, ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 /** The first day on or after `iso` whose weekday is `dow`. */
@@ -111,14 +111,92 @@ export interface SeasonPlan {
   practiceDays: string[];
   /** Days with a team meeting. */
   meetingDays: string[];
+  /** Saturdays inside a term, when a player who has not played for a while goes out on their own. */
+  catchUpDays: string[];
   /** First and last day of each term's golf. */
   fall: { from: string; to: string };
   spring: { from: string; to: string };
+  offSeason: OffSeason;
+}
+
+export type BreakKey = 'late-summer' | 'winter' | 'summer';
+
+export interface SeasonBreak {
+  key: BreakKey;
+  from: string;
+  to: string;
+  /**
+   * The day players report back: the day before the next term. For the summer
+   * it falls in the next academic year, whose late summer holds it.
+   */
+  reportDay: string;
+}
+
+export interface OffSeason {
+  /** The three stretches of this academic year with no term golf. */
+  breaks: SeasonBreak[];
+  /** Days the players play on their own, about two a week. */
+  roundDays: string[];
+  /** The weekly team video call. */
+  callDays: string[];
+  /** Optional range and lift sessions in the week before players report back. */
+  rangeDays: string[];
+  liftDays: string[];
+  /** "Players report back". */
+  reportDays: string[];
 }
 
 /** Thanksgiving: the fourth Thursday of November. */
 export function thanksgiving(year: number): string {
   return addDays(onOrAfter(`${year}-11-01`, 4), 21);
+}
+
+/** Days nothing is scheduled or played in a break. */
+export function isHoliday(iso: string): boolean {
+  const md = iso.slice(5);
+  return md === '12-24' || md === '12-25' || md === '12-31' || md === '01-01' || md === '07-04' || iso === thanksgiving(Number(iso.slice(0, 4)));
+}
+
+/** The Monday of the fall's first week: thirteen weeks before the week before Thanksgiving week. */
+function fallStartMonday(y: number): string {
+  return addDays(mondayOf(thanksgiving(y)), -7 - 84);
+}
+
+/** The first day of the fall term's golf: the preseason Tuesday before week one. */
+function fallFrom(y: number): string {
+  return addDays(fallStartMonday(y), -6);
+}
+
+/** The light days of one academic year's breaks. Deterministic, like the rest of the plan. */
+function buildOffSeason(y: number, fall: { from: string; to: string }, spring: { from: string; to: string }): OffSeason {
+  const breaks: SeasonBreak[] = [
+    { key: 'late-summer', from: `${y}-08-01`, to: addDays(fall.from, -1), reportDay: addDays(fall.from, -1) },
+    { key: 'winter', from: addDays(fall.to, 1), to: addDays(spring.from, -1), reportDay: addDays(spring.from, -1) },
+    { key: 'summer', from: addDays(spring.to, 1), to: `${y + 1}-07-31`, reportDay: addDays(fallFrom(y + 1), -1) },
+  ];
+  const out: OffSeason = { breaks, roundDays: [], callDays: [], rangeDays: [], liftDays: [], reportDays: [] };
+  for (const b of breaks) {
+    const reportsHere = b.reportDay <= b.to;
+    for (let d = b.from; d <= b.to; d = addDays(d, 1)) {
+      const dow = weekday(d);
+      if (reportsHere && d === b.reportDay) out.reportDays.push(d);
+      if ((dow === 2 || dow === 6) && !isHoliday(d) && d !== b.reportDay) out.roundDays.push(d);
+      if (dow !== 1) continue;
+      // A Monday holiday moves the call to the next ordinary day.
+      let call = d;
+      while (isHoliday(call)) call = addDays(call, 1);
+      if (call <= b.to && call !== b.reportDay) out.callDays.push(call);
+    }
+    if (!reportsHere) continue;
+    const weekBefore = addDays(mondayOf(b.reportDay), -7);
+    const optional = (offset: number, into: string[]) => {
+      const d = addDays(weekBefore, offset);
+      if (d >= b.from && !isHoliday(d)) into.push(d);
+    };
+    optional(1, out.rangeDays);
+    optional(3, out.liftDays);
+  }
+  return out;
 }
 
 /** Days inside a term the team does not practise: spring break and Labor Day. The winter break is the gap between terms. */
@@ -163,8 +241,8 @@ export function buildSeasonPlan(year: AcademicYear): SeasonPlan {
   // Fall golf ends the week before Thanksgiving week and runs thirteen weeks
   // back from there; spring weeks count from the Monday on or after 2 Feb. The
   // spacing is the same every year and nothing lands on the holiday.
-  const fEnd = addDays(mondayOf(thanksgiving(y)), -7);
-  const f0 = addDays(fEnd, -84);
+  const f0 = fallStartMonday(y);
+  const fEnd = addDays(f0, 84);
   const s0 = mon('02-02', n);
   const fw = (k: number) => addDays(f0, 7 * k);
   const sw = (k: number) => addDays(s0, 7 * k);
@@ -211,7 +289,7 @@ export function buildSeasonPlan(year: AcademicYear): SeasonPlan {
   // Travel days before away events are not practice days either.
   for (const x of tournaments) competitionDays.add(addDays(x.days[0]!, -1));
 
-  const fall = { from: addDays(f0, -6), to: addDays(fEnd, 4) };
+  const fall = { from: fallFrom(y), to: addDays(fEnd, 4) };
   const spring = { from: `${n}-01-12`, to: `${n}-04-30` };
 
   const practiceDays: string[] = [];
@@ -236,7 +314,12 @@ export function buildSeasonPlan(year: AcademicYear): SeasonPlan {
   practiceRoundDays.unshift(...[onOrAfter(fall.from, 2), onOrAfter(fall.from, 3)].filter((d) => !practiceRoundDays.includes(d)));
   practiceRoundDays.sort();
 
-  return { year, tournaments, qualifiers, practiceRoundDays, practiceDays, meetingDays, fall, spring };
+  const catchUpDays: string[] = [];
+  for (const term of [fall, spring]) {
+    for (let d = onOrAfter(term.from, 6); d <= term.to; d = addDays(d, 7)) catchUpDays.push(d);
+  }
+
+  return { year, tournaments, qualifiers, practiceRoundDays, practiceDays, meetingDays, catchUpDays, fall, spring, offSeason: buildOffSeason(y, fall, spring) };
 }
 
 /** The tournament a qualifier key settles. */

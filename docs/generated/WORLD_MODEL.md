@@ -26,9 +26,9 @@ Admin Incidents · active · criticality high · owner platform
 
 Admin Platform · active · criticality high · owner platform
 
-- **Relations:** 13 doc/structurally-evidenced, 26 import-graph-only (weak)
-- **Tables:** `admin_allowlist`, `admin_error_resolutions`, `baseball_ai_audit`, `baseball_staff_audit_events`, `baseball_strength_group_audit`, `billing_customers`, `billing_invoices`, `bridge_notes`, `clubhouse_drift`, `clubhouse_session_events`, `clubhouse_sessions`, `clubhouse_signal_hourly`, `crm_stage_transitions`, `crm_unmatched_inbound`, `helm_debug`, `helm_lifting_group_audit`
-- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_mark_error_regressed`, `get_active_sessions`, `get_admin_dashboard_rollup`, `get_crm_coach_stage_history`, `get_crm_email_stats`, `get_crm_events_in_range`, `get_crm_funnel`, `get_crm_stage_ages`, `get_crm_time_to_open`, `get_crm_weekly_kpis`, `get_feature_health`, `get_platform_health_stats`, `helm_debug_db_health_snapshot`, `helm_debug_db_lock_snapshot`, `helm_debug_get_agent_run`, `helm_debug_list_agent_runs`, `helm_debug_list_traces`, `helm_debug_prune_observability`, `helm_debug_read_statement_alert_state`, `helm_debug_record_agent_run`, `helm_debug_stat_statements_snapshot`, `is_super_admin`, `recalculate_round_strokes_gained`, `record_db_error_event`, `record_db_health_sample`, `record_db_lock_incident`, `record_db_platform_sample`, `record_db_stat_snapshot`, `record_db_statement_samples`, `refresh_player_stats_cache`, `revoke_user_sessions`
+- **Relations:** 13 doc/structurally-evidenced, 27 import-graph-only (weak)
+- **Tables:** `admin_allowlist`, `admin_error_resolutions`, `baseball_ai_audit`, `baseball_staff_audit_events`, `baseball_strength_group_audit`, `billing_customers`, `billing_invoices`, `bridge_notes`, `clubhouse_drift`, `clubhouse_session_events`, `clubhouse_sessions`, `clubhouse_signal_hourly`, `helm_debug`, `helm_lifting_group_audit`
+- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_mark_error_regressed`, `get_active_sessions`, `get_admin_dashboard_rollup`, `get_crm_coach_signs`, `get_crm_coach_stage_history`, `get_crm_email_results`, `get_crm_events_in_range`, `get_crm_meeting_path`, `get_crm_stage_ages`, `get_crm_weekly_kpis`, `get_feature_health`, `get_platform_health_stats`, `helm_debug_db_health_snapshot`, `helm_debug_db_lock_snapshot`, `helm_debug_get_agent_run`, `helm_debug_list_agent_runs`, `helm_debug_list_traces`, `helm_debug_prune_observability`, `helm_debug_read_statement_alert_state`, `helm_debug_record_agent_run`, `helm_debug_stat_statements_snapshot`, `import_crm_competitor_research`, `is_super_admin`, `recalculate_round_strokes_gained`, `record_db_error_event`, `record_db_health_sample`, `record_db_lock_incident`, `record_db_platform_sample`, `record_db_stat_snapshot`, `record_db_statement_samples`, `refresh_player_stats_cache`, `revoke_user_sessions`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `admin_dashboard`
 
@@ -58,7 +58,7 @@ Admin Self-Heal · active · criticality high · owner platform
 
 - **Relations:** 7 doc/structurally-evidenced, 2 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `admin_auto_resolve_error_fingerprint`, `resolve_admin_event`
+- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_auto_resolve_error_fingerprints`, `clear_deleted_person_from_logs`, `resolve_admin_event`
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** none
 
@@ -76,7 +76,7 @@ Admin SLO Center · active · criticality high · owner platform
 
 Auth Onboarding And Join · active · criticality high · owner platform
 
-- **Relations:** 1 doc/structurally-evidenced, 32 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 33 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
@@ -87,7 +87,7 @@ Auth Onboarding And Join · active · criticality high · owner platform
 BaseballHelm (recruiting + team management + Lift Lab) · active · criticality high · owner product
 
 - **Relations:** 1 doc/structurally-evidenced, 11 import-graph-only (weak)
-- **Tables:** `baseball_actions`, `baseball_ai_audit`, `baseball_availability_statuses`, `baseball_baserunning_events`, `baseball_batted_ball_events`, `baseball_bodyweight_entries`, `baseball_catching_events`, `baseball_class_conflicts`, `baseball_coach_notes`, `baseball_coach_player_notes`, `baseball_decision_log`, `baseball_demo_sessions`, `baseball_event_acknowledgements`, `baseball_exercises`, `baseball_fielding_events`, `baseball_import_field_mappings`, `baseball_import_runs`, `baseball_import_sources`, `baseball_integration_configs`, `baseball_legacy_backfill_manifest`, `baseball_lift_assignments`, `baseball_lift_days`, `baseball_lift_exercise_substitutions`, `baseball_lift_exercises`, `baseball_lift_import_rows`, `baseball_lift_import_runs`, `baseball_lift_prescriptions`, `baseball_lift_program_assignments`, `baseball_lift_programs`, `baseball_lift_results`, `baseball_lift_sections`, `baseball_lift_session_exercises`, `baseball_lift_sessions`, `baseball_lift_set_results`, `baseball_lift_weeks`, `baseball_meeting_items`, `baseball_pitch_events`, `baseball_plate_appearances`, `baseball_player_daily_contracts`, `baseball_player_development_metrics`, `baseball_player_external_ids`, `baseball_player_passport_settings`, `baseball_player_passport_share_tokens`, `baseball_player_timeline_events`, `baseball_postgame_review_items`, `baseball_postgame_reviews`, `baseball_practice_attendance`, `baseball_practice_block_objectives`, `baseball_practice_blocks`, `baseball_practice_effectiveness_reviews`, `baseball_practice_lineup_slots`, `baseball_practice_scrimmages`, `baseball_practices`, `baseball_program_settings`, `baseball_readiness_checkins`, `baseball_seasons`, `baseball_settings_audit_log`, `baseball_signals`, `baseball_soreness_maps`, `baseball_staff_audit_events`, `baseball_staff_invitations`, `baseball_stat_facts`, `baseball_stat_sources`, `baseball_stat_visual_views`, `baseball_strength_group_audit`, `baseball_strength_group_members`, `baseball_strength_groups`, `baseball_strength_maxes`, `baseball_strength_prs`, `baseball_swing_events`, `baseball_timeline_event_acks`, `baseball_video_events`, `baseball_workload_events`
+- **Tables:** `baseball_actions`, `baseball_ai_audit`, `baseball_availability_statuses`, `baseball_baserunning_events`, `baseball_batted_ball_events`, `baseball_bodyweight_entries`, `baseball_catching_events`, `baseball_class_conflicts`, `baseball_coach_notes`, `baseball_coach_player_notes`, `baseball_decision_log`, `baseball_demo_sessions`, `baseball_event_acknowledgements`, `baseball_exercises`, `baseball_fielding_events`, `baseball_import_field_mappings`, `baseball_import_runs`, `baseball_import_sources`, `baseball_integration_configs`, `baseball_lift_assignments`, `baseball_lift_days`, `baseball_lift_exercise_substitutions`, `baseball_lift_exercises`, `baseball_lift_import_rows`, `baseball_lift_import_runs`, `baseball_lift_prescriptions`, `baseball_lift_program_assignments`, `baseball_lift_programs`, `baseball_lift_results`, `baseball_lift_sections`, `baseball_lift_session_exercises`, `baseball_lift_sessions`, `baseball_lift_set_results`, `baseball_lift_weeks`, `baseball_meeting_items`, `baseball_pitch_events`, `baseball_plate_appearances`, `baseball_player_daily_contracts`, `baseball_player_development_metrics`, `baseball_player_external_ids`, `baseball_player_passport_settings`, `baseball_player_passport_share_tokens`, `baseball_player_timeline_events`, `baseball_postgame_review_items`, `baseball_postgame_reviews`, `baseball_practice_attendance`, `baseball_practice_block_objectives`, `baseball_practice_blocks`, `baseball_practice_effectiveness_reviews`, `baseball_practice_lineup_slots`, `baseball_practice_scrimmages`, `baseball_practices`, `baseball_program_settings`, `baseball_readiness_checkins`, `baseball_seasons`, `baseball_settings_audit_log`, `baseball_signals`, `baseball_soreness_maps`, `baseball_staff_audit_events`, `baseball_staff_invitations`, `baseball_stat_facts`, `baseball_stat_sources`, `baseball_stat_visual_views`, `baseball_strength_group_audit`, `baseball_strength_group_members`, `baseball_strength_groups`, `baseball_strength_maxes`, `baseball_strength_prs`, `baseball_swing_events`, `baseball_timeline_event_acks`, `baseball_video_events`, `baseball_workload_events`
 - **RPCs:** `find_baseball_player_by_email_for_roster`, `helm_lifting_mark_athlete_onboarded`, `helm_lifting_sync_org_athletes`, `recalculate_baseball_season_stats`, `recalculate_team_baseball_season_stats`, `save_baseball_full_box_score`
 - **Test surfaces:** 2
 - **Sentry/admin_events signals:** `baseball_academics`, `baseball_announcements`, `baseball_auth`, `baseball_calendar`, `baseball_camps`, `baseball_classes`, `baseball_coach_command_center`, `baseball_coachhelm`, `baseball_command_center`, `baseball_compare`, `baseball_decision_room`, `baseball_demo_access`, `baseball_demo_tracking`, `baseball_dev_plans`, `baseball_discover`, `baseball_documents`, `baseball_games`, `baseball_import`, `baseball_insights`, `baseball_interests`, `baseball_lift_onboarding`, `baseball_lifting`, `baseball_lineups`, `baseball_messages`, `baseball_notes`, `baseball_notifications`, `baseball_onboarding`, `baseball_philosophy`, `baseball_player_actions`, `baseball_player_peek`, `baseball_player_today`, `baseball_postgame`, `baseball_practice`, `baseball_profile`, `baseball_recruiting`, `baseball_recruiting_philosophy`, `baseball_roster`, `baseball_scout_packet`, `baseball_settings`, `baseball_signals`, `baseball_staff`, `baseball_stats`, `baseball_tasks`, `baseball_teams`, `baseball_timeline`, `baseball_travel`, `baseball_video`, `baseball_watchlist`
@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -106,9 +106,9 @@ Calendar And Events · active · criticality high · owner product
 
 Clubhouse UI (the coach and player UI) · active · criticality medium · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 8 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** `golf_class_exceptions`, `golf_class_hold_dirty`, `golf_player_class_settings`, `golf_push_hold_heartbeat`, `golf_push_holds`, `golf_saved_comparisons`, `golf_team_seasons`, `golf_team_terms`, `golf_tournament_advice_givers`, `golf_tournament_coach_presence`, `golf_tournament_entries`, `golf_tournament_entry_notes`, `golf_tournament_field_scores`, `golf_tournament_field_teams`, `golf_tournament_link_dismissals`, `golf_tournament_player_notes`, `golf_tournament_player_rounds`, `golf_tournament_reflections`, `golf_tournament_result_marks`, `golf_tournament_reviews`, `golf_tournament_round_lineups`, `golf_tournament_rounds`, `golf_tournament_score_notes`, `golf_tournaments`
-- **RPCs:** `golf_coachhelm_shown_reads`, `golf_event_attendance_counts`, `golf_team_by_join_code`, `golf_tournament_link_candidates`, `golf_tournament_my_lineup`, `sg_scale_for_player`
+- **RPCs:** `golf_coachhelm_shown_reads`, `golf_event_attendance_counts`, `golf_round_putts`, `golf_round_tracked_holes`, `golf_team_by_join_code`, `golf_tournament_link_candidates`, `golf_tournament_my_lineup`, `sg_scale_for_player`
 - **Test surfaces:** 2
 - **Sentry/admin_events signals:** none
 
@@ -126,7 +126,7 @@ Coach Intelligence Triage · active · criticality high · owner product
 
 CoachHelm AI · active · criticality high · owner product
 
-- **Relations:** 5 doc/structurally-evidenced, 16 import-graph-only (weak)
+- **Relations:** 5 doc/structurally-evidenced, 18 import-graph-only (weak)
 - **Tables:** `ask_credit_requests`, `ask_usage_weekly`, `golf_coach_read_feedback`, `golf_coach_read_focus`, `golf_coach_reads`, `golf_coachhelm_action_runs`, `golf_coachhelm_ask_digests`, `golf_coachhelm_chat_feedback`, `golf_coachhelm_coach_facts`, `golf_coachhelm_corrections`, `golf_coachhelm_player_state`, `golf_coachhelm_run_log`, `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`
 - **RPCs:** `claim_round_recap_lock`, `prune_stale_player_standing`, `refresh_division_cohort`, `refresh_player_standing`, `refresh_player_stats_cache`, `release_round_recap_lock`
 - **Test surfaces:** 3
@@ -136,8 +136,8 @@ CoachHelm AI · active · criticality high · owner product
 
 CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
-- **Relations:** 0 doc/structurally-evidenced, 4 import-graph-only (weak)
-- **Tables:** `crm_stage_transitions`, `crm_unmatched_inbound`
+- **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
+- **Tables:** `crm_booking_opens`, `crm_coach_page_checks`, `crm_coach_proposals`, `crm_competitors`, `crm_demo_opens`, `crm_school_answers`, `crm_school_evidence`, `crm_school_names`, `crm_school_pages`, `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
 - **RPCs:** `refresh_crm_coach_engagement`
 - **Test surfaces:** 0
 - **Sentry/admin_events signals:** `crm_recruiting_pipeline`
@@ -166,7 +166,7 @@ Feature Awareness System · active · criticality high · owner platform
 
 Golf Round Lifecycle · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 28 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_course_edit_history`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
 - **RPCs:** `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
 - **Test surfaces:** 4
@@ -176,7 +176,7 @@ Golf Round Lifecycle · active · criticality high · owner product
 
 iOS Native Shell · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 3 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 4 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** none
 - **Test surfaces:** 5
@@ -216,7 +216,7 @@ Supabase Database Observability — Zero-Cost Error/Health Control Plane · acti
 
 Player CoachHelm And Development · active · criticality high · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 27 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 28 import-graph-only (weak)
 - **Tables:** `golf_focus_area_criteria`, `golf_focus_area_practice_sessions`
 - **RPCs:** `get_player_hub_announcements`, `golf_team_class_day`, `ingest_external_round_atomic`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -228,7 +228,7 @@ Player Hub · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`
+- **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
 - **Sentry/admin_events signals:** `player_hub`
 
@@ -256,7 +256,7 @@ Recruiting HQ · active · criticality medium · owner product
 
 Roster And Team · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 6 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
 - **Tables:** `baseball_seasons`, `golf_hours_adjustments`, `golf_player_availability_coach_notes`, `golf_roster_exemptions`, `golf_team_drills`, `golf_team_hours_settings`, `golf_team_roster_limits`
 - **RPCs:** `get_coach_today_schedule`, `golf_join_team_with_code`, `golf_my_join_requests`, `golf_team_by_join_code`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -267,7 +267,7 @@ Roster And Team · active · criticality high · owner product
 Settings And Preferences · active · criticality medium · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
-- **Tables:** `baseball_import_sources`, `baseball_integration_configs`, `baseball_program_settings`, `baseball_seasons`, `baseball_settings_audit_log`
+- **Tables:** `account_deletion_requests`, `baseball_import_sources`, `baseball_integration_configs`, `baseball_program_settings`, `baseball_seasons`, `baseball_settings_audit_log`
 - **RPCs:** none
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** `settings`, `whats_new`
@@ -276,7 +276,7 @@ Settings And Preferences · active · criticality medium · owner product
 
 Shot Tracking · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 9 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `helm_debug`, `helm_private`
 - **RPCs:** none
 - **Test surfaces:** 4
@@ -287,7 +287,7 @@ Shot Tracking · active · criticality high · owner product
 Stats And Analytics · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
-- **Tables:** `baseball_legacy_backfill_manifest`, `golf_division_cohort`, `golf_player_standing_season`, `golf_standing_refresh_queue`, `helm_private`
+- **Tables:** `golf_division_cohort`, `golf_player_standing_season`, `golf_standing_refresh_queue`, `helm_private`
 - **RPCs:** `golf_current_coach_team_ids`, `recalculate_round_strokes_gained`, `refresh_player_stats_cache`, `sg_scale_for_player`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `my_game_profile`, `stats_analytics`
@@ -306,9 +306,9 @@ Team Access Control And RLS · active · criticality high · owner platform
 
 Team Communications · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
-- **Tables:** `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`
-- **RPCs:** `get_player_hub_announcements`, `golf_message_seen_times`, `golf_pin_conversation`, `mark_golf_messages_read`
+- **Relations:** 0 doc/structurally-evidenced, 12 import-graph-only (weak)
+- **Tables:** `golf_content_reports`, `golf_conversation_pins`, `golf_conversation_read_marks`, `golf_message_mentions`, `golf_message_reactions`, `golf_message_responses`, `golf_user_blocks`
+- **RPCs:** `get_player_hub_announcements`, `golf_block_user`, `golf_blocked_between`, `golf_blocked_people`, `golf_message_seen_times`, `golf_moderate_delete_message`, `golf_pin_conversation`, `golf_report_message`, `mark_golf_messages_read`
 - **Test surfaces:** 16
 - **Sentry/admin_events signals:** `announcements`, `messaging`, `notifications`
 
@@ -317,8 +317,8 @@ Team Communications · active · criticality high · owner product
 Team Operations · active · criticality high · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
-- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
-- **RPCs:** `get_player_hub_events`
+- **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`, `golf_trip_travelers`
+- **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `coach_dashboard`, `documents`, `practice_plans`, `task_management`, `travel`
 
@@ -337,6 +337,7 @@ Team Operations · active · criticality high · owner product
 | `vercel_cron:/api/cron/coachhelm-roster-sweep` | vercel_cron | `coach_intelligence_triage` |
 | `vercel_cron:/api/cron/coachhelm-safety-net` | vercel_cron | `coach_intelligence_triage` |
 | `vercel_cron:/api/cron/coachhelm-validation` | vercel_cron | `coach_intelligence_triage` |
+| `vercel_cron:/api/cron/crm-bookings` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/db-health-sampler` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/db-observability-prune` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/db-stat-delta` | vercel_cron | `admin_platform` |
@@ -348,6 +349,7 @@ Team Operations · active · criticality high · owner product
 | `vercel_cron:/api/cron/integrity-check` | vercel_cron | _unmapped_ |
 | `vercel_cron:/api/cron/log-retention` | vercel_cron | `admin_selfheal` |
 | `vercel_cron:/api/cron/practice-scheduled-publish` | vercel_cron | `team_operations` |
+| `vercel_cron:/api/cron/refresh-coach-pages` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/refresh-engagement` | vercel_cron | `crm_outreach` |
 | `vercel_cron:/api/cron/reliability-triage` | vercel_cron | `admin_platform` |
 | `vercel_cron:/api/cron/selfheal-triage` | vercel_cron | `admin_platform` |
@@ -438,6 +440,7 @@ Team Operations · active · criticality high · owner product
 | `coachhelm_ai` | `auth_onboarding_join` | import_graph (weak) |
 | `coachhelm_ai` | `baseball_core` | import_graph (weak) |
 | `coachhelm_ai` | `calendar_events` | import_graph (weak) |
+| `coachhelm_ai` | `clubhouse` | import_graph (weak) |
 | `coachhelm_ai` | `coach_intelligence_triage` | import_graph (weak) |
 | `coachhelm_ai` | `email_outbound` | import_graph (weak) |
 | `coachhelm_ai` | `golf_round_lifecycle` | import_graph (weak) |
@@ -446,7 +449,10 @@ Team Operations · active · criticality high · owner product
 | `coachhelm_ai` | `stats_analytics` | import_graph (weak) |
 | `coachhelm_ai` | `team_communications` | import_graph (weak) |
 | `coachhelm_ai` | `team_operations` | import_graph (weak) |
+| `crm_outreach` | `admin_platform` | import_graph (weak) |
 | `crm_outreach` | `auth_onboarding_join` | import_graph (weak) |
+| `crm_outreach` | `golf_round_lifecycle` | import_graph (weak) |
+| `crm_outreach` | `player_coachhelm_development` | import_graph (weak) |
 | `email_outbound` | `admin_platform` | import_graph (weak) |
 | `email_outbound` | `auth_onboarding_join` | import_graph (weak) |
 | `email_outbound` | `lift_lab` | import_graph (weak) |
@@ -467,6 +473,7 @@ Team Operations · active · criticality high · owner product
 | `golf_round_lifecycle` | `roster_team` | import_graph (weak) |
 | `golf_round_lifecycle` | `shot_tracking` | import_graph (weak) |
 | `golf_round_lifecycle` | `stats_analytics` | import_graph (weak) |
+| `ios_native_shell` | `auth_onboarding_join` | import_graph (weak) |
 | `lift_lab` | `admin_platform` | import_graph (weak) |
 | `lift_lab` | `auth_onboarding_join` | import_graph (weak) |
 | `lift_lab` | `baseball_core` | import_graph (weak) |
@@ -513,12 +520,14 @@ Team Operations · active · criticality high · owner product
 | `roster_team` | `admin_platform` | import_graph (weak) |
 | `roster_team` | `auth_onboarding_join` | import_graph (weak) |
 | `roster_team` | `golf_round_lifecycle` | import_graph (weak) |
+| `roster_team` | `team_communications` | import_graph (weak) |
 | `settings_preferences` | `admin_platform` | import_graph (weak) |
 | `settings_preferences` | `auth_onboarding_join` | import_graph (weak) |
 | `settings_preferences` | `golf_round_lifecycle` | import_graph (weak) |
 | `settings_preferences` | `player_coachhelm_development` | import_graph (weak) |
 | `shot_tracking` | `admin_platform` | import_graph (weak) |
 | `shot_tracking` | `auth_onboarding_join` | import_graph (weak) |
+| `shot_tracking` | `calendar_events` | import_graph (weak) |
 | `shot_tracking` | `golf_round_lifecycle` | import_graph (weak) |
 | `shot_tracking` | `observability_sentry` | import_graph (weak) |
 | `shot_tracking` | `qualifiers` | import_graph (weak) |
@@ -531,6 +540,7 @@ Team Operations · active · criticality high · owner product
 | `team_communications` | `admin_platform` | import_graph (weak) |
 | `team_communications` | `auth_onboarding_join` | import_graph (weak) |
 | `team_communications` | `clubhouse` | import_graph (weak) |
+| `team_communications` | `coachhelm_ai` | import_graph (weak) |
 | `team_communications` | `golf_round_lifecycle` | import_graph (weak) |
 | `team_communications` | `player_coachhelm_development` | import_graph (weak) |
 | `team_operations` | `admin_platform` | import_graph (weak) |

@@ -1,0 +1,468 @@
+/* RD-001, the builder's frame: the page root (`.ch-prb-page`), the phone bar's caption and Publish, the desk's top-bar items, the inspector
+   and Plan details. Plain CSS on --ch-* tokens. The old builder's `.ch-prb` and `.ch-prc` rules are not on this page's root. */
+
+/* The section menu has no place in the builder: the bar's Back and More are the page's own (A-1). */
+.ch-root:has(.ch-prb-page) .ch-topbar[data-phone='page'] .ch-menubtn {
+  display: none;
+}
+
+.ch-prb-page {
+  display: block;
+  min-width: 0;
+}
+.ch-prb-page.is-phone {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-3);
+  /* The page edge: 16, and 20 at 414 and wider (--ch-page-x-phone), as every Clubhouse phone page. */
+  padding: var(--ch-space-2) var(--ch-page-x-phone) var(--ch-space-8);
+}
+
+/* ---------------------------------------------------------------- phone bar */
+
+.ch-prb-bar__s {
+  /* Centred in the room between Back and More (A_p_loaded), and so it stays once the title scrolls away (A_p_many). It never truncates:
+     from XXL Text Size the bar leaves it out (A_p_big, Builder useLargeText), as it does while a send is held (A_p_sent). */
+  margin-inline: auto;
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-soft);
+  white-space: nowrap;
+}
+
+/* Publish is the one filled key in the bars (A-6): ivory on the phone's green, its ink the deep green so it reads at night too. The fill is
+   --ch-on-fill-50, which stays ivory at night (the palette's ivory goes dark there and would put the deep green on dark). */
+.ch-prb-pub {
+  display: inline-flex;
+  flex: none;
+}
+.ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub .ch-btn {
+  min-height: calc(var(--ch-space-8) + var(--ch-space-1));
+  padding-inline: var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-on-fill-50);
+  color: var(--ch-green-800);
+  font: var(--ch-type-headline);
+}
+/* Back: "< Practice" in the same well as More, a capsule 44 tall with a hairline ring, in the bar's ivory ink (A_p_loaded): the
+   house's champagne word on the green read as a faint green in WebKit and lost the way out. */
+.ch-topbar[data-phone='page']:has(.ch-prb-more) .ch-pbar__back {
+  block-size: calc(var(--ch-space-10) + var(--ch-space-1));
+  padding-inline: var(--ch-space-3) calc(var(--ch-space-4) + var(--ch-space-px) * 2);
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  box-shadow: var(--ch-ring-on-green);
+  color: var(--ch-on-green-ink);
+}
+/* More: the ellipsis in a round well a shade lighter than the bar, 40 across, as the picture's (A_p_loaded). */
+.ch-topbar[data-phone='page'] .ch-prb-more {
+  inline-size: var(--ch-space-10);
+  block-size: var(--ch-space-10);
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  color: var(--ch-on-green-ink);
+}
+.ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub .ch-btn:disabled {
+  /* Disabled Publish is the More well with the bar's soft ink (A_p_empty), not a faded ivory pill: it reads as off without losing its
+     words (11.0:1 on the well, where a 60% fade of the pill gave dark ink on a grey-green). */
+  background: color-mix(in oklab, var(--ch-on-green-ink) 10%, transparent);
+  color: var(--ch-on-green-ink-muted);
+  box-shadow: none;
+  opacity: 1;
+}
+/* Published keeps the ivory pill (A_p_sent): the plan went out, nothing is off. It cannot be pressed again until something changes. */
+.ch-topbar[data-phone='page'] .ch-topbar__pslot .ch-prb-pub[data-published] .ch-btn:disabled {
+  background: var(--ch-on-fill-50);
+  color: var(--ch-green-800);
+}
+
+.ch-prb-notice {
+  min-width: 0;
+}
+/* An empty slot takes no row on a desk, so the name sits 24 under the bar as drawn (A_d_loaded); the phone's spacing already counts it. */
+.ch-prb-desk__main > .ch-prb-notice:empty {
+  display: none;
+}
+.ch-prb-rain {
+  min-width: 0;
+}
+/* Ask CoachHelm to change it, under the plan (option D): a quiet line in the accent ink, a full 44 pt target. */
+.ch-prb-ask {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: start;
+  gap: var(--ch-space-2);
+  min-height: var(--ch-target-min);
+  padding-inline: var(--ch-space-1);
+  border: 0;
+  background: none;
+  color: var(--ch-accent-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ch-prb-ask:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------------- desk */
+
+.ch-prb-page.is-desk {
+  --ch-prb-table: var(--ch-ivory-200);
+  min-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-4));
+  background: var(--ch-prb-table);
+}
+html[data-fw-theme='dark'] .ch-prb-page.is-desk {
+  --ch-prb-table: var(--ch-grouped-bg);
+}
+.ch-prb-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+}
+.ch-prb-desk__main {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-4);
+  width: 100%;
+  max-width: var(--ch-measure-reading);
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--ch-space-6) var(--ch-space-6) var(--ch-space-10);
+}
+.ch-prb-panel {
+  position: sticky;
+  /* The canvas scrolls under the top bar, so the panel sticks below the bar, not at the canvas's own top (it went under the bar). */
+  top: var(--ch-topbar-h);
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-4);
+  /* The panel runs the canvas's full height, its ivory to the bottom edge, as drawn. */
+  min-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-4));
+  max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-4));
+  overflow-y: auto;
+  /* 20 at the sides and 24 over the heading, as drawn (A_d_loaded, A_d_edit). */
+  padding: var(--ch-space-6) var(--ch-space-5) var(--ch-space-8);
+  border-left: var(--ch-hairline-w) solid var(--ch-separator);
+  background: var(--ch-card-bg);
+}
+.ch-prb-desk__save {
+  margin-inline-start: auto;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prb-desk__icon {
+  display: grid;
+  place-items: center;
+  width: calc(36 * var(--ch-type-k));
+  height: calc(36 * var(--ch-type-k));
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-prb-desk__icon[data-ch-pressed] {
+  background: var(--ch-bg-subtle);
+}
+@media (hover: hover) {
+  .ch-prb-desk__icon:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-prb-desk__icon:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* The shell's CoachHelm key, bell and settings gear are not in the builder's bar (A_d_loaded): Saved, Print, Preview and Publish are its
+   whole trail. CoachHelm stays on the page ("Ask CoachHelm to change it") and in the search field. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__actions {
+    display: none;
+  }
+  /* Print is a round key 40 across with a hairline ring, Preview a capsule with one, Publish the filled capsule (A_d_loaded). */
+  .ch-root:has(.ch-prb-page.is-desk) .ch-prb-desk__icon {
+    width: var(--ch-space-10);
+    height: var(--ch-space-10);
+    border: var(--ch-hairline-w) solid var(--ch-separator-strong);
+    border-radius: var(--ch-radius-full);
+    color: var(--ch-text-primary);
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__dslot .ch-btn {
+    min-height: calc(var(--ch-space-8) + var(--ch-space-1));
+    padding-inline: var(--ch-space-4);
+    border-radius: var(--ch-radius-full);
+    font: var(--ch-type-subhead);
+    font-weight: var(--ch-fw-600);
+  }
+}
+
+/* The desk bar holds Saved, Print, Preview and Publish beside the search field (spec, desktop top bar; d_loaded). The shell centres the field
+   over the bar, where those four would sit under it, so while the builder is up the field joins the row after the crumbs and gives up width
+   first. Other pages keep the centred field. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  /* The field's own place in the row is top-bar.css's (it owns .ch-topbar__find): the rules for this page are at its end. */
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__dslot {
+    flex: 1 0 auto;
+  }
+  /* The page name in the crumbs: one line, at most 220 with an ellipsis (d_long). */
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumbs {
+    flex: none;
+    white-space: nowrap;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__crumb b {
+    max-width: calc(var(--ch-space-10) * 5 + var(--ch-space-5));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (min-width: 1400px) {
+    .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search {
+      width: 100%;
+    }
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search svg {
+    flex: none;
+  }
+  .ch-root:has(.ch-prb-page.is-desk) .ch-topbar__search-t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ----------------------------------------------------------- plan details */
+
+/* Plan details (A_d_loaded): the labels are the footnote in the secondary ink, the values the subhead in the primary; fields and cards
+   are hairline-ringed on the panel's ivory, 16 apart. */
+.ch-prb-pd {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-prb-pd .ch-field {
+  gap: calc(var(--ch-space-1) + var(--ch-space-px) * 2);
+}
+.ch-prb-pd .ch-field__label {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prb-pd :is(.ch-input, .ch-textarea) {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prb-pd__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+}
+.ch-prb-pd__head h2,
+.ch-prb-pd__pagebar h2 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-prb-pd__save {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prb-pd__quiet button:focus-visible,
+.ch-prb-pd__fld:focus-visible,
+.ch-prb-pd__wrow:focus-visible,
+.ch-prb-pd__back:focus-visible,
+.ch-prb-panel__back:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-prb-pd__wrow:focus-visible {
+  outline-offset: -2px;
+}
+.ch-prb-pd__when {
+  position: relative;
+  display: grid;
+  /* The day a little wider than the time, as drawn. */
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--ch-space-2);
+}
+.ch-prb-pd__fld {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--ch-target-min);
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-primary);
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  border: 0;
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
+}
+@media (hover: hover) {
+  .ch-prb-pd__fld:hover {
+    box-shadow: var(--ch-input-ring-hover);
+  }
+}
+/* The move switch sits 8 under the day and time fields (A_d_loaded). */
+.ch-prb-pd .ch-prb-time-move-wrap {
+  margin-block-start: var(--ch-space-2);
+}
+.ch-prb-pd .ch-prb-time-move.is-desk,
+.ch-prb-pd .ch-prb-rain-row.is-desk {
+  border-color: var(--ch-separator-strong);
+  background: var(--ch-card-bg);
+}
+.ch-prb-pd .ch-prb-time-move__name,
+.ch-prb-pd .ch-prb-rain-row.is-desk .ch-prb-rain-name {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-primary);
+}
+.ch-prb-pd .ch-prb-time-move__sub,
+.ch-prb-pd .ch-prb-rain-foot {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-prb-pd__who {
+  display: grid;
+  gap: calc(var(--ch-space-1) + var(--ch-space-px) * 2);
+}
+.ch-prb-pd__whohead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ch-prb-pd__whohead h3,
+.ch-prb-pd__whohead span {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+/* Who's coming: one row a group, its letter and first names; each row opens the groups page. */
+.ch-prb-pd__card {
+  display: grid;
+  overflow: hidden;
+  border: var(--ch-hairline-w) solid var(--ch-separator-strong);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-card-bg);
+}
+.ch-prb-pd__wrow {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  min-height: calc(var(--ch-space-12));
+  padding: 0 var(--ch-space-3);
+  border: 0;
+  background: none;
+  color: var(--ch-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-prb-pd__wrow + .ch-prb-pd__wrow {
+  border-block-start: var(--ch-hairline-w) solid var(--ch-separator);
+}
+@media (hover: hover) {
+  .ch-prb-pd__wrow:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-prb-pd__wnames {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-prb-pd__tile.ch-prc-disc {
+  flex: none;
+  width: calc(var(--ch-space-5) - var(--ch-space-px) * 2);
+  height: calc(var(--ch-space-5) - var(--ch-space-px) * 2);
+  border-radius: var(--ch-radius-xs);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+.ch-prb-pd__wico {
+  flex: none;
+  color: var(--ch-text-secondary);
+}
+/* A page in the inspector (Who's coming here, CoachHelm in the panel): Back names where it goes, then the page's own heading. */
+.ch-prb-pd__pagebar {
+  display: grid;
+  gap: var(--ch-space-1);
+}
+.ch-prb-pd__pagebar h2:focus {
+  outline: none;
+}
+.ch-prb-pd__back,
+.ch-prb-panel__back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--ch-space-1);
+  min-height: var(--ch-target-min);
+  margin-inline-start: calc(var(--ch-space-1) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ch-accent-ink);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-500);
+  cursor: pointer;
+}
+.ch-prb-panel__helm {
+  display: grid;
+  align-content: start;
+  gap: var(--ch-space-3);
+  min-width: 0;
+}
+/* The CoachHelm card's heading in the panel: the house rule for it is scoped to the old builder (.ch-prc), so here it fell to the page's
+   dark ink on the card's deep green. It takes the card's own ink. */
+.ch-prb-panel .ch-prc-feat h2 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-feature-ink);
+}
+.ch-prb-pd__quiet {
+  display: flex;
+  gap: var(--ch-space-4);
+}
+.ch-prb-pd__quiet button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+.ch-prb-pd__quiet button.is-danger {
+  color: var(--ch-danger-600);
+}
+@media (forced-colors: active) {
+  .ch-prb-pd__card,
+  .ch-prb-pd__fld {
+    border: 1px solid CanvasText;
+  }
+}

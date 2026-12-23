@@ -32,6 +32,12 @@ export interface MenuNextEvent {
   tripFirstLeg?: string | null;
   /** The player's own answer. */
   rsvp?: 'accepted' | 'pending' | 'declined' | null;
+  /**
+   * An all-day event or a trip: its team-local days (YYYY-MM-DD) and Calendar's label for them ("All day", "Fri 13 – Sun 15
+   * Nov"), which replaces the time range. `startsAt` is then the start of the first day and `endsAt` the end of the last, in
+   * the team's zone. `leaves` is a trip's saved departure, the only clock time such an event has: the countdown's end.
+   */
+  days?: { first: string; last: string; label: string; leaves: string | null };
 }
 
 export interface MenuWait {
@@ -117,18 +123,18 @@ export const fmtToPar = (n: number): string => (Math.abs(n) < 0.05 ? 'E' : forma
 
 const dayKey = (at: Date, timeZone: string | undefined): string => isoDay(at, timeZone);
 
-/** "Wed 14 Oct" in the team's zone. */
-/** "5 Oct" from a YYYY-MM-DD day (a calendar day: read at noon UTC so no zone moves it). */
+/** "Wed, Oct 14" in the team's zone. */
+/** "Oct 5" from a YYYY-MM-DD day (a calendar day: read at noon UTC so no zone moves it). */
 export function dayMonth(day: string): string {
   const p = partsWith(new Date(`${day}T12:00:00Z`), { timeZone: 'UTC', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
-  return `${get('day')} ${get('month')}`;
+  return `${get('month')} ${get('day')}`;
 }
 
 export function shortDate(at: Date, timeZone?: string): string {
   const p = partsWith(at, { timeZone, weekday: 'short', day: 'numeric', month: 'short' });
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? '';
-  return `${get('weekday')} ${get('day')} ${get('month')}`;
+  return `${get('weekday')}, ${get('month')} ${get('day')}`;
 }
 
 /** A tile's figure for when something is: a time today ("3:30", "PM"), else the weekday ("Fri"). */
@@ -140,6 +146,23 @@ export function whenFigure(iso: string, now: Date, timeZone?: string): { figure:
     return mer ? { figure: clock!, unit: mer } : { figure: clock! };
   }
   return { figure: formatWith(at, { timeZone, weekday: 'short' }) };
+}
+
+/**
+ * The Calendar tile's figure for the next event: an all-day event or a trip says `Today` once its first day has come (a trip
+ * with a departure still ahead says that time instead), else its first day's weekday; a timed event goes by its start.
+ */
+function nextWhenFigure(e: MenuNextEvent, now: Date, timeZone?: string): { figure: string; unit?: string } {
+  const d = e.days;
+  if (!d) return whenFigure(e.startsAt, now, timeZone);
+  if (d.leaves && Date.parse(d.leaves) > now.getTime()) return whenFigure(d.leaves, now, timeZone);
+  return d.first <= dayKey(now, timeZone) ? { figure: 'Today' } : whenFigure(e.startsAt, now, timeZone);
+}
+
+/** When the countdown runs to: a timed event's start, a trip's departure; null for an all-day event, which has no clock time. */
+function countdownFrom(e: MenuNextEvent): number | null {
+  if (!e.days) return new Date(e.startsAt).getTime();
+  return e.days.leaves ? Date.parse(e.days.leaves) : null;
 }
 
 function timeRange(e: MenuNextEvent, timeZone?: string): string {
@@ -172,6 +195,11 @@ export function holdLastGood(prev: MenuExtra | undefined, next: MenuExtra, now: 
   return out;
 }
 
+/** True when Up next holds an event, not one of its three lines about the calendar (`kind` is then "Up next" alone). */
+export function isRealUpNext(next: MenuUpNext): boolean {
+  return next.kind !== 'Up next';
+}
+
 /** The Up next card (SPEC 3.1). */
 export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?: string): MenuUpNext {
   const eyebrow = `Today · ${shortDate(now, timeZone)}`;
@@ -196,10 +224,10 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?:
   return {
     href: e.href,
     eyebrow,
-    startsAt: new Date(e.startsAt).getTime(),
+    startsAt: countdownFrom(e),
     kind: `Up next · ${e.kind}`,
     title: e.title,
-    when: e.teeTime ?? timeRange(e, timeZone),
+    when: e.teeTime ?? e.days?.label ?? timeRange(e, timeZone),
     where: e.tripFirstLeg ?? e.place ?? null,
     status: role === 'player' && e.rsvp ? RSVP[e.rsvp] : null,
     waits: (extra.waits ?? []).filter((w) => w.count > 0),
@@ -253,7 +281,7 @@ export function menuTiles(
         const e = extra.nextEvent;
         if (!e) return { figure: '—', line: 'Nothing this week', hot: false };
         const soon = new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
-        return { ...whenFigure(e.startsAt, now, tz), line: e.title, hot: soon && e.rsvp === 'pending' };
+        return { ...nextWhenFigure(e, now, tz), line: e.title, hot: soon && e.rsvp === 'pending' };
       }
       case 'roster': {
         const req = shell.pendingJoinRequests;

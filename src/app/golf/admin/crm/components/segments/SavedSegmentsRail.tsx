@@ -1,50 +1,19 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
-import { IconPlus, IconBookmark, IconX } from '@/components/icons';
-import {
-  listSegments,
-  deleteSegment,
-  updateSegment,
-} from '@/app/golf/actions/crm-foundations';
+import { useState } from 'react';
 import type { CrmSegment, SegmentDefinition } from '@/app/golf/admin/crm/types/foundations';
-import type { Filters } from '../CoachFilters';
-import { SegmentBadge } from './SegmentBadge';
-import { SaveSegmentDialog } from './SaveSegmentDialog';
+import { IconMoreHorizontal, IconPlus } from '@/components/icons';
 import { Button, IconButton } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { toast } from '@/components/ui/sonner';
+import type { Coach } from '../../crm-config';
+import { DEFAULT_FILTERS, type Filters } from '../filters';
+import { errorText } from '../error-text';
+import { CrmConfirm } from '../shell/CrmConfirm';
+import type { ReadyList } from './ready-lists';
+import type { SavedLists } from './use-saved-lists';
 
-// ============================================================================
-// SavedSegmentsRail — pill list in sidebar. Each pill applies its filter
-// definition to the active CRM filter state on click.
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// DEFAULT_FILTERS — the "no filters applied" Filters value. Mirrors the
-// literal inside CoachFilters.tsx's clearFilters() field-for-field; if that
-// literal changes, this MUST change in lockstep (same contract as
-// SegmentDefinition mirroring Filters — see foundations.ts header comment).
-// Kept local rather than imported because CoachFilters.tsx does not export
-// it today — integrator note: exporting a shared DEFAULT_FILTERS constant
-// from CoachFilters.tsx and having clearFilters() reuse it would remove this
-// duplication (out of scope here — not on this fix's file list).
-// ----------------------------------------------------------------------------
-export const DEFAULT_FILTERS: Filters = {
-  status: 'all',
-  division: 'all',
-  conference: 'all',
-  program: 'all',
-  priority: 'all',
-  search: '',
-  followUpDue: false,
-  starred: false,
-  hasNotes: false,
-  noContact30Days: false,
-  primaryOnly: false,
-  queueStatus: 'all',
-  overdueFollowUp: false,
-  noNextStep: false,
-};
+export { DEFAULT_FILTERS };
 
 // ----------------------------------------------------------------------------
 // applySegmentDefinition — REPLACE, not merge. Starts from DEFAULT_FILTERS
@@ -61,238 +30,86 @@ export function applySegmentDefinition(definition: SegmentDefinition): Filters {
   };
 }
 
-interface SavedSegmentsRailProps {
-  filters: Filters;
-  setFilters: React.Dispatch<React.SetStateAction<Filters>>;
-  /** Optional pre-loaded segment counts (e.g. from a parent useMemo). */
-  counts?: Record<string, number>;
-  collapsed?: boolean;
+/** A list in the side menu: ready-made, or one that was saved. */
+export interface CoachList extends ReadyList {
+  /** Who is on it now, and how many. Null while that isn't known. */
+  coaches: readonly Coach[] | null;
+  count: number | null;
+  saved?: CrmSegment;
 }
 
-export function SavedSegmentsRail({
-  filters,
-  setFilters,
-  counts,
-  collapsed = false,
-}: SavedSegmentsRailProps) {
-  const [segments, setSegments] = useState<CrmSegment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const contextRef = useRef<HTMLDivElement | null>(null);
-
-  // Initial load.
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const rows = await listSegments();
-      setSegments(rows);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to load segments';
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  // Sort: pinned first (asc), then most-recent created.
-  const ordered = useMemo(() => {
-    return [...segments].sort((a, b) => {
-      const ap = a.pin_order;
-      const bp = b.pin_order;
-      const aPinned = ap !== null && ap !== undefined;
-      const bPinned = bp !== null && bp !== undefined;
-      if (aPinned && bPinned) return (ap as number) - (bp as number);
-      if (aPinned) return -1;
-      if (bPinned) return 1;
-      return (b.created_at || '').localeCompare(a.created_at || '');
-    });
-  }, [segments]);
-
-  const handleApply = useCallback(
-    (segment: CrmSegment) => {
-      setActiveId(segment.id);
-      setFilters(() => applySegmentDefinition(segment.definition));
-    },
-    [setFilters],
-  );
-
-  const handleContextMenu = useCallback(
-    (e: React.MouseEvent, segmentId: string) => {
-      e.preventDefault();
-      setContextMenu({ id: segmentId, x: e.clientX, y: e.clientY });
-    },
-    [],
-  );
-
-  // Close context menu on any outside click / scroll / escape.
-  useEffect(() => {
-    if (!contextMenu) return;
-    const close = () => setContextMenu(null);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('click', close);
-    document.addEventListener('scroll', close, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', close);
-      document.removeEventListener('scroll', close, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [contextMenu]);
-
-  const handleTogglePin = async (segment: CrmSegment) => {
-    setContextMenu(null);
-    try {
-      const newPin = segment.pin_order === null || segment.pin_order === undefined ? 0 : null;
-      const updated = await updateSegment(segment.id, { pin_order: newPin });
-      setSegments((prev) => prev.map((s) => (s.id === segment.id ? updated : s)));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update segment';
-      setError(msg);
-    }
-  };
-
-  const handleDelete = async (segment: CrmSegment) => {
-    setContextMenu(null);
-    if (typeof window !== 'undefined') {
-      const ok = window.confirm(`Delete segment "${segment.name}"?`);
-      if (!ok) return;
-    }
-    try {
-      await deleteSegment(segment.id);
-      setSegments((prev) => prev.filter((s) => s.id !== segment.id));
-      if (activeId === segment.id) setActiveId(null);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete segment';
-      setError(msg);
-    }
-  };
-
-  const handleCreated = (created: CrmSegment) => {
-    setSegments((prev) => [created, ...prev]);
-  };
-
-  if (collapsed) {
-    return (
-      <div className="px-3 py-2 border-t border-nav-text/10">
-        <IconButton variant="default"
-          onClick={() => setDialogOpen(true)}
-          aria-label="Save current filters as segment"
-          className="w-full flex items-center justify-center p-2.5 rounded-fw-sm text-nav-text-dim hover:bg-nav-surface hover:text-nav-text transition duration-200"
-        >
-          <IconBookmark size={16} />
-        </IconButton>
-        <SaveSegmentDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          filters={filters}
-          onCreated={handleCreated}
-        />
-      </div>
-    );
-  }
-
+/** The lists in the side menu. Each one sets the filters and shows the coaches it picks; pressing it again shows everyone. */
+export function SavedSegmentsRail({ lists, saved, filters, showing, onApply, onSave }: {
+  lists: readonly CoachList[];
+  saved: SavedLists;
+  filters: Filters;
+  /** The coach list is on screen, so the list it shows can be marked. */
+  showing: boolean;
+  onApply: (filters: Filters) => void;
+  /** Keeps the filters that are on now as a new list. */
+  onSave: () => void;
+}) {
   return (
-    <div className="px-3 py-2 border-t border-nav-text/10">
-      <div className="flex items-center justify-between px-3 mb-2">
-        <span className="text-caption font-semibold text-nav-text-dim">
-          Segments
-        </span>
-        <IconButton variant="default"
-          onClick={() => setDialogOpen(true)}
-          aria-label="Save current filters as segment"
-          className="p-1 rounded-fw-sm text-nav-text-dim hover:text-nav-text hover:bg-nav-surface transition-colors"
-          title="Save current filters as segment"
-        >
-          <IconPlus size={14} />
+    <div>
+      <div className="flex items-center justify-between">
+        <h2 className="crm-nav__head">Lists</h2>
+        <IconButton variant="default" onClick={onSave} title="Save the current filters as a list" aria-label="Save the current filters as a list" className="h-8 w-8 min-h-8 min-w-8 rounded-fw-sm bg-transparent text-nav-text-dim hover:bg-nav-surface hover:text-nav-text">
+          <IconPlus size={14} aria-hidden />
         </IconButton>
       </div>
-
-      {loading && (
-        <div className="px-3 py-2 space-y-1">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-7 rounded-fw-sm bg-nav-surface skeleton-shimmer" />
-          ))}
-        </div>
-      )}
-
-      {!loading && error && (
-        <p className="px-3 text-caption text-fw-danger/80">{error}</p>
-      )}
-
-      {!loading && !error && ordered.length === 0 && (
-        <p className="px-3 py-2 text-caption text-nav-text-dim">
-          No segments yet — apply filters and click <IconBookmark size={10} className="inline" /> to save one.
-        </p>
-      )}
-
-      {!loading && !error && ordered.length > 0 && (
-        <div className="space-y-0.5 max-h-[260px] overflow-y-auto scrollbar-hide">
-          {ordered.map((segment) => (
-            <SegmentBadge
-              key={segment.id}
-              segment={segment}
-              count={counts?.[segment.id]}
-              isActive={activeId === segment.id}
-              onClick={() => handleApply(segment)}
-              onContextMenu={(e) => handleContextMenu(e, segment.id)}
-            />
-          ))}
-        </div>
-      )}
-
-      <SaveSegmentDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        filters={filters}
-        onCreated={handleCreated}
-      />
-
-      {/* Context menu */}
-      {contextMenu && (() => {
-        const segment = segments.find((s) => s.id === contextMenu.id);
-        if (!segment) return null;
-        return (
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- stopPropagation-only wrapper prevents context menu from closing when clicking menu items
-          <div
-            ref={contextRef}
-            className="fixed z-modal min-w-[180px] py-1 rounded-fw-md bg-elevated shadow-raise"
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button variant="ghost"
-              type="button"
-              onClick={() => handleTogglePin(segment)}
-              className="w-full px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-sunken transition-colors flex items-center gap-2"
-            >
-              <IconBookmark size={14} className="text-text-tertiary" />
-              {segment.pin_order === null || segment.pin_order === undefined
-                ? 'Pin to rail'
-                : 'Unpin from rail'}
-            </Button>
-            <Button variant="danger"
-              type="button"
-              onClick={() => handleDelete(segment)}
-              className={cn(
-                'w-full px-3 py-2 text-left text-sm transition-colors flex items-center gap-2',
-                'text-fw-danger-ink hover:bg-fw-danger-bg/50',
-              )}
-            >
-              <IconX size={14} />
-              Delete segment
-            </Button>
-          </div>
-        );
-      })()}
+      <ul className="space-y-0.5">
+        {lists.map((list) => {
+          const on = showing && isApplied(list.filters, filters);
+          return (
+            <li key={list.id} className={list.saved && 'crm-nav__row'}>
+              <Button variant="ghost" onClick={() => onApply(on ? DEFAULT_FILTERS : list.filters)} title={list.saved?.description ?? undefined} aria-pressed={on} className="crm-nav">
+                <span className="min-w-0 flex-1 truncate leading-5">{list.name}</span>
+                {list.count !== null && <span className="crm-nav__n crm-nav__n--quiet">{list.count.toLocaleString()}</span>}
+              </Button>
+              {list.saved && <SavedListMenu saved={saved} list={list.saved} />}
+            </li>
+          );
+        })}
+      </ul>
+      {saved.error && <Button variant="ghost" onClick={() => void saved.reload()} className="crm-nav">Your lists didn’t load. Try again</Button>}
     </div>
+  );
+}
+
+/** Whether the filters are exactly the ones this list keeps. A list that filters nothing never counts. */
+export function isApplied(kept: Filters, filters: Filters): boolean {
+  const keys = Object.keys(DEFAULT_FILTERS) as Array<keyof Filters>;
+  const on = (of: Filters, key: keyof Filters) => of[key] ?? DEFAULT_FILTERS[key];
+  return keys.some((key) => on(kept, key) !== DEFAULT_FILTERS[key]) && keys.every((key) => on(kept, key) === on(filters, key));
+}
+
+/** Pin or delete one list. */
+export function SavedListMenu({ saved, list, className }: { saved: SavedLists; list: CrmSegment; className?: string }) {
+  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await work();
+      setDeleting(false);
+    } catch (err) {
+      toast.error('That didn’t save', errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton variant="default" disabled={busy} aria-label={`More for ${list.name}`} className={className ?? 'crm-nav__more'}><IconMoreHorizontal size={16} aria-hidden /></IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="crm-menu">
+          <DropdownMenuItem onSelect={() => void run(() => saved.togglePin(list))}>{saved.isPinned(list) ? 'Stop keeping at the top' : 'Keep at the top'}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDeleting(true)} className="text-fw-danger-ink">Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {deleting && <CrmConfirm title={`Delete “${list.name}”?`} note="The coaches on it stay in the CRM." confirm="Delete" busy={busy} onClose={() => setDeleting(false)} onConfirm={() => void run(() => saved.remove(list))} />}
+    </>
   );
 }

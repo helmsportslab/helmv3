@@ -39,7 +39,7 @@ import {
   collectRelAnalyses,
   type AdminClient,
 } from '@/lib/admin/triage-collect';
-import { applyPlan, resolveTriageMember } from '@/lib/admin/triage-apply';
+import { applyPlan, resolveTriageMembers } from '@/lib/admin/triage-apply';
 import {
   runRcaForFingerprint,
   runRcaForReliabilitySignal,
@@ -291,9 +291,7 @@ async function runSelfHealTriage(): Promise<Response> {
     if (groupHasProviderFault(group)) continue;
 
     if (category === 'not-a-defect') {
-      for (const member of group.members) {
-        await resolveTriageMember(admin, member, `triage(vercel-cron): ${group.reason}`);
-      }
+      await resolveTriageMembers(admin, group.members.map((member) => ({ member, reason: `triage(vercel-cron): ${group.reason}` })));
       resolvedGroups += 1;
     } else if (category === 'already-fixed' && !SHA_PATTERN.test(result.analysis.suggestedFix)) {
       // No SHA claimed — the only branch this automated runner may resolve;
@@ -305,9 +303,7 @@ async function runSelfHealTriage(): Promise<Response> {
         deploy.deployAt !== null && runStartedAt.getTime() - deploy.deployAt >= RELEASE_GRACE_MS;
       const quietSinceDeploy = deploy.deployAt !== null && new Date(group.lastSeen).getTime() < deploy.deployAt;
       if (deployOldEnough && quietSinceDeploy) {
-        for (const member of group.members) {
-          await resolveTriageMember(admin, member, `triage(vercel-cron): ${group.reason}`);
-        }
+        await resolveTriageMembers(admin, group.members.map((member) => ({ member, reason: `triage(vercel-cron): ${group.reason}` })));
         resolvedGroups += 1;
       }
     }

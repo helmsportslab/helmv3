@@ -99,6 +99,8 @@ CREATE TABLE IF NOT EXISTS "public"."golf_announcements" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "removed_attachments" integer DEFAULT 0 NOT NULL,
+    "edited_at" timestamp with time zone,
     CONSTRAINT "golf_announcements_urgency_check" CHECK (("urgency" = ANY (ARRAY['low'::"text", 'normal'::"text", 'high'::"text", 'urgent'::"text"])))
 );
 
@@ -149,6 +151,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_calendar_notifications" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "title" "text",
     "action_url" "text",
+    "message_id" "uuid",
     CONSTRAINT "golf_calendar_notifications_notification_type_check" CHECK ((("notification_type" = ANY (ARRAY['event_invitation'::"text", 'event_updated'::"text", 'event_cancelled'::"text", 'rsvp_response'::"text", 'rsvp_reminder'::"text", 'event_reminder'::"text", 'event_reminder_24h'::"text", 'event_reminder_1h'::"text", 'event_reminder_manual'::"text", 'message'::"text", 'announcement'::"text", 'task_assigned'::"text", 'qualifier_created'::"text", 'reminder'::"text", 'update'::"text", 'cancellation'::"text", 'rsvp_request'::"text"])) OR ("notification_type" ~~ 'rsvp_response:%'::"text") OR ("notification_type" ~~ 'event_updated:%'::"text")))
 );
 
@@ -535,6 +538,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_participants" (
     "notification_level" "text" DEFAULT 'all'::"text" NOT NULL,
     "muted_until" timestamp with time zone,
     "hidden_at" timestamp with time zone,
+    "sees_from" timestamp with time zone,
     CONSTRAINT "golf_participants_notification_level_check" CHECK (("notification_level" = ANY (ARRAY['all'::"text", 'mentions'::"text", 'muted'::"text"])))
 );
 
@@ -808,6 +812,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_events" (
     "rsvp_deadline" timestamp with time zone,
     "max_attendees" integer,
     "is_test" boolean DEFAULT false NOT NULL,
+    "plan_id" "uuid",
     CONSTRAINT "golf_events_end_after_start" CHECK ((("end_time" IS NULL) OR ("start_time" IS NULL) OR ("end_time" >= "start_time")))
 );
 
@@ -2216,7 +2221,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_team_members" (
     "player_id" "uuid" NOT NULL,
     "status" "public"."team_member_status" DEFAULT 'pending'::"public"."team_member_status",
     "jersey_number" integer,
-    "joined_at" timestamp with time zone,
+    "joined_at" timestamp with time zone DEFAULT "now"(),
     "approved_by" "uuid",
     "approved_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"(),
@@ -2342,6 +2347,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_travel_itineraries" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
     "is_test" boolean DEFAULT false NOT NULL,
+    "whole_team" boolean,
     CONSTRAINT "golf_travel_itineraries_transportation_type_check" CHECK (("transportation_type" = ANY (ARRAY['bus'::"text", 'van'::"text", 'flight'::"text", 'carpool'::"text", 'other'::"text"])))
 );
 
@@ -2796,6 +2802,11 @@ ALTER TABLE ONLY "public"."golf_practice_plans"
     ADD COLUMN IF NOT EXISTS "publish_at" timestamp with time zone,
     ADD COLUMN IF NOT EXISTS "publish_at_set_by" "uuid";
 
+-- Practice (HELD 20261217200000): a plan's own time (O-2).
+ALTER TABLE ONLY "public"."golf_practice_plans"
+    ADD COLUMN IF NOT EXISTS "starts_at" timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS "ends_at" timestamp with time zone;
+
 ALTER TABLE ONLY "public"."golf_team_drills"
     ADD COLUMN IF NOT EXISTS "score_format" "jsonb";
 
@@ -2865,3 +2876,47 @@ CREATE TABLE "public"."golf_coachhelm_chat_feedback" (
 );
 
 ALTER TABLE "public"."golf_coachhelm_chat_feedback" OWNER TO "postgres";
+
+-- App Store 1.2 reports and blocks (HELD 20261216120000).
+CREATE TABLE "public"."golf_content_reports" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "reporter_id" "uuid",
+    "team_id" "uuid",
+    "content_type" "text" DEFAULT 'message'::"text" NOT NULL,
+    "message_id" "uuid",
+    "conversation_id" "uuid",
+    "reported_user_id" "uuid",
+    "reason" "text" NOT NULL,
+    "note" "text",
+    "content_snapshot" "text" DEFAULT ''::"text" NOT NULL,
+    "snapshot_has_attachments" boolean DEFAULT false NOT NULL,
+    "message_created_at" timestamp with time zone,
+    "status" "text" DEFAULT 'open'::"text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "resolved_at" timestamp with time zone,
+    "resolved_by" "uuid",
+    CONSTRAINT "golf_content_reports_content_snapshot_check" CHECK (("char_length"("content_snapshot") <= 6000)),
+    CONSTRAINT "golf_content_reports_content_type_check" CHECK (("content_type" = 'message'::"text")),
+    CONSTRAINT "golf_content_reports_note_check" CHECK ((("note" IS NULL) OR ("char_length"("note") <= 500))),
+    CONSTRAINT "golf_content_reports_reason_check" CHECK (("reason" = ANY (ARRAY['harassment'::"text", 'hate'::"text", 'sexual'::"text", 'violence'::"text", 'spam'::"text", 'other'::"text"]))),
+    CONSTRAINT "golf_content_reports_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'actioned'::"text", 'dismissed'::"text"])))
+);
+
+ALTER TABLE "public"."golf_content_reports" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_user_blocks" (
+    "blocker_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "blocked_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "golf_user_blocks_not_self" CHECK (("blocker_id" <> "blocked_id"))
+);
+
+ALTER TABLE "public"."golf_user_blocks" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_trip_travelers" (
+    "trip_id" "uuid" NOT NULL,
+    "player_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";

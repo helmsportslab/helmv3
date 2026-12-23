@@ -1,5 +1,17 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-sonnet-5-6",
+  "effortLevel": "high",
+  "autoCompactWindow": 400000,
+  "modelSettings": {
+    "claude-sonnet-5-6": {
+      "effortLevel": "high",
+      "autoCompactWindow": 400000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 400000
+    }
+  },
   "permissions": {
     "allow": [
       "Bash",
@@ -37,9 +49,7 @@
       "mcp__playwright-webkit-coach",
       "mcp__safari-native"
     ],
-    "deny": [
-      "Bash(tools/ios/bin/helm-ios release:*)"
-    ],
+    "deny": [],
     "ask": [
       "mcp__claude_ai_Vercel__request_promote",
       "mcp__claude_ai_Vercel__request_rollback",
@@ -176,6 +186,7 @@
     "update-config": "name-only",
     "keybindings-help": "name-only",
     "plugin-authoring": "name-only",
-    "workflow-authoring": "name-only"
+    "workflow-authoring": "name-only",
+    "anthropic-skills:golfhelm-ui-audit": "off"
   }
 }

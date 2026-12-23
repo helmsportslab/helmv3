@@ -2,6 +2,7 @@ name: ios-verify
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "ios/**"
       - "capacitor.config.ts"
@@ -18,7 +19,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 # Why four jobs: GitHub's standard macOS runner (free on this public repo) has 7 GB of memory. Run in one job, the
 # simulator started on a machine still holding the 9-minute compile, and on 13 Dec 2026 the simulator service stopped
@@ -32,17 +32,24 @@ env:
 
 jobs:
   build:
+    # Skipped on a draft, like the other heavy workflows; it runs when the PR is marked ready. Of the last 60 runs to
+    # 21 Dec 2026, 35 were cancelled by the next push.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
     runs-on: macos-26
     timeout-minutes: 30
     env:
       HELM_REPO: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: package.json
-          cache: npm
+          # No npm cache here: this workflow never runs on main, so each PR saved its own 380 MB copy that no other PR
+          # can read, and seven of them were crowding the 10 GB budget the Linux jobs share.
+          package-manager-cache: false
 
       - name: Tools
         run: brew install swiftlint xcbeautify
@@ -101,6 +108,8 @@ jobs:
       HELM_REPO: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Quiet the runner
         run: sudo mdutil -a -i off || true
@@ -161,6 +170,8 @@ jobs:
       HELM_REPO: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Quiet the runner
         run: sudo mdutil -a -i off || true
@@ -199,13 +210,18 @@ jobs:
 
   report:
     needs: [build, shots, a11y]
-    if: always()
+    if: always() && needs.build.result != 'skipped'
     runs-on: macos-26
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write  # the report comment
     env:
       HELM_REPO: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       # By name, one folder each: with a pattern, a lone artifact lands in the folder itself, not in a subfolder
       # (run 49142178822, where only the build's results existed and the report found none).

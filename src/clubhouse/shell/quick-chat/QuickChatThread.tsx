@@ -2,20 +2,19 @@
 
 import { ArrowUpRight, MapPin, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { describeChatError } from '../../data/coachhelm-chat-error';
+import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
 import { ASK_STARTERS } from '../../data/coachhelm-chat-shape';
-import { buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
+import { answerNeverCame, buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
 import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
 import type { ChMotionMode } from '../../lib/reduced-motion';
+import { isUnclear } from '../../screens/coachhelm/chat/cards/truth';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
-import { ActivityIsland } from '../../screens/coachhelm/chat/island/ActivityIsland';
-import { useIsland } from '../../screens/coachhelm/chat/island/useIsland';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
+import { growField } from './composer-grow';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
@@ -32,7 +31,10 @@ import { useDictation } from './useDictation';
 import { phaseIsNow, useLandingDriver, type TaskPhase } from './use-landing-driver';
 // The turn, the card and the island are styled beside Ask's own rules; the panel can open before Ask has ever been visited.
 import '../../styles/coachhelm-ask-v2.css';
+import '../../styles/coachhelm-ask.css';
+import '../../styles/coachhelm-ask-a.css';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
+import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
 import { rememberQcTeam } from './qc-team';
 import { Textarea } from '../../ui/Input';
 
@@ -44,14 +46,18 @@ const Ico = ({ d, size = 24 }: { d: string; size?: number }) => (
   </svg>
 );
 
+// RD-006: the sheet never says the app's late-night "Welcome back"; after 10 pm it still says Good evening.
+const sheetTimeOfDay = (hour: number) => {
+  const t = timeOfDayForHour(hour);
+  return t === 'lateNight' ? 'evening' : t;
+};
+
 export interface QuickChatThreadProps {
   chat: ChAskSheetChat;
   conversationId: string | null;
   initialMessages?: ChatUIMessage[];
   /** Today's thread came back from the server: it is drawn at rest under the "Earlier today" rule. */
   restored: boolean;
-  /** Today's thread is still being read: the starts are held back so they cannot flash before it. */
-  restoring: boolean;
   open: boolean;
   onClose: () => void;
   leaveTo: (href: string) => void;
@@ -63,8 +69,8 @@ export interface QuickChatThreadProps {
   text: string;
   setText: (next: string | ((was: string) => string)) => void;
   field: RefObject<HTMLTextAreaElement | null>;
-  /** The header's centred slot, where the activity island lives: one line there, and it opens over the body without changing the panel. */
-  islandSlot: HTMLElement | null;
+  /** Whether the sheet is on its fresh start (a greeting and the starts), so the frame can be as tall as that on a desk. */
+  onFresh?: (fresh: boolean) => void;
 }
 
 /**
@@ -73,10 +79,10 @@ export interface QuickChatThreadProps {
  * the task card and its receipt, the turn notice, the Latest key, Rule P) is the Ask lane's `AskThread` at compact
  * density, and the activity island is its `ActivityIsland`, both used whole and never restyled here.
  */
-export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, restoring, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, islandSlot }: QuickChatThreadProps) {
+export function QuickChatThread({ chat: useChatImpl, conversationId, initialMessages, restored, open, onClose, leaveTo, looking, pathname, planOn, phone, mode, text, setText, field, onFresh }: QuickChatThreadProps) {
   const reduced = mode !== 'full';
   const seam = useQcSeam();
-  const online = useOnline();
+  const online = useOnline() && !seam?.offline;
   const { setRun, setFlag, setSession } = useQcCtx();
 
   // The context chip: what the chat was opened on, and so what goes with the question.
@@ -94,10 +100,9 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const pending = pendingApproval(chat.messages);
   // A fresh object each render: effects key on its id, or setting the key's state re-renders into a loop.
   const pendingId = pending?.approvalId ?? null;
-  const notice = chat.error ? describeChatError(chat.error) : null;
+  // As in Ask: a thread that ends on a question nobody is answering says so, with Try again.
+  const notice = chat.error ? describeChatError(chat.error) : !chat.busy && answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : null;
   const mic = useDictation((words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words)));
-  // The turn that was stopped, not the session: an earlier finished turn stays finished. `pending`: stopped before the server opened one.
-  const [stoppedTurn, setStoppedTurn] = useState<string | null>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(null);
   /** A row landing in the page behind, said once: "Added to Tasks: Putting ladder for Eli." */
@@ -107,10 +112,11 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     setSession(chat);
     return () => setSession(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the hook's result changes when the run does
-  }, [chat.messages, chat.busy, chat.conversationId]);
+  }, [chat.messages, chat.busy, chat.conversationId, chat.phase, chat.error]);
 
   // The team this thread began on, so it is only ever picked up again for that team (coach audit, 13 Nov 2026).
-  const teamId = useGolfUserOptional()?.teamId ?? null;
+  const golfUser = useGolfUserOptional();
+  const teamId = golfUser?.teamId ?? null;
   useEffect(() => {
     if (chat.conversationId && teamId && !restored) rememberQcTeam(chat.conversationId, teamId);
   }, [chat.conversationId, teamId, restored]);
@@ -144,9 +150,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   }, [open]);
   const earlier = earlierUntil !== null && turns.length === earlierUntil;
 
-  // The activity island: where CoachHelm's work is shown, in the header's own row, so it covers nothing in the thread.
-  const island = useIsland({ messages: chat.messages, busy: chat.busy, ended: !!notice || stoppedTurn !== null });
-
   // Moment 8: the page behind as the proof.
   const confirmAt = useRef(0);
   const fieldFocusAt = useRef(0);
@@ -162,18 +165,20 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     announce: setLandedLine,
   });
   /** What the card in this sitting last said. A stored receipt is not an event: reopening a finished thread lands nothing and says nothing. */
-  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null } | null>(null);
+  const [card, setCard] = useState<{ phase: TaskPhase; until: string | null; unclear: boolean } | null>(null);
   const seenPhase = useRef(new Map<string, TaskPhase>());
   const views = useRef<AskProposalView[]>([]);
   views.current = turns.flatMap((t) => (t.role === 'assistant' ? t.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view] : [])) : []));
-  const onCardPhase = (key: string, phase: TaskPhase, receipt: ActionReceipt | null) => {
+  const onCardPhase = (key: string, phase: TaskPhase | null, receipt: ActionReceipt | null) => {
     const before = seenPhase.current.get(key);
-    seenPhase.current.set(key, phase);
+    if (phase) seenPhase.current.set(key, phase);
+    else seenPhase.current.delete(key);
     const until = receipt?.status === 'held' ? (receipt.held_until ?? null) : null;
     const confirmedNow = confirmAt.current > 0 && performance.now() - confirmAt.current < CONFIRM_FRESH_MS;
     // A stored card reports once when it is drawn: that is not an event (a reloaded Undo lands nothing and says nothing).
     if (!phaseIsNow(before, phase, { heldUntil: until, confirmedNow })) return;
-    setCard({ phase, until });
+    // Given back to the coach: the key says "Needs your OK" from the card itself, and the card that stopped the batch keeps its word.
+    if (phase) setCard({ phase, until, unclear: isUnclear(receipt) });
     const view = views.current.find((v) => v.key === key);
     if (!view) return;
     const made = receipt?.created[0];
@@ -194,6 +199,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stepLabel = ([...(assistant?.steps ?? [])].reverse().find((s) => s.state === 'active') ?? assistant?.steps[assistant.steps.length - 1])?.label ?? 'Working';
   const lastReceipt = assistant?.blocks.flatMap((b) => (b.kind === 'proposal' ? [b.view.receipt] : b.kind === 'receipt' ? [b.receipt] : [])).find(Boolean) ?? null;
   const storedFailed = lastReceipt?.status === 'failed';
+  const storedUnclear = isUnclear(lastReceipt);
   const [clock, tick] = useState(0);
   useEffect(() => {
     const left = card?.phase === 'held' && card.until ? Math.ceil((Date.parse(card.until) - Date.now()) / SECOND_MS) : 0;
@@ -207,7 +213,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       return () => clearTimeout(t);
     }
     if (chat.busy && card?.phase !== 'held') return setRun({ state: 'work', label: stepLabel });
-    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: 'Didn’t go through' });
+    // Nobody could check: the key does not say that it failed, because it may not have.
+    if (card?.phase === 'failed' || (!card && storedFailed)) return setRun({ state: 'failed', label: (card ? card.unclear : storedUnclear) ? 'Check it went through' : 'Didn’t go through' });
     if (left > 0) {
       // The hold's clock on the pill, from the server's instant: "Saves in 5".
       setRun({ state: 'wait', label: `Saves in ${left}` });
@@ -226,7 +233,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setRun({ state: 'idle', label: '' });
     return undefined;
-  }, [pendingId, chat.busy, stepLabel, storedFailed, card, open, setRun, setFlag, clock]);
+  }, [pendingId, chat.busy, stepLabel, storedFailed, storedUnclear, card, open, setRun, setFlag, clock]);
 
   /** MO-2-3: the starts step back for the question; the one that was tapped has become it. */
   const [stepping, setStepping] = useState<{ rows: QuickStart[]; from: string | null } | null>(null);
@@ -240,7 +247,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     }
     setText('');
     setChipHeld(false);
-    setStoppedTurn(null);
     haptic('press');
     chat.send(clean);
     return true;
@@ -248,8 +254,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const stop = () => {
     haptic('press');
     chat.stop();
-    const last = turns[turns.length - 1];
-    setStoppedTurn(last?.role === 'assistant' ? last.id : 'pending');
   };
 
   const dropChip = () => {
@@ -282,61 +286,73 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     else leaveTo(href);
   };
 
-  /**
-   * A card's "Save now and open" (the write is in, the coach goes to the thing): the same way out as a receipt's Open. It used
-   * to load the page, which threw away what the chat knew about the row it had just made.
-   */
-  const openReceipt = (view: AskProposalView, receipt: ActionReceipt, href: string) => {
-    const made = receipt.created.find((c) => c.href) ?? receipt.created[0];
-    saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
-    else leaveTo(href);
-  };
-
   const fresh = turns.length === 0;
   const canSend = !!text.trim() && online;
   // With the chip dropped the screen is still the screen: its starts stay, without the player's name.
   const starts = quickStarts(chip ?? (context ? { ...context, screen: qcScreen(pathname), playerName: null, playerId: null } : null), pathname, { count: phone ? 3 : 4, planOn: planOn || !!seam?.planOn });
-  // MQ-2-2: starts that could not be shown with the panel (today's thread was still being read) fade in when it is known there is none.
+  // MQ-2-2: today's thread, when it was read after the panel opened, fades in on the quick beat instead of cutting in.
   const openedAt = useRef(0);
   useLayoutEffect(() => {
     if (open) openedAt.current = performance.now();
   }, [open]);
   const late = open && performance.now() - openedAt.current > RESTORE_GRACE_MS;
 
+  useLayoutEffect(() => onFresh?.(fresh), [fresh, onFresh]);
+
+  // RD-006 I-10: the field takes the height its words need (to five lines) on the keyboard's beat, whoever changed them: typing,
+  // dictation, a start, or the send that empties it.
+  useLayoutEffect(() => {
+    if (field.current) growField(field.current, reduced);
+  }, [text, reduced, field]);
+
+  // RD-006 C-5: a fresh sheet opens on a greeting (the app's one, time-of-day.ts) and the coach's first name. With no name it drops the name.
+  const [hour, setHour] = useState<number | null>(seam?.hour ?? null);
+  useLayoutEffect(() => {
+    if (open && seam?.hour === undefined) setHour(new Date().getHours());
+  }, [open, seam?.hour]);
+  const first = (seam?.firstName ?? golfUser?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const hello = hour === null ? null : getGreeting(sheetTimeOfDay(hour)) + (first ? `, ${first}.` : '.');
+
   return (
     <>
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
       <div className="qc__body" ref={setBody} onClickCapture={openLink}>
         <p className="ch-sr-only" role="status">
-          {landedLine}
+          {mic.failed ?? landedLine}
         </p>
         <div className="qc__inner" data-late={restored && late ? '' : undefined}>
           {fresh ? (
-            !restoring && (
-              <ul className="qc-starts" aria-label="Starts for this screen" data-late={late ? '' : undefined}>
-                {starts.map((s) => (
-                  <li key={s.id}>
-                    <button data-ctl="CTL-P001-049"
-                      type="button"
-                      className="qc-start"
-                      data-ch-press=""
-                      onClick={(e) => {
-                        // MO-2-4: the question rises out of the words that were tapped.
-                        noteSendSource(e.currentTarget.querySelector('[data-ch-ask-source]'));
-                        send(s.ask, s.id);
-                      }}
-                    >
-                      <span className="qc-start__q" data-ch-ask-source="">
-                        {s.ask}
-                      </span>
-                      <span className="qc-start__d">{s.does}</span>
-                      <Icon icon={ArrowUpRight} size={16} className="qc-start__go" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
+            // RD-006 I-2: the starts are there in the first frame, also while today's thread is still being read. If that thread
+            // arrives it replaces them (the thread is keyed by it) and fades in on the quick beat (`data-late` on the inner column).
+            <>
+            {hello && (
+              <h2 className="qc-hi">
+                <span className="qc-hi__a">{hello}</span> <span className="qc-hi__q">What should we look at?</span>
+              </h2>
+            )}
+            <ul className={'qc-starts' + (phone ? '' : ' is-grid')} aria-label="Starts for this screen">
+              {starts.map((s) => (
+                <li key={s.id}>
+                  <button data-ctl="CTL-P001-049"
+                    type="button"
+                    className="qc-start"
+                    data-ch-press=""
+                    onClick={(e) => {
+                      // MO-2-4: the question rises out of the words that were tapped.
+                      noteSendSource(e.currentTarget.querySelector('[data-ch-ask-source]'));
+                      send(s.ask, s.id);
+                    }}
+                  >
+                    <span className="qc-start__q" data-ch-ask-source="">
+                      {s.ask}
+                    </span>
+                    <span className="qc-start__d">{s.does}</span>
+                    <Icon icon={ArrowUpRight} size={16} className="qc-start__go" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            </>
           ) : (
             <>
               {stepping && (
@@ -359,15 +375,16 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
               <AskThread
                 density="compact"
-                jumpHost={body}
+                // The panel, not its body: the Latest key stands above the message box, and the body has no place of its own to stand in.
+                jumpHost={body?.closest<HTMLElement>('.qc')}
                 messages={chat.messages}
                 busy={chat.busy}
+                rejoining={chat.phase === 'rejoining'}
                 error={notice}
                 offline={!online}
                 // The panel is a phone-wide column on a desk too: the thread takes its phone page edge, not a desk's centred measure.
                 phone
                 players={[]}
-                stoppedTurn={stoppedTurn}
                 onApprove={(id) => {
                   confirmAt.current = performance.now();
                   chat.approve(id);
@@ -384,16 +401,11 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 }
                 onSend={(t) => send(t)}
                 onStop={stop}
-                onRetry={() => {
-                  setStoppedTurn(null);
-                  chat.retry();
-                }}
+                onRetry={chat.retry}
                 onNewChat={chat.newConversation}
                 evidenceFocus={evidence}
                 onOpenEvidence={setEvidence}
                 onCardPhase={onCardPhase}
-                onOpenReceipt={openReceipt}
-                island={{ turnId: island.model?.turnId ?? null, open: island.open, pinned: island.pinned, openFor: island.openFor }}
               />
             </>
           )}
@@ -425,6 +437,9 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               )}
             </div>
           )}
+          {mic.failed && (
+            <p className="qc-offline">{mic.failed}</p>
+          )}
           <div className="cmp">
             <Menu
               label="Add to your question"
@@ -448,20 +463,14 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
               ref={field}
               className="cmp__t"
               aria-label="Ask CoachHelm"
-              placeholder={fresh ? 'Ask about your team' : pendingId ? 'Ask something else, or answer the card' : 'Ask a follow-up'}
+              placeholder={fresh ? 'Ask about your team' : 'Ask a follow-up'}
               rows={1}
               value={text}
               data-ch-ask-source=""
               onFocus={() => {
                 fieldFocusAt.current = performance.now();
               }}
-              onChange={(e) => {
-                setText(e.target.value);
-                // Grows with the words, up to four lines, in one frame (QC-8).
-                const el = e.target;
-                el.style.height = 'auto';
-                el.style.height = `${Math.min(el.scrollHeight, 4 * parseFloat(getComputedStyle(el).lineHeight || '22'))}px`;
-              }}
+              onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 // A phone's blue send key sends, as Messages' does.
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -502,7 +511,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
           </div>
         </div>
       </div>
-      {islandSlot && !fresh && createPortal(<ActivityIsland island={island} density="compact" onOpenStep={(messageId, ref, label) => setEvidence({ messageId, key: `read-${messageId}-${ref}`, label, ref })} />, islandSlot)}
       {/* A figure's source, over the panel: the app's sheet on the phone and on a desk (the panel has no room beside its thread). */}
       {evidence && <AskEvidencePanel open focus={evidence} messages={chat.messages} phone onClose={() => setEvidence(null)} />}
       {seam?.keyboard ? <div className="qc-kbd-stand-in" aria-hidden="true" style={{ height: seam.keyboard }} /> : null}

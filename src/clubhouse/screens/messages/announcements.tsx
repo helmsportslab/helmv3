@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { zoneFormat } from '../../lib/zone-format';
 import { chReport, chTrail } from '../../lib/track';
+import { openPendingTab } from '../../lib/in-app-browser';
 import { clock, dayLabel, needsMyAck, railTime, type ChAnnouncement, type ChAnnouncementDetail } from './model';
 import type { ChMessagesApi } from './MessagesView';
 import { plural, pluralWord } from '../../lib/plural';
@@ -134,13 +135,13 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
   );
 }
 
-/** The letterhead's date: "Wednesday 14 October", in the team's zone, the year only when it isn't this one. */
+/** The letterhead's date: "Wednesday, October 14", in the team's zone, the year only when it isn't this one. */
 export function letterDate(iso: string, timeZone: string): string {
   const d = new Date(iso);
-  const year = zoneFormat('en-GB', timeZone, 'year', { year: 'numeric' });
+  const year = zoneFormat('en-US', timeZone, 'year', { year: 'numeric' });
   const sameYear = year.format(d) === year.format(new Date());
-  const fmt = sameYear ? zoneFormat('en-GB', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-GB', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return fmt.format(d).replace(',', '');
+  const fmt = sameYear ? zoneFormat('en-US', timeZone, 'letter', { weekday: 'long', day: 'numeric', month: 'long' }) : zoneFormat('en-US', timeZone, 'letter-year', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return fmt.format(d);
 }
 
 export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: ChAnnouncement; onBack: () => void }) {
@@ -152,16 +153,17 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
   const load = api.announcementDetail;
   /**
    * An attached document opens through a signed link asked for at the tap (getPreviewUrl), as Fairway's announcement
-   * card and the Team Hub open one: the stored file_url points at the private bucket and never opens (#1259). The tab
-   * opens inside the tap, or Safari blocks it, and the link fills it in.
+   * card and the Team Hub open one: the stored file_url points at the private bucket and never opens (#1259). On the
+   * web the tab opens inside the tap, or Safari blocks it, and the link fills it in; in the iOS app the document opens
+   * in the in-app browser, not Safari.app (openPendingTab).
    */
   const openDoc = async (d: ChAnnouncementDetail['documents'][number]) => {
     const sign = api.openAnnouncementDocument;
     if (!sign) {
-      if (d.url) window.open(d.url, '_blank', 'noopener,noreferrer');
+      if (d.url) openPendingTab().land(d.url);
       return;
     }
-    const win = window.open('', '_blank');
+    const win = openPendingTab();
     setBusy(`doc:${d.id}`);
     const res = await sign(d.id)
       .catch((err: unknown) => {
@@ -172,11 +174,10 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
     const { url } = res;
     const noContent = !!res.noContent;
     if (url) {
-      if (win) win.location.href = url;
-      else window.location.assign(url);
+      win.land(url);
       return;
     }
-    win?.close();
+    win.cancel();
     haptic('error');
     toast({
       tone: 'error',

@@ -12,6 +12,8 @@ const search = vi.hoisted(() => ({ current: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(search.current) }));
 const draw = vi.hoisted(() => ({ renderCardCanvas: vi.fn(), canvasBlob: vi.fn() }));
 vi.mock('../draw-card', async (orig) => ({ ...(await orig<typeof import('../draw-card')>()), ...draw }));
+const native = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/utils/capacitor', async (orig) => ({ ...(await orig<typeof import('@/lib/utils/capacitor')>()), isNativeApp: () => native.on }));
 
 import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH } from '../../../../preview/fixtures-round-review';
 import { ToastProvider } from '../../../../ui/Toast';
@@ -38,6 +40,7 @@ beforeEach(() => {
   draw.renderCardCanvas.mockReset();
   draw.canvasBlob.mockReset();
   search.current = '';
+  native.on = false;
 });
 afterEach(() => cleanup());
 
@@ -101,6 +104,13 @@ describe('RoundCard (page)', () => {
     const { rerender } = render(wrap(<RoundCard review={PREVIEW_REVIEW} phone={false} just={false} />));
     expect(screen.getByRole('button', { name: 'Print' })).toBeInTheDocument();
     rerender(wrap(<RoundCard review={PREVIEW_REVIEW} phone just={false} />));
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Share card' })).toBeInTheDocument();
+  });
+
+  it('the iOS app has no Print, even on a wide screen: its web view cannot print, and Share card can', () => {
+    native.on = true;
+    render(wrap(<RoundCard review={PREVIEW_REVIEW} phone={false} just={false} />));
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Share card' })).toBeInTheDocument();
   });

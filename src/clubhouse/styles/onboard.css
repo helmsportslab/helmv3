@@ -279,7 +279,7 @@
   border-radius: var(--ch-radius-xl);
   /* Opaque paper (P015 D1): the course never shows through the fields and the password rules; glass stays on the step
      pill and the mark only. */
-  background: var(--ch-ox-grain), var(--ch-au-paper);
+  background: var(--ch-au-paper);
   box-shadow: var(--ch-elevation-overlay);
   animation: chOxPane var(--ch-ox-t-pane) var(--ch-ox-ease) both;
 }
@@ -694,21 +694,21 @@
   place-items: center;
   height: 72px;
   border-radius: var(--ch-radius-md);
-  background: rgb(255 255 255 / 0.3);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   font: 600 34px/1 var(--ch-font-sans);
   font-variation-settings: 'wdth' 88;
   color: var(--ch-text-primary);
   transition: background-color var(--ch-ox-t-quick), box-shadow var(--ch-ox-t-quick), color var(--ch-ox-t-quick);
 }
 .ch-ox-slot[data-filled] {
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-elevation-flat);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   animation: chOxKey var(--ch-ox-t-key) var(--ch-ox-ease);
 }
 .ch-ox-code[data-focus] .ch-ox-slot[data-cur] {
-  background: rgb(255 255 255 / 0.7);
-  box-shadow: inset 0 0 0 1.5px rgb(28 25 18 / 0.5);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-slot[data-cur]::after {
   content: '';
@@ -834,8 +834,8 @@
   color: var(--ch-text-primary);
   /* G19 (preview grade): the names were underlines while every other onboarding field is a box; they take the box. */
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   transition: box-shadow var(--ch-ox-t-quick);
 }
 .ch-ox-big input::placeholder {
@@ -843,11 +843,11 @@
 }
 @media (hover: hover) {
   .ch-ox-big input:hover {
-    box-shadow: inset 0 0 0 1px var(--ch-border-strong);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-ox-big input:focus {
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-big[data-invalid] input {
   box-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
@@ -954,17 +954,17 @@
   align-items: center;
   min-height: 48px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-surface);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
+  background: var(--ch-input-bg);
+  box-shadow: var(--ch-input-ring);
   transition: box-shadow var(--ch-ox-t-quick);
 }
 @media (hover: hover) {
   .ch-ox-input:hover {
-    box-shadow: inset 0 0 0 1px var(--ch-border-strong);
+    box-shadow: var(--ch-input-ring-hover);
   }
 }
 .ch-ox-input:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: var(--ch-input-ring-focus);
 }
 .ch-ox-input[data-invalid] {
   box-shadow: inset 0 0 0 1.5px var(--ch-danger-600);
@@ -1472,7 +1472,7 @@
   padding: 24px 24px 0;
   border-radius: var(--ch-radius-md);
   color: var(--ch-ox-felt);
-  background: var(--ch-ox-grain), radial-gradient(120% 90% at 30% 20%, #fbf7ec, #f2ebd8 70%, #eae1ca);
+  background: radial-gradient(120% 90% at 30% 20%, #fbf7ec, #f2ebd8 70%, #eae1ca);
   /* A card lifted off the green: the Frame's gilt edge and contact shadow, over the overlay's soft fall. */
   box-shadow: var(--ch-elevation-card), var(--ch-elevation-overlay);
 }
@@ -1684,10 +1684,15 @@
   transform: rotate(-12deg);
   animation: chOxStamp var(--ch-ox-t-stamp) var(--ch-ox-ease) var(--ch-ox-stamp-delay) both;
 }
+/* "Member since" is wider than the inner ring at 11 to 12px, so it breaks after "Member": three short lines that
+   clear the rings on both sides (owner's crop, 2026-12-16: the M and the e ran into the ring). */
+.ch-ox-mc__stamp > span {
+  max-width: 52px;
+}
 .ch-ox-mc__stamp b {
   display: block;
-  margin: 2px 0;
-  font: 700 20px/1 var(--ch-font-sans);
+  margin: 2px 0 0;
+  font: 700 17px/1 var(--ch-font-sans);
   letter-spacing: -0.03em;
   color: rgb(11 58 37 / 0.85);
 }
@@ -1847,7 +1852,7 @@
     border-radius: var(--ch-radius-xl);
     /* The same opaque ivory paper as the desktop pane (P015 D1). The near-white stops were the handoff's glass tint;
        made opaque they read as white on a phone (owner, 2026-11-15). */
-    background: var(--ch-ox-grain), var(--ch-au-paper);
+    background: var(--ch-au-paper);
     box-shadow: var(--ch-elevation-overlay);
   }
   .ch-ox-stage::before,
@@ -2282,18 +2287,6 @@ html[data-fw-theme='dark'] .ch-ox-enter kbd {
 }
 html[data-fw-theme='dark'] .ch-ox-slots > b {
   background: rgb(237 231 216 / 0.3);
-}
-html[data-fw-theme='dark'] .ch-ox-slot {
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-}
-html[data-fw-theme='dark'] .ch-ox-slot[data-filled] {
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-elevation-flat);
-}
-html[data-fw-theme='dark'] .ch-ox-code[data-focus] .ch-ox-slot[data-cur] {
-  background: rgb(255 255 255 / 0.07);
-  box-shadow: inset 0 0 0 1.5px rgb(237 231 216 / 0.5);
 }
 html[data-fw-theme='dark'] .ch-ox-code[data-st='ok'] .ch-ox-slot {
   background: linear-gradient(180deg, var(--ch-green-100), var(--ch-green-50));

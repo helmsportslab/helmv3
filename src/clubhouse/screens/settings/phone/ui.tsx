@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ComponentProps, type InputHTMLAttributes, type ReactNode } from 'react';
+import { openInAppBrowser } from '../../../lib/in-app-browser';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import type { ChInputKind } from '../../../ui/keyboard';
@@ -101,7 +102,7 @@ export function InfoRow({ label, value, help }: { label: string; value: ReactNod
 /** A row that is a link (Privacy policy, Terms of service). */
 export function LinkRow({ label, href, 'data-ctl': ctl }: { label: string; href: string; 'data-ctl'?: string }) {
   return (
-    <a data-ctl={ctl ?? 'CTL-P008-095'} className="ch-setm-row is-plain" href={href} target="_blank" rel="noreferrer">
+    <a data-ctl={ctl ?? 'CTL-P008-095'} className="ch-setm-row is-plain" href={href} target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
       <span className="ch-setm-row__l">{label}</span>
       {/* It leaves the app: the outward arrow in the chevron's place says so before the tap (iPhone pass, 12 Dec 2026). */}
       <Icon icon={ArrowUpRight} size={16} className="ch-setm-chev" />

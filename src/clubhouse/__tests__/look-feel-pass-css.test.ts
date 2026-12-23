@@ -34,6 +34,26 @@ describe('placeholder text', () => {
   });
 });
 
+describe('a coach’s own question in Ask', () => {
+  it('keeps the lines it was typed on, in every look and in quick chat: a list of names stays a list', () => {
+    expect(/\n\.ch-th-user \{[^}]*\}/.exec(read('coachhelm-thread.css'))?.[0]).toContain('white-space: pre-line;');
+    // Nothing later takes the lines away again.
+    for (const f of ['coachhelm-ask-v2.css', 'coachhelm-ask-a.css', 'quick-chat.css']) {
+      expect(read(f).split('}').filter((b) => /\.ch-th-user\b[^{]*\{[^}]*white-space/.test(b))).toEqual([]);
+    }
+  });
+});
+
+describe('a decided card in Ask (option A)', () => {
+  it('has no empty strip between its facts and the band that says what happened: a foot with nothing left in it goes', () => {
+    const css = read('coachhelm-ask-a.css');
+    const decided = ".ch-ask.ch-ask-a .ch-akc:not([data-phase='proposed']) .ch-akc-foot.is-panelled";
+    // Everything the foot held is hidden once the card is decided, but for Details when it was left open.
+    expect(css).toContain(`${decided} .ch-akc-keys,\n${decided} .ch-akc-after {\n  display: none;`);
+    expect(css).toContain(`${decided}:not(:has(.ch-akc-more)) {\n  display: none;`);
+  });
+});
+
 describe('weights', () => {
   it('stay on 400, 500, 600 and 700 outside the sign-in pages', () => {
     const off: string[] = [];
@@ -49,6 +69,10 @@ describe('weights', () => {
 describe('the type scale (mot-08, owner-approved 2026-10-23)', () => {
   it('every text size up to 36px sits on one of the 12 steps (the 11, plus the desktop large title 30, MOTION-AND-VISUAL 4.3)', () => {
     const steps = [11, 12, 13, 14, 15, 16, 17, 20, 22, 28, 30, 34];
+    // Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md): the picture Nick picked sets 10.5,
+    // 11.5, 12.5, 13.5, 14.5, 26 and 31, and he signed those sizes off in the session that built it (2026-12-17). Only the board's
+    // --ch-type-qb-* roles in tokens.css use them.
+    steps.push(10.5, 11.5, 12.5, 13.5, 14.5, 26, 31);
     const size = String.raw`(?:calc\(\s*([\d.]+)\s*\*\s*var\(--ch-type-k\)\s*\)|([\d.]+)px)`;
     const decl = new RegExp(String.raw`(?:font-size:\s*|(?:^|[;{\s])(?:font|--ch-type-[a-z0-9-]+):\s*(?:(?:italic|normal|\d{3})\s+)*)` + size, 'gm');
     const off: string[] = [];
@@ -199,7 +223,7 @@ const RAW_FONT: Record<string, number> = {
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
-  'styles/home.css': 13,
+  'styles/home.css': 10,
   'styles/hub.css': 7,
   'styles/messages.css': 1,
   'styles/onboard.css': 12,
@@ -210,7 +234,7 @@ const RAW_FONT: Record<string, number> = {
   'styles/rounds-track.css': 20,
   'styles/rounds.css': 23,
   'styles/settings.css': 2,
-  'styles/shell.css': 9,
+  'styles/shell.css': 8,
   'styles/stats.css': 23,
   'styles/ui.css': 4,
 };
@@ -254,7 +278,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/command.css': 1,
   'styles/controls.css': 17,
   'styles/hero-tones.css': 2,
-  'styles/home.css': 44,
+  'styles/home.css': 29,
   'styles/hub.css': 36,
   'styles/messages.css': 10,
   'styles/onboard.css': 22,
@@ -278,7 +302,7 @@ const OFF_TRACK: Record<string, number> = {
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
-  'styles/home.css': 10,
+  'styles/home.css': 9,
   'styles/hub.css': 7,
   'styles/messages-details.css': 1,
   'styles/onboard.css': 3,

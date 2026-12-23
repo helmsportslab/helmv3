@@ -43,10 +43,16 @@ import { SettingsView } from '../screens/settings/SettingsView';
 import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
 import { parseSection, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
-import { PREVIEW_PLAYER_HOME } from '../preview/fixtures-player-home';
-import { PlayerGame } from '../screens/home/PlayerGame';
+import { formatHcp } from '../lib/format';
 import './dialog-polyfill';
 import { seenFirstViews } from './first-views-seen';
+
+// App Store 1.2: Account's Blocked people reads and writes through server actions; fakes here (by default, nobody blocked).
+const safety = vi.hoisted(() => ({
+  list: vi.fn(async () => ({ success: true, people: [] as { userId: string; name: string; blockedAt: string }[], available: true })),
+  unblock: vi.fn(async () => ({ success: true }) as { success: boolean; error?: string }),
+}));
+vi.mock('@/app/golf/actions/message-safety', () => ({ listBlockedGolfUsers: safety.list, unblockGolfUser: safety.unblock }));
 
 beforeEach(() => {
   hapticSpy.mockClear();
@@ -1155,25 +1161,13 @@ describe('Settings · saving', () => {
   });
 });
 
-describe('Settings · Golf profile shows one handicap, "Handicap index", the number Home shows', () => {
+// RD-002: Home no longer draws a Handicap figure (PlayerGame is gone), so the field is held to `formatHcp`, the one formatter Stats' Index, the roster
+// and the peek say a handicap with.
+describe('Settings · Golf profile shows one handicap, "Handicap index", the number the app\'s handicap formatter says', () => {
   /** A player's golf details as data/settings.ts reads them (str of each column). */
   const withHcp = (handicap: string, handicapIndex: string) => withGolf({ handicap, handicapIndex });
-  /** The Handicap figure on Home, for the value data/player-home.ts derives (handicap_index ?? handicap). */
-  function homeHandicap(handicap: number | null) {
-    const view = render(
-      <LazyMotion features={domAnimation}>
-        <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <PlayerGame data={{ ...PREVIEW_PLAYER_HOME, handicap }} />
-          </div>
-        </ToastProvider>
-      </LazyMotion>,
-    );
-    const fig = [...document.querySelectorAll('.ch-ph-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Handicap');
-    const text = fig?.querySelector('dd')?.textContent ?? null;
-    view.unmount();
-    return text;
-  }
+  /** The handicap as the app says it everywhere else (data/player-home.ts derives handicap_index ?? handicap, formatHcp prints it). */
+  const sayHcp = (handicap: number | null) => formatHcp(handicap);
 
   it('the desktop Golf details card has one handicap field, labelled Handicap index', () => {
     setup({ data: playerData(true), section: 'golf' });
@@ -1184,18 +1178,18 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
   });
 
   it.each([
-    ['index set: the index wins, as on Home', '2.4', '2.1', 2.1],
-    ['no index: the handicap, as on Home', '2.4', '', 2.4],
-    ['a plus handicap reads +1.2, as on Home', '', '-1.2', -1.2],
-    ['a whole number reads 5.0, as on Home', '', '5', 5],
+    ['index set: the index wins', '2.4', '2.1', 2.1],
+    ['no index: the handicap', '2.4', '', 2.4],
+    ['a plus handicap reads +1.2', '', '-1.2', -1.2],
+    ['a whole number reads 5.0', '', '5', 5],
   ])('%s', (_name, handicap, handicapIndex, home) => {
-    const shownOnHome = homeHandicap(home);
+    const said = sayHcp(home);
     setup({ data: withHcp(handicap, handicapIndex), section: 'golf' });
-    expect(screen.getByLabelText('Handicap index')).toHaveValue(shownOnHome);
+    expect(screen.getByLabelText('Handicap index')).toHaveValue(said);
   });
 
-  it('with no handicap at all the field is empty and Home shows no number', () => {
-    expect(homeHandicap(null)).toBe('—');
+  it('with no handicap at all the field is empty and the formatter shows no number', () => {
+    expect(sayHcp(null)).toBe('—');
     setup({ data: withHcp('', ''), section: 'golf' });
     expect(screen.getByLabelText('Handicap index')).toHaveValue('');
   });
@@ -1221,7 +1215,7 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     expect(f).toHaveValue('+1.2');
   });
 
-  it('clearing the one field clears both columns, so Home shows no handicap either', async () => {
+  it('clearing the one field clears both columns, so no handicap is left to show', async () => {
     const { user, writes } = setup({ data: withHcp('2.4', '2.1'), section: 'golf' });
     await user.clear(screen.getByLabelText('Handicap index'));
     await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
@@ -1537,6 +1531,57 @@ describe('Settings · Discard', () => {
     a.remove();
     expect(hapticSpy).toHaveBeenCalledWith('warning');
     expect(assign).toHaveBeenCalledWith('/golf/dashboard/roster');
+  });
+});
+
+describe('Settings · Blocked people (App Store 1.2)', () => {
+  afterEach(() => {
+    safety.list.mockReset();
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: true }));
+    safety.unblock.mockReset();
+    safety.unblock.mockImplementation(async () => ({ success: true }));
+  });
+
+  it('CH-8305 nobody blocked says how to block someone', async () => {
+    setup();
+    await expectCode('CH-8305', /You haven’t blocked anyone/);
+    expect(within(card('Blocked people')).getByText(/hold one of their messages and choose Block/)).toBeTruthy();
+  });
+
+  it('CH-8218 the list does not load: a notice with Try again, which reads again', async () => {
+    safety.list.mockImplementation(async () => ({ success: false, people: [], available: true }));
+    const { user } = setup();
+    await expectCode('CH-8218', /The people you blocked didn’t load/);
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: true }));
+    await user.click(within(card('Blocked people')).getByRole('button', { name: /Try again/ }));
+    await expectCode('CH-8305');
+  });
+
+  it('Unblock takes the person off the list', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [{ userId: 'u-eli', name: 'Eli Moss', blockedAt: '2026-12-16T00:00:00Z' }], available: true }));
+    const { user } = setup();
+    const blocked = await waitFor(() => within(card('Blocked people')).getByRole('list', { name: 'Blocked people' }));
+    expect(within(blocked).getByText('Eli Moss')).toBeTruthy();
+    await user.click(within(blocked).getByRole('button', { name: 'Unblock' }));
+    expect(safety.unblock).toHaveBeenCalledWith('u-eli');
+    await expectCode('CH-8305');
+  });
+
+  it('CH-8031 an unblock that fails keeps the row and says so', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [{ userId: 'u-eli', name: 'Eli Moss', blockedAt: '2026-12-16T00:00:00Z' }], available: true }));
+    safety.unblock.mockImplementation(async () => ({ success: false, error: 'Try again.' }));
+    const { user } = setup();
+    const blocked = await waitFor(() => within(card('Blocked people')).getByRole('list', { name: 'Blocked people' }));
+    await user.click(within(blocked).getByRole('button', { name: 'Unblock' }));
+    await expectCode('CH-8031', /Couldn’t unblock Eli/);
+    expect(within(blocked).getByText('Eli Moss')).toBeTruthy();
+  });
+
+  it('is not drawn until the database has the table', async () => {
+    safety.list.mockImplementation(async () => ({ success: true, people: [], available: false }));
+    setup();
+    await waitFor(() => expect(safety.list).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Blocked people' })).toBeNull());
   });
 });
 
@@ -2700,7 +2745,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const details = await screen.findByRole('region', { name: 'Team details' });
       // #2865: the season is the computed one, read-only beside the name, never a field in the sheet.
       expect(details.textContent).toContain(coachData().seasonLabel);
-      expect(details.textContent).toContain('Turns over on 1 August.');
+      expect(details.textContent).toContain('Turns over on August 1.');
       await user.click(within(details).getByRole('button', { name: /^Team name Varsity/ }));
       const sheet = dialog('Team details');
       expect(within(sheet).queryByLabelText('Season')).toBeNull();

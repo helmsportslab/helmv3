@@ -15,11 +15,14 @@ import { completeAnnouncementTask, createEnrichedAnnouncement } from '@/app/golf
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
 export function useInboxApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'pins' | 'typingByConv' | 'convs' | 'convsLoading' | 'convsError' | 'refetchConvs' | 'selectedId' | 'select' | 'searchMessages' | 'openHit' | 'focusMessageId' | 'foundMessageId' | 'messageFocused' | 'muteOf' | 'muteConversation' | 'setRead' | 'announcements' | 'annLoading' | 'annPending' | 'annSlow' | 'annError' | 'refetchAnns' | 'selectedAnnId' | 'selectAnn' | 'announcementDetail' | 'openAnnouncementDocument' | 'acknowledge' | 'completeTask' | 'createAnnouncement'> {
-  const { data, annError, annLoaded, annSlow, announcementDetail, anns, attempt, badges, conversations, convs, error, focusMessageId, foundMessageId, loadAnns, loading, mark, muteConversation, muteOf, pins, refetch, rowMutes, searchMessages, select, selectedAnnId, selectedId, setAutoOpened, setFocusMessageId, setFoundMessageId, setSelectedAnnId, setSelectedId, shownConvs, toast, typingByConv } = ctx;
+  const { data, annError, annLoaded, annSlow, announcementDetail, anns, attempt, badges, conversations, convs, error, focusMessageId, foundMessageId, loadAnns, loading, mark, muteConversation, muteOf, pins, refetch, rowMutes, searchMessages, select, selectedAnnId, selectedId, setAutoOpened, setFocusMessageId, setFoundMessageId, setSelectedAnnId, setSelectedId, shownConvs, toast, typingByConv, safety } = ctx;
+  // App Store 1.2: an inbox row never says someone the viewer blocked is typing.
+  const blocked = safety.state.blocked;
+  const typingShown = blocked.size === 0 ? typingByConv : new Map([...typingByConv].map(([id, ids]) => [id, ids.filter((u) => !blocked.has(u))] as const).filter(([, ids]) => ids.length > 0));
   return {
       // The team's channel is pinned first and takes one of the three places (Q-11).
       pins: pinsWithChannel(pins, shownConvs),
-      typingByConv,
+      typingByConv: typingShown,
       convs: shownConvs,
       convsLoading: loading,
       convsError: !!error && !conversations.length,

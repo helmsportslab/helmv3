@@ -335,7 +335,7 @@ function DayView({
     date < range.from || date > range.to ? (
       <div className="ch-calm-dayk is-waiting" aria-hidden="true">
         <h3>
-          {dowOf(date)} {dayNum(date)} {monthName(date)}
+          {dowOf(date)}, {monthName(date)} {dayNum(date)}
         </h3>
       </div>
     ) : (
@@ -543,7 +543,7 @@ function DayPage({
     <>
       <div className="ch-calm-dayk">
         <h3>
-          {dowOf(anchor)} {dayNum(anchor)} {monthName(anchor)}
+          {dowOf(anchor)}, {monthName(anchor)} {dayNum(anchor)}
         </h3>
         {/* An empty day has no "0 events": the empty state under it says so. */}
         {!failed && list.length > 0 && (
@@ -825,7 +825,7 @@ function OwedReplies({ events, viewerId, now, onOpen }: { events: ChCalEvent[]; 
               <span className="ch-calm-owed__b">
                 <b data-ch-sheet-title={e.id}>{e.title}</b>
                 <span className="ch-num">
-                  {dowOf(e.date)} {dayNum(e.date)} {monthName(e.date).slice(0, 3)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
+                  {dowOf(e.date)}, {monthName(e.date).slice(0, 3)} {dayNum(e.date)}, {e.allDay ? 'all day' : fmtHour(e.start!, true, clock)}
                   {e.location ? ` · ${e.location}` : ''}
                 </span>
               </span>

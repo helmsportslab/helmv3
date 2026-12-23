@@ -302,7 +302,7 @@ describe('drill results against outcomes', () => {
     // First scored 20 Jan: the 15 Feb round is after, not before.
     expect(out.measurements.find((m) => m.metric_id === 'sg_approach_before_drill_1')).toMatchObject({ value: -1, sample_size: 1 });
     expect(out.measurements.find((m) => m.metric_id === 'sg_approach_after_drill_1')).toMatchObject({ value: 0.4, sample_size: 1 });
-    expect(out.model_text).toContain('first scored 20 January 2026');
+    expect(out.model_text).toContain('first scored January 20, 2026');
     expect(out.coverage).toBe('complete');
   });
 

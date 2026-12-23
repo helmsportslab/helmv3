@@ -12,9 +12,10 @@ import {
 } from '@/lib/error-logging';
 import { getRecovery, requestRecovery } from '@/lib/recovery/client';
 import { useInClubhouse } from '@/clubhouse/shell/context';
-import { RouteErrorView, routeErrorWords, type RouteErrorViewProps } from '@/clubhouse/ui/Notices';
+import { ROUTE_ERROR_CODE, useShellErrorView, type RouteErrorKind, type RouteErrorViewProps } from '@/clubhouse/lib/route-error';
+import { PlainRouteError } from '@/clubhouse/ui/PlainRouteError';
+import { useIsOffline } from '@/clubhouse/lib/connection';
 import { chSignalReport, currentReportSignal } from '@/clubhouse/lib/signal';
-import { useIsOffline } from '@/clubhouse/ui/Retry';
 
 interface RouteErrorBoundaryProps {
   error: Error & { digest?: string };
@@ -140,6 +141,7 @@ export function RouteErrorBoundary({
   const [isRetrying, startRetry] = useTransition();
   // Clubhouse draws this error: inside its shell, or a GolfHelm route outside it that hands in its own view.
   const inShell = useInClubhouse();
+  const ShellView = useShellErrorView();
   const inClubhouse = inShell || !!OutsideShell;
   const offline = useIsOffline();
   // Set when the connection came back and the page is trying again for it: it keeps saying offline until that answers.
@@ -150,6 +152,8 @@ export function RouteErrorBoundary({
   const isTransient = isTransientError(error);
   const isGenericLoad = isGenericLoadFailure(error);
   const isServer5xx = isServerStatusError(error);
+  // The error alone, as the log classifies it; the view adds offline on top.
+  const kind: RouteErrorKind = isChunk ? 'chunk' : isStaleAction ? 'stale-action' : isTransient ? 'transient' : isGenericLoad ? 'load' : 'unknown';
   // Inside Clubhouse, a read that failed while the browser says it has no network is the offline page (GAP-S-05): it does
   // not retry into the same failure, and it tries again when the connection returns.
   const isOfflineFailure = inClubhouse && (isTransient || isGenericLoad) && (offline || reconnecting);
@@ -256,7 +260,7 @@ export function RouteErrorBoundary({
       chSignalReport(
         {
           kind: 'crash',
-          code: routeErrorWords(isChunk ? 'chunk' : isStaleAction ? 'stale-action' : isTransient ? 'transient' : isGenericLoad ? 'load' : 'unknown', route).code,
+          code: ROUTE_ERROR_CODE[kind],
           message: error.message,
         },
         log,
@@ -264,7 +268,7 @@ export function RouteErrorBoundary({
     } else {
       log();
     }
-  }, [error, route, component, isChunk, isStaleAction, isTransient, isGenericLoad, isServer5xx, retryCount, inClubhouse]);
+  }, [error, route, component, isChunk, isStaleAction, isTransient, isGenericLoad, isServer5xx, kind, retryCount, inClubhouse]);
 
   // Auto-retry for transient errors OR generic load failures. Two guards stop the
   // self-perpetuating retry loop a backgrounded /rounds/new tab created: reset()
@@ -330,10 +334,10 @@ export function RouteErrorBoundary({
   // Inside the Clubhouse shell: same classification, logging and recovery
   // above, Clubhouse's own view and voice below.
   if (inClubhouse) {
-    const View = inShell ? RouteErrorView : (OutsideShell ?? RouteErrorView);
+    const View = (inShell ? ShellView : OutsideShell) ?? PlainRouteError;
     return (
       <View
-        kind={isChunk ? 'chunk' : isStaleAction ? 'stale-action' : isOfflineFailure ? 'offline' : isTransient ? 'transient' : isGenericLoad ? 'load' : 'unknown'}
+        kind={isOfflineFailure && !isChunk && !isStaleAction ? 'offline' : kind}
         isRetrying={isRetrying}
         retryCount={retryCount}
         onRetry={handleRetry}

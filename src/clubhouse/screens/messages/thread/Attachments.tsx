@@ -8,6 +8,7 @@ import { fileKind, fileSize, fileSubline, fileTypeLabel } from '../files';
 import { Modal } from '../../../ui/Modal';
 import type { ChMessagesApi } from '../api/types';
 import { chReport } from '../../../lib/track';
+import { openInAppBrowser } from '../../../lib/in-app-browser';
 import { Skeleton } from '../../../ui/States';
 
 /** A photo in a message: shown in the thread, a click opens the full file. One that won't load falls back to the file chip. */
@@ -16,7 +17,7 @@ function ImageAttachment({ f, from, caption }: { f: ChAttachment; from?: string;
   const [viewing, setViewing] = useState(false);
   if (broken) {
     return (
-      <a data-ctl="CTL-P007-113" className="ch-ms-bub ch-ms-bub--file" data-ch-bubble="" href={f.url ?? undefined} target="_blank" rel="noreferrer">
+      <a data-ctl="CTL-P007-113" className="ch-ms-bub ch-ms-bub--file" data-ch-bubble="" href={f.url ?? undefined} target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
         <span className="ch-ms-file__ic">
           <Icon icon={FileText} size={16} />
         </span>
@@ -38,7 +39,7 @@ function ImageAttachment({ f, from, caption }: { f: ChAttachment; from?: string;
       <Modal open={viewing} title={f.name} onClose={() => setViewing(false)}>
         <div className="ch-ms-imgview">
           <img src={f.url ?? undefined} alt={f.name} decoding="async" />
-          <a data-ctl="CTL-P007-115" className="ch-ms-imgview__orig" href={f.url ?? undefined} target="_blank" rel="noreferrer">
+          <a data-ctl="CTL-P007-115" className="ch-ms-imgview__orig" href={f.url ?? undefined} target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
             Open original
           </a>
         </div>
@@ -169,6 +170,7 @@ export function Attachments({
           href={f.url ?? undefined}
           target="_blank"
           rel="noreferrer"
+          onClick={openInAppBrowser}
           aria-disabled={!f.url}
         >
           {/* MSG-221: a tile with the type in words, the title, and the kind with its size or length. */}

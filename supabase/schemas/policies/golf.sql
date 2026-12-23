@@ -240,11 +240,11 @@ CREATE POLICY "Service role full access" ON "public"."golf_task_reminders" TO "s
 
 CREATE POLICY "Team members can view announcements" ON "public"."golf_announcements" FOR SELECT USING (((EXISTS ( SELECT 1
    FROM ("public"."golf_team_coach_staff" "tcs"
-     JOIN "public"."golf_coaches" "c" ON (("c"."id" = "tcs"."coach_id")))
+     JOIN "public"."golf_coaches" "c" ON (("tcs"."coach_id" = "c"."id")))
   WHERE (("c"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tcs"."team_id" = "golf_announcements"."team_id")))) OR ((EXISTS ( SELECT 1
    FROM ("public"."golf_team_members" "tm"
-     JOIN "public"."golf_players" "p" ON (("p"."id" = "tm"."player_id")))
-  WHERE (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tm"."team_id" = "golf_announcements"."team_id")))) AND "public"."golf_announcement_addressed_to_me"("id"))));
+     JOIN "public"."golf_players" "p" ON (("tm"."player_id" = "p"."id")))
+  WHERE (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tm"."team_id" = "golf_announcements"."team_id")))) AND ("published_at" IS NOT NULL) AND "public"."golf_announcement_addressed_to_me"("id"))));
 
 CREATE POLICY "Team members can view settings" ON "public"."golf_team_settings" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
    FROM ("public"."golf_team_coach_staff" "tcs"
@@ -256,11 +256,8 @@ CREATE POLICY "Team members can view settings" ON "public"."golf_team_settings" 
 
 CREATE POLICY "Team members can view travel" ON "public"."golf_travel_itineraries" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
    FROM ("public"."golf_team_coach_staff" "tcs"
-     JOIN "public"."golf_coaches" "c" ON (("c"."id" = "tcs"."coach_id")))
-  WHERE (("c"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tcs"."team_id" = "golf_travel_itineraries"."team_id")))) OR (EXISTS ( SELECT 1
-   FROM ("public"."golf_team_members" "tm"
-     JOIN "public"."golf_players" "p" ON (("p"."id" = "tm"."player_id")))
-  WHERE (("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tm"."team_id" = "golf_travel_itineraries"."team_id"))))));
+     JOIN "public"."golf_coaches" "c" ON (("tcs"."coach_id" = "c"."id")))
+  WHERE (("c"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("tcs"."team_id" = "golf_travel_itineraries"."team_id")))) OR "public"."golf_trip_has_me"("id")));
 
 CREATE POLICY "Users can add attachments to their own messages" ON "public"."golf_message_attachments" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
    FROM "public"."golf_messages" "m"
@@ -450,9 +447,11 @@ CREATE POLICY "goals_coach_view" ON "public"."golf_goals" FOR SELECT TO "authent
 
 CREATE POLICY "goals_player_own" ON "public"."golf_goals" TO "authenticated" USING (("player_id" = "public"."current_player_id"()));
 
-CREATE POLICY "golf_acks_insert_own" ON "public"."golf_announcement_acknowledgements" FOR INSERT TO "authenticated" WITH CHECK (("player_id" IN ( SELECT "golf_players"."id"
-   FROM "public"."golf_players"
-  WHERE ("golf_players"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "golf_acks_insert_own" ON "public"."golf_announcement_acknowledgements" FOR INSERT TO "authenticated" WITH CHECK ((("player_id" IN ( SELECT "p"."id"
+   FROM "public"."golf_players" "p"
+  WHERE ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND (EXISTS ( SELECT 1
+   FROM "public"."golf_announcements" "a"
+  WHERE ("a"."id" = "golf_announcement_acknowledgements"."announcement_id")))));
 
 CREATE POLICY "golf_acks_select_coaches" ON "public"."golf_announcement_acknowledgements" FOR SELECT TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."golf_announcements" "a"
@@ -821,7 +820,7 @@ CREATE POLICY "golf_messages_delete" ON "public"."golf_messages" FOR DELETE TO "
 
 CREATE POLICY "golf_messages_insert_v2" ON "public"."golf_messages" FOR INSERT WITH CHECK ((("sender_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
 
-CREATE POLICY "golf_messages_select_v2" ON "public"."golf_messages" FOR SELECT USING (("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")));
+CREATE POLICY "golf_messages_select_v2" ON "public"."golf_messages" FOR SELECT USING ((("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")) AND (COALESCE("created_at", 'infinity'::timestamp with time zone) >= COALESCE(((( SELECT "public"."golf_my_seat_starts"() AS "golf_my_seat_starts") ->> ("conversation_id")::"text"))::timestamp with time zone, '-infinity'::timestamp with time zone))));
 
 CREATE POLICY "golf_messages_update_v2" ON "public"."golf_messages" FOR UPDATE USING (("sender_id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("sender_id" = ( SELECT "auth"."uid"() AS "uid")));
 
@@ -829,7 +828,7 @@ CREATE POLICY "golf_metrics_authenticated_read" ON "public"."golf_metrics" FOR S
 
 CREATE POLICY "golf_participants_delete" ON "public"."golf_conversation_participants" FOR DELETE TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("public"."golf_conversation_created_by_me"("conversation_id") AND ("user_id" <> ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
    FROM "public"."golf_conversations" "c"
-  WHERE (("c"."id" = "golf_conversation_participants"."conversation_id") AND ("c"."is_team_chat" = true) AND ("c"."team_id" IS NOT NULL)))) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")))));
+  WHERE (("c"."id" = "golf_conversation_participants"."conversation_id") AND ("c"."is_team_chat" = true) AND ("c"."is_team_channel" IS NOT TRUE) AND ("c"."team_id" IS NOT NULL)))) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")))));
 
 CREATE POLICY "golf_participants_insert_v2" ON "public"."golf_conversation_participants" FOR INSERT WITH CHECK (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND "public"."golf_conversation_created_by_me"("conversation_id")) OR ((EXISTS ( SELECT 1
    FROM "public"."golf_conversations" "gc"
@@ -1168,7 +1167,7 @@ CREATE POLICY "golf_tasks_delete_coach" ON "public"."golf_tasks" FOR DELETE USIN
 
 CREATE POLICY "golf_tasks_insert_coach" ON "public"."golf_tasks" FOR INSERT WITH CHECK ("public"."is_golf_team_coach"("team_id"));
 
-CREATE POLICY "golf_tasks_select_team" ON "public"."golf_tasks" FOR SELECT USING (("public"."is_golf_team_coach"("team_id") OR "public"."is_golf_team_player"("team_id")));
+CREATE POLICY "golf_tasks_select_team" ON "public"."golf_tasks" FOR SELECT USING (("public"."is_golf_team_coach"("team_id") OR ("public"."is_golf_team_player"("team_id") AND "public"."golf_task_assigned_to_me"("id"))));
 
 CREATE POLICY "golf_tasks_update_coach" ON "public"."golf_tasks" FOR UPDATE USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK ("public"."is_golf_team_coach"("team_id"));
 
@@ -1493,3 +1492,26 @@ CREATE POLICY "golf_coachhelm_chat_feedback_update" ON "public"."golf_coachhelm_
   WHERE (("m"."id" = "golf_coachhelm_chat_feedback"."message_id") AND ("m"."conversation_id" = "golf_coachhelm_chat_feedback"."conversation_id") AND ("m"."role" = 'assistant'::"text") AND ("c"."coach_id" IS NULL) AND ("c"."player_id" = ( SELECT "public"."current_player_id"() AS "current_player_id"))))))))));
 
 CREATE POLICY "golf_coachhelm_chat_feedback_delete" ON "public"."golf_coachhelm_chat_feedback" FOR DELETE TO "authenticated" USING (("rater_user_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_content_reports_select" ON "public"."golf_content_reports" FOR SELECT TO "authenticated" USING ((("reporter_id" = ( SELECT "auth"."uid"() AS "uid")) OR ( SELECT "public"."is_super_admin"() AS "is_super_admin")));
+
+CREATE POLICY "golf_content_reports_update_admin" ON "public"."golf_content_reports" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin")) WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+CREATE POLICY "golf_user_blocks_select_own" ON "public"."golf_user_blocks" FOR SELECT TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_user_blocks_delete_own" ON "public"."golf_user_blocks" FOR DELETE TO "authenticated" USING (("blocker_id" = ( SELECT "auth"."uid"() AS "uid")));
+
+CREATE POLICY "golf_trip_travelers_select" ON "public"."golf_trip_travelers" FOR SELECT TO "authenticated" USING ((("player_id" IN ( SELECT "p"."id"
+   FROM "public"."golf_players" "p"
+  WHERE ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR (EXISTS ( SELECT 1
+   FROM "public"."golf_travel_itineraries" "t"
+  WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))) OR ( SELECT "public"."is_admin"() AS "is_admin")));
+
+CREATE POLICY "golf_trip_travelers_insert_coach" ON "public"."golf_trip_travelers" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+   FROM ("public"."golf_travel_itineraries" "t"
+     JOIN "public"."golf_team_members" "m" ON (("t"."team_id" = "m"."team_id")))
+  WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND ("m"."player_id" = "golf_trip_travelers"."player_id") AND ("m"."status" = 'active'::"public"."team_member_status") AND "public"."is_golf_team_coach"("t"."team_id")))));
+
+CREATE POLICY "golf_trip_travelers_delete_coach" ON "public"."golf_trip_travelers" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
+   FROM "public"."golf_travel_itineraries" "t"
+  WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))));

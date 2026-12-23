@@ -2,8 +2,8 @@ import { plural } from './plural';
 import { zoneFormat } from './zone-format';
 
 /**
- * CONS-16: dates, the clock and relative time, from one place. The date locale (en-GB "Tuesday 14 October", the
- * recorded P015 D4, vs the en-US majority) waits on the owner, so the day formatters are not here yet; the rest is.
+ * CONS-16: dates, the clock and relative time, from one place. The date locale is en-US, the month first ("Tuesday, October 14"):
+ * the owner, on "2 July" (2026-12-22): "The second of July?".
  */
 
 const ISO_DAY = new Map<string, Intl.DateTimeFormat>();
@@ -39,6 +39,22 @@ export function zoneWallParts(at: number, timeZone: string): { year: number; mon
     // A zone this engine does not know: the caller's null path, not a failure to report.
     return null;
   }
+}
+
+/**
+ * The first instant of a calendar day (YYYY-MM-DD) in `timeZone`, as epoch ms: the end of an all-day span when given the day
+ * after it. Midnight UTC back when the zone does not resolve.
+ */
+export function zoneDayStart(day: string, timeZone: string): number {
+  const guess = Date.parse(`${day}T00:00:00Z`);
+  // Two passes: the zone's offset at the guess, then at the first answer (a daylight change between the two moves it).
+  let at = guess;
+  for (let i = 0; i < 2; i++) {
+    const w = zoneWallParts(at, timeZone);
+    if (!w) return guess;
+    at = guess - (Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute) - at);
+  }
+  return at;
 }
 
 /** "CT" for America/Chicago: the generic short zone name (so a daylight change never flips the suffix), else the specific one; null when the zone does not resolve. */

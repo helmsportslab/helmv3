@@ -35,6 +35,7 @@ const GENERIC_PASSWORD_ALLOWLIST = new Set([
 ]);
 const SECRET_FIXTURE_ALLOWLIST = new Set([
   'scripts/__tests__/check-required-env.test.mjs::prod-url-fixture',
+  'scripts/seed/golf-review-team/__tests__/plan.test.ts::prod-url-fixture',
   'scripts/__tests__/seed-baseball-stats.safety.test.mjs::jwt-prefix-fixture',
 ]);
 

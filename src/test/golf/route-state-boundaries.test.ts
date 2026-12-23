@@ -27,6 +27,8 @@ const REDIRECT_ONLY = new Set([
   // Catch-all that only calls notFound() so unknown dashboard URLs get the
   // dashboard's own not-found page (DASH-13); it never renders UI of its own.
   'src/app/golf/(dashboard)/dashboard/[...missing]',
+  // A coach is a panel over the CRM's list; the old address sends you there.
+  'src/app/golf/admin/crm/coach/[id]',
 ]);
 
 /**
