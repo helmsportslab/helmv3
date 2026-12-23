@@ -25,7 +25,7 @@ import { formatWallClock, isoDay } from '../../lib/dates';
 import { DateField } from '../../ui/DateField';
 import { TimeField } from '../../ui/TimeField';
 import { PLAN_STARTERS } from './starters';
-import { defaultNewPractice, defaultStart, lengthGap, newPracticeEvent, newPracticeMinutes, newPracticeProblem, newPracticeWords, planTitle, repeatFor, weekdayOf, withLength, withStart, type NewPractice, type PlanCopy, type StartKind } from './new-practice';
+import { defaultNewPractice, defaultStart, lengthGap, newPracticeEvent, newPracticeMinutes, newPracticeProblem, newPracticeWords, nextFreeTime, planTitle, repeatFor, weekdayOf, withLength, withStart, type NewPractice, type PlanCopy, type StartKind } from './new-practice';
 import { Input } from '../../ui/Input';
 
 /** What to work on: the parts of the game a coach names. Nothing is picked for them; no pick leaves it to the team's numbers. */
@@ -113,12 +113,15 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const router = useRouter();
   const toast = useToast();
   const ids = useId();
-  const [today] = useState(() => isoDay(now ?? new Date(), zone));
+  const [openedAt] = useState(() => now ?? new Date());
+  const today = isoDay(openedAt, zone);
   // R1: the next practice that has no plan, first; "A new practice" only when there is none.
   const firstOpen = events.find((e) => !locked(e))?.id ?? null;
   const [eventId, setEventId] = useState<string>(initialEvent ?? firstOpen ?? NEW);
   const [changing, setChanging] = useState(false);
-  const [draft, setDraft] = useState<NewPractice>(() => defaultNewPractice(now ?? new Date(), zone));
+  const [draft, setDraft] = useState<NewPractice>(() => defaultNewPractice(openedAt, zone));
+  // Until the coach sets a time, the sheet's own suggestion never opens on one that has passed.
+  const [timeSet, setTimeSet] = useState(false);
   const [endSet, setEndSet] = useState(false);
 
   const isNew = eventId === NEW;
@@ -152,7 +155,10 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const [starterId, setStarterId] = useState<string | null>(passedStarter?.id ?? null);
   const copy = copies.find((c) => c.id === copyId) ?? repeatDefault;
   const teamTemplate = teamTemplates.find((t) => t.id === templateId) ?? teamTemplates[0] ?? null;
-  const practiceWindow = asksTimes ? newPracticeMinutes(draft) : event?.minutes;
+  // An all-day practice keeps its own day and place; a suggested time that has gone moves to the next free one.
+  const placed = timing ? { ...draft, date: event?.date ?? '', place: event?.place ?? '' } : draft;
+  const asked = asksTimes && !timeSet ? nextFreeTime(placed, openedAt, zone) : placed;
+  const practiceWindow = asksTimes ? newPracticeMinutes(asked) : event?.minutes;
   const starter = PLAN_STARTERS.find((s) => s.id === starterId) ?? closestStarter(practiceWindow);
 
   // Ask CoachHelm's two questions. The length starts on the practice's window; what to work on starts empty.
@@ -166,11 +172,10 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const sourceName = start === 'repeat' ? (copy?.title ?? copy?.label.split(' · ')[0] ?? null) : start === 'template' ? (teamTemplate?.name ?? null) : start === 'starter' ? starter.name : null;
   const title = planTitle(start, { name: sourceName, areas: start === 'ask' ? areas : [] });
 
-  // The end follows the source until the coach sets it (R4). An all-day practice keeps its own day and place.
-  const asked = timing ? { ...draft, date: event?.date ?? '', place: event?.place ?? '' } : draft;
+  // The end follows the source until the coach sets it (R4).
   const practice = asksTimes && !endSet ? withLength(asked, sourceMin) : asked;
   const words = newPracticeWords(practice);
-  const problem = asksTimes ? newPracticeProblem(practice) : null;
+  const problem = asksTimes ? newPracticeProblem(practice, { now: openedAt, zone }) : null;
   const gap = !asksTimes && start !== 'ask' && start !== 'blank' ? lengthGap(sourceMin, event?.minutes, event?.clock ? { clock: event.clock } : null) : null;
   const [fit, setFit] = useState<'extend' | 'later'>('later');
 
@@ -208,7 +213,9 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
   const create = async () => {
     if (!isNew && (!event || locked(event))) return;
     if (preview) return onClose();
-    if (problem) return setError(problem);
+    // Judged again at the press: the sheet may have been open for hours.
+    const late = asksTimes ? newPracticeProblem(practice, { now: now ?? new Date(), zone }) : null;
+    if (problem ?? late) return setError(problem ?? late);
     setBusy(true);
     setError(null);
     try {
@@ -256,11 +263,11 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
       )}
       <div className="ch-field">
         <span className="ch-field__label">Starts</span>
-        <TimeField label="Starts" value={practice.start} onChange={(v) => v && setDraft((d) => withStart(d, v))} />
+        <TimeField label="Starts" value={practice.start} onChange={(v) => { if (!v) return; setTimeSet(true); setDraft((d) => withStart({ ...d, end: asked.end, start: asked.start }, v)); }} />
       </div>
       <div className="ch-field">
         <span className="ch-field__label">Ends</span>
-        <TimeField label="Ends" value={practice.end} aria-invalid={problem ? true : undefined} aria-describedby={help} onChange={(v) => { if (!v) return; setEndSet(true); setDraft((d) => ({ ...d, end: v })); }} />
+        <TimeField label="Ends" value={practice.end} aria-invalid={problem ? true : undefined} aria-describedby={help} onChange={(v) => { if (!v) return; setEndSet(true); setTimeSet(true); setDraft((d) => ({ ...d, start: asked.start, end: v })); }} />
       </div>
       <p id={help} className={'ch-field__help ch-prc-when__wide ch-num' + (problem ? ' is-error' : '')}>
         {problem ?? `${fmtMinutes(newPracticeMinutes(practice) ?? 0)}. ${isNew ? 'It goes' : 'These times go'} on the calendar with the plan.`}

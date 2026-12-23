@@ -73,6 +73,19 @@ describe('New plan on an all-day practice (PRAC-C2)', () => {
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(create.mock.calls[0]![0].on).toEqual({ eventId: 'e2', times: { startDate: '2026-11-19', startTime: '15:00', endTime: '17:00', timezoneOffset: 300 } });
   });
+  it('in the evening, today’s opens on the next free time, never on one that has passed', async () => {
+    const today = [{ ...allDay[0]!, label: 'Thursday, Nov 12', date: '2026-11-12' }];
+    sheet(today, { initialStart: 'blank', now: new Date('2026-11-12T23:05:00Z') });
+    fireEvent.click(createButton());
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0]![0].on.times).toMatchObject({ startDate: '2026-11-12', startTime: '18:30', endTime: '20:30' });
+  });
+  it('with no time left today, it says so and makes nothing', () => {
+    const today = [{ ...allDay[0]!, label: 'Thursday, Nov 12', date: '2026-11-12' }];
+    sheet(today, { initialStart: 'blank', now: new Date('2026-11-13T04:40:00Z') });
+    expect(screen.getByText('That time has passed. Pick a later one.')).toBeTruthy();
+    expect(createButton()).toHaveProperty('disabled', true);
+  });
   it('its row can be picked behind Change', () => {
     sheet([...open, ...allDay], { initialStart: 'blank' });
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
