@@ -255,6 +255,33 @@ describe('Team Hub · Travel · CH-10013 CH-10103 CH-10104 CH-10105 CH-10106 Edi
     expect(hapticSpy).toHaveBeenCalledWith('success');
   });
 
+  it('HUB-C15 the six details can be added and changed, and only those are sent', async () => {
+    const { user, w } = show();
+    await openEdit(user, SEA);
+    const d = await editSheet();
+    expect(d.queryByLabelText('Flight details Optional')).toBeNull();
+    await user.click(d.getByRole('radio', { name: 'Flight' }));
+    const typed: Array<[string, string]> = [
+      ['Hotel address Optional', '1 Main St'],
+      ['Hotel phone Optional', '555-0100'],
+      ['Flight details Optional', 'Lands 4:05 PM'],
+      ['Rooms Optional', 'Two to a room'],
+      ['Uniform Optional', 'Navy polo'],
+      ['Gear Optional', 'Rain jacket, umbrella'],
+    ];
+    for (const [label, text] of typed) {
+      await user.clear(d.getByLabelText(label));
+      await user.type(d.getByLabelText(label), text);
+    }
+    await user.click(d.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(w.editTrip).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { hotelAddress: '1 Main St', hotelPhone: '555-0100', flight: 'Lands 4:05 PM', rooms: 'Two to a room', uniform: 'Navy polo', gear: 'Rain jacket, umbrella' } }),
+        true,
+      ),
+    );
+  });
+
   it('HUB-C10 with the switch off, Save tells nobody', async () => {
     const { user, w } = show();
     await openEdit(user, SEA);
@@ -385,6 +412,8 @@ describe('Team Hub · Travel · the loader gives Edit the trip as saved', () => 
         return_date: '2026-11-16',
         return_time: '17:30:00',
         hotel_name: null,
+        hotel_address: null,
+        hotel_phone: null,
         gear_list: null,
         room_assignments: null,
         notes: null,
@@ -420,6 +449,18 @@ describe('Team Hub · Travel · the live trip writes (D2)', () => {
     hotel: ' ',
     notes: ' Bus leaves on time ',
   };
+
+  it('HUB-C15 editTrip sends the details that changed, a blank one clearing it, and no other', async () => {
+    travel.updateGolfTravelItinerary.mockResolvedValue({ success: true });
+    await LIVE_HUB_WRITES.editTrip({ ...edit, details: { hotelAddress: ' 1 Main St ', hotelPhone: '', uniform: 'Navy', gear: 'Rain jacket, umbrella', rooms: ' ', flight: 'AA 12' } });
+    expect(travel.updateGolfTravelItinerary).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hotel_address: '1 Main St', hotel_phone: '', uniform_requirements: 'Navy', gear_list: 'Rain jacket, umbrella', room_assignments: '', flight_info: 'AA 12' }),
+    );
+    await LIVE_HUB_WRITES.editTrip({ ...edit, details: { gear: '' } });
+    const sent = travel.updateGolfTravelItinerary.mock.lastCall![0] as Record<string, unknown>;
+    expect(sent.gear_list).toBe('');
+    expect('room_assignments' in sent).toBe(false);
+  });
 
   it('editTrip sends every field, trimmed, to updateGolfTravelItinerary; a blank clears one', async () => {
     travel.updateGolfTravelItinerary.mockResolvedValue({ success: true });

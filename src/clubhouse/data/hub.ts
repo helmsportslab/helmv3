@@ -21,7 +21,7 @@ import { loadHubRounds } from './hub-rounds';
 import { HUB_ROUNDS_FAILED, type ChHubRounds } from './hub-rounds-shape';
 import { roundsForFigures } from './figure-window';
 import { isoDay } from '../lib/dates';
-import { tripLeaves } from './home-trips';
+import { tripBack, tripLeaves } from './home-trips';
 
 /**
  * Team Hub (Clubhouse; docs/clubhouse/phone/team-hub.md). One server read for
@@ -97,6 +97,8 @@ export interface ChHubTrip {
   returnDate: string | null;
   returnTime: string | null;
   hotel: string | null;
+  hotelAddress?: string | null;
+  hotelPhone?: string | null;
   transport: string | null;
   notes: string | null;
   uniform: string | null;
@@ -118,6 +120,28 @@ export interface ChHubTrip {
   inDays?: number | null;
   /** Calendar days until it leaves, in the team's zone (1 is tomorrow); null once it has left. */
   toGo?: number | null;
+  /** Where the trip stands on the team's clock: not left yet, on the road, or over. Null with no dates. */
+  phase?: ChTripPhase | null;
+  /** On the road, a trip of more than one day: which day it is, out of how many. */
+  dayOf?: [number, number] | null;
+  /** The team's events on the trip's own dates, the past days too, in order. Null when they didn't load. */
+  plan?: ChHubTripPlanEvent[] | null;
+}
+
+export type ChTripPhase = 'before' | 'away' | 'past';
+
+export interface ChHubTripPlanEvent {
+  id: string;
+  title: string;
+  /** The day it starts (YYYY-MM-DD), in the team's zone */
+  date: string;
+  /** "Mon Nov 3" */
+  label: string;
+  /** "8:10 AM"; null for an all-day event */
+  time: string | null;
+  /** The last day of an event that runs over several, "Wed Nov 5" */
+  through: string | null;
+  location: string | null;
 }
 
 export interface ChHubTripEvent {
@@ -275,7 +299,7 @@ function log(read: string, error: unknown) {
 }
 
 const TRIP_COLUMNS =
-  'id, event_id, event_name, destination, transportation_type, departure_date, departure_time, departure_location, return_date, return_time, hotel_name, gear_list, room_assignments, notes, flight_info, uniform_requirements';
+  'id, event_id, event_name, destination, transportation_type, departure_date, departure_time, departure_location, return_date, return_time, hotel_name, hotel_address, hotel_phone, gear_list, room_assignments, notes, flight_info, uniform_requirements';
 
 type TripRow = {
   id: string;
@@ -289,6 +313,8 @@ type TripRow = {
   return_date: string | null;
   return_time: string | null;
   hotel_name: string | null;
+  hotel_address: string | null;
+  hotel_phone: string | null;
   gear_list: string[] | string | null;
   room_assignments: unknown;
   notes: string | null;
@@ -481,11 +507,12 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // list (an attendance row is what invites someone, as in Calendar). Only their own are theirs to answer: a reply to
     // any other would add them to that event's list.
     const replyable = (summary?.events ?? []).filter((e) => e.event_type !== CLASS_EVENT_TYPE && e.rsvp_status != null);
-    const [authors, invited, closed] = await Promise.all([
+    const [authors, invited, closed, planned] = await Promise.all([
       authorNames(supabase, annList ?? []),
       tripLinks ? invitedTo(supabase, tripEvents, playerId) : Promise.resolve(null),
       // Every event shown, not only the ones to answer: which are all day is the week's to know too.
       closedReplies(supabase, (summary?.events ?? []).filter((e) => e.event_type !== CLASS_EVENT_TYPE).map((e) => e.event_id), now.getTime()),
+      tripPlanRead(supabase, input.teamId, playerTrips),
     ]);
     const playerTripRows = summary
       ? playerTrips.map((t) => {
@@ -493,7 +520,10 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           // No event: nobody is invited to anything, so whether the player travels is unknown, not "Not traveling".
           const mine = eventId && invited ? invited.has(eventId) : null;
           const row = { ...(t as unknown as TripRow), event_id: eventId };
-          return trip(mine === false ? awayTrip(row) : row, f, today, { travelers: null, count: null, mine });
+          // Everyone on the trip sees its days (Nick); a player who isn't gets no plan, as they get no times or hotel.
+          return mine === false
+            ? trip(awayTrip(row), f, today, { travelers: null, count: null, mine })
+            : { ...trip(row, f, today, { travelers: null, count: null, mine }), plan: tripPlan(row, planned, f) };
         })
       : [];
     return {
@@ -563,7 +593,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
   // One attendance read for this week's events, the trips' events and the builder's events; one for task completion.
   const anns = annRes.success ? without(annRes.data ?? [], hidden.announcements) : [];
   const owedPosts = new Map<string, string[]>();
-  const [attendance, assignments, authors, waiting, pulse] = await Promise.all([
+  const [attendance, assignments, authors, waiting, pulse, planned] = await Promise.all([
     attendanceFor(
       supabase,
       [...events.map((e) => e.id), ...trips.map((t) => t.event_id).filter((id): id is string => !!id), ...tripEvents.map((e) => e.id)],
@@ -574,6 +604,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // An all-team post's audience is the roster: without it, who is left is unknown.
     rosterRes.error ? null : notAckedFor(supabase, anns.filter((a) => a.requires_acknowledgement).map((a) => a.id), names, owedPosts),
     pulseRead!,
+    tripPlanRead(supabase, input.teamId, trips),
   ]);
 
   // Waiting on: built from reads already made above (attendance, acknowledgements, assignments, rounds); no new query.
@@ -622,7 +653,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
     // Travelers are named from the roster: without it they are unknown (null), never "0 travelers" (CH-10208).
     const on = t.event_id && !attendance.error && !rosterRes.error ? goingTo((attendance.byEvent.get(t.event_id) ?? []).filter((r) => names.has(r.player))) : null;
     const who = on ? on.going.map((id) => names.get(id)!) : null;
-    return { ...trip(t, f, today, { travelers: who, ids: on?.going ?? null, count: who ? who.length : null, mine: null }), cantGo: on ? on.cantGo.map((id) => names.get(id)!) : null };
+    return { ...trip(t, f, today, { travelers: who, ids: on?.going ?? null, count: who ? who.length : null, mine: null }), plan: tripPlan(t, planned, f), cantGo: on ? on.cantGo.map((id) => names.get(id)!) : null };
   });
 
   return {
@@ -1029,6 +1060,8 @@ function awayTrip(t: TripRow): TripRow {
     departure_location: null,
     return_time: null,
     hotel_name: null,
+    hotel_address: null,
+    hotel_phone: null,
     gear_list: null,
     room_assignments: null,
     notes: null,
@@ -1037,8 +1070,76 @@ function awayTrip(t: TripRow): TripRow {
   };
 }
 
+/**
+ * Where a trip stands on the team's clock. Before: it hasn't left (all of its day, when no departure time was saved).
+ * Past: the return time has gone by, or the last day has when none was saved. Between the two the team is on the road.
+ */
+export function tripPhase(t: Pick<TripRow, 'departure_date' | 'departure_time' | 'return_date' | 'return_time'>, f: Pick<ReturnType<typeof formatters>, 'tz' | 'nowMs' | 'daysBetween'>, today: string): ChTripPhase | null {
+  const last = tripBack(t);
+  if (!last) return null;
+  if (last < today) return 'past';
+  const home = last === t.return_date ? tripLeaves({ departure_date: t.return_date, departure_time: t.return_time }, f.tz) : null;
+  if (home && Date.parse(home) <= f.nowMs) return 'past';
+  return tripToGo(t, f, today) != null ? 'before' : 'away';
+}
+
+type PlanRow = { id: string; title: string; event_type: string | null; start_time: string; end_time: string | null; all_day: boolean | null; location: string | null };
+
+/** The days before the first departure that are read too, so an event already running when the team leaves is found. */
+const PLAN_LEAD_DAYS = 14;
+const PLAN_CAP = 500;
+
+/**
+ * The team's events over every trip's own dates, in one read: the trip form's list holds only what is still to come, so a
+ * trip on the road lost the days behind it. Null when it failed: a plan that didn't load is not a trip with no plan.
+ */
+async function tripPlanRead(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, trips: ReadonlyArray<Pick<TripRow, 'departure_date' | 'return_date'>>): Promise<PlanRow[] | null> {
+  const days = trips.flatMap((t) => (t.departure_date ? [t.departure_date, tripBack(t)!] : [])).sort();
+  if (!days.length) return [];
+  const { data, error } = await supabase
+    .from('golf_events')
+    .select('id, title, event_type, start_time, end_time, all_day, location')
+    .eq('team_id', teamId)
+    .neq('event_type', CLASS_EVENT_TYPE)
+    .is('cancelled_at', null)
+    .gte('start_time', `${addDays(days[0]!, -PLAN_LEAD_DAYS)}T00:00:00Z`)
+    // Wide by a day for the zones behind UTC; `tripPlan` keeps the team's own days.
+    .lt('start_time', `${addDays(days[days.length - 1]!, 2)}T00:00:00Z`)
+    .order('start_time', { ascending: true })
+    .limit(PLAN_CAP);
+  if (error) {
+    log('tripPlan', error);
+    return null;
+  }
+  return data ?? [];
+}
+
+/** One trip's days: the events that fall on its dates. Practices and meetings are left out, as in the trip form, unless the trip is for one. */
+function tripPlan(t: Pick<TripRow, 'departure_date' | 'return_date' | 'event_id'>, events: PlanRow[] | null, f: ReturnType<typeof formatters>): ChHubTripPlanEvent[] | null {
+  if (!events) return null;
+  const last = tripBack(t);
+  if (!t.departure_date || !last) return [];
+  return events
+    .filter((e) => e.id === t.event_id || !NOT_TRAVELED_FOR.includes(e.event_type ?? ''))
+    .map((e) => ({ e, span: eventSpan(e, f) }))
+    .filter(({ span }) => span.from <= last && span.to >= t.departure_date!)
+    .sort((a, b) => a.span.from.localeCompare(b.span.from) || Number(!!b.e.all_day) - Number(!!a.e.all_day))
+    .map(({ e, span }) => ({
+      id: e.id,
+      title: e.title,
+      date: span.from,
+      label: `${span.weekday} ${span.short}`,
+      time: e.all_day ? null : f.time(e.start_time),
+      through: span.to > span.from ? `${f.wd(span.to)} ${f.short(`${span.to}T12:00:00Z`)}` : null,
+      location: e.location,
+    }));
+}
+
 export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string, who: { travelers: string[] | null; ids?: string[] | null; count: number | null; mine: boolean | null }): ChHubTrip {
   const gear = Array.isArray(t.gear_list) ? t.gear_list.join(', ') : t.gear_list;
+  const phase = tripPhase(t, f, today);
+  const last = tripBack(t);
+  const days = t.departure_date && last ? f.daysBetween(t.departure_date, last) + 1 : 1;
   return {
     id: t.id,
     name: t.event_name || t.destination || 'Team trip',
@@ -1054,6 +1155,8 @@ export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string
     returnDate: t.return_date,
     returnTime: t.return_time ? t.return_time.slice(0, 5) : null,
     hotel: t.hotel_name,
+    hotelAddress: t.hotel_address?.trim() || null,
+    hotelPhone: t.hotel_phone?.trim() || null,
     transport: t.transportation_type,
     notes: t.notes,
     uniform: t.uniform_requirements,
@@ -1065,9 +1168,11 @@ export function trip(t: TripRow, f: ReturnType<typeof formatters>, today: string
     travelerIds: who.ids ?? null,
     travelerCount: who.count,
     mine: who.mine,
-    upcoming: !!t.departure_date && (t.return_date ?? t.departure_date) >= today,
+    upcoming: phase === 'before' || phase === 'away',
     inDays: t.departure_date && t.departure_date >= today ? f.daysBetween(today, t.departure_date) : null,
     toGo: tripToGo(t, f, today),
+    phase,
+    dayOf: phase === 'away' && days > 1 ? [f.daysBetween(t.departure_date!, today) + 1, days] : null,
   };
 }
 

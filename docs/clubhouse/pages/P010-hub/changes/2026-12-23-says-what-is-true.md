@@ -35,9 +35,17 @@ Held items:     none
   phone, naming what changed ("Leaves at 6:15 AM, was 7:00 AM."). No email. The
   coach can switch it off on the form. Edits to anything else, and trips already
   over, send nothing.
+- A trip says where it stands: "Next trip", "On the road · Day 2 of 3" or "Past
+  trip", with Left, Stayed and Back once those have happened. Its plan is read by
+  the trip's own dates, so the days already played stay on it, for the coach and
+  for every player on the trip. A plan that didn't load says so.
+- Both trip forms take the hotel's address and phone, rooms, uniform, gear and
+  flight details, and Travel shows them. The address opens a map and the phone
+  number calls. The icon and the words follow the ride: "Van leaves 11:00 AM".
 
 ### Verification
 
-- `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
+- `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `hub-trip-days.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
   `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`,
+  `__tests__/hub-trip-manage.test.tsx`,
   `src/lib/golf/__tests__/trip-notice.test.ts`, `src/app/golf/actions/__tests__/travel.test.ts`.

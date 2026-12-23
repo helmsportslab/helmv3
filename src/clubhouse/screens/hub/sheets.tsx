@@ -18,7 +18,8 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { normalise, useAction } from '../../lib/use-action';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
-import type { ChHubWrites, ChTripInput } from './writes';
+import { changedDetails, HotelDetails, NO_DETAILS, PackDetails } from './trip-details';
+import type { ChHubWrites, ChTripDetails, ChTripInput } from './writes';
 import { radioKeys, rovingRadios } from './radio';
 import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
@@ -482,6 +483,9 @@ export const TRANSPORTS: Array<[ChTripInput['transport'], string]> = [
   ['carpool', 'Carpool'],
 ];
 
+/** The trip's own typed fields; the six details are the shared part of the two forms (trip-details.tsx). */
+type TripField = Exclude<keyof ChTripInput, 'details'>;
+
 const TRIP_STEPS = ['Event', 'Travelers', 'Logistics', 'Itinerary'] as const;
 
 /**
@@ -521,6 +525,7 @@ export function TripSheet({
   const focusAfter = useFocusAfter();
   const empty: ChTripInput = { teamId, eventId: null, name: '', destination: '', transport: 'bus', departDate: '', departTime: '', from: '', returnDate: '', returnTime: '', hotel: '', notes: '' };
   const [v, setV] = useState<ChTripInput>(empty);
+  const [more, setMore] = useState<ChTripDetails>(NO_DETAILS);
   const [step, setStep] = useState(0);
   const [travelers, setTravelers] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
@@ -529,7 +534,8 @@ export function TripSheet({
   const [savedId, setSavedId] = useState<string | null>(null);
   // The same, read by the action: a toast's Retry runs the action as it was first made, so state would still say none.
   const savedRef = useRef<string | null>(null);
-  const set = (k: keyof ChTripInput) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
+  const onMore = (k: keyof ChTripDetails, value: string) => setMore((cur) => ({ ...cur, [k]: value }));
+  const set = (k: TripField) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
   const event = events.rows.find((e) => e.id === v.eventId) ?? null;
   // The travelers' classes are asked for where the coach chooses them, and again on the last step, where the dates typed in
   // Logistics are known. Only a trip for an event has travelers to ask about.
@@ -546,6 +552,7 @@ export function TripSheet({
   };
   const reset = () => {
     setV(empty);
+    setMore(NO_DETAILS);
     setStep(0);
     setTravelers([]);
     setTried(false);
@@ -631,11 +638,11 @@ export function TripSheet({
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
-    void plan.run({ trip: { ...v, teamId }, travelers, tell });
+    void plan.run({ trip: { ...v, teamId, details: changedDetails(more, NO_DETAILS) }, travelers, tell });
   };
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return submits the step
   // (Next on the early steps, Publish on the last), so the key reads Go rather than moving field to field.
-  const input = (k: keyof ChTripInput, label: string, type = 'text', err?: string | null, code?: string, extra?: { optional?: boolean; min?: string }) => (
+  const input = (k: TripField, label: string, type = 'text', err?: string | null, code?: string, extra?: { optional?: boolean; min?: string }) => (
     <Field label={label} id={`${id}-${k}`} error={err} errorCode={code} optional={extra?.optional}>
       <Input
         kind="text"
@@ -770,6 +777,7 @@ export function TripSheet({
               {input('returnTime', 'Return time', 'time')}
             </div>
             {input('hotel', 'Hotel', 'text', null, undefined, { optional: true })}
+            <HotelDetails id={id} v={more} onChange={onMore} />
           </>
         )}
         {step === 3 && (
@@ -777,6 +785,7 @@ export function TripSheet({
             <Field label="Itinerary for the players" id={`${id}-notes`} optional>
               <Textarea kind="notes" id={`${id}-notes`} className="ch-textarea" rows={5} value={v.notes} onChange={set('notes')} />
             </Field>
+            <PackDetails id={id} v={more} onChange={onMore} byAir={v.transport === 'flight'} />
             <dl className="ch-hb-tripsum">
               <div>
                 <dt>Trip</dt>

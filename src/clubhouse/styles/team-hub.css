@@ -1007,6 +1007,26 @@
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-400);
 }
+/* The hotel's address and phone: one line each, a full 44px to press. */
+.ch-hn-facts__links {
+  display: grid;
+}
+.ch-hn-facts__links a {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-block-size: 44px;
+  min-inline-size: 0;
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  font-weight: var(--ch-fw-600);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ch-hn-facts__links svg {
+  margin: 0;
+}
 .ch-hn-itin {
   list-style: none;
   margin: 0;

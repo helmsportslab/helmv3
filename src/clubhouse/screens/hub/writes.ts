@@ -82,6 +82,8 @@ export interface ChTripEdit {
   returnTime: string;
   hotel: string;
   notes: string;
+  /** The details the coach changed, a blank one clearing it; one left out stays as it is. */
+  details?: Partial<ChTripDetails>;
 }
 
 export interface ChTripInput {
@@ -98,9 +100,36 @@ export interface ChTripInput {
   returnTime: string;
   hotel: string;
   notes: string;
+  /** The details the coach filled in. */
+  details?: Partial<ChTripDetails>;
+}
+
+/** What else a traveler needs: each optional, as typed. */
+export interface ChTripDetails {
+  hotelAddress: string;
+  hotelPhone: string;
+  uniform: string;
+  /** Separated by commas. */
+  gear: string;
+  rooms: string;
+  flight: string;
 }
 
 const blank = (s: string) => (s.trim() === '' ? undefined : s.trim());
+
+const DETAIL_COLUMNS = {
+  hotelAddress: 'hotel_address',
+  hotelPhone: 'hotel_phone',
+  uniform: 'uniform_requirements',
+  gear: 'gear_list',
+  rooms: 'room_assignments',
+  flight: 'flight_info',
+} as const satisfies Record<keyof ChTripDetails, string>;
+
+/** The details given, by the server's names. A blank one is sent as '' and clears it. */
+function detailColumns(d: Partial<ChTripDetails> | undefined): Partial<Record<(typeof DETAIL_COLUMNS)[keyof ChTripDetails], string>> {
+  return Object.fromEntries((Object.keys(DETAIL_COLUMNS) as Array<keyof ChTripDetails>).flatMap((k) => (d?.[k] === undefined ? [] : [[DETAIL_COLUMNS[k], d[k]!.trim()]])));
+}
 
 export const LIVE_HUB_WRITES: ChHubWrites = {
   reply: (eventId, status) => respondToEvent(eventId, status) as Promise<ServerResult>,
@@ -132,6 +161,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       return_time: blank(i.returnTime),
       hotel_name: blank(i.hotel),
       notes: blank(i.notes),
+      ...detailColumns(i.details),
       tell_travelers: !!tell,
       ...(tell?.playerIds && { traveler_player_ids: tell.playerIds }),
     }) as Promise<ServerResult<{ id: string }>>,
@@ -153,6 +183,7 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
       return_time: i.returnTime,
       hotel_name: i.hotel.trim(),
       notes: i.notes.trim(),
+      ...detailColumns(i.details),
       tell_travelers: !!tell,
     }) as Promise<ServerResult>,
   deleteTrip: (id, tell) => deleteGolfTravelItinerary(id, !!tell),

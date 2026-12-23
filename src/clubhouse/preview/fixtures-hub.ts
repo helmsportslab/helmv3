@@ -79,6 +79,8 @@ const TRIPS: ChHubTrip[] = [
     mine: true,
     upcoming: true,
     inDays: 20,
+    phase: 'before',
+    plan: [{ id: 'e-cfi', title: 'Carolina Fall Invitational', date: '2026-11-03', label: 'Mon Nov 3', time: null, through: 'Wed Nov 5', location: 'Pinehurst No. 8' }],
   },
   {
     id: 'sea',

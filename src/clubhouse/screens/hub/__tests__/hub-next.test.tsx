@@ -169,6 +169,54 @@ describe('Team Hub "Next up"', () => {
     expect(screen.getByText(/Player assignments:/)).toBeTruthy();
   });
 
+  describe('a trip says where it stands (HUB-C14) and what a traveler needs (HUB-C15)', () => {
+    const cfi = PREVIEW_HUB_PLAYER.trips.rows[0]!;
+    const only = (over: Partial<typeof cfi>) => show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [{ ...cfi, ...over }], error: false } }, 'travel');
+    const stops = () => [...document.querySelectorAll('.ch-hn-rail dt')].map((d) => d.textContent);
+    const plan = [
+      { id: 'a', title: 'Round 1', date: '2026-11-03', label: 'Mon Nov 3', time: '8:10 AM', through: null, location: 'No. 8' },
+      { id: 'b', title: 'Round 2', date: '2026-11-04', label: 'Tue Nov 4', time: '9:00 AM', through: null, location: null },
+    ];
+
+    it('on the road: the day it is on, "Left", and the days behind it', () => {
+      only({ phase: 'away', dayOf: [2, 3], inDays: null, toGo: null, plan });
+      expect(screen.getByText('On the road · Day 2 of 3')).toBeTruthy();
+      expect(stops()).toEqual(['Left', 'Stays', 'Home']);
+      expect(screen.getByText('Round 1')).toBeTruthy();
+      expect(screen.getByText('8:10 AM · No. 8')).toBeTruthy();
+      expect(screen.getByText('Round 2')).toBeTruthy();
+    });
+
+    it('over: "Past trip", with its days still there', () => {
+      only({ phase: 'past', upcoming: false, inDays: null, toGo: null, plan });
+      expect(screen.getByText('Past trip')).toBeTruthy();
+      expect(screen.queryByText('Next trip')).toBeNull();
+      expect(stops()).toEqual(['Left', 'Stayed', 'Back']);
+      expect(screen.getByText('Round 1')).toBeTruthy();
+    });
+
+    it('a plan that didn’t load says so', () => {
+      only({ plan: null });
+      expect(screen.getByText('The day by day didn’t load.')).toBeTruthy();
+    });
+
+    it('a van trip says "Van leaves" with a van, and a flight a plane', () => {
+      only({ transport: 'van' });
+      expect(screen.getByText(/^Van leaves /)).toBeTruthy();
+      expect(document.querySelector('.ch-hn-facts .lucide-van')).toBeTruthy();
+      expect(document.querySelector('.ch-hn-facts .lucide-bus')).toBeNull();
+      cleanupAll();
+      only({ transport: 'flight' });
+      expect(document.querySelector('.ch-hn-facts .lucide-plane')).toBeTruthy();
+    });
+
+    it('the hotel’s address opens a map and its number calls', () => {
+      only({ hotelAddress: '1 Main St, Southern Pines', hotelPhone: '(555) 010-0100' });
+      expect(screen.getByRole('link', { name: '1 Main St, Southern Pines' }).getAttribute('href')).toBe('https://maps.apple.com/?q=1%20Main%20St%2C%20Southern%20Pines');
+      expect(screen.getByRole('link', { name: '(555) 010-0100' }).getAttribute('href')).toBe('tel:5550100100');
+    });
+  });
+
   // team-hub-12: Travel drew every team trip as the player's own, rooms and bus time included.
   it('Travel tells a player who is not on a trip so, with no itinerary under it', () => {
     const trip = { ...PREVIEW_HUB_PLAYER.trips.rows[0]!, mine: false };
