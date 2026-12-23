@@ -4058,6 +4058,30 @@ describe('an older chat that read a thread, after someone in it says no to AI', 
     }
   });
 
+  it('a thread that held nobody else’s words says so, so the chat keeps its memory', async () => {
+    const read = readTool('get_messages', log, 1);
+    h.toolsFor.mockImplementation(() => asTools({ ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [] }) }));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Nobody else in that thread allows AI.')] });
+    const conversationId = conversationOf((await ask('What did they say?')).events);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: [] });
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(model)).toContain('Nobody else in that thread allows AI.');
+  });
+
+  it('a card carried on after the thread was read keeps whose words they were', async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2'] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+    script({ content: [text('Done.')] });
+    expect((await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } })).response.status).toBe(200);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+  });
+
   it('a chat that read no thread asks nobody', async () => {
     script({ content: [text('Hi.')] });
     const conversationId = conversationOf((await ask('Hi')).events);

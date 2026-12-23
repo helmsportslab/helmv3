@@ -120,6 +120,12 @@ describe('withWithdrawnWords', () => {
     expect(await withWithdrawnWords(c, allow())).toBe(c);
   });
 
+  it('a thread that could not be read holds nobody’s words, and one that held nobody else’s says so', async () => {
+    const failed = turn('t1');
+    failed[1]!.ui_parts = [{ type: 'data-evidence', id: 'evidence-e1', data: { tool: 'get_messages', ref: 'e1', envelope: { summary: 'Could not read that thread.', coverage: 'unavailable' } } }];
+    expect(await sent(chat(failed, readThread('t2', [])), allow())).toEqual(['t1', 't2']);
+  });
+
   it('nobody is asked about in a chat that read no thread, and it comes back as it is', async () => {
     const allowed = allow();
     const c = chat(turn('t1'), turn('t2', ['a']));

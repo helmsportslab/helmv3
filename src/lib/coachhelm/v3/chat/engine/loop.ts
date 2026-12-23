@@ -502,7 +502,8 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
   try {
     // `model_text` stays on the envelope: the grounding check reads the lines the model was shown.
     const { parts, evidence, end_turn, progress_detail, progress_picture, words_from, ...envelope } = await tool.run({ ...deps.toolContext, reads: state.reads }, input);
-    for (const id of words_from ?? []) (state.wordsFrom ??= new Set()).add(id);
+    // Kept even when it is nobody: a turn that read a thread and doesn't say whose words it held is never sent again.
+    if (words_from) state.wordsFrom = new Set([...(state.wordsFrom ?? []), ...words_from]);
     const isEvidence = evidence !== false;
     const clash = isEvidence ? disagreements(state.reads, envelope) : null;
     const ref = `e${refNumber}`;

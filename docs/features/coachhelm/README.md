@@ -59,8 +59,8 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   earlier turn goes to the model again only if it already left out everyone who
   is left out now (`data-turn-left-out` on the stored turn, `leftOutNow` and
   `replayable` in `v3/chat/engine/store.ts`); the coach still sees the whole
-  chat. A coach's saved note that names a player who said no isn't sent either
-  (`namesLeftOut`). A thread read keeps whose words it held on the stored turn
+  chat. A coach's saved note, or a tournament's review, reflection or note, that
+  names a player who said no isn't sent either (`namesLeftOut`). A thread read keeps whose words it held on the stored turn
   (`data-turn-words-from`, account ids, never sent to the model or the browser).
   They are asked about again on every later turn (`withWithdrawnWords`), and
   that turn stays out once any of them has said no, on the roster or not. If the

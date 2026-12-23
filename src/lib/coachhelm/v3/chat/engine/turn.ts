@@ -385,7 +385,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
     if (ids.length > 0 || leftOutBefore?.length) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_LEFT_OUT_PART, id: 'turn-left-out', data: { ids } } });
     // Whose messages it read, every request's together. One that read a thread before this was kept still can't say, so it isn't made to.
     const words = [...new Set([...(wordsBefore ?? []), ...(state.wordsFrom ?? [])])];
-    if (wordsBefore !== null && words.length > 0) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_WORDS_FROM_PART, id: 'turn-words-from', data: { ids: words } } });
+    if (wordsBefore !== null && (state.wordsFrom || words.length > 0)) ui = applyChatEvent(ui, { type: 'part', part: { type: TURN_WORDS_FROM_PART, id: 'turn-words-from', data: { ids: words } } });
     const finished = (p: ChatUIPart) => ['done', 'failed'].includes(String((p.data as { state?: unknown } | undefined)?.state));
     const reads = ui.parts.filter((p) => p.type === 'data-progress' && readNames.has(String((p.data as { tool?: unknown } | undefined)?.tool)) && finished(p)).length;
     // The steps are the turn's own rows, earlier requests' included, so these two need no adding up.

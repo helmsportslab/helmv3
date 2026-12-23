@@ -256,14 +256,20 @@ export function turnWordsFrom(parts: readonly ChatUIPart[] | null | undefined): 
     return Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? ids : null;
   }
   const readThread = parts?.some((p) => {
-    const data = p.type === 'data-evidence' ? (p.data as { tool?: unknown; envelope?: { detail?: unknown } } | undefined) : undefined;
-    if (data?.tool !== 'get_messages') return false;
+    const data = p.type === 'data-evidence' ? (p.data as { tool?: unknown; envelope?: { detail?: unknown; coverage?: unknown } } | undefined) : undefined;
+    // A read that failed holds no words.
+    if (data?.tool !== 'get_messages' || data.envelope?.coverage === 'unavailable') return false;
     // The read's other two answers are the list of threads and who has acknowledged an announcement: nobody's words are in them.
     const detail = data.envelope?.detail;
     return !(detail && typeof detail === 'object' && ('threads' in detail || 'announcements' in detail));
   });
   return readThread ? null : [];
 }
+
+const SERVER_ONLY_PARTS: ReadonlySet<string> = new Set([TURN_MEASURE_PART, TURN_LEFT_OUT_PART, TURN_WORDS_FROM_PART]);
+
+/** The turn's measurement, who it left out and whose words it read: the server's own record, never sent to a browser. */
+export const isServerOnlyPart = (part: unknown): boolean => SERVER_ONLY_PARTS.has(String((part as { type?: unknown } | null)?.type));
 
 /**
  * `data-ask-source` (id `ask-source`), on a USER row: where the question came from when it was not typed. Only a follow-up chip
@@ -663,8 +669,7 @@ export function eventsForStoredParts(parts: readonly ChatUIPart[]): ChatEvent[] 
       if (items.length > 0) events.push({ type: 'suggestions', items });
       continue;
     }
-    // The turn's measurement, who it left out and whose words it read are the server's own record: they are never sent to a browser.
-    if (part.type === TURN_MEASURE_PART || part.type === TURN_LEFT_OUT_PART || part.type === TURN_WORDS_FROM_PART) continue;
+    if (isServerOnlyPart(part)) continue;
     if (part.type.startsWith('data-') && part.type !== 'data-progress') {
       events.push(eventForPart({ type: part.type as WireDataPart['type'], ...(typeof part.id === 'string' ? { id: part.id } : {}), data: part.data }));
       continue;
