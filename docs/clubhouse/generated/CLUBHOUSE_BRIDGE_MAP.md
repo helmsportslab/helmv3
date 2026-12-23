@@ -158,7 +158,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 
 | Page | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P001 | 3 | 2 | 1 | 7 | — | 22 | 10 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 125 |
+| P001 | 3 | 2 | 1 | 7 | — | 22 | 11 | 4 | 1 | — | — | — | 1 | 2 | — | 22 | 9 | 28 | 1 | 3 | 1 | 3 | 1 | 1 | 3 | 126 |
 | P002 | 5 | 2 | 1 | 18 | 8 | 31 | 1 | 6 | — | — | 1 | — | — | 2 | — | 4 | 3 | 8 | 1 | — | 1 | — | 1 | 1 | 3 | 97 |
 | P003 | 9 | 3 | 4 | 9 | 4 | 27 | 4 | 6 | 3 | — | 2 | 3 | 1 | 3 | 1 | 4 | 5 | 10 | 1 | 1 | 1 | — | 1 | 1 | 3 | 106 |
 | P004 | 2 | 1 | 1 | 19 | 2 | 17 | 3 | 2 | 1 | — | — | 1 | — | 1 | — | 5 | 4 | 6 | 1 | 1 | 1 | — | 1 | 1 | 3 | 73 |
@@ -173,7 +173,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P013 | 6 | 13 | — | 34 | 3 | 49 | 71 | 7 | 3 | — | 4 | 1 | — | 3 | 3 | 5 | 10 | 19 | 1 | — | 1 | — | 1 | — | 3 | 237 |
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 4 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 72 |
 | P015 | — | 7 | 2 | 3 | 12 | 24 | 27 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 121 |
-| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 4 | — | 4 | — | — | — | — | — | — | 3 | 143 |
+| P016 | 33 | 2 | 1 | 29 | 4 | 43 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 7 | — | 4 | — | — | — | — | — | — | 3 | 146 |
 | P017 | — | — | — | — | 12 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 34 |
 
 ## P001 Shell
@@ -223,6 +223,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 10706 | CH-1910 | 07 Network / offline | `TWO_NOTICES_ABOUT_THE_SAME_THING_IN` | reserved | Two notices about the same thing in a row (Conversation muted, then Notifications back on) |
 | 10707 | CH-1912 | 07 Network / offline | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | implemented | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | 07 Network / offline | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | implemented | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
+| 10709 | CH-1914 | 07 Network / offline | `THE_PHONE_REPORTS_NO_NETWORK_AND_SOMEONE` | implemented | The phone reports no network and someone opens another page that isn’t held on the phone yet: a link, a row, a tab or a move the app makes itself |
 | 10790 | CH-1990 | 07 Network / offline | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | implemented | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | 07 Network / offline | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | implemented | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 | 10801 | — | 08 Permission / authorization | `CLUBHOUSE_GATE` | implemented | Clubhouse renders for a coach or a player (isClubhouseFor); it is the only coach and player UI since Fairway's retirement (owner, 2026-11-14). Anyone with no dashboard role gets no Clubhouse screen, and held server actions refuse them through the same check. |
@@ -1595,7 +1596,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 110703 | CH-11902 | 07 Network / offline | `THE_ROUND_CHANGED_ON_ANOTHER_DEVICE_AND` | implemented | The round changed on another device and this one stopped saving |
 | 110704 | CH-11903 | 07 Network / offline | `THE_ENGINE_REPORTS_THAT_AUTO_SAVE_IS` | implemented | The engine reports that auto-save is having trouble ("Auto-save is having trouble. …", both engines) |
 | 110705 | CH-11904 | 07 Network / offline | `THE_DEVICE_COULDNT_KEEP_ITS_QUICK_LOCAL` | implemented | The device couldn't keep its quick local backup |
-| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | implemented | A submit couldn't reach the server, and the round is saved on the device |
+| 110706 | CH-11905 | 07 Network / offline | `A_SUBMIT_COULDNT_REACH_THE_SERVER_AND` | reserved | A submit couldn't reach the server, and the round is saved on the device |
 | 110707 | CH-11906 | 07 Network / offline | `A_CLOSED_QUALIFIER_ROUND_IS_CHANGED_TO` | implemented | A closed-qualifier round is changed to practice |
 | 110708 | CH-11907 | 07 Network / offline | `STARTING_A_QUALIFIER_ROUND_FINDS_THE_PLAYERS` | implemented | Starting a qualifier round finds the player's own round in progress for that qualifier |
 | 110709 | CH-11908 | 07 Network / offline | `ANY_OTHER_NOTE_AN_ENGINE_RAISES` | implemented | Any other note an engine raises (an error outside an action, or a wording this screen doesn't know) |
@@ -2394,6 +2395,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 161602 | CH-16650 | 16 Micro animation | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE` | implemented | Home: a tournament arrives while the page is open (another tab or coach set it up; P-5 M9) |
 | 161603 | CH-16690 | 16 Micro animation | `LINEUP_A_PLAYER_IS_ADDED_MOVED_OR` | implemented | Lineup: a player is added, moved or taken out (MO-10) |
 | 161604 | CH-16691 | 16 Micro animation | `LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS` | implemented | Live round: a score changes who counts (MO-14) |
+| 161605 | CH-16686 | 16 Micro animation | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | implemented | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
+| 161606 | CH-16687 | 16 Micro animation | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | implemented | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
+| 161607 | CH-16688 | 16 Micro animation | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | implemented | The line under the course on either card (home-02) |
 | 161801 | CH-16801 | 18 Accessibility | `A_SIGNED_DIFFERENCE_OR_A_TRUST_STATE` | reserved | A signed difference or a trust state is read |
 | 161802 | CH-16641 | 18 Accessibility | `CALENDAR_GRID_BLOCK` | implemented | Calendar grid block (slice 4) |
 | 161803 | CH-16850 | 18 Accessibility | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE_2` | implemented | Home: a tournament arrives while the page is open |

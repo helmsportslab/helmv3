@@ -1,6 +1,6 @@
 import 'server-only';
 import type { createClient } from '@/lib/supabase/server';
-import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { visibleReadIds } from '@/lib/coachhelm/delivery/own-reads-client';
 import { categorizeNotificationRow, insightIdOfReceipt, type RawNotificationRow } from '@/app/golf/actions/unified-notifications-model';
 import { chLogServer } from '../lib/track-server';
 import { formatClock, isoDay, zoneDayStart } from '../lib/dates';
@@ -193,10 +193,9 @@ async function readInsights(supabase: Client, userId: string): Promise<MenuExtra
   const rows = (res.data ?? []) as ReceiptRow[];
   const ids = [...new Set(rows.map((r) => insightIdOfReceipt(r.data)).filter((id): id is string => !!id))];
   if (!ids.length) return unreadInsightsOf(rows, new Set());
-  // At most INSIGHT_SCAN ids: one URL-safe slice.
-  const vis = await applyInsightVisibility(supabase.from('golf_coach_insights').select('id').in('id', ids));
-  if (vis.error) return failed('insightVisibility', vis.error, 'coachhelm');
-  return unreadInsightsOf(rows, new Set((vis.data ?? []).map((r) => r.id)));
+  const visible = await visibleReadIds(supabase, userId, ids);
+  if (!visible) return failed('insightVisibility', new Error('the reads these notes are about could not be read'), 'coachhelm');
+  return unreadInsightsOf(rows, visible);
 }
 
 async function readHubAuthor(supabase: Client, teamId: string, playerId: string): Promise<string | null | undefined> {
