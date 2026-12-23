@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { EmptyState, SkeletonList } from '@/components/fairway';
 import type { CoachEnrollmentSummary } from '@/app/golf/actions/crm-sequences';
+import type { CompetitorIndex } from '@/lib/crm/competitors';
 import { signOrder, type CoachSigns, type SignsByCoach } from '@/lib/crm/coach-signs';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
@@ -21,6 +22,7 @@ import { daysAgo, divisionWords, roleWords } from './coaches/coach-words';
 import { SignWord } from './coaches/SignWord';
 import { StageMenu, StageWord } from './coaches/StageMenu';
 import { DEFAULT_VIEW, TABLE_COLUMNS, type ColumnId, type TableView } from './coaches/table-view';
+import { UseNames } from './competitors/parts';
 import { EmailStatusBadge } from './EmailStatusBadge';
 import { groupBy } from './group-coaches';
 import { nextStepLabel } from './next-step-label';
@@ -34,7 +36,7 @@ const PAGE_SIZES = [25, 50, 100];
 /** Columns with an order worth sorting by. */
 const SORTABLE = new Set<SortField>(['name', 'stage', 'interest', 'contacted', 'next', 'conference', 'priority']);
 const WIDTH: Record<ColumnId, string> = {
-  stage: 'w-36', interest: 'w-28', contacted: 'w-36', next: 'w-32', sequence: 'w-32', conference: 'w-44', priority: 'w-24', owner: 'w-24', email: 'w-36',
+  stage: 'w-36', interest: 'w-28', contacted: 'w-36', next: 'w-32', sequence: 'w-32', conference: 'w-44', priority: 'w-24', owner: 'w-24', email: 'w-36', uses: 'w-48',
 };
 const WHO_FIRST: Record<string, number> = { head_coach: 0, associate_head_coach: 1, director: 2, assistant_coach: 3, volunteer: 4 };
 const PROGRAM_ORDER: Record<string, number> = { mens: 0, womens: 1, both: 2 };
@@ -75,8 +77,9 @@ export function schoolContact(coaches: readonly Coach[]): Coach | null {
 export interface CoachTableProps {
   coaches: Coach[];
   loading: boolean;
-  /** The coach list could not be read, which is not the same as nothing matching. */
+  /** The list could not be read, which is not the same as nothing matching. */
   error?: boolean;
+  onRetry?: () => void;
   /** Group under a header that opens and closes. Paged when left out. */
   group?: 'school' | 'conference' | null;
   view?: TableView;
@@ -86,11 +89,13 @@ export interface CoachTableProps {
   actions: CoachRowActions;
   signs?: SignsByCoach;
   enrollments?: Record<string, CoachEnrollmentSummary>;
+  /** What each school uses, for the Golf apps column. */
+  competitors?: CompetitorIndex | null;
 }
 
 export function CoachTable({
-  coaches, loading, error = false, group = null, view = DEFAULT_VIEW, selectedIds, onSelectionChange, onCoachClick,
-  actions, signs, enrollments,
+  coaches, loading, error = false, onRetry, group = null, view = DEFAULT_VIEW, selectedIds, onSelectionChange, onCoachClick,
+  actions, signs, enrollments, competitors,
 }: CoachTableProps) {
   const wide = useMediaQuery('(min-width: 1024px)');
   const widest = useMediaQuery('(min-width: 1280px)');
@@ -167,7 +172,8 @@ export function CoachTable({
         variant={error ? 'subtle' : 'search'}
         icon={<IconUsers size={24} />}
         title={error ? 'Couldn’t load the coaches' : 'Nobody matches'}
-        description={error ? 'Something went wrong while reading the list. Try again.' : 'Change the search or the filters.'}
+        description={error ? 'Something went wrong while reading the list.' : 'Change the search or the filters.'}
+        action={error && onRetry && <Button variant="ghost" onClick={onRetry} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}
       />
     );
   }
@@ -191,6 +197,7 @@ export function CoachTable({
       focused={focused !== null && visible[focused] === coach}
       signs={signs?.[coach.id]}
       enrollment={enrollments?.[coach.id]}
+      competitors={competitors}
       actions={actions}
       onOpen={onCoachClick}
       onToggle={toggle}
@@ -347,13 +354,14 @@ function SchoolActions({ label, coaches, actions }: { label: string; coaches: re
   );
 }
 
-const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, signs, enrollment, actions, onOpen, onToggle }: {
+const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, signs, enrollment, competitors, actions, onOpen, onToggle }: {
   coach: Coach;
   columns: ReadonlyArray<(typeof TABLE_COLUMNS)[number]>;
   selected: boolean;
   focused: boolean;
   signs?: CoachSigns;
   enrollment?: CoachEnrollmentSummary;
+  competitors?: CompetitorIndex | null;
   actions: CoachRowActions;
   onOpen: (coach: Coach) => void;
   onToggle: (id: string) => void;
@@ -372,6 +380,10 @@ const CoachRow = memo(function CoachRow({ coach, columns, selected, focused, sig
       case 'conference': return <span className="block truncate text-text-secondary">{coach.conference}</span>;
       case 'priority': return coach.priority > 0 ? PRIORITY_CONFIG[Math.min(coach.priority, 2)]!.label : <span className="sr-only">Normal</span>;
       case 'owner': return coach.assigned_to ?? <span className="sr-only">Nobody</span>;
+      case 'uses': {
+        const apps = competitors?.bySchool.get(competitors.keyOf(coach.school))?.filter((u) => u.product.kind === 'app' && u.word !== 'past') ?? [];
+        return apps.length > 0 ? <UseNames uses={apps} max={2} /> : <span className="sr-only">None found</span>;
+      }
       case 'email': return <EmailStatusBadge email_status={coach.email_status} last_email_event_type={coach.last_email_event_type} last_email_event_at={coach.last_email_event_at} />;
     }
   };

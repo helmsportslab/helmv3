@@ -122,3 +122,16 @@ CREATE TYPE "public"."user_role" AS ENUM (
 );
 
 ALTER TYPE "public"."user_role" OWNER TO "postgres";
+
+-- Here and not in functions/public.sql: two tables check a column against it,
+-- and tables load before functions.
+CREATE OR REPLACE FUNCTION "public"."crm_school_key"("name" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+    SELECT lower(btrim(regexp_replace(name, '[\s\u00a0\u2007\u202f\ufeff]+', ' ', 'g')));
+$$;
+
+ALTER FUNCTION "public"."crm_school_key"("name" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."crm_school_key"("name" "text") IS 'How two spellings of a school are compared: spaces and case do not count. Must equal schoolKey in src/lib/crm/school-key.ts.';
