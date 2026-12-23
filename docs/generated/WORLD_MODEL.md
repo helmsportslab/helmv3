@@ -226,7 +226,7 @@ Player CoachHelm And Development · active · criticality high · owner product
 
 Player Hub · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 8 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`
 - **Test surfaces:** 1
@@ -316,7 +316,7 @@ Team Communications · active · criticality high · owner product
 
 Team Operations · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `golf_practice_drill_results`, `golf_practice_groups`, `golf_practice_plan_formats`, `golf_practice_plan_line_done`, `golf_practice_plan_lines`, `golf_practice_plan_opens`, `golf_practice_plan_versions`, `golf_practice_plans`, `golf_practice_templates`
 - **RPCs:** `get_player_hub_events`, `golf_practice_plan_windows`
 - **Test surfaces:** 4
@@ -508,6 +508,7 @@ Team Operations · active · criticality high · owner product
 | `player_hub` | `calendar_events` | import_graph (weak) |
 | `player_hub` | `golf_round_lifecycle` | import_graph (weak) |
 | `player_hub` | `team_communications` | import_graph (weak) |
+| `player_hub` | `team_operations` | import_graph (weak) |
 | `qualifiers` | `admin_platform` | import_graph (weak) |
 | `qualifiers` | `auth_onboarding_join` | import_graph (weak) |
 | `qualifiers` | `email_outbound` | import_graph (weak) |

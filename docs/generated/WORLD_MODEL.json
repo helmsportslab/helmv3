@@ -19843,6 +19843,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/signed-in-as.ts",
+          "anchor": "src/lib/supabase/client"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/signup-gate.ts",
           "anchor": "src/lib/auth/supabase-rate-limit"
         },
@@ -25077,6 +25082,21 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/travel.ts",
           "anchor": "src/lib/golf/resolve-team"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/timezone"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/trip-notice-words"
         }
       ]
     },
@@ -25473,6 +25493,18 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/player-hub-data.ts",
           "anchor": "src/app/golf/actions/player-notifications"
+        }
+      ]
+    },
+    {
+      "source": "player_hub",
+      "target": "team_operations",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/travel.ts",
+          "anchor": "src/lib/golf/practice-publish-core"
         }
       ]
     },
