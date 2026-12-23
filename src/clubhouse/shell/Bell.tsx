@@ -11,7 +11,7 @@ import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
-import { countUnread, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { CALENDAR_OLDER_SUMMARY_ID, countUnread, isUnread, olderCalendarShown, withOlderCalendar, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chLiveY, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
@@ -46,6 +46,8 @@ import { useOverlayScrollLock } from '../lib/overlay-scroll';
 export interface ChBellApi {
   unread: number;
   load: () => Promise<ServerResult<{ items: UnifiedNotificationItem[] }>>;
+  /** The calendar updates the list's last line stands for, past the `skip` already listed. Without it the line opens the calendar. */
+  loadOlder?: (skip: number) => Promise<ServerResult<{ items: UnifiedNotificationItem[] }>>;
   markRead: (item: UnifiedNotificationItem) => Promise<unknown>;
   /** Marks every unread one read, up to the newest one named (a feed time, in the server's words). */
   markAll: (upTo?: string) => Promise<ServerResult<unknown>>;
@@ -115,6 +117,7 @@ function useLiveBell(): ChBellApi {
     () => ({
       unread: badges.notificationsUnread + badges.calendarNotifications,
       load: () => getUnifiedNotifications({ limit: FEED_LIMIT }),
+      loadOlder: (skip: number) => getUnifiedNotifications({ limit: FEED_LIMIT, olderCalendarSkip: skip }),
       markRead: (item: UnifiedNotificationItem) =>
         markNotificationRead(item.id, item.source).then((r) => {
           refetch();
@@ -498,12 +501,30 @@ export function Bell() {
   };
 
   /**
+   * The switch an item made, until its team is on screen: the notice waits for that, since the stack is emptied as the
+   * team changes (ToastProvider's `scope`) and one shown sooner was never seen. It names the team and offers the way
+   * back to the team and the page the coach came from (SET-C64); going back only says where they now are.
+   */
+  const [landing, setLanding] = useState<{ team: { id: string; name: string }; back: { url: string; team: { id: string; name: string } } | null } | null>(null);
+  useEffect(() => {
+    if (!landing || landing.team.id !== activeTeamId) return;
+    setLanding(null);
+    const { back } = landing;
+    toast({
+      title: `Now in ${landing.team.name}`,
+      replace: 'bell-team',
+      action: back ? { label: 'Go back', run: () => void openOnTeamRef.current(back.url, back.team, true) } : undefined,
+    });
+  }, [landing, activeTeamId, toast]);
+
+  /**
    * Opens another team's item on its own team (coach audit 13 Nov 2026, §2: Guilford's Messages opened on Demo
    * University's conversation with nothing in it). The switch writes the active-team cookie and revalidates the dashboard,
-   * so the pushed screen renders for that team; the toast says where the coach now is. A refusal says why and opens
+   * so the pushed screen renders for that team; the notice says where the coach now is. A refusal says why and opens
    * nothing (CH-1003, the switcher's own failure).
    */
-  const openOnTeam = async (url: string, team: { id: string; name: string }) => {
+  const openOnTeam = async (url: string, team: { id: string; name: string }, goingBack = false) => {
+    const from = !goingBack && activeTeamId ? { url: `${window.location.pathname}${window.location.search}`, team: { id: activeTeamId, name: activeTeamName } } : null;
     const res = await setActiveTeam(team.id).catch((err: unknown) => {
       chReport(err, { surface: 'shell.bell', action: 'switchTeam', severity: 'medium', extra: { teamId: team.id } });
       return null;
@@ -512,12 +533,36 @@ export function Bell() {
       switchFailed(team.name, (res && TEAM_SWITCH_REFUSED[res.reason]) || `You’re still on ${activeTeamName}. Try again.`);
       return;
     }
-    toast({ title: `Switched to ${team.name}` });
+    setLanding({ team, back: from });
     armRelink(url);
     pushOnce(url);
   };
+  const openOnTeamRef = useRef(openOnTeam);
+  openOnTeamRef.current = openOnTeam;
+
+  /** The older calendar updates, listed where their line stood (SET-C66): the panel stays, and what is left keeps a line. */
+  const olderBusy = useRef(false);
+  const showOlder = async (loadOlder: NonNullable<ChBellApi['loadOlder']>) => {
+    if (olderBusy.current || !items) return;
+    olderBusy.current = true;
+    const lineSays = (body: string) => setItems((prev) => prev?.map((i) => (i.id === CALENDAR_OLDER_SUMMARY_ID ? { ...i, body } : i)) ?? prev);
+    chTrail('bell older calendar updates');
+    lineSays('Loading them…');
+    const r = await loadOlder(olderCalendarShown(items)).catch((err: unknown) => {
+      chReport(err, { surface: 'shell.bell', action: 'loadOlder', severity: 'low' });
+      return null;
+    });
+    olderBusy.current = false;
+    const older = r && (r.success || r.ok) ? r.data?.items : null;
+    if (older) setItems((prev) => (prev ? withOlderCalendar(prev, older) : prev));
+    else lineSays('They didn’t load. Tap to try again.');
+  };
 
   const openItem = (item: UnifiedNotificationItem) => {
+    if (item.id === CALENDAR_OLDER_SUMMARY_ID && api.loadOlder) {
+      void showOlder(api.loadOlder);
+      return;
+    }
     const plan = bellOpenPlan(item, activeTeamId, switchable);
     if (plan.kind === 'refused') {
       // Left unread and the panel stays: nothing was opened.

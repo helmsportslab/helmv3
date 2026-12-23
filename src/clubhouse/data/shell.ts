@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
 import { coachHelmGateForRequest } from './coachhelm-gate-request';
 import type { ChHelmViews } from '../shell/context';
-import type { ChPaletteEvent } from '../shell/command/commands';
+import type { ChPaletteEvent, ChPaletteEventRead } from '../shell/command/commands';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { fullName } from './season';
 import { toParOf } from '../live/model';
@@ -80,6 +80,8 @@ export type ChShellUnknown = 'roundInProgress' | 'viewerIsHeadCoach';
 export interface ChShellPerson {
   id: string;
   name: string;
+  /** "Inactive", for a player who is. */
+  detail?: string;
 }
 
 export interface ChRoundInProgress {
@@ -125,8 +127,9 @@ export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof crea
 }
 
 /**
- * The coach's players, names and ids only, for the palette (owner, decision 16). Active members only: RLS on
- * golf_players (user_is_coach_of_golf_player) matches active members, so an inactive one would come back empty anyway.
+ * The coach's players, names and ids only, for the palette (owner, decision 16). Active and inactive members, as Roster
+ * lists them, an inactive one labelled (SET-C68). RLS on golf_players (user_is_coach_of_golf_player) matches active
+ * members only today, so an inactive player's name comes back empty and the row is left out until that rule allows it.
  * RLS scopes it to the coach's own team; a roster is well under the row cap. Each row is rebuilt as `{ id, name }`, so
  * no other column can reach the client. Null on failure.
  *
@@ -136,24 +139,27 @@ export async function countOverdueTasks(supabase: Awaited<ReturnType<typeof crea
 export async function loadPalettePeople(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<ChShellPerson[] | null> {
   const { data, error } = await supabase
     .from('golf_team_members')
-    .select('player:golf_players(id, first_name, last_name)')
+    .select('status, player:golf_players(id, first_name, last_name)')
     .eq('team_id', teamId)
-    .eq('status', 'active')
+    .in('status', ['active', 'inactive'])
     .limit(1000);
   if (error) {
     chLogServer('shell', 'palettePeople', error, 'teams');
     return null;
   }
   type P = { id: string; first_name: string | null; last_name: string | null };
-  return ((data ?? []) as Array<{ player: P | null }>).flatMap((m) => (m.player?.id ? [{ id: m.player.id, name: fullName(m.player) }] : []));
+  return ((data ?? []) as Array<{ status: string | null; player: P | null }>).flatMap((m) =>
+    m.player?.id ? [{ id: m.player.id, name: fullName(m.player), ...(m.status === 'inactive' ? { detail: 'Inactive' } : {}) }] : [],
+  );
 }
 
 /**
  * A coach's tournaments and qualifiers for the palette, by name (coach audit 13 Nov 2026, §2: "tar" did not find the Tar
  * Heel Shootout). Names, ids, kinds and first days only, newest first; test qualifiers left out as their list leaves them
- * out. Read with the players when the palette first opens, never with the shell. Null only when both reads fail.
+ * out. Read with the players when the palette first opens, never with the shell. Null when both reads fail; `whole` is
+ * false when one did, so the search can say some are missing rather than "no matches" (SET-C67).
  */
-export async function loadPaletteEvents(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<ChPaletteEvent[] | null> {
+export async function loadPaletteEvents(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<ChPaletteEventRead | null> {
   const [tournaments, qualifiers] = await Promise.all([
     supabase.from('golf_tournaments').select('id, name, start_date').eq('team_id', teamId).order('start_date', { ascending: false }).limit(300),
     supabase.from('golf_qualifiers').select('id, name, start_date').eq('team_id', teamId).eq('is_test', false).order('start_date', { ascending: false }).limit(300),
@@ -162,7 +168,10 @@ export async function loadPaletteEvents(supabase: Awaited<ReturnType<typeof crea
   if (qualifiers.error) chLogServer('shell', 'paletteEvents', qualifiers.error, 'qualifiers');
   if (tournaments.error && qualifiers.error) return null;
   const of = (kind: ChPaletteEvent['kind']) => (r: { id: string; name: string; start_date: string | null }): ChPaletteEvent => ({ id: r.id, name: r.name, kind, date: r.start_date });
-  return [...(tournaments.data ?? []).map(of('tournament')), ...(qualifiers.data ?? []).map(of('qualifier'))];
+  return {
+    list: [...(tournaments.data ?? []).map(of('tournament')), ...(qualifiers.data ?? []).map(of('qualifier'))],
+    whole: !tournaments.error && !qualifiers.error,
+  };
 }
 
 export async function loadClubhouseShell(teamId: string | undefined, playerId?: string | null, coachId?: string | null): Promise<ChShellData> {

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import '../../../__tests__/dialog-polyfill';
 import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
 import { CH_ONE_KEY_STORAGE_KEY, readOneKey, resetOneKey, setOneKey } from '../one-key';
+import type { ChPaletteEventRead, ChPerson } from '../commands';
 import { clearPeople, publishPeople, usePeople } from '../people';
 import { resetRecent } from '../recent';
 
@@ -18,7 +19,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePreferences: () => ({ showAnimations: false }) }));
 // The real loader is a server action; each test hands CommandLayer its own (loadPeople).
-vi.mock('../../../data/palette-people', () => ({ getPalettePeople: vi.fn(async () => null), getPaletteEvents: vi.fn(async () => null) }));
+vi.mock('../../../data/palette-people', () => ({ getPalettePeople: vi.fn(async () => null), getPaletteEvents: vi.fn(async () => ({ list: [], whole: true })) }));
 // The iOS app or a browser: Cmd or Ctrl and 1 to 9 are bound only in the app (decision 13).
 const native = { on: false };
 vi.mock('@/lib/utils/capacitor', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils/capacitor')>()), isNativeApp: () => native.on }));
@@ -58,12 +59,12 @@ const loaderOf = (list: { id: string; name: string }[] | null) => vi.fn(async ()
 /** Lets the palette's People load settle after it opens. */
 const settle = () => act(async () => {});
 
-function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null, loadPeople = loaderOf([])) {
+function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null, loadPeople: () => Promise<readonly ChPerson[] | null> = loaderOf([]), loadEvents?: () => Promise<ChPaletteEventRead | null>) {
   return render(
     <LazyMotion features={domAnimation}>
       <div className="ch-root" data-ui="clubhouse">
         <main id="ch-canvas">{extra}</main>
-        <CommandLayer role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={loadPeople} />
+        <CommandLayer role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={loadPeople} loadEvents={loadEvents} />
       </div>
     </LazyMotion>,
   );
@@ -188,7 +189,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
     key('k', { metaKey: true });
     await settle();
     search('mae');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Your players didn’t load\. Close this and open it again to try again\./);
+    expect(within(palette()).getByRole('status').textContent).toBe('Your players didn’t load.');
     key('k', { metaKey: true });
     key('k', { metaKey: true });
     await settle();
@@ -274,6 +275,118 @@ describe('people read when the palette opens, before Roster opens (owner, decisi
     expect(options()).not.toContain('Theo Barros');
     search('mae');
     expect(within(palette()).getByRole('option', { name: /Mae Lindqvist/ })).toHaveTextContent('Junior');
+  });
+});
+
+describe('the lists the search reads as it opens: said when they fail, read again when they are old', () => {
+  const EVENT = { id: '5f3b2c1d-0a9e-4b8c-8d7f-6e5a4b3c2d10', name: 'Fall Invitational', kind: 'tournament' as const, date: '2030-10-02' };
+  const again = () => fireEvent.click(within(palette()).getByRole('option', { name: 'Try again' }));
+
+  it('says it is still loading events, and never "No matches", until they are here', async () => {
+    let answer: (r: ChPaletteEventRead) => void = () => {};
+    mount('coach', null, loaderOf([]), () => new Promise((done) => (answer = done)));
+    key('k', { metaKey: true });
+    await settle();
+    search('fall inv');
+    expect(within(palette()).getByRole('status').textContent).toBe('Still loading events');
+    expect(within(palette()).queryByText(/No matches/)).toBeNull();
+    await act(async () => answer({ list: [EVENT], whole: true }));
+    expect(options()).toContain('Fall Invitational');
+    expect(within(palette()).queryByRole('status')).toBeNull();
+  });
+
+  it('events that didn\'t load are said, never "No matches", and Try again reads them', async () => {
+    const load = vi.fn<() => Promise<ChPaletteEventRead | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce({ list: [EVENT], whole: true });
+    mount('coach', null, loaderOf([]), load);
+    key('k', { metaKey: true });
+    await settle();
+    search('fall inv');
+    expect(within(palette()).getByRole('status').textContent).toBe('Events didn’t load.');
+    expect(within(palette()).queryByText(/No matches/)).toBeNull();
+    again();
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(options()).toContain('Fall Invitational');
+    expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('when one of the two event lists didn\'t come, what came is found and the rest is said', async () => {
+    mount('coach', null, loaderOf([]), async () => ({ list: [EVENT], whole: false }));
+    key('k', { metaKey: true });
+    await settle();
+    search('fall inv');
+    expect(options()).toContain('Fall Invitational');
+    expect(within(palette()).getByRole('status').textContent).toBe('Events didn’t load.');
+  });
+
+  it('both failing is one line, with one Try again for both', async () => {
+    const people = vi.fn<() => Promise<ChPerson[] | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce([{ id: 'p1', name: 'Mae Lindqvist' }]);
+    const events = vi.fn<() => Promise<ChPaletteEventRead | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce({ list: [], whole: true });
+    mount('coach', null, people, events);
+    key('k', { metaKey: true });
+    await settle();
+    search('mae');
+    expect(within(palette()).getByRole('status').textContent).toBe('Your players and events didn’t load.');
+    again();
+    await settle();
+    expect([people.mock.calls.length, events.mock.calls.length]).toEqual([2, 2]);
+    expect(options()).toContain('Mae Lindqvist');
+  });
+
+  /** Opens the search, with `minutes` gone by on the clock since it was last read. */
+  const openAt = async (minutes: number) => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000 + minutes * 60_000);
+    key('k', { metaKey: true });
+    await settle();
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a player approved after the page opened is found at an opening a minute later, and not asked for before', async () => {
+    const load = vi.fn<() => Promise<ChPerson[] | null>>().mockResolvedValueOnce([{ id: 'a', name: 'Mae Lindqvist' }]).mockResolvedValue([{ id: 'a', name: 'Mae Lindqvist' }, { id: 'b', name: 'Theo Barros' }]);
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
+    mount('coach', null, load);
+    await openAt(0);
+    key('k', { metaKey: true });
+    await openAt(0.5);
+    expect(load).toHaveBeenCalledTimes(1);
+    key('k', { metaKey: true });
+    await openAt(2);
+    expect(load).toHaveBeenCalledTimes(2);
+    search('theo');
+    expect(options()).toContain('Theo Barros');
+  });
+
+  it('a newer read outlives a list the Roster published long ago, and keeps the class it gave each player', async () => {
+    const load = vi.fn<() => Promise<ChPerson[] | null>>().mockResolvedValue([{ id: 'a', name: 'Mae Lindqvist' }, { id: 'b', name: 'Theo Barros' }]);
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
+    publishPeople([{ id: 'a', name: 'Mae Lindqvist', detail: 'Junior' }]);
+    mount('coach', null, load);
+    await openAt(2);
+    search('theo');
+    expect(options()).toContain('Theo Barros');
+    search('mae');
+    expect(within(palette()).getByRole('option', { name: /Mae Lindqvist/ })).toHaveTextContent('Junior');
+  });
+
+  it('a later read that fails keeps the list it has and says nothing', async () => {
+    const load = vi.fn<() => Promise<ChPerson[] | null>>().mockResolvedValueOnce([{ id: 'a', name: 'Mae Lindqvist' }]).mockResolvedValue(null);
+    vi.spyOn(Date, 'now').mockReturnValue(1_900_000_000_000);
+    mount('coach', null, load);
+    await openAt(0);
+    key('k', { metaKey: true });
+    await openAt(2);
+    expect(load).toHaveBeenCalledTimes(2);
+    search('mae');
+    expect(options()).toContain('Mae Lindqvist');
+    expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('an inactive player is found, and says so', async () => {
+    mount('coach', null, vi.fn(async () => [{ id: 'a', name: 'Mae Lindqvist', detail: 'Inactive' }]));
+    key('k', { metaKey: true });
+    await settle();
+    search('mae');
+    expect(within(palette()).getByRole('option', { name: /Mae Lindqvist/ })).toHaveTextContent('Inactive');
   });
 });
 

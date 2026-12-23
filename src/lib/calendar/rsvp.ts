@@ -513,6 +513,27 @@ export interface UpdateRSVPOptions {
   coachOverride?: boolean;
 }
 
+/** What each answer says of the player, for the coach's notice: a whole phrase per answer, so the sentence reads as one. */
+const RSVP_PHRASE: Record<string, string> = {
+  accepted: 'is coming',
+  declined: 'can’t come',
+  tentative: 'might come',
+};
+
+/** "Sam might come", then "Sam Reed might come to Saturday practice" (SET-C66). */
+export function rsvpAnswerNotice(
+  player: { first_name: string | null; last_name: string | null } | null,
+  status: string,
+  eventTitle: string,
+): { title: string; message: string } {
+  const first = player?.first_name?.trim() || 'A player';
+  const full = player?.first_name?.trim() ? [player.first_name, player.last_name].map((n) => n?.trim()).filter(Boolean).join(' ') : first;
+  const phrase = RSVP_PHRASE[status];
+  return phrase
+    ? { title: `${first} ${phrase}`, message: `${full} ${phrase} to ${eventTitle}` }
+    : { title: `${first} changed their answer`, message: `${full} changed their answer for ${eventTitle}` };
+}
+
 /**
  * Update a player's RSVP status.
  *
@@ -596,9 +617,7 @@ export async function updateRSVP(
 
   // Notify event creator (if it's a coach)
   if (event?.created_by && event.creator?.user_id) {
-    const statusText = status === 'accepted' ? 'accepted' :
-                      status === 'declined' ? 'declined' :
-                      status === 'tentative' ? 'marked as tentative for' : 'updated';
+    const notice = rsvpAnswerNotice(player, status, event.title);
 
     // Per-player notification_type so multiple players RSVP'ing the same
     // event don't collide on the (event_id, user_id, notification_type)
@@ -611,8 +630,8 @@ export async function updateRSVP(
         user_id: event.creator.user_id,
         event_id: eventId,
         notification_type: `rsvp_response:${playerId}`,
-        title: `${player?.first_name} ${statusText}`,
-        message: `${player?.first_name} ${player?.last_name} has ${statusText} "${event.title}"`,
+        title: notice.title,
+        message: notice.message,
         action_url: `/golf/dashboard/calendar?event=${eventId}`,
       }, { onConflict: 'event_id,user_id,notification_type', ignoreDuplicates: false });
 

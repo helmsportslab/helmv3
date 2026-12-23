@@ -37,11 +37,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Bell.tsx`
 
-- CTL-P001-010 556 `button` "{Notifications, …" (button, onClick, onPointerDown)
-- CTL-P001-011 602 `m.div` "Bell sheet backdrop (ledger)" (onClick)
-- CTL-P001-015 668 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
-- CTL-P001-088 684 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
-- CTL-P001-089 686 `button` "Close notifications" (button, onClick)
+- CTL-P001-010 601 `button` "{Notifications, …" (button, onClick, onPointerDown)
+- CTL-P001-011 647 `m.div` "Bell sheet backdrop (ledger)" (onClick)
+- CTL-P001-015 713 `div` "Bell sheet drag handle (ledg…" (onPointerDown) CH-1811
+- CTL-P001-088 729 `div` "Glass Bell scrim (closes notifications) (l…" (onClick)
+- CTL-P001-089 731 `button` "Close notifications" (button, onClick)
 
 ### `src/clubhouse/shell/BellBriefing.tsx`
 
@@ -152,8 +152,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
-- CTL-P001-094 210 `button` "Cancel" (button, onClick)
-- CTL-P001-087 419 `span` "Message" (onClick, role=button)
+- CTL-P001-094 223 `button` "Cancel" (button, onClick)
+- CTL-P001-087 457 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 

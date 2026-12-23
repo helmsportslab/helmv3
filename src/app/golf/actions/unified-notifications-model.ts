@@ -105,8 +105,15 @@ export interface NotificationTeam {
   name: string;
 }
 
-/** What a raw row says about its team before anything is read: a team id in its data, or the conversation it links to. */
-export type NotificationTeamRef = { kind: 'team'; id: string } | { kind: 'conversation'; id: string };
+/**
+ * What a raw row says about its team before anything is read: a team id in its data, or the thing it is about, whose own
+ * row names the team (a conversation, an event, a task, a qualifier, a tournament, a round).
+ */
+export type NotificationTeamRefKind = 'team' | 'conversation' | 'event' | 'task' | 'qualifier' | 'tournament' | 'round';
+export interface NotificationTeamRef {
+  kind: NotificationTeamRefKind;
+  id: string;
+}
 
 /** Subset of `notifications` columns the list/count queries select. */
 export interface RawNotificationRow {
@@ -129,6 +136,8 @@ export interface RawCalendarNotificationRow {
   action_url: string | null;
   created_at: string | null;
   read_at: string | null;
+  /** The event it is about: whose team it is for. */
+  event_id?: string | null;
 }
 
 // A row with neither a real created_at nor any way to place it in time sorts
@@ -428,20 +437,47 @@ export function composeFirstPage(args: {
     }
   }
 
-  if (hasSummary) {
-    const n = args.staleCalendarCount;
-    page.push({
-      id: CALENDAR_OLDER_SUMMARY_ID,
-      source: 'golf_calendar_notifications',
-      category: 'events',
-      title: `${n} older calendar ${n === 1 ? 'update' : 'updates'}`,
-      body: `Calendar updates from more than ${CALENDAR_UNREAD_MAX_AGE_DAYS} days ago.`,
-      action_url: '/golf/dashboard/calendar',
-      created_at: cutoffIso,
-      read_at: cutoffIso,
-    });
-  }
+  if (hasSummary) page.push(olderCalendarSummary(args.staleCalendarCount, cutoffIso));
   return page;
+}
+
+/** The line that stands for the older calendar updates: how many, and in Clubhouse's bell a tap lists them in its place. */
+function olderCalendarSummary(n: number, cutoffIso: string): UnifiedNotificationItem {
+  return {
+    id: CALENDAR_OLDER_SUMMARY_ID,
+    source: 'golf_calendar_notifications',
+    category: 'events',
+    title: `${n} older calendar ${n === 1 ? 'update' : 'updates'}`,
+    body: `Calendar updates from more than ${CALENDAR_UNREAD_MAX_AGE_DAYS} days ago.`,
+    action_url: '/golf/dashboard/calendar',
+    created_at: cutoffIso,
+    read_at: cutoffIso,
+  };
+}
+
+/**
+ * The older calendar updates themselves, a page at a time (SET-C66). They stopped counting as unread at the cutoff, so
+ * each is given as read; while more are left, the line that stands for them comes last with how many.
+ */
+export function composeOlderCalendarPage(args: { calendar: UnifiedNotificationItem[]; total: number; skip: number; cutoffIso: string }): UnifiedNotificationItem[] {
+  const page = args.calendar.map((i) => ({ ...i, read_at: i.read_at ?? i.created_at }));
+  const left = args.total - args.skip - page.length;
+  return left > 0 && page.length > 0 ? [...page, olderCalendarSummary(left, args.cutoffIso)] : page;
+}
+
+/** The bell's list with the next older updates in place of the line that stood for them; one already listed stays once. */
+export function withOlderCalendar(items: readonly UnifiedNotificationItem[], older: readonly UnifiedNotificationItem[]): UnifiedNotificationItem[] {
+  const kept = items.filter((i) => i.id !== CALENDAR_OLDER_SUMMARY_ID);
+  const has = new Set(kept.map((i) => `${i.source}:${i.id}`));
+  return [...kept, ...older.filter((i) => !has.has(`${i.source}:${i.id}`))];
+}
+
+/** How many of the older updates the list already shows: where the next page starts. */
+export function olderCalendarShown(items: readonly UnifiedNotificationItem[]): number {
+  const summary = items.find((i) => i.id === CALENDAR_OLDER_SUMMARY_ID);
+  if (!summary) return 0;
+  const cutoff = timeValue(summary.created_at);
+  return items.filter((i) => i !== summary && i.source === 'golf_calendar_notifications' && timeValue(i.created_at) < cutoff).length;
 }
 
 /** The insight a CoachHelm receipt points at, when it points at one. */
@@ -475,21 +511,44 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The conversation a stored link opens (`?conversation=<id>`, the message fan-out's deep link), or null. */
 export function conversationIdOf(actionUrl: string | null): string | null {
   if (!actionUrl) return null;
+  return linkParam(actionUrl, 'conversation');
+}
+
+/** An id a stored link carries in its query, when it is one. */
+function linkParam(actionUrl: string, name: string): string | null {
   const query = (actionUrl.split('#')[0] ?? '').split('?')[1];
   if (!query) return null;
-  const id = new URLSearchParams(query).get('conversation');
+  const id = new URLSearchParams(query).get(name);
   return id && UUID.test(id) ? id : null;
 }
 
+/** The sections whose links name their item in the path, and what that item is. */
+const LINK_PATHS: ReadonlyArray<readonly [string, NotificationTeamRefKind]> = [
+  ['qualifiers', 'qualifier'],
+  ['tournaments', 'tournament'],
+  ['rounds', 'round'],
+];
+
 /**
  * Where a row's team can be read from. Neither table has a team column: a `notifications` row may name one in its data
- * (`team_join`), and a message row links to its conversation, whose team is read in one batch.
+ * (`team_join`), a calendar row names its event, and any other row may link to what it is about, whose team is read in one
+ * batch per kind (SET-C64). Null when it names nothing of a team's (a direct message's conversation is read, and has none).
  */
-export function notificationTeamRef(row: { action_url: string | null; data?: Json | null }): NotificationTeamRef | null {
+export function notificationTeamRef(row: { action_url: string | null; data?: Json | null; event_id?: string | null }): NotificationTeamRef | null {
   const teamId = readJsonObject(row.data ?? null).team_id;
   if (typeof teamId === 'string' && UUID.test(teamId)) return { kind: 'team', id: teamId };
-  const conversation = conversationIdOf(row.action_url);
-  return conversation ? { kind: 'conversation', id: conversation } : null;
+  if (row.event_id) return { kind: 'event', id: row.event_id };
+  if (!row.action_url) return null;
+  for (const kind of ['conversation', 'event', 'task'] as const) {
+    const id = linkParam(row.action_url, kind);
+    if (id) return { kind, id };
+  }
+  const path = (row.action_url.split(/[?#]/)[0] ?? '').split('/');
+  for (const [section, kind] of LINK_PATHS) {
+    const id = path[path.indexOf(section) + 1];
+    if (path.includes(section) && id && UUID.test(id)) return { kind, id };
+  }
+  return null;
 }
 
 /** The items for one team's screens: this team's, and those that name no team (a direct message, an unread team). */

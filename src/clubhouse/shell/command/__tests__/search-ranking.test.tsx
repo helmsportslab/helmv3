@@ -68,7 +68,7 @@ async function open() {
           userId="u1"
           teamId="t1"
           loadPeople={vi.fn(async () => PEOPLE)}
-          loadEvents={vi.fn(async () => EVENTS)}
+          loadEvents={vi.fn(async () => ({ list: EVENTS, whole: true }))}
         />
       </div>
     </LazyMotion>,

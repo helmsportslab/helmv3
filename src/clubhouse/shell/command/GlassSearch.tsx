@@ -1,7 +1,7 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { ArrowRight, ArrowDown, ArrowUp, CalendarDays, Command as CommandKey, CornerDownLeft, Search } from 'lucide-react';
+import { ArrowRight, ArrowDown, ArrowUp, CalendarDays, Command as CommandKey, CornerDownLeft, Search, RotateCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useContext, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
@@ -14,13 +14,11 @@ import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { buildCommands, nearestSection, shellActions, type ChCmdGroup, type ChCommand, type ChPaletteEvent, type ChPerson, type ChRecent } from './commands';
 import type { ChSearchPlace } from './palette-open';
+import type { ChReadState } from './use-palette-read';
 import { rankCommands } from './rank';
 import type { MenuUpNext } from '../menu-data';
 import { useGlassBlur } from '../glass-blur';
 
-
-/** Where a coach's players are: not asked for yet, on their way, here, or failed. */
-export type ChPeopleState = 'idle' | 'loading' | 'ready' | 'failed';
 
 /**
  * The glass search (top bar package part C, SPEC 3; every screen since SET-C32). The same palette as
@@ -41,6 +39,7 @@ const TILES = ['roster', 'calendar', 'stats', 'messages'] as const;
 const SEARCHING: readonly ChCmdGroup[] = ['people', 'goto', 'events', 'actions'];
 const ASK = '__ask';
 const NEAREST = '__nearest';
+const AGAIN = '__again';
 
 export function GlassSearch({
   open,
@@ -50,6 +49,8 @@ export function GlassSearch({
   people,
   peopleState = 'idle',
   events = [],
+  eventsState = 'idle',
+  onReadAgain,
   recent,
   recentPlayers = [],
   nextEvent = null,
@@ -62,8 +63,11 @@ export function GlassSearch({
   role: ChRole;
   pathname: string;
   people: readonly ChPerson[];
-  peopleState?: ChPeopleState;
+  peopleState?: ChReadState;
   events?: readonly ChPaletteEvent[];
+  eventsState?: ChReadState;
+  /** Asks again for whichever of the players and the events didn't come. */
+  onReadAgain?: () => void;
   recent: readonly ChRecent[];
   /** The ids of the players a coach opened last (recent.ts); each is named from `people`. */
   recentPlayers?: readonly string[];
@@ -74,7 +78,7 @@ export function GlassSearch({
   useGlassBlur(open && !sheet);
   return (
     <Modal open={open} onClose={onClose} title="Search Clubhouse" width={640} initialFocus=".ch-gl-input" pop={sheet ? undefined : 'palette'} className={sheet ? 'ch-cmd-dialog ch-gl-sheet' : 'ch-cmd-dialog ch-gl-dialog'} fallbackFocus={menuButton} panelClassName="ch-cmd-panel ch-gl-panel ch-gl-search">
-      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
+      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} eventsState={eventsState} onReadAgain={onReadAgain} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
     </Modal>
   );
 }
@@ -105,6 +109,8 @@ function GlassBody({
   people,
   peopleState,
   events,
+  eventsState,
+  onReadAgain,
   recent,
   recentPlayers,
   nextEvent,
@@ -114,8 +120,10 @@ function GlassBody({
   role: ChRole;
   pathname: string;
   people: readonly ChPerson[];
-  peopleState: ChPeopleState;
+  peopleState: ChReadState;
   events: readonly ChPaletteEvent[];
+  eventsState: ChReadState;
+  onReadAgain?: () => void;
   recent: readonly ChRecent[];
   recentPlayers: readonly string[];
   nextEvent: MenuUpNext | null;
@@ -138,18 +146,23 @@ function GlassBody({
   const next: ChCommand | null =
     opening && nextEvent ? { id: 'next-event', group: 'events', label: nextEvent.title, href: nextEvent.href, icon: CalendarDays, keywords: [], detail: [nextEvent.when, nextEvent.where].filter(Boolean).join(' · ') || undefined } : null;
   const groups = searching ? rankCommands(commands, q, SEARCHING) : [];
-  // A coach's players still on their way: the waiting group shows, and "no matches" waits until they are here.
-  const waiting = role === 'coach' && searching && peopleState === 'loading';
-  const noMatches = searching && groups.length === 0 && !waiting;
-  // A coach's players didn't come and the Roster published none: a search says so, once, quietly (the palette's line).
-  const peopleFailed = role === 'coach' && searching && peopleState === 'failed' && people.length === 0;
-  const PEOPLE_FAILED = 'Your players didn’t load. Close this and open it again to try again.';
-  const near = noMatches && !askTo ? nearestSection(query, role) : null;
+  // A coach's players or events still on their way: each waiting group shows, and "no matches" waits until both are here.
+  const asked = role === 'coach' && searching;
+  const waiting = asked && peopleState === 'loading';
+  const eventsComing = asked && eventsState === 'loading';
+  // What didn't come: the players, when the Roster published none either, and the events, whole or one of their two lists.
+  // A search says so in one line, with the way to ask again, and never claims "no matches" over a list it doesn't have.
+  const peopleFailed = asked && peopleState === 'failed' && people.length === 0;
+  const eventsFailed = asked && eventsState === 'failed';
+  const missing = peopleFailed ? (eventsFailed ? 'Your players and events didn’t load.' : 'Your players didn’t load.') : eventsFailed ? 'Events didn’t load.' : null;
+  const nothing = searching && groups.length === 0 && !waiting && !eventsComing;
+  const noMatches = nothing && !missing;
+  const near = nothing && !askTo ? nearestSection(query, role) : null;
   // The top hit is the best match when it is a person (SPEC 3, Results).
   const first = groups[0]?.rows[0];
   const hit = first?.group === 'people' ? first : null;
   const asking = !!askTo && searching;
-  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
+  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : missing ? AGAIN : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
   const [lit, setLit] = useState(top);
   const [litFor, setLitFor] = useState(top);
   if (litFor !== top) {
@@ -278,19 +291,42 @@ function GlassBody({
             <WaitingRows />
           </Command.Group>
         )}
+        {eventsComing && (
+          <Command.Group
+            heading={
+              <>
+                Events <span className="ch-gl-busy" aria-hidden="true" />
+              </>
+            }
+          >
+            <WaitingRows words={waiting ? null : 'Still loading events'} />
+          </Command.Group>
+        )}
         {noMatches && (
           <div className="ch-gl-empty" role="status">
             <span className="ch-gl-empty__i" aria-hidden="true">
               <Icon icon={Search} size={20} />
             </span>
             <b>No matches for “{query}”</b>
-            <small>{peopleFailed ? PEOPLE_FAILED : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
+            <small>{askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
           </div>
         )}
-        {peopleFailed && !noMatches && (
-          <p className="ch-gl-note" role="status">
-            {PEOPLE_FAILED}
-          </p>
+        {missing && (
+          <>
+            <p className="ch-gl-note" role="status">
+              {missing}
+            </p>
+            {onReadAgain && (
+              <Command.Item value={AGAIN} className="ch-gl-row" onSelect={onReadAgain}>
+                <span className="ch-gl-lead">
+                  <Icon icon={RotateCw} size={16} />
+                </span>
+                <span className="ch-gl-tx">
+                  <b>Try again</b>
+                </span>
+              </Command.Item>
+            )}
+          </>
         )}
         {near && (
           <Command.Item value={NEAREST} className="ch-gl-row" onSelect={() => go({ id: `goto:${near.id}`, group: 'goto', label: near.label, href: near.href, icon: near.icon, keywords: [] })}>
@@ -310,7 +346,7 @@ function GlassBody({
                 <HelmGlyph size={18} />
               </span>
               <span className="ch-gl-tx">
-                <b>{noMatches ? `Ask CoachHelm about “${query}”` : `Ask about “${query}”`}</b>
+                <b>{nothing ? `Ask CoachHelm about “${query}”` : `Ask about “${query}”`}</b>
               </span>
               {!touch && <kbd className="ch-gl-kbd">Tab</kbd>}
             </Command.Item>
@@ -379,8 +415,8 @@ function Row({ c, query, keys = false, onGo }: { c: ChCommand; query: string; ke
   );
 }
 
-/** The coach's players on their way: two rows in the shape of the ones that come. */
-function WaitingRows() {
+/** A list on its way: two rows in the shape of the ones that come. `words` are said once; null when another list's are. */
+function WaitingRows({ words = 'Looking up your players…' }: { words?: string | null }) {
   return (
     <>
       {[0, 1].map((i) => (
@@ -392,9 +428,11 @@ function WaitingRows() {
           </span>
         </div>
       ))}
-      <p className="ch-sr-only" role="status">
-        Looking up your players…
-      </p>
+      {words && (
+        <p className="ch-sr-only" role="status">
+          {words}
+        </p>
+      )}
     </>
   );
 }
