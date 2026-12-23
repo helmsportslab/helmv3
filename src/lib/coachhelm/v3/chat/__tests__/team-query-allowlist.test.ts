@@ -54,6 +54,13 @@ const FORBIDDEN_TABLE_PATTERN = /recruit|message|conversation|attachment|reactio
 const FORBIDDEN_COLUMN_PATTERN = /(^|_)(email|phone|gpa|hometown|high_school|address|birth|dob|ssn|password|token|secret|key|hash|salt|credential|notes?|body|content|message|reason|reasoning|comment|description|recap|draft_data|metadata|shots_data|detailed_stats|reflection|evidence|snapshots|progress_notes|verdict|criterion)(_|$)/i;
 
 describe('the query_team_data allowlist', () => {
+  it('offers no stored qualifier place: nothing fills it, so it would say a placed player is not scored yet', () => {
+    const entries = TEAM_QUERY_TABLES.golf_qualifier_entries;
+    expect(entries.columns as readonly string[]).not.toContain('position');
+    expect(entries.columns as readonly string[]).not.toContain('is_tied');
+    expect(entries.order).toEqual({ column: 'total_to_par', ascending: true });
+  });
+
   it('has tables, all of them performance, schedule or practice', () => {
     expect(TEAM_QUERY_TABLE_NAMES.length).toBeGreaterThan(15);
   });

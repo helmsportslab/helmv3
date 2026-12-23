@@ -19,9 +19,11 @@ describe('Monday brief (chs-28)', () => {
       ['Theo Marchetti', 'Bogey after a missed green', 'Likely'],
       ['Jonah Okafor', 'Downhill putts, 4–6 ft', 'Likely'],
     ]);
+    // The count is the rows that say so (CH-C24).
+    expect(d.rows.filter((r) => r.behind)).toHaveLength(1);
     expect(d.rows[1]!.strokes).toBe('0.8 strokes a round');
     expect(d.rows[3]!.behind).toBe('Its newest round is not in it yet');
-    expect(d.counts).toBe('2 new · 1 cleared · 0 contradicted · 2 out of date');
+    expect(d.counts).toBe('2 new · 1 cleared · 0 contradicted · 1 out of date');
     expect(d.cleared).toEqual(['Noah Brandt · 4–6 ft putts']);
     expect(d.team).toBe('9 players · 6 with enough rounds · 14 countable rounds last week');
   });
@@ -43,8 +45,8 @@ describe('Monday brief (chs-28)', () => {
       expect(within(r).queryByRole('button')).toBeNull();
     }
     expect(within(rows[0]!).getByRole('link').textContent).toContain('Priya Shah');
-    expect(within(rows[0]!).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/coachhelm?player=pv-priya');
-    expect(screen.getByText('2 new · 1 cleared · 0 contradicted · 2 out of date')).toBeTruthy();
+    expect(within(rows[0]!).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=pv-priya&insight=pv-r1&from=monday-brief');
+    expect(screen.getByText('2 new · 1 cleared · 0 contradicted · 1 out of date')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\d%/);
   });
 

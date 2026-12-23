@@ -304,6 +304,11 @@ describe('buildDiagnosis / buildConfidenceReason (pure)', () => {
     expect(d.symptom).toContain('43%');
   });
 
+  it('the other number keeps its second decimal when both are strokes', () => {
+    const driver = { ...evidence, metric: 'driver_sg_per_shot', unit: 'strokes' as const, your_value: -0.25, your_value_display: '-0.25 per shot', comparison_value: -0.05, comparison_label: 'Non-driver tee shots' };
+    expect(buildDiagnosis('sg_ott', driver).symptom).toMatch(/-0\.25 per shot vs Non-driver tee shots -0\.05$/);
+  });
+
   it('confidence reason names the sample count and the tier, in a coach’s words (READ-S1)', () => {
     const reason = buildConfidenceReason({ ...evidence, confidence: 0.9 });
     expect(reason).toBe('30 observations. Enough for a solid read.');

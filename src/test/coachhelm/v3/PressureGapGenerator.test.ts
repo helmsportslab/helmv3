@@ -434,7 +434,7 @@ describe('audit row 14 — pressure gap accuracy', () => {
     expect(agg!.tour_label).toBe('LPGA Tour');
     expect(agg!.tour_gap).toBe(0.5);
     const c = new PressureGapGenerator(PLAYER_ID).composeContent(agg!);
-    expect(c.content).toContain('The LPGA Tour gap is ~0.5 strokes.');
+    expect(c.content).toContain('; the LPGA Tour gap is ~0.5 strokes.');
   });
 });
 

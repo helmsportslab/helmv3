@@ -15,11 +15,13 @@
  *     (`rank_factors.ladder`); when the exposure has none (written before
  *     Slice 1, or with the support flag off) its current `evidence.ladder`;
  *     else `unrated`, which is counted in the program totals but in no rung.
- *   - "Rechecked" = held + cleared + contradicted. The held line is
- *     "held of rechecked", never of shown: a read not rechecked yet has not
- *     been graded.
- *   - Below {@link TRACK_RECORD_MIN_RECHECKED} rechecked reads a row is
- *     "Not enough yet": the counts are given, the held share is not judged.
+ *   - "Rechecked" = held + cleared + contradicted, three answers kept apart:
+ *     still true, got better, was wrong. A read not rechecked yet has not been
+ *     graded and is in none of them.
+ *   - CoachHelm is judged on was wrong alone (CH-C62): a read that cleared
+ *     because the player got better never lowers its score.
+ *   - Below {@link TRACK_RECORD_MIN_RECHECKED} rechecked reads a row, and the
+ *     headline over them, is "Not enough yet": no share is judged (CH-C61).
  *   - Program corrections are the coaches' (`author_role = coach`), the newest
  *     per coach per read, on reads shown in the window.
  *   - "Cleared on their own later": reads a coach marked Not this or Wrong
@@ -40,7 +42,7 @@ import type { ReadLifecycleMeta } from '@/lib/coachhelm/v3/lifecycle/types';
 import type { LadderRung } from '@/lib/coachhelm/v3/support/ladder';
 import { readOutcomeFromLifecycle, type ReadOutcome } from './outcome';
 
-/** Rechecked reads a row needs before its held share is judged against the target. */
+/** Rechecked reads a row, or the headline, needs before it is given a score. */
 export const TRACK_RECORD_MIN_RECHECKED = 10;
 
 /** The five ladder rungs, strongest first (the strip's order). */
@@ -53,10 +55,10 @@ export const TRACK_RECORD_RUNGS: readonly LadderRung[] = [
 ];
 
 /**
- * The back-test's acceptance bars (02 §8), in tenths: Seen repeatedly holds
- * at least 8 in 10, Observed 7, Likely 6; Not enough yet should hold fewer
- * than 5 in 10 (more than 6 means the floors are too strict). Working
- * hypothesis has no bar in the standard.
+ * The back-test's acceptance bars (02 §8), in tenths: Seen repeatedly is not
+ * wrong at least 8 times in 10, Observed 7, Likely 6. Not enough yet is judged
+ * the other way, on reads still true: fewer than 5 in 10 (more than 6 means
+ * the floors are too strict). Working hypothesis has no bar in the standard.
  */
 export type RungTarget = { kind: 'at_least'; tenths: number } | { kind: 'below'; tenths: number; tooStrictAbove: number };
 export const RUNG_TARGETS: Readonly<Record<LadderRung, RungTarget | null>> = {
@@ -91,7 +93,7 @@ export interface TrackCounts {
   rechecked: number;
 }
 
-/** Where a row's held share sits against its target. */
+/** Where a row's judged share ({@link judgedCount}) sits against its target. */
 export type TargetStanding = 'not_enough' | 'on_target' | 'below_target' | 'too_strict' | 'no_target';
 
 export interface RungRow extends TrackCounts {
@@ -148,14 +150,24 @@ export function rungOfShownRead(read: Pick<ShownRead, 'shown_ladder' | 'current_
   return shown !== 'unrated' ? shown : rungFromRankFactors({ ladder: read.current_ladder });
 }
 
-/** Judge a row's held share against its target, in whole-number arithmetic (no rounding at the edges). */
-export function targetStanding(row: Pick<TrackCounts, 'held' | 'rechecked'>, target: RungTarget | null): TargetStanding {
+/** Rechecked reads that later rounds did not contradict: still true, or gone because the player got better. */
+export function notWrongCount(row: Pick<TrackCounts, 'held' | 'cleared'>): number {
+  return row.held + row.cleared;
+}
+
+/** The reads a row's target counts: not wrong, or, where a level is expected to stay under its bar, still true. */
+export function judgedCount(row: Pick<TrackCounts, 'held' | 'cleared'>, target: RungTarget | null): number {
+  return target?.kind === 'below' ? row.held : notWrongCount(row);
+}
+
+/** Judge a row against its target, in whole-number arithmetic (no rounding at the edges). */
+export function targetStanding(row: Pick<TrackCounts, 'held' | 'cleared' | 'rechecked'>, target: RungTarget | null): TargetStanding {
   if (row.rechecked < TRACK_RECORD_MIN_RECHECKED) return 'not_enough';
   if (!target) return 'no_target';
-  const heldTenths = row.held * 10;
-  if (target.kind === 'at_least') return heldTenths >= target.tenths * row.rechecked ? 'on_target' : 'below_target';
-  if (heldTenths > target.tooStrictAbove * row.rechecked) return 'too_strict';
-  return heldTenths < target.tenths * row.rechecked ? 'on_target' : 'below_target';
+  const tenths = judgedCount(row, target) * 10;
+  if (target.kind === 'at_least') return tenths >= target.tenths * row.rechecked ? 'on_target' : 'below_target';
+  if (tenths > target.tooStrictAbove * row.rechecked) return 'too_strict';
+  return tenths < target.tenths * row.rechecked ? 'on_target' : 'below_target';
 }
 
 export function buildTrackRecord(input: {

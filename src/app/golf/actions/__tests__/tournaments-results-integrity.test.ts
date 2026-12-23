@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The Tournaments audit fixes (2026-12-01) in the coach actions: a link must be the player's own round (bug 11), an
- * immediate publish tells the travelling squad and a scheduled one tells nobody yet (bug 4), and the field can't be
+ * immediate publish tells the event's own team and a scheduled one tells nobody yet (bug 4), and the field can't be
  * typed once the results are official (bug 3, T5). The database half is pgTAP
  * (`supabase/tests/rls/golf_tournament_results_integrity.sql`).
  */
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 const state = vi.hoisted(() => ({
+  /** A table's answer, or a function of the filters asked with (and whether the publish has run). */
   rows: {} as Record<string, unknown>,
+  rpcError: null as { code: string; message: string } | null,
+  failing: new Set<string>(),
   calls: [] as string[],
   fanout: [] as unknown[][],
 }));
@@ -26,16 +29,21 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
     rpc: async (fn: string) => {
       state.calls.push(`rpc ${fn}`);
-      return { data: '2026-11-02T12:00:00.000Z', error: null };
+      return state.rpcError ? { data: null, error: state.rpcError } : { data: '2026-11-02T12:00:00.000Z', error: null };
     },
     from: (t: string) => {
-      const result = { data: state.rows[t] ?? null, error: null };
+      const asked: Record<string, unknown> = {};
+      const answer = () => {
+        const row = state.rows[t] ?? null;
+        const error = state.failing.has(t) ? { message: 'timeout' } : null;
+        return { data: error ? null : typeof row === 'function' ? row(asked, state.calls.some((c) => c.startsWith('rpc '))) : row, error };
+      };
       const q: Record<string, unknown> = {
         select: () => q,
-        eq: () => q,
-        in: () => q,
-        maybeSingle: async () => result,
-        then: (ok: (v: unknown) => void) => ok(result),
+        eq: (k: string, v: unknown) => ((asked[k] = v), q),
+        in: (k: string, v: unknown) => ((asked[k] = v), q),
+        maybeSingle: async () => answer(),
+        then: (ok: (v: unknown) => void) => ok(answer()),
         upsert: async () => {
           state.calls.push(`upsert ${t}`);
           return { error: null };
@@ -64,6 +72,8 @@ const R3 = '00000000-0000-0000-0000-000000000003';
 beforeEach(() => {
   state.calls = [];
   state.fanout = [];
+  state.rpcError = null;
+  state.failing.clear();
   state.rows = {
     golf_tournament_rounds: { tournament_id: 't1' },
     golf_tournament_round_lineups: [],
@@ -103,30 +113,120 @@ describe('linkTournamentRound', () => {
 });
 
 describe('publishTournamentLineup', () => {
+  // The coach coaches two teams and has team-1 open. P2, R3 and a test player are on team-1; P5 and P6 are on team-2.
+  const P5 = '00000000-0000-0000-0000-000000000005';
+  const P6 = '00000000-0000-0000-0000-000000000006';
+  const PLAYERS = [
+    { id: P2, team: 'team-1', user_id: 'user-2', is_test: false },
+    { id: R3, team: 'team-1', user_id: 'user-3', is_test: null },
+    { id: ID, team: 'team-1', user_id: 'user-test', is_test: true },
+    { id: P5, team: 'team-2', user_id: 'user-5', is_test: false },
+    { id: P6, team: 'team-2', user_id: 'user-6', is_test: false },
+  ];
+  const seat = (player_id: string, slot: number | null, role = 'lineup') => ({ player_id, role, slot });
+  const event = (over: { team?: string; at?: string | null; was?: unknown; now?: unknown } = {}) => {
+    state.rows.golf_tournaments = (_asked: unknown, published: boolean) => ({
+      team_id: over.team ?? 'team-1',
+      name: 'Fall Classic',
+      lineup_published_at: over.at ?? null,
+      lineup_published_entries: published ? (over.now ?? [seat(P2, 1)]) : (over.was ?? null),
+    });
+  };
+  const PUBLISHED = '2026-11-01T00:00:00.000Z';
+
   beforeEach(() => {
-    state.rows.golf_tournaments = { name: 'Fall Classic', lineup_published_at: null };
-    state.rows.golf_players = [{ user_id: 'user-2' }];
+    event();
+    state.rows.golf_team_members = (asked: Record<string, unknown>) => (asked.status === 'active' ? PLAYERS.filter((p) => p.team === asked.team_id).map((p) => ({ player_id: p.id })) : []);
+    state.rows.golf_players = (asked: { id: string[] }) => PLAYERS.filter((p) => asked.id.includes(p.id));
   });
 
-  it('a first, immediate publish tells the squad', async () => {
-    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true });
-    expect(state.fanout).toEqual([[ID, ['user-2'], 'Fall Classic', true]]);
+  it('a first, immediate publish tells every active player once, on the lineup or left off it', async () => {
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team' } });
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', true]]);
+  });
+
+  it('a coach of two teams who has the other one open tells the event’s own team, and nobody on the open one', async () => {
+    event({ team: 'team-2', now: [seat(P5, 1)] });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team' } });
+    expect(state.fanout).toEqual([[ID, ['user-5', 'user-6'], 'Fall Classic', true]]);
+  });
+
+  it('a coach who does not coach the event’s team is refused, and nobody on either team is told', async () => {
+    event({ team: 'team-2' });
+    state.rpcError = { code: 'P0001', message: 'not_coach' };
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: false, code: 'not_coach' });
+    expect(state.fanout).toEqual([]);
   });
 
   it('says which version it published over and which it left, so the open lineup can keep saving', async () => {
-    state.rows.golf_tournaments = { name: 'Fall Classic', lineup_published_at: null, version: 7 };
-    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { version: { was: 7, now: 7 } } });
+    state.rows.golf_tournaments = (_asked: unknown, published: boolean) => ({ team_id: 'team-1', name: 'Fall Classic', lineup_published_at: null, lineup_published_entries: null, version: published ? 8 : 7 });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team', version: { was: 7, now: 8 } } });
   });
 
-  it('a re-publish says the lineup changed', async () => {
-    state.rows.golf_tournaments = { name: 'Fall Classic', lineup_published_at: '2026-11-01T00:00:00.000Z' };
+  it('who is told is read from the roster, never from the lineup', async () => {
+    state.rows.golf_team_members = [];
     await publishTournamentLineup(ID);
-    expect(state.fanout[0]?.[3]).toBe(false);
+    expect(state.fanout).toEqual([[ID, [], 'Fall Classic', true]]);
+  });
+
+  it.each([
+    ['added', [seat(P2, 1)], [seat(P2, 1), seat(R3, 2)], ['user-3']],
+    ['taken off', [seat(P2, 1), seat(R3, 2)], [seat(P2, 1)], ['user-3']],
+    ['moved to another spot', [seat(P2, 1), seat(R3, 2)], [seat(P2, 1), seat(R3, 3)], ['user-3']],
+    ['made an alternate', [seat(P2, 1), seat(R3, 2)], [seat(P2, 1), seat(R3, null, 'alternate')], ['user-3']],
+    ['swapped', [seat(P2, 1), seat(R3, 2)], [seat(P2, 2), seat(R3, 1)], ['user-2', 'user-3']],
+  ])('published again with a player %s, only the players whose place changed are told', async (_what, was, now, users) => {
+    event({ at: PUBLISHED, was, now });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'changed' } });
+    expect(state.fanout).toEqual([[ID, users, 'Fall Classic', false]]);
+  });
+
+  it('published again with nothing changed, nobody is told', async () => {
+    event({ at: PUBLISHED, was: [seat(P2, 1)], now: [seat(P2, 1)] });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'unchanged' } });
+    expect(state.fanout).toEqual([]);
+  });
+
+  it('published before with nothing stored of what players saw, everyone is told it changed', async () => {
+    event({ at: PUBLISHED });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team' } });
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', false]]);
+  });
+
+  it('published now over a reveal still ahead, players have seen nothing, so it is their first', async () => {
+    event({ at: '2099-01-01T00:00:00.000Z', was: [seat(P2, 1)], now: [seat(P2, 1)] });
+    await publishTournamentLineup(ID);
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', true]]);
   });
 
   it('a reveal scheduled for later tells nobody now', async () => {
-    await publishTournamentLineup(ID, '2099-01-01T00:00:00.000Z');
+    await expect(publishTournamentLineup(ID, '2099-01-01T00:00:00.000Z')).resolves.toMatchObject({ success: true, data: { told: 'later' } });
     expect(state.fanout).toEqual([]);
+  });
+
+  it.each(['golf_team_members', 'golf_players', 'golf_tournament_entries'])('when %s can’t be read nothing is published, and publishing again tells everyone it should', async (table) => {
+    state.failing.add(table);
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: false, code: 'failed', error: 'The roster couldn’t be read. Try again.' });
+    expect(state.calls).toEqual([]);
+    expect(state.fanout).toEqual([]);
+    state.failing.clear();
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'team' } });
+    expect(state.fanout).toEqual([[ID, ['user-2', 'user-3'], 'Fall Classic', true]]);
+  });
+
+  it('the lineup the publish stored decides who changed; if it can’t be read back, the one read just before does', async () => {
+    state.rows.golf_tournament_entries = [seat(P2, 1), seat(R3, 2)];
+    event({ at: PUBLISHED, was: [seat(P2, 1)], now: [seat(P2, 2), seat(R3, 1)] });
+    await publishTournamentLineup(ID);
+    state.calls = [];
+    event({ at: PUBLISHED, was: [seat(P2, 1)], now: 'unreadable' });
+    await expect(publishTournamentLineup(ID)).resolves.toMatchObject({ success: true, data: { told: 'changed' } });
+    expect(state.fanout.map((f) => f[1])).toEqual([['user-2', 'user-3'], ['user-3']]);
+  });
+
+  it('a reveal for later needs no roster, so an unreadable one does not stop it', async () => {
+    state.failing.add('golf_team_members');
+    await expect(publishTournamentLineup(ID, '2099-01-01T00:00:00.000Z')).resolves.toMatchObject({ success: true, data: { told: 'later' } });
   });
 });
 

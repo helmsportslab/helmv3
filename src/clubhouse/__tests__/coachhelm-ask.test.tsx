@@ -295,13 +295,22 @@ describe('the composer', () => {
     const { chat } = show();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
     const items = within(screen.getByRole('menu', { name: 'Add to your question' })).getAllByRole('menuitem');
-    expect(items.map((i) => i.textContent)).toEqual(['Add player', 'Compare players', 'Add date range', 'Create practice', 'Create focus area', 'Assign task', 'Draft team update']);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Create focus area' }));
+    expect(items.map((i) => i.textContent)).toEqual(['Ask about a player', 'Compare players', 'Choose dates', 'Ask for a weekly practice', 'Ask for a focus area', 'Ask for a task', 'Ask for a team update']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask for a focus area' }));
     expect(box().value).toBe('Create a focus area for ');
     expect(chat.calls.send).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Assign task' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask for a task' }));
     expect(box().value).toBe('Create a focus area for Assign a task to ');
+    expect(chat.calls.send).not.toHaveBeenCalled();
+  });
+
+  it('Choose dates opens the dates in the same place, and the pick is typed into the question', async () => {
+    const { chat } = show();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Choose dates' }));
+    await userEvent.click(within(await screen.findByRole('menu', { name: 'Dates for your question' })).getByRole('menuitem', { name: 'Last 7 days' }));
+    expect(box().value).toBe('Over the last 7 days, ');
     expect(chat.calls.send).not.toHaveBeenCalled();
   });
 
@@ -325,10 +334,10 @@ describe('the composer', () => {
     expect(box().value).toBe('Compare @Jonah Okafor and @Sofia Alvarez ');
   });
 
-  it('Escape closes the roster popover without sending, and the Add player starter opens it with an @', async () => {
+  it('Escape closes the roster popover without sending, and the Ask about a player starter opens it with an @', async () => {
     const { chat } = show();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Add player' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask about a player' }));
     expect(box().value).toBe('@');
     expect(picker()).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
@@ -552,14 +561,23 @@ describe('the composer on the phone', () => {
     phoneState.on = true;
   });
 
-  it('is one row (plus, text, mention, Send) docked at the foot, with no chips and no disclaimer', () => {
+  it('is one row (plus, text, mention, Send) docked at the foot, with no chips', () => {
     show();
     expect(screen.getByRole('button', { name: 'Add to your question' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mention a player or stat' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Players/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Any dates/ })).toBeNull();
-    expect(document.querySelector('.ch-ask-foot')).toBeNull();
+    expect(document.querySelector('.ch-ask-dock .ch-ask-foot')).toBeNull();
     expect(document.querySelector('.ch-ask-dock')).not.toBeNull();
+  });
+
+  it('CH-C6 says CoachHelm is AI and can be wrong at the end of the page, on a new chat and in a thread, clear of the message bar', () => {
+    const line = 'CoachHelm is AI and can be wrong. Check the numbers behind an answer.';
+    show();
+    expect(document.querySelector('.ch-ask-scroll')?.lastElementChild?.textContent).toBe(line);
+    cleanup();
+    show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
+    expect(document.querySelector('.ch-ask-scroll')?.lastElementChild?.textContent).toBe(line);
   });
 
   it('CH-13821 the @ key opens the mention list docked above the box, not a sheet: typing narrows it and a tap puts @Name in the text', async () => {
@@ -816,12 +834,12 @@ describe('the container', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Putting inside 6 feet');
     expect(screen.getByTestId('thread')).toBeInTheDocument();
     expect(document.querySelector('.ch-ask-dock')).not.toBeNull();
-    expect(screen.getByText('CoachHelm reads Finley University data only. Check the numbers before you act on them.')).toBeInTheDocument();
+    expect(screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind an answer.')).toBeInTheDocument();
   });
 
   it('G7 on a desk’s new chat the line follows the question box inside the page, not pinned under the scroller, where the box ran beneath it', () => {
     show();
-    const foot = screen.getByText('CoachHelm reads Finley University data only. Check the numbers before you act on them.');
+    const foot = screen.getByText('CoachHelm is AI and can be wrong. Check the numbers behind an answer.');
     const page = document.querySelector('.ch-ask-scroll.is-home') as HTMLElement;
     expect(page.contains(foot)).toBe(true);
     expect(page.lastElementChild).toBe(foot);
@@ -875,6 +893,29 @@ describe('the container', () => {
     expect(document.querySelector('.ch-ask-body')!.classList.contains('has-evidence')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
     expect(screen.queryByTestId('evidence')).toBeNull();
+    // CH-C14: where the browser can animate, it stays until it has slid out: closed, out of reach, the room already given back.
+    const exits: { el: Element; onfinish: (() => void) | null; cancel: () => void }[] = [];
+    Element.prototype.animate = function (this: Element) {
+      const a = { el: this, onfinish: null, cancel: vi.fn() };
+      if (this.classList.contains('ch-ask-ev')) exits.push(a);
+      return a as unknown as Animation;
+    } as typeof Element.prototype.animate;
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
+      await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
+      const body = document.querySelector('.ch-ask-body')!;
+      expect(screen.getByTestId('evidence')).toHaveAttribute('data-open', 'false');
+      expect(screen.getByTestId('evidence')).toHaveTextContent('Jonah Okafor');
+      expect(body.querySelector('.ch-ask-ev')).toHaveAttribute('inert');
+      expect(body.classList.contains('has-evidence')).toBe(false);
+      expect(body.classList.contains('is-ev-leaving')).toBe(true);
+      expect(exits).toHaveLength(1);
+      act(() => exits[0]!.onfinish?.());
+      expect(screen.queryByTestId('evidence')).toBeNull();
+      expect(body.classList.contains('is-ev-leaving')).toBe(false);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
     cleanup();
     phoneState.on = true;
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
@@ -925,6 +966,12 @@ describe('the states that stand in for the thread', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     await userEvent.click(within(code('CH-13221') as HTMLElement).getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it('CH-13221 a player’s says it is their golf that did not load, never a program', () => {
+    show({ status: 'failed', player: true });
+    expect(code('CH-13221')?.textContent).toMatch(/couldn’t load your golf.*Your rounds and stats are safe/);
+    expect(code('CH-13221')?.textContent).not.toMatch(/program/);
   });
 
   it('CH-13320 a conversation that will not open is an alert with Start a new chat, and the composer still works', async () => {
@@ -1203,11 +1250,23 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     phoneState.on = true;
     const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat()));
     const page = document.querySelector('.ch-aka-home')!;
-    expect(page.textContent).toContain('Only you and your coaches see this.');
+    expect(page.textContent).toContain('This chat isn’t saved: once you leave the page, it’s gone.');
+    expect(page.textContent).not.toContain('your coaches see this');
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
     for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
+  });
+
+  it('on the phone, typing says what will be read in the page’s own line and adds nothing to the box', async () => {
+    phoneState.on = true;
+    render(homeTree(ready(), fakeChat()));
+    const line = () => document.querySelector('.ch-ak-scope, .ch-aka-scope')?.textContent ?? [...document.querySelectorAll('b')].find((b) => /Reading/.test(b.parentElement?.textContent ?? ''))?.parentElement?.textContent;
+    const before = line();
+    expect(before).toMatch(/^Reading /);
+    await userEvent.type(box(), 'How is Jonah doing');
+    expect(document.querySelector('.ch-ak-cscope')).toBeNull();
+    expect(line()).toMatch(/Jonah/);
   });
 });
 

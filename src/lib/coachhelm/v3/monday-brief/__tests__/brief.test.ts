@@ -76,7 +76,7 @@ describe('computeMondayBrief', () => {
     expect(b.items).toEqual([]);
   });
 
-  it('S3: a read two rounds behind is out; one round behind stays and both count as out of date', () => {
+  it('S3: a read two rounds behind is out; one round behind stays, and out of date counts the reads listed', () => {
     const rounds = [
       { player_id: 'p0', day: '2026-10-19' },
       { player_id: 'p1', day: '2026-10-19' },
@@ -84,7 +84,7 @@ describe('computeMondayBrief', () => {
     ];
     const b = run([read('one', 'p0'), read('two', 'p1')], rounds);
     expect(b.items.map((i) => (i.kind === 'read' ? [i.insight_id, i.rounds_behind] : null))).toEqual([['one', 1]]);
-    expect(b.counts.out_of_date).toBe(2);
+    expect(b.counts.out_of_date).toBe(1);
   });
 
   it('caps at five items with the team pattern first and leaves its member read out', () => {

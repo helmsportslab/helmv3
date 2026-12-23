@@ -58,7 +58,7 @@ function team(count: number, perRound = 1): ReturnType<typeof mkTeam> {
 
 describe('putt bands', () => {
   it('split at 10, 20, 35 ft', () => {
-    expect([9.9, 10, 19.9, 20, 34.9, 35].map(puttBandOf)).toEqual(['lt10', '10_20', '10_20', '20_35', '20_35', '35_plus']);
+    expect([9.9, 10, 10.1, 20, 20.1, 35, 35.1].map(puttBandOf)).toEqual(['lt10', 'lt10', '10_20', '10_20', '20_35', '20_35', '35_plus']);
   });
 });
 
