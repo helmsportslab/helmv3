@@ -4,7 +4,7 @@
 
 ```text
 Design package: none (root causes rounds-05 and rounds-06)
-PR/commit:      claude/project-thread-kji3df
+PR/commit:      agent/rounds-batch-1a
 Contract IDs:   none
 Actions:        none
 Data impact:    none

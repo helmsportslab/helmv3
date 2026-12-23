@@ -229,6 +229,19 @@ export function turnMeasureOf(parts: readonly ChatUIPart[] | null | undefined): 
 }
 
 /**
+ * `data-turn-left-out` (id `turn-left-out`): the ids of the players this turn left out of everything it sent to the model, because
+ * they said no to CoachHelm's AI (`ai-left-out.ts`). Later turns read it to know whether this one may be sent again (`replayable`,
+ * `store.ts`). Written only when there is someone to name. The server's own record: never sent on the stream, restored or drawn.
+ */
+export const TURN_LEFT_OUT_PART = 'data-turn-left-out' as const;
+
+/** The players a stored turn left out: none where it holds no such part. */
+export function turnLeftOutOf(parts: readonly ChatUIPart[] | null | undefined): string[] {
+  const ids = (parts?.find((p) => p.type === TURN_LEFT_OUT_PART)?.data as { ids?: unknown } | undefined)?.ids;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/**
  * `data-ask-source` (id `ask-source`), on a USER row: where the question came from when it was not typed. Only a follow-up chip
  * today (`{ kind: 'chip', index }`). The words are the row's `content` and are not repeated here. Never restored or drawn.
  */
@@ -626,8 +639,8 @@ export function eventsForStoredParts(parts: readonly ChatUIPart[]): ChatEvent[] 
       if (items.length > 0) events.push({ type: 'suggestions', items });
       continue;
     }
-    // The turn's measurement is the server's own record: it is never sent to a browser.
-    if (part.type === TURN_MEASURE_PART) continue;
+    // The turn's measurement and who it left out are the server's own record: they are never sent to a browser.
+    if (part.type === TURN_MEASURE_PART || part.type === TURN_LEFT_OUT_PART) continue;
     if (part.type.startsWith('data-') && part.type !== 'data-progress') {
       events.push(eventForPart({ type: part.type as WireDataPart['type'], ...(typeof part.id === 'string' ? { id: part.id } : {}), data: part.data }));
       continue;

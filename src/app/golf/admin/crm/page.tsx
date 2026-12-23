@@ -61,8 +61,12 @@ import { SchoolPanel } from './components/school/SchoolPanel';
 import { PipelineView } from './components/PipelineView';
 import { ConferenceGroupView } from './components/ConferenceGroupView';
 import { CoachFilters } from './components/CoachFilters';
-import { coachFits, needsSigns, pickCoaches, type OwnerScope } from './components/coaches/pick-coaches';
+import { coachFits, needsSigns, needsUses, pickCoaches, type OwnerScope } from './components/coaches/pick-coaches';
 import { DEFAULT_FILTERS, type Filters } from './components/filters';
+import { SchoolUses } from './components/competitors/SchoolUses';
+import { schoolRows } from './components/competitors/school-list';
+import { useCompetitors } from './components/competitors/use-competitors';
+import { isClosing, WinLossDialog, type ClosingStatus, type WinLossSubmission } from './components/pipeline/WinLossDialog';
 import { AddCoachModal } from './components/AddCoachModal';
 import { CoachPanel } from './components/coach/CoachPanel';
 import { LogContactDialog } from './components/coach/LogContactDialog';
@@ -100,6 +104,9 @@ import { getCalendarConnection } from '@/app/golf/actions/crm-sync-health';
 import { getInboxCounts, type InboxCounts } from '@/app/golf/actions/crm-unmatched';
 import { restoreCoach } from '@/app/golf/actions/crm-activity';
 import { signsOf } from '@/lib/crm/coach-signs';
+import { ANY_APP, competitorToName } from '@/lib/crm/competitors';
+import { saveSchoolAnswer } from '@/app/golf/actions/crm-competitors';
+import { createCoachNote } from '@/app/golf/actions/crm-foundations';
 import { errorText } from './components/error-text';
 import {
   connectGoogleCalendar,
@@ -137,8 +144,12 @@ const PipelineResults = dynamic(() => import('./components/results/PipelineResul
 const EmailResults = dynamic(() => import('./components/results/EmailResults').then((m) => m.EmailResults), { loading: loadingResults, ssr: false });
 const DeliveryResults = dynamic(() => import('./components/results/DeliveryResults').then((m) => m.DeliveryResults), { loading: loadingResults, ssr: false });
 
-/** What `crm_coaches` can hold: `blocked`, the owner and the page check are not written this way. cell_phone is, and joins the generated types once its migration is applied. */
-type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status' | 'page_check' | 'cell_phone'>;
+const loadingCompetitors = () => <SkeletonList rows={6} label="Loading the competitors" />;
+const CompetitorsView = dynamic(() => import('./components/competitors/CompetitorsView').then((m) => m.CompetitorsView), { loading: loadingCompetitors, ssr: false });
+const ResearchDialog = dynamic(() => import('./components/competitors/ResearchDialog').then((m) => m.ResearchDialog), { ssr: false });
+
+/** What `crm_coaches` can hold: `blocked`, the owner, the competitor and the page check are not written this way. cell_phone is, and joins the generated types once its migration is applied. */
+type CoachColumns = Omit<Partial<Coach>, 'assigned_to' | 'email_status' | 'competitor' | 'page_check' | 'cell_phone'>;
 
 // ============================================================================
 // MAIN COMPONENT
@@ -147,7 +158,17 @@ export default function CRMPage() {
   const searchParams = useSearchParams();
 
   // coaches state removed — using filteredCoaches (client-side) from allCoaches instead
-  const [allCoaches, setAllCoaches] = useState<Coach[]>([]);
+  const [savedCoaches, setAllCoaches] = useState<Coach[]>([]);
+  const competitors = useCompetitors();
+  // {competitor} in an email comes from what their school uses, so it is put on each coach here, once.
+  const { index: schoolIndex } = competitors;
+  const allCoaches = useMemo(() => {
+    if (!schoolIndex) return savedCoaches;
+    return savedCoaches.map((c) => {
+      const competitor = competitorToName((schoolIndex.bySchool.get(schoolIndex.keyOf(c.school)) ?? []).map((u) => ({ ...u, kind: u.product.kind, shortName: u.product.shortName })), c.program);
+      return competitor ? { ...c, competitor } : c;
+    });
+  }, [savedCoaches, schoolIndex]);
   const [loading, setLoading] = useState(true);
   // loading is set to false after first fetchAllCoaches completes
   const [error, setError] = useState<string | null>(null);
@@ -197,6 +218,9 @@ export default function CRMPage() {
   const [showImportModal, setShowImportModal] = useState(false);
   const savedLists = useSavedLists();
   const [savingList, setSavingList] = useState(false);
+  const [updatingResearch, setUpdatingResearch] = useState(false);
+  /** Won, lost or nurture was picked for someone. It isn't saved until the dialog says why. */
+  const [closing, setClosing] = useState<{ coachId: string; status: ClosingStatus } | null>(null);
   // Holds only the id. `selectedCoach` itself is DERIVED from allCoaches
   // below so every mutation path (single update, bulk update, assignee
   // change, optimistic "contacted" flip) keeps the open detail panel in sync
@@ -362,6 +386,8 @@ export default function CRMPage() {
       showAddModal ||
       showImportModal ||
       savingList ||
+      updatingResearch ||
+      closing !== null ||
       !!selectedCoachId ||
       !!selectedSchool ||
       !!logCoach ||
@@ -375,6 +401,8 @@ export default function CRMPage() {
     showAddModal,
     showImportModal,
     savingList,
+    updatingResearch,
+    closing,
     selectedCoachId,
     selectedSchool,
     logCoach,
@@ -390,6 +418,8 @@ export default function CRMPage() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
       if (anyModalOpenRef.current) return;
+      // A dialog that a tab opened itself, such as the one in Competitors that matches a school.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return;
       // ⌘C, ⌘S and ⌘1 belong to the browser, not to the tab shortcuts.
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       // Match against each tab's declared shortcut (case-insensitive for the
@@ -607,19 +637,21 @@ export default function CRMPage() {
   /** What coaches did: asked, wrote back, toured, opened. Read again when somebody in the Inbox was answered or filed. */
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the version only asks for a new read
   const signs = useLoad(useCallback(() => getCoachSigns(), [inboxVersion]));
-  const known = useMemo(() => ({ signs: signs.data ?? {}, enrollments: sequenceEnrollmentMap }), [signs.data, sequenceEnrollmentMap]);
+  const known = useMemo(() => ({ signs: signs.data ?? {}, enrollments: sequenceEnrollmentMap, competitors: competitors.index }), [signs.data, sequenceEnrollmentMap, competitors.index]);
   // Filtered here, not on the server: a round trip per keystroke made the search flicker.
   const filteredCoaches = useMemo(() => pickCoaches(allCoaches, filters, assigneeScope, known), [allCoaches, filters, assigneeScope, known]);
   /** The ready-made lists and the saved ones, each with who is on it now. */
   const lists = useMemo<CoachList[]>(
     () => [...READY_LISTS, ...(savedLists.lists ?? []).map((saved) => ({ id: saved.id, name: saved.name, filters: applySegmentDefinition(saved.definition), saved }))]
       .map((list) => {
-        const coaches = allCoaches.length === 0 || (needsSigns(list.filters) && !signs.data) ? null : allCoaches.filter(coachFits(list.filters, known));
+        const coaches = allCoaches.length === 0 || (needsSigns(list.filters) && !signs.data) || (needsUses(list.filters) && !competitors.index) ? null : allCoaches.filter(coachFits(list.filters, known));
         return { ...list, coaches, count: coaches?.length ?? null };
       }),
-    [savedLists.lists, allCoaches, known, signs.data],
+    [savedLists.lists, allCoaches, known, signs.data, competitors.index],
   );
-  const waitsForSigns = needsSigns(filters) && !signs.data;
+  /** What the filters need and don't have yet. Until it is in, the list has nobody on it and says why. */
+  const waitsFor = [needsSigns(filters) && !signs.data ? signs : null, needsUses(filters) && !competitors.index ? competitors : null].filter((load) => load !== null);
+  const listFailed = waitsFor.find((load) => load.error !== null);
 
   useEffect(() => { fetchAllCoaches(); }, [fetchAllCoaches]);
 
@@ -627,12 +659,12 @@ export default function CRMPage() {
   // the Coaches + Conferences lists, so teammates working the list by hand don't
   // double-touch anyone.
   useEffect(() => {
-    if (!allCoaches.length) {
+    if (!savedCoaches.length) {
       setSequenceEnrollmentMap({});
       return;
     }
     let cancelled = false;
-    const ids = allCoaches.map((c) => c.id);
+    const ids = savedCoaches.map((c) => c.id);
     getCoachSequenceEnrollmentStatuses(ids)
       .then((map) => {
         if (cancelled) return;
@@ -651,7 +683,7 @@ export default function CRMPage() {
     return () => {
       cancelled = true;
     };
-  }, [allCoaches]);
+  }, [savedCoaches]);
 
   // Inbox badge: loaded once, then again when the Inbox is opened, left or acted on.
   const inboxOpen = activeTab === 'inbox';
@@ -899,9 +931,32 @@ export default function CRMPage() {
   // new function refs on every CRMPage render (which would defeat the
   // React.memo on CoachTableRow).
   const handleStatusChange = useCallback((id: string, status: CoachStatus) => {
-    updateCoach(id, { status });
+    if (isClosing(status)) return setClosing({ coachId: id, status });
+    void updateCoach(id, { status });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const closingCoach = closing && (allCoaches.find((c) => c.id === closing.coachId) ?? null);
+  /** The note goes last: everything before it can safely be saved again when one of them fails. */
+  const closeCoach = async (coach: Coach, { status, reason, reasonWords, competitorId, notes }: WinLossSubmission) => {
+    if (!(await updateCoach(coach.id, { status }))) throw new Error('The stage didn’t change. Please try again.');
+    const product = competitorId ? competitors.index?.products.get(competitorId) : undefined;
+    if (product && reason === 'competitor') {
+      const { error: failed } = await saveSchoolAnswer({
+        school: coach.school, productId: product.id, answer: status === 'won' ? 'stopped' : 'uses', program: coach.program, said: notes, cameFrom: 'deal', coachId: coach.id,
+      });
+      if (failed) throw new Error('The stage changed, but what they use didn’t save. Please try again.');
+      competitors.reload();
+    }
+    const why = `${STATUS_CONFIG[status].label}: ${reasonWords}${product ? ` (${product.shortName})` : ''}`;
+    try {
+      await createCoachNote({ coach_id: coach.id, body: notes ? `${why}\n${notes}` : why, kind: 'note' });
+    } catch {
+      throw new Error('The stage changed, but the reason didn’t save on their history. Please try again.');
+    }
+    // An open panel's history is behind.
+    setEventsVersion((v) => v + 1);
+    setClosing(null);
+  };
   const handleLogContact = useCallback((coach: Coach, kind?: ContactKind) => {
     setLogKind(kind);
     setLogCoach(coach);
@@ -1020,6 +1075,7 @@ export default function CRMPage() {
   };
 
   const exportToCSV = () => {
+    if (waitsFor.length > 0) return void toast.error('The list isn’t ready', 'Its filters are still loading, or didn’t load.');
     const headers = ['Name', 'Email', 'School', 'Conference', 'Division', 'Program', 'Status', 'Priority', 'Starred', 'Interest', 'Last Contact', 'Notes'];
     const rows = filteredCoaches.map((c: Coach) => [
       c.name, c.email || '', c.school, c.conference, c.division, c.program,
@@ -1056,6 +1112,10 @@ export default function CRMPage() {
   // ============================================================================
   // COMPUTED
   // ============================================================================
+  const schools = useMemo(
+    () => (activeTab === 'competitors' && competitors.index ? schoolRows(savedCoaches, competitors.index) : []),
+    [activeTab, savedCoaches, competitors.index],
+  );
   const inPipeline = useMemo(() => allCoaches.filter((c) => !OUTSIDE_PIPELINE.includes(c.status)).length, [allCoaches]);
 
   // One badge, on the Inbox: people waiting for an answer and mail nobody has filed. Today is the landing page.
@@ -1083,10 +1143,12 @@ export default function CRMPage() {
     onSchoolClick: handleSchoolClick,
     onWrite: (coach) => write({ coachId: coach.id }),
   }), [handleLogContact, handleStatusChange, toggleStar, handlePriorityChange, handleSetAssignee, handleSchoolClick, write]);
+  const retryList = () => waitsFor.forEach((load) => load.reload());
   const coachTable: Omit<CoachTableProps, 'group'> = {
     coaches: filteredCoaches,
-    loading: loading || (waitsForSigns && !signs.error),
-    error: waitsForSigns && signs.error !== null,
+    loading: loading || (waitsFor.length > 0 && !listFailed),
+    error: listFailed !== undefined,
+    onRetry: retryList,
     view: tableView,
     selectedIds,
     onSelectionChange: setSelectedIds,
@@ -1094,6 +1156,7 @@ export default function CRMPage() {
     actions: rowActions,
     signs: known.signs,
     enrollments: sequenceEnrollmentMap,
+    competitors: competitors.index,
   };
 
   const activeDestination = TABS.find((t) => t.id === activeTab) ?? TABS[0];
@@ -1109,8 +1172,19 @@ export default function CRMPage() {
     }
     if (activeTab === 'list') {
       if (error) return null;
-      if (filteredCoaches.length < allCoaches.length && !waitsForSigns) return `${filteredCoaches.length.toLocaleString()} of ${plural(allCoaches.length, 'coach', 'coaches')}.`;
+      if (filteredCoaches.length < allCoaches.length && waitsFor.length === 0) {
+        const some = `${filteredCoaches.length.toLocaleString()} of ${plural(allCoaches.length, 'coach', 'coaches')}`;
+        if (!needsUses(filters) || !competitors.index) return `${some}.`;
+        const { index } = competitors;
+        const at = new Set(filteredCoaches.map((c) => index.keyOf(c.school))).size;
+        const what = filters.uses === ANY_APP ? 'a golf app' : index.products.get(filters.uses!)?.shortName ?? 'that product';
+        return `${some}, at the ${plural(at, 'school')} where ${what} is confirmed${filters.usesUnsure ? ', likely or unsure' : ' or likely'}.`;
+      }
       return `${plural(allCoaches.length, 'coach', 'coaches')}, ${inPipeline.toLocaleString()} in your pipeline.`;
+    }
+    if (activeTab === 'competitors' && competitors.data && competitors.data.products.length > 0 && !loading && !error) {
+      const proven = schools.filter((s) => s.uses.some((u) => u.proofs > 0)).length;
+      return `${plural(competitors.data.products.length, 'product')}. ${proven.toLocaleString()} of your ${plural(schools.length, 'school')} have proof of at least one.`;
     }
     return `${activeDestination.description}.`;
   })();
@@ -1190,6 +1264,8 @@ export default function CRMPage() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </>
+              ) : activeTab === 'competitors' ? (
+                <Button variant="ghost" onClick={() => setUpdatingResearch(true)} className={CRM_SECONDARY_ACTION_CLASS}>Update research</Button>
               ) : undefined
             }
           />
@@ -1251,12 +1327,16 @@ export default function CRMPage() {
                   lists={lists}
                   saved={savedLists}
                   onSave={() => setSavingList(true)}
+                  competitors={competitors.index}
                 >
                   <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
                     <CrmSegmented label="Coach views" value={coachView} options={coachViews} onChange={setCoachView} />
                     {coachView !== 'board' && <TableViewMenu view={tableView} onChange={setTableView} grouping={coachView === 'table'} />}
                   </div>
                 </CoachFilters>}
+                {coachView === 'board' && listFailed && (
+                  <CrmNotice tone="danger" title="Couldn’t load what this list is filtered by" action={<Button variant="ghost" onClick={retryList} className={CRM_SECONDARY_ACTION_CLASS}>Try again</Button>}>{listFailed.error}</CrmNotice>
+                )}
                 {coachView === 'updates' && (loading ? <div className="crm-card"><SkeletonList rows={6} label="Loading the updates" /></div> : (
                   <UpdatesView coaches={allCoaches} onOpenCoach={openCoachById} onMerged={() => { void fetchAllCoaches(); }} onDecided={applyUpdates} />
                 ))}
@@ -1266,7 +1346,7 @@ export default function CRMPage() {
                   </div>
                 )}
                 {coachView === 'conferences' && <ConferenceGroupView {...coachTable} />}
-                {coachView === 'board' && (
+                {coachView === 'board' && !listFailed && (
                   <PipelineView
                     loading={coachTable.loading}
                     signs={known.signs}
@@ -1282,6 +1362,25 @@ export default function CRMPage() {
                   />
                 )}
               </div>
+            )
+          )}
+
+          {/* ── Competitors Tab ── what each product is, who uses it, and what to check. */}
+          {activeTab === 'competitors' && (
+            error ? (
+              <CoachLoadErrorCard error={error} onRetry={() => { setError(null); fetchAllCoaches(); }} />
+            ) : (
+              <CompetitorsView
+                competitors={competitors}
+                rows={schools}
+                loadingCoaches={loading}
+                onOpenSchool={handleSchoolClick}
+                onShowCoaches={({ uses, division }) => {
+                  setCoachView('table');
+                  openList({ ...DEFAULT_FILTERS, uses, division: division as Filters['division'] });
+                }}
+                onUpdateResearch={() => setUpdatingResearch(true)}
+              />
             )
           )}
 
@@ -1448,7 +1547,12 @@ export default function CRMPage() {
           coach={selectedCoach}
           signs={known.signs[selectedCoach.id]}
           onClose={closePanel}
-          onUpdate={(updates) => updateCoach(selectedCoach.id, updates)}
+          onUpdate={(updates) => {
+            // The stage alone is the panel's stage menu: a closing one is asked about first, like everywhere else.
+            if (Object.keys(updates).length !== 1 || !isClosing(updates.status)) return updateCoach(selectedCoach.id, updates);
+            setClosing({ coachId: selectedCoach.id, status: updates.status });
+            return Promise.resolve(false);
+          }}
           onBringBack={selectedCoach.is_archived ? () => bringBack(selectedCoach.id) : undefined}
           onSetAssignee={handleSetAssignee}
           onOpenSchool={handleSchoolClick}
@@ -1464,7 +1568,12 @@ export default function CRMPage() {
           onClose={closePanel}
           onCoachClick={handleCoachClick}
           refreshKey={eventsVersion}
-        />
+        >
+          <SchoolUses key={selectedSchool} school={selectedSchool} competitors={competitors} />
+        </SchoolPanel>
+      )}
+      {closing && closingCoach && (
+        <WinLossDialog coach={closingCoach} newStatus={closing.status} index={competitors.index} onClose={() => setClosing(null)} onSubmit={(input) => closeCoach(closingCoach, input)} />
       )}
       {logCoach && (
         <LogContactDialog
@@ -1516,6 +1625,7 @@ export default function CRMPage() {
         />
       )}
       {savingList && <SaveSegmentDialog filters={filters} onClose={() => setSavingList(false)} onSaved={savedLists.add} />}
+      {updatingResearch && <ResearchDialog onClose={() => setUpdatingResearch(false)} onSaved={competitors.reload} />}
       {showImportModal && (
         <ImportModal
           onClose={() => setShowImportModal(false)}

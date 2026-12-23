@@ -100,6 +100,7 @@ export const HOLE_FIELDS: readonly Field[] = [
   notOn(t('drive_finish', 'where the tee shot finished', true, ['fairway', 'rough', 'sand', 'penalty', 'other'], 'par 4s and 5s'), onPar3),
   notOn(n('approach_yards', 'approach distance', 'yards', true), always),
   notOn(t('approach_lie', 'approach lie', true, ['tee', 'fairway', 'rough', 'sand'], 'tee on a par 3'), always),
+  notOn(y('approach_on_green', 'approach hit the green', true, 'the approach finished on the green or in the hole', 'the approach did not finish on the green'), always),
   n('approach_left_feet', 'feet left after the approach', 'feet', true),
   notOn(n('chip_yards', 'chip or pitch distance', 'yards', true), always),
   notOn(t('chip_lie', 'chip or pitch lie', true, ['fairway', 'rough', 'sand']), always),

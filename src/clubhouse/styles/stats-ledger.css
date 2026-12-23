@@ -159,55 +159,11 @@
   color: var(--ch-chart-loss-on-tint);
 }
 
-.ch-stl-hero__ring {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  align-self: flex-start;
-}
-
-.ch-stl-hero__ringt {
-  display: grid;
-  gap: var(--ch-space-px);
-  max-width: 160px;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
-}
-
-.ch-stl-hero__ringt b {
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
+.ch-stl-hero__said {
+  margin: 0;
+  max-width: 60ch;
+  font: var(--ch-type-subhead);
   color: var(--ch-ink-900);
-}
-
-.ch-stl-ring {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-}
-
-.ch-stl-ring svg {
-  position: absolute;
-  inset: 0;
-}
-
-.ch-stl-ring__track {
-  fill: none;
-  stroke: var(--ch-bg-subtle);
-}
-
-.ch-stl-ring__value {
-  fill: none;
-  stroke: var(--ch-chart-gain-fill);
-  stroke-linecap: round;
-}
-
-.ch-stl-ring__v {
-  position: relative;
-  font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-700);
 }
 
 /* The trend (SPEC 3, Hero). */
@@ -258,8 +214,16 @@
 }
 
 .ch-stl-trend__pin circle {
+  fill: var(--ch-ink-500);
+}
+
+.ch-stl-trend__usual {
+  fill: color-mix(in srgb, var(--ch-ink-900) 6%, transparent);
+}
+
+.ch-stl-trend__thin {
   fill: var(--ch-bg-surface);
-  stroke: var(--ch-ink-500);
+  stroke: var(--ch-chart-line);
   stroke-width: 1.5;
 }
 
@@ -697,6 +661,65 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-tile__ic.is-brass {
   background: var(--ch-chart-loss-tint);
   color: var(--ch-chart-loss-on-tint);
+}
+
+.ch-stl-tile__ic.is-quiet {
+  background: var(--ch-bg-subtle);
+  color: var(--ch-ink-500);
+}
+
+/* The movers: one row a player, each its own link. */
+.ch-stl-mrows {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-stl-mrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  border-radius: var(--ch-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ch-stl-mrow:focus-visible {
+  outline: none;
+  box-shadow: var(--ch-focus-halo);
+}
+
+.ch-stl-mrow__who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-ink-500);
+}
+
+.ch-stl-mrow__who b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-900);
+}
+
+.ch-stl-mrow__who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-stl-mrow__v {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  flex: none;
+  font: var(--ch-type-headline);
+  font-weight: var(--ch-fw-700);
 }
 
 .ch-stl-tile__who {

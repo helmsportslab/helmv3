@@ -5,6 +5,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+// Everyone here has allowed CoachHelm's AI; who has not is `message-reads-consent.test.ts`.
+vi.mock('@/lib/coachhelm/ai-consent-admin', () => ({ readAiConsentForUsers: async (ids: readonly string[]) => new Map(ids.map((id) => [id, true])) }));
 const a = vi.hoisted(() => ({ closeGolfPoll: vi.fn(), takeDownPracticePlan: vi.fn(), updateRecruit: vi.fn() }));
 vi.mock('@/app/golf/actions/message-polls', () => ({ closeGolfPoll: a.closeGolfPoll }));
 vi.mock('@/app/golf/actions/practice-publish', () => ({ takeDownPracticePlan: a.takeDownPracticePlan }));

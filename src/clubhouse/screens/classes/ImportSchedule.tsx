@@ -28,6 +28,7 @@ import { chReport } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
@@ -227,6 +228,8 @@ export function ImportSchedule({
     setRows([]);
     setStep('pick');
   };
+  // A pasted schedule is gone once the sheet closes, so closing asks first (CH-8509).
+  const guard = useDiscardGuard({ open, dirty: text.trim() !== '' && !done && !importing, onClose: close });
   // A review of a few rows, or one with rows taken off, is work: Start over asks before throwing it away. An empty one has nothing to lose.
   const askFirst = rows.length > 0 && (rows.length >= 3 || rows.length !== found);
 
@@ -234,8 +237,8 @@ export function ImportSchedule({
     <>
       {/* The sheet steps aside while Start over is asked (one dialog at a time), and comes back as it was. */}
       <Modal
-        open={open && !restarting}
-        onClose={close}
+        open={guard.formOpen && !restarting}
+        onClose={guard.requestClose}
         title={title}
         description={description}
         width={620}
@@ -494,6 +497,7 @@ export function ImportSchedule({
           </>
         }
       />
+      <DiscardAsk guard={guard} />
     </>
   );
 }

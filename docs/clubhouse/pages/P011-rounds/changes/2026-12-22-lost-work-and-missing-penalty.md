@@ -1,15 +1,15 @@
 # P011 — Changelog
 
-## 2026-12-22 — Rounds: no lost holes, no stuck rounds, and a penalty that counts its shot
+## 2026-12-22 — Rounds: no stuck rounds, and a penalty that counts its shot
 
 ```text
-Design package: none (root causes rounds-01, 02, 05, 06, 10 and the round part of every-page-01)
-PR/commit:      claude/project-thread-kji3df
+Design package: none (root causes rounds-01, 05, 06 and the round part of every-page-01)
+PR/commit:      agent/rounds-batch-1a
 Contract IDs:   CH-11905 moved from a toast to the Submitting card
 Actions:        ACT-P011-SUBMIT-ROUND (what a submit with no signal shows)
-Data impact:    migration 20261223060000 (held): a partial save that would take away a scored hole is refused, and one
-                that leaves out the course, tee or qualifier keeps the saved ones. No saved round is changed.
-Held items:     the migration; the rounds that already lost their tee, or were saved one low, are not repaired here
+Data impact:    none; no database change
+Held items:     rounds-02 and rounds-10 need a database change and are in #3151; rounds saved one low before this
+                are not repaired here
 ```
 
 ### Changed
@@ -17,9 +17,6 @@ Held items:     the migration; the rounds that already lost their tee, or were s
 - Penalty sheet: a water or unplayable penalty added before its shot asks where
   the player dropped and writes the shot with its penalty. It wrote the penalty
   alone, so the hole scored one low. Undo takes the penalty, then the shot.
-- An older phone or tab can no longer replace a round that has more scored holes
-  on the server. The save is refused, the phone says why, and its copy is kept.
-- A save sent as the phone locks keeps the course, tee and qualifier.
 - A round waiting for a signal is tried again for as long as it takes. Ten tries
   with no signal used to mark it failed for good. Ten refusals by the server
   still do. Leaving New round no longer stops the sender.
@@ -30,7 +27,7 @@ Held items:     the migration; the rounds that already lost their tee, or were s
 
 ### Verification
 
-- `use-penalty-handler`, `round-tracking.test`, `golf_partial_save_keeps_scored_holes` SQL test,
+- `use-penalty-handler`, `round-tracking.test`,
   `sync-engine-no-signal.test`, `offline-sync-after-round.test`,
-  `use-new-round-session.scored-holes.test`, `use-new-round-session.unsent.test`,
+  `use-new-round-session.unsent.test`,
   `use-continue-round-session.ports.test`.

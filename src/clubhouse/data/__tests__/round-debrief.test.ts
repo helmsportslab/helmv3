@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({ gate: 'on' as 'on' | 'off' | 'failed', visible: vi
 vi.mock('@/lib/flags/is-enabled', () => ({ isFlagEnabled: () => false }));
 vi.mock('../coachhelm', () => ({
   loadPlayerHelmGate: async () => ({ status: m.gate }),
-  loadVisible: (...a: unknown[]) => m.visible(...a),
+  loadPlayerVisible: (...a: unknown[]) => m.visible(...a),
   loadPlayerDismissed: (...a: unknown[]) => m.dismissed(...a),
 }));
 
@@ -35,7 +35,7 @@ const fake = (tables: Record<string, Answer>) => {
     );
     return chain;
   };
-  return { client: { from } as never, reads };
+  return { client: { from, auth: { getUser: async () => ({ data: { user: null } }) } } as never, reads };
 };
 
 const read = (over: Record<string, unknown> = {}) => ({

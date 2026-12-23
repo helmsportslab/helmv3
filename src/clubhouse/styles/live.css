@@ -834,6 +834,10 @@ section.ch-lv-card {
   max-width: var(--ch-measure-reading);
   margin-bottom: var(--ch-space-4);
 }
+/* A card in the slot stands clear of the greeting card above it. */
+.ch-lv-deskwrap:not(:empty) {
+  margin-top: var(--ch-space-4);
+}
 
 /* The player's own card (4.4): one calm sheet under the hero. No stripe, no border on the left of anything. */
 .ch-lv-own {
@@ -849,6 +853,18 @@ section.ch-lv-card {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-ink-600);
+}
+/* The round not posted yet: its course, then its day and holes. */
+.ch-lv-own__saved {
+  display: grid;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-lv-own__course {
+  margin: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
 }
 .ch-lv-own__figure {
   display: flex;
@@ -881,11 +897,15 @@ section.ch-lv-card {
   letter-spacing: var(--ch-track-11);
   color: var(--ch-ink-500);
 }
-.ch-lv-own__next {
+.ch-lv-own__next,
+.ch-lv-own__meta {
   margin: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
+}
+.ch-lv-own__meta {
+  color: var(--ch-ink-600);
 }
 .ch-lv-own__legs {
   display: grid;

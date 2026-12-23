@@ -133,7 +133,7 @@ describe('the words', () => {
   it('today’s production shape: reads shown, none with a level, none rechecked', () => {
     const d = ready(PREVIEW_TRACK_RECORD_EARLY);
     expect(d.program).toBe(
-      'Since Aug 1 CoachHelm showed 18 reads on this team. None has been rechecked yet: a read is rechecked once its player has 3 more rounds, or 20 more attempts in its family.',
+      'Since Aug 1 CoachHelm showed 18 reads on this team. None has been rechecked yet: a read is rechecked only on rounds played after it was made, once they hold 20 new shots of its kind.',
     );
     expect(d.rungs.every((r) => r.line === 'Not enough yet' && r.sub.startsWith('None shown since Aug 1'))).toBe(true);
   });

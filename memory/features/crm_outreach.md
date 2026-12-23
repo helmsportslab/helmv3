@@ -38,13 +38,13 @@ products. One feature doc must never answer for both.
 
 Architecturally it is a **single-page shell**: one route renders everything, and
 the "tabs" are client state mirrored to the address (`?tab=`, `?outreach=`,
-`?view=`, `?inbox=`, `?coach=`), not distinct Next.js routes.
+`?view=`, `?inbox=`, `?coach=`, `?competitors=`, `?product=`, `?uses=`), not distinct Next.js routes.
 `components/shell/address.ts` is the only writer: a new tab or an open item gets
 a history entry, so Back closes what is open and then returns to the tab before.
 A coach is a panel over the list; `/golf/admin/crm/coach/<id>` redirects to
 `?tab=list&coach=<id>`.
 
-**Eight places:** Today, Inbox, Coaches, Calendar, Templates, Sequences, Results
+**Nine places:** Today, Inbox, Coaches, Competitors, Calendar, Templates, Sequences, Results
 and Settings. Results has one toggle (Pipeline, Email, Delivery) where four
 screens used to show the same numbers. Older `?tab=` values open the place that
 took over; the map is in `page-contracts.ts` and `page.test.ts` holds it.
@@ -71,6 +71,28 @@ mass email is one whose note says so, or one subject that went to five or more
 coaches on one day (Gmail and the template sender log those like personal mail).
 A won, lost or archived coach comes back only by writing or asking after that date.
 The morning email (`admin-digest`) counts with the same loader, `load-activity.ts`.
+
+**Competitors is what schools use now, and the proof.** Three panes: Products,
+Schools, and To check. Four words say how sure we are (Confirmed, Likely, Unsure,
+Past), and one place decides them: the view `v_crm_school_uses`. The app never
+works a word out again. Three rules hold it together:
+
+- *A person's answer beats research.* What a coach said is in `crm_school_answers`,
+  apart from the proof in `crm_school_evidence`. An import never writes there. When
+  newer research points the other way, To check asks, and nothing changes by itself.
+- *A school's name is the join.* Proof and coaches meet on `schoolKey`
+  (`src/lib/crm/school-key.ts`), which must equal `crm_school_key` in SQL. A spelling
+  that matches nobody waits in To check; the choice goes in `crm_school_names`, and
+  no coach row is ever renamed.
+- *Nothing found is not nothing used*, and a failed read is neither. While it isn't
+  loaded, a list filtered by Uses holds nobody, can't be exported or joined to a
+  sequence, and says why.
+
+`{competitor}` in an email is filled in on the server (`competitor-tag.ts`) with the
+one golf app confirmed for that coach's own team. With none, or two confirmed for them,
+it uses the fallback words; with no fallback words, that coach is skipped, and a sequence
+stops for them. If it can't be read, the email isn't sent. Marking a coach Lost to a
+competitor, or Won from one, saves the same kind of answer.
 
 **The coach panel and the school panel show all contact on record**, read by
 `getCoachHistory` (`crm-timeline.ts`) and folded by
@@ -171,7 +193,7 @@ consumes only Fairway primitives and `src/components/ui/*`.
 
 ### Actions
 
-Twenty `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
+Twenty-one `'use server'` files under `src/app/golf/actions/crm-*.ts`, plus two
 that break the naming convention and are easy to miss:
 
 - `src/app/golf/actions/resend-activity.ts` — the Resend activity dashboard;
@@ -205,10 +227,11 @@ Owned tables, all `crm_`-prefixed except the email ledger:
 `crm_replies`, `crm_segments`, `crm_sequences`, `crm_sequence_steps`,
 `crm_sequence_enrollments`, `crm_tasks`, `crm_automations`,
 `crm_stage_transitions`, `crm_unmatched_inbound`, `crm_settings` (one row),
-`crm_school_pages`, `crm_coach_page_checks`, `crm_coach_proposals`, plus `emails`,
+`crm_school_pages`, `crm_coach_page_checks`, `crm_coach_proposals`, `crm_competitors`, `crm_school_evidence`,
+`crm_school_answers`, `crm_school_names`, plus `emails`,
 `email_events`, `email_clicks` and `golf_demo_sessions`.
 
-Derived: `v_crm_people_events` and `v_crm_answers`. No screen reads
+Derived: `v_crm_people_events`, `v_crm_answers` and `v_crm_school_uses`. No screen reads
 `crm_coach_engagement` (materialized view, still refreshed by cron) or
 `v_crm_coach_signal_summary` any more; dropping them is a follow-up.
 
@@ -237,6 +260,7 @@ reads it), `background_job_logs`.
 | Demo requests | website form → `demo_requests` (`status`, `crm_coach_id`), worked in Inbox → Needs you |
 | Demo visits | demo gate → `golf_demo_sessions`; `traffic_quality = 'automated'` is a mail filter opening the link, and is left out everywhere. Any other visit emails the team at once, once a day per person and at most ten an hour, from production only. A new lead takes its division from a coach already at that school (`school-place.ts`) |
 | Mail older than a week | Settings → Sync → Import older mail (`/api/crm/import-mail`): the same Gmail job, a week at a time from 1 March 2026. It skips old bounces, and a coach who wrote back leaves their sequence, as with new mail. The hourly run looks back seven days, then reads one older week by itself until it meets them (`crm_settings.older_mail_read_to`) |
+| What schools use | A research file, in Competitors → Update research (`importResearch` → `import_crm_competitor_research`). It counts first and saves all of it or none. Answers are written only by a person (`saveSchoolAnswer`, `saveSchoolNames`), and an import never touches them |
 | What a school's own page says about its coaches | `refresh-coach-pages`, every 15 minutes → `crm_school_pages`, `crm_coach_page_checks` and `crm_coach_proposals`, never `crm_coaches`. Coaches → Updates approves or skips |
 | Scores | `refresh-engagement` every four hours → `crm_coach_engagement` |
 
