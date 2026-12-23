@@ -1,10 +1,21 @@
 -- Undoes 20261223180000_account_delete_logs_in_two_steps.sql: the delete reads
 -- both log tables again, which is slow on production.
--- Own-log requests go, so finish the waiting ones first:
+-- Own-log requests go, so it stops while any still wait. Finish those first:
 --   select public.clear_deleted_person_from_logs(id)
 --   from public.account_deletion_requests
 --   where company = 'own_logs' and done_at is null;
 begin;
+
+do $$
+begin
+  if exists (
+    select 1 from public.account_deletion_requests
+    where company = 'own_logs' and done_at is null
+  ) then
+    raise exception 'own_logs requests still wait: finish them first';
+  end if;
+end;
+$$;
 
 create or replace function helm_private.users_forget_in_logs()
 returns trigger

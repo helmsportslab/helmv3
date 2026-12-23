@@ -104,7 +104,7 @@ SELECT results_eq(
 DELETE FROM public.admin_events WHERE id = '5e060000-0000-4000-8000-0000000000a7';
 SELECT results_eq(
   $$SELECT user_id, email, answer, public.clear_deleted_person_from_logs(id)
-    FROM public.account_deletion_requests WHERE company = 'own_logs'$$,
+    FROM public.account_deletion_requests WHERE company = 'own_logs' AND requested_at = now()$$,
   $$VALUES (NULL::uuid, NULL::text, '4 log rows cleared', 0)$$,
   'its request is finished and forgets the person; a second run does nothing'
 );

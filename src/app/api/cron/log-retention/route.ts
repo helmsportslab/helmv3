@@ -375,6 +375,9 @@ export async function GET(req: NextRequest) {
 
     const ago180d = new Date(Date.now() - 180 * 86400_000).toISOString();
 
+    // First, so a purge that throws can't keep a deleted person in the logs.
+    const ownLogs = await clearDeletedAccountsFromLogs(admin);
+
     let deleted = 0;
     deleted += await purgeAdminEvents(admin, ['info', 'warning'], ago90d);
     deleted += await purgeAdminEvents(admin, ['error', 'critical'], ago13mo);
@@ -387,8 +390,6 @@ export async function GET(req: NextRequest) {
     // hidden inside one combined number.
     const deletedAnalyticsEvents = await purgeAdminAnalyticsEventsBefore(admin, ago180d);
 
-    // Before the count, so a request finished tonight isn't counted as waiting.
-    const ownLogs = await clearDeletedAccountsFromLogs(admin);
     const deletionRequests = await checkDeletionRequests(admin);
 
     // Flatten the resolution-lifecycle outcome into TOP-LEVEL SCALARS.
