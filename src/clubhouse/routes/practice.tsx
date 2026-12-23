@@ -34,12 +34,11 @@ import { loadPracticeInsights } from '../data/practice-insights';
 import { InsightsPage, type InsightsView } from '../screens/practice/InsightsPage';
 import { loadDrillScoring, loadPlanScores } from '../data/practice-scores';
 import { DrillScoring } from '../screens/practice/ScoreFormatField';
-import { loadMyMakeups, loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
+import { loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
 import { WaitingScores } from '../screens/practice/WaitingScores';
 import { KeptSender } from '../screens/practice/KeptSender';
-import { MakeupCards } from '../screens/practice/MakeupCard';
 import '../styles/coachhelm-plan.css';
 import '../styles/practice.css';
 import '../styles/practice-insights.css';
@@ -102,7 +101,7 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     if (load.status === 'failed') return failed('Practice');
     // PRAC-6: the next practice's own work sits on the card, checked off there (F3). None, the card has none; unread, the page says so.
     const nextPlan = load.data.next?.planId ?? null;
-    const [makeups, ownRead, scoreRead] = await Promise.all([loadMyMakeups(team.teamId, team.playerId), nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
+    const [ownRead, scoreRead] = await Promise.all([nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
     const ownWork = loaded(ownRead);
     const scores = loaded(scoreRead);
     // PRAC-C15: the stop on now takes its score here. Unread, or nothing scored, the card has no field.
@@ -111,7 +110,7 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     return (
       <>
         <KeptSender userId={session.userId} />
-        <PlayerPracticeHome data={load.data} scoring={scoring} makeups={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} /><WaitingScores userId={session.userId} /><MakeupCards items={makeups} userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+        <PlayerPracticeHome data={load.data} scoring={scoring} below={<><PartsUnread parts={[scoreRead === 'failed' && 'your scores', ownRead === 'failed' && 'your own work']} /><WaitingScores userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
       </>
     );
   }
@@ -334,7 +333,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
   // A called-off practice's plan has nothing to run, chase or warn about: the bar says it is off (PRAC-C10).
   const out = coach?.status.status === 'published' && !coach.status.cancelled;
   const scoreRead = coach?.start && out ? await loadPlanScores(planId, { role: 'coach' }) : null;
-  // RULES F3/F4: own work done and make-ups, beside Seen by on a published plan. Unread, the page says so.
+  // RULES F3: own work done, beside Seen by on a published plan. Unread, the page says so.
   const followRead = out ? await loadPlanFollowUp(planId) : null;
   const followUp = loaded(followRead);
   if (coach) {
@@ -351,7 +350,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
         notice={
           <>
             {load.formatFailed && FORMAT_UNREAD}
-            <PartsUnread parts={[scoreRead === 'failed' && 'the scores', followRead === 'failed' ? 'own work and make-ups' : !!followUp?.ownWorkError && 'own work']} />
+            <PartsUnread parts={[scoreRead === 'failed' && 'the scores', followRead === 'failed' ? 'own work' : !!followUp?.ownWorkError && 'own work']} />
           </>
         }
         alerts={coach.status.cancelled ? null : { planId, title: coach.status.title, version: coach.status.version, published: coach.status.status === 'published', draft: coach.body, variant: coach.variant, eventId: coach.eventId, start: coach.start ?? new Date(), end: coach.end, zone: coach.zone, drift: coach.drift, overrun: coach.overrun, draftOver: coach.draftOver, roster: coach.roster }}

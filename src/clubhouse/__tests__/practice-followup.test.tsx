@@ -1,10 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadMyMakeups, loadPlanFollowUp, type ChPlanFollowUp } from '../data/practice-followup';
+import type { ChPlanFollowUp } from '../data/practice-followup';
 import { CH_KEPT_MAX_AGE_MS, clearAllKeptScores, keepScore, keptKey, readKept, staleScores } from '../lib/kept-scores';
 import { keepTick, readTicks, staleTicks, tickKey } from '../lib/kept-ticks';
 import { KeptSender } from '../screens/practice/KeptSender';
-import { MakeupCards } from '../screens/practice/MakeupCard';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlayerScores } from '../screens/practice/ScoreEntry';
 import { WaitingScores } from '../screens/practice/WaitingScores';
@@ -20,10 +19,8 @@ const logServer = vi.hoisted(() => vi.fn());
 vi.mock('../lib/track-server', () => ({ chLogServer: logServer }));
 const tables = vi.hoisted(() => ({ current: {} as import('./supabase-fake').ChFakeTables }));
 vi.mock('@/lib/supabase/server', async () => (await import('./supabase-fake')).fakeServer(tables));
-vi.mock('@/app/golf/actions/practice-makeups', () => ({
+vi.mock('@/app/golf/actions/practice-own-work', () => ({
   setOwnWorkDone: (...a: unknown[]) => done(...a),
-  completePracticeMakeup: (...a: unknown[]) => complete(...a),
-  createPracticeMakeup: (...a: unknown[]) => create(...a),
 }));
 const record = vi.fn();
 vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: (...a: unknown[]) => record(...a), clearDrillScore: vi.fn(), setDrillScoreFormat: vi.fn() }));
@@ -78,15 +75,8 @@ describe('OwnWorkCheck (RULES F3)', () => {
   });
 });
 
-describe('PlanFollowUp (RULES F3, F4)', () => {
-  const data: ChPlanFollowUp = {
-    planId: 'pl',
-    ownWork: { done: 6, of: 8, notDone: [{ name: 'Owen Hart', done: 1, of: 2, overdue: true }] },
-    makeups: [{ id: 'm1', name: 'Eli Brooks', due: 'due Fri', state: 'done' }, { id: 'm2', name: 'Lena Park', due: 'due Thu', state: 'open' }],
-    players: [{ id: 'p3', name: 'Owen Hart', absent: true }, { id: 'p1', name: 'Eli Brooks', sent: true }],
-    today: '2026-12-01',
-    lastDue: '2027-01-30',
-  };
+describe('PlanFollowUp (RULES F3)', () => {
+  const data: ChPlanFollowUp = { planId: 'pl', ownWork: { done: 6, of: 8, notDone: [{ name: 'Owen Hart', done: 1, of: 2, overdue: true }] } };
 
   it('shows the roll-up and who is not done', () => {
     render(<PlanFollowUp data={data} />);
@@ -95,140 +85,9 @@ describe('PlanFollowUp (RULES F3, F4)', () => {
     expect(screen.getByText('Overdue')).toBeTruthy();
   });
 
-  const pick = (name: string) => fireEvent.change(screen.getByLabelText('Player'), { target: { value: (screen.getByRole('option', { name }) as HTMLOptionElement).value } });
-
-  it('counts make-ups done and refuses to send without a due date', async () => {
-    render(<PlanFollowUp data={data} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Make-ups 1 of 2 done' }));
-    pick('Owen Hart · absent');
-    fireEvent.click(screen.getByRole('button', { name: 'Send make-up' }));
-    await waitFor(() => expect(screen.getByText('Pick a due date.')).toBeTruthy());
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it('practice-22: nobody is picked for the coach, and Send is off until a player without one is', () => {
-    render(<PlanFollowUp data={data} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Make-ups 1 of 2 done' }));
-    const send = () => screen.getByRole('button', { name: 'Send make-up' }) as HTMLButtonElement;
-    expect(screen.getByLabelText('Player').textContent).toContain('Pick a player');
-    expect(send().disabled).toBe(true);
-    pick('Eli Brooks');
-    expect(send().disabled).toBe(true);
-    expect(screen.getByText('Eli already has a make-up from this plan.')).toBeTruthy();
-    pick('Owen Hart · absent');
-    expect(send().disabled).toBe(false);
-    expect(screen.queryByText(/already has a make-up/)).toBeNull();
-  });
-
-  it('CH-17216 make-ups that didn’t load are never "no make-ups": the sheet says so with Try again, and a new one can still be sent', async () => {
-    render(<PlanFollowUp data={{ ...data, makeups: [], makeupsError: true }} />);
-    expect(screen.queryByRole('button', { name: 'Make-up' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Make-ups' }));
-    const notice = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-ch-code="CH-17216"]');
-      expect(el).not.toBeNull();
-      return el!;
-    });
-    expect(notice.textContent).toMatch(/The make-ups from this plan didn’t load.*You can still send one/);
-    fireEvent.click(within(notice).getByRole('button', { name: 'Try again' }));
-    expect(refresh).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Send make-up' })).toBeTruthy();
-  });
-
-  it('CH-17216 a plan with truly no make-ups offers one, with no notice', () => {
-    render(<PlanFollowUp data={{ ...data, makeups: [] }} open="makeup" />);
-    expect(screen.getByRole('button', { name: 'Make-up' })).toBeTruthy();
-    expect(document.querySelector('[data-ch-code="CH-17216"]')).toBeNull();
-  });
-});
-
-describe('MakeupCards (RULES F4)', () => {
-  it('says when it is due, lists what to do, and marks it done', async () => {
-    complete.mockResolvedValue({ success: true, completedAt: 'x' });
-    render(<MakeupCards items={[{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: [{ key: 'w', title: 'Warm-up', minutes: 30, place: 'Range', line: '' }] }]} />);
-    expect(screen.getByText('Make-up · due Fri')).toBeTruthy();
-    expect(screen.getByText('Warm-up')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
-    await waitFor(() => expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true }));
-    await waitFor(() => expect(screen.getByText('Done')).toBeTruthy());
-  });
-
-  it('says so when marking fails (CH-17010)', async () => {
-    complete.mockResolvedValue({ success: false, error: 'Couldn’t mark the make-up done. Try again.', code: 'CH-17010' });
-    render(<MakeupCards items={[{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: true, done: false, minutes: 30, stops: null }]} />);
-    expect(screen.getByText('Overdue')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ code: 'CH-17010' })));
-  });
-
-  it('CH-17215 make-ups that didn’t load say so under Make-ups with Try again, never leave the section off', () => {
-    render(<MakeupCards items={null} />);
-    const notice = document.querySelector<HTMLElement>('[data-ch-code="CH-17215"]')!;
-    expect(notice.textContent).toMatch(/Your make-ups didn’t load/);
-    expect(screen.getByRole('heading', { name: 'Make-ups' })).toBeTruthy();
-    fireEvent.click(within(notice).getByRole('button', { name: 'Try again' }));
-    expect(refresh).toHaveBeenCalled();
-  });
-
-  it('CH-17215 no make-ups at all draws nothing', () => {
-    const { container } = render(<MakeupCards items={[]} />);
+  it('draws nothing on a plan with no own work', () => {
+    const { container } = render(<PlanFollowUp data={{ planId: 'pl', ownWork: null }} />);
     expect(container.innerHTML).toBe('');
-  });
-});
-
-describe('make-up reads (CH-17215, CH-17216)', () => {
-  const PLAN = { id: 'pl', team_id: 't1', kind: 'event', status: 'published', event_id: 'e1', published_version: 2 };
-  const isMakeupRead = (filters: Array<[string, unknown[]]>) => filters.some(([k, a]) => k === 'eq' && a[0] === 'kind' && a[1] === 'makeup');
-  const planWith = (makeups: { data?: unknown; error?: unknown }) => {
-    tables.current = {
-      golf_practice_plans: (filters) => (isMakeupRead(filters) ? makeups : { data: PLAN }),
-      golf_events: { data: { start_time: '2026-12-01T20:00:00Z' } },
-      golf_practice_plan_versions: { data: { body: null } },
-    };
-  };
-
-  it('a player’s make-ups that fail to read are null (didn’t load) and logged; none, or Practice not set up, are an empty list', async () => {
-    tables.current = { 'rpc:golf_practice_my_makeups': { error: { code: 'XX000', message: 'boom' } } };
-    expect(await loadMyMakeups('t1', 'p1')).toBeNull();
-    expect(logServer).toHaveBeenCalledWith('practice.makeups', 'my make-ups', expect.anything(), 'practice_plans');
-    logServer.mockReset();
-    tables.current = { 'rpc:golf_practice_my_makeups': { data: [] } };
-    expect(await loadMyMakeups('t1', 'p1')).toEqual([]);
-    // No answer is the function not there (PGRST202): Practice isn't set up, which is none, not a failure.
-    tables.current = {};
-    expect(await loadMyMakeups('t1', 'p1')).toEqual([]);
-    expect(logServer).not.toHaveBeenCalledWith('practice.makeups', 'my make-ups', expect.anything(), 'practice_plans');
-  });
-
-  it('a coach’s make-ups that fail to read carry makeupsError, never an empty list that reads as none', async () => {
-    planWith({ error: { code: 'XX000', message: 'boom' } });
-    const failed = (await loadPlanFollowUp('pl')) as ChPlanFollowUp | null;
-    expect(failed?.makeupsError).toBe(true);
-    expect(failed?.makeups).toEqual([]);
-    expect(logServer).toHaveBeenCalledWith('practice.followup', 'make-ups', expect.anything(), 'practice_plans');
-    planWith({ data: [] });
-    const none = (await loadPlanFollowUp('pl')) as ChPlanFollowUp | null;
-    expect(none?.makeupsError).toBeUndefined();
-    expect(none?.makeups).toEqual([]);
-  });
-
-  it('practice-22: players marked absent come first, and one who already has a make-up from this plan is marked', async () => {
-    const body = { v: 2, focus: '', notes: '', place: '', arrivalBufferMin: 15, bring: [], players: ['p1', 'p2', 'p3'], groups: [], variants: { main: { blocks: [] }, rain: null } };
-    const names = [['p1', 'Ada'], ['p2', 'Bo'], ['p3', 'Cy']].map(([id, first_name]) => ({ id, first_name, last_name: 'Test' }));
-    const load = (absent: { data?: unknown; error?: unknown }) => {
-      planWith({ data: [{ id: 'mk', for_player_id: 'p2', due_on: '2026-12-04', completed_at: null }] });
-      tables.current = { ...tables.current, golf_practice_plan_versions: { data: { body } }, 'rpc:golf_player_profiles': { data: names }, golf_event_attendance: absent };
-      return loadPlanFollowUp('pl');
-    };
-    const ready = await load({ data: [{ player_id: 'p3' }] });
-    expect((ready as ChPlanFollowUp).players).toEqual([
-      { id: 'p3', name: 'Cy Test', absent: true },
-      { id: 'p1', name: 'Ada Test' },
-      { id: 'p2', name: 'Bo Test', sent: true },
-    ]);
-    // Attendance that won't load only loses the order.
-    const unread = await load({ error: { message: 'down' } });
-    expect((unread as ChPlanFollowUp).players.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
   });
 });
 
@@ -393,44 +252,36 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('a refused make-up marked again and refused again never reads done', async () => {
-    complete.mockImplementation(noSignal);
-    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
-    render(<><KeptSender userId="u1" /><MakeupCards items={makeup} userId="u1" /></>);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+  it('a refused own work tick marked again and refused again never reads done', async () => {
+    done.mockImplementation(noSignal);
+    render(<><KeptSender userId="u1" /><OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" /></>);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
     await screen.findByText(KEPT);
-    complete.mockReset().mockResolvedValue({ success: false, error: 'This make-up was taken back.' });
+    done.mockReset().mockResolvedValue({ success: false, error: 'That isn’t on your plan any more.' });
     fireEvent(window, new Event('online'));
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark done' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: 'Mark done' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Not done yet' })).toBeNull();
+    expect(screen.getByText('0 of 1 done')).toBeTruthy();
   });
 
-  it('keeps an own work tick and a make-up, and sends both from Practice home', async () => {
+  it('keeps two own work ticks, and sends both from Practice home', async () => {
     done.mockImplementation(noSignal);
-    complete.mockImplementation(noSignal);
-    const items = [{ blockId: 'o2', line: 'Lag putts', done: false }];
-    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
-    const page = <><OwnWorkCheck planId="pl" items={items} userId="u1" /><MakeupCards items={makeup} userId="u1" /></>;
+    const items = [{ blockId: 'o1', line: 'Wedges', done: false }, { blockId: 'o2', line: 'Lag putts', done: false }];
+    const page = <OwnWorkCheck planId="pl" items={items} userId="u1" />;
     const first = render(page);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Wedges' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
-    await waitFor(() => expect(screen.getAllByText(KEPT)).toHaveLength(2));
+    await waitFor(() => expect(readTicks(tickKey('u1'))).toHaveLength(2));
     expect(toast).not.toHaveBeenCalled();
     first.unmount();
 
     done.mockReset().mockResolvedValue({ success: true, doneAt: 'x' });
-    complete.mockReset().mockResolvedValue({ success: true });
     render(<><KeptSender userId="u1" />{page}</>);
     await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
-    expect(done).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(2);
     expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1', keptAt: expect.any(Number), sentAt: expect.any(Number) });
-    expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1', keptAt: expect.any(Number), sentAt: expect.any(Number) });
-    expect(screen.getByText('1 of 1 done')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Not done yet' })).toBeTruthy();
+    expect(screen.getByText('2 of 2 done')).toBeTruthy();
   });
 
   it('puts a kept tick back when the server refuses it, and says so', async () => {
@@ -468,32 +319,27 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
   it('names every tick the server refused, even after the player has moved on', async () => {
     const key = tickKey('u1');
     keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o1', done: false, label: 'Lag putts' }, Date.now() - 2000);
-    keepTick(key, { kind: 'makeup', planId: 'mk', blockId: null, done: true }, Date.now() - 1000);
+    keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o2', done: true }, Date.now() - 1000);
     let answer: (r: unknown) => void = () => {};
-    done.mockReturnValue(new Promise((r) => (answer = r)));
-    complete.mockResolvedValue({ success: false, error: 'This make-up was taken back.' });
+    done.mockReturnValueOnce(new Promise((r) => (answer = r))).mockResolvedValue({ success: false, error: 'That isn’t on your plan any more.' });
     const page = render(<KeptSender userId="u1" />);
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     page.unmount();
     await act(async () => answer({ success: false, error: 'This was marked done since, so it stays done.' }));
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
-    expect(toast.mock.calls[0]![0]).toMatchObject({ code: 'CH-17010', title: '“Lag putts, not done” wasn’t saved. This was marked done since, so it stays done. “A make-up, done” wasn’t saved. This make-up was taken back.' });
+    expect(toast.mock.calls[0]![0]).toMatchObject({ code: 'CH-17010', title: '“Lag putts, not done” wasn’t saved. This was marked done since, so it stays done. “Your own work, done” wasn’t saved. That isn’t on your plan any more.' });
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it('a tap that is sent straight away says who it is for', async () => {
     done.mockResolvedValue({ success: true, doneAt: 'x' });
-    complete.mockResolvedValue({ success: true });
     record.mockResolvedValue({ success: true, id: 'r1' });
-    const makeup = [{ id: 'mk', title: 'Make-up · Thursday', due: 'due Fri', overdue: false, done: false, minutes: 30, stops: null }];
-    render(<><OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" /><MakeupCards items={makeup} userId="u1" />{scores}</>);
+    render(<><OwnWorkCheck planId="pl" items={[{ blockId: 'o2', line: 'Lag putts', done: false }]} userId="u1" />{scores}</>);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lag putts' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
     fireEvent.change(field(), { target: { value: '8' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(record).toHaveBeenCalledWith(expect.objectContaining({ value: 8, writerId: 'u1' })));
     expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1' });
-    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' });
   });
 
   it('a kept tick stays when marking that line again fails', async () => {
@@ -559,11 +405,11 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
 
     it('shares one list with old scores, and a plan’s page shows only its own', async () => {
       old();
-      keepTick(key, { kind: 'makeup', planId: 'mk', blockId: null, done: false }, ago());
+      keepTick(key, { kind: 'own', planId: 'mk', blockId: 'o9', done: false }, ago());
       keepScore(keptKey('u1', 'pl'), { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8 }, ago());
       const home = render(<WaitingScores userId="u1" />);
       expect(await screen.findByRole('region', { name: '3 things were never sent' })).toBeTruthy();
-      expect(screen.getByText('A make-up, not done')).toBeTruthy();
+      expect(screen.getByText('Your own work, not done')).toBeTruthy();
       home.unmount();
       render(<WaitingScores userId="u1" planId="mk" />);
       expect(await screen.findByRole('region', { name: 'Something you marked was never sent' })).toBeTruthy();

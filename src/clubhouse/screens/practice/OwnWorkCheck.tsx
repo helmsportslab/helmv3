@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { setOwnWorkDone } from '@/app/golf/actions/practice-makeups';
+import { setOwnWorkDone } from '@/app/golf/actions/practice-own-work';
 import type { ChOwnWorkItem } from '../../data/practice-followup';
 import { Checkbox } from '../../ui/Checkbox';
 import { useToast } from '../../ui/Toast';

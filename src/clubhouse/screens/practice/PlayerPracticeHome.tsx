@@ -56,7 +56,7 @@ export function NowStop({ stop, now, zone, nextTime, score = null }: { /** The d
   );
 }
 
-export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scoring = null }: { /** The next practice's scored drills: the stop on now takes its score. */ scoring?: PlayerScoring | null; data: ChPlayerPracticeHome; makeups?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
+export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring = null }: { /** The next practice's scored drills: the stop on now takes its score. */ scoring?: PlayerScoring | null; data: ChPlayerPracticeHome; /** What sits under the week: what didn't load, and scores still waiting to send. */ below?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
   const phone = useChPhone();
   const waiting = data.waiting ?? null;
   const none = !data.next && !waiting && !data.upcoming.length && !data.past.length;
@@ -159,7 +159,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
         </div>
         </SectionBoundary>
       )}
-      {makeups}
+      {below}
       {none ? (
         // L-081: the empty box was a dead end with no date and no way on; the calendar is where the team's practices are.
         <EmptyState

@@ -134,6 +134,7 @@ Ranked by value, and grounded in the competitor research (Clippd, Toptracer, Tra
   - **Deadline:** overdue begins at the end of the practice day, in the team's zone.
 
 - **F4. Make-up plans.** Wire up the existing database functions (`golf_practice_makeup_create`, `_complete`, `_my_makeups`).
+  - **Removed 23 Dec 2026** (owner: "No practice makeup's"). The database functions and rows remain.
   - **Coach:** for a player who missed practice, makes a make-up from the published plan, with a due date.
   - **Player:** sees it on their Practice home and completes it.
   - **Coach:** sees whether it was completed.

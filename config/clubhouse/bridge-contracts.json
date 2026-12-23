@@ -24918,8 +24918,8 @@
     "item": 13,
     "name": "A_PLAYERS_MAKE_UPS_DONT_LOAD_ON",
     "chCode": "CH-17215",
-    "meaning": "A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this)",
-    "status": "implemented",
+    "meaning": "A player's make-ups don't load on Practice home",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
@@ -24929,8 +24929,8 @@
     "item": 14,
     "name": "A_PLANS_MAKE_UPS_DONT_LOAD_ON",
     "chCode": "CH-17216",
-    "meaning": "A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this)",
-    "status": "implemented",
+    "meaning": "A plan's make-ups don't load on the coach's plan page",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
