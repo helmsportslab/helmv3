@@ -38,9 +38,10 @@ a 3-column row under the table. Never fewer than 3 pillar columns on desktop.
    chip, trend chart 330×130, one
    caption line: "21% of August's gap to the Tour is closed. Dots are
    tournaments."
-3. Tile carousel: three tiles about three quarters of the screen wide (owner, 2026-12-16; was 140 wide) (Biggest movers, Best round, Up next),
-   horizontal scroll with snap,
-   `scroll-padding-inline: 16px`, the third tile peeks to show there is more.
+3. Tile carousel: three tiles about three quarters of the screen wide (owner,
+   2026-12-16; was 140 wide) (Biggest movers, Best round, Up next), horizontal
+   scroll with snap, `scroll-padding-inline: 16px`, the third tile peeks to show
+   there is more.
 4. "FIVE PILLARS" section label, one card, five rows, each min-height 64: color
    dot, name, key stat line,
    sparkline 58 wide, figure right-aligned with its change chip under it. The
@@ -66,9 +67,12 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
   arrow glyph + "0.9 since August". Up = gain ink on gain-fill 14% mix; down =
   loss ink on loss-fill 16% mix.
 - Coverage line 14px ink-500: "79 of 89 rounds shot-tracked".
-- One sentence under the figure says whether the team is better, worse or not clearly changed, and what a normal swing is. (The ring that read "21% gap
-  closed" set two single weeks against each other, whatever lay between, and is gone since 2026-12-22.)
-- The chart shades the usual week (`sgUsual`), and a week with fewer than 3 whole rounds is an open dot.
+- One sentence under the figure says whether the team is better, worse or not
+  clearly changed, and what a normal swing is. (The ring that read "21% gap
+  closed" set two single weeks against each other, whatever lay between, and is
+  gone since 2026-12-22.)
+- The chart shades the usual week (`sgUsual`), and a week with fewer than 3
+  whole rounds is an open dot.
 - Trend chart: full card width, 190 tall desktop. Y axis on the right, ticks 0
   to −4 at 1, labels 12px ink-500.
   "Tour pro" dashed line at 0 with its label above the left end. Line 2px
@@ -142,8 +146,9 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
 
 - Card padding 16/18, gap 12. Head: 28px rounded-8 icon square (green or brass
   fill) + title 14 semibold.
-- **Biggest movers:** up to three rows, those slipping first: arrow, name, leg, change. Only a change past the player's
-  normal swing (2 standard errors) is listed; with none, "No one has moved past their normal swing."
+- **Biggest movers:** up to three rows, those slipping first: arrow, name, leg,
+  change. Only a change past the player's normal swing (2 standard errors) is
+  listed; with none, "No one has moved past their normal swing."
 - **Best round this season:** avatar, name, event and round, figure "67" 34 +
   "−5" to par, right note "+2.9 strokes
   gained · 4 birdies, no bogeys on the back".

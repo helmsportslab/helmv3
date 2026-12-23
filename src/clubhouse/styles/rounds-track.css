@@ -1480,7 +1480,7 @@ path.ch-rt-map__shot {
   margin-top: 16px;
 }
 .ch-rt-opts + .ch-rt-drop {
-  margin-top: 16px;
+  margin-top: var(--ch-space-4);
 }
 .ch-rt-opts__k {
   margin: 0 0 2px;

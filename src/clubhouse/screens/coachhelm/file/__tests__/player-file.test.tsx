@@ -235,6 +235,16 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     expect(inGroup[0]!.tagName).toBe('BUTTON');
   });
 
+  it('with only reads still learning, the coach sees that line and no empty box above it', () => {
+    const base = previewPlayerFile('default');
+    const reads = base.cards.reads.map((d) => ({ ...d, base: { ...d.base, learning: true } }));
+    render(<PlayerFile load={{ status: 'ready', data: { ...base, cards: { ...base.cards, reads, dismissed: [] } } }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-anchor="reads"]')!;
+    expect(card.querySelector('details[data-ch-hf-learning]')).not.toBeNull();
+    expect([...card.querySelectorAll('.rows')].filter((r) => r.childElementCount === 0)).toHaveLength(0);
+    expect(card.textContent).not.toContain('No reads yet');
+  });
+
   it('What’s working says its figure once: the title carries it, and the line under it is the area and how firm the read is', () => {
     render(<YourWeek load={{ status: 'ready', data: week('default') }} />, { wrapper: Wrap });
     const row = within(screen.getByRole('region', { name: 'What’s working' })).getByRole('button');

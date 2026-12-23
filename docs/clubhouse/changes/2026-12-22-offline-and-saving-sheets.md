@@ -15,6 +15,8 @@ offline. That page needs a connection. This one stays open." (CH-1914).
   refresh is skipped until the signal is back.
 - It goes by what the phone reports. Wi-Fi that is connected but dead still
   reads as online. Back, forward and `window.location` moves are untouched.
+- The phone bar's Back slides the page off before it asks for the one beneath.
+  When that is refused, the page comes straight home (`lib/refused-move.ts`).
 - `lib/held-page.ts` reads Next internals. A Next upgrade that renumbers them
   fails `held-page.test.ts`.
 

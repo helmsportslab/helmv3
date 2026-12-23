@@ -4,11 +4,9 @@
  * that reads it hides or shows its empty line, never a made-up value. Strokes gained here is the team's own baseline
  * (`ChTeamStats.tour`, PGA Tour or LPGA Tour), never D1 or college.
  */
-import { deltaTone, diffSe, POOLED_LEG_SD, sampleSd, standardError } from '../lib/stats-signal';
+import { deltaTone, diffSe, POOLED_LEG_SD, sampleSd, standardError, WEEK_MIN_ROUNDS } from '../lib/stats-signal';
 import { effectiveCount, weightedMean, windowChangeSe, type HoleCount } from './stats-weight';
 
-/** The whole rounds behind a week before its dot is solid and it counts toward the usual week. */
-export const WEEK_MIN_ROUNDS = 3;
 /** The fewest such weeks before the trend says what a usual week is. */
 export const USUAL_MIN_WEEKS = 4;
 /** The most players the movers tile names. */

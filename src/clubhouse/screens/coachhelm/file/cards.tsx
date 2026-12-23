@@ -531,7 +531,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       />
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
         <p className="card__n ch-hf-none">No reads yet</p>
-      ) : (
+      ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <div className="rows">
           {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
           {mine &&
