@@ -122,4 +122,12 @@ describe('get_team_strokes_gained is a chartable read on the one strokes-gained 
     // A figure that is not in the read is still caught.
     expect(verdict(said.replace(String(a.short), '-7.77')).unmatched).toEqual(['-7.77']);
   });
+
+  it('never takes the clock time a read was made for a golf figure', async () => {
+    const env: ToolEnvelope = await read(rows);
+    // A read made 7.77 seconds past the minute held a "7.77", so a made-up figure of that size passed.
+    const at = '2026-11-08T02:11:07.770Z';
+    const stamped: ToolEnvelope = { ...env, measurements: env.measurements.map((m) => ({ ...m, as_of: at })) };
+    expect(checkGrounding('Short game is -7.77 strokes a round.', [stamped]).unmatched).toEqual(['-7.77']);
+  });
 });
