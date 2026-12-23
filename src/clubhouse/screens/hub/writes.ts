@@ -4,15 +4,22 @@ import { acknowledgeAnnouncement } from '@/app/golf/actions/communication';
 import { createEnrichedAnnouncement, deleteAnnouncement, getAnnouncementDetail, updateAnnouncement } from '@/app/golf/actions/announcements';
 import { markTravelSeen } from '@/app/golf/actions/player-notifications';
 import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
-import { createGolfDocument, deleteGolfDocument, getPreviewUrl, prepareGolfDocumentUpload } from '@/app/golf/actions/documents';
+import { createGolfDocument, deleteGolfDocument, getPreviewUrl, prepareGolfDocumentUpload, replaceGolfDocumentFile, updateDocument } from '@/app/golf/actions/documents';
 import { respondToEvent, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { completeTask, createTask, deleteTask, uncompleteTask } from '@/app/golf/actions/tasks';
 import { createGolfTravelItinerary, deleteGolfTravelItinerary, getTravelerClassConflicts, updateGolfTravelItinerary } from '@/app/golf/actions/travel';
 import type { ChHubUrgency } from '../../data/hub';
 import type { ChTravelerClass, ChTripWindow } from '../../data/hub-shape';
 import { putWithProgress } from '../recruiting/upload';
-import { uploadTeamDocument } from './upload';
+import { replaceTeamDocument, uploadTeamDocument, type ChHubUpload } from './upload';
 import type { ServerResult } from '../../lib/use-action';
+
+/** A change to a file in Documents; what is left out stays. */
+export interface ChHubFileChange {
+  title?: string;
+  folder?: string | null;
+  playersCanOpen?: boolean;
+}
 
 /**
  * Every Team Hub write, as the page calls it. The live set wraps the actions
@@ -46,7 +53,11 @@ export interface ChHubWrites {
    * classes that overlap the window come back. `partial` means a read behind the answer failed, so it is not an all-clear.
    */
   travelerClasses(input: ChTripWindow & { teamId: string; playerIds: string[] }): Promise<ServerResult<{ classes: ChTravelerClass[]; partial: boolean }>>;
-  uploadDocument(input: { teamId: string; file: File; folder: string | null }): Promise<ServerResult>;
+  uploadDocument(input: ChHubUpload): Promise<ServerResult>;
+  /** Changes a file's name, its folder (null: Team) or who can open it; only what is given is written. */
+  editDocument(id: string, change: ChHubFileChange): Promise<ServerResult>;
+  /** Swaps the file behind a document; its name, folder and who can open it stay. */
+  replaceDocument(input: { id: string; teamId: string; file: File }): Promise<ServerResult>;
   deleteDocument(id: string): Promise<ServerResult>;
   /** Saves what Edit shows: the trip's fields and its dates and times, a blank clearing one. */
   editTrip(input: ChTripEdit, tell?: boolean): Promise<ServerResult>;
@@ -169,6 +180,15 @@ export const LIVE_HUB_WRITES: ChHubWrites = {
   travelerClasses: (i) => getTravelerClassConflicts(i),
   // UP-1: the file goes straight to Storage on a signed URL, never through a server action's body (hub/upload.ts).
   uploadDocument: (i) => uploadTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), create: createGolfDocument }, i),
+  async editDocument(id, change) {
+    const res = await updateDocument(id, {
+      ...(change.title !== undefined && { title: change.title }),
+      ...(change.folder !== undefined && { folder: change.folder }),
+      ...(change.playersCanOpen !== undefined && { playerVisible: change.playersCanOpen }),
+    });
+    return res.error || !res.data ? { success: false, error: res.error ?? undefined } : { success: true };
+  },
+  replaceDocument: (i) => replaceTeamDocument({ prepare: prepareGolfDocumentUpload, put: (url, file, type) => putWithProgress(url, file, type), replace: replaceGolfDocumentFile }, i),
   deleteDocument: (id) => deleteGolfDocument(id),
   editTrip: (i, tell) =>
     updateGolfTravelItinerary({

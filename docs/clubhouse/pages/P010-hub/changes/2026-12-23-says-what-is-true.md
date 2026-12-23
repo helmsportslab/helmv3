@@ -3,10 +3,10 @@
 ## 2026-12-23 — Home, Announcements, Tasks and Documents say what is true and open what they show
 
 ```text
-Design package: none (root causes HUB-C04, C08, C13, C19, C20, C21, C22, C24, C28, C29, C26, C27, EAR-C6, EAR-C72)
+Design package: none (root causes HUB-C04, C08, C13, C19, C20, C21, C22, C24, C28, C29, C26, C27, EAR-C6, EAR-C72, C10, C14, C15, C30)
 PR/commit:      agent/people-majors
-Contract IDs:   none
-Actions:        none
+Contract IDs:   100511, 100512, 100626 (new)
+Actions:        replaceGolfDocumentFile (new); updateDocument refuses a blank name
 Data impact:    none (the week read also asks for end_time)
 Held items:     none
 ```
@@ -42,10 +42,14 @@ Held items:     none
 - Both trip forms take the hotel's address and phone, rooms, uniform, gear and
   flight details, and Travel shows them. The address opens a map and the phone
   number calls. The icon and the words follow the ride: "Van leaves 11:00 AM".
+- After picking files a coach names each one, picks its folder and says who can
+  open it: everyone on the team or only coaches. Then it uploads.
+- A file's menu has Rename, Replace file, Move, Only coaches or Share with
+  players, and Delete. Replacing keeps the name, folder and who can open it.
 
 ### Verification
 
 - `data/__tests__/hub-majors.test.ts`, `hub-late-tasks.test.ts`, `hub-trip-days.test.ts`, `screens/hub/__tests__/hub-next.test.tsx`,
   `hub-summary.test.ts`, `hub-due-label.test.ts`, `hub-trip-to-go.test.ts`,
-  `__tests__/hub-trip-manage.test.tsx`,
+  `__tests__/hub-trip-manage.test.tsx`, `__tests__/hub-documents.test.tsx`, `src/app/golf/actions/__tests__/documents-coach-only.test.ts`,
   `src/lib/golf/__tests__/trip-notice.test.ts`, `src/app/golf/actions/__tests__/travel.test.ts`.

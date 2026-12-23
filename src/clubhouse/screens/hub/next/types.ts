@@ -70,6 +70,11 @@ export interface HubNextProps {
   onOpen: (f: ChHubFile) => void;
   onUpload: (files: File[]) => void;
   onDeleteFile?: (f: ChHubFile) => void;
+  /** A coach's changes to a file: its name, its folder (`folder` is the one it is listed under), who can open it, the file itself. */
+  onRenameFile?: (f: ChHubFile) => void;
+  onMoveFile?: (f: ChHubFile, folder: string) => void;
+  onFileReaders?: (f: ChHubFile, playersCanOpen: boolean) => void;
+  onReplaceFile?: (f: ChHubFile, next: File) => void;
   docsPicker: { current: (() => void) | null };
 
   readUpdates: ReadonlySet<string>;

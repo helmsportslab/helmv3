@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1981 controls in 449 files; 20 forward their caller's id.
+1987 controls in 450 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1411,22 +1411,31 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P010 Team Hub
 
-61 controls.
+67 controls.
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 548 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 558 `Button` "{label}" (button, onClick)
+- CTL-P010-001 602 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 612 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
 - CTL-P010-005 127 `Button` "Try again" (button, onClick) CH-10212
 
+### `src/clubhouse/screens/hub/file-sheets.tsx`
+
+- CTL-P010-107 104 `Button` "Cancel" (button, onClick)
+- CTL-P010-108 107 `Button` "Upload" (button, onClick)
+- CTL-P010-109 149 `button` "Upload (Return key) (ledger)" (button)
+- CTL-P010-110 236 `Button` "Cancel" (button, onClick)
+- CTL-P010-111 239 `Button` "{Saving…|{Rename|Move}}" (button, onClick)
+- CTL-P010-112 253 `button` "Save (Return key) (ledger)" (button)
+
 ### `src/clubhouse/screens/hub/next/docs.tsx`
 
 - CTL-P010-076 54 `button` "{Uploading…|{Tap to add files|Dr…" (button, onClick)
-- CTL-P010-077 135 `button` "Open {title}, {text}" (button, onClick)
-- CTL-P010-078 165 `button` "More for {title}" (button)
+- CTL-P010-077 171 `button` "Open {title}, {text}" (button, onClick)
+- CTL-P010-078 194 `button` "More for {title}" (button)
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 

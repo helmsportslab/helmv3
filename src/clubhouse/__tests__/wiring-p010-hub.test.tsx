@@ -80,6 +80,8 @@ function writes(over: Partial<ChHubWrites> = {}): ChHubWrites {
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
     ...over,
   } as ChHubWrites;
@@ -400,6 +402,7 @@ describe('Documents takes what Fairway’s Documents takes', () => {
     const w = show(PREVIEW_HUB_COACH, writes(), 'docs');
     const files = [new File(['x'], 'setup.exe', { type: 'application/x-msdownload' }), sized(new File(['x'], 'Film.mov', { type: 'video/quicktime' }), 30 * 1024 * 1024), new File(['x'], 'Rules.pdf', { type: 'application/pdf' })];
     fireEvent.drop(screen.getByRole('button', { name: /Drop files to share with the team/ }), { dataTransfer: { files } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload' }));
     await waitFor(() => expect(w.uploadDocument).toHaveBeenCalledTimes(1));
     expect((w.uploadDocument as ReturnType<typeof vi.fn>).mock.calls[0]![0].file.name).toBe('Rules.pdf');
     expect(await screen.findByText('setup.exe can’t be shared')).toBeTruthy();

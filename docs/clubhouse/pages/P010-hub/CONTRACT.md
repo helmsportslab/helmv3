@@ -123,6 +123,8 @@ CH-10008's code.
 | 100508 | CH-10108 | `A_TASK_FOR_NOBODY` | A task for nobody |
 | 100509 | CH-10109 | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | Plan a trip: a chosen traveler has a class during the trip |
+| 100511 | CH-10111 | `A_NEW_FOLDER_WITH_NO_NAME` | A new folder for a file with no name |
+| 100512 | CH-10112 | `A_FILE_WITH_NO_NAME` | A file with no name |
 
 ## 06 — Server / system error
 
@@ -164,6 +166,7 @@ included (101401).
 | 100623 | CH-10012 | `A_POST_GOES_OUT_BUT_ITS_FILES` | A post goes out but its files don't attach |
 | 100624 | CH-10212 | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
+| 100626 | CH-10014 | `CHANGING_A_FILE_FAILS` | Changing a file's name, folder or who can open it fails |
 
 ## 07 — Network / offline
 

@@ -58,6 +58,8 @@ function writes(over: Partial<ChHubWrites> = {}): ChHubWrites {
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
     ...over,
   };

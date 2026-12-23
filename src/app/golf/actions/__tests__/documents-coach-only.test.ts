@@ -43,6 +43,7 @@ import {
   deleteVersion,
   getDocumentVersions,
   getPreviewUrl,
+  replaceGolfDocumentFile,
   revertToVersion,
   updateDocument,
   uploadGolfDocument,
@@ -309,5 +310,48 @@ describe('a player reads only documents shared with players', () => {
     role = 'player';
     isPublic = true;
     expect((await getDocumentVersions(DOC_ID)).error).toBeNull();
+  });
+});
+
+describe('replaceGolfDocumentFile (HUB-C30)', () => {
+  const next = { name: 'v2.pdf', type: 'application/pdf', size: 10, storagePath: `golf-documents/${TEAM_ID}/new.pdf` };
+
+  /** The two writes a replacement makes, recorded by table. */
+  function recordWrites() {
+    const writes: Array<{ table: string; row: Record<string, unknown> }> = [];
+    const base = fromMock.getMockImplementation()!;
+    fromMock.mockImplementation((table: string) => {
+      const c = base(table) as Record<string, unknown>;
+      for (const m of ['insert', 'update']) c[m] = vi.fn((row: Record<string, unknown>) => (writes.push({ table, row }), c));
+      return c;
+    });
+    return writes;
+  }
+
+  it('refuses a player, and a coach naming another team’s file, before writing anything', async () => {
+    const writes = recordWrites();
+    role = 'player';
+    expect((await replaceGolfDocumentFile(DOC_ID, next)).error).toMatch(/only a coach/i);
+    role = 'coach';
+    for (const storagePath of ['golf-documents/other-team/new.pdf', `golf-documents/${TEAM_ID}/../x.pdf`, `golf-documents/${TEAM_ID}/a/b.pdf`]) {
+      expect((await replaceGolfDocumentFile(DOC_ID, { ...next, storagePath })).success).toBe(false);
+    }
+    expect(writes).toEqual([]);
+  });
+
+  it('records the next version and points the document at it, leaving its name, folder and readers alone', async () => {
+    const writes = recordWrites();
+    expect(await replaceGolfDocumentFile(DOC_ID, next)).toEqual({ success: true });
+    expect(writes.map((w) => w.table)).toEqual(['golf_document_versions', 'golf_documents']);
+    expect(writes[0]!.row).toMatchObject({ document_id: DOC_ID, version_number: 2, storage_path: next.storagePath, file_name: 'v2.pdf', mime_type: 'application/pdf' });
+    expect(Object.keys(writes[1]!.row).sort()).toEqual(['file_size', 'file_type', 'file_url', 'version_count']);
+  });
+
+  it('updateDocument refuses a blank name and stores a blank folder as none', async () => {
+    const writes = recordWrites();
+    expect((await updateDocument(DOC_ID, { title: '  ' })).error).toMatch(/name/i);
+    expect(writes).toEqual([]);
+    await updateDocument(DOC_ID, { title: ' Waiver ', folder: ' ' });
+    expect(writes[0]!.row).toEqual({ title: 'Waiver', folder: null });
   });
 });

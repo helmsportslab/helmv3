@@ -25,8 +25,11 @@ import { PhoneIconAction } from '../../ui/PhoneBar';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
+import { regroup, type ChHubFileEdit } from './file-edits';
+import { FileSheet, UploadSheet, type ChHubFileEditing, type ChHubUploadPlan } from './file-sheets';
 import { HubNext } from './next/HubNext';
 import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
+import type { ChHubUpload } from './upload';
 import { uploadRefusal } from './upload-rules';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
@@ -144,6 +147,14 @@ export function TeamHub({
   const [confirm, setConfirm] = useState<Pending>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // The files picked for upload, while the sheet asks their names, folder and readers; and the file being renamed or moved.
+  const [picked, setPicked] = useState<File[] | null>(null);
+  const [fileEditing, setFileEditing] = useState<ChHubFileEditing | null>(null);
+  const [fileEdits, setFileEdits] = useState(() => new Map<string, ChHubFileEdit>());
+  const onFileSaved = (id: string, change: ChHubFileEdit) => {
+    setFileEdits((m) => new Map(m).set(id, { ...m.get(id), ...change }));
+    refresh();
+  };
 
   const refresh = () => router.refresh();
   // Team Hub's badge (a player's unread posts, open tasks and new trips) is a polled feed: a write that changes it reads
@@ -263,12 +274,40 @@ export function TeamHub({
   const batch = useRef(0);
   const upload = useAction(
     'hub.uploadDocument',
-    async (f: File) => {
-      const res = await writes.uploadDocument({ teamId: data.teamId, file: f, folder: null });
+    async (i: Omit<ChHubUpload, 'teamId'>) => {
+      const res = await writes.uploadDocument({ teamId: data.teamId, ...i });
       if (normalise(res).success) refresh();
       return res;
     },
-    (f) => ({ done: batch.current > 1 ? '' : `${f.name} shared with the team`, failed: `Couldn’t upload ${f.name}`, hint: 'Check the file is under 25 MB and try again.', code: 'CH-10008' }),
+    (i) => ({
+      done: batch.current > 1 ? '' : i.playersCanOpen === false ? `${i.title ?? i.file.name} added for coaches` : `${i.title ?? i.file.name} shared with the team`,
+      failed: `Couldn’t upload ${i.file.name}`,
+      hint: 'Check the file is under 25 MB and try again.',
+      code: 'CH-10008',
+    }),
+  );
+  const replace = useAction(
+    'hub.replaceDocument',
+    async (f: ChHubFile, file: File) => {
+      const res = await writes.replaceDocument({ id: f.id, teamId: data.teamId, file });
+      if (normalise(res).success) refresh();
+      return res;
+    },
+    (f, file) => ({ done: `${f.title} now opens ${file.name}`, failed: `Couldn’t replace ${f.title}`, hint: 'The file it had is still there.', code: 'CH-10008' }),
+  );
+  const readers = useAction(
+    'hub.documentReaders',
+    async (f: ChHubFile, playersCanOpen: boolean) => {
+      const res = await writes.editDocument(f.id, { playersCanOpen });
+      if (normalise(res).success) onFileSaved(f.id, { isPublic: playersCanOpen });
+      return res;
+    },
+    (f, playersCanOpen) => ({
+      done: playersCanOpen ? `${f.title} shared with the team` : `Only coaches can open ${f.title} now`,
+      failed: playersCanOpen ? `Couldn’t share ${f.title}` : `Couldn’t change who can open ${f.title}`,
+      hint: playersCanOpen ? 'Only coaches can open it.' : 'Players can still open it.',
+      code: 'CH-10014',
+    }),
   );
   const remove = useAction(
     'hub.delete',
@@ -338,28 +377,42 @@ export function TeamHub({
   // A post's attachments: listed on request, each opened like a file in Documents (production's announcement card).
   const attachments = writes.announcementFiles ? { load: writes.announcementFiles, open: onOpen, opening } : undefined;
   const toast = useToast();
-  const onUpload = async (files: File[]) => {
-    // A file the documents bucket would refuse (its type or its 25 MB limit) is refused here, before it is sent, and
-    // the rest go on (upload-rules.ts; the types are Fairway Documents' picker list).
-    const sendable = files.filter((f) => {
-      const no = uploadRefusal(f);
-      if (no) {
-        haptic('error');
-        toast({ tone: 'error', title: no.title, body: no.body, code: 'CH-10008' });
-      }
-      return !no;
-    });
-    if (!sendable.length) return;
+  // A file the documents bucket would refuse (its type or its 25 MB limit) is refused here, before it is sent
+  // (upload-rules.ts; the types are Fairway Documents' picker list).
+  const canSend = (f: File) => {
+    const no = uploadRefusal(f);
+    if (no) {
+      haptic('error');
+      toast({ tone: 'error', title: no.title, body: no.body, code: 'CH-10008' });
+    }
+    return !no;
+  };
+  // The files that can go: a sheet asks what each is called, where they go and who can open them, then they are sent.
+  const onUpload = (files: File[]) => {
+    const sendable = files.filter(canSend);
+    if (sendable.length) setPicked(sendable);
+  };
+  const onSend = async ({ files, folder, playersCanOpen }: ChHubUploadPlan) => {
+    setPicked(null);
     setUploading(true);
-    batch.current = sendable.length;
-    let shared = 0;
+    batch.current = files.length;
+    let sent = 0;
     try {
-      for (const f of sendable) if ((await upload.run(f)).success) shared += 1;
+      for (const f of files) if ((await upload.run({ ...f, folder, playersCanOpen })).success) sent += 1;
     } finally {
       batch.current = 0;
       setUploading(false);
     }
-    if (sendable.length > 1 && shared > 0) toast({ title: shared === 1 ? '1 file shared with the team' : `${shared} files shared with the team` });
+    if (files.length > 1 && sent > 0) toast({ title: `${plural(sent, 'file')} ${playersCanOpen ? 'shared with the team' : 'added for coaches'}` });
+  };
+  const onReplaceFile = async (f: ChHubFile, next: File) => {
+    if (!canSend(next)) return;
+    setUploading(true);
+    try {
+      await replace.run(f, next);
+    } finally {
+      setUploading(false);
+    }
   };
   const onConfirmDelete = () => {
     if (confirm) void remove.run(confirm);
@@ -392,7 +445,8 @@ export function TeamHub({
     },
     onReopen: () => setAssign(true),
   };
-  const docs = useMemo(() => ({ ...data.documents, folders: data.documents.folders.map((f) => ({ ...f, files: f.files.filter((d) => !gone.has(d.id)) })).filter((f) => f.files.length) }), [data.documents, gone]);
+  const docs = useMemo(() => ({ ...data.documents, folders: regroup(data.documents.folders, gone, fileEdits) }), [data.documents, gone, fileEdits]);
+  const folderNames = docs.folders.map((f) => f.name);
   const isAcked = (a: ChHubAnnouncement) => a.acked || acked.has(a.id);
   // Home's post: the newest that loaded still waiting on this player, else the newest (no pinned posts yet, Q-70). It is
   // read from what loaded, so a Got it this visit leaves the post in place (acknowledged) instead of swapping in another.
@@ -649,10 +703,14 @@ export function TeamHub({
               queue={queue}
               docs={docs}
               opening={opening}
-              uploading={uploading || upload.pending}
+              uploading={uploading || upload.pending || replace.pending}
               onOpen={onOpen}
               onUpload={onUpload}
               onDeleteFile={coach ? (f) => askDelete({ kind: 'file', f }) : undefined}
+              onRenameFile={coach ? (f) => setFileEditing({ file: f, folder: '', kind: 'rename' }) : undefined}
+              onMoveFile={coach ? (f, folder) => setFileEditing({ file: f, folder, kind: 'move' }) : undefined}
+              onFileReaders={coach ? (f, playersCanOpen) => void readers.run(f, playersCanOpen) : undefined}
+              onReplaceFile={coach ? (f, next) => void onReplaceFile(f, next) : undefined}
               docsPicker={docsPicker}
               readUpdates={readUpdates}
               onOpenUpdate={onOpenUpdate}
@@ -677,6 +735,8 @@ export function TeamHub({
           <TripSheet open={tripOpen} onClose={() => setTripOpen(false)} teamId={data.teamId} events={data.tripEvents} players={data.players} playersError={data.playersError} write={writes.planTrip} writeTravelers={writes.setTravelers} readClasses={writes.travelerClasses} onDone={refresh} />
           <TripEditSheet trip={editingTrip} onClose={() => setEditingTrip(null)} write={writes.editTrip} onDone={refresh} />
           <AssignSheet open={assign} onClose={() => setAssign(false)} teamId={data.teamId} players={data.players} playersError={data.playersError} write={writes.assignTask} onDone={refresh} provisional={provisionalTask} />
+          <UploadSheet files={picked} folders={folderNames} onClose={() => setPicked(null)} onSend={(plan) => void onSend(plan)} />
+          <FileSheet editing={fileEditing} folders={folderNames} onClose={() => setFileEditing(null)} write={writes.editDocument} onSaved={onFileSaved} />
           <ConfirmDelete
             open={!!confirm}
             noun={confirm?.kind === 'ann' ? 'announcement' : confirm?.kind === 'task' ? 'task' : confirm?.kind === 'trip' ? 'trip' : 'file'}

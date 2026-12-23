@@ -2,14 +2,14 @@
 
 /**
  * Team Hub "Next up", Documents (docs/clubhouse/team-hub SPEC 6): the coach's drop zone, then each folder's files. Upload,
- * open and delete are TeamHub's own (upload.ts, upload-rules.ts unchanged).
+ * open, change and delete are TeamHub's own (upload.ts, upload-rules.ts, file-sheets.tsx).
  */
-import { Download, Ellipsis, FileSpreadsheet, FileText, FileType, Folder, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
+import { Download, Ellipsis, FileSpreadsheet, FileText, FileType, Folder, FolderInput, Image as ImageIcon, Lock, Pencil, Replace, Trash2, Upload, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { ChHubFile } from '../../../data/hub';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
-import { Menu } from '../../../ui/Menu';
+import { Menu, type MenuItem } from '../../../ui/Menu';
 import { plural } from '../../../lib/plural';
 import { HUB_UPLOAD_ACCEPT } from '../upload-rules';
 import { HubCard, HubFailed, HubStep } from './cards';
@@ -95,8 +95,30 @@ function DropZone({ p }: { p: HubNextProps }) {
   );
 }
 
+/** A coach's menu on one file. A practice plan's row has no file behind it: it is changed on its plan page, so only Delete. */
+function fileMenu(p: HubNextProps, d: ChHubFile, folder: string, pickReplacement: (f: ChHubFile) => void): MenuItem[] {
+  const remove: MenuItem = { label: d.planId ? 'Delete plan' : 'Delete file', icon: Trash2, danger: true, onSelect: () => p.onDeleteFile?.(d) };
+  if (d.planId || !p.onRenameFile) return [remove];
+  return [
+    { label: 'Rename', icon: Pencil, onSelect: () => p.onRenameFile?.(d) },
+    { label: 'Replace file', icon: Replace, disabled: p.uploading, onSelect: () => pickReplacement(d) },
+    { label: 'Move', icon: FolderInput, onSelect: () => p.onMoveFile?.(d, folder) },
+    d.isPublic
+      ? { label: 'Only coaches', icon: Lock, caption: 'Players stop seeing it', onSelect: () => p.onFileReaders?.(d, false) }
+      : { label: 'Share with players', icon: Users, caption: 'Everyone on the team can open it', onSelect: () => p.onFileReaders?.(d, true) },
+    { kind: 'separator' },
+    remove,
+  ];
+}
+
 export function HubDocs({ p }: { p: HubNextProps }) {
   const coach = p.data.role === 'coach';
+  const replacement = useRef<HTMLInputElement>(null);
+  const replacing = useRef<ChHubFile | null>(null);
+  const pickReplacement = (f: ChHubFile) => {
+    replacing.current = f;
+    replacement.current?.click();
+  };
   const folders = [...p.docs.folders].sort((a, b) => {
     const ia = FOLDER_ORDER.indexOf(a.name);
     const ib = FOLDER_ORDER.indexOf(b.name);
@@ -107,6 +129,20 @@ export function HubDocs({ p }: { p: HubNextProps }) {
       {coach && !p.data.documents.error ? (
         <HubStep order={0}>
           <DropZone p={p} />
+          <input
+            ref={replacement}
+            type="file"
+            data-ch-replace=""
+            accept={HUB_UPLOAD_ACCEPT}
+            hidden
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(e) => {
+              const next = e.target.files?.[0];
+              e.target.value = '';
+              if (next && replacing.current) p.onReplaceFile?.(replacing.current, next);
+            }}
+          />
         </HubStep>
       ) : null}
       {p.data.documents.error ? (
@@ -153,14 +189,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
                           <Menu
                             label={`More for ${d.title}`}
                             align="end"
-                            items={[
-                              {
-                                label: d.planId ? 'Delete plan' : 'Delete file',
-                                icon: Trash2,
-                                danger: true,
-                                onSelect: () => p.onDeleteFile!(d),
-                              },
-                            ]}
+                            items={fileMenu(p, d, f.name, pickReplacement)}
                             trigger={(t) => (
                               <button data-ctl="CTL-P010-078" type="button" className="ch-hn-ibtn" aria-label={`More for ${d.title}`} {...t}>
                                 <Icon icon={Ellipsis} size={18} />

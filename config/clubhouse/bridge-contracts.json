@@ -13580,6 +13580,28 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100511,
+    "page": "P010",
+    "category": 5,
+    "item": 11,
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "chCode": "CH-10111",
+    "meaning": "A new folder for a file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100512,
+    "page": "P010",
+    "category": 5,
+    "item": 12,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10112",
+    "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13851,6 +13873,17 @@
     "name": "SAVING_AN_EDIT_TO_A_TRIP_FAILS",
     "chCode": "CH-10013",
     "meaning": "Saving an edit to a trip fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100626,
+    "page": "P010",
+    "category": 6,
+    "item": 26,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10014",
+    "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },

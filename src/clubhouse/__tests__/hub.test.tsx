@@ -82,6 +82,8 @@ function writes(over: Partial<ChHubWrites> = {}): ChHubWrites {
     editTrip: vi.fn(ok),
     deleteTrip: vi.fn(ok),
     uploadDocument: vi.fn(ok),
+    editDocument: vi.fn(ok),
+    replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
     ...over,
   };
@@ -505,9 +507,10 @@ describe('Team Hub · coach', () => {
     show(PREVIEW_HUB_COACH, writes(), 'docs');
     const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, [new File(['x'], 'A.pdf', { type: 'application/pdf' }), new File(['x'], 'B.pdf', { type: 'application/pdf' }), new File(['x'], 'C.pdf', { type: 'application/pdf' })]);
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await screen.findByText('3 files shared with the team');
-    expect(screen.queryByText('A.pdf shared with the team')).toBeNull();
-    expect(screen.queryByText('B.pdf shared with the team')).toBeNull();
+    expect(screen.queryByText('A shared with the team')).toBeNull();
+    expect(screen.queryByText('B shared with the team')).toBeNull();
   });
 
   it('100101 Home: the trip, the week with replies as counts, who owes what, and the newest post’s receipts', async () => {
@@ -940,6 +943,7 @@ describe('Team Hub · coach', () => {
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
     const input = document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement;
     await user.upload(input, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10401', /Uploading/);
     expect(up).toHaveBeenCalledWith(expect.objectContaining({ teamId: 't1', folder: null }));
     release({ success: false });
@@ -1538,9 +1542,10 @@ const scenarios: Scenario[] = [
     data: PREVIEW_HUB_COACH,
     tab: 'docs',
     failed: /Couldn’t upload Local rules\.pdf/,
-    done: 'Local rules.pdf shared with the team',
+    done: 'Local rules shared with the team',
     drive: async (user) => {
       await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+      await user.click(await screen.findByRole('button', { name: 'Upload' }));
     },
     notYet: () => expect(router.refresh).not.toHaveBeenCalled(),
     landed: async () => {
@@ -1704,6 +1709,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       .mockImplementationOnce(() => new Promise<{ success: boolean }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ uploadDocument: up }), 'docs');
     await user.upload(document.querySelector('.ch-hn input[type="file"]') as HTMLInputElement, new File(['x'], 'Local rules.pdf', { type: 'application/pdf' }));
+    await user.click(await screen.findByRole('button', { name: 'Upload' }));
     await expectCode('CH-10008');
     expect(code('CH-10401')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -2925,7 +2931,8 @@ describe('Team Hub · this file', () => {
   it('102401 every catalog row of kinds 0 to 5 that is not marked preview is named by a test here, and so is every Bridge ID this page proves', () => {
     const root = process.cwd();
     const read = (file: string) => readFileSync(join(root, file), 'utf8');
-    const own = read('src/clubhouse/__tests__/hub.test.tsx');
+    // Documents' own codes (HUB-C30) are proved in its own file.
+    const own = read('src/clubhouse/__tests__/hub.test.tsx') + read('src/clubhouse/__tests__/hub-documents.test.tsx');
     const rows = [...read('docs/clubhouse/catalog/hub.md').matchAll(/^\|\s*(CH-10[0-5]\d\d)\s*\|.*$/gm)]
       .filter((m) => !/\|\s*preview\s*\|\s*$/.test(m[0].trim()) && !/retired/i.test(m[0]))
       .map((m) => m[1]!);
