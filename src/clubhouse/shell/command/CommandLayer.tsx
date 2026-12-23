@@ -7,16 +7,17 @@ import { chLater, useChLater } from '../../lib/later';
 import { useToast } from '../../ui/Toast';
 import { chTrail } from '../../lib/track';
 import { CH_SETTINGS_ITEM, type ChRole } from '../nav';
-import type { ChPaletteEvent, ChPerson, ChRecent } from './commands';
+import type { ChPaletteEvent, ChPaletteEventRead, ChPerson, ChRecent } from './commands';
 import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { isRealUpNext } from '../menu-data';
 import { useSectionMenu } from '../section-menu-state';
 import { CH_PALETTE_EVENT, useCommandDesktop, useSearchPlace } from './palette-open';
-import type { ChPeopleState, GlassSearch } from './GlassSearch';
+import type { GlassSearch } from './GlassSearch';
 import { readOneKey } from './one-key';
 import { notePlayer, noteVisit, readPlayers, readRecent } from './recent';
 import type { ShortcutsSheet } from './ShortcutsSheet';
+import { usePaletteRead } from './use-palette-read';
 import { interpretKey, isApple, isInOverlay, isTypingTarget, itemForDigit, itemForLetter, modalOpen, navLetters, pageSearchField, SEQUENCE_WINDOW_MS, type ChKeyOutcome } from './shortcuts';
 
 /**
@@ -57,7 +58,7 @@ export function CommandLayer({
    */
   loadPeople?: () => Promise<readonly ChPerson[] | null>;
   /** A coach's tournaments and qualifiers by name, read with the players (coach audit 13 Nov 2026, §2). Injected in tests. */
-  loadEvents?: () => Promise<readonly ChPaletteEvent[] | null>;
+  loadEvents?: () => Promise<ChPaletteEventRead | null>;
 }) {
   const router = useRouter();
   const desktop = useCommandDesktop();
@@ -82,67 +83,32 @@ export function CommandLayer({
   // page (the Roster) publishes the new team's in its own effect, never after it. The scope is the person and the team, so a
   // different account on the same browser never inherits the last one's list.
   const peopleScope = `${userId}:${teamId ?? ''}`;
-  const seededFor = useRef<string | null>(null);
-  // Whether the coach's names are on their way (the palette's quiet loading line) or didn't come.
-  const [peopleState, setPeopleState] = useState<ChPeopleState>('idle');
   useLayoutEffect(() => {
     setPeopleScope(peopleScope);
-    seededFor.current = null;
-    setPeopleState('idle');
   }, [peopleScope]);
-  // Leaving the signed-in frame drops the names, and any reply still on its way. Sign-out ends in a page load, which
-  // empties memory anyway; the idle timeout's sign-out (useSessionActivity) goes to login as a client navigation, which
-  // would otherwise keep the list in memory until the next sign-in.
-  useEffect(
-    () => () => {
-      seededFor.current = null;
-      clearPeople();
-    },
-    [],
-  );
-  // The coach's names are read once per scope, when the palette first opens (decision 16); a page's own list still takes
-  // precedence (people.ts). A reply for a scope that has since changed is dropped. Only a coach's are ever read.
-  const seedOnOpen = useCallback(() => {
-    if (role !== 'coach' || seededFor.current === peopleScope) return;
-    seededFor.current = peopleScope;
-    const forScope = peopleScope;
-    setPeopleState('loading');
-    // No list (null) or a throw: the next opening asks again.
-    const failed = () => {
-      if (seededFor.current !== forScope) return;
-      seededFor.current = null;
-      setPeopleState('failed');
-    };
-    void loadPeople()
-      .then((list) => {
-        if (seededFor.current !== forScope) return;
-        if (!list) return failed();
-        seedPeople(list);
-        setPeopleState('ready');
-      })
-      .catch(failed);
-  }, [role, peopleScope, loadPeople]);
-  // The team's tournaments and qualifiers, held for the scope they were read for: another team's are never searched. Read
-  // once per scope when the palette opens; one that didn't come is asked for at the next opening.
-  const [events, setEvents] = useState<{ scope: string; list: readonly ChPaletteEvent[] }>({ scope: '', list: [] });
-  const eventsFor = useRef<string | null>(null);
-  const seedEventsOnOpen = useCallback(() => {
-    if (role !== 'coach' || eventsFor.current === peopleScope) return;
-    eventsFor.current = peopleScope;
-    const forScope = peopleScope;
-    const failed = () => {
-      if (eventsFor.current === forScope) eventsFor.current = null;
-    };
-    void Promise.resolve()
-      .then(loadEvents)
-      .then((list) => {
-        if (eventsFor.current !== forScope) return;
-        if (!list) return failed();
-        setEvents({ scope: forScope, list });
-      })
-      .catch(failed);
-  }, [role, peopleScope, loadEvents]);
+  // Leaving the signed-in frame drops the names, and any reply still on its way (usePaletteRead). Sign-out ends in a page
+  // load, which empties memory anyway; the idle timeout's sign-out (useSessionActivity) goes to login as a client
+  // navigation, which would otherwise keep the list in memory until the next sign-in.
+  useEffect(() => clearPeople, []);
+  // The coach's names (decision 16) and the team's tournaments and qualifiers are read as the palette opens, and again at an
+  // opening a minute or more later, so a player approved or an event added since is found (SET-C68). Only a coach's are
+  // ever read. A page's own list still takes precedence while it is fresh (people.ts); events are held for the scope they
+  // were read for, so another team's are never searched.
+  const coach = role === 'coach';
+  const { state: peopleState, read: seedOnOpen } = usePaletteRead({ on: coach, scope: peopleScope, load: loadPeople, take: seedPeople });
+  const [events, setEvents] = useState<{ scope: string; list: readonly ChPaletteEvent[] }>({ scope: '', list: NO_EVENTS });
+  const { state: eventsState, read: seedEventsOnOpen } = usePaletteRead({
+    on: coach,
+    scope: peopleScope,
+    load: loadEvents,
+    whole: (r) => r.whole,
+    take: (r, scope) => setEvents({ scope, list: r.list }),
+  });
   const teamEvents = events.scope === peopleScope ? events.list : NO_EVENTS;
+  const readAgain = useCallback(() => {
+    seedOnOpen();
+    seedEventsOnOpen();
+  }, [seedOnOpen, seedEventsOnOpen]);
   useEffect(() => {
     setRecent(noteVisit(userId, role, pathname));
   }, [userId, role, pathname]);
@@ -160,10 +126,9 @@ export function CommandLayer({
     setOpens((n) => n + 1);
     setUsed((u) => ({ ...u, palette: true }));
     setPalette(true);
-    seedOnOpen();
-    seedEventsOnOpen();
+    readAgain();
     chTrail('command palette open');
-  }, [userId, peopleScope, warm, seedOnOpen, seedEventsOnOpen]);
+  }, [userId, peopleScope, warm, readAgain]);
 
   useEffect(() => {
     if (!desktop) return;
@@ -292,6 +257,8 @@ export function CommandLayer({
           people={people}
           peopleState={peopleState}
           events={teamEvents}
+          eventsState={eventsState}
+          onReadAgain={readAgain}
           recent={recent}
           recentPlayers={players}
           nextEvent={upNext && isRealUpNext(upNext) ? upNext : null}

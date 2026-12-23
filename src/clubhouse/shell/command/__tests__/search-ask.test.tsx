@@ -52,7 +52,7 @@ function mount({ on = true, ask = vi.fn() }: { on?: boolean; ask?: (t: string) =
             <SearchPill wide />
           </header>
           <main id="ch-canvas" />
-          <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => []} loadEvents={async () => []} />
+          <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => []} loadEvents={async () => ({ list: [], whole: true })} />
         </div>
       </Qc>
     </LazyMotion>,

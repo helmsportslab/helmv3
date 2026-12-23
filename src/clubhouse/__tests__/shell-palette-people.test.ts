@@ -40,27 +40,27 @@ describe('the palette people, read when the palette opens', () => {
     team.current = { role: 'coach', teamId: 't1', coachId: 'c1' };
   };
 
-  it('a coach gets the team’s active players as id and name, and nothing else about them', async () => {
+  it('a coach gets the team’s active and inactive players as id and name, the inactive ones marked, and nothing else about them', async () => {
     asCoach();
     let filters: Array<[string, unknown[]]> = [];
     tables.current = {
       golf_team_members: (f) => {
         filters = f;
-        return { data: [member('p1', 'Jonah', 'Okafor'), member('p2', 'Sofia', null), { status: 'active', player: null }] };
+        return { data: [member('p1', 'Jonah', 'Okafor'), member('p2', 'Sofia', null), { ...member('p3', 'Remy', 'Cole'), status: 'inactive' }, { status: 'active', player: null }] };
       },
     };
     const people = await getPalettePeople();
     expect(people).toEqual([
       { id: 'p1', name: 'Jonah Okafor' },
       { id: 'p2', name: 'Sofia' },
+      { id: 'p3', name: 'Remy Cole', detail: 'Inactive' },
     ]);
-    for (const p of people ?? []) expect(Object.keys(p).sort()).toEqual(['id', 'name']);
-    // The team the server resolved, active members (RLS returns nothing for an inactive one), and only the name columns.
+    // The team the server resolved, its active and inactive members (RLS returns no name for an inactive one today), and only the name columns.
     expect(filters).toEqual(
       expect.arrayContaining([
-        ['select', ['player:golf_players(id, first_name, last_name)']],
+        ['select', ['status, player:golf_players(id, first_name, last_name)']],
         ['eq', ['team_id', 't1']],
-        ['eq', ['status', 'active']],
+        ['in', ['status', ['active', 'inactive']]],
       ]),
     );
   });

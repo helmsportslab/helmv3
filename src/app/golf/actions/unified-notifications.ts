@@ -43,6 +43,7 @@ import {
   calendarUnreadCutoffIso,
   clampNotificationsLimit,
   composeFirstPage,
+  composeOlderCalendarPage,
   insightIdOfReceipt,
   mergeAndSortNotifications,
   normalizeCalendarNotificationRow,
@@ -52,6 +53,7 @@ import {
   type NotificationSource,
   type NotificationTeam,
   type NotificationTeamRef,
+  type NotificationTeamRefKind,
   type RawCalendarNotificationRow,
   type RawNotificationRow,
   type UnifiedNotificationItem,
@@ -120,10 +122,28 @@ async function expiredReceipts(
   }
 }
 
+interface NotificationsParams {
+  limit?: number;
+  before?: string;
+  /** Reads the calendar updates older than the cutoff instead, past this many already listed. */
+  olderCalendarSkip?: number;
+}
+
+/** Where each kind of thing a row can be about lives; every one has its team on it. */
+const TEAM_TABLES = [
+  ['conversation', 'golf_conversations'],
+  ['event', 'golf_events'],
+  ['task', 'golf_tasks'],
+  ['qualifier', 'golf_qualifiers'],
+  ['tournament', 'golf_tournaments'],
+  ['round', 'golf_rounds'],
+] as const satisfies ReadonlyArray<readonly [NotificationTeamRefKind, string]>;
+
 /**
  * The team each item is for (coach audit 13 Nov 2026, §2 and §7: with Guilford active, the bell showed Demo University's
- * messages with nothing to say whose they were). Neither table has a team column: a message's team is its conversation's,
- * read with the team's name in one embedded read, beside the names of teams a row's data names. Never fails the feed: a
+ * messages with nothing to say whose they were). Neither table has a team column: a row's team is that of what it is about
+ * (its conversation, event, task, qualifier, tournament or round), read with the team's name in one embedded read for each
+ * kind on the page, beside the names of teams a row's data names. Never fails the feed: a
  * read that errors or throws leaves every item with no team, and is logged.
  */
 async function withTeams(
@@ -134,21 +154,27 @@ async function withTeams(
   const keyOf = (i: Pick<UnifiedNotificationItem, 'source' | 'id'>) => `${i.source}:${i.id}`;
   const wanted = items.map((i) => refs.get(keyOf(i))).filter((r): r is NotificationTeamRef => !!r);
   if (!wanted.length) return items.map((i) => ({ ...i, team: null }));
-  const conversationIds = [...new Set(wanted.filter((r) => r.kind === 'conversation').map((r) => r.id))];
-  const teamIds = [...new Set(wanted.filter((r) => r.kind === 'team').map((r) => r.id))];
-  const byConversation = new Map<string, NotificationTeam | null>();
-  const byTeam = new Map<string, NotificationTeam>();
+  const teamOf = new Map<string, NotificationTeam | null>();
+  const idsOf = (kind: NotificationTeamRefKind) => [...new Set(wanted.filter((r) => r.kind === kind).map((r) => r.id))];
+  const teamIds = idsOf('team');
   try {
-    const [conversations, teams] = await Promise.all([
-      conversationIds.length
-        ? supabase.from('golf_conversations').select('id, team:golf_teams(id, name)').in('id', conversationIds)
-        : Promise.resolve({ data: [], error: null }),
-      teamIds.length ? supabase.from('golf_teams').select('id, name').in('id', teamIds) : Promise.resolve({ data: [], error: null }),
+    await Promise.all([
+      ...TEAM_TABLES.map(async ([kind, table]) => {
+        const ids = idsOf(kind);
+        if (!ids.length) return;
+        const { data, error } = await supabase.from(table).select('id, team:golf_teams(id, name)').in('id', ids);
+        if (error) throw error;
+        for (const row of (data ?? []) as Array<{ id: string; team: NotificationTeam | null }>) {
+          teamOf.set(`${kind}:${row.id}`, row.team ? { id: row.team.id, name: row.team.name } : null);
+        }
+      }),
+      (async () => {
+        if (!teamIds.length) return;
+        const { data, error } = await supabase.from('golf_teams').select('id, name').in('id', teamIds);
+        if (error) throw error;
+        for (const t of data ?? []) teamOf.set(`team:${t.id}`, { id: t.id, name: t.name });
+      })(),
     ]);
-    if (conversations.error) throw conversations.error;
-    if (teams.error) throw teams.error;
-    for (const c of conversations.data ?? []) byConversation.set(c.id, c.team ? { id: c.team.id, name: c.team.name } : null);
-    for (const t of teams.data ?? []) byTeam.set(t.id, { id: t.id, name: t.name });
   } catch (error) {
     await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(error)}`, {
       action: 'getUnifiedNotifications',
@@ -158,8 +184,7 @@ async function withTeams(
   }
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
-    const team = !ref ? null : ref.kind === 'team' ? byTeam.get(ref.id) : byConversation.get(ref.id);
-    return { ...i, team: team ?? null };
+    return { ...i, team: (ref && teamOf.get(`${ref.kind}:${ref.id}`)) ?? null };
   });
 }
 
@@ -167,8 +192,40 @@ async function withTeams(
 // GET UNIFIED NOTIFICATIONS (the feed panel + home "Latest" module)
 // ============================================================================
 
+const CALENDAR_COLUMNS = 'id, notification_type, title, message, action_url, created_at, read_at, event_id';
+
+/** The calendar updates the first page's last line stands for, `skip` of them already listed (SET-C66). */
+async function olderCalendarPage(supabase: ServerClient, userId: string, skip: number, limit: number): Promise<ActionResult<UnifiedNotificationsResult>> {
+  const cutoffIso = calendarUnreadCutoffIso();
+  // Several can share one time (a series written at once), so the page is by place in a settled order, never by time.
+  const { data, count, error } = await supabase
+    .from('golf_calendar_notifications')
+    .select(CALENDAR_COLUMNS, { count: 'exact' })
+    .eq('user_id', userId)
+    .lt('created_at', cutoffIso)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(skip, skip + limit - 1);
+  if (error) {
+    await logServerError(`getUnifiedNotifications: older calendar query failed: ${error.message}`, {
+      action: 'getUnifiedNotifications',
+      featureArea: 'notifications',
+      extra: { errorCode: error.code },
+    });
+    return { success: false, error: 'Failed to load notifications' };
+  }
+  const rows = (data ?? []) as RawCalendarNotificationRow[];
+  const refs = new Map<string, NotificationTeamRef>();
+  for (const row of rows) {
+    const ref = notificationTeamRef(row);
+    if (ref) refs.set(`golf_calendar_notifications:${row.id}`, ref);
+  }
+  const page = composeOlderCalendarPage({ calendar: rows.map(normalizeCalendarNotificationRow), total: count ?? 0, skip, cutoffIso });
+  return { success: true, data: { items: await withTeams(supabase, page, refs), unreadCount: 0 } };
+}
+
 async function getUnifiedNotificationsImpl(
-  params: { limit?: number; before?: string } = {},
+  params: NotificationsParams = {},
 ): Promise<ActionResult<UnifiedNotificationsResult>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -181,6 +238,10 @@ async function getUnifiedNotificationsImpl(
   const before = params.before;
 
   try {
+    if (params.olderCalendarSkip !== undefined) {
+      const skip = Number.isFinite(params.olderCalendarSkip) ? Math.max(0, Math.floor(params.olderCalendarSkip)) : 0;
+      return await olderCalendarPage(supabase, user.id, skip, limit);
+    }
     let notificationsQuery = supabase
       .from('notifications')
       .select('id, type, title, body, action_url, created_at, read_at, data')
@@ -195,7 +256,7 @@ async function getUnifiedNotificationsImpl(
 
     let calendarQuery = supabase
       .from('golf_calendar_notifications')
-      .select('id, notification_type, title, message, action_url, created_at, read_at')
+      .select(CALENDAR_COLUMNS)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -295,7 +356,7 @@ const observedGetUnifiedNotifications = withAdminObserved(
 );
 
 export async function getUnifiedNotifications(
-  params: { limit?: number; before?: string } = {},
+  params: NotificationsParams = {},
 ): Promise<ActionResult<UnifiedNotificationsResult>> {
   return observedGetUnifiedNotifications(params);
 }

@@ -73,7 +73,7 @@ function Shell({ role, children }: { role: ChRole; children: ReactNode }) {
           <SectionMenuProvider pathname={HOME} role={role} shell={shell}>
             <div className="ch-root" data-ui="clubhouse">
               <div className="ch-app">{children}</div>
-              <CommandLayer role={role} pathname={HOME} userId="u1" teamId="t1" loadPeople={async () => PEOPLE} loadEvents={async () => []} />
+              <CommandLayer role={role} pathname={HOME} userId="u1" teamId="t1" loadPeople={async () => PEOPLE} loadEvents={async () => ({ list: [], whole: true })} />
             </div>
           </SectionMenuProvider>
         </SectionSwitchProvider>

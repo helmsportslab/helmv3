@@ -64,7 +64,7 @@ function mount({ coach = true, on = true, people = [THEO] }: { coach?: boolean; 
             <button type="button">opener</button>
             <main id="ch-canvas" />
           </div>
-          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => people} loadEvents={async () => []} />
+          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => people} loadEvents={async () => ({ list: [], whole: true })} />
         </div>
       </Qc>
     </LazyMotion>,
@@ -314,7 +314,7 @@ describe('Glass search: a slow source', () => {
               <button type="button">opener</button>
               <main id="ch-canvas" />
             </div>
-            <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={() => new Promise(() => {})} loadEvents={async () => []} />
+            <CommandLayer role={COACH} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={() => new Promise(() => {})} loadEvents={async () => ({ list: [], whole: true })} />
           </div>
         </Qc>
       </LazyMotion>,

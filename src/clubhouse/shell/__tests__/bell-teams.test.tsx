@@ -6,7 +6,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 /**
  * Coach audit 13 Nov 2026 (§2 Notifications): with Guilford active, every item in the bell was Demo University's, with
  * no team on it, and opening "Message from Cole Bennett" landed on Guilford's Messages saying "Pick a conversation".
- * Now another team's item names its team, and opening it switches to that team first ("Switched to …"), then opens it.
+ * Now another team's item names its team, and opening it switches to that team first, opens it, and once that team is on
+ * screen says "Now in …" with the way back (SET-C64).
  * A coach who can't switch is told so and stays where they are.
  */
 
@@ -64,18 +65,24 @@ function openBell() {
     markAll: vi.fn(() => Promise.resolve({ success: true })),
     refetchCount: vi.fn(),
   };
-  render(
+  const tree = () => (
     <LazyMotion features={domAnimation}>
-      <ToastProvider>
+      <ToastProvider scope={String(who.user?.teamId ?? '')}>
         <div className="ch-root" data-ui="clubhouse">
           <BellSourceProvider api={api}>
             <Bell />
           </BellSourceProvider>
         </div>
       </ToastProvider>
-    </LazyMotion>,
+    </LazyMotion>
   );
-  return api;
+  const { rerender } = render(tree());
+  /** The page arrives on another team, as the switch's own refresh brings it. */
+  const arriveOn = (teamId: string) => {
+    who.user = { ...who.user, teamId };
+    rerender(tree());
+  };
+  return { api, arriveOn };
 }
 
 async function showAll(u: ReturnType<typeof userEvent.setup>) {
@@ -121,14 +128,33 @@ describe('another team’s notification', () => {
     const u = userEvent.setup();
     let release: (v: { success: true }) => void = () => {};
     switcher.setActiveTeam.mockImplementation(() => new Promise((r) => (release = r)));
-    openBell();
+    const { arriveOn } = openBell();
     await showAll(u);
     await u.click(card('Message from Cole Bennett'));
     expect(switcher.setActiveTeam).toHaveBeenCalledWith(DEMO.id);
     expect(routerSpy.push).not.toHaveBeenCalled();
     release({ success: true });
     await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith(DEMO_LINK));
-    expect(await screen.findByText('Switched to Demo University Golf')).toBeTruthy();
+    arriveOn(DEMO.id);
+    expect(await screen.findByText('Now in Demo University Golf')).toBeTruthy();
+  });
+
+  it('shows the way back, which returns to the first team and the page it came from', async () => {
+    window.history.replaceState(null, '', '/golf/dashboard/roster?view=table');
+    const u = userEvent.setup();
+    switcher.setActiveTeam.mockResolvedValue({ success: true });
+    const { arriveOn } = openBell();
+    await showAll(u);
+    await u.click(card('Message from Cole Bennett'));
+    await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith(DEMO_LINK));
+    arriveOn(DEMO.id);
+    await u.click(await screen.findByRole('button', { name: 'Go back' }));
+    expect(switcher.setActiveTeam).toHaveBeenLastCalledWith(GUILFORD.id);
+    await waitFor(() => expect(routerSpy.push).toHaveBeenLastCalledWith('/golf/dashboard/roster?view=table'));
+    arriveOn(GUILFORD.id);
+    expect(await screen.findByText(`Now in ${GUILFORD.name}`)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Go back' })).toBeNull());
+    window.history.replaceState(null, '', '/');
   });
 
   it('when the switch is refused, it says why and opens nothing', async () => {

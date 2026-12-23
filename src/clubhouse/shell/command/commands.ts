@@ -46,6 +46,12 @@ export interface ChPaletteEvent {
   date: string | null;
 }
 
+/** The team's tournaments and qualifiers as they were read: `whole` is false when one of the two lists didn't come. */
+export interface ChPaletteEventRead {
+  list: readonly ChPaletteEvent[];
+  whole: boolean;
+}
+
 /** A section the person has been in, most recent first. */
 export interface ChRecent {
   id: string;
