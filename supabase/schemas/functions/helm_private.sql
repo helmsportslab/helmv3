@@ -2918,3 +2918,28 @@ $$;
 ALTER FUNCTION "helm_private"."golf_messages_sync_bell"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_messages_sync_bell"() IS 'Keeps the bell true to its message: a delete removes the message''s bell rows, an edit rewrites their text for people still in the conversation.';
+
+-- An edit follows where the alert's owner starts to read (HELD 20261223221000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = OLD.message_id
+      AND p.user_id = OLD.user_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    NEW.message := OLD.message;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() IS 'Before update of golf_calendar_notifications.message: an alert about a message from before its owner''s own start in the conversation (sees_from) keeps the words it had, so an edit they cannot read never reaches them.';

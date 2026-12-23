@@ -44,6 +44,11 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
 - **Report limit**: 20 reports per person per hour (each emails ops); the 21st
   gets a friendly refusal.
+- **Edits in the bell**: once `20261223036000_golf_message_bell_rows.sql`,
+  `20261223050000_golf_message_seats.sql` and
+  `20261223221000_golf_message_bell_start.sql` are applied (all HELD), an edit
+  rewrites the alert of everyone who can read the message; someone whose start is
+  after it keeps the words they had.
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses
   slurs, explicit sexual terms and self-harm taunts on whole words in messages,
   edits, polls, group titles and announcements, after dropping accents and

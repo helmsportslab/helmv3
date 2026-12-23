@@ -2070,3 +2070,4 @@ REVOKE ALL ON FUNCTION "public"."golf_participants_seat_start"() FROM PUBLIC, "a
 GRANT ALL ON FUNCTION "public"."golf_participants_seat_start"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "anon", "authenticated";
+REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";
