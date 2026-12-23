@@ -98,6 +98,7 @@ search or filter, so it has no filtered empty state.
 | 100416 | CH-10315 | `PLAN_A_TRIP_NOBODY_CHOSEN_HAS_A` | Plan a trip: nobody chosen has a class during the trip |
 | 100490 | CH-10390 | `A_LINK_TO_A_TASK_THAT_ISNT` | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) |
 | 100491 | CH-10391 | `A_LINK_TO_A_TRIP_THAT_ISNT` | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) |
+| 100492 | CH-10392 | `A_LINK_TO_A_POST_THAT_ISNT` | A link to an announcement (`?post=`) that isn't listed, when the posts read loaded |
 
 ## 05 — Validation
 
@@ -124,6 +125,8 @@ CH-10008's code.
 | 100509 | CH-10109 | `POSTING_OR_SAVING_AN_EDIT_WITH_NO` | Posting or saving an edit with no message (the server requires one) |
 | 100510 | CH-10110 | `PLAN_A_TRIP_A_CHOSEN_TRAVELER_HAS` | Plan a trip: a chosen traveler has a class during the trip |
 | 100511 | CH-10111 | `A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY` | A trip for some players with nobody chosen (Plan a trip, Edit travelers) |
+| 100512 | CH-10112 | `A_FILE_WITH_NO_NAME` | A file with no name |
+| 100513 | CH-10113 | `A_NEW_FOLDER_WITH_NO_NAME` | A new folder for a file with no name |
 
 ## 06 — Server / system error
 
@@ -166,6 +169,7 @@ included (101401).
 | 100624 | CH-10212 | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
 | 100626 | CH-10014 | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | Saving who is on a trip fails (Edit on Travelers) |
+| 100627 | CH-10015 | `CHANGING_A_FILE_FAILS` | Changing a file's name, folder or who can open it fails |
 
 ## 07 — Network / offline
 

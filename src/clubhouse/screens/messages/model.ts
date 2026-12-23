@@ -110,6 +110,11 @@ export interface ChMsg {
   attachmentWidth?: number;
   attachmentHeight?: number;
   durationSeconds?: number;
+  /**
+   * The words are held back until the viewer asks (safety.ts): a blocked coach's Team Channel post, or anyone's message
+   * while the block list can't be read. `text` is then a neutral line, and nothing else of the message is carried.
+   */
+  covered?: 'blocked' | 'checking';
 }
 
 /** P-1 Seen by: every member's last_read_at in the open conversation, from the messages hook. */
@@ -202,6 +207,13 @@ export interface ChSearchHit {
   senderName: string;
   text: string;
   at: string | null;
+}
+
+/** One page of a message search. `total` is every match there is; `next` is where the following page starts, null at the end. */
+export interface ChSearchPage {
+  hits: ChSearchHit[];
+  total: number;
+  next: number | null;
 }
 
 export interface ChAnnouncement {

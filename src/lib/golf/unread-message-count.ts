@@ -18,11 +18,15 @@
  * unread dot instead of a filled one. The rule is the fan-out's: `notification_level = 'muted'` with no `muted_until`, or
  * one still ahead. When the mute runs out the conversation counts again, from `last_read_at`.
  *
+ * Messages the viewer hid (a blocked sender, a reported message) don't count, and don't bring a deleted conversation back:
+ * the database's own rule, read through `leaveOutHidden`.
+ *
  * `null` means UNKNOWN (a read failed), never "no unread messages"; see the note in coach-notifications.ts.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { HIDDEN_FROM_ME, leaveOutHidden } from './hidden-messages';
 
 type Sb = SupabaseClient<Database>;
 
@@ -74,12 +78,16 @@ export async function readViewerParticipants(
 
 /** Whether a conversation the viewer hid is back in their inbox: a message (from anyone) arrived after the hide. */
 async function backInInbox(supabase: Sb, conversationId: string, hiddenAt: string): Promise<boolean | null> {
-  const { count, error } = await supabase
-    .from('golf_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('conversation_id', conversationId)
-    .eq('is_deleted', false)
-    .gt('created_at', hiddenAt);
+  const { count, error } = await leaveOutHidden((hide) => {
+    const q = supabase
+      .from('golf_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('conversation_id', conversationId)
+      .eq('is_deleted', false)
+      .eq('is_test', false)
+      .gt('created_at', hiddenAt);
+    return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
+  });
   if (error) return null;
   return (count ?? 0) > 0;
 }
@@ -104,13 +112,17 @@ export async function countUnreadMessages(
         if (back === null) return null;
         if (!back) return 0;
       }
-      const { count, error } = await supabase
-        .from('golf_messages')
-        .select('*', { count: 'exact', head: true })
-        .eq('conversation_id', p.conversation_id)
-        .neq('sender_id', viewerId)
-        .eq('is_deleted', false)
-        .gt('created_at', p.last_read_at || '1970-01-01');
+      const { count, error } = await leaveOutHidden((hide) => {
+        const q = supabase
+          .from('golf_messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('conversation_id', p.conversation_id)
+          .neq('sender_id', viewerId)
+          .eq('is_deleted', false)
+          .eq('is_test', false)
+          .gt('created_at', p.last_read_at || '1970-01-01');
+        return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
+      });
       return error ? null : (count ?? 0);
     }),
   );

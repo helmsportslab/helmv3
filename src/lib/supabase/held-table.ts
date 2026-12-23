@@ -57,6 +57,10 @@ export type HeldTables = {
   golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
   /** Who is on a trip whose `whole_team` is false (20261223080100). */
   golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
+  /** The generated row plus the column 20261223036000 adds: the message a bell row is about. */
+  golf_calendar_notifications: Rows['golf_calendar_notifications']['Row'] & { message_id: string | null };
+  /** The generated row plus the column 20261223050000 adds: the oldest message this seat can read. Null reads everything. */
+  golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
 };
@@ -80,6 +84,7 @@ export interface HeldQuery<Row, Data = Partial<Row>[]> extends PromiseLike<HeldR
   is<K extends keyof Row & string>(column: K, value: null | boolean): HeldQuery<Row, Data>;
   gte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
   lte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
+  or(filters: string): HeldQuery<Row, Data>;
   order<K extends keyof Row & string>(column: K, options?: { ascending?: boolean }): HeldQuery<Row, Data>;
   limit(count: number): HeldQuery<Row, Data>;
   range(from: number, to: number): HeldQuery<Row, Data>;

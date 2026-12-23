@@ -11,14 +11,17 @@ import { EmptyState } from '../../ui/States';
  * take over. The shared page empty (W19 B, owner, 12 Nov 2026), not a drawing
  * of its own: one empty state across the app.
  */
-export function MessagesFirstRun({ onNew, teamName, onTeam }: { coach: boolean; onNew: () => void; teamName?: string; onTeam?: () => void }) {
+/** What a player with nothing yet is told (the coach's words name players, which a player is one of). */
+export const PLAYER_FIRST_RUN = 'Message a teammate or a coach. The whole team is in the Team Channel.';
+
+export function MessagesFirstRun({ coach, onNew, teamName, onTeam }: { coach: boolean; onNew: () => void; teamName?: string; onTeam?: () => void }) {
   return (
     <EmptyState
       size="page"
       code="CH-7309"
       icon={MessageSquare}
       title="No conversations yet"
-      body={`Message a player, a coach or the whole team. Everything stays inside ${teamName ?? 'your team'}.`}
+      body={coach ? `Message a player, a coach or the whole team. Everything stays inside ${teamName ?? 'your team'}.` : PLAYER_FIRST_RUN}
       action={
         <Button data-ctl="CTL-P007-007" variant="primary" leftIcon={SquarePen} onClick={onNew}>
           Start a conversation

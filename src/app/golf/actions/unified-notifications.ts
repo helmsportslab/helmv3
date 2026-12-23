@@ -55,7 +55,9 @@ import {
   type RawCalendarNotificationRow,
   type RawNotificationRow,
   type UnifiedNotificationItem,
+  OLDER_KINDS,
 } from './unified-notifications-model';
+import { bellCalendarUnread } from '@/lib/golf/bell-unread';
 import { describeError } from '@/lib/utils/describe-error';
 
 export interface ActionResult<T = void> {
@@ -89,21 +91,25 @@ export interface UnifiedNotificationsResult {
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
+/** SET-C7: a CoachHelm row older than the calendar's cutoff no longer counts as unread; every other kind still does. */
+const countsAsUnread = () => `data->>coachhelm_category.is.null,created_at.gte.${calendarUnreadCutoffIso()}`;
+
 const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
 /** Ids of the user's CoachHelm receipts whose insight is no longer visible,
  *  and how many of those are unread. */
 async function expiredReceipts(
   supabase: ServerClient,
   userId: string,
-  pageRows: ReadonlyArray<{ id: string; read_at: string | null; data: RawNotificationRow['data'] }>,
+  pageRows: ReadonlyArray<{ id: string; read_at: string | null; created_at: string | null; data: RawNotificationRow['data'] }>,
 ): Promise<{ expired: Set<string>; expiredUnread: number }> {
   const none = { expired: new Set<string>(), expiredUnread: 0 };
   try {
     const { data: unreadRows, error } = await supabase
       .from('notifications')
-      .select('id, read_at, data')
+      .select('id, read_at, created_at, data')
       .eq('user_id', userId)
       .is('read_at', null)
+      .or(countsAsUnread())
       .not('data->>insightId', 'is', null)
       .limit(RECEIPT_EXPIRY_SCAN_LIMIT);
     if (error) return none;
@@ -114,7 +120,7 @@ async function expiredReceipts(
 
     const visible = await visibleReadIds(supabase, userId, insightIds);
     if (!visible) return none;
-    return partitionExpiredReceipts(rows, visible);
+    return partitionExpiredReceipts(rows, visible, calendarUnreadCutoffIso());
   } catch {
     return none;
   }
@@ -202,28 +208,33 @@ async function getUnifiedNotificationsImpl(
     if (before) calendarQuery = calendarQuery.lt('created_at', before);
     else calendarQuery = calendarQuery.gte('created_at', calendarCutoff);
 
-    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleCalendar] = await Promise.all([
+    const [notificationsResult, calendarResult, notificationsUnread, calendarUnread, staleReads] = await Promise.all([
       notificationsQuery,
       calendarQuery,
       supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .is('read_at', null),
-      supabase
-        .from('golf_calendar_notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
         .is('read_at', null)
-        .gte('created_at', calendarCutoff),
-      before
-        ? Promise.resolve({ count: 0, error: null })
-        : supabase
+        .or(countsAsUnread()),
+      bellCalendarUnread(supabase, user.id) as PromiseLike<{ count: number | null; error: { message?: string; code?: string } | null }>,
+      // How many rows are older than the cutoff, then how many of those are each kind the summary names apart.
+      Promise.all(
+        [null, ...OLDER_KINDS].map((kind): PromiseLike<{ count: number | null; error: { message?: string; code?: string } | null }> => {
+          if (before) return Promise.resolve({ count: 0, error: null });
+          const older = supabase
             .from('golf_calendar_notifications')
             .select('id', { count: 'exact', head: true })
             .eq('user_id', user.id)
-            .lt('created_at', calendarCutoff),
+            .lt('created_at', calendarCutoff);
+          return kind ? older.eq('notification_type', kind) : older;
+        }),
+      ),
     ]);
+    const staleCalendar = {
+      count: staleReads[0]?.count ?? 0,
+      error: staleReads.find((read) => read.error)?.error ?? null,
+    };
 
     // Any read that failed fails the feed: what loaded alone would draw a short list, or "You're all caught up", for a
     // feed that wasn't read whole, and its unread count would be short too (placeholders audit, 3 Dec 2026, #2).
@@ -270,7 +281,8 @@ async function getUnifiedNotificationsImpl(
       : composeFirstPage({
           notifications: notificationItems,
           calendar: calendarItems,
-          staleCalendarCount: staleCalendar.count ?? 0,
+          staleCalendarCount: staleCalendar.count,
+          staleByKind: Object.fromEntries(OLDER_KINDS.map((kind, i) => [kind, staleReads[i + 1]?.count ?? 0])),
           limit,
         });
     const items = await withTeams(supabase, page, teamRefs);
@@ -320,7 +332,8 @@ async function getNotificationsUnreadCountImpl(): Promise<ActionResult<{ unread:
       .from('notifications')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
-      .is('read_at', null);
+      .is('read_at', null)
+      .or(countsAsUnread());
 
     if (error) {
       return { success: false, error: 'Failed to fetch unread count' };

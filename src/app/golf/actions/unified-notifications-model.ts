@@ -159,6 +159,8 @@ export function categorizeNotificationRow(row: Pick<RawNotificationRow, 'type' |
   // migration lands) are CoachHelm by construction.
   if (row.type.startsWith('coachhelm_')) return 'coachhelm';
   if (data.task_type === 'task_reminder') return 'tasks';
+  // "You're no longer on this team" (team-removal-notice.ts) shares the `event_reminder` enum value too.
+  if (typeof data.team_notice === 'string') return 'pipeline';
   // Announcement fan-out rows (announcements.ts createEnrichedAnnouncement)
   // share the `event_reminder` enum value the same way task reminders do —
   // the `data.announcement_id` tag is the authoritative signal.
@@ -207,6 +209,11 @@ export function categorizeCalendarNotificationRow(
  */
 export function notificationActionUrl(row: Pick<RawNotificationRow, 'action_url' | 'data'>): string | null {
   const data = readJsonObject(row.data);
+  // An announcement alert saved before 23 Dec 2026 holds the list's address; its data names the post it is about.
+  const post = data.announcement_id;
+  if (row.action_url === '/golf/dashboard/announcements' && typeof post === 'string' && /^[\w-]{1,64}$/.test(post)) {
+    return `/golf/dashboard/team-hub?tab=ann&post=${post}`;
+  }
   const player = data.player_id;
   if (
     data.coachhelm_category === 'focus_area_verdict' &&
@@ -380,6 +387,40 @@ export function reservedCoachHelmSlots(limit: number): number {
   return Math.min(5, Math.floor(limit / 3));
 }
 
+/** The row types an old-rows summary names apart from calendar updates. */
+export const OLDER_KINDS = ['message', 'announcement', 'task_assigned', 'qualifier_created'] as const;
+export type OlderKind = (typeof OLDER_KINDS)[number];
+
+/** Where each kind's rows lead, and its words. `calendar` is everything not named apart. */
+const OLDER: Record<OlderKind | 'calendar', { one: string; many: string; url: string; category: NotificationCategoryId }> = {
+  message: { one: 'message', many: 'messages', url: '/golf/dashboard/messages', category: 'messages' },
+  calendar: { one: 'calendar update', many: 'calendar updates', url: '/golf/dashboard/calendar', category: 'events' },
+  announcement: { one: 'announcement', many: 'announcements', url: '/golf/dashboard/team-hub?tab=ann', category: 'announcements' },
+  task_assigned: { one: 'task', many: 'tasks', url: '/golf/dashboard/team-hub?tab=tasks', category: 'tasks' },
+  qualifier_created: { one: 'qualifier', many: 'qualifiers', url: '/golf/dashboard/qualifiers', category: 'events' },
+};
+
+/** "1 task", "1,801 tasks": Clubhouse's plural rule, which code outside Clubhouse may not import. */
+const counted = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+/** The one row that stands for everything older than the cutoff: how many, of what, and it opens where most of them are. */
+function olderSummary(total: number, byKind: Partial<Record<OlderKind, number>>) {
+  const named = OLDER_KINDS.reduce((sum, kind) => sum + (byKind[kind] ?? 0), 0);
+  const counts = (['message', 'calendar', 'announcement', 'task_assigned', 'qualifier_created'] as const)
+    .map((kind) => ({ ...OLDER[kind], n: kind === 'calendar' ? Math.max(0, total - named) : (byKind[kind] ?? 0) }))
+    .filter((c) => c.n > 0);
+  const most = counts.reduce((a, b) => (b.n > a.n ? b : a), counts[0] ?? { ...OLDER.calendar, n: total });
+  const parts = counts.map((c) => counted(c.n, c.one, c.many));
+  const only = counts.length <= 1;
+  const listed = only ? `${most.many[0]!.toUpperCase()}${most.many.slice(1)}` : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return {
+    category: most.category,
+    title: only ? counted(total, `older ${most.one}`, `older ${most.many}`) : counted(total, 'older update', 'older updates'),
+    body: `${listed} from more than ${CALENDAR_UNREAD_MAX_AGE_DAYS} days ago.`,
+    action_url: most.url,
+  };
+}
+
 /**
  * The feed's first page. Calendar rows older than the cutoff are dropped and
  * replaced by one summary item (already "read", so it never counts toward
@@ -394,6 +435,8 @@ export function composeFirstPage(args: {
   calendar: readonly UnifiedNotificationItem[];
   /** Total calendar rows (read or not) older than the cutoff, from a count query. */
   staleCalendarCount: number;
+  /** How many of those are each kind named apart (`OLDER_KINDS`); the rest are calendar updates. */
+  staleByKind?: Partial<Record<OlderKind, number>>;
   limit: number;
   now?: Date;
 }): UnifiedNotificationItem[] {
@@ -429,14 +472,10 @@ export function composeFirstPage(args: {
   }
 
   if (hasSummary) {
-    const n = args.staleCalendarCount;
     page.push({
       id: CALENDAR_OLDER_SUMMARY_ID,
       source: 'golf_calendar_notifications',
-      category: 'events',
-      title: `${n} older calendar ${n === 1 ? 'update' : 'updates'}`,
-      body: `Calendar updates from more than ${CALENDAR_UNREAD_MAX_AGE_DAYS} days ago.`,
-      action_url: '/golf/dashboard/calendar',
+      ...olderSummary(args.staleCalendarCount, args.staleByKind ?? {}),
       created_at: cutoffIso,
       read_at: cutoffIso,
     });
@@ -452,11 +491,13 @@ export function insightIdOfReceipt(data: Json | null): string | null {
 
 /**
  * Which receipts point at an insight the reader can no longer see. `rows` may
- * repeat an id (page rows + unread scan); each id counts once.
+ * repeat an id (page rows + unread scan); each id counts once. A CoachHelm row older than `unreadSinceIso` is already
+ * out of the unread count (SET-C7), so it expires without being taken off that count a second time.
  */
 export function partitionExpiredReceipts(
-  rows: ReadonlyArray<{ id: string; read_at: string | null; data: Json | null }>,
+  rows: ReadonlyArray<{ id: string; read_at: string | null; created_at?: string | null; data: Json | null }>,
   visibleInsightIds: ReadonlySet<string>,
+  unreadSinceIso?: string,
 ): { expired: Set<string>; expiredUnread: number } {
   const expired = new Set<string>();
   let expiredUnread = 0;
@@ -465,7 +506,9 @@ export function partitionExpiredReceipts(
     const insightId = insightIdOfReceipt(r.data);
     if (!insightId || visibleInsightIds.has(insightId)) continue;
     expired.add(r.id);
-    if (r.read_at == null) expiredUnread++;
+    const alreadyOut =
+      !!unreadSinceIso && !!r.created_at && Date.parse(r.created_at) < Date.parse(unreadSinceIso) && !!readJsonObject(r.data).coachhelm_category;
+    if (r.read_at == null && !alreadyOut) expiredUnread++;
   }
   return { expired, expiredUnread };
 }

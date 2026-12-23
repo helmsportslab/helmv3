@@ -4,9 +4,9 @@
  * Team Hub "Next up", Travel (docs/clubhouse/team-hub SPEC 5): the chosen trip in forest, its itinerary (three facts and
  * the day by day), the travelers (coach), and the later trips. The trip opened is remembered for the visit.
  */
-import { Bed, Bus, ChevronRight, Clock, Plane, Trash2, Users } from 'lucide-react';
+import { Bed, Bus, Car, ChevronRight, Clock, MapPin, Navigation, Phone, Plane, Trash2, Users, Van, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ChHubTrip, ChHubTripEvent } from '../../../data/hub';
+import type { ChHubTrip, ChHubTripPlanEvent } from '../../../data/hub';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
 import { Icon } from '../../../ui/Icon';
@@ -19,25 +19,53 @@ import { HubFigure } from './HubFigure';
 import { TripFocal } from './home';
 import type { HubNextProps } from './types';
 
-/** The trip's calendar days from the trip builder's events (coach today; OPEN-DECISIONS 9 widens it to players). */
-function tripDays(t: ChHubTrip, events: ReadonlyArray<ChHubTripEvent>): Array<{ date: string; label: string; rows: ChHubTripEvent[] }> {
-  if (!t.departDate) return [];
-  const end = t.returnDate ?? t.departDate;
-  const inSpan = events.filter((e) => e.date <= end && (e.endDate ?? e.date) >= t.departDate!);
-  const byDay = new Map<string, ChHubTripEvent[]>();
-  for (const e of inSpan) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+/** How the team travels, as its icon and who leaves: "Van leaves" before, "Van left" after. */
+const RIDE: Record<string, [LucideIcon, string]> = { bus: [Bus, 'Bus'], van: [Van, 'Van'], flight: [Plane, 'Flight'], fly: [Plane, 'Flight'], carpool: [Car, 'Carpool'] };
+const rideOf = (t: ChHubTrip): [LucideIcon, string | null] => RIDE[t.transport ?? ''] ?? [MapPin, null];
+
+/** The trip's plan by the day each event starts. */
+function tripDays(plan: ReadonlyArray<ChHubTripPlanEvent>): Array<{ date: string; label: string; rows: ChHubTripPlanEvent[] }> {
+  const byDay = new Map<string, ChHubTripPlanEvent[]>();
+  for (const e of plan) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
   return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, rows]) => ({ date, label: rows[0]!.label, rows }));
+}
+
+/** The hotel's address opens a map and its phone starts a call. */
+function HotelLinks({ t }: { t: ChHubTrip }) {
+  const dial = t.hotelPhone?.replace(/[^\d+]/g, '');
+  if (!t.hotelAddress && !t.hotelPhone) return null;
+  return (
+    <span className="ch-hn-facts__links">
+      {t.hotelAddress ? (
+        <a data-ctl="CTL-P010-105" href={`https://maps.apple.com/?q=${encodeURIComponent(t.hotelAddress)}`} target="_blank" rel="noopener noreferrer">
+          <Icon icon={Navigation} size={14} />
+          <span>{t.hotelAddress}</span>
+        </a>
+      ) : null}
+      {t.hotelPhone && dial ? (
+        <a data-ctl="CTL-P010-106" href={`tel:${dial}`}>
+          <Icon icon={Phone} size={14} />
+          <span className="ch-num">{t.hotelPhone}</span>
+        </a>
+      ) : null}
+    </span>
+  );
 }
 
 function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: number }) {
   const coach = p.data.role === 'coach';
-  const days = p.data.tripEvents.error ? [] : tripDays(t, p.data.tripEvents.rows);
-  const facts: Array<[typeof Bus, string | null, string | null]> = [
-    [Bus, t.depart, t.from],
-    [Bed, t.hotel, t.hotel ? t.destination : null],
-    [Clock, t.back ? `Back ${t.back}` : null, null],
+  const days = tripDays(t.plan ?? []);
+  const [rideIcon, ride] = rideOf(t);
+  const gone = t.phase === 'away' || t.phase === 'past';
+  const leaves = [ride, gone ? (ride ? 'left' : 'Left') : ride ? 'leaves' : 'Leaves'].filter(Boolean).join(' ');
+  const hotel = t.hotel ?? (t.hotelAddress || t.hotelPhone ? 'Hotel' : null);
+  const facts: Array<{ icon: LucideIcon; main: string | null; sub: string | null; links?: boolean }> = [
+    { icon: rideIcon, main: t.depart ? `${leaves} ${t.depart}` : null, sub: t.from },
+    // The address stands in for the trip's place once the coach has added it.
+    { icon: Bed, main: hotel, sub: hotel && !t.hotelAddress ? t.destination : null, links: true },
+    { icon: Clock, main: t.back ? `Back ${t.back}` : null, sub: null },
   ];
-  const missing = !t.hotel && !t.depart;
+  const missing = !hotel && !t.depart;
   return (
     <HubStep order={order}>
       <HubCard title="Itinerary" id={`ch-hn-itin-${t.id}`} aside={<span className="ch-hn-aside ch-num">{t.dates}</span>}>
@@ -53,30 +81,35 @@ function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
         ) : (
           <ul className="ch-hn-facts">
             {facts
-              .filter(([, b]) => b)
-              .map(([ic, b, em], i) => (
+              .filter((x) => x.main)
+              .map((x, i) => (
                 <li key={i}>
-                  <Icon icon={ic} size={18} />
+                  <Icon icon={x.icon} size={18} />
                   <span>
-                    <b>{b}</b>
-                    {em ? <em>{em}</em> : null}
+                    <b>{x.main}</b>
+                    {x.sub ? <em>{x.sub}</em> : null}
+                    {x.links ? <HotelLinks t={t} /> : null}
                   </span>
                 </li>
               ))}
           </ul>
         )}
+        {t.plan === null ? <p className="ch-hn-quiet">The day by day didn’t load.</p> : null}
         {days.length > 0 && (
           <ol className="ch-hn-itin">
             {days.map((d) => (
               <li key={d.date}>
                 <i className="ch-hn-itin__dot" aria-hidden="true" />
                 <b className="ch-hn-itin__d">{d.label}</b>
-                {d.rows.map((e) => (
-                  <span key={e.id} className="ch-hn-itin__e">
-                    <b>{e.title}</b>
-                    {e.location ? <em>{e.location}</em> : null}
-                  </span>
-                ))}
+                {d.rows.map((e) => {
+                  const meta = [e.time, e.location, e.through ? `through ${e.through}` : null].filter(Boolean).join(' · ');
+                  return (
+                    <span key={e.id} className="ch-hn-itin__e">
+                      <b>{e.title}</b>
+                      {meta ? <em>{meta}</em> : null}
+                    </span>
+                  );
+                })}
               </li>
             ))}
           </ol>
@@ -103,7 +136,8 @@ function Itinerary({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
 function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: number }) {
   const going = t.travelers ?? [];
   const ids = new Set(t.travelerIds ?? []);
-  const notGoing = t.travelerIds ? p.data.players.filter((x) => !ids.has(x.id)).map((x) => x.name) : [];
+  const cantGo = t.cantGo ?? [];
+  const notGoing = t.travelerIds ? p.data.players.filter((x) => !ids.has(x.id) && !cantGo.includes(x.name)).map((x) => x.name) : [];
   const total = p.data.players.length || going.length;
   return (
     <HubStep order={order}>
@@ -141,6 +175,7 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
                 ))}
               </ul>
             ) : null}
+            {cantGo.length ? <p className="ch-hn-meta is-warn">Can’t go: {cantGo.join(', ')}</p> : null}
             {notGoing.length ? <p className="ch-hn-meta">Not traveling: {notGoing.join(', ')}</p> : null}
           </>
         )}
@@ -149,14 +184,14 @@ function Travelers({ t, p, order }: { t: ChHubTrip; p: HubNextProps; order: numb
   );
 }
 
-function LaterTrips({ trips, current, onPick, p }: { trips: ChHubTrip[]; current: string; onPick: (t: ChHubTrip) => void; p: HubNextProps }) {
+function LaterTrips({ trips, past, current, onPick, p }: { trips: ChHubTrip[]; past: boolean; current: string; onPick: (t: ChHubTrip) => void; p: HubNextProps }) {
   return (
-    <HubCard title="Later trips" id="ch-hn-later">
+    <HubCard title={past ? 'Past trips' : 'Later trips'} id="ch-hn-later">
       <ul className="ch-hn-rows">
         {trips.map((t) => (
           <li key={t.id} className="ch-hn-later">
             <button data-ctl="CTL-P010-099" type="button" className="ch-hn-row" aria-current={t.id === current || undefined} onClick={() => onPick(t)}>
-              <HubSquare icon={Plane} soft />
+              <HubSquare icon={rideOf(t)[0]} soft />
               <span className="ch-hn-row__b">
                 <b>{t.name}</b>
                 <span>{[t.destination, t.dates].filter(Boolean).join(' · ')}</span>
@@ -184,7 +219,9 @@ export function HubTravel({ p }: { p: HubNextProps }) {
   const reduced = useChReducedMotion();
   // Upcoming trips choose the default and list as later trips; any loaded trip (departures of the last 60 days too) can
   // be shown, so a link or Home's Itinerary naming a recent past trip opens that trip, not the first upcoming one.
-  const pool = p.upcoming.length ? p.upcoming : p.tripRows;
+  // With none coming, the trip just taken leads and the ones before it follow.
+  const past = p.upcoming.length === 0;
+  const pool = past ? [...p.tripRows].sort((a, b) => (b.departDate ?? '').localeCompare(a.departDate ?? '')) : p.upcoming;
   const [chosen, setChosen] = useState<string | null>(() => p.tripToFocus ?? rememberedTrip);
   const trip = p.tripRows.find((t) => t.id === chosen) ?? pool[0] ?? null;
   const top = useRef<HTMLDivElement>(null);
@@ -241,7 +278,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
     <>
       {others.length > 0 && (
         <HubStep order={2}>
-          <LaterTrips trips={others} current={trip.id} onPick={pick} p={p} />
+          <LaterTrips trips={others} past={past} current={trip.id} onPick={pick} p={p} />
         </HubStep>
       )}
       {coach && <Travelers t={trip} p={p} order={3} />}

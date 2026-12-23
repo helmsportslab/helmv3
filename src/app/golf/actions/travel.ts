@@ -1,5 +1,6 @@
 'use server';
 
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -8,6 +9,10 @@ import { logServerError } from '@/lib/server-error-logger';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { todayIsoInZone } from '@/lib/golf/timezone';
+import { practiceTeamZone } from '@/lib/golf/practice-publish-core';
+import { notifyTrip, tripOwnList, type NoticeTrip } from '@/lib/golf/trip-notice';
+import { TRIP_FACT_COLUMNS, tripChangedNotice, tripIsOver, tripPlannedNotice, tripRemovedNotice, type TripFacts, type TripNotice } from '@/lib/golf/trip-notice-words';
 
 // ============================================================================
 // VALIDATION SCHEMAS (Zod)
@@ -49,6 +54,8 @@ const createTravelItinerarySchema = z.object({
   notes: z.string().max(5000).optional(),
   created_by: z.string().uuid().optional(),
   requestId: z.string().uuid().optional(),
+  tell_travelers: z.boolean().optional(),
+  traveler_player_ids: z.array(z.string().uuid()).max(200).optional(),
 });
 
 const updateTravelItinerarySchema = z.object({
@@ -73,6 +80,7 @@ const updateTravelItinerarySchema = z.object({
   uniform_requirements: z.string().max(1000).optional(),
   gear_list: z.string().max(2000).optional(),
   notes: z.string().max(5000).optional(),
+  tell_travelers: z.boolean().optional(),
 });
 
 // ============================================================================
@@ -107,6 +115,10 @@ export interface CreateTravelItineraryInput {
    * answers with the first trip and never makes a second. Left out, nothing changes.
    */
   requestId?: string;
+  /** Sends each traveler a notice (bell and push, never email). Left out, nobody is told: a caller says so on its own screen first. */
+  tell_travelers?: boolean;
+  /** Who the notice goes to, when the travelers are saved after the trip. Kept to the team's active roster. */
+  traveler_player_ids?: string[];
 }
 
 export interface UpdateTravelItineraryInput {
@@ -132,6 +144,8 @@ export interface UpdateTravelItineraryInput {
   uniform_requirements?: string;
   gear_list?: string;
   notes?: string;
+  /** Tells the travelers when a day, a time, a place, the ride or the hotel changed. Any other edit tells nobody. */
+  tell_travelers?: boolean;
 }
 
 // Travel update data is same as UpdateTravelItineraryInput without id
@@ -169,6 +183,20 @@ async function eventTeamCheck(
     return 'unavailable';
   }
   return event && event.team_id === teamId ? 'ok' : 'mismatch';
+}
+
+/** Sends a trip's notice once the answer has gone back to the coach. Nobody is told about a trip that is already over. */
+function tellTravelers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  trip: NoticeTrip,
+  facts: TripFacts,
+  notice: TripNotice | null,
+) {
+  if (!notice) return;
+  after(async () => {
+    if (tripIsOver(facts, todayIsoInZone(await practiceTeamZone(supabase, trip.teamId)))) return;
+    await notifyTrip(supabase, trip, notice);
+  });
 }
 
 /**
@@ -285,6 +313,11 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
       };
     }
 
+    if (validatedData.tell_travelers && data) {
+      const saved = data as TripFacts & { id: string };
+      tellTravelers(supabase, { id: saved.id, teamId: validatedData.team_id, eventId: validatedData.event_id ?? null, playerIds: validatedData.traveler_player_ids ?? null }, saved, tripPlannedNotice(saved));
+    }
+
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
     revalidatePath('/golf/dashboard/team-hub');
 
@@ -366,7 +399,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // Verify itinerary belongs to coach's team
     const { data: itineraryRecord, error: itineraryRecordError } = await supabase
       .from('golf_travel_itineraries')
-      .select('team_id')
+      .select(`team_id, event_id, ${TRIP_FACT_COLUMNS}`)
       .eq('id', validatedData.id)
       .maybeSingle();
 
@@ -394,7 +427,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     }
 
     // Extract update data (omit id and fields that don't exist in the database)
-    const { id, check_in_date: _checkIn, check_out_date: _checkOut, ...rawUpdateData } = validatedData;
+    const { id, check_in_date: _checkIn, check_out_date: _checkOut, tell_travelers: tell, ...rawUpdateData } = validatedData;
 
     // Convert types to match DB schema: flight_info=jsonb, room_assignments=jsonb, gear_list=text[]
     // Convert empty strings to null for time/date columns (Postgres rejects "" for time type).
@@ -449,6 +482,12 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
       };
     }
 
+    // Told from the trip as it was and as it is now, so only a real change to what players act on sends anything.
+    if (tell && data) {
+      const now = data as TripFacts & { event_id: string | null };
+      tellTravelers(supabase, { id, teamId: itineraryRecord.team_id, eventId: now.event_id }, now, tripChangedNotice(itineraryRecord, now));
+    }
+
     // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
     revalidatePath('/golf/dashboard/team-hub');
 
@@ -484,7 +523,7 @@ export async function updateGolfTravelItinerary(input: UpdateTravelItineraryInpu
 /**
  * Delete a golf travel itinerary
  */
-async function deleteGolfTravelItineraryImpl(itineraryId: string) {
+async function deleteGolfTravelItineraryImpl(itineraryId: string, tell = false) {
   const parsed = uuidSchema.safeParse(itineraryId);
   if (!parsed.success) {
     return { success: false, error: 'Invalid itinerary ID.' };
@@ -525,7 +564,7 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
   // Verify itinerary belongs to coach's team
   const { data: itineraryRecord, error: itineraryRecordError } = await supabase
     .from('golf_travel_itineraries')
-    .select('team_id')
+    .select(`team_id, event_id, ${TRIP_FACT_COLUMNS}`)
     .eq('id', parsed.data)
     .maybeSingle();
 
@@ -546,6 +585,9 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
     return { success: false, error: 'Not authorized for this team' };
   }
 
+  // The trip's own list goes with it, so who to tell is read first.
+  const list = tell ? await tripOwnList(supabase, parsed.data) : null;
+
   const { error } = await supabase
     .from('golf_travel_itineraries')
     .delete()
@@ -557,6 +599,8 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string) {
       error: 'Failed to delete travel itinerary. Please try again.',
     };
   }
+
+  if (tell && list !== 'failed') tellTravelers(supabase, { id: parsed.data, teamId: itineraryRecord.team_id, eventId: itineraryRecord.event_id, list }, itineraryRecord, tripRemovedNotice(itineraryRecord));
 
   // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
   revalidatePath('/golf/dashboard/team-hub');
@@ -572,8 +616,9 @@ const observedDeleteGolfTravelItinerary = withAdminObserved(
   deleteGolfTravelItineraryImpl,
 );
 
-export async function deleteGolfTravelItinerary(itineraryId: string) {
-  return observedDeleteGolfTravelItinerary(itineraryId);
+/** `tellTravelers`: sends each traveler a notice that the trip was removed. */
+export async function deleteGolfTravelItinerary(itineraryId: string, tellTravelers = false) {
+  return observedDeleteGolfTravelItinerary(itineraryId, tellTravelers);
 }
 
 // ============================================================================

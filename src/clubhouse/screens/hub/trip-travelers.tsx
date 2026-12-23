@@ -11,6 +11,13 @@ import { TravelerChoice } from './sheets';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
 import { TRAVELERS_NOT_YET, type ChHubWrites } from './writes';
 
+/** The trip's saved list as the sheet starts on it: a player who can't go stays on it, so saving doesn't drop them. */
+function onList(trip: ChHubTrip | null, players: ChTeamHub['players']): string[] {
+  if (!trip || trip.wholeTeam) return [];
+  const cantGo = players.filter((p) => trip.cantGo?.includes(p.name)).map((p) => p.id);
+  return [...new Set([...(trip.travelerIds ?? []), ...cantGo])];
+}
+
 /**
  * Who is on one trip (the coach's): the whole team or chosen players, with the same class check Plan a trip runs. It
  * changes the trip's own list only; the calendar event keeps its invitees. A save that fails keeps what was chosen.
@@ -40,7 +47,7 @@ export function TripTravelersSheet({
   // Keep the last trip while the sheet closes, so it doesn't change shape on the way out.
   const [last, setLast] = useState<ChHubTrip | null>(trip);
   const [whole, setWhole] = useState(trip?.wholeTeam ?? false);
-  const [picked, setPicked] = useState<string[]>(trip?.wholeTeam ? [] : (trip?.travelerIds ?? []));
+  const [picked, setPicked] = useState<string[]>(() => onList(trip, players));
   const [tried, setTried] = useState(false);
   const [wasOpen, setWasOpen] = useState(trip != null);
   if ((trip != null) !== wasOpen || (trip && trip !== last)) {
@@ -48,7 +55,7 @@ export function TripTravelersSheet({
     if (trip) {
       setLast(trip);
       setWhole(trip.wholeTeam ?? false);
-      setPicked(trip.wholeTeam ? [] : (trip.travelerIds ?? []));
+      setPicked(onList(trip, players));
       setTried(false);
     }
   }

@@ -2,6 +2,8 @@ import 'server-only';
 import { getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { canHideGolfConversations } from '@/app/golf/actions/conversation-hide';
 import { getGolfActiveTeamConversationIds } from '@/app/actions/messages';
+import { readTeamRemovalNotice } from '@/lib/golf/team-removal-notice';
+import { createClient } from '@/lib/supabase/server';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { loadMessagesDirectory } from '../data/messages';
@@ -26,7 +28,9 @@ export async function ClubhouseMessagesRoute() {
   if (!session) return null;
   const team = await resolveClubhouseTeam(session);
   if (!team) {
-    return <MessagesNoTeam coach={pickGolfDashboardRole(session) === 'coach'} />;
+    const coach = pickGolfDashboardRole(session) === 'coach';
+    const left = coach ? null : await readTeamRemovalNotice(await createClient(), session.userId);
+    return <MessagesNoTeam coach={coach} left={left} />;
   }
   const viewerName = session.coach?.full_name ?? ([session.player?.first_name, session.player?.last_name].filter(Boolean).join(' ') || 'You');
   const viewerPlayerId = team.role === 'player' ? team.playerId : null;

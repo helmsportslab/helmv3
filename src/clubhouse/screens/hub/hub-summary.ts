@@ -32,10 +32,10 @@ export type QueueItem = { kind: 'reply'; key: string; r: ChHubRsvp } | { kind: '
 export function queueOf(
   i: Pick<StripInput, 'rsvps' | 'replies' | 'announcements' | 'isAcked' | 'tasks' | 'isDone'> & {
     loadedAcked: (a: ChHubAnnouncement) => boolean;
-    /** The post Home's post tile already shows with its Got it: not asked twice. */
+    /** The post Home's post card already shows with its Got it: counted here, never drawn as a second row. */
     shownPost?: string | null;
   },
-): { items: QueueItem[]; left: number } {
+): { items: QueueItem[]; left: number; postAbove: boolean } {
   const replies: QueueItem[] = i.rsvps.filter((r) => (r.mine ?? 'pending') === 'pending').map((r) => ({ kind: 'reply', key: `r:${r.eventId}`, r }));
   const posts: QueueItem[] = i.announcements.filter((a) => a.needAck && !i.loadedAcked(a) && a.id !== i.shownPost).map((a) => ({ kind: 'post', key: `a:${a.id}`, a }));
   const rank = (t: ChHubTask) => (t.status === 'overdue' ? 0 : 1);
@@ -46,7 +46,10 @@ export function queueOf(
   const items = [...replies, ...posts, ...tasks];
   const open = (q: QueueItem) =>
     q.kind === 'reply' ? (i.replies.get(q.r.eventId) ?? q.r.mine ?? 'pending') === 'pending' : q.kind === 'post' ? !i.isAcked(q.a) : !i.isDone(q.t);
-  return { items, left: items.filter(open).length };
+  // Still waiting on its card: it is one of the things left to do, so the queue never says nothing is asked over it.
+  const shown = i.shownPost ? i.announcements.find((a) => a.id === i.shownPost) : undefined;
+  const postAbove = !!shown && shown.needAck && !i.isAcked(shown);
+  return { items, left: items.filter(open).length + (postAbove ? 1 : 0), postAbove };
 }
 
 export type LedgerKey = 'owed' | 'name' | 'replies' | 'posts' | 'tasks' | 'late' | 'rounds';
@@ -102,14 +105,21 @@ export function untouchedLine(f: Pick<TaskFigures, 'overdue' | 'untouched'>): st
   return f.untouched === f.overdue ? `No player has finished any of the ${f.overdue} overdue tasks.` : `No player has finished ${f.untouched} of the ${f.overdue} overdue tasks.`;
 }
 
+/** Everyone the task was given to has left the team. */
+export function noOneLeft(t: Pick<ChHubTask, 'done'>): boolean {
+  return t.done != null && t.done[1] === 0;
+}
+
 export function taskFigures(rows: ChHubTask[], isDone: (t: ChHubTask) => boolean): TaskFigures | null {
-  const known = rows.filter((t) => t.done != null);
-  if (!rows.length || known.length < rows.length) return null;
+  if (rows.some((t) => t.done == null)) return null;
+  // A task nobody is left to do can't be done or late: it is in no total, and it no longer hides the others'.
+  const known = rows.filter((t) => !noOneLeft(t));
+  if (!known.length) return null;
   const done = known.reduce((n, t) => n + t.done![0], 0);
   const total = known.reduce((n, t) => n + t.done![1], 0);
-  const open = rows.filter((t) => !isDone(t));
+  const open = known.filter((t) => !isDone(t));
   const late = open.filter((t) => t.status === 'overdue');
-  return { open: open.length, overdue: late.length, complete: rows.length - open.length, done, left: Math.max(0, total - done), untouched: late.filter((t) => t.done![0] === 0).length };
+  return { open: open.length, overdue: late.length, complete: known.length - open.length, done, left: Math.max(0, total - done), untouched: late.filter((t) => t.done![0] === 0).length };
 }
 
 /**

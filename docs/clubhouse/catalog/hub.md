@@ -55,6 +55,7 @@ action, so a toast's Retry that lands does it too.
 | CH-10012 | A post goes out but its files don't attach | "Posted "Waiver" without its files" + "The files didn’t attach, so players see the post with no files. They can still open them in Documents." An error toast (8s, read as an alert) with no Retry, since a Retry would post it again; the sheet has closed and the page read again. Error haptic, no success haptic, and no "Posted" toast beside it. Clean posts say Posted as before | `useAction('hub.postAnnouncement')` (`refine` hands the outcome over) + its own toast from `ComposeSheet` ← `createEnrichedAnnouncement` (`attachmentsError` beside the id, `success` stays true) | hub.test › CH-10012 |
 | CH-10013 | Saving an edit to a trip fails | "Couldn't update Seahawk" + the server's reason, or "What you entered is still here." Retry; the sheet stays open with what was typed. Done: "Seahawk updated", the sheet closes and the page reads again | `useAction('hub.editTrip')` (`TripEditSheet`) → `updateGolfTravelItinerary` | hub-trip-manage.test › CH-10013 |
 | CH-10014 | Saving who is on a trip fails (Edit on Travelers) | "Couldn’t update who’s on Seahawk" + the server’s reason, or "Your choices are still here." Retry; the sheet stays open with the choices. Until the database keeps a trip’s own list, the reason says so. Done: "Seahawk travelers updated", the sheet closes and the page reads again | `useAction('hub.tripTravelers')` (`TripTravelersSheet`) → `setGolfTripTravelers` | hub.test › CH-10014 |
+| CH-10015 | Changing a file's name, folder or who can open it fails | "Couldn’t rename Team handbook" / "Couldn’t move …" / "Couldn’t share …" / "Couldn’t change who can open …" + the server's reason, or what still holds ("Players can still open it."). Retry. The rename and move sheets stay open with what was entered; the row stays as it was | `useAction('hub.editDocument')` (`FileSheet`), `useAction('hub.documentReaders')` → `updateDocument` | hub-documents.test › CH-10014 |
 
 ## 101xx Validation
 
@@ -75,6 +76,8 @@ Logistics first.
 | CH-10109 | Posting or saving an edit with no message (the server requires one) | "Add a message." Warning haptic; nothing is sent | `ComposeSheet` | hub.test › CH-10109 |
 | CH-10110 | Plan a trip: a chosen traveler has a class during the trip | A warning, not a stop: "**Eli has CHEM 102 lab** Mon 3:00–4:15 PM. They'd miss it to travel." One line per traveler, three at most, then "2 more travelers also have a class during the trip."; a traveler's other classes are counted ("and 1 more class", "They’d miss these to travel."). Shown on the Travelers step, for the event's own days, and on the Itinerary step, for the dates and times typed in Logistics. Only the chosen travelers' classes that overlap the trip are read | `TripSheet` → `ClassClashes`, `useClassCheck` (`tripWindow`, `clashSummary` in `hub-shape.ts`) → `getTravelerClassConflicts` | hub.test › CH-10110 |
 | CH-10111 | A trip for some players with nobody chosen (Plan a trip, Edit travelers) | "Choose at least one player, or pick Whole team." Nothing is sent | `TravelerChoice` in `TripSheet` and `TripTravelersSheet` | hub.test › CH-10111 |
+| CH-10112 | A file with no name | "Give the file a name." | `UploadSheet`, `FileSheet` | hub-documents.test › CH-10112 |
+| CH-10113 | A new folder for a file with no name | "Name the new folder." | `UploadSheet`, `FileSheet` (`FolderField`) | hub-documents.test › CH-10111 |
 
 ## 102xx Didn't load
 
@@ -114,6 +117,7 @@ Logistics first.
 | CH-10315 | Plan a trip: nobody chosen has a class during the trip | "No class meets during the trip for the travelers chosen." Only when the check ran in full: a check that could not is CH-10212 | `ClassClashes` | hub.test › CH-10315 |
 | CH-10390 | A link to a task (`?task=`) that isn't on the loaded list, when the list is complete and read without error (GAP-S-26) | The Tasks tab opens and says at its top: "That task was removed" + (player) "It’s no longer on your list." / (coach) "It’s no longer on the team’s list." Not shown when the coach's list is capped or failed to read, since a missing row there proves nothing; it clears when the person leaves the tab | `InlineNotice` in `screens/hub/TeamHub.tsx` | hub-gap-pass.test › CH-10390 |
 | CH-10391 | A link to a trip (`?trip=`) that isn't loaded (GAP-S-26) | The Travel tab opens and says at its top: "That trip isn’t here" + "It may have been removed, or it’s too far past to show in Team Hub." (trip reads are windowed, so an old trip is never called removed); it clears when the person leaves the tab | `InlineNotice` in `screens/hub/TeamHub.tsx` | hub-gap-pass.test › CH-10391 |
+| CH-10392 | A link to an announcement (`?post=`) that isn't listed, when the posts read loaded | Announcements opens and says at its top: "That post isn’t here" + "It may have been removed, or it’s older than the posts shown here." | `HubPosts` | hub.test › CH-10392 |
 
 ## 104xx Loading
 

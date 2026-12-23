@@ -1104,7 +1104,7 @@
     "item": 13,
     "name": "ON_A_DESKTOP_A_HEAD_COACH_ON",
     "chCode": "CH-1813",
-    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team",
+    "meaning": "On a desktop a head coach on more than one team sees the sidebar's Team group heading (the team's name) as a menu button (the boards' up-down chevrons): it opens a listbox of the teams with the current one `aria-selected`; arrows, Home and End move, Enter or Space picks, Esc or Tab closes and focus returns to the button; a pick switches at once and every screen re-reads for the new team. Each other team shows its own unread messages beside its name (\"Women's Golf, 2 unread messages\"), read as the list opens; no number for 0 or a failed read. The account menu's teams show the same",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -1115,7 +1115,7 @@
     "item": 14,
     "name": "ON_THE_PHONE_THE_SAME_COACH_SEES",
     "chCode": "CH-1814",
-    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason",
+    "meaning": "On the phone the same coach sees their teams in the account sheet, under who they are, the current one marked (`aria-current`); a switch closes the sheet on the new team, a refused one leaves it open with the reason. Each other team shows its own unread messages, as CH-1813",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
@@ -8826,6 +8826,50 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70653,
+    "page": "P007",
+    "category": 6,
+    "item": 53,
+    "name": "A_JUMP_TO_A_MESSAGE_FINDS_NOTHING",
+    "chCode": "CH-7035",
+    "meaning": "A jump to a message (a search hit, a quoted reply) finds nothing: it was deleted, is hidden from this person, or didn’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70654,
+    "page": "P007",
+    "category": 6,
+    "item": 54,
+    "name": "A_PAGE_OF_OLDER_MESSAGES_DOESNT_LOAD",
+    "chCode": "CH-7220",
+    "meaning": "A page of older messages doesn’t load as the reader scrolls up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70655,
+    "page": "P007",
+    "category": 6,
+    "item": 55,
+    "name": "SOMEONE_SIGNS_OUT_WHILE_MESSAGES_OR_PRACTICE",
+    "chCode": "CH-7036",
+    "meaning": "Someone signs out while messages or Practice scores they wrote have not sent, and a last try (up to 8 seconds) could not send them all",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70656,
+    "page": "P007",
+    "category": 6,
+    "item": 56,
+    "name": "A_MESSAGE_WAITS_FOR_SIGNAL_AND_THE",
+    "chCode": "CH-7037",
+    "meaning": "A message waits for signal and the signal returns while the person is on any page, not only Messages",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70701,
     "page": "P007",
     "category": 7,
@@ -13437,6 +13481,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100492,
+    "page": "P010",
+    "category": 4,
+    "item": 92,
+    "name": "A_LINK_TO_A_POST_THAT_ISNT",
+    "chCode": "CH-10392",
+    "meaning": "A link to an announcement (`?post=`) that isn't listed, when the posts read loaded",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100501,
     "page": "P010",
     "category": 5,
@@ -13554,6 +13609,28 @@
     "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
     "chCode": "CH-10111",
     "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100512,
+    "page": "P010",
+    "category": 5,
+    "item": 12,
+    "name": "A_FILE_WITH_NO_NAME",
+    "chCode": "CH-10112",
+    "meaning": "A file with no name",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100513,
+    "page": "P010",
+    "category": 5,
+    "item": 13,
+    "name": "A_NEW_FOLDER_WITH_NO_NAME",
+    "chCode": "CH-10113",
+    "meaning": "A new folder for a file with no name",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13840,6 +13917,17 @@
     "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
     "chCode": "CH-10014",
     "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "CHANGING_A_FILE_FAILS",
+    "chCode": "CH-10015",
+    "meaning": "Changing a file's name, folder or who can open it fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -21193,6 +21281,17 @@
     "name": "A_FILE_IS_DRAGGED_OVER_A_PROSPECTS",
     "chCode": "CH-14917",
     "meaning": "A file is dragged over a prospect's documents (desktop)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/recruiting.md"
+  },
+  {
+    "id": 140705,
+    "page": "P014",
+    "category": 7,
+    "item": 5,
+    "name": "ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE",
+    "chCode": "CH-14918",
+    "meaning": "Another coach changed the same field while this coach had the edit form open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },

@@ -15,7 +15,7 @@ import { personOf } from '../person-of';
 import { Icon } from '../../../ui/Icon';
 import { SEND_ARROW_STROKE } from '../NotifyAnyway';
 import { Megaphone, ChevronRight, Users, UserRound, X, Check, ArrowUp } from 'lucide-react';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
 import { InlineNotice } from '../../../ui/Notices';
@@ -75,16 +75,18 @@ export function PhoneNewMessage({
   const needsName = group && !name.trim();
   // A coach's group is a team broadcast: with no player in it, it would reach the whole team (groupLacksPlayer).
   const needsPlayer = group && groupLacksPlayer(api.viewer.role, to, api.directory);
-  // The lane's Suggested: people with no direct thread yet; a search looks through everyone (d64).
-  const direct = new Set(api.convs.filter((c) => !c.group).map((c) => c.memberIds[0]));
   // As you type, the ones that no longer match dim to .35 (MSG-702) instead of leaving; a search still reaches everyone.
   const term = q.trim().toLowerCase();
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
+  // Everyone is listed, with a chat already or not: picking someone you write to opens that chat. App Store 1.2: someone
+  // the viewer blocked is not offered.
   const offered = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
-  const people = offered.filter((p) => !direct.has(p.userId) || to.includes(p.userId) || (!!term && matches(p.name)));
+  const people = offered;
   const players = offered.filter((p) => p.role === "player");
   const coaches = offered.filter((p) => p.role === "coach");
+  // MSG-C16: the whole team already has a conversation, its Team Channel, which follows the roster. A second group with
+  // the same people would split the talk and miss whoever joins next; it is only offered where there is no channel.
+  const channel = api.convs.find((c) => c.channel);
   const seniors = players.filter((p) => p.subtitle === "Senior");
   // A person alone is one tap to pick again; a group is work, so it is kept as it is put together.
   const keepGroup = (ids: string[], groupName: string) => onGroup?.(coach && ids.length > 1 ? { to: ids, name: groupName } : null);
@@ -173,7 +175,12 @@ export function PhoneNewMessage({
                   <button data-ctl="CTL-P007-050"
                     type="button"
                     className="ch-msp-row is-btn"
-                    onClick={() => pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team")}
+                    onClick={() => {
+                      if (!channel) return pick([...players, ...coaches].map((p) => p.userId), api.teamName ?? "Whole team");
+                      haptic("select");
+                      chTrail("messages open team channel");
+                      api.select(channel.id);
+                    }}
                   >
                     <span className="ch-msp-row__ic is-round">
                       <Icon icon={Users} size={16} />
@@ -181,7 +188,7 @@ export function PhoneNewMessage({
                     <span className="ch-msp-row__b">
                       <b>Whole team</b>
                       <span className="ch-num">
-                        {players.length} {pluralWord(players.length, "player")} · {coaches.length + 1} coaches
+                        {channel ? "Opens the Team Channel · " : ""}{players.length} {pluralWord(players.length, "player")} · {plural(coaches.length + 1, "coach", "coaches")}
                       </span>
                     </span>
                     <Icon icon={ChevronRight} size={16} className="ch-msp-chev" />
@@ -286,8 +293,7 @@ export function PhoneNewMessage({
           ) : !people.length && !q ? null : (
             <section className="ch-msp-panel ch-msd-lcard ch-msd-suggest" aria-labelledby="ch-msp-new-suggested">
               <header className="ch-msd-lcard__h">
-                <b id="ch-msp-new-suggested">Suggested</b>
-                {!term && <small>{coach ? "Players you haven’t messaged" : "People you haven’t messaged"}</small>}
+                <b id="ch-msp-new-suggested">Your team</b>
               </header>
             <div role="listbox" aria-multiselectable={coach} aria-label="People">
               {people.map((p) => {

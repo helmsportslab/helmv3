@@ -43,6 +43,7 @@ function pushDeliveryKeyFor(type: NotificationType): DeliveryNotificationKey | n
   switch (type) {
     case 'practice_plan':
     case 'tournament_lineup':
+    case 'trip_changed':
       return 'push_events';
     case 'new_message':
       return 'push_messages';
@@ -106,7 +107,7 @@ export function generatePushPayload(
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://helmsportslabs.com';
 
   // Golf's practice plan: the caller's own words and link (N-00 Wiring gap 1).
-  if (type === 'practice_plan' || type === 'tournament_lineup') {
+  if (type === 'practice_plan' || type === 'tournament_lineup' || type === 'trip_changed') {
     return { title: String(data.title ?? 'Practice plan'), body: String(data.body ?? ''), data: { ...data, url: String(data.url ?? '/golf/dashboard') } };
   }
   // Deep-link contract (NAV-IA3): open the exact item when the sender supplies
@@ -131,12 +132,15 @@ export function generatePushPayload(
         data: { url: messagesUrl, type },
       };
     }
-    case 'team_announcement':
+    case 'team_announcement': {
+      // The post it is about (Team Hub opens it with Got it showing), else the announcements tab.
+      const post = idOf('announcementId');
       return {
         title: 'Team Announcement',
         body: String(data.title || ''),
-        data: { url: `${baseUrl}/golf/dashboard/announcements`, type },
+        data: { url: `${baseUrl}/golf/dashboard/team-hub?tab=ann${post ? `&post=${post}` : ''}`, type },
       };
+    }
     case 'task_assigned':
       return {
         title: 'New Task Assigned',

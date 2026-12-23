@@ -109,9 +109,9 @@ export function pinsWithChannel(pins: ChPins | undefined, convs: readonly { id: 
   };
 }
 
-/** The Pinned card's tile label (MSG-105): the channel is "Team", a group its name, a person their first name. */
+/** The Pinned card's tile label (MSG-105): the channel and a group by the name their row in the list shows, a person by first name. */
 export function pinLabel(c: Pick<ChConv, 'title' | 'group' | 'channel'>): string {
-  return c.channel ? 'Team' : c.group ? c.title : firstName(c.title);
+  return c.channel || c.group ? c.title : firstName(c.title);
 }
 
 /**
@@ -139,6 +139,11 @@ export function nothingHere(filter: ChConvFilter, q: string): string {
 export function newCountLabel(c: Pick<ChConv, 'group' | 'channel' | 'unread' | 'muted'>): string | null {
   if (!(c.group || c.channel) || c.muted || c.unread < 2) return null;
   return `${c.unread > 99 ? '99+' : c.unread} new`;
+}
+
+/** MSG-C12: the number a pinned tile draws on its coin; empty when the conversation was only marked unread (a dot). */
+export function pinUnread(c: Pick<ChConv, 'unread'>): string {
+  return c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '';
 }
 
 /**

@@ -81,6 +81,7 @@ const a = vi.hoisted(() => ({
   getGolfMessageAttachments: vi.fn(),
   leaveGolfGroup: vi.fn(),
   searchGolfMessages: vi.fn(),
+  getGolfMessageSafety: vi.fn(),
   getGolfConversationMute: vi.fn(),
   setGolfConversationMute: vi.fn(),
   completeAnnouncementTask: vi.fn(),
@@ -104,6 +105,11 @@ vi.mock('@/app/golf/actions/messages', () => ({
   searchGolfMessages: a.searchGolfMessages,
   addGolfGroupMember: a.addGolfGroupMember,
   getGolfGroupAddCandidates: a.getGolfGroupAddCandidates,
+}));
+vi.mock('@/app/golf/actions/message-safety', () => ({
+  // Nobody blocked, nothing reported: the block list has to answer before a thread draws (safety.ts).
+  getGolfMessageSafety: a.getGolfMessageSafety,
+  blockGolfUser: vi.fn(), unblockGolfUser: vi.fn(), reportGolfMessage: vi.fn(), moderateDeleteGolfMessage: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/conversation-hide', () => ({ canHideGolfConversations: a.canHideGolfConversations, hideGolfConversation: a.hideGolfConversation }));
 vi.mock('@/app/golf/actions/message-attachments', () => ({ getGolfConversationFiles: a.getGolfConversationFiles }));
@@ -218,6 +224,7 @@ beforeEach(() => {
   a.getGolfConversationMute.mockResolvedValue({ success: true, data: { muted: false, until: null } });
   a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [] });
   a.searchGolfMessages.mockResolvedValue({ results: [] });
+  a.getGolfMessageSafety.mockResolvedValue({ success: true, available: false, blockedUserIds: [], reportedMessageIds: [] });
   live.convs.conversations = [team];
   live.convs.loading = false;
   live.convs.error = null;
@@ -517,6 +524,28 @@ describe('Messages · empty and loading', () => {
     expect(code('CH-7309')).toBeNull();
   });
 
+  // Item 35: a player was shown the coach's words ("Message a player, a coach or the whole team").
+  const PLAYER_FIRST = 'Message a teammate or a coach. The whole team is in the Team Channel.';
+  const asPlayer: ChMessagesData = { ...data, role: 'player', viewerUserId: 'me', viewerName: 'Jonah Okafor', viewerPlayerId: 'p-me' };
+
+  it('CH-7309 a player’s first screen speaks to a player, on the desk and on the phone', async () => {
+    live.convs.conversations = [];
+    live.msgs.messages = [];
+    const { unmount } = show(asPlayer);
+    await expectCode('CH-7309', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+    unmount();
+    showPhone(asPlayer);
+    await expectCode('CH-7309', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+  });
+
+  it('CH-7305 a player with announcements and no chat yet gets the same words', async () => {
+    live.convs.conversations = [];
+    live.msgs.messages = [];
+    a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [annRow] });
+    show(asPlayer);
+    await expectCode('CH-7305', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+  });
+
   it('CH-7304 a thread with no messages yet: one quiet line, and on desk the composer takes focus (#2958)', async () => {
     live.msgs.messages = [];
     show();
@@ -801,6 +830,8 @@ describe('Messages · more reads that fail', () => {
     a.getGolfMessageAttachments.mockImplementationOnce(never).mockResolvedValue({ error: 'boom' });
     const view = show();
     await expectCode('CH-7408');
+    // The tile is drawn before its read goes out: this visit has to be the one that never hears back.
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalledTimes(1));
     view.unmount();
     show();
     await expectCode('CH-7209', /Attachment didn’t load/);
@@ -828,6 +859,30 @@ describe('Messages · more reads that fail', () => {
     quiet.mockRestore();
   });
 
+});
+
+describe('messages-02: the list of blocked people can’t be read, and this device has none', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    a.getGolfMessageSafety.mockResolvedValue({ success: false, error: 'down' });
+  });
+
+  it('the inbox line shows nobody else’s words, and still shows your own', async () => {
+    live.convs.conversations = [{ ...team, last_message: { content: 'their words', created_at: '2026-10-14T18:00:00Z', sender_id: 'eli' } }, { ...team, id: 'team2', title: 'Travel five', last_message: { content: 'my own words', created_at: '2026-10-14T17:00:00Z', sender_id: 'me' } }];
+    show();
+    expect((await screen.findAllByText(/Message not shown yet/)).length).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain('my own words');
+    expect(document.body.textContent).not.toContain('their words');
+  });
+
+  it('CH-7203 message search says it didn’t load, and shows no hit', async () => {
+    const user = userEvent.setup();
+    a.searchGolfMessages.mockResolvedValue({ results: [{ messageId: 'h1', conversationId: 'team', conversationName: 'Varsity team', senderId: 'eli', senderName: 'Eli Brandt', content: 'their bus words', createdAt: '2026-10-14T18:00:00Z' }] });
+    show();
+    await user.type(screen.getByRole('searchbox', { name: /Search conversations and messages/ }), 'bus');
+    await expectCode('CH-7203', /blocked list hasn’t loaded/);
+    expect(document.body.textContent).not.toContain('their bus words');
+  });
 });
 
 describe('Messages · more loading', () => {
@@ -883,7 +938,41 @@ describe('Messages · group members (D-45, D-47)', () => {
     await expectCode('CH-7018', /Couldn’t add Nora/);
     await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
     expect(await screen.findByText(/Added Nora to Varsity team/)).toBeTruthy();
-    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora');
+    expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: false });
+  });
+
+  it('messages-11: a new person starts from now; the coach can share the last 25 messages', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: true });
+    a.addGolfGroupMember.mockResolvedValue({ success: true });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    const share = await screen.findByRole('checkbox', { name: /Share the last 25 messages/ });
+    expect(share).not.toBeChecked();
+    await user.click(share);
+    await user.click(screen.getByRole('button', { name: 'Add Nora Castillo' }));
+    await waitFor(() => expect(a.addGolfGroupMember).toHaveBeenLastCalledWith('team', 'nora', { shareLast: true }));
+  });
+
+  it('messages-11: no choice is offered before the database can keep it', async () => {
+    const user = userEvent.setup();
+    a.getGolfGroupAddCandidates.mockResolvedValue({ candidates: [nora], mayShareLast: false });
+    show();
+    await openDetails(user);
+    await user.click(await screen.findByRole('button', { name: /^Add$/ }));
+    await screen.findByRole('button', { name: 'Add Nora Castillo' });
+    expect(screen.queryByRole('checkbox', { name: /Share the last 25/ })).toBeNull();
+  });
+
+  it('messages-16: nobody is removed from the Team Channel by hand', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [{ ...team, is_team_channel: true }];
+    a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [{ conversationId: 'team', userId: 'eli', name: 'Eli Brandt', subtitle: 'Junior', avatar: null, type: 'player' }] });
+    show();
+    await openDetails(user);
+    expect((await screen.findAllByText('Eli Brandt')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
   });
 
 });
@@ -1323,6 +1412,33 @@ describe('Messages · behaviour contracts (P007, docs/clubhouse/pages/P007-messa
   });
 });
 
+// Item 36: the picker left out anyone you already had a chat with, then said there was no one to message.
+describe('Messages · New message lists everyone', () => {
+  const dm = { ...team, id: 'dm-jonah', title: 'Jonah Okafor', participant_ids: ['me', 'jonah'], participant_count: 2, last_message: { content: 'See you', created_at: '2026-10-13T18:00:00Z', sender_id: 'jonah' } };
+
+  it('someone you already write to is listed, and picking them opens that chat', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [team, dm];
+    show();
+    await user.click(screen.getAllByRole('button', { name: 'New message' })[0]!);
+    const pane = await screen.findByRole('region', { name: 'New message' });
+    await user.click(within(pane).getByRole('button', { name: /Jonah Okafor/ }));
+    expect(await screen.findByRole('region', { name: 'Conversation with Jonah Okafor' })).toBeTruthy();
+    expect(a.createGolfConversation).not.toHaveBeenCalled();
+    expect(within(document.body).queryByText(/haven’t messaged/)).toBeNull();
+  });
+
+  it('the phone lists them too, when every person already has a chat', async () => {
+    const user = userEvent.setup();
+    const dmEli = { ...dm, id: 'dm-eli', title: 'Eli Brandt', participant_ids: ['me', 'eli'] };
+    live.convs.conversations = [team, dm, dmEli];
+    showPhone();
+    await user.click(screen.getAllByRole('button', { name: 'New message' })[0]!);
+    expect(await screen.findByRole('option', { name: /Jonah Okafor/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /Eli Brandt/ })).toBeTruthy();
+  });
+});
+
 describe('Messages · no team', () => {
   it('CH-7308 a coach or player with no team gets the v2 page empty state', () => {
     const { unmount } = render(<MessagesNoTeam coach />);
@@ -1334,6 +1450,12 @@ describe('Messages · no team', () => {
     // A player joins a team from Golf profile (CH-8302).
     render(<MessagesNoTeam coach={false} />);
     expect(screen.getByRole('link', { name: 'Open team settings' }).getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
+  });
+
+  it('a player a coach took off the team is told that, by name, where the chats were (MSG-C20)', () => {
+    render(<MessagesNoTeam coach={false} left={{ teamName: 'Varsity Golf' }} />);
+    expect(screen.getByText(/You’re no longer on Varsity Golf/)).toBeInTheDocument();
+    expect(screen.getByText('You aren’t on a team right now')).toBeInTheDocument();
   });
 });
 
@@ -1900,6 +2022,8 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await openDetails(user);
     await user.click(await screen.findByRole('button', { name: /^Leave/ }));
     await expectCode('CH-7502', /Leave Varsity team\?/);
+    // Item 35: only the group's maker can add someone back.
+    await expectCode('CH-7502', /Only the coach who made this group can add you back/);
     expect(a.leaveGolfGroup).not.toHaveBeenCalled();
     await user.click(within(code('CH-7502') as HTMLElement).getByRole('button', { name: 'Leave group' }));
     await expectCode('CH-7010', /Couldn’t leave the group/);
@@ -1933,7 +2057,7 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await user.type(await screen.findByRole('searchbox', { name: 'Search this conversation with Varsity team' }), 'van');
     await expectCode('CH-7303', /No results/);
     expect(code('CH-7303')!.textContent).toMatch(/Try another name or word/);
-    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1');
+    expect(a.searchGolfMessages).toHaveBeenCalledWith('van', 't1', { conversationId: 'team', offset: 0 });
   });
 
   it('CH-7104 CH-7105 a new group needs a name, then a person, then a player, before anything is created', async () => {
@@ -1954,6 +2078,25 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await expectCode('CH-7105', /Choose at least one player\. Coaches join the group once it exists/);
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(a.createGolfTeamBroadcast).not.toHaveBeenCalled();
+  });
+
+  // Item 42: switching the message type cleared everyone chosen.
+  it('changing the message type keeps the chosen people it still allows', async () => {
+    const user = userEvent.setup();
+    show({ ...data, directory: [dan, ...data.directory] });
+    const form = await newForm(user, 'New group');
+    await user.click(form.getByRole('option', { name: /Jonah Okafor/ }));
+    await user.click(form.getByRole('option', { name: /Eli Brandt/ }));
+    const chosen = () => form.queryAllByRole('option', { selected: true }).map((o) => o.textContent);
+    expect(chosen()).toHaveLength(2);
+    await user.click(form.getByRole('radio', { name: 'Announcement' }));
+    const again = within(await screen.findByRole('dialog', { name: 'New announcement' }));
+    await user.click(again.getByRole('radio', { name: 'Group' }));
+    const back = within(await screen.findByRole('dialog', { name: 'New message' }));
+    expect(back.queryAllByRole('option', { selected: true })).toHaveLength(2);
+    // A direct message is for one person: the first chosen stays.
+    await user.click(back.getByRole('radio', { name: 'Direct' }));
+    expect(back.queryAllByRole('option', { selected: true }).map((o) => o.textContent)).toEqual([expect.stringContaining('Jonah')]);
   });
 
   it('CH-7003 a group that is not created says so and keeps the form as it was', async () => {
@@ -2153,6 +2296,7 @@ describe('Messages · a message’s menu holds only what it can do', () => {
     await screen.findByText('Got it', { selector: '.ch-ms-bub' });
     const theirs = document.querySelector<HTMLElement>('#ch-ms-message-p1 .ch-ms-msg__stack')!;
     expect(theirs).not.toBeNull();
+    await waitFor(() => expect(a.getGolfMessageAttachments).toHaveBeenCalled());
     fireEvent.contextMenu(theirs, { clientX: 100, clientY: 100 });
     await expectCode('CH-7604');
     const lift = code('CH-7604') as HTMLElement;

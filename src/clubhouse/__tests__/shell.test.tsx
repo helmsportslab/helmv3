@@ -469,7 +469,7 @@ describe('Shell · sidebar data', () => {
   });
 
   it("a coach's Team Hub badge counts overdue tasks that still have open work; a failed read hides it and is logged; a player's shell never reads it", async () => {
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { count: 3 } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { count: 3 } };
     expect((await loadClubhouseShell('t1', null, 'c1')).overdueTasks).toBe(3);
     expect((await loadClubhouseShell('t1', 'p1', null)).overdueTasks).toBeUndefined();
     const hub = CH_NAV_COACH.find((i) => i.id === 'hub')!;
@@ -478,7 +478,7 @@ describe('Shell · sidebar data', () => {
     expect(screen.getByRole('link', { name: /Team Hub/ }).querySelector('.ch-navitem__count')!.textContent).toMatch(/^3/);
     expect(badgeCount(hub, { messages: 0, announcements: 0, tasks: 0, travel: 0 }, { ...shell, overdueTasks: 0 })).toBeNull();
     logServer.mockClear();
-    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_tasks: { error: { message: 'boom' } } };
+    supabaseTables.current = { golf_events: { data: null }, golf_team_join_requests: { count: 0 }, golf_team_members: { data: [{ player_id: 'p1' }] }, golf_tasks: { error: { message: 'boom' } } };
     const failed = await loadClubhouseShell('t1', null, 'c1');
     expect(failed.overdueTasks).toBeNull();
     expect(logServer).toHaveBeenCalledWith('shell', 'overdueTasks', expect.anything(), 'tasks');
@@ -1492,6 +1492,20 @@ describe('Shell · behaviour contracts (P001)', () => {
     await openAll(user);
     await screen.findByText('Note 0');
     await expectCode('CH-1307', /^3 older unread aren’t listed here\. Mark all read clears them\./);
+  });
+
+  it('CH-1307 a chat message row is listed but is not one of the rows the badge counts', async () => {
+    const user = userEvent.setup();
+    const read = new Date().toISOString();
+    const feed = Array.from({ length: 30 }, (_, i) =>
+      i === 1
+        ? item({ id: 'msg', title: 'Message from Coach', source: 'golf_calendar_notifications', category: 'messages', read_at: null })
+        : item({ id: `n${i}`, title: `Note ${i}`, read_at: i === 0 ? null : read }),
+    );
+    bell({ unread: 4, load: vi.fn(() => Promise.resolve({ success: true, data: { items: feed } })) });
+    await openAll(user);
+    await screen.findByText('Note 0');
+    await expectCode('CH-1307', /^3 older unread aren’t listed here\./);
   });
 
   it('CH-1307 a short list has no older rows to mention', async () => {

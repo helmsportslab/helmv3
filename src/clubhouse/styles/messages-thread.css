@@ -116,7 +116,6 @@
 [data-ch-ms-v2] .ch-msv-jump b {
   padding: 0 var(--ch-ms-px-5);
   background: var(--ch-bubble-mine-fill);
-  color: var(--ch-accent-ink);
   font: var(--ch-type-caption);
   font-weight:var(--ch-fw-700);
   box-shadow: var(--ch-ms-badge-ring);
@@ -219,11 +218,13 @@
  * `keyboard-open` composer padding) are out-ranked here, not edited, so that file is left to its owner.
  */
 
-/* The scroller is the page: under both bars, no top fade (the bar blurs what slides under it). */
+/* The scroller is the page: under both bars, no top fade (the bar blurs what slides under it). It is a layer of its own
+   (MSG-C22), so a reaction badge or anything else raised inside it stays under the bars whatever its number. */
 [data-ch-ms-v2] .ch-msp-thread .ch-ms-scroll,
 [data-ch-ms-v2] .ch-ms-thread.is-layered .ch-ms-scroll {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   padding: 0;
   -webkit-mask-image: none;
   mask-image: none;

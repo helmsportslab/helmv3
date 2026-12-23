@@ -245,7 +245,7 @@ describe('Coach Home · 20104 what’s waiting on the coach (spec B §2)', () =>
     golf_events: { data: [replyEvent] },
     golf_event_attendance: { data: [{ event_id: 'e1', player_id: 'p1', status: 'pending' }, { event_id: 'e1', player_id: 'p2', status: 'accepted' }] },
     golf_tasks: { data: [{ id: 't1', due_date: '2026-09-20' }, { id: 't2', due_date: '2099-12-01' }] },
-    golf_task_assignments: { data: [{ task_id: 't1', status: 'pending' }, { task_id: 't2', status: 'pending' }] },
+    golf_task_assignments: { data: [{ task_id: 't1', player_id: 'p1', status: 'pending' }, { task_id: 't2', player_id: 'p1', status: 'pending' }] },
     golf_announcement_recipients: { data: [] },
     golf_announcement_acknowledgements: { data: [{ announcement_id: 'n1', player_id: 'p1' }] },
   });

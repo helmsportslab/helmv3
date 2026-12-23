@@ -16,9 +16,11 @@ import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
+import { friendlyReason } from '../../lib/friendly-reason';
 import { normalise, useAction } from '../../lib/use-action';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
-import { TRAVELERS_NOT_YET, type ChHubWrites, type ChTripInput } from './writes';
+import { changedDetails, HotelDetails, NO_DETAILS, PackDetails } from './trip-details';
+import { TRAVELERS_NOT_YET, type ChHubWrites, type ChTripDetails, type ChTripInput } from './writes';
 import { radioKeys, rovingRadios } from './radio';
 import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
@@ -404,8 +406,8 @@ export function ComposeSheet({
       return res;
     },
     (i) => ({ done: `Posted “${i.title.trim()}”`, failed: 'Couldn’t post the announcement', hint: 'Your text is still here. Try again.', code: 'CH-10005' }),
-    // The toast above is this outcome's: the usual "Posted" would say the files went too.
-    (result, c) => (result.success && result.data?.attachmentsError ? { ...c, quiet: true } : c),
+    // The toast above is this outcome's: the usual "Posted" would say the files went too. A refusal says why.
+    (result, c) => (result.success ? (result.data?.attachmentsError ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
   const save = useAction(
     'hub.editAnnouncement',
@@ -554,6 +556,9 @@ export const TRANSPORTS: Array<[ChTripInput['transport'], string]> = [
   ['carpool', 'Carpool'],
 ];
 
+/** The trip's own typed fields; the six details are the shared part of the two forms (trip-details.tsx). */
+type TripField = Exclude<keyof ChTripInput, 'details'>;
+
 const TRIP_STEPS = ['Event', 'Travelers', 'Logistics', 'Itinerary'] as const;
 
 /**
@@ -600,17 +605,20 @@ export function TripSheet({
   const focusAfter = useFocusAfter();
   const empty: ChTripInput = { teamId, eventId: null, name: '', destination: '', transport: 'bus', departDate: '', departTime: '', from: '', returnDate: '', returnTime: '', hotel: '', notes: '' };
   const [v, setV] = useState<ChTripInput>(empty);
+  const [more, setMore] = useState<ChTripDetails>(NO_DETAILS);
   const [step, setStep] = useState(0);
   const [travelers, setTravelers] = useState<string[]>([]);
   // A trip with no event is the whole team's until players are chosen.
   const [whole, setWhole] = useState(true);
   const [tried, setTried] = useState(false);
   const [triedWho, setTriedWho] = useState(false);
+  const [tell, setTell] = useState(true);
   // The trip this sheet already saved, when only its travelers are left to write.
   const [savedId, setSavedId] = useState<string | null>(null);
   // The same, read by the action: a toast's Retry runs the action as it was first made, so state would still say none.
   const savedRef = useRef<string | null>(null);
-  const set = (k: keyof ChTripInput) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
+  const onMore = (k: keyof ChTripDetails, value: string) => setMore((cur) => ({ ...cur, [k]: value }));
+  const set = (k: TripField) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
   const event = events.rows.find((e) => e.id === v.eventId) ?? null;
   // The travelers' classes are asked for where the coach chooses them, and again on the last step, where the dates typed in
   // Logistics are known. The whole team, or an event whose invitees didn't load, gives nobody to ask about.
@@ -628,11 +636,13 @@ export function TripSheet({
   };
   const reset = () => {
     setV(empty);
+    setMore(NO_DETAILS);
     setStep(0);
     setTravelers([]);
     setWhole(true);
     setTried(false);
     setTriedWho(false);
+    setTell(true);
     setSavedId(null);
     savedRef.current = null;
   };
@@ -664,10 +674,14 @@ export function TripSheet({
   }
   const plan = useAction(
     'hub.planTrip',
-    async (i: { trip: ChTripInput; travelers: string[]; whole: boolean }) => {
+    async (i: { trip: ChTripInput; travelers: string[]; whole: boolean; tell: boolean }) => {
       let tripId = savedRef.current;
       if (!tripId) {
-        const res = await write(i.trip);
+        // The travelers are saved after the trip, so the notice is given the ones chosen here, not the event's as it was.
+        // A trip with no event and its own list tells that list; the whole team is told only when the trip is theirs.
+        const invited = events.rows.find((e) => e.id === i.trip.eventId)?.invited;
+        const told = invited ? i.travelers : !i.trip.eventId && !i.whole ? i.travelers.filter((p) => names.has(p)) : null;
+        const res = await write(i.trip, i.tell ? { playerIds: told } : null);
         const landed = normalise(res);
         if (!landed.success) return res;
         tripId = landed.data?.id ?? 'saved';
@@ -743,11 +757,11 @@ export function TripSheet({
       setTriedWho(true);
       return;
     }
-    void plan.run({ trip: { ...v, teamId }, travelers, whole });
+    void plan.run({ trip: { ...v, teamId, details: changedDetails(more, NO_DETAILS) }, travelers, whole, tell });
   };
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return submits the step
   // (Next on the early steps, Publish on the last), so the key reads Go rather than moving field to field.
-  const input = (k: keyof ChTripInput, label: string, type = 'text', err?: string | null, code?: string, extra?: { optional?: boolean; min?: string }) => (
+  const input = (k: TripField, label: string, type = 'text', err?: string | null, code?: string, extra?: { optional?: boolean; min?: string }) => (
     <Field label={label} id={`${id}-${k}`} error={err} errorCode={code} optional={extra?.optional}>
       <Input
         kind="text"
@@ -884,6 +898,7 @@ export function TripSheet({
               {input('returnTime', 'Return time', 'time')}
             </div>
             {input('hotel', 'Hotel', 'text', null, undefined, { optional: true })}
+            <HotelDetails id={id} v={more} onChange={onMore} />
           </>
         )}
         {step === 3 && (
@@ -891,6 +906,7 @@ export function TripSheet({
             <Field label="Itinerary for the players" id={`${id}-notes`} optional>
               <Textarea kind="notes" id={`${id}-notes`} className="ch-textarea" rows={5} value={v.notes} onChange={set('notes')} />
             </Field>
+            <PackDetails id={id} v={more} onChange={onMore} byAir={v.transport === 'flight'} />
             <dl className="ch-hb-tripsum">
               <div>
                 <dt>Trip</dt>
@@ -906,6 +922,11 @@ export function TripSheet({
               </div>
             </dl>
             {span && <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />}
+            {!savedId && (
+              <div className="ch-hb-opts">
+                <Switch checked={tell} onChange={setTell} label={event ? 'Tell the travelers' : 'Tell the team'} />
+              </div>
+            )}
           </>
         )}
         {/* Enter in a field submits, which is Next until the last step (a form with several fields needs a submit button for it). */}
