@@ -161,12 +161,13 @@
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box:focus-within {
   box-shadow: var(--ch-lg-shadow-focus);
 }
-.ch-nglass {
+.ch-ask.ch-ask-a .ch-nglass {
   display: none;
 }
 /* In the iOS app the glass is Apple's own (ui/NativeGlass.tsx): a native view in this layer. Once it is drawn, the CSS body and rim
    step aside; the shadow under it stays, because the layer clips the glass's own. */
-.ch-ask.ch-ask-a.is-phone :is(.ch-ask-dock .ch-ask-cmp__box, .ch-ak-jump) > .ch-nglass {
+.ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp__box > .ch-nglass,
+.ch-ask.ch-ask-a.is-phone .ch-ak-jump > .ch-nglass {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -176,7 +177,7 @@
   scrollbar-width: none;
   pointer-events: none;
 }
-.ch-nglass > span {
+.ch-ask.ch-ask-a .ch-nglass > span {
   display: block;
 }
 .ch-ask.ch-ask-a.is-phone .ch-ask-dock .ch-ask-cmp .ch-ask-cmp__box[data-glass-native]:focus-within {
