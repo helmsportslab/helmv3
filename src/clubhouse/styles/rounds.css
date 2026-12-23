@@ -4153,8 +4153,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzpt__c i {
   transition:
     transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    filter var(--ch-dur-quick) var(--ch-ease-out);
+    opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
   .ch-rv .ch-rzpt:hover .ch-rzpt__c:not(:hover) i {
@@ -4496,8 +4495,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   transform-origin: 50% 100%;
   transition:
     transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    filter var(--ch-dur-quick) var(--ch-ease-out);
+    opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-rd .ch-rd-rib__bar.is-down {
   transform-origin: 50% 0%;

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1983 controls in 449 files; 21 forward their caller's id.
+1984 controls in 450 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1279,11 +1279,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P009 Qualifiers
 
-82 controls.
+83 controls.
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
-- CTL-P009-001 158 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
+- CTL-P009-001 164 `Button` "{Back to the qualifier|Se…" (button, href) CH-09311
 
 ### `src/clubhouse/screens/qualifiers/AdjustSheet.tsx`
 
@@ -1310,28 +1310,28 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetail.tsx`
 
-- CTL-P009-009 168 `Button` "Keep it open" (button, onClick) CH-09501
-- CTL-P009-010 171 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
-- CTL-P009-011 222 `BackLink` "Qualifiers" (link, href)
-- CTL-P009-012 239 `Button` "{View squad|Manage selections}" (button, href)
-- CTL-P009-013 242 `Button` "Edit qualifier" (button, href)
-- CTL-P009-014 246 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-015 258 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-016 547 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
-- CTL-P009-017 601 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
+- CTL-P009-009 173 `Button` "Keep it open" (button, onClick) CH-09501
+- CTL-P009-010 176 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
+- CTL-P009-011 228 `BackLink` "Qualifiers" (link, href)
+- CTL-P009-012 245 `Button` "{View squad|Manage selections}" (button, href)
+- CTL-P009-013 248 `Button` "Edit qualifier" (button, href)
+- CTL-P009-014 252 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-015 264 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-016 556 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
+- CTL-P009-017 610 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
-- CTL-P009-019 178 `Button` "Manage selections" (button, href)
-- CTL-P009-020 184 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-018 275 `PhoneIconAction` "Qualifier actions" (onClick)
-- CTL-P009-021 305 `Button` "Edit details" (button, href)
-- CTL-P009-022 311 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-023 322 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 568 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 666 `Button` "Message" (button, href)
-- CTL-P009-026 671 `Button` "Stats" (button, href)
-- CTL-P009-027 685 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-019 183 `Button` "Manage selections" (button, href)
+- CTL-P009-020 189 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-018 284 `PhoneIconAction` "Qualifier actions" (onClick)
+- CTL-P009-021 314 `Button` "Edit details" (button, href)
+- CTL-P009-022 320 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-023 331 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-024 577 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 675 `Button` "Message" (button, href)
+- CTL-P009-026 680 `Button` "Stats" (button, href)
+- CTL-P009-027 694 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
@@ -1385,6 +1385,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P009-060 320 `Button` "{join}" (button, href) CH-09906
 - CTL-P009-061 341 `Link` "{{description}|}{{ctaLabel}|}…" (link, onClick, href)
 - CTL-P009-062 399 `Link` "{name} {{description}|} {ctaL…" (link, onClick, href)
+
+### `src/clubhouse/screens/qualifiers/RoundsNotSentIn.tsx`
+
+- CTL-P009-084 50 `Button` "Show all {length}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/RoundsShowcase.tsx`
 

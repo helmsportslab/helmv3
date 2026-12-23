@@ -1194,6 +1194,32 @@ describe('Qualifiers · one qualifier', () => {
     quiet.mockRestore();
   });
 
+  it('CH-09913 CH-09226 CH-09227 rounds not sent in show on both of the coach’s layouts, and a failed read or a crash stays in their section', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const real = window.matchMedia;
+    const waiting = { id: 'u1', playerId: 'p1', player: 'Ann Hill', date: '2026-09-25', course: 'Pines', kind: 'qualifier' as const, event: null, qualifierId: 'q1', qualifierRound: 2, scored: 18, holes: 18 };
+    const show = (unsent: never) => wrap(<QualifierDetail data={detail()} unsent={unsent} writes={fakeWrites()} live={false} />);
+    try {
+      for (const phone of [false, true]) {
+        if (phone) window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
+        show([waiting] as never);
+        expect(screen.getByRole('list', { name: 'Not sent in, 1 round' }).textContent).toContain('Ann Hill');
+        expect(code('CH-09913')!.textContent).toMatch(/isn’t in the standings/);
+        cleanup();
+        show(null as never);
+        expect(code('CH-09226')!.textContent).toMatch(/Rounds not sent in didn’t load/);
+        cleanup();
+        show([null] as never);
+        expect(code('CH-09227')!.textContent).toMatch(/Rounds not sent in couldn’t be shown/);
+        expect(screen.getByRole('heading', { name: 'Pinehurst qualifier' })).toBeTruthy();
+        cleanup();
+      }
+    } finally {
+      window.matchMedia = real;
+      quiet.mockRestore();
+    }
+  });
+
   it('CH-09803 a live update is announced', () => {
     const d = detail();
     const { rerender } = wrap(<QualifierDetail data={d} writes={fakeWrites()} live={false} />);
