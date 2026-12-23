@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import type { ChFileCards, ChFileIntent, ChFilePlan, ChFileRosterRow, ChPlayerFile } from '../../../data/coachhelm-file-shape';
+import { readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
 import { FILE_BYPASS, PLAYER_HELM_HREF, coachPlayerHref, playerFileHref, type ChViewLoad, type PlayerFileCard } from '../../../data/coachhelm-views-shape';
 import { CH_DUR, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
 import { useChReducedMotion } from '../../../lib/reduced-motion';
@@ -249,7 +249,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
           code="CH-13386"
           kind="first-run"
           title="No rounds yet"
-          body="Reads start after 4 full rounds in the last 90 days."
+          body={readsStartLine(data.progress)}
           action={
             lens === 'coach' ? (
               <Button data-ctl="CTL-P013-152" variant="secondary" size="lg" href={messageHref}>
@@ -265,7 +265,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </Swap>
     ) : (
       <Swap swapKey={lens}>
-        <EarlyFeature lens={lens} first={first} rounds={data.rounds} toGo={data.roundsToGo} />
+        <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
     plan: isEmpty ? null : data.failed.plan ? <PartFailed title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
@@ -278,7 +278,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </Fold>
     ),
     intent: <Fold show={lens === 'coach'}>{data.failed.intent ? <PartFailed title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
-    track: <Fold show={lens === 'coach'}>{data.failed.track ? <PartFailed title={`Track record with ${first}`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
+    track: <Fold show={lens === 'coach'}>{data.failed.track ? <PartFailed title={`${first}’s track record`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
   };
   // GAP-S-10: each card draws on its own, so a crash in one says so in its place (CH-13204) and the rest of the file stays.
   const card: Record<string, ReactNode> = Object.fromEntries(

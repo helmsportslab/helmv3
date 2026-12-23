@@ -112,10 +112,18 @@ export function coachReadHref(playerId: string, insightId: string, roster: Reado
 
 export const READ_VIEW = 'read';
 
+/** The coach's Monday brief (`?view=monday-brief`). */
+export const COACH_MONDAY_BRIEF_HREF = '/golf/dashboard/coachhelm?view=monday-brief';
+
+/** A read opened from the Monday brief carries `from=monday-brief`, so Back returns to the brief (CH-C23). */
+export const BRIEF_FROM = 'monday-brief';
+export type ReadFrom = typeof BRIEF_FROM;
+
 /** A read's own page (`?view=read`), for a coach's player or the signed-in player. The roster guard stays with the caller (`coachReadHref`). */
-export function readHref(player: string | null, insight: string): string {
+export function readHref(player: string | null, insight: string, from?: ReadFrom): string {
   const enc = encodeURIComponent;
-  return player ? `/golf/dashboard/coachhelm?view=read&player=${enc(player)}&insight=${enc(insight)}` : `/golf/dashboard/coachhelm?view=read&insight=${enc(insight)}`;
+  const tail = from ? `&from=${from}` : '';
+  return player ? `/golf/dashboard/coachhelm?view=read&player=${enc(player)}&insight=${enc(insight)}${tail}` : `/golf/dashboard/coachhelm?view=read&insight=${enc(insight)}${tail}`;
 }
 
 export type PlayerFileCard = 'feat' | 'plan' | 'field' | 'reads' | 'sg' | 'intent' | 'track';
