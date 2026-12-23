@@ -144,7 +144,9 @@ export function NewMessage({
             value={mode}
             onChange={(v) => {
               setMode(v);
-              setTo([]);
+              // The people chosen are kept where the new type allows them: a direct message takes one, a group any, and
+              // an announcement sends to the whole team (the choice waits for a switch back).
+              if (v === "direct") setTo((current) => current.slice(0, 1));
               setTouched(false);
             }}
             options={[

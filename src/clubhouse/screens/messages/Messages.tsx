@@ -377,7 +377,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
     async (userId: string): Promise<boolean> => {
       const existing = directWith(convs, userId);
       if (existing) {
-        setSelectedId(existing.id);
+        // As pressing its row: it is read, and a mark you put on it is taken off.
+        select(existing.id);
         return true;
       }
       return attempt('startDirect', { failed: "Couldn’t start the conversation", hint: 'Try again.', code: 'CH-7002' }, async () => {
@@ -399,7 +400,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
         void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterStart', severity: 'low' }));
       });
     },
-    [convs, people, data.teamId, data.viewerUserId, refetch, attempt, landDraft],
+    [convs, people, data.teamId, data.viewerUserId, refetch, attempt, landDraft, select],
   );
 
   const createGroup = useCallback(

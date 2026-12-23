@@ -9,7 +9,7 @@ import { NewMessagePane } from './NewMessagePane';
 import { Swap } from '../../ui/Swap';
 import { AnnouncementPane } from './announcements';
 import { Thread } from './thread/Thread';
-import { isMessagesFirstRun, MessagesFirstRun } from './MessagesFirstRun';
+import { isMessagesFirstRun, PLAYER_FIRST_RUN, MessagesFirstRun } from './MessagesFirstRun';
 import { EmptyState } from '../../ui/States';
 import { MessageSquare, SquarePen } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -112,7 +112,9 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
               body={
                 api.convs.length
                   ? "Threads open here, with replies as they arrive."
-                  : "Message a player, a coach or the whole team."
+                  : api.viewer.role === "coach"
+                    ? "Message a player, a coach or the whole team."
+                    : PLAYER_FIRST_RUN
               }
               action={
                 <Button data-ctl="CTL-P007-009"

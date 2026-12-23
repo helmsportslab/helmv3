@@ -524,6 +524,28 @@ describe('Messages · empty and loading', () => {
     expect(code('CH-7309')).toBeNull();
   });
 
+  // Item 35: a player was shown the coach's words ("Message a player, a coach or the whole team").
+  const PLAYER_FIRST = 'Message a teammate or a coach. The whole team is in the Team Channel.';
+  const asPlayer: ChMessagesData = { ...data, role: 'player', viewerUserId: 'me', viewerName: 'Jonah Okafor', viewerPlayerId: 'p-me' };
+
+  it('CH-7309 a player’s first screen speaks to a player, on the desk and on the phone', async () => {
+    live.convs.conversations = [];
+    live.msgs.messages = [];
+    const { unmount } = show(asPlayer);
+    await expectCode('CH-7309', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+    unmount();
+    showPhone(asPlayer);
+    await expectCode('CH-7309', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+  });
+
+  it('CH-7305 a player with announcements and no chat yet gets the same words', async () => {
+    live.convs.conversations = [];
+    live.msgs.messages = [];
+    a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [annRow] });
+    show(asPlayer);
+    await expectCode('CH-7305', new RegExp(PLAYER_FIRST.replace(/\./g, '\\.')));
+  });
+
   it('CH-7304 a thread with no messages yet: one quiet line, and on desk the composer takes focus (#2958)', async () => {
     live.msgs.messages = [];
     show();
@@ -1390,6 +1412,33 @@ describe('Messages · behaviour contracts (P007, docs/clubhouse/pages/P007-messa
   });
 });
 
+// Item 36: the picker left out anyone you already had a chat with, then said there was no one to message.
+describe('Messages · New message lists everyone', () => {
+  const dm = { ...team, id: 'dm-jonah', title: 'Jonah Okafor', participant_ids: ['me', 'jonah'], participant_count: 2, last_message: { content: 'See you', created_at: '2026-10-13T18:00:00Z', sender_id: 'jonah' } };
+
+  it('someone you already write to is listed, and picking them opens that chat', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [team, dm];
+    show();
+    await user.click(screen.getAllByRole('button', { name: 'New message' })[0]!);
+    const pane = await screen.findByRole('region', { name: 'New message' });
+    await user.click(within(pane).getByRole('button', { name: /Jonah Okafor/ }));
+    expect(await screen.findByRole('region', { name: 'Conversation with Jonah Okafor' })).toBeTruthy();
+    expect(a.createGolfConversation).not.toHaveBeenCalled();
+    expect(within(document.body).queryByText(/haven’t messaged/)).toBeNull();
+  });
+
+  it('the phone lists them too, when every person already has a chat', async () => {
+    const user = userEvent.setup();
+    const dmEli = { ...dm, id: 'dm-eli', title: 'Eli Brandt', participant_ids: ['me', 'eli'] };
+    live.convs.conversations = [team, dm, dmEli];
+    showPhone();
+    await user.click(screen.getAllByRole('button', { name: 'New message' })[0]!);
+    expect(await screen.findByRole('option', { name: /Jonah Okafor/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /Eli Brandt/ })).toBeTruthy();
+  });
+});
+
 describe('Messages · no team', () => {
   it('CH-7308 a coach or player with no team gets the v2 page empty state', () => {
     const { unmount } = render(<MessagesNoTeam coach />);
@@ -1973,6 +2022,8 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await openDetails(user);
     await user.click(await screen.findByRole('button', { name: /^Leave/ }));
     await expectCode('CH-7502', /Leave Varsity team\?/);
+    // Item 35: only the group's maker can add someone back.
+    await expectCode('CH-7502', /Only the coach who made this group can add you back/);
     expect(a.leaveGolfGroup).not.toHaveBeenCalled();
     await user.click(within(code('CH-7502') as HTMLElement).getByRole('button', { name: 'Leave group' }));
     await expectCode('CH-7010', /Couldn’t leave the group/);
@@ -2027,6 +2078,25 @@ describe('Messages · failure and edge states on the redesign (catalog rows with
     await expectCode('CH-7105', /Choose at least one player\. Coaches join the group once it exists/);
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(a.createGolfTeamBroadcast).not.toHaveBeenCalled();
+  });
+
+  // Item 42: switching the message type cleared everyone chosen.
+  it('changing the message type keeps the chosen people it still allows', async () => {
+    const user = userEvent.setup();
+    show({ ...data, directory: [dan, ...data.directory] });
+    const form = await newForm(user, 'New group');
+    await user.click(form.getByRole('option', { name: /Jonah Okafor/ }));
+    await user.click(form.getByRole('option', { name: /Eli Brandt/ }));
+    const chosen = () => form.queryAllByRole('option', { selected: true }).map((o) => o.textContent);
+    expect(chosen()).toHaveLength(2);
+    await user.click(form.getByRole('radio', { name: 'Announcement' }));
+    const again = within(await screen.findByRole('dialog', { name: 'New announcement' }));
+    await user.click(again.getByRole('radio', { name: 'Group' }));
+    const back = within(await screen.findByRole('dialog', { name: 'New message' }));
+    expect(back.queryAllByRole('option', { selected: true })).toHaveLength(2);
+    // A direct message is for one person: the first chosen stays.
+    await user.click(back.getByRole('radio', { name: 'Direct' }));
+    expect(back.queryAllByRole('option', { selected: true }).map((o) => o.textContent)).toEqual([expect.stringContaining('Jonah')]);
   });
 
   it('CH-7003 a group that is not created says so and keeps the form as it was', async () => {

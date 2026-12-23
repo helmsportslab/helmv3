@@ -1,7 +1,7 @@
 'use client';
 
 import { Megaphone, Users, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { Avatar } from '../../ui/Avatar';
@@ -40,12 +40,12 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
     return () => document.removeEventListener('keydown', onKey);
   }, [onCancel]);
   const term = q.trim().toLowerCase();
-  const direct = useMemo(() => new Set(api.convs.filter((c) => !c.group).map((c) => c.memberIds[0])), [api.convs]);
-  // Today's order, coaches first and then players by name; a search looks through everyone (d64). As you type, the ones that no
-  // longer match dim to .35 instead of leaving (MSG-702), so the list never re-lays out under the finger.
+  // Today's order, coaches first and then players by name. As you type, the ones that no longer match dim to .35 instead
+  // of leaving (MSG-702), so the list never re-lays out under the finger.
   const matches = (name: string) => !term || name.toLowerCase().includes(term);
-  // App Store 1.2: someone the viewer blocked is not offered for a new conversation.
-  const people = api.directory.filter((p) => !api.safety?.isBlocked(p.userId) && (!direct.has(p.userId) || (term && matches(p.name))));
+  // Everyone is listed, with a chat already or not: picking someone you write to opens that chat. App Store 1.2: someone
+  // the viewer blocked is not offered.
+  const people = api.directory.filter((p) => !api.safety?.isBlocked(p.userId));
   const pick = (id: string) => {
     if (picked) return;
     haptic('select');
@@ -82,10 +82,9 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
         {api.directoryError ? (
           <InlineNotice code="CH-7205" title="Your team list didn’t load" body="Try again." onRetry={api.retryDirectory} />
         ) : (
-          <section className="ch-msp-panel ch-msv-suggest" aria-label="Suggested">
+          <section className="ch-msp-panel ch-msv-suggest" aria-label="Your team">
             <header className="ch-msv-members__h">
-              <b>Suggested</b>
-              {!term && <span>{coach ? 'Players you haven’t messaged' : 'People you haven’t messaged'}</span>}
+              <b>Your team</b>
             </header>
             {people.map((p) => (
               <button data-ctl="CTL-P007-012" key={p.userId} type="button" className={'ch-msv-suggest__r ch-msd-sug' + (matches(p.name) ? '' : ' is-dim')} onClick={() => pick(p.userId)}>

@@ -597,8 +597,10 @@
   gap: 0;
   padding: 0 0 var(--ch-space-6);
 }
-[data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__notice {
-  margin-inline: 0;
+/* A list that didn't load says so with the list's own 16px at each side, as do the sections that fail on their own. */
+[data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__notice,
+[data-ch-ms-v2] .ch-inb--rail .ch-ms-sec > .ch-notice {
+  margin-inline: var(--ch-space-4);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-sec__l {
   margin: var(--ch-inb-14) 0 var(--ch-space-1);
