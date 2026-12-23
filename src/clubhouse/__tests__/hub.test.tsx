@@ -3196,4 +3196,3 @@ describe('a link to one announcement', () => {
     expect(code('CH-10392')!.textContent).toMatch(/That post isn’t here/);
   });
 });
-

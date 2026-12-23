@@ -374,4 +374,3 @@ describe('notificationActionUrl for an announcement saved with the list’s addr
     expect(notificationActionUrl({ action_url: '/golf/dashboard/tasks', data })).toBe('/golf/dashboard/tasks');
   });
 });
-
