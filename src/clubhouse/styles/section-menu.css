@@ -106,9 +106,13 @@
     font: var(--ch-type-callout);
     text-align: start;
   }
-  .ch-smenu-search[data-ch-pressed],
-  .ch-smenu-search:active {
+  .ch-smenu-search[data-ch-pressed] {
     background: var(--ch-sel);
+  }
+  @media (hover: hover) {
+    .ch-smenu-search:active {
+      background: var(--ch-sel);
+    }
   }
   .ch-smenu-next {
     /* The press well (ui.css .ch-press-well) is drawn inside the card. */

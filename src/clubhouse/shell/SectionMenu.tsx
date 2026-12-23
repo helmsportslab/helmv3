@@ -320,7 +320,7 @@ function Panel({
         <div className="ch-smenu__content">
           {/* Every screen's way to the search, also where a page's own action has the bar's room (SET-C32). */}
           {coach && (
-            <button data-ctl="CTL-P001-093"
+            <button data-ctl="CTL-P001-096"
               type="button"
               className="ch-smenu-search ch-smenu-step"
               style={step(0)}

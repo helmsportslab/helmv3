@@ -1057,6 +1057,7 @@ describe('Shell · phone chrome', () => {
     const user = userEvent.setup();
     routerSpy.back.mockClear();
     routerSpy.push.mockClear();
+    routerSpy.replace.mockClear();
     const { unmount } = render(
       <ClubhouseFrame userData={coach} shell={shell} pathname="/golf/dashboard/recruiting" forceRebuilt>
         <p aria-busy="true">Loading</p>
@@ -1073,7 +1074,10 @@ describe('Shell · phone chrome', () => {
     );
     expect(code('CH-1402')!.querySelector('.ch-pbar__title')!.textContent).toBe('Selections');
     await user.click(within(code('CH-1402') as HTMLElement).getByRole('button', { name: 'Back to Qualifier' }));
-    expect(routerSpy.push).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
+    // One Back (qualifiers-25): the qualifier wasn't the page before, so it opens in this page's place, not as one more.
+    expect(routerSpy.replace).toHaveBeenCalledWith(`/golf/dashboard/qualifiers/${id}`);
+    expect(routerSpy.push).not.toHaveBeenCalled();
+    expect(routerSpy.back).not.toHaveBeenCalled();
   });
 
   it('CH-1402 Settings is a section root (its plain title, the menu button beside it); a Settings section keeps its bar title for VoiceOver only; a route not rebuilt for the role keeps the plain bar', () => {
@@ -1298,7 +1302,12 @@ describe('Shell · demo pricing nudge', () => {
       </ClubhouseFrame>,
     );
     expect(window.sessionStorage.getItem(TOUR)).toBe('1');
+    // CH-1915: the welcome comes first, and nothing done in it counts towards the nudge.
+    expect(screen.getByRole('dialog', { name: `Welcome to ${coach.teamName}` })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /See who’s losing shots/ }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Look around on my own' }));
     tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBe('1');
   });

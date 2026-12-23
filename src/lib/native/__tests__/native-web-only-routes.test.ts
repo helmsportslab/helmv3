@@ -57,11 +57,21 @@ describe('the demo lead form is web only', () => {
 
 describe('universal links (apple-app-site-association)', () => {
   const aasa = JSON.parse(readFileSync(join(process.cwd(), 'public/.well-known/apple-app-site-association'), 'utf8')) as {
-    applinks: { details: Array<{ appIDs: string[]; components: Array<{ '/': string; exclude?: true }> }> };
+    applinks: { details: Array<{ appIDs: string[]; components: Array<{ '/': string; exclude?: boolean }> }> };
   };
 
   it('claim /golf/* only: the app is GolfHelm, and it sent /baseball/* links to golf sign-in', () => {
     const paths = aasa.applinks.details.flatMap((d) => d.components.filter((c) => !c.exclude).map((c) => c['/']));
     expect(paths).toEqual(['/golf/*']);
+  });
+
+  it('leaves the demo, and the sign-up and join pages, which the app never shows, to the browser', () => {
+    const left = aasa.applinks.details.flatMap((d) => d.components.filter((c) => c.exclude).map((c) => c['/']));
+    expect(left).toEqual([
+      '/golf/signup', '/golf/signup/*',
+      '/golf/join', '/golf/join/*',
+      '/golf/staff/join', '/golf/staff/join/*',
+      '/golf/demo', '/golf/demo/*',
+    ]);
   });
 });

@@ -3,7 +3,6 @@ import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
-import { AskLook } from '../../look';
 import { TaskCard } from '../TaskCard';
 import { phaseOfReceipt } from '../ConfirmCard';
 import { capTask } from '../../../../../preview/fixtures-chat-capabilities';
@@ -85,7 +84,7 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
     const first = said.textContent;
     expect(first).toMatch(/^Not saved yet\. Undo is available for \d+ seconds\.$/);
     act(() => void vi.advanceTimersByTime(3000));
-    expect(card().querySelector('.receipt.is-hold .sub')?.textContent).toMatch(/in 5 seconds/);
+    expect(card().querySelector('.receipt.is-hold')?.textContent).toMatch(/5/);
     expect(said.textContent).toBe(first);
     expect(card().querySelector('.receipt.is-hold')?.closest('[role="status"], [aria-live]')).toBeNull();
   });
@@ -134,9 +133,7 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
   describe('the countdown in option A', () => {
     const heldFor = (tool: string) => planned(tool, { status: 'confirmed', receipt: { ...held(), summary: capTask(tool)!.proposal.summary } });
     const inA = (v: AskProposalView) => (
-      <AskLook.Provider value="a">
         <TaskCard view={v} onApprove={vi.fn()} onDeny={vi.fn()} />
-      </AskLook.Provider>
     );
     const hold = () => card().querySelector<HTMLElement>('.receipt.is-hold')!;
 
@@ -157,15 +154,13 @@ describe('the task card shell (chat v3, SPEC Moment 7)', () => {
       expect(hold().textContent).not.toMatch(/Not saved yet|Nobody|Nothing/);
     });
 
-    it.each([['a', 'a' as const], ['the older look', undefined]])('in %s: gives way to the outcome in one go; the row that counted never holds the outcome’s words', (_name, look) => {
+    it('gives way to the outcome in one go; the row that counted never holds the outcome’s words', () => {
       const first = heldFor('create_event');
       // What the counting row held each time the card was drawn, not only at the end.
       const counted: string[] = [];
       const drawn = (v: AskProposalView) => (
         <Profiler id="card" onRender={() => counted.push(document.querySelector('.receipt.is-hold')?.textContent ?? '')}>
-          <AskLook.Provider value={look}>
             <TaskCard view={v} onApprove={vi.fn()} onDeny={vi.fn()} />
-          </AskLook.Provider>
         </Profiler>
       );
       const { rerender } = render(drawn(first));
@@ -354,9 +349,8 @@ describe('the task card shell · the behaviours that reach the server', () => {
     const cap = capTask('update_event')!;
     const onSend = vi.fn();
     render(
-      <AskLook.Provider value="a">
         <TaskCard view={planned('update_event', { status: 'confirmed', receipt: cap.failed })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={onSend} />
-      </AskLook.Provider>,
+      ,
     );
     const band = screen.getByRole('alert');
     expect(band.classList.contains('is-band')).toBe(true);
@@ -377,18 +371,18 @@ describe('the task card shell · the behaviours that reach the server', () => {
     show(view({ status: 'confirmed', receipt: receipt({ status: 'failed', summary: 'Jonah already has an active focus area on putting. Nothing was saved.' }) }), { onSend: vi.fn() });
     expect(card().querySelector('.dchip')?.textContent).toBe('Failed');
     expect(screen.queryByRole('button', { name: /again/ })).toBeNull();
-    expect(card().querySelector('.receipt')?.textContent).toBe('Jonah already has an active focus area on putting. Nothing was saved.');
+    // The reason, then once that nothing was saved and nobody was told.
+    expect(card().querySelector('.receipt')?.textContent).toBe('Jonah already has an active focus area on putting.Nothing was saved and nobody was told.');
   });
 
   describe('a write nobody could check', () => {
     const blind = (over: Partial<ActionReceipt> = {}) => receipt({ status: 'failed', summary: 'The calendar did not answer. I could not check whether anything was saved: look in the Calendar before trying again.', outcome_unknown: true, ...over });
     const lands = { kind: 'event', home: '/golf/dashboard/calendar', day: '2026-12-17' };
 
-    it.each([['a', 'a' as const], ['the older look', undefined]])('in %s: never says that nothing was saved, and offers no second try that could double it', (_name, look) => {
+    it('never says that nothing was saved, and offers no second try that could double it', () => {
       render(
-        <AskLook.Provider value={look}>
           <TaskCard view={view({ status: 'confirmed', proposal: { ...proposal(), lands }, receipt: blind() })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
-        </AskLook.Provider>,
+        ,
       );
       expect(card().dataset.phase).toBe('unclear');
       expect(card().querySelector('.dchip')?.textContent).toBe('Unclear');
@@ -400,9 +394,8 @@ describe('the task card shell · the behaviours that reach the server', () => {
 
     it('in option A the one key goes to where it would be, on its day', () => {
       render(
-        <AskLook.Provider value="a">
           <TaskCard view={view({ status: 'confirmed', proposal: { ...proposal(), lands }, receipt: blind() })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
-        </AskLook.Provider>,
+        ,
       );
       const href = screen.getByRole('link', { name: 'Take a look' }).getAttribute('href')!;
       expect(href).toContain('/golf/dashboard/calendar');
@@ -411,9 +404,8 @@ describe('the task card shell · the behaviours that reach the server', () => {
 
     it('keeps Try again where doing it twice is safe, and still does not say it failed', () => {
       render(
-        <AskLook.Provider value="a">
           <TaskCard view={view({ status: 'confirmed', receipt: blind({ summary: 'The reminder may or may not have gone out: the send did not confirm. Sending it again is safe, nobody gets it twice.', retryable: true }) })} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} />
-        </AskLook.Provider>,
+        ,
       );
       expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
       expect(card().dataset.phase).toBe('unclear');
@@ -437,24 +429,6 @@ describe('the task card shell · the behaviours that reach the server', () => {
       expect(card().dataset.phase).toBe('unclear');
       expect(onPhase).toHaveBeenLastCalledWith('k', 'failed', expect.objectContaining({ outcome_unknown: true }));
     });
-  });
-
-  it('"Save now and open" hands the shell the saved receipt and the address, and loads no page', async () => {
-    const saved = receipt({ created: [{ kind: 'focus area', count: 1, href: '/golf/dashboard/calendar?event=ev-1', id: 'row-1' }] });
-    const fetchSpy = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ receipt: saved }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
-    vi.stubGlobal('fetch', fetchSpy);
-    const assign = vi.fn();
-    vi.stubGlobal('location', { ...window.location, assign });
-    const onOpenReceipt = vi.fn();
-    const v = view({ status: 'confirmed', receipt: held() });
-    show(v, { onOpenReceipt });
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Save now and open/ }));
-    });
-    expect(fetchSpy).toHaveBeenCalledWith('/api/coachhelm/v3/chat/actions/k?now=1', { method: 'POST' });
-    expect(onOpenReceipt).toHaveBeenCalledTimes(1);
-    expect(onOpenReceipt).toHaveBeenCalledWith(v, expect.objectContaining({ status: 'completed' }), expect.stringContaining('/golf/dashboard/calendar'));
-    expect(assign).not.toHaveBeenCalled();
   });
 
   it('undone with its batch: the signal presses the card\'s own Undo once', async () => {

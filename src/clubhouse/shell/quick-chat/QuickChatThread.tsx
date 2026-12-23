@@ -13,7 +13,6 @@ import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
 import type { ChMotionMode } from '../../lib/reduced-motion';
 import { isUnclear } from '../../screens/coachhelm/chat/cards/truth';
 import { AskEvidencePanel } from '../../screens/coachhelm/chat/EvidencePanel';
-import { AskLook } from '../../screens/coachhelm/chat/look';
 import { askLinkHref } from '../../data/coachhelm-chat-links';
 import { growField } from './composer-grow';
 import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
@@ -287,17 +286,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
     else leaveTo(href);
   };
 
-  /**
-   * A card's "Save now and open" (the write is in, the coach goes to the thing): the same way out as a receipt's Open. It used
-   * to load the page, which threw away what the chat knew about the row it had just made.
-   */
-  const openReceipt = (view: AskProposalView, receipt: ActionReceipt, href: string) => {
-    const made = receipt.created.find((c) => c.href) ?? receipt.created[0];
-    saveLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-    if ((href.split(/[?#]/)[0] ?? '').replace(/\/$/, '') === pathname.replace(/\/$/, '')) onClose();
-    else leaveTo(href);
-  };
-
   const fresh = turns.length === 0;
   const canSend = !!text.trim() && online;
   // With the chip dropped the screen is still the screen: its starts stay, without the player's name.
@@ -326,7 +314,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   const hello = hour === null ? null : getGreeting(sheetTimeOfDay(hour)) + (first ? `, ${first}.` : '.');
 
   return (
-    <AskLook.Provider value="a">
+    <>
       {/* A link's own click is caught on its way down (openLink); the link stays the control. */}
       <div className="qc__body" ref={setBody} onClickCapture={openLink}>
         <p className="ch-sr-only" role="status">
@@ -418,7 +406,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                 evidenceFocus={evidence}
                 onOpenEvidence={setEvidence}
                 onCardPhase={onCardPhase}
-                onOpenReceipt={openReceipt}
               />
             </>
           )}
@@ -527,6 +514,6 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       {/* A figure's source, over the panel: the app's sheet on the phone and on a desk (the panel has no room beside its thread). */}
       {evidence && <AskEvidencePanel open focus={evidence} messages={chat.messages} phone onClose={() => setEvidence(null)} />}
       {seam?.keyboard ? <div className="qc-kbd-stand-in" aria-hidden="true" style={{ height: seam.keyboard }} /> : null}
-    </AskLook.Provider>
+    </>
   );
 }

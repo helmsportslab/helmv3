@@ -11,7 +11,7 @@
           { "/": "/golf/join/*", "exclude": true },
           { "/": "/golf/staff/join", "exclude": true },
           { "/": "/golf/staff/join/*", "exclude": true },
-          { "/": "/golf/demo", "exclude": true },
+          { "/": "/golf/demo", "exclude": true, "comment": "The live demo opens in the browser. The app never shows its door." },
           { "/": "/golf/demo/*", "exclude": true },
           { "/": "/golf/*" }
         ]

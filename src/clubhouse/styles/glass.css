@@ -408,8 +408,13 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   background: var(--ch-gl-fill-2);
   box-shadow: var(--ch-gl-edge);
 }
-.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit):active {
+.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
   background: var(--ch-gl-sel);
+}
+@media (hover: hover) {
+  .ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit):active {
+    background: var(--ch-gl-sel);
+  }
 }
 
 /* The phone's search (SET-C32): the shared sheet at full height, so what is found never moves the field, on the sheet's
