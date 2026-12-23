@@ -50,7 +50,7 @@ describe('Session Replay privacy options', () => {
 
   it('replay is gated to production only (skipped in dev — DOM-mutation recording overhead), and never in the iOS app', () => {
     // 2026-12-13 (App Store 5.1.2): the iOS app's web view loads no recorder either (native-app-replay.test.ts).
-    expect(instrumentationClient).toContain("if (typeof window !== 'undefined' && !isDev && !nativeAppShell) recordOncePageIsUp();");
+    expect(instrumentationClient).toContain("if (typeof window !== 'undefined' && !isDev && !nativeAppShell) recordOncePageIsUp(recordings.arrived);");
   });
 
   it('the recorder is created in one place only, with these options', () => {

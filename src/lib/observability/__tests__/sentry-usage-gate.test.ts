@@ -126,6 +126,25 @@ describe('the recorder', () => {
     expect(log).toEqual([]);
   });
 
+  it('hears the choice when it is fetched after the choice was read', () => {
+    const page: { recorder?: Recorder } = {};
+    const { arrived } = followTheChoice(() => page.recorder, 0.1);
+    choose('on');
+    expect(log).toEqual([]);
+    page.recorder = recorder(DRAWN);
+    arrived();
+    expect(log).toEqual(['record']);
+  });
+
+  it('stays at the last minute when it is fetched without a yes', () => {
+    const { arrived } = followTheChoice(() => recorder(DRAWN), 0.1);
+    for (const choice of ['reading', 'off', 'shared-login'] as const) {
+      choose(choice);
+      arrived();
+    }
+    expect(log).toEqual([]);
+  });
+
   it('goes back to the last minute after a no, and sends nothing that was waiting', async () => {
     followTheChoice(() => recorder(DRAWN), 0.1);
     choose('on');
