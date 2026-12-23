@@ -1481,10 +1481,10 @@ html[data-motion='off'] .ch-sl-tile {
   justify-content: flex-start;
 }
 .ch-sl-tray.has-peek-1 {
-  padding-block-start: 24px;
+  padding-block-start: var(--ch-space-6);
 }
 .ch-sl-tray.has-peek-2 {
-  padding-block-start: 48px;
+  padding-block-start: var(--ch-space-12);
 }
 .ch-sl-peek {
   position: absolute;
@@ -1522,15 +1522,15 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .has-peek-1 .ch-sl-peek.is-1 {
   inset-block-start: 0;
-  inset-inline: 10px;
+  inset-inline: calc(var(--ch-space-2) + var(--ch-space-0_5));
 }
 .has-peek-2 .ch-sl-peek.is-2 {
   inset-block-start: 0;
-  inset-inline: 20px;
+  inset-inline: var(--ch-space-5);
 }
 .has-peek-2 .ch-sl-peek.is-1 {
-  inset-block-start: 24px;
-  inset-inline: 10px;
+  inset-block-start: var(--ch-space-6);
+  inset-inline: calc(var(--ch-space-2) + var(--ch-space-0_5));
 }
 .ch-sl-slip {
   position: relative;
@@ -1612,7 +1612,7 @@ html[data-motion='off'] .ch-sl-tile {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   block-size: 10px;
 }
 .ch-sl-strip i {
@@ -1625,7 +1625,8 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-strip i.is-none {
   background: none;
-  box-shadow: inset 0 0 0 1px var(--ch-hn-hair);
+  outline: var(--ch-space-px) solid var(--ch-hn-hair);
+  outline-offset: calc(-1 * var(--ch-space-px));
 }
 .ch-sl-slip__foot {
   display: grid;
@@ -1635,7 +1636,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-slip__foot div {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-inline-size: 0;
   padding: var(--ch-space-3) var(--ch-space-4);
 }
@@ -1704,7 +1705,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-pass__rail div {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-inline-size: 0;
 }
 .ch-sl-pass__rail div.is-end {
@@ -1716,7 +1717,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-pass__rail dd {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   margin: 0;
 }
 .ch-sl-pass__rail b {
@@ -1756,17 +1757,17 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-pass__perf::after {
   content: '';
   position: absolute;
-  inset-block-start: -9px;
+  inset-block-start: calc(-1 * (var(--ch-space-2) + var(--ch-space-px)));
   inline-size: 18px;
   block-size: 18px;
   border-radius: 50%;
   background: var(--ch-page-paint);
 }
 .ch-sl-pass__perf::before {
-  inset-inline-start: -9px;
+  inset-inline-start: calc(-1 * (var(--ch-space-2) + var(--ch-space-px)));
 }
 .ch-sl-pass__perf::after {
-  inset-inline-end: -9px;
+  inset-inline-end: calc(-1 * (var(--ch-space-2) + var(--ch-space-px)));
 }
 @media (min-width: 1024px) {
   .ch-sl-pass__perf {
@@ -1802,7 +1803,7 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-pass__right {
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   color: var(--ch-hn-forest-ink-2);
   text-align: end;
@@ -1859,7 +1860,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-week__none {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
 }
 .ch-sl-week__none b {
   font: var(--ch-type-subhead);
@@ -1868,7 +1869,7 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   margin: 0;
   padding: var(--ch-space-1_5);
   list-style: none;
@@ -1879,7 +1880,7 @@ html[data-motion='off'] .ch-sl-tile {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-block-size: 56px;
   border-radius: var(--ch-radius-md);
   font: var(--ch-type-subhead);
@@ -2016,7 +2017,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-faces {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--ch-space-1);
 }
 .ch-sl-faces i {
   display: grid;
@@ -2033,8 +2034,8 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-faces.is-forest i {
   background: var(--ch-hn-forest-fill);
   color: var(--ch-hn-forest-ink);
-  margin-inline-end: -6px;
-  box-shadow: 0 0 0 2px var(--ch-hn-forest);
+  margin-inline-end: calc(-1 * var(--ch-space-1_5));
+  outline: var(--ch-space-0_5) solid var(--ch-hn-forest);
 }
 .ch-sl-faces i.is-not {
   background: none;
@@ -2080,7 +2081,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-sl-badge {
   justify-self: start;
-  padding: 1px var(--ch-space-2);
+  padding: var(--ch-space-px) var(--ch-space-2);
   border-radius: var(--ch-radius-xs);
   background: var(--ch-hn-chip);
   font: var(--ch-type-caption);
