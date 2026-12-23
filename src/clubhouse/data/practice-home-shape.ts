@@ -2,7 +2,7 @@ import type { PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model
 import type { PlayerStop } from '../screens/coachhelm/plan/player/PlayerPractice';
 
 /** What Practice draws: plain data, so a preview can hand it over without a read. */
-export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Updated' | 'Done';
+export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done';
 
 export interface ChPracticeRow {
   id: string;
@@ -13,8 +13,6 @@ export interface ChPracticeRow {
   line: string;
   state: ChPracticeState;
   href: string;
-  /** A published plan with edits not published yet. */
-  edits?: boolean;
   /** PRAC-8: a coach row's quiet follow-up line. Coach rows only; a player's rows never carry it (R20). */
   follow?: ChPracticeFollow;
 }
@@ -51,7 +49,8 @@ export interface ChPracticeTile {
   day: string;
   date: string;
   today: boolean;
-  items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null }>;
+  /** `hasPlan`, `title` and `place` come on a player's tiles only: a practice with no plan yet is one of the day's, and Home names it. */
+  items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null; hasPlan?: boolean; title?: string; place?: string }>;
 }
 
 export interface ChPracticeUpNext {
@@ -64,8 +63,14 @@ export interface ChPracticeUpNext {
   /** The strip's ends, "2:00 PM" and "5:00 PM": the clock under the day. */
   from?: string;
   to?: string;
-  /** Draft, Published or Updated; left out when the practice has no plan. */
+  /** Draft, Published or Edits not published; left out when the practice has no plan. */
   state?: ChPracticeState;
+  /** The length of the plan drawn here: for a published plan, what players have. */
+  minutes?: number;
+  /** PRAC-C8: a published plan has edits players don't have yet: how long the plan is with them. The blocks above are never these. */
+  draftMinutes?: number;
+  /** The live version of an edited plan didn't read: the card says so and draws no blocks, never the edits. */
+  liveUnread?: boolean;
   planHref: string | null;
   editHref: string | null;
   eventId: string | null;
@@ -122,10 +127,26 @@ export interface ChPlayerPracticeNext {
   group?: { name: string; mates: string[]; me?: string } | null;
   stops: PlayerStop[];
 }
+/** A practice to come on a player's list. One with no plan yet has nothing to open: its `href` is null, and its place is said. */
+export type ChPlayerComingRow = Omit<ChPracticeRow, 'href'> & { href: string | null; place?: string };
+
+/** The player's nearest practice, when the coach hasn't published its plan (PRAC-C3): `day` "Tuesday", `date` "Tue, Nov 17". */
+export interface ChPlayerPracticeWaiting {
+  id: string;
+  title: string;
+  day: string;
+  date: string;
+  time: string;
+  place: string;
+}
+
 export interface ChPlayerPracticeHome {
+  /** The nearest practice with a published plan. */
   next: ChPlayerPracticeNext | null;
+  /** The practice before `next` (or the only one) that has no plan yet. */
+  waiting?: ChPlayerPracticeWaiting | null;
   week: ChPracticeTile[];
-  upcoming: ChPracticeRow[];
+  upcoming: ChPlayerComingRow[];
   past: ChPracticeRow[];
 }
 

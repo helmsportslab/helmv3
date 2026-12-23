@@ -104,7 +104,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const state: { key: 'draft' | 'edited' | 'live'; word: string; tone: BadgeTone; line: string } = !published
     ? { key: 'draft', word: 'Draft', tone: 'neutral', line: 'Only coaches can see this. Players get it when you publish.' }
     : status.edited
-      ? { key: 'edited', word: 'Edits not published', tone: 'info', line: 'Players still have the plan as you last published it.' }
+      ? { key: 'edited', word: 'Edits not published', tone: 'warning', line: 'Players still have the plan as you last published it.' }
       : { key: 'live', word: 'Published', tone: 'positive', line: 'Players have this plan.' };
   // Who published it, and when (R19): under the word, on every published state. A draft has no such line.
   const by = published ? (status.publishedLine ?? null) : null;

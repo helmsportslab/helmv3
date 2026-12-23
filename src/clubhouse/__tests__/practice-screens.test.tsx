@@ -200,9 +200,9 @@ describe('the landing', () => {
       expect(n.querySelector('.ch-sr-only')!.textContent).toBe('No practice');
     }
   });
-  it('CH-13397 a player with nothing published is told so, with no New plan', () => {
-    render(<PlayerPracticeHome data={{ next: null, week: [], upcoming: [], past: [] }} />);
-    expect(screen.getByText(/hasn’t published a plan/)).toBeTruthy();
+  it('CH-13397 a player with no practice coming up is told so, with no New plan', () => {
+    render(<PlayerPracticeHome data={{ next: null, waiting: null, week: [], upcoming: [], past: [] }} />);
+    expect(screen.getByText('No practice coming up')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New plan/ })).toBeNull();
   });
 });
@@ -435,6 +435,25 @@ describe('the builder', () => {
       await act(() => vi.advanceTimersByTimeAsync(11000));
       expect(publish).not.toHaveBeenCalled();
       expect(screen.getByText('Not published. Nobody was told.')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Delete draft inside the hold takes the publish back first, so nothing is sent for a plan that is gone', async () => {
+    del.mockResolvedValue({ success: true });
+    const base = emptyBody('Lakeside', ROSTER.map((r) => r.id), false);
+    const page = show(data({ body: addBlock(base, makeBlock('team', base, 't')) }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      await screen.findByText(/Sending to 2 players/);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete', hidden: true }));
+      await waitFor(() => expect(del).toHaveBeenCalledWith({ planId: 'plan-1' }));
+      page.unmount();
+      await act(() => vi.advanceTimersByTimeAsync(11000));
+      expect(publish).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

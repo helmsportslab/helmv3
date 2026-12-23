@@ -20,6 +20,8 @@ import { civicDayOf, fmtHours, type ChHoursFlagKind, type ChHoursLimits } from '
  *    and counts the competition-day figure (3 hours in Division I and II), with everything before the round in it; a
  *    practice round at the tournament site the day before counts the eve figure (3). An event with no times counts
  *    nothing and says so.
+ *  - Two events that run at the same time count that time once for a player on both: the later one adds only the time it
+ *    has to itself, and says which event it shares. A set figure (a competition day, a coach's change) is left as set.
  */
 
 export type ChHoursMark = 'present' | 'late' | 'no_show';
@@ -50,6 +52,8 @@ export interface ChHoursItem {
   hours: number | null;
   rule: ChHoursRule;
   practiceRound: boolean;
+  /** The earlier event it shares time with, that player's day: the shared time is already in that one's hours. */
+  sharedWith?: string;
 }
 
 export interface ChHoursDay {
@@ -97,6 +101,8 @@ export interface ChHoursLine {
   rule: ChHoursRule | null;
   /** Why it counts as it does, or why it doesn't: "Competition day: counts 3", "Travel isn't countable". */
   why: string;
+  /** The earlier event it runs at the same time as, for any player on both; null when it has its time to itself. */
+  sharedWith: string | null;
   players: number;
   adjustment: ChHoursAdjustment | null;
 }
@@ -137,6 +143,24 @@ function length(e: ChHoursEventIn): number | null {
   if (e.allDay || e.start == null || e.end == null) return null;
   const h = e.end - e.start;
   return h > 0 && h < 12 ? h : null;
+}
+
+/**
+ * A player's day, added up so time spent at two events counts once. `add` takes the day's events in start order and
+ * gives back the item as it adds: only what it ran outside the events before it, and the event it shares time with.
+ * Only an event that counts what it ran has real times; a set figure adds as it is and shares nothing.
+ */
+function sharedDay(): (d: Drafted) => ChHoursItem {
+  const ran: { title: string; start: number; end: number }[] = [];
+  return ({ item }) => {
+    const { start, end } = item.when;
+    if (item.rule !== 'length' || start == null || end == null) return { ...item };
+    const other = ran.find((x) => x.start < end && start < x.end);
+    // Start order: whatever is before this one began no later, so its own time is only what runs past the latest end.
+    const from = ran.reduce((m, x) => Math.max(m, x.end), start);
+    ran.push({ title: item.title, start, end });
+    return other ? { ...item, hours: Math.max(0, end - from), sharedWith: other.title } : { ...item };
+  };
 }
 
 /** The players an event counts for, before replies and marks. */
@@ -182,7 +206,7 @@ function draftEntry(
   const when: ChHoursWhen = { allDay: e.allDay, start: e.start, end: e.end, date: e.date, span: e.span };
   const base = { key, eventId: e.id, title: e.title, type: e.type, when };
   const off = (why: string): Drafted => ({
-    line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, players: 0, adjustment: adj },
+    line: { ...base, date: e.date, counted: false, hours: null, rule: null, why, sharedWith: null, players: 0, adjustment: adj },
     item: { ...base, rule: 'unknown', hours: null, practiceRound: false },
     who: e.type === 'travel' && !e.cancelled ? who : [],
     lastCompetitionDay: false,
@@ -235,7 +259,7 @@ function draftEntry(
   }
   const lastCompetitionDay = competition && (!e.span || e.span.to === e.date);
   return {
-    line: { ...base, date: e.date, counted: true, hours, rule, why, players: who.length, adjustment: adj },
+    line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj },
     item: { ...base, rule, hours, practiceRound },
     who,
     lastCompetitionDay,
@@ -296,6 +320,7 @@ export function draftHours(input: {
       const travel = mine.some((d) => d.line.type === 'travel' && !d.line.counted);
       const comp = counted.find((d) => d.item.rule === 'competition' || (d.line.type === 'tournament' && d.item.rule === 'adjusted'));
       const items: ChHoursItem[] = [];
+      const shared = sharedDay();
       let hours = 0;
       let unknown = false;
       if (comp) {
@@ -312,9 +337,10 @@ export function draftHours(input: {
           }
           const after = compEnd != null && d.line.when.start != null && !d.line.when.allDay && d.line.when.start >= compEnd;
           if (after && comp.lastCompetitionDay) {
-            items.push({ ...d.item });
-            if (d.item.hours == null) unknown = true;
-            else hours += d.item.hours;
+            const item = shared(d);
+            items.push(item);
+            if (item.hours == null) unknown = true;
+            else hours += item.hours;
             if (limits.noActivityAfterCompetition) {
               flags.push({
                 kind: 'afterCompetition',
@@ -338,9 +364,10 @@ export function draftHours(input: {
         }
       } else {
         for (const d of counted) {
-          items.push({ ...d.item });
-          if (d.item.hours == null) unknown = true;
-          else hours += d.item.hours;
+          const item = shared(d);
+          items.push(item);
+          if (item.hours == null) unknown = true;
+          else hours += item.hours;
         }
         if (limits.day != null && counted.length) {
           const round = counted.some((d) => d.item.practiceRound);
@@ -386,7 +413,8 @@ export function draftHours(input: {
     return { id: p.id, name: p.name, year: p.year, days: dayRows, total, off, flags };
   });
 
-  const lines = drafted.map((d) => d.line);
+  const sharing = new Map(rows.flatMap((r) => r.days.flatMap((d) => d.items.flatMap((i) => (i.sharedWith ? [[i.key, i.sharedWith] as const] : [])))));
+  const lines = drafted.map((d) => ({ ...d.line, sharedWith: sharing.get(d.line.key) ?? null }));
   return {
     days: [...days],
     limits,
@@ -414,6 +442,11 @@ export function weekTitle(days: readonly string[]): string {
   return ma === mb ? `${ma} ${dayNum(a)} – ${dayNum(b)}` : `${ma} ${dayNum(a)} – ${mb} ${dayNum(b)}`;
 }
 
+/** What a line that shares its time says under itself, or null. */
+export function sharedWords(l: Pick<ChHoursLine, 'sharedWith'>): string | null {
+  return l.sharedWith ? `Same time as ${l.sharedWith}, not counted twice` : null;
+}
+
 /** A day's or a week's hours as a cell reads them: "2.5", "—" for none. */
 export function hoursCell(h: number, unknown = false): string {
   if (h === 0 && !unknown) return '—';
@@ -432,7 +465,7 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
     for (const d of r.days) {
       const what = d.items
         .filter((i) => i.rule !== 'absorbed' || i.type === 'tournament')
-        .map((i) => `${i.title} (${i.rule === 'absorbed' ? 'in the competition day' : i.hours == null ? 'no times' : fmtHours(i.hours)})`)
+        .map((i) => `${i.title} (${i.rule === 'absorbed' ? 'in the competition day' : i.hours == null ? 'no times' : fmtHours(i.hours)}${i.sharedWith ? `, same time as ${i.sharedWith}` : ''})`)
         .join('; ');
       const warnings = r.flags
         .filter((f) => f.date === d.date)

@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { chSwitchTo } from '../../lib/nav-motion';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PageHeader } from '../../ui/Header';
@@ -98,14 +99,15 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
 }
 
 /**
- * Events, Compare and History: three routes of one page, switched like a section (it swaps at once).
+ * Events, Compare and History: three routes of one page, switched in place with the fade Practice's tabs use.
  * `held`: drawn by the route's loading state, inert and hidden from assistive tech, at the view the address names, so the switch
  * a tap just used stays where it is while the next view loads (it was missing from the loading head, then appeared).
  */
 export function TourViewSwitch({ current, phone, held = false }: { current: 'home' | 'compare' | 'history'; phone: boolean; held?: boolean }) {
   const router = useRouter();
   const paths = useTourPaths();
-  const go = (v: 'home' | 'compare' | 'history') => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history());
+  const go = (v: 'home' | 'compare' | 'history') =>
+    chSwitchTo(() => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history()));
   return (
     <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented

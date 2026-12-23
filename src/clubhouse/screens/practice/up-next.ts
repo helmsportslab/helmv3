@@ -21,7 +21,7 @@ export interface UpNextKeys {
 export function upNextKeys(up: Pick<ChPracticeUpNext, 'state' | 'planHref' | 'editHref' | 'eventId'>, phase: RunPhase = 'none'): UpNextKeys {
   if (!up.state || up.eventId) return { lead: up.eventId ? 'build' : null, open: false, edit: !!up.editHref };
   if (up.state === 'Draft') return { lead: up.editHref ? 'review' : null, open: false, edit: !!up.editHref };
-  if (up.state === 'Updated') return { lead: up.editHref ? 'publishEdits' : 'open', open: !!up.planHref && !!up.editHref, edit: false };
+  if (up.state === 'Edits not published') return { lead: up.editHref ? 'publishEdits' : 'open', open: !!up.planHref && !!up.editHref, edit: false };
   if (up.planHref && (phase === 'before' || phase === 'live')) return { lead: 'run', open: false, edit: !!up.editHref };
   return { lead: up.planHref ? 'open' : null, open: false, edit: !!up.editHref };
 }
