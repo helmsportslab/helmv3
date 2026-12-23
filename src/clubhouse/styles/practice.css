@@ -2468,7 +2468,8 @@ main.ch-prc-planpage > .ch-backlink {
   border: 0;
   background: none;
   color: inherit;
-  font: var(--ch-type-13-strong);
+  font: inherit;
+  font-weight: var(--ch-fw-600);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
