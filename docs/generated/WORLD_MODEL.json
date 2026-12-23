@@ -24448,6 +24448,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/practice-plan/model.ts",
+          "anchor": "src/lib/golf/group-label"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/recap/builder.ts",
           "anchor": "src/lib/golf/round-countable"
         },
@@ -30234,6 +30239,11 @@
           "kind": "import_graph",
           "path": "src/lib/golf/nav-registry.ts",
           "anchor": "src/lib/golf/surface-registry"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/golf/practice-publish-core.ts",
+          "anchor": "src/lib/golf/group-label"
         },
         {
           "kind": "import_graph",
