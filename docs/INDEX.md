@@ -26,9 +26,9 @@ the catalog numbers every state (`data-ch-code`); the manifest lists every actio
 
 | Page | Behavior, design, wiring | Every state (errors, empty, loading, toasts) | Every button and action |
 | --- | --- | --- | --- |
-| P001 — Shell | [page docs](../docs/clubhouse/pages/P001-shell/PAGE.md) | [catalog](../docs/clubhouse/catalog/shell.md) | [manifest](../config/clubhouse/pages/P001-shell.json) (8 actions) |
-| P002 — Home | [page docs](../docs/clubhouse/pages/P002-home/PAGE.md) | [catalog](../docs/clubhouse/catalog/home.md) | [manifest](../config/clubhouse/pages/P002-home.json) (22 actions) |
-| P003 — Roster | [page docs](../docs/clubhouse/pages/P003-roster/PAGE.md) | [catalog](../docs/clubhouse/catalog/roster.md) | [manifest](../config/clubhouse/pages/P003-roster.json) (18 actions) |
+| P001 — Shell | [page docs](../docs/clubhouse/pages/P001-shell/PAGE.md) | [catalog](../docs/clubhouse/catalog/shell.md) | [manifest](../config/clubhouse/pages/P001-shell.json) (7 actions) |
+| P002 — Home | [page docs](../docs/clubhouse/pages/P002-home/PAGE.md) | [catalog](../docs/clubhouse/catalog/home.md) | [manifest](../config/clubhouse/pages/P002-home.json) (20 actions) |
+| P003 — Roster | [page docs](../docs/clubhouse/pages/P003-roster/PAGE.md) | [catalog](../docs/clubhouse/catalog/roster.md) | [manifest](../config/clubhouse/pages/P003-roster.json) (17 actions) |
 | P004 — Stats (team) | [page docs](../docs/clubhouse/pages/P004-stats-team/PAGE.md) | [catalog](../docs/clubhouse/catalog/stats-team.md) | [manifest](../config/clubhouse/pages/P004-stats-team.json) (5 actions) |
 | P005 — Stats (player) | [page docs](../docs/clubhouse/pages/P005-stats-player/PAGE.md) | [catalog](../docs/clubhouse/catalog/stats-player.md) | [manifest](../config/clubhouse/pages/P005-stats-player.json) (9 actions) |
 | P006 — Calendar | [page docs](../docs/clubhouse/pages/P006-calendar/PAGE.md) | [catalog](../docs/clubhouse/catalog/calendar.md) | [manifest](../config/clubhouse/pages/P006-calendar.json) (28 actions) |

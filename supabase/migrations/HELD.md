@@ -28,9 +28,9 @@ whose status needs a recorded reason. `db:apply` refuses to proceed past a file
 marked **HOLD**/**OBSOLETE** here unless `--held-override <row anchor> --reason
 "..."` is passed.
 
-HELD is guidance, not a human-only decision: a HOLD row says why a migration
-was not applied, so read the reason (and any ordering or app-side prerequisite)
-before applying it, then update the row when you apply or retire it.
+A HOLD row says why a migration was not applied. It stays held until
+that reason (and any ordering or app-side prerequisite) is settled; AGENTS.md "Invariants" says which
+changes also need Nick's yes. Then update the row when you apply or retire it.
 
 This is not a substitute for `public.audit_log` (which exists, has the right
 schema, and has never been written to) — that covers privileged *runtime*
