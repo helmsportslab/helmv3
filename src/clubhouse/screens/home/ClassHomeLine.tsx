@@ -4,9 +4,10 @@ import { Icon } from '../../ui/Icon';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { refetchTeamClassDay, useTeamClassDay } from '../../lib/use-class-day';
+import { CLASS_DAY_STALE_MS, refetchTeamClassDay, useTeamClassDay } from '../../lib/use-class-day';
 import { loadScheduleCoverage, loadTeamTerms, type ChScheduleCoverage } from '../../data/class-day';
-import type { ChClassTerm } from '@/lib/golf/class-day-shape';
+import type { ChHomeClassLine } from '../../data/home-class-line';
+import type { ChClassDay, ChClassTerm } from '@/lib/golf/class-day-shape';
 import { useChClock } from '../../lib/use-clock';
 import { Swap } from '../../ui/Swap';
 import { InClassSheet } from '../classes/InClassSheet';
@@ -19,36 +20,31 @@ import '../../styles/class-awareness.css';
 /**
  * P-10 class awareness: Coach Home's class line and the sheets behind it. A line, not a card: no border, no fill.
  * Phone: the first row of the page body, under the hero's Day card. Desktop: the head's subline row beside the
- * actions. It mounts its own hook (Home's first paint never waits for the class day), shows nothing while loading, on an error, or when `homeLineFor` has nothing true and useful to say.
+ * actions. It is drawn from what the page was read with (`initial`), so nothing below it moves when the browser's own read lands
+ * (HOME-C16); after that it follows its own hook. It shows nothing when `homeLineFor` has nothing true and useful to say.
  *
  * A tap opens the In class now sheet; with no term covering today and schedules in, it opens the Term sheet.
  */
-export function ClassHomeLine({ teamId, today, variant, teamTimeZone }: { teamId: string; today: string; variant: 'phone' | 'desktop'; teamTimeZone: string }) {
-  const { day, status, now, refetch } = useTeamClassDay(teamId);
+export function ClassHomeLine({ teamId, today, variant, teamTimeZone, initial }: { teamId: string; today: string; variant: 'phone' | 'desktop'; teamTimeZone: string; initial: ChHomeClassLine | null }) {
   const clock = useChClock();
+  // Asked again as the Term sheet closes: a term just saved is no longer the one to ask for. It stands until the page is read again.
+  const [again, setAgain] = useState<{ of: ChHomeClassLine; coverage: ChScheduleCoverage | null } | null>(null);
+  const coverage = again && again.of === initial ? again.coverage : (initial?.coverage ?? null);
+  const askAgain = () => {
+    if (!initial || initial.day.term) return;
+    void loadScheduleCoverage(createClient(), teamId, initial.day.players.map((p) => p.playerId), today).then((c) => c && setAgain({ of: initial, coverage: c }));
+  };
+  const lineOf = (day: ChClassDay | null, now: number | null) =>
+    homeLineFor({ day, now, opts: day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null, coverage });
+  // HOME-C16: the row is there from the page's first paint or not at all, until the page is read again.
+  const hasRow = !!initial && !!homeLineFor({ day: initial.day, now: initial.now, opts: { clock, teamTz: initial.day.teamTimeZone, classTz: initial.day.classTimeZone }, coverage: initial.coverage });
+  const { day: read, status, now: tick, refetch } = useTeamClassDay(teamId, { enabled: hasRow });
+  const now = tick ?? initial?.now ?? null;
+  // What came with the page stands until the browser's own read answers, and through a failed one while it is still fresh.
+  const holds = hasRow && (tick == null || status === 'idle' || status === 'loading' || (status === 'error' && tick - initial.day.fetchedAt <= CLASS_DAY_STALE_MS));
+  const day = read ?? (holds ? initial.day : null);
   const opts = useMemo(() => (day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null), [clock, day]);
-  const [coverage, setCoverage] = useState<ChScheduleCoverage | null>(null);
-  // Asked again as the Term sheet closes: a term just saved is no longer the one to ask for.
-  const [asked, setAsked] = useState(0);
-  const noTerm = !!day && !day.term;
-  const ids = useMemo(() => (day ? day.players.map((p) => p.playerId) : []), [day]);
-  const idsKey = ids.join(',');
-  // Schedules exist but no term covers today: the line asks for the term, so it needs to know whether schedules exist.
-  useEffect(() => {
-    if (!noTerm || ids.length === 0) {
-      setCoverage(null);
-      return;
-    }
-    let live = true;
-    void loadScheduleCoverage(createClient(), teamId, ids, today).then((c) => live && setCoverage(c));
-    return () => {
-      live = false;
-    };
-    // `ids` is derived from `idsKey`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noTerm, idsKey, today, teamId, asked]);
-
-  const line = homeLineFor({ day, now, opts, coverage });
+  const line = hasRow ? lineOf(day, now) : null;
   const [sheet, setSheet] = useState<'none' | 'class' | 'term' | 'breaks'>('none');
   const [terms, setTerms] = useState<ChClassTerm[]>([]);
   const trigger = useRef<HTMLSpanElement | null>(null);
@@ -81,7 +77,7 @@ export function ClassHomeLine({ teamId, today, variant, teamTimeZone }: { teamId
         open={sheet === 'term'}
         onClose={() => {
           setSheet('none');
-          setAsked((n) => n + 1);
+          askAgain();
         }}
         teamId={teamId}
         editing={editing}

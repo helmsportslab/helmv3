@@ -188,7 +188,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/ClassHomeLine.tsx`
 
-- CTL-P002-001 102 `button` "{label}" (button, onClick) CH-2870
+- CTL-P002-001 98 `button` "{label}" (button, onClick) CH-2870
 
 ### `src/clubhouse/screens/home/CoachAsks.tsx`
 

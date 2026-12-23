@@ -59,6 +59,17 @@ afterEach(() => {
 });
 
 describe('Home reads: how deep', () => {
+  it('HOME-C16: the class line comes with the page, asks no deeper than the rest, and a failed one leaves the page whole', async () => {
+    const load = () => loadCoachHome({ teamId: 't1', coachName: 'Grace Gonzalez', coachId: 'c1', userId: 'u1' });
+    const payload = { on: '2026-10-01', team_time_zone: 'America/New_York', class_time_zone: 'America/New_York', term: null, next_term: null, players: [] };
+    tables.current = { ...base(), 'rpc:golf_team_class_day': { data: payload } };
+    expect((await load()).classLine).toMatchObject({ day: { on: '2026-10-01' }, coverage: { players: 0 } });
+    tables.current = { ...base(), 'rpc:golf_team_class_day': { error: { code: '57014', message: 'timeout' } } };
+    const without = await load();
+    expect(without.classLine).toBeNull();
+    expect(without.latestRounds.rounds.length).toBeGreaterThan(0);
+  });
+
   it('coach: the timezone, roster, team, team chat, events (with the trips and the events past the week, F-0001, F-0006) and what’s waiting (join requests, this week’s replies, tasks) go together; the rounds, the Tour’s marks and the replies follow; only the newest rounds’ cards and the four parts’ cache wait for the rounds (three round trips, not five)', async () => {
     const waves = readWaves();
     tables.gate = waves.gate;
