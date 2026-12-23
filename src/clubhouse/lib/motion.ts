@@ -467,7 +467,7 @@ export const CH_STATS_LEDGER = {
  *   No first-paint entrance (owner, 2026-12-17: the board appears all at once).
  *   A new round (a re-read that moved the board, or a round new since the coach last looked): after moveStart, a card that
  *   climbed slides with a lift (scale liftScale at liftAt, the lift shadow fading in and out, lift), the others slide
- *   without it (slide, slideLag later), a newly scored card enters from below (enterRisePx past enterOverPx, lift), the
+ *   without it (slide, slideLag later), a newly scored card enters from below (from enterRisePx, lift), the
  *   race dots and the ring tween to their new values (tween), the new round dot pops (popStart, pop) and the
  *   card's tint flashes once (flash). The banner drops in (bannerStart, bannerDropPx, the reveal beat).
  * MOTION.md's springy overshoot is not used: the gate allows no overshooting curve (motion-gate.test.ts), so every beat
@@ -482,7 +482,6 @@ export const CH_QUALIFIER_BOARD = {
   slideMs: 900,
   slideLagMs: 80,
   enterRisePx: 40,
-  enterOverPx: 6,
   enterScale: 0.94,
   tweenMs: 900,
   popStartMs: 350,

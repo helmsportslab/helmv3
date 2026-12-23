@@ -55,12 +55,12 @@ export const viewerStandingShare = (qualifierId: string): string => `qf-standing
  * `share`: a key that carries this plate into the same plate on the page a tap pushes (lib/share-morph.ts, E-6); the ghost
  * reads the figure from `data-ch-share-text`, never a digit roll's columns. A plate with no figure carries nothing.
  */
-export function ToParPlate({ value, size = 'board', roll = false, share = null }: { value: number | null; size?: 'board' | 'card'; roll?: boolean; share?: string | null }) {
+export function ToParPlate({ value, size = 'board', roll = false, share = null, text }: { value: number | null; /** Another figure of the same score, like its pace; the plate keeps the score's colour. */ text?: string; size?: 'board' | 'card'; roll?: boolean; share?: string | null }) {
   const carried = share && value != null ? { 'data-ch-share': share, 'data-ch-share-text': formatToPar(value) } : {};
   return (
     <span className={'ch-qf-plate' + (size === 'card' ? ' is-card' : '') + (value != null && value < 0 ? ' is-under' : '') + (value == null ? ' is-none' : '')} {...carried}>
       {/* `roll`: a named standing (the viewer's own line) rolls its digits on a real change; board plates never do (DigitRoll). */}
-      {roll ? <DigitRoll value={formatToPar(value)} /> : formatToPar(value)}
+      {roll ? <DigitRoll value={formatToPar(value)} /> : (text ?? formatToPar(value))}
     </span>
   );
 }
@@ -195,7 +195,7 @@ export function ViewerLineCard({
   const said = outcome ? viewerOutcomeText(outcome) : null;
   return (
     <section className="ch-qf-you-line" aria-labelledby="ch-qf-you-line-h" data-ch-code="CH-09908">
-      <h3 id="ch-qf-you-line-h">You vs the line</h3>
+      <h3 id="ch-qf-you-line-h">{said ? 'Your result' : 'You vs the line'}</h3>
       <p className="ch-qf-you-line__me ch-num">
         {/* The place is named, as the board's Pos column names it, so the line never opens on a bare number (Round 3). */}
         {/* W12 (motion audit 2026-12-03): the viewer's standing is a named figure, so its place and total roll on a real change. */}
@@ -263,13 +263,19 @@ export function OtherCourses({ rounds }: { rounds: readonly ChQOtherCourse[] }) 
   return <InlineNotice code="CH-09912" title={title} body={`${rounds.map(otherCourseText).join(' ')} The standings count ${rounds.length > 1 || first.played.length > 1 ? 'them' : 'it'} as posted, so check the round number and course with your players.`} />;
 }
 
-/** CH-09909: a round whose cards mix 9 and 18 holes. The board still adds them to par; the coach decides whether to fix a card. */
-export function MixedRounds({ mixed }: { mixed: readonly ChQMixedRound[] }) {
+/**
+ * CH-09909: a round whose cards mix 9 and 18 holes, and what the order does with them: per 18 holes while play is on, below the
+ * full cards once the standings are final. Everyone is told; only the coach is asked to check the cards.
+ */
+export function MixedRounds({ mixed, final, coach = false }: { mixed: readonly ChQMixedRound[]; final?: boolean; coach?: boolean }) {
   const first = mixed[0]!;
   const title = mixed.length === 1 ? `Round ${first.number} mixes 9- and 18-hole cards` : `${plural(mixed.length, 'round')} mix 9- and 18-hole cards`;
-  const body =
+  const order = final === false ? 'Players are ranked to par per 18 holes until the qualifier closes; then a nine-hole card sits below the full ones.' : 'A nine-hole card sits below the full ones.';
+  const check = coach ? ' Check those cards if everyone was meant to play the same length.' : '';
+  const who =
     mixed.length === 1
-      ? `${plural(first.nine, 'player')} played 9 holes and ${plural(first.full, 'player')} played 18. The standings add them to par as they are; check those cards if the round was meant to be one length.`
-      : `Rounds ${mixed.map((m) => m.number).join(', ')} each have 9- and 18-hole cards. The standings add them to par as they are; check those cards if each round was meant to be one length.`;
+      ? `${plural(first.nine, 'player')} played 9 holes and ${plural(first.full, 'player')} played 18.`
+      : `Rounds ${mixed.map((m) => m.number).join(', ')} each have 9- and 18-hole cards.`;
+  const body = `${who} ${order}${check}`;
   return <InlineNotice code="CH-09909" title={title} body={body} />;
 }

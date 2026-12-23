@@ -26,7 +26,7 @@ import {
   type TieAtCut,
 } from './types';
 import { canConfirmSelection, pickableCount } from './state-machine';
-import { countedRoundIndexes, rankStandings, roundsOwed, slottedRounds, standingsFinal, type QualifierTieRule } from './ranking';
+import { countedRoundIndexes, rankStandings, roundHoles, roundsOwed, slottedRounds, standingsFinal, usualRoundHoles, type QualifierTieRule } from './ranking';
 import { readQualifierRules } from '@/lib/golf/qualifier-rules';
 import { applyScoreCorrections, entryOutOf, readEntrantNames, readScoreCorrections, stillMember, type EntryOut } from '@/lib/golf/qualifier-adjustments';
 import { readQualifierSelectionReasons } from '@/lib/golf/qualifier-selection-reasons';
@@ -84,10 +84,10 @@ export async function loadQualifyingWorkspace(
     // Ranked from the rounds, as the leaderboard is, not from the entry's stored aggregate: that aggregate is only
     // rewritten by some write paths and was found stale on a live qualifier (3 rounds played, 2 stored; swap audit
     // §11). Same round set as the Clubhouse board: completed, not a test, with a total.
-    fetchAllRowsResult<{ qualifier_id: string | null; player_id: string; qualifier_round_number: number | null; total_score: number | null; score_to_par: number | null }>((from, to) =>
+    fetchAllRowsResult<{ qualifier_id: string | null; player_id: string; qualifier_round_number: number | null; total_score: number | null; score_to_par: number | null; holes_played: number | null }>((from, to) =>
       supabase
         .from('golf_rounds')
-        .select('qualifier_id, player_id, qualifier_round_number, total_score, score_to_par')
+        .select('qualifier_id, player_id, qualifier_round_number, total_score, score_to_par, holes_played')
         .eq('qualifier_id', qualifier_id)
         .eq('status', 'completed')
         .eq('is_test', false)
@@ -117,31 +117,43 @@ export async function loadQualifyingWorkspace(
     qualifier_round_number: c.round_number,
     total_score: c.total_score,
     score_to_par: c.score_to_par,
+    holes_played: null,
   }));
   const roundsOf = new Map<string, typeof rounds>();
   for (const r of rounds) roundsOf.set(r.player_id, [...(roundsOf.get(r.player_id) ?? []), r]);
-  const byPlayer = new Map<string, { n: number; total: number; toPar: number; counted: number; bySlot: Array<number | null>; scores: Array<{ toPar: number; total: number }> }>();
+  const byPlayer = new Map<string, { n: number; total: number; toPar: number; counted: number; holes: number; bySlot: Array<number | null>; scores: Array<{ toPar: number; total: number; holes: number }> }>();
   for (const [playerId, list] of roundsOf) {
     const slots = slottedRounds(
       list.map((r) => ({ number: r.qualifier_round_number, total: r.total_score, toPar: r.score_to_par })),
       q.num_rounds,
     );
     if (!slots.length) continue;
-    const agg = { n: 0, total: 0, toPar: 0, counted: 0, bySlot: [] as Array<number | null>, scores: [] as Array<{ toPar: number; total: number }> };
+    const agg = { n: 0, total: 0, toPar: 0, counted: 0, holes: 0, bySlot: [] as Array<number | null>, scores: [] as Array<{ toPar: number; total: number; holes: number }> };
     for (const { index, slot } of slots) {
       const r = list[index]!;
       while (agg.bySlot.length < slot) agg.bySlot.push(null);
       agg.bySlot[slot - 1] = r.total_score;
       agg.n += 1;
-      agg.scores.push({ toPar: r.score_to_par as number, total: r.total_score as number });
+      agg.scores.push({ toPar: r.score_to_par as number, total: r.total_score as number, holes: roundHoles(r.holes_played) });
     }
     byPlayer.set(playerId, agg);
   }
+  // An entrant the roster can't name takes the staff read's name: still on the team, they are in the field (inactive); gone
+  // from it, they are out of it ("Left team", Q11). Without that read they are left out.
+  const named = new Map(namesRes.rows.filter((n) => n.player_id).map((n) => [n.player_id, n]));
+  const entries = (q.entries ?? []).filter((e) => e && ((e.player && typeof e.player === 'object' && 'first_name' in e.player) || named.has(e.player_id as string)));
+  const outOf = (e: (typeof entries)[number]): EntryOut | null => {
+    const staff = named.get(e.player_id as string);
+    return entryOutOf((e as { status?: string | null }).status) ?? (staff && !stillMember(staff) ? 'left' : null);
+  };
+  // The length most rounds of the players still in have, as the board reads it: best N counts those first.
+  const usual = usualRoundHoles(entries.flatMap((e) => (outOf(e) ? [] : (byPlayer.get(e.player_id as string)?.scores ?? []).map((s) => s.holes))));
   for (const agg of byPlayer.values()) {
-    const keep = countedRoundIndexes(agg.scores, rulesRes.rules.countBest);
+    const keep = countedRoundIndexes(agg.scores, rulesRes.rules.countBest, usual);
     agg.counted = keep.length;
     agg.total = keep.reduce((s, i) => s + agg.scores[i]!.total, 0);
     agg.toPar = keep.reduce((s, i) => s + agg.scores[i]!.toPar, 0);
+    agg.holes = keep.reduce((s, i) => s + agg.scores[i]!.holes, 0);
   }
 
   const selByPlayer = new Map<string, QualifierSelection>();
@@ -149,29 +161,26 @@ export async function loadQualifyingWorkspace(
     selByPlayer.set(s.player_id, { ...s, coach_reasoning: reasons.get(s.player_id) ?? null });
   }
 
-  // Project entries → candidates. An entrant the roster can't name takes the staff read's name: still on the team, they
-  // are in the field (inactive); gone from it, they are out of it ("Left team", Q11). Without that read they are left out.
-  const named = new Map(namesRes.rows.filter((n) => n.player_id).map((n) => [n.player_id, n]));
-  const rawCandidates = (q.entries ?? [])
-    .filter((e) => e && ((e.player && typeof e.player === 'object' && 'first_name' in e.player) || named.has(e.player_id as string)))
-    .map((e) => {
-      const staff = named.get(e.player_id as string);
-      const player = (staff ? { first_name: staff.first_name ?? '', last_name: staff.last_name ?? '' } : e.player) as { first_name: string; last_name: string };
-      const agg = byPlayer.get(e.player_id as string);
-      const out: EntryOut | null = entryOutOf((e as { status?: string | null }).status) ?? (staff && !stillMember(staff) ? 'left' : null);
-      return {
-        player_id: e.player_id as string,
-        player_first_name: player.first_name,
-        player_last_name: player.last_name,
-        ...(out ? { out } : {}),
-        ...(staff && stillMember(staff) ? { inactive: true } : {}),
-        rounds_completed: agg?.n ?? 0,
-        ...(agg && agg.counted < agg.n ? { rounds_counted: agg.counted } : {}),
-        total_score: agg ? agg.total : null,
-        total_to_par: agg ? agg.toPar : null,
-        rounds_by_slot: agg?.bySlot ?? [],
-      };
-    });
+  // Project entries → candidates.
+  const rawCandidates = entries.map((e) => {
+    const staff = named.get(e.player_id as string);
+    const player = (staff ? { first_name: staff.first_name ?? '', last_name: staff.last_name ?? '' } : e.player) as { first_name: string; last_name: string };
+    const agg = byPlayer.get(e.player_id as string);
+    const out = outOf(e);
+    return {
+      player_id: e.player_id as string,
+      player_first_name: player.first_name,
+      player_last_name: player.last_name,
+      ...(out ? { out } : {}),
+      ...(staff && stillMember(staff) ? { inactive: true } : {}),
+      rounds_completed: agg?.n ?? 0,
+      ...(agg && agg.counted < agg.n ? { rounds_counted: agg.counted } : {}),
+      ...(agg && agg.holes !== agg.counted * 18 ? { holes_counted: agg.holes } : {}),
+      total_score: agg ? agg.total : null,
+      total_to_par: agg ? agg.toPar : null,
+      rounds_by_slot: agg?.bySlot ?? [],
+    };
+  });
 
   // Rank with the one order. Unposted (no scored round) or out of the field → rank null. Final once the qualifier is
   // completed or selection is closed (Q3): the squad confirmed is ranked as the board shows it then.
@@ -317,6 +326,8 @@ interface RankInput {
   rounds_completed: number;
   /** F-06: the rounds summed when the qualifier counts each player's best N and this player has more in. */
   rounds_counted?: number;
+  /** The holes in the rounds counted, when one of them was not 18. */
+  holes_counted?: number;
   total_score: number | null;
   total_to_par: number | null;
   /** Strokes by qualifier round (index 0 for round 1), for the tie rule's countback (F-04). */
@@ -346,6 +357,7 @@ export function rankCandidates(input: RankInput[], tieRule: QualifierTieRule = '
       toPar: c.total_to_par as number,
       total: c.total_score as number,
       played: c.rounds_counted ?? c.rounds_completed,
+      ...(c.holes_counted != null ? { holes: c.holes_counted } : {}),
       name: `${c.player_first_name ?? ''} ${c.player_last_name ?? ''}`.trim(),
       rounds: c.rounds_by_slot,
     }),

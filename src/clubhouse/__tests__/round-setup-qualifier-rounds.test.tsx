@@ -1,12 +1,12 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PREVIEW_SETUP_COURSES, PREVIEW_SETUP_QUALIFIERS, PREVIEW_SETUP_TEES, PREVIEW_SETUP_TODAY, previewTeeHoles } from '../../../../preview/fixtures-setup';
-import { ToastProvider } from '../../../../ui/Toast';
-import { RoundSetup } from '../RoundSetup';
-import { planWords, roundFor } from '../qualifier-rounds';
-import type { ChSetupForm, ChSetupPick, ChSetupPorts, ChSetupQualifier } from '../shape';
-import '../../../../__tests__/dialog-polyfill';
+import { PREVIEW_SETUP_COURSES, PREVIEW_SETUP_QUALIFIERS, PREVIEW_SETUP_TEES, PREVIEW_SETUP_TODAY, previewTeeHoles } from '../preview/fixtures-setup';
+import { ToastProvider } from '../ui/Toast';
+import { RoundSetup } from '../screens/rounds/setup/RoundSetup';
+import { planWords, roundFor } from '../screens/rounds/setup/qualifier-rounds';
+import type { ChSetupForm, ChSetupPick, ChSetupPorts, ChSetupQualifier } from '../screens/rounds/setup/shape';
+import './dialog-polyfill';
 
 /**
  * qualifiers-07, 13 and 14: the coach can set a course and tees for each round, and a player who missed a day is still
@@ -130,7 +130,9 @@ describe('New round with a course set for each qualifier round', () => {
     await pickFinley(user, 'Blue');
     await chooseRound(user, /^Round 3 · Pinehurst No\. 8/);
     expect(counts(3)).toBeInTheDocument();
-    expect(screen.getByText('Round 3 is set for Pinehurst No. 8. Check with your coach before you start it here.')).toHaveAttribute('role', 'status');
+    const note = screen.getByText('Round 3 is set for Pinehurst No. 8. Check with your coach before you start it here.');
+    expect(note).toHaveAttribute('role', 'status');
+    expect(note).toHaveAttribute('data-ch-code', 'CH-11111');
     await pickFinley(user, 'White', 'Change course');
     expect(counts(3)).toBeInTheDocument();
     expect(await started(user, start)).toMatchObject({ qualifierRound: 3, pick: { teeId: 'finley-white' } });

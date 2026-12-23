@@ -1011,7 +1011,16 @@
   border: 0;
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-surface);
+}
+/* The form's cards, and the fold that stands in the same column, sit at the one depth. */
+.ch-qf-fs,
+.ch-qf-more > summary {
   box-shadow: var(--ch-shadow-sm);
+}
+@media (forced-colors: active) {
+  .ch-qf-more > summary {
+    border: 1px solid CanvasText;
+  }
 }
 .ch-qf-fs__h {
   padding-top: 16px;
@@ -1154,6 +1163,56 @@
 .ch-qf-rc__act {
   display: flex;
   gap: 4px;
+}
+/* Everything a new qualifier can leave alone, folded under one line that says what it holds now. */
+.ch-qf-more {
+  min-width: 0;
+}
+.ch-qf-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  cursor: pointer;
+  list-style: none;
+}
+.ch-qf-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ch-qf-more > summary b {
+  display: block;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-qf-more > summary small {
+  display: block;
+  margin-top: 4px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-qf-more > summary svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+  transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-qf-more[open] > summary svg {
+  rotate: 180deg;
+}
+.ch-qf-more > summary:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-qf-more > .ch-qf-fs {
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-qf-more > summary svg {
+    transition: none;
+  }
 }
 .ch-qf-formact {
   display: flex;
@@ -1407,7 +1466,7 @@
   margin-top: 0;
   overflow-wrap: anywhere;
 }
-/* What closing the standings changes, under the question that closes them. */
+/* Who a step moves: closing the standings, or a new counting or tie rule on the rounds already in. */
 .ch-qf-moves {
   font: var(--ch-type-callout);
   color: var(--ch-text-secondary);
@@ -2355,6 +2414,15 @@
   .ch-qfs .ch-qf-col {
     gap: 32px;
   }
+  .ch-qf--form .ch-qf-more > summary {
+    padding: 8px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
+  }
+  .ch-qf--form .ch-qf-more > .ch-qf-fs {
+    margin-top: 32px;
+  }
   .ch-qf--form .ch-qf-fs {
     gap: 16px;
     padding: 0;
@@ -3008,6 +3076,11 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   .ch-qf[data-canopy] .ch-qf-facts > div + div {
     box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
   }
+  /* In the rail the facts wrap two to a line, so no seam stands between them. */
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts > div:nth-child(n) {
+    padding: 0;
+    box-shadow: none;
+  }
   .ch-qf[data-canopy] .ch-qf-body {
     gap: 40px 48px;
     margin-top: 12px;
@@ -3116,6 +3189,15 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   .ch-qf--form[data-canopy] .ch-qf-fs__h h2 {
     font: var(--ch-type-20-strong);
     letter-spacing: var(--ch-track-20);
+  }
+  .ch-qf--form[data-canopy] .ch-qf-more > summary {
+    padding: 12px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
+  }
+  .ch-qf--form[data-canopy] .ch-qf-more > .ch-qf-fs {
+    margin-top: 40px;
   }
   .ch-qf--form[data-canopy] .ch-qf-sticky {
     gap: 24px;
@@ -3764,8 +3846,9 @@ html:not([data-fw-theme='dark']) .ch-qf :is(.ch-input, .ch-textarea)::placeholde
       inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle),
       var(--ch-elevation-cast);
   }
-  .ch-qf[data-canopy] .ch-qf-facts > div:first-child {
-    padding-left: 24px;
+  .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts {
+    gap: 20px 16px;
+    padding: 24px 32px;
   }
   .ch-qf[data-canopy] .ch-qf-panel,
   .ch-qf[data-canopy] .ch-qf-side,

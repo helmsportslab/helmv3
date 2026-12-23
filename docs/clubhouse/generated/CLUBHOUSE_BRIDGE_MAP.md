@@ -1232,7 +1232,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90501 | CH-09101 | 05 Validation | `THE_NAME_IS_EMPTY` | implemented | The name is empty |
 | 90502 | CH-09102 | 05 Validation | `THERE_IS_NO_START_DATE` | implemented | There is no start date |
 | 90503 | CH-09103 | 05 Validation | `THE_END_DATE_IS_BEFORE_THE_START` | implemented | The end date is before the start |
-| 90504 | CH-09104 | 05 Validation | `THE_ENTRY_DEADLINE_IS_AFTER_THE_START` | implemented | The entry deadline is after the start |
+| 90504 | CH-09104 | 05 Validation | `THE_ENTRY_DEADLINE_IS_AFTER_THE_START` | deprecated | (retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start |
 | 90505 | CH-09105 | 05 Validation | `ROUNDS_ISNT_1_TO_50_OR_IS` | implemented | Rounds isn't 1 to 50, or is below a round that already has scores (edit) |
 | 90506 | CH-09106 | 05 Validation | `ONE_ROUND_NOT_ACKNOWLEDGED` | implemented | One round, not acknowledged |
 | 90507 | CH-09107 | 05 Validation | `NO_PLAYERS_CHOSEN` | implemented | No players chosen |

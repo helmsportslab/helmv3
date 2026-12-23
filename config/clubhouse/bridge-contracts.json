@@ -11618,8 +11618,8 @@
     "item": 4,
     "name": "THE_ENTRY_DEADLINE_IS_AFTER_THE_START",
     "chCode": "CH-09104",
-    "meaning": "The entry deadline is after the start",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {

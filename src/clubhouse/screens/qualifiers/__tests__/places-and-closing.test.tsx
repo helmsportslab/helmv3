@@ -106,7 +106,7 @@ describe('the board says what is settled and what is not', () => {
   });
 
   it('the ranking line follows the state, and no rule claims a tiebreak on rounds played', () => {
-    expect(rankRuleShort({ final: false })).toBe('To par a round while play is on');
+    expect(rankRuleShort({ final: false })).toBe('To par per 18 holes while play is on');
     expect(rankRuleShort({ final: true })).toBe('Complete cards first, then total to par');
     expect(RANK_RULE + RANK_RULE_LIVE).not.toContain('more rounds played');
     show(previewDetail(DETAIL_INDEX.live!, 'coach'));

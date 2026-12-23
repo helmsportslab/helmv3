@@ -21,7 +21,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { chTrail } from '../../lib/track';
 import { formatFixed } from '../../lib/format';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
-import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, positionLabel, rankRuleShort, sampleNote, SAVED_LABEL, shortRange, viewerSelection, yearOf, type ChQBoard, type ChQHole, type ChQRound, type ChQRow, type ChQStatus } from './model';
+import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, positionLabel, placesSplit, rankRuleShort, roundsDue, sampleNote, SAVED_LABEL, shortRange, squadGroups, travelCutText, viewerSelection, yearOf, type ChQBoard, type ChQHole, type ChQRound, type ChQRow, type ChQStatus } from './model';
 import { ClosingMoves } from './ClosingMoves';
 import { Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToPar, ToParPlate, ViewerLineCard, viewerStandingShare, MixedRounds, OtherCourses } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
@@ -290,18 +290,17 @@ export function QualifierDetail({
           </div>
         )}
 
-        <Facts data={data} topScore={topScore} />
-
         <div className="ch-qf-body">
           <div className="ch-qf-col">
+            {/* The standings open the page; the facts sit in the rail beside them. */}
+            <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
+              <Leaderboard data={data} status={status} stale={stale} feed={feed} openRow={openRow} />
+            </SectionBoundary>
             <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
               <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone={false} />
             </SectionBoundary>
             <SectionBoundary surface="qualifiers.unsent" label="Rounds not sent in" code="CH-09227">
               <RoundsNotSentIn rounds={unsent} settled={status === 'completed' && data.selectionState === 'selected'} />
-            </SectionBoundary>
-            <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
-              <Leaderboard data={data} status={status} stale={stale} feed={feed} openRow={openRow} />
             </SectionBoundary>
             {coach && b && b.rows.length > 0 && (
               <SectionBoundary surface="qualifiers.rounds" label="Round-by-round scores" code="CH-09213">
@@ -310,9 +309,10 @@ export function QualifierDetail({
             )}
           </div>
           <div className="ch-qf-col">
-            {/* A player's own rounds, with the next one to play, lead the rail (the phone opens on them too); a coach's rail
-                leads with the squad, and the rounds of the row they opened follow the courses. */}
+            {/* A player's own rounds, with the next one to play, lead the rail (the phone opens on them too), then the facts;
+                a coach's rail leads with the facts, and the rounds of the row they opened follow the courses. */}
             {!coach && playerRounds}
+            <Facts data={data} topScore={topScore} />
             <SectionBoundary surface="qualifiers.selections" label="Selections" code="CH-09214">
               <Selections data={data} status={status} topScore={topScore} />
             </SectionBoundary>
@@ -351,7 +351,7 @@ function parLine(s: ChQDetailSecondary): string {
 }
 
 function Facts({ data, topScore }: { data: ChQDetailCore; topScore: number }) {
-  const due = data.entrants * data.numRounds;
+  const due = roundsDue(data.board, data.entrants, data.numRounds);
   // L6 (motion audit 2026-12-03): a round submitted lands on this figure with the changed-wash.
   const submittedWashed = useChangedWash(data.board?.submitted ?? null);
   const facts: Array<[string, string, ReactNode, ReactNode?]> = [
@@ -374,7 +374,7 @@ function Facts({ data, topScore }: { data: ChQDetailCore; topScore: number }) {
     [
       'Spots',
       String(data.squad),
-      `${topScore} on score · ${plural(data.picks, 'pick')}`,
+      placesSplit(topScore, data.picks),
       data.squad > 0 && data.squad <= 12 ? (
         <span className="ch-qf-seats">
           {Array.from({ length: data.squad }, (_, i) => (
@@ -499,6 +499,151 @@ function Leaderboard({
   };
   const canOpen = (row: ChQRow) => coach || row.playerId === data.viewerPlayerId;
 
+  // Once the squad is confirmed the lines decide nothing: the board says who made it. If the squad didn't load, neither is drawn.
+  const lines = data.selectionState !== 'selected';
+  const groups = squadGroups(b, viewerSelection(data.selectionState, data.selections));
+  const place = new Map(b.rows.map((r, i) => [r.playerId, i]));
+  /** A ranked player; `i` is the row's place in the board's order, whatever group it is drawn in. */
+  const rankedRow = (r: ChQRow, i: number) => {
+    const isOpen = open === r.playerId;
+    const me = r.playerId === data.viewerPlayerId;
+    const openable = canOpen(r);
+    const note = [r.saved ? SAVED_LABEL : null, sampleNote(r, b, data.numRounds)].filter(Boolean).join(' · ');
+    const by = moved.get(r.playerId) ?? 0;
+    // MO-5: a mover across a line says what it means; a player reads the words on their own row only.
+    const crossing = by && (coach || me) ? lineCrossing({ index: i, by, topScore: b.topScore, squad: b.squad, state: r.state, confirmed: data.selectionState === 'selected' }) : null;
+    return (
+      <div key={r.playerId} className="ch-qf-rankrow">
+        {lines && i === b.topScore && b.topScore > 0 && <CutLine text={`Top-score line · ${b.topScore} qualify on score`} />}
+        {lines && i === b.squad && b.squad !== b.topScore && <CutLine muted text={travelCutText(b.topScore, b.squad)} />}
+        {/* P009-B1: the row slides to a new rank only when a refresh changed the order (`slide`); otherwise it never moves. */}
+        {by ? <RankChip by={by} crossing={crossing} /> : null}
+        <RankSlot id={r.playerId} slide={slide && moved.has(r.playerId)} armed={armed}>
+          {/* The row is a mouse target too; the keyboard path is the scorecards button in its last cell (44pt on touch). */}
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus */}
+          <div data-ctl="CTL-P009-016"
+            className={'ch-qf-row ch-qf-lbrow' + (openable ? ' ch-qf-rowbtn' : '') + (isOpen ? ' is-open' : '') + (me ? ' is-me' : '') + (r.position === 1 && r.played > 0 ? ' is-lead' : '')}
+            data-state={r.state ?? undefined}
+            data-cross={crossing?.tone}
+            role="row"
+            onClick={openable ? () => toggle(r) : undefined}
+          >
+            {crossing && <CrossWash tone={crossing.tone} />}
+            <span role="cell">
+              <Pos position={r.position} tied={r.tied} move={r.move} />
+            </span>
+            <span role="rowheader" className="ch-qf-who">
+              <Avatar name={r.name} id={r.playerId} size={38} />
+              <span>
+                {coach ? (
+                  // P003-C1: resting on a name shows the player's card; the row still opens the scorecards.
+                  <PlayerPeek player={qualifierPeek(r, data.numRounds)}>
+                    <b>
+                      {r.name}
+                      {me && <span className="ch-qf-you">You</span>}
+                    </b>
+                  </PlayerPeek>
+                ) : (
+                  <b>
+                    {r.name}
+                    {me && <span className="ch-qf-you">You</span>}
+                  </b>
+                )}
+                {(r.classYear || note) && (
+                  <small>
+                    {r.classYear}
+                    {r.classYear && note ? ' · ' : ''}
+                    {note && <span className="ch-qf-thin">{note}</span>}
+                  </small>
+                )}
+              </span>
+            </span>
+            <span role="cell" className="r ch-qf-num">
+              <ThruDots played={r.played} total={data.numRounds} />
+            </span>
+            <span role="cell" className="r ch-qf-num">
+              {r.avg != null ? formatFixed(r.avg) : '—'}
+            </span>
+            <span role="cell" className="r ch-qf-num">
+              {r.total ?? '—'}
+            </span>
+            <span role="cell" className="r">
+              <ToParPlate value={r.toPar} />
+            </span>
+            <span role="cell" className="r">
+              <StateBadge state={r.state} />
+            </span>
+            <span role="cell">
+              {openable && (
+                <button data-ctl="CTL-P009-017"
+                  type="button"
+                  className="ch-qf-open"
+                  aria-expanded={isOpen}
+                  aria-controls={isOpen ? `ch-qf-tray-${r.playerId}` : undefined}
+                  aria-label={`${isOpen ? 'Hide' : 'Show'} ${me ? 'your' : `${r.name}’s`} scorecards`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle(r);
+                  }}
+                >
+                  {/* One chevron that turns over base (CH-09602), not two that swap. */}
+                  <Icon icon={ChevronDown} size={15} />
+                </button>
+              )}
+            </span>
+          </div>
+        </RankSlot>
+        {/* CH-09602: the row turns selected (quick) and its scorecards drop 6px into place as they fade in (base),
+            at their final values; closing takes the tray away at once. */}
+        {isOpen && (
+          <div role="row" id={`ch-qf-tray-${r.playerId}`}>
+            <div role="cell" className="ch-qf-tray">
+              <Tray row={r} />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+  /** A player with no round in: no place, no figures. */
+  const unscoredRow = (r: ChQRow) => (
+    <div key={r.playerId} className={'ch-qf-row ch-qf-lbrow is-none' + (r.playerId === data.viewerPlayerId ? ' is-me' : '')} role="row">
+      <span role="cell">
+        <Pos position={null} tied={false} move={null} />
+      </span>
+      <span role="rowheader" className="ch-qf-who">
+        <Avatar name={r.name} id={r.playerId} size={32} />
+        <span>
+          <b>
+            {r.name}
+            {r.playerId === data.viewerPlayerId && <span className="ch-qf-you">You</span>}
+          </b>
+          <small>{r.saved ? `${SAVED_LABEL} · No rounds yet` : 'No rounds yet'}</small>
+        </span>
+      </span>
+      <span role="cell" className="r ch-qf-num">
+        0/{data.numRounds}
+      </span>
+      <span role="cell" className="r ch-qf-dash">
+        —
+      </span>
+      <span role="cell" className="r ch-qf-dash">
+        —
+      </span>
+      <span role="cell" className="r ch-qf-dash">
+        —
+      </span>
+      <span role="cell" className="r">
+        <StateBadge state={r.state} />
+      </span>
+      <span role="cell" />
+    </div>
+  );
+  const anyRow = (r: ChQRow) => {
+    const i = place.get(r.playerId);
+    return i == null ? unscoredRow(r) : rankedRow(r, i);
+  };
+
   return (
     <section className="ch-qf-panel ch-qf-board" aria-labelledby="ch-qf-lb">
       {head}
@@ -507,7 +652,7 @@ function Leaderboard({
         {announce}
       </p>
       <ViewerLineCard board={b} viewerId={data.viewerPlayerId} numRounds={data.numRounds} selection={viewerSelection(data.selectionState, data.selections)} share={data.rulesError ? null : viewerStandingShare(data.id)} />
-      {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+      {b.mixed && <MixedRounds mixed={b.mixed} final={b.final} coach={coach} />}
       {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
       <StandingsSpread rows={b.rows} topScore={b.topScore} viewerId={data.viewerPlayerId} />
       <div className="ch-qf-table" role="table" aria-labelledby="ch-qf-lb">
@@ -536,140 +681,19 @@ function Leaderboard({
           </div>
         </div>
         <div role="rowgroup">
-          {b.rows.map((r, i) => {
-            const isOpen = open === r.playerId;
-            const me = r.playerId === data.viewerPlayerId;
-            const openable = canOpen(r);
-            const note = [r.saved ? SAVED_LABEL : null, sampleNote(r, b, data.numRounds)].filter(Boolean).join(' · ');
-            const by = moved.get(r.playerId) ?? 0;
-            // MO-5: a mover across a line says what it means; a player reads the words on their own row only.
-            const crossing = by && (coach || me) ? lineCrossing({ index: i, by, topScore: b.topScore, squad: b.squad, state: r.state, confirmed: data.selectionState === 'selected' }) : null;
-            return (
-              <div key={r.playerId} className="ch-qf-rankrow">
-                {i === b.topScore && b.topScore > 0 && <CutLine text={`Top-score line · ${b.topScore} qualify on score`} />}
-                {i === b.squad && b.squad !== b.topScore && <CutLine muted text={`Travel cut · top ${b.squad} make the trip`} />}
-                {/* P009-B1: the row slides to a new rank only when a refresh changed the order (`slide`); otherwise it never moves. */}
-                {by ? <RankChip by={by} crossing={crossing} /> : null}
-                <RankSlot id={r.playerId} slide={slide && moved.has(r.playerId)} armed={armed}>
-                  {/* The row is a mouse target too; the keyboard path is the scorecards button in its last cell (44pt on touch). */}
-                  {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus */}
-                  <div data-ctl="CTL-P009-016"
-                    className={'ch-qf-row ch-qf-lbrow' + (openable ? ' ch-qf-rowbtn' : '') + (isOpen ? ' is-open' : '') + (me ? ' is-me' : '') + (r.position === 1 && r.played > 0 ? ' is-lead' : '')}
-                    data-state={r.state ?? undefined}
-                    data-cross={crossing?.tone}
-                    role="row"
-                    onClick={openable ? () => toggle(r) : undefined}
-                  >
-                    {crossing && <CrossWash tone={crossing.tone} />}
-                    <span role="cell">
-                      <Pos position={r.position} tied={r.tied} move={r.move} />
-                    </span>
-                    <span role="rowheader" className="ch-qf-who">
-                      <Avatar name={r.name} id={r.playerId} size={38} />
-                      <span>
-                        {coach ? (
-                          // P003-C1: resting on a name shows the player's card; the row still opens the scorecards.
-                          <PlayerPeek player={qualifierPeek(r, data.numRounds)}>
-                            <b>
-                              {r.name}
-                              {me && <span className="ch-qf-you">You</span>}
-                            </b>
-                          </PlayerPeek>
-                        ) : (
-                          <b>
-                            {r.name}
-                            {me && <span className="ch-qf-you">You</span>}
-                          </b>
-                        )}
-                        {(r.classYear || note) && (
-                          <small>
-                            {r.classYear}
-                            {r.classYear && note ? ' · ' : ''}
-                            {note && <span className="ch-qf-thin">{note}</span>}
-                          </small>
-                        )}
-                      </span>
-                    </span>
-                    <span role="cell" className="r ch-qf-num">
-                      <ThruDots played={r.played} total={data.numRounds} />
-                    </span>
-                    <span role="cell" className="r ch-qf-num">
-                      {r.avg != null ? formatFixed(r.avg) : '—'}
-                    </span>
-                    <span role="cell" className="r ch-qf-num">
-                      {r.total ?? '—'}
-                    </span>
-                    <span role="cell" className="r">
-                      <ToParPlate value={r.toPar} />
-                    </span>
-                    <span role="cell" className="r">
-                      <StateBadge state={r.state} />
-                    </span>
-                    <span role="cell">
-                      {openable && (
-                        <button data-ctl="CTL-P009-017"
-                          type="button"
-                          className="ch-qf-open"
-                          aria-expanded={isOpen}
-                          aria-controls={isOpen ? `ch-qf-tray-${r.playerId}` : undefined}
-                          aria-label={`${isOpen ? 'Hide' : 'Show'} ${me ? 'your' : `${r.name}’s`} scorecards`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggle(r);
-                          }}
-                        >
-                          {/* One chevron that turns over base (CH-09602), not two that swap. */}
-                          <Icon icon={ChevronDown} size={15} />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                </RankSlot>
-                {/* CH-09602: the row turns selected (quick) and its scorecards drop 6px into place as they fade in (base),
-                    at their final values; closing takes the tray away at once. */}
-                {isOpen && (
-                  <div role="row" id={`ch-qf-tray-${r.playerId}`}>
-                    <div role="cell" className="ch-qf-tray">
-                      <Tray row={r} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {b.unscored.map((r) => (
-            <div key={r.playerId} className={'ch-qf-row ch-qf-lbrow is-none' + (r.playerId === data.viewerPlayerId ? ' is-me' : '')} role="row">
-              <span role="cell">
-                <Pos position={null} tied={false} move={null} />
-              </span>
-              <span role="rowheader" className="ch-qf-who">
-                <Avatar name={r.name} id={r.playerId} size={32} />
-                <span>
-                  <b>
-                    {r.name}
-                    {r.playerId === data.viewerPlayerId && <span className="ch-qf-you">You</span>}
-                  </b>
-                  <small>{r.saved ? `${SAVED_LABEL} · No rounds yet` : 'No rounds yet'}</small>
-                </span>
-              </span>
-              <span role="cell" className="r ch-qf-num">
-                0/{data.numRounds}
-              </span>
-              <span role="cell" className="r ch-qf-dash">
-                —
-              </span>
-              <span role="cell" className="r ch-qf-dash">
-                —
-              </span>
-              <span role="cell" className="r ch-qf-dash">
-                —
-              </span>
-              <span role="cell" className="r">
-                <StateBadge state={r.state} />
-              </span>
-              <span role="cell" />
-            </div>
-          ))}
+          {groups ? (
+            <>
+              <CutLine text={`Made the team · ${groups.made.length} of ${b.squad}`} />
+              {groups.made.map(anyRow)}
+              {groups.rest.length > 0 && <CutLine muted text={`Not selected · ${plural(groups.rest.length, 'player')}`} />}
+              {groups.rest.map(anyRow)}
+            </>
+          ) : (
+            <>
+              {b.rows.map(rankedRow)}
+              {b.unscored.map(unscoredRow)}
+            </>
+          )}
           {/* Out of the field (Q10, Q11), below it with their rounds and no place: withdrew, disqualified, left the team. */}
           {(b.out ?? []).map((r) => (
             <div key={r.playerId} className={'ch-qf-row ch-qf-lbrow is-none' + (r.playerId === data.viewerPlayerId ? ' is-me' : '')} role="row">

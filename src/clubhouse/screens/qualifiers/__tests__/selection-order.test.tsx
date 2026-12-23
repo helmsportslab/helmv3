@@ -157,6 +157,11 @@ describe('the question before the standings close says whose place changes (QUAL
     expect(closingMovesText(movesAtClose(board('completed'), board('completed')))).toEqual([]);
   });
 
+  it('names the nine-hole cards the coach has to check before the step (QUAL-C8)', () => {
+    expect(closingMovesText({ gain: [], lose: [], tied: [], nine: ['Ana Ray'] })).toEqual(['Ana Ray has a nine-hole card, ranked below the full ones. Check that card first.']);
+    expect(closingMovesText({ gain: [], lose: [], tied: [], nine: ['Ana Ray', 'Cy Marsh'] })).toEqual(['Ana Ray and Cy Marsh have nine-hole cards, ranked below the full ones. Check those cards first.']);
+  });
+
   it('is in the Start selecting question, and nothing is added when no place changes', async () => {
     const user = userEvent.setup();
     draw({ ...selection('scoring'), atClose: { gain: ['Cy Marsh'], lose: ['Bea Lund'], tied: [], exempt: ['Dee Park'] } }, writes());

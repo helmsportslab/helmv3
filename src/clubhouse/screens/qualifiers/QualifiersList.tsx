@@ -19,7 +19,7 @@ import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { formatToPar } from '../../lib/format';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { ctaLabel, endedLive, listLede } from './model';
+import { ctaLabel, endedLive, listLede, roundsDue } from './model';
 import { Meta, Pos, StatusPill, ToParPlate, viewerStandingShare } from './parts';
 import { isPlainClick, noteOpenedFromList } from './return-state';
 import { playRoundHref } from './RoundsShowcase';
@@ -93,13 +93,13 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
       <PhoneTop heading={false} title="Qualifiers" start />
       <header className="ch-qf-head" data-canopy-head="tight">
         <div>
-          {/* The filter pills below carry the active and concluded counts, so the eyebrow is the page's name alone (no second copy
-              of the counts, and no dashes when they failed to load). A player's title is that same name, so their eyebrow is the
-              squad and the season instead, as the Tournaments head; the name again only when the team didn't load. The phone's
-              top bar already names the page, so it has none. */}
-          <span className="ch-qf-eyebrow ch-num is-bare">
-            <span className="ch-qf-eyebrow__k">{(!coach && data.teamLabel) || 'Qualifiers'}</span>
-          </span>
+          {/* The title says the page's name, so the eyebrow never repeats it: a player's is the squad and the season, as the
+              Tournaments head; a coach, or a team that didn't load, has none. */}
+          {!coach && data.teamLabel && (
+            <span className="ch-qf-eyebrow ch-num is-bare">
+              <span className="ch-qf-eyebrow__k">{data.teamLabel}</span>
+            </span>
+          )}
           <LargeTitle>{title}</LargeTitle>
           <p>{lede}</p>
         </div>
@@ -362,7 +362,7 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
             {/* This qualifier's standings, its top few (only the active qualifier shows a board). */}
             <span>Standings · top {item.leaders.length}</span>
             <span>
-              {item.submitted} of {item.entrants * item.numRounds} rounds in
+              {item.submitted} of {roundsDue(item, item.entrants, item.numRounds)} rounds in
             </span>
           </div>
           {item.leaders.map((r, i) => (

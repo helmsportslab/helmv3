@@ -69,7 +69,7 @@ Every save goes through `useAction`, so these belong to the shell:
 | CH-09101 | The name is empty | "Give the qualifier a name." under the field; focus moves to it | `validateForm` | qualifiers.test › CH-09101 |
 | CH-09102 | There is no start date | "Add a start date." | `validateForm` | qualifiers.test › CH-09102 |
 | CH-09103 | The end date is before the start | "The end date is before the start date." | `validateForm` | qualifiers.test › CH-09103 |
-| CH-09104 | The entry deadline is after the start | "The entry deadline has to be on or before the start date." | `validateForm` | qualifiers.test › CH-09104 |
+| CH-09104 | (retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start | Retired: the form has no deadline field, so it no longer checks or sends one. A stored deadline stays as it is | none | qualifier-write-parity.test › the retired entry deadline |
 | CH-09105 | Rounds isn't 1 to 50, or is below a round that already has scores (edit) | "Rounds must be a whole number from 1 to 50." or "Round 2 already has scores, so the qualifier needs at least 2 rounds." Only a started or finished round counts here (the database's rule); an abandoned round does not hold the count up, though its player still cannot be taken out | `validateForm` | qualifiers.test › CH-09105 |
 | CH-09106 | One round, not acknowledged | "Confirm that this qualifier is meant to have one round." under the acknowledgement | `validateForm` | qualifiers.test › CH-09106 |
 | CH-09107 | No players chosen | "Choose at least one player." under the players | `validateForm` | qualifiers.test › CH-09107 |

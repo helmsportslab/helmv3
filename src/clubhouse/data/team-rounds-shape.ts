@@ -78,6 +78,8 @@ export interface ChTeamEvent {
   href: string | null;
   /** The tournament's tie rule (golf_tournaments.tiebreak); null on a qualifier. */
   tiebreak: 'ties_stand' | 'ncaa' | 'playoff' | 'card_playoff' | null;
+  /** A qualifier that counts each player's best N rounds: a total is over those, not every plate shown. Left out, every round counts. */
+  countBest?: number;
   board: ChEventEntry[];
 }
 

@@ -3,7 +3,7 @@ import { isOnCourse } from '../../../live/model';
 import { formatFixed } from '../../../lib/format';
 import { firstName } from '../../../lib/names';
 import { plural, pluralWord } from '../../../lib/plural';
-import { sameRounds, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
+import { holesOf, isMade, sameRounds, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
 
 /**
  * Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard):
@@ -17,9 +17,9 @@ export function oneDecimal(n: number): string {
   return Number.isInteger(r) ? String(r) : formatFixed(r, 1);
 }
 
-/** To par over the rounds played: the pace a player is on, comparable between players with different rounds in. Null with no round. */
-export function perRound(row: Pick<ChQRow, 'toPar' | 'played' | 'counting'>): number | null {
-  const n = row.counting ?? row.played;
+/** To par per 18 holes: the pace a player is on, comparable between players with different rounds in, a nine-hole card included. Null with no round. */
+export function perRound(row: Pick<ChQRow, 'toPar' | 'played' | 'counting' | 'holes'>): number | null {
+  const n = holesOf(row) / 18;
   return row.toPar == null || n <= 0 ? null : row.toPar / n;
 }
 
@@ -43,7 +43,7 @@ const playersWord = (n: number) => plural(n, 'player');
  * coach's picks, down to the travel cut; none when the squad has no picks), Outside, and Yet to post (no round in). Players
  * level at the last place on score (the 'tie' state, Q-114) share Tied at the line until the coach chooses. Once
  * it is completed the zones wait on the coach: On score (the places the scores settled) and everyone the coach can still
- * pick, or Below the line when there is no pick to make. Only a confirmed squad says who Made the team and who Missed. A
+ * pick, or Below the line when there is no pick to make. Only a confirmed squad says who Made the team and who was Not selected. A
  * zone with nobody in it is left out.
  */
 export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState): ChZone[] {
@@ -66,14 +66,17 @@ export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' |
         : { id: 'outside' as const, label: 'Below the line', caption: playersWord(rest.length), rows: rest },
     ].filter((z) => z.rows.length > 0);
   }
-  if (status === 'completed') {
+  if (selectionState === 'selected') {
+    // Confirmed: the squad says it, whatever the status, and no line is drawn through the names (cutBetween).
     // A player with no round in can hold a place too (exempt, or the coach's pick), so both lists are read.
     const field = [...rows, ...unscored];
-    const made = field.filter((r) => r.state === 'qualified' || r.state === 'selected' || r.state === 'pick');
+    const made = field.filter(isMade);
+    // The squad is confirmed but didn't load: nobody is told they made it or didn't on a guess.
+    if (!made.length) return field.length ? [{ id: 'outside', label: 'Standings', caption: playersWord(field.length), rows: field }] : [];
     const missed = field.filter((r) => !made.includes(r));
     return [
       { id: 'made' as const, label: 'Made the team', caption: `${made.length} of ${squad}`, rows: made },
-      { id: 'missed' as const, label: 'Missed', caption: playersWord(missed.length), rows: missed },
+      { id: 'missed' as const, label: 'Not selected', caption: playersWord(missed.length), rows: missed },
     ].filter((z) => z.rows.length > 0);
   }
   const bubble = squad > topScore ? free(rows.slice(topScore, squad)) : [];
@@ -81,7 +84,7 @@ export function zonesOf(board: Pick<ChQBoard, 'rows' | 'unscored' | 'topScore' |
   return [
     { id: 'inside' as const, label: 'Inside the line', caption: tie.length ? `${above.length} of ${topScore} on score` : `Top ${topScore} on score`, rows: above },
     tied,
-    { id: 'bubble' as const, label: 'Bubble · coach’s pick', caption: `Travel cut, top ${squad}`, rows: bubble },
+    { id: 'bubble' as const, label: 'Bubble · coach’s pick', caption: topScore > 0 ? `Travel cut, top ${squad}` : `${plural(squad, 'place')}, coach’s ${pluralWord(squad, 'pick')}`, rows: bubble },
     { id: 'outside' as const, label: 'Outside', caption: playersWord(outside.length), rows: outside },
     { id: 'yet' as const, label: 'Yet to post', caption: playersWord(unscored.length), rows: unscored },
   ].filter((z) => z.rows.length > 0);
@@ -104,12 +107,13 @@ export function namesOf(rows: ReadonlyArray<Pick<ChQRow, 'name'>>): string {
  *  - Level at the cut (a row in the 'tie' state, Q-114): "Tied at the line".
  *  - Live: the gap is in to par a round, so players with different rounds in compare like with like: "Score line ·
  *    Jonah holds the last spot by 0.5 a round".
- *  - Completed: strokes to par between the last row that made it and the first that did not: "Jonah and Mia made the
- *    last spot by 15 shots". Rows level with the last one that made it are named together. Until the coach confirms the
- *    squad nobody has made it, so the same line reads "holds the last spot by 15 shots".
- * Null when there is no line to draw: no rows on one side, or no gap that can be said honestly.
+ *  - Completed: strokes to par between the last place on score and the next player: "Jonah and Mia hold the last spot
+ *    by 15 shots". Players level on it are named together. Nobody has made it until the coach confirms.
+ * Null once the squad is confirmed, since the names say who is in, and when there is no line to draw: no rows on one side, or no gap that can be said honestly.
  */
 export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState, line: 'score' | 'travel' = 'score'): ChSegment[] | null {
+  // Confirmed: the squad says who is in, by name, so there is no line to hold.
+  if (selectionState === 'selected') return null;
   const at = line === 'score' ? board.topScore : board.squad;
   const { rows } = board;
   if (at <= 0 || rows.length <= at - 1 || !rows[at - 1]) return null;
@@ -122,12 +126,10 @@ export function cutLine(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, st
     if (last.toPar == null || next.toPar == null) return null;
     // A margin needs the same rounds on both cards; without them the line still names who holds the place.
     const shots = sameRounds(last, next) ? next.toPar - last.toPar : 0;
-    // Level with the last spot AND still in the squad: once a coach resolves a tie, the player passed over is not named.
-    const holders = rows.filter((r) => r.position != null && r.position === last.position && (r.state === 'qualified' || r.state === 'selected' || r.state === 'pick'));
+    const holders = rows.filter((r) => r.position != null && r.position === last.position && r.state === 'qualified');
     if (!holders.length) return null;
     const margin = shots > 0 ? ` by ${plural(shots, 'shot')}` : '';
-    if (selectionState !== 'selected') return [{ text: namesOf(holders), bold: true }, { text: ` ${holders.length > 1 ? 'hold' : 'holds'} the last spot${margin}` }];
-    return [{ text: namesOf(holders), bold: true }, { text: margin ? ` made the last spot${margin}` : ' took the last spot' }];
+    return [{ text: namesOf(holders), bold: true }, { text: ` ${holders.length > 1 ? 'hold' : 'holds'} the last spot${margin}` }];
   }
   const a = perRound(last);
   const b = perRound(next);
@@ -212,7 +214,7 @@ export interface ChFoldStats {
 }
 
 /** The fold's three tiles (SPEC §8): Total, Average and Pace. */
-export function foldStats(row: Pick<ChQRow, 'total' | 'avg' | 'toPar' | 'played' | 'counting'>): ChFoldStats {
+export function foldStats(row: Pick<ChQRow, 'total' | 'avg' | 'toPar' | 'played' | 'counting' | 'holes'>): ChFoldStats {
   const pace = perRound(row);
   return {
     total: row.total,
@@ -366,11 +368,12 @@ export function insightsOf(
   const scored = board.rows.filter((r) => r.played > 0);
   if (status === 'completed') {
     const won = wonBy(board);
-    const top = board.rows[0];
+    const tops = board.rows.filter((r) => r.position === 1);
+    const top = tops[0];
     if (top && top.toPar != null) {
       out.push({
         kind: 'done',
-        segments: [{ text: top.name, bold: true }, { text: won ? ` won by ${plural(won.shots, 'shot')}.` : ' finished first.' }],
+        segments: tops.length > 1 ? [{ text: namesOf(tops), bold: true }, { text: ' finished level in first place.' }] : [{ text: top.name, bold: true }, { text: won ? ` won by ${plural(won.shots, 'shot')}.` : ' finished first.' }],
       });
     }
   } else if (scored.length === 1 && scored[0]!.total != null) {
