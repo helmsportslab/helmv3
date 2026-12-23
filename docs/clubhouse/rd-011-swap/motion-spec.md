@@ -1,8 +1,10 @@
+<!-- markdownlint-disable MD013 -->
+
 # Clubhouse motion spec for the restyle (RD-011, G2-C2-V2-A2)
 
 His words, Dec 23, 4:46 PM ET: "What? You're not redesigning anything" / "Just do the motion". Nothing here changes a layout, a card or a drawing.
 
-**Status of the values.** Everything is from ui-issues' final motion doc (RD-014, https://claude.ai/artifact/V3sWVTrpTR7tpMhY3p1cgt) unless it says *proposal*, which is design's. Neither has been tried on a phone. Reference numbers like I-3 are that doc's.
+**Status of the values.** Everything is from ui-issues' final motion doc (RD-014, <https://claude.ai/artifact/V3sWVTrpTR7tpMhY3p1cgt>) unless it says *proposal*, which is design's. Neither has been tried on a phone. Reference numbers like I-3 are that doc's.
 
 ## 1. The clock
 
@@ -17,6 +19,7 @@ His words, Dec 23, 4:46 PM ET: "What? You're not redesigning anything" / "Just d
 CSS curve: `cubic-bezier(.29, .51, .03, 1)`. It has covered 97% of the distance at two thirds of its time, so 525 ms looks finished at 350 ms.
 
 Rules for every row below:
+
 - Everything in one move starts on one frame and shares one duration and curve.
 - Transform and opacity only. A line may also use `stroke-dashoffset`. No filter, clip, blur, width or height.
 - Space is held first. Nothing below a part moves because the part arrived.
@@ -108,7 +111,8 @@ Trigger words: **first visit** = first time this session, drawn by the app and n
 
 RD-014 has no timing for these three. Nick likes the first two ("Restore and push", Dec 12; Team Hub tiles and counts, Dec 17; "all the premium shit", Dec 16). The app has five cascades today with five timings. This is one.
 
-**Cascade (proposal)**
+### Cascade (proposal)
+
 - Each card rises 8 px and fades in. Standard, 30 ms apart, top to bottom, left to right.
 - Five steps at most: card 6 onward goes with card 5. Last card starts at 120 ms, looks finished at 470 ms, fully still at 645 ms.
 - A page's first view in a session only, and only when no placeholder was showing. Never after a push, on a tab switch, on Back, on a refresh, or below the first screenful.
@@ -125,7 +129,8 @@ RD-014 has no timing for these three. Nick likes the first two ("Restore and pus
 
 **Section menu: none of this.** The panel and everything in it arrive together on one clock, sheet timing (I-3). Figures are final on open (I-19). This replaces the menu cascade he asked to restore on Dec 12, so tell him when he sees it.
 
-**Count-up (proposal)**
+### Count-up (proposal)
+
 - Main figures only: Home, Stats team and player, Rounds season, Team Hub counts. This is the list already allowed in the code, nothing new.
 - Starts with its card, not 120 ms later. Standard, so it stops with the card.
 - Whole numbers from 0. A decimal of 20 or more from 90% of itself (74.3 starts at 66.9), as today.
@@ -134,7 +139,8 @@ RD-014 has no timing for these three. Nick likes the first two ("Restore and pus
 - Never in tables, charts, CoachHelm answers, scores or anything live. A half-counted score is a wrong score.
 - Round posted: the total counts once as the card settles, with the `posted` haptic.
 
-**Chart draw (proposal)**
+### Chart draw (proposal)
+
 - Starts 60 ms after its card. Standard. Fully still by 705 ms at the latest, looks finished by 530 ms.
 - First visit, one draw per chart. A chart further down draws when a quarter of it is on screen, once.
 - Bars in one chart grow together, not one by one.

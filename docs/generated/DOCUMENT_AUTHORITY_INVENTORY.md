@@ -566,6 +566,7 @@ document and run `git rev-list --count <sha>..HEAD -- <path>`.
 | `docs/clubhouse/pages/P017-practice/evidence/rd-001/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/README.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/prototype/README.md` | current | - | - | - | - |
+| `docs/clubhouse/rd-011-swap/README.md` | current | - | - | - | - |
 | `docs/clubhouse/section-menu/README.md` | current | - | - | - | - |
 | `docs/clubhouse/team-hub/README.md` | current | - | - | yes | - |
 | `docs/clubhouse/team-stats-ledger/README.md` | current | - | - | yes | - |
@@ -3114,6 +3115,8 @@ them would bury everything above.
 | `docs/clubhouse/qualifier-leaderboard/SPEC.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/STATES.md` | current | - | - | - | - |
 | `docs/clubhouse/qualifier-leaderboard/renders/CONTRAST.md` | current | - | - | - | - |
+| `docs/clubhouse/rd-011-swap/missed-parts.md` | current | - | - | - | - |
+| `docs/clubhouse/rd-011-swap/motion-spec.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/auth.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/calendar.md` | current | - | - | - | - |
 | `docs/clubhouse/screens/classes.md` | current | - | - | - | - |

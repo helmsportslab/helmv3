@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Clubhouse swap looks (RD-011)
 
 Design reference for a restyle, not app code. Nothing here is imported anywhere.
