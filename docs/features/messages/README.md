@@ -44,6 +44,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
 - **Report limit**: 20 reports per person per hour (each emails ops); the 21st
   gets a friendly refusal.
+- **Seen by**: a member whose reading starts after a message (`sees_from`, from
+  `20261223050000_golf_message_seats.sql`, HELD) is in neither number of "Seen by
+  4 of 11" and not in its list (`src/lib/golf/message-receipts.ts`).
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses
   slurs, explicit sexual terms and self-harm taunts on whole words in messages,
   edits, polls, group titles and announcements, after dropping accents and
