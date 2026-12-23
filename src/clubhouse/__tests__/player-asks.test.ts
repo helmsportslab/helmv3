@@ -183,5 +183,9 @@ describe('From your coach: what the coach is waiting on', () => {
       rule('j', { rsvp_deadline: '2026-10-15T00:00:00Z' }),
     ];
     for (const r of rows) expect(replyClosedAt(r, NOW.getTime()), r.id).toBe(replyIsClosed(r, NOW.getTime()));
+    // An all-day event is open until its day ends in the team's zone, 4 hours past UTC midnight here (team-hub-42).
+    const allDay = rule('k', { start_time: '2026-10-13T00:00:00Z', all_day: true });
+    expect(replyClosedAt(allDay, Date.parse('2026-10-14T03:59:00Z'), 'America/New_York')).toBe(false);
+    expect(replyClosedAt(allDay, Date.parse('2026-10-14T04:00:00Z'), 'America/New_York')).toBe(true);
   });
 });

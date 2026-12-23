@@ -824,7 +824,7 @@ CREATE POLICY "golf_messages_delete" ON "public"."golf_messages" FOR DELETE TO "
 
 CREATE POLICY "golf_messages_insert_v2" ON "public"."golf_messages" FOR INSERT WITH CHECK ((("sender_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
 
-CREATE POLICY "golf_messages_select_v2" ON "public"."golf_messages" FOR SELECT USING (("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")));
+CREATE POLICY "golf_messages_select_v2" ON "public"."golf_messages" FOR SELECT USING ((("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")) AND (COALESCE("created_at", 'infinity'::timestamp with time zone) >= COALESCE(((( SELECT "public"."golf_my_seat_starts"() AS "golf_my_seat_starts") ->> ("conversation_id")::"text"))::timestamp with time zone, '-infinity'::timestamp with time zone))));
 
 CREATE POLICY "golf_messages_update_v2" ON "public"."golf_messages" FOR UPDATE USING (("sender_id" = ( SELECT "auth"."uid"() AS "uid"))) WITH CHECK (("sender_id" = ( SELECT "auth"."uid"() AS "uid")));
 
@@ -832,7 +832,7 @@ CREATE POLICY "golf_metrics_authenticated_read" ON "public"."golf_metrics" FOR S
 
 CREATE POLICY "golf_participants_delete" ON "public"."golf_conversation_participants" FOR DELETE TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR ("public"."golf_conversation_created_by_me"("conversation_id") AND ("user_id" <> ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
    FROM "public"."golf_conversations" "c"
-  WHERE (("c"."id" = "golf_conversation_participants"."conversation_id") AND ("c"."is_team_chat" = true) AND ("c"."team_id" IS NOT NULL)))) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")))));
+  WHERE (("c"."id" = "golf_conversation_participants"."conversation_id") AND ("c"."is_team_chat" = true) AND ("c"."is_team_channel" IS NOT TRUE) AND ("c"."team_id" IS NOT NULL)))) AND ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids")))));
 
 CREATE POLICY "golf_participants_insert_v2" ON "public"."golf_conversation_participants" FOR INSERT WITH CHECK (((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND "public"."golf_conversation_created_by_me"("conversation_id")) OR ((EXISTS ( SELECT 1
    FROM "public"."golf_conversations" "gc"

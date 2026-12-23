@@ -6,10 +6,10 @@
  */
 import { HubRiseContext } from './cards';
 import { HubDocs } from './docs';
-import { HubHome } from './home';
 import { HubPosts } from './posts';
 import { HubTasks } from './tasks';
 import { HubTravel } from './travel';
+import { RoundsWorkspace, WeekWorkspace } from '../board/workspaces';
 import type { HubNextProps } from './types';
 import '../../../styles/team-hub.css';
 
@@ -19,7 +19,8 @@ export function HubNext(p: HubNextProps) {
   return (
     <HubRiseContext.Provider value={p.rise}>
       <div className={'ch-hn' + (p.phone ? ' is-phone' : '')} data-role={p.data.role}>
-        {p.tab === 'home' && <HubHome p={p} />}
+        {p.tab === 'rounds' && <RoundsWorkspace data={p.data} covered={p.covered} />}
+        {p.tab === 'week' && <WeekWorkspace p={p} />}
         {p.tab === 'ann' && <HubPosts p={p} />}
         {p.tab === 'travel' && <HubTravel p={p} />}
         {p.tab === 'docs' && <HubDocs p={p} />}

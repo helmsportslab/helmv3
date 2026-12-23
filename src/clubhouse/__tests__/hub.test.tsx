@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { openWorkspace, workspace, workspaceTitleOf } from './hub-board-helpers';
+import { create, desktopBuild, phoneBuild } from './hub-create-helpers';
 import { join } from 'node:path';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -51,7 +53,7 @@ import { ClubhouseMarker } from '../shell/context';
 import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import './dialog-polyfill';
-import { PREVIEW_HUB_COACH, PREVIEW_HUB_COACH_EMPTY, PREVIEW_HUB_COACH_FAILED, PREVIEW_HUB_PLAYER, PREVIEW_HUB_PLAYER_EMPTY, PREVIEW_HUB_PLAYER_FAILED } from '../preview/fixtures-hub';
+import { PREVIEW_HUB_COACH, PREVIEW_HUB_COACH_EMPTY, PREVIEW_HUB_COACH_FAILED, PREVIEW_HUB_COACH_ROUNDSFAIL, PREVIEW_HUB_PLAYER, PREVIEW_HUB_PLAYER_EMPTY, PREVIEW_HUB_PLAYER_FAILED } from '../preview/fixtures-hub';
 import { crashReported } from './_crash-report';
 
 // A swap's leaving copy (ui/Swap.tsx) is hidden from assistive tech while it fades; jsdom never finishes the fade, so
@@ -60,7 +62,7 @@ const LEAVING = '.ch-swap__body[aria-hidden]';
 const code = (c: string) => [...document.querySelectorAll<HTMLElement>(`[data-ch-code="${c}"]`)].find((e) => !e.closest(LEAVING)) ?? null;
 const liveText = (t: string) => screen.queryAllByText(t).filter((e) => !e.closest(LEAVING));
 async function expectCode(c: string, text?: RegExp) {
-  await waitFor(() => expect(code(c)).not.toBeNull());
+  await waitFor(() => expect(code(c), c).not.toBeNull());
   if (text) expect(code(c)!.textContent).toMatch(text);
 }
 const ok = () => Promise.resolve({ success: true });
@@ -107,12 +109,10 @@ function show(data: ChTeamHub, w: ChHubWrites = writes(), tab?: ChHubTab) {
   );
   return w;
 }
-/** A tab by its word: a tab with a figure says it after its word, as drawn ("Tasks 2"; "Next up" has no strip to say it). */
-const tabName = (name: string) => new RegExp(`^${name}( \\d+)?$`);
-const tab = (name: string) => userEvent.setup().click(screen.getByRole('tab', { name: tabName(name) }));
+const tab = (name: string) => openWorkspace(userEvent.setup(), name);
 
 describe('Team Hub · a new address on the same page (Simulator, 2026-10-14)', () => {
-  it('a new ?tab= while Team Hub is open moves to that tab; it stood on its first tab', () => {
+  it('a new ?tab= while Team Hub is open moves to that workspace', () => {
     const tree = (t: ChHubTab) => (
       <LazyMotion features={domAnimation}>
         <ToastProvider>
@@ -123,14 +123,17 @@ describe('Team Hub · a new address on the same page (Simulator, 2026-10-14)', (
       </LazyMotion>
     );
     const { rerender } = render(tree('ann'));
-    expect(screen.getByRole('tab', { name: tabName('Announcements') }).getAttribute('aria-selected')).toBe('true');
+    expect(workspaceTitleOf()?.textContent).toBe('Announcements');
     rerender(tree('tasks'));
-    expect(screen.getByRole('tab', { name: tabName('Tasks') }).getAttribute('aria-selected')).toBe('true');
+    expect(workspaceTitleOf()?.textContent).toBe('Tasks');
   });
 });
-const dialogOpen = () => document.querySelector('dialog[open]') !== null;
+/** A sheet is open (a workspace is a dialog too, and is not one). */
+const dialogOpen = () => document.querySelector('dialog[open]:not(.ch-sl-ws)') !== null;
 
 beforeEach(() => {
+  // A workspace is an entry in history (`?tab=`): each test starts on the board, so Back from a workspace lands on it.
+  window.history.replaceState(null, '', '/golf/dashboard/team-hub');
   hapticSpy.mockClear();
   track.chReport.mockClear();
   track.chTrail.mockClear();
@@ -142,8 +145,8 @@ beforeEach(() => {
 
 /** A player's Accept key for an event, or null when it is accepted or in flight. */
 const accept = (title: string) => screen.queryByRole('button', { name: `Accept ${title}` });
-/** An event's row in the player's queue. */
-const queueRow = (title: string) => [...screen.getByRole('region', { name: 'Your queue' }).querySelectorAll('li')].find((li) => li.textContent?.includes(title))!;
+/** An event's row in the This week workspace, where a player's replies live (RD-003: Home's queue is gone). */
+const weekRow = (title: string) => [...workspace()!.querySelectorAll<HTMLElement>('.ch-sl-ws__ev b')].find((b) => b.textContent?.includes(title))!.closest('li')!;
 
 describe('Team Hub · player', () => {
   it('CH-10408 a pending accept is explicit, locks only its event, and brings Accept back on refusal', async () => {
@@ -151,6 +154,7 @@ describe('Team Hub · player', () => {
     const settle = new Map<string, (result: { success: boolean; error?: string }) => void>();
     const reply = vi.fn((id: string) => new Promise<{ success: boolean; error?: string }>((resolve) => settle.set(id, resolve)));
     show(PREVIEW_HUB_PLAYER, writes({ reply }));
+    await openWorkspace(user, 'Week');
     await user.click(accept('Team dinner')!);
     expect(code('CH-10408')!.textContent).toContain('Accepting Team dinner');
     // In flight there is nothing to press twice.
@@ -163,7 +167,7 @@ describe('Team Hub · player', () => {
     await expectCode('CH-10001', /Couldn’t accept Team dinner/);
     await waitFor(() => expect(accept('Team dinner')).not.toBeNull());
     settle.get('r3')!({ success: true });
-    await waitFor(() => expect(queueRow('Recovery nine').textContent).toContain('Accepted'));
+    await waitFor(() => expect(weekRow('Recovery nine').textContent).toContain('Accepted'));
     expect(accept('Recovery nine')).toBeNull();
   });
 
@@ -207,17 +211,21 @@ describe('Team Hub · player', () => {
     let settle!: (result: { success: boolean; error?: string }) => void;
     const acknowledge = vi.fn(() => new Promise<{ success: boolean; error?: string }>((resolve) => { settle = resolve; }));
     show(PREVIEW_HUB_PLAYER, writes({ acknowledge }));
-    // Home's post tile carries the Got it; the queue does not ask for the same post twice.
-    const post = screen.getByRole('region', { name: 'Latest post' });
+    // The Announcements workspace asks for the post's Got it once, on the post.
+    await openWorkspace(user, 'Announcements');
+    const post = within(workspace()!).getByRole('article', { name: 'Pairings and tee times for Thursday' });
     expect(screen.getAllByRole('button', { name: 'Got it' })).toHaveLength(1);
     await user.click(within(post).getByRole('button', { name: 'Got it' }));
     expect(code('CH-10409')!.textContent).toContain('Acknowledging Pairings and tee times for Thursday');
     expect(within(post).getByText('Pairings and tee times for Thursday')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
-    expect(screen.queryByText('Acknowledged')).toBeNull();
+    expect(within(workspace()!).queryByText('Acknowledged')).toBeNull();
     settle({ success: false, error: 'refused' });
     await expectCode('CH-10002', /Couldn’t acknowledge/);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy());
+    // The toast is drawn in the page first and moves into the open workspace dialog a beat later (CH-1812, ui/Toast useToastHost):
+    // a press on it before that lands on the node that is about to be replaced. A person cannot press that fast; the test waits.
+    await waitFor(() => expect(workspace()!.contains(code('CH-10002'))).toBe(true));
     await user.click(within(code('CH-10002')!).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(acknowledge).toHaveBeenCalledTimes(2));
     expect(code('CH-10409')).not.toBeNull();
@@ -228,7 +236,7 @@ describe('Team Hub · player', () => {
     expect(code('CH-10409')).toBeNull();
   });
 
-  it('CH-10410 a task stays locked after leaving Home and returning while its completion is pending', async () => {
+  it('CH-10410 a task stays locked after opening a workspace and coming back to the board while its completion is pending', async () => {
     const user = userEvent.setup();
     let settle!: (result: { success: boolean }) => void;
     const completeTask = vi.fn(() => new Promise<{ success: boolean }>((resolve) => { settle = resolve; }));
@@ -239,23 +247,27 @@ describe('Team Hub · player', () => {
     await tab('Home');
     expect(waiver()).toBeDisabled();
     expect(waiver()).toHaveAttribute('aria-busy', 'true');
-    expect(code('CH-10410')).toHaveAttribute('aria-label', 'Saving Post two practice rounds');
     await user.click(waiver());
     expect(completeTask).toHaveBeenCalledTimes(1);
+    // The Tasks workspace, opened fresh, says the same row is saving.
+    await tab('Tasks');
+    expect(code('CH-10410')).toHaveAttribute('aria-label', 'Saving Post two practice rounds');
+    await tab('Home');
     expect(w.uncompleteTask).not.toHaveBeenCalled();
     settle({ success: true });
     await waitFor(() => expect(waiver()).not.toBeDisabled());
     expect(waiver()).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('CH-10408 an accept stays locked across tab remount while a different event can still save', async () => {
+  it('CH-10408 an accept stays locked across a workspace remount while a different event can still save', async () => {
     const user = userEvent.setup();
     const settle = new Map<string, (result: { success: boolean }) => void>();
     const reply = vi.fn((id: string) => new Promise<{ success: boolean }>((resolve) => settle.set(id, resolve)));
     show(PREVIEW_HUB_PLAYER, writes({ reply }));
+    await tab('Week');
     await user.click(accept('Team dinner')!);
     await tab('Travel');
-    await tab('Home');
+    await tab('Week');
     expect(code('CH-10408')!.textContent).toContain('Accepting Team dinner');
     expect(accept('Team dinner')).toBeNull();
     expect(reply).toHaveBeenCalledTimes(1);
@@ -263,11 +275,11 @@ describe('Team Hub · player', () => {
     expect(reply).toHaveBeenCalledTimes(2);
     settle.get('r2')!({ success: true });
     settle.get('r3')!({ success: true });
-    await waitFor(() => expect(queueRow('Team dinner').textContent).toContain('Accepted'));
+    await waitFor(() => expect(weekRow('Team dinner').textContent).toContain('Accepted'));
     expect(accept('Team dinner')).toBeNull();
   });
 
-  it('CH-10409 Home and Announcements share the pending acknowledgment until it confirms', async () => {
+  it('CH-10409 the Announcements tile and its workspace share the pending acknowledgment until it confirms', async () => {
     const user = userEvent.setup();
     let settle!: (result: { success: boolean }) => void;
     const acknowledge = vi.fn(() => new Promise<{ success: boolean }>((resolve) => { settle = resolve; }));
@@ -275,13 +287,19 @@ describe('Team Hub · player', () => {
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await tab('Announcements');
     expect(code('CH-10409')!.textContent).toContain('Acknowledging Pairings and tee times for Thursday');
-    expect(liveText('Acknowledged')).toHaveLength(0);
+    expect(within(workspace()!).queryByText('Acknowledged')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
     await tab('Home');
-    expect(code('CH-10409')).not.toBeNull();
+    // The tile's key is held while the write is in flight, so it cannot be pressed twice.
+    const key = () => document.querySelector<HTMLElement>('[data-slips-tab="ann"] button.ch-sl-btn')!;
+    expect(key().getAttribute('aria-busy')).toBe('true');
+    expect(key()).toBeDisabled();
     expect(acknowledge).toHaveBeenCalledTimes(1);
     settle({ success: true });
-    await waitFor(() => expect(liveText('Acknowledged')).toHaveLength(1));
+    await waitFor(() => expect(key().getAttribute('aria-busy')).toBe('false'));
+    expect(key().textContent).toBe('Acknowledged');
+    await tab('Announcements');
+    expect(within(workspace()!).getByText('Acknowledged')).toBeTruthy();
     expect(code('CH-10409')).toBeNull();
   });
 
@@ -321,15 +339,17 @@ describe('Team Hub · player', () => {
       .mockImplementationOnce(() => new Promise<{ success: boolean }>((resolve) => { settle = resolve; }))
       .mockResolvedValue({ success: true });
     show(PREVIEW_HUB_PLAYER, writes({ reply }));
+    await tab('Week');
     await user.click(accept('Team dinner')!);
     await expectCode('CH-10001');
-    const retry = within(code('CH-10001')!).getByRole('button', { name: 'Try again' });
+    // A toast draws inside the open workspace's dialog and moves back out when it closes (CH-1812): the same toast, read afresh.
+    const retry = () => within(code('CH-10001')!).getByRole('button', { name: 'Try again' });
     await tab('Travel');
-    await tab('Home');
+    await tab('Week');
     await user.click(accept('Team dinner')!);
     hapticSpy.mockClear();
     track.chReport.mockClear();
-    await user.click(retry);
+    await user.click(retry());
     expect(reply).toHaveBeenCalledTimes(2);
     expect(code('CH-10408')!.textContent).toContain('Accepting Team dinner');
     // Retry dismisses its original toast, whose DOM stays until AnimatePresence finishes its exit.
@@ -338,7 +358,7 @@ describe('Team Hub · player', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('error');
     expect(track.chReport).not.toHaveBeenCalled();
     settle({ success: true });
-    await waitFor(() => expect(queueRow('Team dinner').textContent).toContain('Accepted'));
+    await waitFor(() => expect(weekRow('Team dinner').textContent).toContain('Accepted'));
   });
 
   it('CH-10409 a stale acknowledgment Retry failure preserves a later confirmed acknowledgment', async () => {
@@ -346,65 +366,81 @@ describe('Team Hub · player', () => {
     const acknowledge = vi.fn().mockResolvedValueOnce({ success: false, error: 'refused' })
       .mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false, error: 'refused' });
     show(PREVIEW_HUB_PLAYER, writes({ acknowledge }));
+    await tab('Announcements');
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await expectCode('CH-10002');
-    const retry = within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
+    const retry = () => within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
     await user.click(screen.getByRole('button', { name: 'Got it' }));
-    await waitFor(() => expect(liveText('Acknowledged')).toHaveLength(1));
+    await waitFor(() => expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1));
+    await tab('Travel');
     await tab('Announcements');
-    await user.click(retry);
+    await user.click(retry());
     await waitFor(() => expect(acknowledge).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(code('CH-10409')).toBeNull());
-    expect(liveText('Acknowledged')).toHaveLength(1);
+    expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
   });
 
-  it('100101 Home: the trip counting down, the queue of what is asked, the week, the latest post with its updates and newest file', () => {
+  it('100101 the board: the trip counting down, what is asked, the week, the post waiting on a Got it, the newest file', () => {
     show(PREVIEW_HUB_PLAYER);
     expect(screen.getByRole('heading', { level: 1, name: 'Team Hub' })).toBeTruthy();
     // A player is never shown their own role (wave 7); since W20 neither is the coach (100101 below).
     expect(screen.queryByText('Player view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
-    // A tab that asks for something carries its figure, drawn aria-hidden and said in the tab's name.
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements 1', 'Travel', 'Documents', 'Tasks 3']);
-    expect(screen.getByRole('tab', { name: 'Announcements 1' })).toBeTruthy();
-    const trip = screen.getByRole('region', { name: 'Carolina Fall Invitational' });
-    expect(within(trip).getByText('Next trip')).toBeTruthy();
-    expect(within(trip).getByRole('img', { name: '20' })).toBeTruthy();
-    expect(within(trip).getByText('days to go')).toBeTruthy();
-    expect(within(trip).getByText('You’re traveling')).toBeTruthy();
-    // Two events to accept and three open tasks; the post waiting on them is in its own card.
-    const queue = screen.getByRole('region', { name: 'Your queue' });
-    expect(within(queue).getByText('5 to do')).toBeTruthy();
-    expect(within(queue).getByRole('button', { name: 'Accept Team dinner' })).toBeTruthy();
-    const post = screen.getByRole('region', { name: 'Latest post' });
-    expect(within(post).getByRole('button', { name: 'Got it' })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Next 7 days' })).getByText('Short-game block')).toBeTruthy();
-    // SPEC 3.4: the newest three updates and a player's newest file are folded into Latest post.
-    expect(post.querySelectorAll('.ch-hn-upd li')).toHaveLength(3);
-    expect(within(post).getByText('Files').closest('button')!.textContent).toContain('Pairings and tee times');
-    // RSVPs are no longer Home's centre: no RSVP section, no band.
+    // No tab well: six tiles, each one button that opens its workspace.
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const tile = (id: string) => within(document.querySelector<HTMLElement>(`[data-slips-tab="${id}"]`)!);
+    const trip = tile('travel');
+    expect(trip.getByText('Carolina Fall Invitational')).toBeTruthy();
+    expect(trip.getByText('days to go')).toBeTruthy();
+    expect(trip.getByText('You’re traveling')).toBeTruthy();
+    // Three open tasks, and the post waiting on a Got it.
+    expect(tile('tasks').getByText('To do')).toBeTruthy();
+    expect(tile('tasks').getByText('3 open')).toBeTruthy();
+    expect(tile('tasks').getByRole('button', { name: 'Sign travel waiver' })).toBeTruthy();
+    expect(tile('ann').getByText('Pairings and tee times for Thursday')).toBeTruthy();
+    expect(tile('ann').getByRole('button', { name: 'Got it' })).toBeTruthy();
+    expect(tile('week').getByText('Short-game block')).toBeTruthy();
+    // A player's newest file sits in the Documents tile.
+    expect(tile('docs').getByText('Pairings and tee times')).toBeTruthy();
+    // RSVPs are no longer the page's centre: no RSVP section, no queue, no updates list.
     expect(screen.queryByRole('heading', { name: 'Your RSVPs' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Your queue' })).toBeNull();
   });
 
   it('101301 an accept is optimistic; CH-10001 a refused accept puts Accept back', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER, writes({ reply: refuse() }));
+    await tab('Week');
+    hapticSpy.mockClear();
     await user.click(accept('Team dinner')!);
     expect(hapticSpy).not.toHaveBeenCalledWith('select');
     expect(w.reply).toHaveBeenCalledWith('r2', 'accepted');
     await expectCode('CH-10001', /Couldn’t accept Team dinner/);
     await waitFor(() => expect(accept('Team dinner')).not.toBeNull());
-    expect(queueRow('Team dinner').textContent).not.toContain('Accepted');
+    expect(weekRow('Team dinner').textContent).not.toContain('Accepted');
   });
 
-  it('101301 Got it acknowledges; CH-10002 a refusal brings the button back', async () => {
+  it('101301 Got it acknowledges; CH-10002 a refusal says so and brings the button back', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER, writes({ acknowledge: refuse() }));
+    await tab('Announcements');
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     expect(w.acknowledge).toHaveBeenCalledWith('a1');
     await expectCode('CH-10002', /Couldn’t acknowledge/);
     expect(await screen.findByRole('button', { name: 'Got it' })).toBeTruthy();
+  });
+
+  it('101301 the Announcements tile’s Got it acknowledges in place, and a refusal brings the button back', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_HUB_PLAYER, writes({ acknowledge: refuse() }));
+    const key = () => document.querySelector<HTMLButtonElement>('[data-slips-tab="ann"] button.ch-sl-btn')!;
+    await user.click(key());
+    expect(w.acknowledge).toHaveBeenCalledWith('a1');
+    await waitFor(() => expect(key().textContent).toBe('Got it'));
+    expect(key()).not.toBeDisabled();
+    // Nothing opened: Got it acts on the board.
+    expect(workspace()).toBeNull();
   });
 
   it('101301 checking off a task is optimistic; CH-10003 a refusal unchecks it', async () => {
@@ -465,31 +501,38 @@ describe('Team Hub · player', () => {
     expect(screen.queryByRole('button', { name: /More for/ })).toBeNull();
   });
 
-  it('CH-10201 CH-10202 CH-10203 CH-10204 CH-10206 CH-10207 every failed read says so, never an empty panel', async () => {
+  it('CH-10201 CH-10203 CH-10204 CH-10206 CH-10207 every failed read says so, never an empty tile', async () => {
     show(PREVIEW_HUB_PLAYER_FAILED);
-    for (const c of ['CH-10201', 'CH-10202', 'CH-10203', 'CH-10206', 'CH-10207']) expect(code(c)).not.toBeNull();
-    expect(code('CH-10301')).toBeNull();
-    expect(code('CH-10306')).toBeNull();
+    // Each tile says its own read failed; the board is never an empty page.
+    for (const c of ['CH-10201', 'CH-10203', 'CH-10204', 'CH-10206', 'CH-10207']) expect(code(c), c).not.toBeNull();
+    expect(document.querySelectorAll('.ch-sl-board [data-slips-tab].is-empty')).toHaveLength(0);
     await tab('Documents');
     expect(code('CH-10204')).not.toBeNull();
   });
 
-  it('CH-10306 CH-10301 a player with nothing yet', () => {
+  it('a player with nothing yet: every tile says so in its own words, and none says a read failed', () => {
     show(PREVIEW_HUB_PLAYER_EMPTY);
-    expect(code('CH-10306')!.textContent).toMatch(/No team updates yet/);
+    const said = (id: string) => document.querySelector<HTMLElement>(`[data-slips-tab="${id}"]`)!.textContent;
+    expect(said('rounds')).toContain('No rounds posted yet');
+    expect(said('travel')).toContain('No trips planned');
+    expect(said('week')).toContain('No events this week');
+    expect(said('tasks')).toContain('Nothing to do');
+    expect(said('ann')).toContain('Nothing posted yet');
+    expect(said('docs')).toContain('No files yet');
+    expect(document.querySelector('.ch-sl-failed')).toBeNull();
+    // A coach's empty tiles say who fills them, and offer the create where there is one.
     cleanup();
-    // A week with nothing on it says so in its tile.
-    show({ ...PREVIEW_HUB_PLAYER, week: PREVIEW_HUB_PLAYER_EMPTY.week });
-    expect(code('CH-10301')!.textContent).toMatch(/No events in the next 7 days/);
+    show(PREVIEW_HUB_COACH_EMPTY);
+    expect(said('week')).toContain('Events you add in Calendar show up here.');
+    expect(said('tasks')).toContain('No tasks right now');
+    expect(within(document.querySelector<HTMLElement>('[data-slips-tab="travel"]')!).getByRole('button', { name: 'Plan a trip' })).toBeTruthy();
+    expect(within(document.querySelector<HTMLElement>('[data-slips-tab="ann"]')!).getByRole('button', { name: 'Post' })).toBeTruthy();
   });
 
   it('CH-10303 CH-10304 CH-10307 CH-10308 each empty tab says what fills it', async () => {
-    // An event this week keeps Home from being the empty page, so each card's own empty shows. ("Next up" folds the
-    // updates into Latest post, SPEC 3.4: no updates means no updates list, so CH-10302's "Nothing new" is gone.)
-    const d = { ...PREVIEW_HUB_PLAYER_EMPTY, week: PREVIEW_HUB_PLAYER.week };
-    show(d);
-    // Nothing asked of the player: the queue says so.
-    expect(code('CH-10303')!.textContent).toMatch(/Nothing is asked of you/);
+    show(PREVIEW_HUB_PLAYER_EMPTY);
+    // Nothing asked of the player: the tile says so, and so does the workspace.
+    expect(document.querySelector('[data-slips-tab="tasks"]')!.textContent).toContain('Nothing to do');
     await tab('Tasks');
     expect(code('CH-10303')!.textContent).toMatch(/No tasks right now/);
     // W19 B (owner, 12 Nov): a tab whose list is empty is the page's content, so it is the page's card with its glyph.
@@ -502,13 +545,21 @@ describe('Team Hub · player', () => {
     for (const c of ['CH-10304']) expect(code(c)!.querySelector('.ch-es__tile svg'), c).not.toBeNull();
   });
 
+  it('CH-10213 a rounds read that failed says so in the Recent rounds tile, and the other tiles hold', () => {
+    show(PREVIEW_HUB_COACH_ROUNDSFAIL);
+    expect(code('CH-10213')!.textContent).toContain('Rounds didn’t load');
+    expect(document.querySelector('[data-slips-tab="rounds"] .ch-sl-slip')).toBeNull();
+    expect(document.querySelector('[data-slips-tab="week"]')!.textContent).toContain('This week');
+  });
+
   it('CH-10205 102301 a section that crashes stays inside its section, and is reported under its own surface', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    show({ ...PREVIEW_HUB_PLAYER, updates: { rows: null as never, error: false } });
+    show({ ...PREVIEW_HUB_PLAYER, week: { ...PREVIEW_HUB_PLAYER.week, days: null as never } });
     expect(code('CH-10205')).not.toBeNull();
-    expect(screen.getByRole('heading', { name: 'Next 7 days' })).toBeTruthy();
+    // The other tiles are untouched.
+    expect(document.querySelector('[data-slips-tab="tasks"]')!.textContent).toContain('To do');
     await crashReported();
-    expect(track.chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface: 'hub.updates', severity: 'high' }));
+    expect(track.chReport).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface: 'hub.week', severity: 'high' }));
     spy.mockRestore();
   });
 });
@@ -539,61 +590,44 @@ describe('Team Hub · coach', () => {
     expect(screen.queryByText('B.pdf shared with the team')).toBeNull();
   });
 
-  it('100101 Home: the trip, the week with replies as counts, who owes what, and the newest post’s receipts', async () => {
+  it('100101 the board: the trip, the week with replies as counts, who owes what on the tiles, and the newest post’s receipts', async () => {
     show(PREVIEW_HUB_COACH);
     // W20 (12 Nov): no "Coach view" chip over the title; the coach knows whose page it is.
     expect(screen.queryByText('Coach view')).toBeNull();
     expect(document.querySelector('.ch-hb-role')).toBeNull();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Home', 'Announcements 1', 'Travel', 'Documents', 'Tasks 1']);
-    expect(within(screen.getByRole('region', { name: 'Carolina Fall Invitational' })).getByText('5 players traveling')).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    const tile = (id: string) => within(document.querySelector<HTMLElement>(`[data-slips-tab="${id}"]`)!);
+    expect(tile('travel').getByText('Carolina Fall Invitational')).toBeTruthy();
+    expect(document.querySelector('[data-slips-tab="travel"]')!.textContent).toContain('5 traveling');
+    // Who owes a task is the Tasks tile's meter: each row says its done count out of the players asked.
+    const waiver = tile('tasks').getByText('Sign travel waiver').closest('li')!;
+    expect(within(waiver).getByRole('img', { name: '3' })).toBeTruthy();
+    expect(waiver.textContent).toContain('/5');
+    expect(tile('tasks').getByText('1 late')).toBeTruthy();
+    // The newest post's receipts: the count, and the faces of who hasn't yet, hidden from a screen reader (the count says it).
+    const post = document.querySelector<HTMLElement>('[data-slips-tab="ann"]')!;
+    expect(within(post).getByRole('img', { name: '5' })).toBeTruthy();
+    expect(post.textContent).toContain('of 6 acknowledged');
+    expect(post.querySelector('.ch-sl-faces')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
     // A day with an event that asks players to accept shows who hasn't (owner, 2026-12-03), never going/maybe/can't.
-    const week = screen.getByRole('region', { name: 'Next 7 days' });
-    const prep = [...week.querySelectorAll('.ch-hn-ev')].find((e) => e.textContent?.includes('Course prep'))!;
+    await tab('Week');
+    const week = workspace()!;
+    const prep = [...week.querySelectorAll('.ch-sl-ws__list li li')].find((e) => e.textContent?.includes('Course prep'))!;
     expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('1 not accepted');
     expect(week.textContent).not.toMatch(/going|maybe|can’t/);
-    const post = screen.getByRole('region', { name: 'Latest post' });
-    expect(within(post).getByText('5 of 6 acknowledged')).toBeTruthy();
-    // The faces of who hasn't yet are drawn beside the count, hidden from a screen reader (the count says it).
-    expect(post.querySelector('.ch-hn-faces')?.getAttribute('aria-hidden')).toBe('true');
-    expect(post.querySelector('.ch-hn-faces')?.textContent).toBe('JO');
-    expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
-    // Tasks are the Tasks tab's (SPEC 9.2: TasksTile retires); each row says its done count.
-    expect(screen.queryByRole('region', { name: 'Tasks' })).toBeNull();
-    await tab('Tasks');
-    const waiver = screen.getAllByText('Sign travel waiver').map((e) => e.closest('.ch-hn-trow')).find(Boolean)!;
-    expect(waiver.querySelector('.ch-hn-meter')!.textContent).toBe('3 of 5');
   });
 
-  it('100101 Waiting on: whoever owes the most first, and a name opens what they owe', async () => {
-    const user = userEvent.setup();
-    show(PREVIEW_HUB_COACH);
-    const owe = screen.getByRole('region', { name: 'Waiting on' });
-    // W22 (12 Nov): "6 of 6 owe something" flagged everyone, because replies due count and they are not late. The
-    // heading counts who has a late task.
-    expect(within(owe).getByText('6 players with a late task')).toBeTruthy();
-    expect(within(owe).queryByText(/owe something/)).toBeNull();
-    const names = [...owe.querySelectorAll('li.ch-hn-owe .ch-hn-row__b > b')].map((b) => b.textContent);
-    expect(names[0]).toBe('Jonah Okafor');
-    const jonah = within(owe).getByRole('button', { name: /^Jonah Okafor/ });
-    expect(jonah.textContent).toContain('2 to accept · 1 post · 3 tasks · 1 late');
-    expect(jonah.getAttribute('aria-expanded')).toBe('false');
-    await user.click(jonah);
-    expect(jonah.getAttribute('aria-expanded')).toBe('true');
-    const owed = [...owe.querySelectorAll('.ch-hn-owed li')].map((li) => li.textContent);
-    expect(owed).toContain('To accept: Recovery nine');
-    expect(owed).toContain('Post: Pairings and tee times for Thursday');
-    // A late task is said in words and drawn in the warn tone, never red.
-    const late = owe.querySelector('.ch-hn-owed li.is-warn')!;
-    expect(late.textContent).toMatch(/ · late$/);
-  });
-
-  // W22 (12 Nov): "late" is its own fact; nobody is flagged when nothing is late.
-  it('W22 Waiting on flags no one as late when nothing is', () => {
-    show({ ...PREVIEW_HUB_COACH, ledger: PREVIEW_HUB_COACH.ledger!.map((r) => ({ ...r, tasks: r.tasks?.map((t) => ({ ...t, late: false })) ?? null })) });
-    const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(within(owe).queryByText(/with a late task/)).toBeNull();
-    expect(owe.querySelector('.ch-hn-row__b .is-warn')).toBeNull();
-    expect(owe.textContent).not.toMatch(/\blate\b/);
+  // The per-player "Waiting on" ledger (who owes the most first, a name opening what they owe) and W22's late flag on it left
+  // with Home (RD-003): nothing replaces the per-player list. What survives is each count's own tile, tested above, and
+  // W22's rule that nothing is called late when nothing is.
+  it('W22 the Tasks tile flags nothing as late when nothing is', () => {
+    const tasks = { ...PREVIEW_HUB_COACH.tasks, rows: PREVIEW_HUB_COACH.tasks.rows.map((t) => ({ ...t, status: t.status === 'overdue' ? ('pending' as const) : t.status })) };
+    show({ ...PREVIEW_HUB_COACH, tasks });
+    const tasksTile = document.querySelector<HTMLElement>('[data-slips-tab="tasks"]')!;
+    expect(tasksTile.querySelector('.ch-sl-late')).toBeNull();
+    expect(tasksTile.textContent).not.toMatch(/\blate\b/);
+    expect(tasksTile.querySelector('li.is-late')).toBeNull();
   });
 
   it('CH-10101 CH-10109 CH-10102 CH-10402 101201 posting: a headline, a message (the server requires one), an audience; the post keeps its text when it fails (CH-10005)', async () => {
@@ -616,6 +650,8 @@ describe('Team Hub · coach', () => {
     await expectCode('CH-10102', /Choose at least one player/);
     await user.click(within(dialog).getByRole('button', { name: 'Eli Brandt' }));
     await user.click(within(dialog).getByRole('button', { name: 'Post' }));
+    // The sheet closes at once; the post is drawn first in the Announcements workspace, "Posting…" where its time goes.
+    await tab('Announcements');
     await expectCode('CH-10402', /Posting…/);
     expect(post).toHaveBeenCalledWith({ title: 'Bus leaves at 6', body: 'Details in the app.', requiresAck: true, playerIds: ['eli'], documentIds: [] });
     release({ success: false });
@@ -648,9 +684,10 @@ describe('Team Hub · coach', () => {
 
   it('CH-10208 CH-10310 a task with no roster to choose from: never "For 0 of 0", and Assign stops with the reason, not "Choose at least one player"', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const assign = vi.fn(ok);
-    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true }, writes({ assignTask: assign }), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true }, writes({ assignTask: assign }));
+    await create(user, 'Assign a task');
     let dialog = await screen.findByRole('dialog', { name: 'Assign a task' });
     await waitFor(() => expect(dialog.querySelector('[data-ch-code="CH-10208"]')).not.toBeNull());
     expect(within(dialog).queryByRole('group', { name: 'Players the task is for' })).toBeNull();
@@ -661,8 +698,8 @@ describe('Team Hub · coach', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     expect(code('CH-10108')).toBeNull();
     cleanup();
-    show({ ...PREVIEW_HUB_COACH, players: [], playersError: false }, writes({ assignTask: assign }), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    show({ ...PREVIEW_HUB_COACH, players: [], playersError: false }, writes({ assignTask: assign }));
+    await create(user, 'Assign a task');
     dialog = await screen.findByRole('dialog', { name: 'Assign a task' });
     await expectCode('CH-10310', /No players on the roster yet/);
     expect(dialog.textContent).not.toMatch(/For \d+ of \d+/);
@@ -686,14 +723,11 @@ describe('Team Hub · coach', () => {
 
   it('CH-10208 CH-1209 the team list beside another failed read: the page notice names both and no second notice is drawn', () => {
     // A roster that failed leaves the ledger empty too (loadTeamHub).
-    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true, ledger: [], updates: { rows: [], error: true } });
-    expect(code('CH-1209')!.textContent).toMatch(/Updates and the team list didn’t load/);
-    // Waiting on keeps its heading and says the team list didn't load (SPEC 8), without a Try again of its own; the page
-    // draws no second team-list notice under its head.
-    const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(owe.textContent).toMatch(/The team list didn’t load/);
-    expect(within(owe).queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect([...document.querySelectorAll('[data-ch-code="CH-10208"]')].filter((e) => !owe.contains(e))).toHaveLength(0);
+    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true, ledger: [], documents: { folders: [], error: true } });
+    expect(code('CH-1209')!.textContent).toMatch(/Documents and the team list didn’t load/);
+    // The page draws one notice for both: no second team-list notice under its head, and no Try again on the failed tile.
+    expect(document.querySelectorAll('[data-ch-code="CH-10208"]')).toHaveLength(0);
+    expect(within(document.querySelector<HTMLElement>('[data-slips-tab="docs"]')!).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('CH-10208 a player never gets the team-list notice, and a coach whose roster loaded does not either', () => {
@@ -706,26 +740,31 @@ describe('Team Hub · coach', () => {
 
   it('CH-10208 Plan a trip with no roster says who is traveling without "0 of 0"', async () => {
     const user = userEvent.setup();
-    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true }, writes(), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    phoneBuild();
+    show({ ...PREVIEW_HUB_COACH, players: [], playersError: true });
+    await create(user, 'Plan a trip');
     const dialog = await screen.findByRole('dialog', { name: 'Plan a trip' });
     expect(dialog.textContent).not.toMatch(/0 of 0/);
   });
 
   it('CH-10208 a roster that arrives after Try again starts fully chosen, like the first one', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const assign = vi.fn(ok);
     const tree = (data: ChTeamHub) => (
       <LazyMotion features={domAnimation}>
         <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <TeamHub data={data} writes={writes({ assignTask: assign })} initialTab="tasks" viewerName="Maya Reyes" />
-          </div>
+          <PhoneChromeProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <SlotHost />
+              <TeamHub data={data} writes={writes({ assignTask: assign })} viewerName="Maya Reyes" />
+            </div>
+          </PhoneChromeProvider>
         </ToastProvider>
       </LazyMotion>
     );
     const { rerender } = render(tree({ ...PREVIEW_HUB_COACH, players: [], playersError: true }));
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    await create(user, 'Assign a task');
     rerender(tree(PREVIEW_HUB_COACH));
     const dialog = await screen.findByRole('dialog', { name: 'Assign a task' });
     for (const p of PREVIEW_HUB_COACH.players) expect(within(dialog).getByRole('button', { name: p.name }).getAttribute('aria-pressed')).toBe('true');
@@ -747,10 +786,11 @@ describe('Team Hub · coach', () => {
 
   it('CH-10103 CH-10104 CH-10105 CH-10106 CH-10403 CH-10006 101201 planning a trip in steps: with no event the whole team travels until players are chosen; Logistics checks the name, place and dates before Next, says so out loud and goes to the first; a failed save keeps them', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     let release: (v: { success: boolean }) => void = () => {};
     const plan = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
-    show(PREVIEW_HUB_COACH, writes({ planTrip: plan }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show(PREVIEW_HUB_COACH, writes({ planTrip: plan }));
+    await create(user, 'Plan a trip');
     const dialog = await screen.findByRole('dialog', { name: 'Plan a trip' });
     const d = within(dialog);
     // Event (none), then Travelers: a trip of its own is the whole team's to start with (team-hub-01).
@@ -791,18 +831,22 @@ describe('Team Hub · coach', () => {
 
   it('CH-10313 the Travelers step whose event left the list while the sheet was open (cancelled, re-read) says so, and who travels is chosen there', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const w = writes();
     const tree = (data: ChTeamHub) => (
       <LazyMotion features={domAnimation}>
         <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <TeamHub data={data} writes={w} initialTab="travel" viewerName="Maya Reyes" />
-          </div>
+          <PhoneChromeProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <SlotHost />
+              <TeamHub data={data} writes={w} viewerName="Maya Reyes" />
+            </div>
+          </PhoneChromeProvider>
         </ToastProvider>
       </LazyMotion>
     );
     const { rerender } = render(tree(PREVIEW_HUB_COACH));
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -813,8 +857,9 @@ describe('Team Hub · coach', () => {
 
   it('Enter is Next on the trip’s steps and Publish only on the last; Assign a task assigns on Enter', async () => {
     const user = userEvent.setup();
-    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 't' } })) }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    phoneBuild();
+    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 't' } })) }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -826,8 +871,8 @@ describe('Team Hub · coach', () => {
     expect(d.getByRole('button', { name: 'Publish' })).toBeTruthy();
     expect(w.planTrip).not.toHaveBeenCalled();
     cleanup();
-    const a = show(PREVIEW_HUB_COACH, writes(), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    const a = show(PREVIEW_HUB_COACH, writes());
+    await create(user, 'Assign a task');
     const t = within(await screen.findByRole('dialog', { name: 'Assign a task' }));
     await user.type(t.getByRole('textbox', { name: 'Task' }), 'Book physicals{Enter}');
     await waitFor(() => expect(a.assignTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Book physicals' })));
@@ -835,8 +880,9 @@ describe('Team Hub · coach', () => {
 
   it('Assign a task: Clear all and Select all over the roster, a due date from today, and a refused save goes to its field', async () => {
     const user = userEvent.setup();
-    const w = show(PREVIEW_HUB_COACH, writes(), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    phoneBuild();
+    const w = show(PREVIEW_HUB_COACH, writes());
+    await create(user, 'Assign a task');
     const t = within(await screen.findByRole('dialog', { name: 'Assign a task' }));
     expect(t.getByText(/of/, { selector: '.ch-field__label' }).textContent).toBe('For 6 of 6');
     await user.click(t.getByRole('button', { name: 'Clear all' }));
@@ -855,8 +901,9 @@ describe('Team Hub · coach', () => {
 
   it("a trip for a calendar event: the event fills the trip, its invitees are the travelers, and Publish saves the trip once, then who travels", async () => {
     const user = userEvent.setup();
-    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'trip-new' } })) }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    phoneBuild();
+    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'trip-new' } })) }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -876,9 +923,10 @@ describe('Team Hub · coach', () => {
 
   it("CH-10006 a travelers write that fails after the trip saved says so, and Retry writes only the travelers, never a second trip", async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const setTravelers = vi.fn().mockResolvedValueOnce({ success: false, error: 'nope' }).mockResolvedValue({ success: true });
-    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'trip-new' } })), setTravelers }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    const w = show(PREVIEW_HUB_COACH, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'trip-new' } })), setTravelers }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /Carolina Fall Invitational/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -900,21 +948,23 @@ describe('Team Hub · coach', () => {
 
   it("CH-10210 CH-10312 the Event step: events that didn’t load say so, and a team with none says where to add one; the trip can still go without one", async () => {
     const user = userEvent.setup();
-    show({ ...PREVIEW_HUB_COACH, tripEvents: { rows: [], error: true } }, writes(), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    phoneBuild();
+    show({ ...PREVIEW_HUB_COACH, tripEvents: { rows: [], error: true } }, writes());
+    await create(user, 'Plan a trip');
     await expectCode('CH-10210', /Upcoming events didn’t load/);
     cleanup();
-    show({ ...PREVIEW_HUB_COACH, tripEvents: { rows: [], error: false } }, writes(), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show({ ...PREVIEW_HUB_COACH, tripEvents: { rows: [], error: false } }, writes());
+    await create(user, 'Plan a trip');
     await expectCode('CH-10312', /Add the tournament in Calendar/);
     expect(screen.getByRole('radio', { name: /No calendar event/ }).getAttribute('aria-checked')).toBe('true');
   });
 
   it("CH-10211 an event whose invitees didn’t load: travelers can’t be chosen, and Publish leaves the event’s invitees alone", async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const data = { ...PREVIEW_HUB_COACH, tripEvents: { rows: PREVIEW_HUB_COACH.tripEvents.rows.map((e) => ({ ...e, invited: null })), error: false } };
-    const w = show(data, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'x' } })) }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    const w = show(data, writes({ planTrip: vi.fn(async () => ({ success: true, data: { id: 'x' } })) }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -940,10 +990,11 @@ describe('Team Hub · coach', () => {
 
   it('CH-10107 CH-10108 CH-10404 CH-10007 101201 assigning a task: a name, at least one player; the whole team by default', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     let release: (v: { success: boolean }) => void = () => {};
     const assign = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
-    show(PREVIEW_HUB_COACH, writes({ assignTask: assign }), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    show(PREVIEW_HUB_COACH, writes({ assignTask: assign }));
+    await create(user, 'Assign a task');
     const dialog = await screen.findByRole('dialog', { name: 'Assign a task' });
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     await expectCode('CH-10107');
@@ -953,6 +1004,8 @@ describe('Team Hub · coach', () => {
     await expectCode('CH-10108');
     await user.click(within(dialog).getByRole('button', { name: 'Ava Lindqvist' }));
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
+    // The sheet closes at once; the task is drawn first in the Tasks workspace, "Assigning…" where its due date goes.
+    await tab('Tasks');
     await expectCode('CH-10404', /Assigning…/);
     expect(assign).toHaveBeenCalledWith({ teamId: 't1', title: 'Book physicals', detail: '', dueDate: null, playerIds: ['ava'] });
     release({ success: false });
@@ -1023,11 +1076,16 @@ describe('Team Hub · coach', () => {
     expect(screen.getByRole('dialog', { name: 'Edit trip' })).toBeTruthy();
   });
 
-  it('CH-10305 a coach with nothing posted: New announcement and Plan a trip', async () => {
+  it('a coach with nothing posted: the empty Announcements tile offers Post, the empty Travel tile Plan a trip', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH_EMPTY);
-    expect(code('CH-10305')!.textContent).toMatch(/Nothing posted yet/);
-    await user.click(within(code('CH-10305') as HTMLElement).getByRole('button', { name: 'Plan a trip' }));
+    const ann = document.querySelector<HTMLElement>('[data-slips-tab="ann"]')!;
+    expect(ann.textContent).toMatch(/Nothing posted yet/);
+    await user.click(within(ann).getByRole('button', { name: 'Post' }));
+    expect(await screen.findByRole('dialog', { name: 'New announcement' })).toBeTruthy();
+    cleanup();
+    show(PREVIEW_HUB_COACH_EMPTY);
+    await user.click(within(document.querySelector<HTMLElement>('[data-slips-tab="travel"]')!).getByRole('button', { name: 'Plan a trip' }));
     expect(await screen.findByRole('dialog', { name: 'Plan a trip' })).toBeTruthy();
   });
 
@@ -1387,7 +1445,9 @@ const deleteTaskRow = async (user: User, title: string) => {
 const postTitle = (name: string) => screen.queryAllByText(name).find((e) => e.matches('.ch-hn-post__t, .ch-hn-op__t') && !e.closest('[data-leaving]')) ?? null;
 const confirmButton = async (name: string) => within(await screen.findByRole('alertdialog')).getByRole('button', { name });
 const reopen = async (user: User, opener: string, dialogName: string, field: string) => {
-  await user.click(screen.getByRole('button', { name: opener }));
+  // Plan a trip and Assign a task are the phone build's Create menu items; New announcement is the head's button.
+  if (opener === 'New announcement') await user.click(screen.getByRole('button', { name: opener }));
+  else await create(user, opener);
   return (within(await screen.findByRole('dialog', { name: dialogName })).getByRole('textbox', { name: field }) as HTMLInputElement).value;
 };
 const refreshed = () => waitFor(() => expect(router.refresh).toHaveBeenCalled());
@@ -1399,6 +1459,8 @@ interface Scenario {
   key: keyof ChHubWrites;
   data: ChTeamHub;
   tab?: ChHubTab;
+  /** Drawn as the phone build, where a coach's Plan a trip and Assign a task are the top bar's Create menu. */
+  phone?: boolean;
   failed: RegExp;
   /** The success toast; empty when the change lands without one (Got it, opening a file). */
   done: string;
@@ -1420,23 +1482,25 @@ const scenarios: Scenario[] = [
     code: 'CH-10001',
     key: 'reply',
     data: PREVIEW_HUB_PLAYER,
+    tab: 'week',
     failed: /Couldn’t accept Team dinner/,
     done: '',
     drive: (user) => user.click(acceptDinner()),
     notYet: () => expect(acceptDinner()).toBeTruthy(),
-    landed: () => waitFor(() => expect(queueRow('Team dinner').textContent).toContain('Accepted')),
+    landed: () => waitFor(() => expect(weekRow('Team dinner').textContent).toContain('Accepted')),
   },
   {
     name: 'Got it',
     code: 'CH-10002',
     key: 'acknowledge',
     data: PREVIEW_HUB_PLAYER,
+    tab: 'ann',
     failed: /Couldn’t acknowledge “Pairings and tee times for Thursday”/,
     done: '',
     drive: (user) => user.click(screen.getByRole('button', { name: 'Got it' })),
     notYet: () => expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy(),
     landed: async () => {
-      await screen.findByText('Acknowledged');
+      await within(workspace()!).findByText('Acknowledged');
       expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
     },
   },
@@ -1508,11 +1572,11 @@ const scenarios: Scenario[] = [
     code: 'CH-10006',
     key: 'planTrip',
     data: PREVIEW_HUB_COACH,
-    tab: 'travel',
+    phone: true,
     failed: /Couldn’t save Seahawk/,
     done: 'Seahawk is on Travel',
     drive: async (user) => {
-      await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+      await create(user, 'Plan a trip');
       const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
       await user.click(d.getByRole('radio', { name: /No calendar event/ }));
       await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -1533,7 +1597,7 @@ const scenarios: Scenario[] = [
       await waitFor(() => expect(dialogOpen()).toBe(false));
       await refreshed();
       // Reopened, the builder starts over at its first step.
-      await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+      await create(user, 'Plan a trip');
       const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
       expect(d.getByText('Event').getAttribute('aria-current')).toBe('step');
     },
@@ -1543,11 +1607,11 @@ const scenarios: Scenario[] = [
     code: 'CH-10007',
     key: 'assignTask',
     data: PREVIEW_HUB_COACH,
-    tab: 'tasks',
+    phone: true,
     failed: /Couldn’t assign Book physicals/,
     done: 'Book physicals assigned to the team',
     drive: async (user) => {
-      await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+      await create(user, 'Assign a task');
       const d = within(await screen.findByRole('dialog', { name: 'Assign a task' }));
       await user.type(d.getByRole('textbox', { name: 'Task' }), 'Book physicals');
       await user.click(d.getByRole('button', { name: 'Assign' }));
@@ -1647,13 +1711,13 @@ const scenarios: Scenario[] = [
     },
     notYet: () => {
       expect(dialogOpen()).toBe(true);
-      expect(screen.getByText('Sign travel waiver')).toBeTruthy();
+      expect(within(workspace()!).getByText('Sign travel waiver')).toBeTruthy();
       expect(router.refresh).not.toHaveBeenCalled();
     },
     landed: async () => {
       await waitFor(() => expect(dialogOpen()).toBe(false));
       // The row fades and shrinks before it unmounts (B7, S3.10, ui/ListPresence); meanwhile it is hidden and inert.
-      await waitFor(() => expect(screen.queryByText('Sign travel waiver')).toBeNull());
+      await waitFor(() => expect(screen.queryAllByText('Sign travel waiver')).toHaveLength(0));
       await refreshed();
     },
   },
@@ -1688,6 +1752,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
   for (const sc of scenarios) {
     it(`100901 ${sc.data.role === 'coach' ? '101501 ' : ''}${sc.name}: a change that lands names itself in a toast with the success haptic, and everything the button does follows`, async () => {
       const user = userEvent.setup();
+      if (sc.phone) phoneBuild();
       const w = show(sc.data, writes(), sc.tab);
       await sc.drive(user);
       if (sc.done) await screen.findByText(sc.done);
@@ -1701,6 +1766,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
       const w = writes();
       const write = w[sc.key] as Mock;
       write.mockImplementationOnce(() => Promise.resolve({ success: false, error: 'nope' }));
+      if (sc.phone) phoneBuild();
       show(sc.data, w, sc.tab);
       await sc.drive(user);
       await expectCode(sc.code, sc.failed);
@@ -1718,6 +1784,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
     it(`10703 100701 ${sc.name}: offline it is not sent, the shell’s toast names what did not happen, the warning haptic fires, and nothing moves on`, async () => {
       vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
       const user = userEvent.setup();
+      if (sc.phone) phoneBuild();
       const w = show(sc.data, writes(), sc.tab);
       await sc.drive(user);
       await expectCode('CH-1903', sc.failed);
@@ -1758,7 +1825,7 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
 
   it('101301 an accept whose write throws (not only one that is refused) puts Accept back, says so, and is reported', async () => {
     const user = userEvent.setup();
-    show(PREVIEW_HUB_PLAYER, writes({ reply: vi.fn(() => Promise.reject(new Error('socket closed'))) }));
+    show(PREVIEW_HUB_PLAYER, writes({ reply: vi.fn(() => Promise.reject(new Error('socket closed'))) }), 'week');
     await user.click(acceptDinner());
     await expectCode('CH-10001', /Couldn’t accept Team dinner/);
     await waitFor(() => expect(accept('Team dinner')).not.toBeNull());
@@ -1768,9 +1835,9 @@ describe('Team Hub · every write, by the button and by the failure toast’s Re
   it('101301 once the server has taken an accept it reads Accepted, with nothing to press again', async () => {
     const user = userEvent.setup();
     const reply = vi.fn().mockResolvedValue({ success: true });
-    show(PREVIEW_HUB_PLAYER, writes({ reply }));
+    show(PREVIEW_HUB_PLAYER, writes({ reply }), 'week');
     await user.click(acceptDinner());
-    await waitFor(() => expect(queueRow('Team dinner').textContent).toContain('Accepted'));
+    await waitFor(() => expect(weekRow('Team dinner').textContent).toContain('Accepted'));
     expect(accept('Team dinner')).toBeNull();
     expect(reply).toHaveBeenCalledTimes(1);
   });
@@ -1954,8 +2021,18 @@ describe('Team Hub · what is sent to a player', () => {
     expect(replyIsClosed({ ...open, start_time: '2026-10-14T18:00:00Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T17:59:59Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T18:00:00Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:01Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:00Z' }, now)).toBe(true);
+  });
+
+  it('100803 an all-day event takes replies until midnight after its last day in the team’s zone', () => {
+    const allDay = { status: null, cancelled_at: null, all_day: true, start_time: '2026-12-23T00:00:00+00:00', end_time: null, rsvp_deadline: null, requires_rsvp: true };
+    const eastern = 'America/New_York';
+    // 11:59 PM Eastern on Dec 23, then midnight.
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T05:00:00Z'), eastern)).toBe(true);
+    // Three days: open through the third.
+    const run = { ...allDay, end_time: '2026-12-25T00:00:00+00:00' };
+    expect(replyIsClosed(run, Date.parse('2026-12-26T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(run, Date.parse('2026-12-26T05:00:00Z'), eastern)).toBe(true);
   });
 });
 
@@ -1970,25 +2047,22 @@ describe('Team Hub · roles, states and layout', () => {
     expect(screen.queryByRole('button', { pressed: false })).toBeNull();
   });
 
-  it('CH-10202 CH-10306 CH-10305 100410 the page is empty only when every read answered and was empty: a failed Updates read still says so, and an update to read is shown', () => {
-    show({ ...PREVIEW_HUB_PLAYER_EMPTY, updates: { rows: [], error: true } });
-    expect(code('CH-10202')).not.toBeNull();
-    expect(code('CH-10306')).toBeNull();
+  it('100410 a read that failed is never drawn as an empty tile: it says so beside tiles that are empty, for a player and a coach', () => {
+    // Retired with Home: the page-level empty (CH-10305, CH-10306) and the failed Updates read (CH-10202). What remains is
+    // that a failed read says so in its own tile, where an empty one would say it has nothing.
+    show({ ...PREVIEW_HUB_PLAYER_EMPTY, tasks: { rows: [], error: true } });
+    expect(code('CH-10203')).not.toBeNull();
+    const tasks = document.querySelector<HTMLElement>('[data-slips-tab="tasks"]')!;
+    expect(tasks.textContent).not.toContain('Nothing to do');
+    expect(document.querySelector('[data-slips-tab="ann"]')!.textContent).toContain('Nothing posted yet');
     cleanup();
-    show({ ...PREVIEW_HUB_COACH_EMPTY, updates: { rows: [], error: true } });
-    expect(code('CH-10202')).not.toBeNull();
-    expect(code('CH-10305')).toBeNull();
-    cleanup();
-    show({ ...PREVIEW_HUB_PLAYER_EMPTY, updates: PREVIEW_HUB_PLAYER.updates });
-    expect(code('CH-10306')).toBeNull();
-    expect(screen.getByText('Coach Reyes posted')).toBeTruthy();
-    cleanup();
-    // With every read empty and answered, it is still the empty page.
-    show(PREVIEW_HUB_PLAYER_EMPTY);
-    expect(code('CH-10306')).not.toBeNull();
+    show({ ...PREVIEW_HUB_COACH_EMPTY, announcements: { rows: [], error: true } });
+    expect(code('CH-10206')).not.toBeNull();
+    expect(document.querySelector('[data-slips-tab="ann"]')!.textContent).not.toContain('Nothing posted yet');
+    expect(document.querySelector('[data-slips-tab="docs"]')!.textContent).toContain('No files yet');
   });
 
-  it('101402 CH-10201 CH-10202 Try again on a failed read has the server read the page again', async () => {
+  it('101402 CH-10201 CH-10203 Try again on a failed read has the server read the page again', async () => {
     const user = userEvent.setup();
     // One section failed: its own notice carries Try again.
     show({ ...PREVIEW_HUB_COACH, week: { days: [], error: true } });
@@ -1998,8 +2072,8 @@ describe('Team Hub · roles, states and layout', () => {
     await refreshed();
     router.refresh.mockClear();
     cleanup();
-    show({ ...PREVIEW_HUB_COACH, updates: { rows: [], error: true } });
-    await user.click(within(code('CH-10202') as HTMLElement).getByRole('button', { name: 'Try again' }));
+    show({ ...PREVIEW_HUB_COACH, tasks: { ...PREVIEW_HUB_COACH.tasks, rows: [], error: true } });
+    await user.click(within(code('CH-10203') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await refreshed();
   });
 
@@ -2007,9 +2081,9 @@ describe('Team Hub · roles, states and layout', () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH_FAILED);
     const page = code('CH-1209') as HTMLElement;
-    expect(page.textContent).toMatch(/The next 7 days, announcements, travel, updates, tasks, documents and the team list didn’t load/);
+    expect(page.textContent).toMatch(/Recent rounds, the next 7 days, announcements, travel, tasks, documents and the team list didn’t load/);
     expect(within(page).getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
-    for (const c of ['CH-10201', 'CH-10202', 'CH-10206', 'CH-10207']) {
+    for (const c of ['CH-10201', 'CH-10203', 'CH-10206', 'CH-10207']) {
       expect(code(c)).not.toBeNull();
       expect(within(code(c) as HTMLElement).queryByRole('button', { name: 'Try again' })).toBeNull();
     }
@@ -2043,30 +2117,35 @@ describe('Team Hub · roles, states and layout', () => {
     expect(code('CH-10405')).not.toBeNull();
   });
 
-  it('102001 the tabs are one stop: arrows, Home and End move and select, Tab goes on to the panel; Enter and Space press the reply buttons', async () => {
+  // The tab well and its arrow-key model left with Home (RD-003). Its keyboard contract moves to the tiles: each is one Tab
+  // stop (no arrows to learn), Enter or Space opens its workspace, Esc closes it and focus returns to the tile.
+  it('102001 the tiles are one stop each: Tab reaches every one, Enter opens its workspace, Esc closes it and focus returns to the tile; Space presses Accept', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER);
-    const tabs = screen.getAllByRole('tab');
-    const selected = () => screen.getByRole('tab', { selected: true });
-    expect(tabs.map((t) => t.tabIndex)).toEqual(tabs.map((_, i) => (i === 0 ? 0 : -1)));
-    tabs[0]!.focus();
+    const opens = [...document.querySelectorAll<HTMLButtonElement>('.ch-sl-board .ch-sl-open')];
+    expect(opens).toHaveLength(6);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(opens.map((b) => b.tabIndex)).toEqual(opens.map(() => 0));
+    // No arrow-key model: arrows leave focus where it is.
+    opens[0]!.focus();
     await user.keyboard('{ArrowRight}');
-    expect(selected()).toBe(screen.getByRole('tab', { name: tabName('Announcements') }));
-    expect(document.activeElement).toBe(selected());
+    expect(document.activeElement).toBe(opens[0]);
+    // Tab walks the tiles in the board's order.
+    await user.tab();
+    expect(opens.slice(1).some((b) => b === document.activeElement)).toBe(true);
+    const week = document.querySelector<HTMLButtonElement>('[data-slips-tab="week"] .ch-sl-open')!;
+    week.focus();
+    await user.keyboard('{Enter}');
+    expect(workspace()).not.toBeNull();
     expect(hapticSpy).toHaveBeenCalledWith('select');
-    await user.keyboard('{End}');
-    expect(document.activeElement).toBe(tabs[tabs.length - 1]);
-    await user.keyboard('{ArrowRight}');
-    expect(selected()).toBe(tabs[0]);
-    await user.keyboard('{ArrowLeft}');
-    expect(selected()).toBe(tabs[tabs.length - 1]);
-    await user.keyboard('{Home}');
-    expect(document.activeElement).toBe(tabs[0]);
-    await user.keyboard('{Tab}');
-    expect(document.activeElement?.getAttribute('role')).not.toBe('tab');
+    // Space presses Accept, a single stop with its event in its name.
     acceptDinner().focus();
     await user.keyboard(' ');
     expect(w.reply).toHaveBeenCalledWith('r2', 'accepted');
+    // What Esc does to a modal <dialog>: it asks to cancel.
+    fireEvent(workspace() as HTMLElement, new Event('cancel', { cancelable: true }));
+    await waitFor(() => expect(workspace()).toBeNull());
+    await waitFor(() => expect(week.contains(document.activeElement) || document.activeElement?.closest('[data-slips-tab="week"]') != null).toBe(true));
   });
 
   it('102001 Esc closes a sheet and focus goes back to the button that opened it', async () => {
@@ -2081,12 +2160,12 @@ describe('Team Hub · roles, states and layout', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('102301 a tab change and a write leave breadcrumbs, and a refused write is reported under the page’s surface with its action', async () => {
+  it('102301 opening a workspace and a write leave breadcrumbs, and a refused write is reported under the page’s surface with its action', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_PLAYER, writes({ reply: refuse() }));
     await tab('Travel');
-    expect(track.chTrail).toHaveBeenCalledWith('hub tab travel');
-    await tab('Home');
+    expect(track.chTrail).toHaveBeenCalledWith('hub open travel');
+    await tab('Week');
     await user.click(acceptDinner());
     await expectCode('CH-10001');
     expect(track.chTrail).toHaveBeenCalledWith('action hub.reply');
@@ -2099,28 +2178,32 @@ describe('Team Hub · premium pass (P010)', () => {
     const user = userEvent.setup();
     window.history.replaceState(null, '', '/golf/dashboard/team-hub');
     show(PREVIEW_HUB_COACH);
-    await user.click(screen.getByRole('tab', { name: tabName('Travel') }));
+    await openWorkspace(user, 'Travel');
     await waitFor(() => expect(window.location.search).toBe('?tab=travel'));
-    await user.click(screen.getByRole('tab', { name: tabName('Home') }));
+    await openWorkspace(user, 'Home');
     await waitFor(() => expect(window.location.search).toBe(''));
   });
 
-  it('D6 the head’s one primary follows the tab, and a tab whose read failed offers none', async () => {
+  it('D6 the head’s one primary is New announcement, and a create whose read failed is left out', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);
-    expect(screen.getByRole('button', { name: 'New announcement' })).toBeTruthy();
-    await user.click(screen.getByRole('tab', { name: tabName('Travel') }));
-    expect(screen.getAllByRole('button', { name: 'Plan a trip' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'New announcement' })).toHaveLength(1);
+    // Under an open workspace the board (and its head) is out of reach.
+    await openWorkspace(user, 'Travel');
     expect(screen.queryByRole('button', { name: 'New announcement' })).toBeNull();
-    await user.click(screen.getByRole('tab', { name: tabName('Tasks') }));
-    expect(screen.getByRole('button', { name: 'Assign a task' })).toBeTruthy();
     cleanup();
-    show({ ...PREVIEW_HUB_COACH, trips: { rows: [], error: true } }, writes(), 'travel');
-    expect(screen.queryByRole('button', { name: 'Plan a trip' })).toBeNull();
+    show({ ...PREVIEW_HUB_COACH, announcements: { ...PREVIEW_HUB_COACH.announcements, error: true } });
+    expect(screen.queryByRole('button', { name: 'New announcement' })).toBeNull();
+    cleanup();
+    // The phone's Create menu holds all four, each left out when its read failed.
+    phoneBuild();
+    show({ ...PREVIEW_HUB_COACH, trips: { rows: [], error: true } });
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['New announcement', 'Assign a task', 'Add files']);
   });
 
   it('D7 Accept is one key, a single Tab stop with its event in its name (the RSVP radio group is gone)', () => {
-    show(PREVIEW_HUB_PLAYER);
+    show(PREVIEW_HUB_PLAYER, writes(), 'week');
     expect(screen.queryByRole('radiogroup', { name: /Your reply for/ })).toBeNull();
     const key = acceptDinner();
     expect(key.tagName).toBe('BUTTON');
@@ -2139,7 +2222,7 @@ describe('Team Hub · premium pass (P010)', () => {
     const other = shown === 'Carolina Fall Invitational' ? 'Seahawk Intercollegiate' : 'Carolina Fall Invitational';
     expect(within(screen.getByRole('region', { name: 'Later trips' })).getByText(other)).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Later trips' })).queryByText(shown)).toBeNull();
-    await user.click(screen.getByRole('tab', { name: tabName('Announcements') }));
+    await openWorkspace(user, 'Announcements');
     // The lead post, then the earlier posts as a list; the coach's read margin beside the lead.
     const lead = document.querySelector('.ch-hn-post')!;
     expect(lead.classList.contains('has-margin')).toBe(true);
@@ -2168,50 +2251,62 @@ describe('Team Hub · phone', () => {
     cleanup();
     show(PREVIEW_HUB_COACH);
     expect(screen.getByRole('main').classList.contains('is-phone')).toBe(true);
-    // The tabs, their panel and the coach's one primary action are all there: the primary is the top bar's plus
-    // (B10.1), and the head no longer repeats it.
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    // The board's six tiles and the coach's one create action: the top bar's plus, a menu named Create (B10.1); the head
+    // no longer repeats it.
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(document.querySelectorAll('.ch-sl-board > [data-slips-tab]')).toHaveLength(6);
     const top = screen.getByTestId('phone-top');
-    expect(within(top).getByRole('button', { name: 'New announcement' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'New announcement' })).toHaveLength(1);
+    expect(within(top).getByRole('button', { name: 'Create' })).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: 'New announcement' })).toHaveLength(0);
   });
 
-  it('101901 B10.1: the top bar plus follows the tab, as the desktop head does, and opens what it names', async () => {
+  it('101901 B10.1: the top bar plus is a Create menu of what a coach makes here, and each item opens what it names', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);
     const top = screen.getByTestId('phone-top');
-    await user.click(screen.getByRole('tab', { name: /^Travel/ }));
-    expect(within(top).getByRole('button', { name: 'Plan a trip' })).toBeTruthy();
-    // Visual pass 2026-10-28: Documents keeps the bar's plus too; it opens the drop zone's file chooser.
-    await user.click(screen.getByRole('tab', { name: /^Docs/ }));
-    expect(within(top).getByRole('button', { name: 'Upload a document' })).toBeTruthy();
-    await user.click(screen.getByRole('tab', { name: /^Tasks/ }));
-    await user.click(within(top).getByRole('button', { name: 'Assign a task' }));
+    await user.click(within(top).getByRole('button', { name: 'Create' }));
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['New announcement', 'Assign a task', 'Plan a trip', 'Add files']);
+    await user.click(screen.getByRole('menuitem', { name: 'Plan a trip' }));
+    expect(await screen.findByRole('dialog', { name: 'Plan a trip' })).toBeTruthy();
+    cleanup();
+    show(PREVIEW_HUB_COACH);
+    await create(user, 'Assign a task');
     expect(await screen.findByRole('dialog', { name: 'Assign a task' })).toBeTruthy();
+    cleanup();
+    show(PREVIEW_HUB_COACH);
+    await create(user, 'New announcement');
+    expect(await screen.findByRole('dialog', { name: 'New announcement' })).toBeTruthy();
+    cleanup();
+    // Visual pass 2026-10-28: Add files opens the file chooser (the hidden input's own).
+    show(PREVIEW_HUB_COACH);
+    const chooser = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    await create(user, 'Add files');
+    expect(chooser).toHaveBeenCalledTimes(1);
+    chooser.mockRestore();
     cleanup();
     // A player has no create action: the bar keeps its title alone.
     show(PREVIEW_HUB_PLAYER);
     expect(within(screen.getByTestId('phone-top')).queryAllByRole('button').filter((b) => b.getAttribute('aria-label'))).toHaveLength(0);
   });
 
-  it('101901 on a phone the widgets stack, and Waiting on is a list whose rows open', async () => {
+  it('101901 on a phone the tiles stack in the board’s order, and a tile opens its workspace as a full page with a back to Team Hub', async () => {
     const user = userEvent.setup();
     show(PREVIEW_HUB_COACH);
-    const owe = screen.getByRole('region', { name: 'Waiting on' });
-    expect(within(owe).queryByRole('table')).toBeNull();
-    const jonah = within(owe).getByRole('button', { name: /^Jonah Okafor/ });
-    expect(jonah.textContent).toMatch(/2 to accept · 1 post · 3 tasks · 1 late/);
-    await user.click(jonah);
-    expect(within(owe).getByText('To accept: Recovery nine')).toBeTruthy();
-    // The cards stack in Home's order: the focal card, Waiting on, the next 7 days, the latest post (SPEC 3).
-    const panel = screen.getByRole('tabpanel');
-    expect(panel.querySelector('.ch-hn-cols')).toBeNull();
-    expect([...panel.querySelectorAll('.ch-hn-stack > *')].map((c) => c.querySelector('h2, .ch-hn-kick')?.textContent)).toEqual(['Next trip', 'Waiting on', 'Next 7 days', 'Latest post']);
+    const ids = [...document.querySelectorAll<HTMLElement>('.ch-sl-board > [data-slips-tab]')].map((t) => t.dataset.slipsTab);
+    expect(ids).toEqual(['rounds', 'travel', 'week', 'tasks', 'ann', 'docs']);
+    await openWorkspace(user, 'Tasks');
+    // On a phone the workspace is a page, not a dialog: it names its way back.
+    expect(document.querySelector('section[data-slips-ws]')).not.toBeNull();
+    expect(document.querySelector('dialog.ch-sl-ws')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Back to Team Hub' }));
+    await waitFor(() => expect(workspace()).toBeNull());
   });
 
-  it('F-53 an event no one is invited to draws no empty reply bar', () => {
+  it('F-53 an event no one is invited to draws no empty reply bar', async () => {
+    const user = userEvent.setup();
     show({ ...PREVIEW_HUB_COACH, rsvps: { ...PREVIEW_HUB_COACH.rsvps, rows: PREVIEW_HUB_COACH.rsvps.rows.map((r) => ({ ...r, counts: { going: 0, maybe: 0, no: 0, none: 0 } })) } });
-    expect(screen.getByRole('region', { name: 'Next 7 days' }).querySelectorAll('.ch-hn-meter')).toHaveLength(0);
+    await openWorkspace(user, 'Week');
+    expect(workspace()!.querySelectorAll('.ch-hn-meter')).toHaveLength(0);
   });
 });
 
@@ -2225,7 +2320,8 @@ const tree = (data: ChTeamHub, w: ChHubWrites, tab?: ChHubTab) => (
   </LazyMotion>
 );
 const openCompose = async (user: User) => {
-  await user.click(screen.getByRole('button', { name: 'New announcement' }));
+  // On the board the page head's primary; inside the Announcements workspace (the board is inert under it) its "Post to the team…" line.
+  await user.click(workspace() ? screen.getByRole('button', { name: /^Post to the team/ }) : screen.getByRole('button', { name: 'New announcement' }));
   return within(await screen.findByRole('dialog', { name: 'New announcement' }));
 };
 const attached = (d: Pick<typeof screen, 'queryAllByRole'>) => d.queryAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label'));
@@ -2706,11 +2802,13 @@ describe('Team Hub · New announcement offers only files players can open (Q-83)
 });
 
 describe('Team Hub · Plan a trip warns when a traveler has a class during the trip (Q-84)', () => {
+  // Every test here plans a trip from a board that has trips: the phone build's Create menu is the way to it.
+  beforeEach(() => phoneBuild());
   const ELI = { playerId: 'eli', title: 'CHEM 102 lab', days: ['Mon'], time: '3:00–4:15 PM' };
   const answer = (classes: Array<{ playerId: string; title: string; days: string[]; time: string }>, partial = false) => ({ success: true, data: { classes, partial } });
   const travelersStep = async (user: User, w: ChHubWrites, event = /Carolina Fall Invitational/) => {
-    show(PREVIEW_HUB_COACH, w, 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show(PREVIEW_HUB_COACH, w);
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: event }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -2754,10 +2852,11 @@ describe('Team Hub · Plan a trip warns when a traveler has a class during the t
 
   it('an invitee who has left the roster is not asked about: the server answers only for the team’s active players', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const read = vi.fn(async (_i: Parameters<ChHubWrites['travelerClasses']>[0]) => answer([]));
     const withGhost = { ...PREVIEW_HUB_COACH, tripEvents: { error: false, rows: PREVIEW_HUB_COACH.tripEvents.rows.map((e) => (e.id === 'e-cfi' ? { ...e, invited: [...e.invited!, 'ghost'] } : e)) } };
-    show(withGhost, writes({ travelerClasses: read }), 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show(withGhost, writes({ travelerClasses: read }));
+    await create(user, 'Plan a trip');
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /Carolina Fall Invitational/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -2839,11 +2938,12 @@ describe('Team Hub · Plan a trip warns when a traveler has a class during the t
 
   it('nothing is asked without travelers to ask about: no event, an event whose invitees did not load, or an event with nobody chosen yet', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     const read = vi.fn(async () => answer([]));
     const w = writes({ travelerClasses: read });
     // No calendar event: the whole team, so there is no list of players to ask about.
-    show(PREVIEW_HUB_COACH, w, 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show(PREVIEW_HUB_COACH, w);
+    await create(user, 'Plan a trip');
     let d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -2854,8 +2954,8 @@ describe('Team Hub · Plan a trip warns when a traveler has a class during the t
     cleanup();
     // Invitees that did not load (CH-10211).
     const unread = { ...PREVIEW_HUB_COACH, tripEvents: { rows: PREVIEW_HUB_COACH.tripEvents.rows.map((e) => ({ ...e, invited: null })), error: false } };
-    show(unread, w, 'travel');
-    await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
+    show(unread, w);
+    await create(user, 'Plan a trip');
     d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
@@ -2994,7 +3094,8 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
     const data = await loadTeamHub({ role: 'coach', teamId: 't1', userId: 'u1', playerId: null });
     expect(data.tripEvents.rows[0]).toMatchObject({ id: 'e1', date: '2026-11-03', endDate: '2026-11-05', label: 'Tue Nov 3' });
     // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the read is checked too.
-    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(1);
+    // Two do: the trip builder's events, and the RSVPs section's (an all-day event takes replies until its last day ends).
+    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(2);
   });
 });
 
@@ -3041,6 +3142,7 @@ describe('Team Hub · this file', () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  desktopBuild();
 });
 
 /** GAP-S-26 (moved here from hub-gap-pass so this file names CH-10390 and CH-10391, see 102401): a deep link's target. */
@@ -3061,12 +3163,12 @@ function showFocus(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; 
 describe('GAP-S-26 · a link to a removed task or trip says so', () => {
   it('a task that is gone: its tab opens with "That task was removed"', async () => {
     const { user } = showFocus(PREVIEW_HUB_PLAYER, { focusTask: 'gone' });
-    expect(screen.getByRole('tab', { name: tabName('Tasks'), selected: true })).toBeTruthy();
+    expect(workspaceTitleOf()).not.toBeNull();
     expect(code('CH-10390')!.textContent).toContain('That task was removed');
     expect(code('CH-10390')!.textContent).toContain('It’s no longer on your list.');
     // Leaving the tab forgets the link.
-    await user.click(screen.getByRole('tab', { name: tabName('Home') }));
-    await user.click(screen.getByRole('tab', { name: tabName('Tasks') }));
+    await openWorkspace(user, 'Home');
+    await openWorkspace(user, 'Tasks');
     expect(code('CH-10390')).toBeNull();
   });
 
@@ -3097,10 +3199,10 @@ describe('Team Hub · the palette’s Post announcement (A16)', () => {
 
   it('?tab=ann&compose=1 opens the composer for a coach and leaves the address on Announcements', async () => {
     window.history.replaceState(null, '', '/golf/dashboard/team-hub?tab=ann&compose=1');
-    router.replace.mockClear();
     show(PREVIEW_HUB_COACH, writes(), 'ann');
     expect(await screen.findByRole('dialog', { name: 'New announcement' })).toBeTruthy();
-    expect(router.replace).toHaveBeenCalledWith('/golf/dashboard/team-hub?tab=ann', { scroll: false });
+    // It takes itself off the address (in place, no entry), so Back or a reload never opens the composer again.
+    expect(window.location.search).toBe('?tab=ann');
   });
 
   it('a player never gets it', () => {
@@ -3113,21 +3215,23 @@ describe('Team Hub · the palette’s Post announcement (A16)', () => {
 describe('Team Hub · instant writes (F-0045)', () => {
   it('an assigned task shows at once as Assigning…; a failure takes it back and reopens the sheet with the text kept', async () => {
     const user = userEvent.setup();
+    phoneBuild();
     let release: (v: { success: boolean }) => void = () => {};
     const assign = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
-    show(PREVIEW_HUB_COACH, writes({ assignTask: assign }), 'tasks');
-    await user.click(screen.getByRole('button', { name: 'Assign a task' }));
+    show(PREVIEW_HUB_COACH, writes({ assignTask: assign }));
+    await create(user, 'Assign a task');
     const dialog = (await screen.findByRole('dialog', { name: 'Assign a task' })) as HTMLDialogElement;
     await user.type(within(dialog).getByRole('textbox', { name: 'Task' }), 'Book physicals');
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     // The sheet closes and the task is in the list before the server answers.
     await waitFor(() => expect(dialog.open).toBe(false));
-    const panel = screen.getByRole('tabpanel');
+    await tab('Tasks');
+    const panel = workspace()!;
     expect(within(panel).getByText('Book physicals')).toBeTruthy();
     expect(code('CH-10404')!.textContent).toBe('Assigning…');
     release({ success: false });
     await expectCode('CH-10007', /Couldn’t assign Book physicals/);
-    await waitFor(() => expect(within(screen.getByRole('tabpanel')).queryByText('Book physicals')).toBeNull());
+    await waitFor(() => expect(within(workspace()!).queryByText('Book physicals')).toBeNull());
     expect(dialog.open).toBe(true);
     expect((within(dialog).getByRole('textbox', { name: 'Task' }) as HTMLInputElement).value).toBe('Book physicals');
   });
@@ -3137,14 +3241,14 @@ describe('Team Hub · instant writes (F-0045)', () => {
     let release: (v: { success: boolean; data?: { announcementId: string } }) => void = () => {};
     const post = vi.fn(() => new Promise<{ success: boolean; data?: { announcementId: string } }>((r) => (release = r)));
     show(PREVIEW_HUB_COACH, writes({ postAnnouncement: post }), 'ann');
-    await user.click(screen.getByRole('button', { name: 'New announcement' }));
+    await user.click(screen.getByRole('button', { name: /^Post to the team/ }));
     const dialog = (await screen.findByRole('dialog', { name: 'New announcement' })) as HTMLDialogElement;
     await user.type(within(dialog).getByRole('textbox', { name: 'Headline' }), 'Bus leaves at 6');
     await user.type(within(dialog).getByRole('textbox', { name: 'Message' }), 'Details in the app.');
     await user.click(within(dialog).getByRole('button', { name: 'Post' }));
     await waitFor(() => expect(dialog.open).toBe(false));
     // The headline is set in the serif in parts, so it is read as the panel's text.
-    expect(screen.getByRole('tabpanel').textContent).toContain('Bus leaves at 6');
+    expect(workspace()!.textContent).toContain('Bus leaves at 6');
     expect(code('CH-10402')!.textContent).toBe('Posting…');
     expect(screen.queryByRole('button', { name: 'More for Bus leaves at 6' })).toBeNull();
     release({ success: true, data: { announcementId: 'n1' } });
@@ -3153,14 +3257,16 @@ describe('Team Hub · instant writes (F-0045)', () => {
 });
 
 describe('Team Hub · heading order (F-0063)', () => {
-  it('the Announcements tab names its list with an h2 before the posts’ h3s', () => {
+  it('the Announcements workspace names its list with an h2 before the posts’ h3s', () => {
     show(PREVIEW_HUB_COACH, writes(), 'ann');
-    const panel = screen.getByRole('tabpanel');
+    const panel = workspace()!;
     const levels = within(panel)
       .getAllByRole('heading')
       .map((h) => Number(h.tagName.slice(1)));
     expect(levels[0]).toBe(2);
     for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
-    expect(within(panel).getByRole('heading', { level: 2, name: 'Announcements' })).toBeTruthy();
+    // The workspace's own title is that first h2, and the posts' h3s follow it.
+    expect(within(panel).getAllByRole('heading')[0]!.textContent).toBe('Announcements');
+    expect(levels).toContain(3);
   });
 });
