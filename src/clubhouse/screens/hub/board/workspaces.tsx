@@ -99,6 +99,9 @@ export function WeekWorkspace({ p }: { p: HubNextProps }) {
   const coach = data.role === 'coach';
   if (week.error) return <TileFailed what="the next 7 days" code="CH-10201" covered={p.covered} />;
   const rsvp = (id: string) => (data.rsvps.error ? null : (data.rsvps.rows.find((r) => r.eventId === id) ?? null));
+  // Invitations still open that fall past the seven days drawn below: their reply must stay reachable (Home's queue held them).
+  const inWeek = new Set(week.days.flatMap((d) => d.events.map((e) => e.id)));
+  const later = data.rsvps.error ? [] : data.rsvps.rows.filter((r) => !inWeek.has(r.eventId));
   return (
     <div className="ch-hn-stack">
       {/* The week loaded but the replies did not: the events show, the reply controls cannot, and the notice says so with Try again. */}
@@ -136,6 +139,28 @@ export function WeekWorkspace({ p }: { p: HubNextProps }) {
           ))}
         </ol>
       </HubCard>
+      {later.length ? (
+        <HubCard title="Further ahead">
+          <ul className="ch-sl-ws__list ch-sl-ws__later">
+            {later.map((r) => {
+              const mine: ChRsvp | null = p.replies.get(r.eventId) ?? r.mine ?? null;
+              return (
+                <li key={r.eventId}>
+                  <span className="ch-num">{`${r.weekday} ${r.day}`}</span>
+                  <span className="ch-sl-ws__ev">
+                    <b>
+                      {r.title}
+                      {r.mandatory ? <em className="ch-hn-req">Required</em> : null}
+                    </b>
+                    <span>{r.meta}</span>
+                  </span>
+                  {!coach ? <ReplyChoices r={r} mine={mine ?? 'pending'} pending={p.replyPending(r)} onReply={p.onReply} /> : <ReplyMeter r={r} coach={coach} mine={mine} />}
+                </li>
+              );
+            })}
+          </ul>
+        </HubCard>
+      ) : null}
     </div>
   );
 }

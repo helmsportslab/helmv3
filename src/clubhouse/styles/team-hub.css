@@ -2287,7 +2287,8 @@ html[data-motion='off'] .ch-sl-tile {
   padding: 0;
   list-style: none;
 }
-.ch-sl-ws__day li {
+.ch-sl-ws__day li,
+.ch-sl-ws__later li {
   display: flex;
   gap: var(--ch-space-3);
   font: var(--ch-type-subhead);
@@ -2301,11 +2302,13 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-footnote);
   color: var(--ch-hn-ink-3);
 }
-.ch-sl-ws__day li {
+.ch-sl-ws__day li,
+.ch-sl-ws__later li {
   align-items: center;
   flex-wrap: wrap;
 }
-.ch-sl-ws__day li > .ch-num {
+.ch-sl-ws__day li > .ch-num,
+.ch-sl-ws__later li > .ch-num {
   flex: none;
   min-inline-size: 4.75rem;
   white-space: nowrap;

@@ -98,7 +98,8 @@ export function NoticeTile({
     <Tile index={4} tab="ann" title={title} open={open} className="ch-sl-notice" label={`${title}: ${a.title}`}>
       <p className="ch-sl-notice__title">{a.title}</p>
       <p className="ch-sl-notice__by">{[a.by, a.when].filter(Boolean).join(' · ')}</p>
-      {a.needAck ? (
+      {/* The totals are a coach's (a player's read has none: both are zero), so a player's tile never says "0 of 0 acknowledged". */}
+      {a.needAck && a.recipients > 0 ? (
         <div className="ch-sl-notice__ack">
           {coach ? <AckFaces players={players} notAcked={a.notAcked} /> : null}
           <span className="ch-sl-notice__n ch-num">

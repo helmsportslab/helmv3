@@ -225,6 +225,22 @@ describe('a workspace opens from its tile and closes back to it', () => {
     expect(within(workspace()!).getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
+  it('a player’s Announcements tile never shows acknowledgement totals the player’s read does not carry (0 of 0)', () => {
+    const rows = PREVIEW_HUB_PLAYER.announcements.rows.map((a) => ({ ...a, ackCount: 0, recipients: 0 }));
+    show({ ...PREVIEW_HUB_PLAYER, announcements: { ...PREVIEW_HUB_PLAYER.announcements, rows } });
+    expect(tile('ann').querySelector('.ch-sl-notice__n')).toBeNull();
+    expect(tile('ann').textContent).not.toMatch(/of 0 acknowledged/);
+    expect(within(tile('ann')).getByRole('button', { name: 'Got it' })).toBeTruthy();
+  });
+
+  it('an open invitation past the seven days keeps its reply in This week, under Further ahead', () => {
+    const far = { eventId: 'far-away', title: 'Spring qualifier', date: '2027-01-28', weekday: 'Thu', day: 28, meta: '8:00 AM · Pinehurst', mandatory: false, mine: 'pending' as const, counts: null };
+    show({ ...PREVIEW_HUB_PLAYER, rsvps: { rows: [...PREVIEW_HUB_PLAYER.rsvps.rows, far], error: false } }, 'week');
+    expect(within(workspace()!).getByText('Further ahead')).toBeTruthy();
+    const row = within(workspace()!).getByText('Spring qualifier').closest('li')!;
+    expect(within(row).getByRole('button', { name: /Accept/ })).toBeTruthy();
+  });
+
   it('CH-10201 the week loaded but the replies did not: the events show, and the workspace says the replies did not load', () => {
     show({ ...PREVIEW_HUB_PLAYER, rsvps: { rows: [], error: true } }, 'week');
     expect(code('CH-10201')).not.toBeNull();

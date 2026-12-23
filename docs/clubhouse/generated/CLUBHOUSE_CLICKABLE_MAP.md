@@ -1437,7 +1437,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/hub/board/tiles/NoticeTile.tsx`
 
 - CTL-P010-107 84 `button` "Post" (button, onClick)
-- CTL-P010-108 111 `button` "{|{…}}{Acknowledged|Got it}" (button, onClick)
+- CTL-P010-108 112 `button` "{|{…}}{Acknowledged|Got it}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/board/tiles/PassTile.tsx`
 
