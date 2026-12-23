@@ -108,6 +108,24 @@ describe('From your coach: what the coach is waiting on', () => {
     });
   });
 
+  it('an all-day event is still owed in the evening of its own day, until midnight in the team’s zone', async () => {
+    const start_time = '2026-10-14T00:00:00Z';
+    tables.current = {
+      ...tables.current,
+      // The function lists what starts at or after p_since, as the database does.
+      'rpc:get_player_hub_events': (calls: ReadonlyArray<readonly [string, readonly unknown[]]>) => {
+        const { p_since } = calls[0]![1][0] as { p_since: string };
+        return { data: [{ ...hubEvent('allday', 'pending'), start_time }].filter((e) => Date.parse(e.start_time) >= Date.parse(p_since)) };
+      },
+      golf_events: { data: [rule('allday', { all_day: true, start_time })] },
+    } as typeof tables.current;
+    const at = async (iso: string, tz: string) => (await loadPlayerAsks(await createClient(), { teamId: 't1', playerId: 'p1', now: new Date(iso), today: '2026-10-14', tz }))!.rsvps;
+    expect(await at('2026-10-15T00:30:00Z', 'America/New_York')).toBe(1);
+    expect(await at('2026-10-15T04:00:00Z', 'America/New_York')).toBe(0);
+    expect(await at('2026-10-15T09:59:00Z', 'Pacific/Honolulu')).toBe(1);
+    expect(await at('2026-10-15T10:00:00Z', 'Pacific/Honolulu')).toBe(0);
+  });
+
   it('any read failing hides the row (null) and is logged, never an undercount', async () => {
     const failed = { error: { code: '57014', message: 'timeout' } };
     for (const [table, read] of [

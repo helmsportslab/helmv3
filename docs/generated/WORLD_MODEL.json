@@ -4712,6 +4712,10 @@
         "definedIn": "supabase/migrations/20260613160100_course_library_normalize_fix.sql"
       },
       {
+        "id": "golf_organization_is_current",
+        "definedIn": "supabase/migrations/20261223231000_golf_reads_end_with_the_team.sql"
+      },
+      {
         "id": "golf_participants_identity_guard",
         "definedIn": "supabase/migrations/20261107090000_golf_participants_column_grants.sql"
       },
@@ -5033,11 +5037,11 @@
       },
       {
         "id": "golf_team_remove_coach",
-        "definedIn": "supabase/migrations/20261223235000_golf_staff_changes.sql"
+        "definedIn": "supabase/migrations/20261223235500_golf_staff_changes.sql"
       },
       {
         "id": "golf_team_set_coach_role",
-        "definedIn": "supabase/migrations/20261223235000_golf_staff_changes.sql"
+        "definedIn": "supabase/migrations/20261223235500_golf_staff_changes.sql"
       },
       {
         "id": "golf_team_terms_guard",
@@ -23591,6 +23595,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
+          "anchor": "src/lib/calendar/reply-lock"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/tasks/player-tasks.ts",
           "anchor": "src/lib/calendar/timezone"
         },
         {
@@ -24467,6 +24476,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/program-pulse.ts",
           "anchor": "src/lib/golf/round-score-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
+          "anchor": "src/lib/golf/player-hub-events"
         },
         {
           "kind": "import_graph",
