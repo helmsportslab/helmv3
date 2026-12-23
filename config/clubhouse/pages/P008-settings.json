@@ -376,6 +376,49 @@
       ]
     },
     {
+      "id": "ACT-P008-CHANGE-STAFF",
+      "label": "Change a coach's role, or take a coach off the staff (head coach)",
+      "component": "src/clubhouse/screens/settings/Staff.tsx#StaffCards",
+      "handler": "change.run (useAction settings.changeStaff)",
+      "useAction": "settings.changeStaff",
+      "service": "src/clubhouse/screens/settings/writes.ts#staffWrites",
+      "data": [
+        "golf_team_coach_staff",
+        "golf_staff_invite_redemptions",
+        "notifications"
+      ],
+      "bridge": {
+        "success": 80901,
+        "failure": 80652,
+        "removeFailed": 80653,
+        "offline": 10703
+      },
+      "tests": [
+        "src/clubhouse/__tests__/settings-staff.test.tsx",
+        "src/app/golf/actions/__tests__/golf-staff-changes.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P008-CANCEL-STAFF-INVITE",
+      "label": "Cancel an open staff invite (head coach)",
+      "component": "src/clubhouse/screens/settings/Staff.tsx#StaffCards",
+      "handler": "cancel.run (useAction settings.cancelStaffInvite)",
+      "useAction": "settings.cancelStaffInvite",
+      "service": "src/clubhouse/screens/settings/writes.ts#staffWrites",
+      "data": [
+        "golf_staff_invite_redemptions"
+      ],
+      "bridge": {
+        "success": 80901,
+        "failure": 80654,
+        "offline": 10703
+      },
+      "tests": [
+        "src/clubhouse/__tests__/settings-staff.test.tsx",
+        "src/app/golf/actions/__tests__/golf-staff-changes.test.ts"
+      ]
+    },
+    {
       "id": "ACT-P008-SAVE-SCORING",
       "label": "Save team defaults (coach)",
       "component": "src/clubhouse/screens/settings/Team.tsx#ScoringCard",
