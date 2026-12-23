@@ -458,7 +458,7 @@ async function updateRecruitFrom(
 
 /**
  * `opts.was` is what each field in `updates` held when the caller read the prospect. With it, a field somebody else has
- * changed since is reported in `data.clash` and nothing is written; without it (a stage picked, a CoachHelm change, each
+ * changed since is reported in `data.clash` and nothing is written; without it (a stage picked:
  * one field the coach just chose) the update writes as it always has.
  */
 async function updateRecruitImpl(

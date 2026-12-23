@@ -21,7 +21,7 @@ import { UI_ONLY_KEY } from './ui-only';
 const STAGES = ['recruiting', 'watched', 'offered', 'committed'] as const;
 const STAGE_WORDS: Record<string, string> = { recruiting: 'recruiting', watched: 'watching', offered: 'offered', committed: 'committed' };
 const NOTE_MAX = 200;
-/** How far back a name is looked for. A coach's list is tens long. */
+/** How far back a name is looked for, asked for or in a note. A coach's list is tens long. */
 const NAME_SCAN = 500;
 const clip = (s: string | null): string | null => {
   const t = (s ?? '').replace(/\s+/g, ' ').trim();
@@ -49,7 +49,10 @@ export const getRecruits: ReadTool<z.infer<typeof Input>> = {
     const more = found.length > input.limit;
     const capped = more ? `Only the ${input.limit} most recently updated recruits are listed; there are more${input.stage ? ' at this stage' : ''}. Ask with a stage or a larger limit (up to 40).` : null;
     const listed = found.slice(0, input.limit);
-    const names = new Map(listed.filter(fullName).map((r) => [prospectLabel(r.id), fullName(r)]));
+    // Every prospect of the team, listed here or not: the notes of one can name any other. Without them, no notes are sent.
+    const all = await ctx.sb.from('golf_recruits').select('id, first_name, last_name').eq('team_id', ctx.who.team_id).order('updated_at', { ascending: false }).limit(NAME_SCAN);
+    if (all.error) return failed('your recruits');
+    const names = new Map([...(all.data ?? []), ...listed].filter(fullName).map((r) => [prospectLabel(r.id), fullName(r)]));
     // The coach's own words can name a prospect too. Clipped last, so a name is never cut in half and missed.
     const unnamed = (r: (typeof listed)[number], words: string | null) => (words ? hideProspects(hideOwnName(words, prospectLabel(r.id), [r.first_name, r.last_name]), names) : null);
     const rows = listed.map((r) => ({

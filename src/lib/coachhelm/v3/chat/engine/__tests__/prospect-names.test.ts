@@ -79,6 +79,30 @@ describe('prospects in a CoachHelm answer', () => {
     expect(one.model_text).not.toMatch(A_NAME);
     expect(await getRecruits.run(ctx(), { limit: 20, name: 'Nobody' })).toMatchObject({ summary: expect.stringContaining('No recruit on the list has that name') });
   });
+
+  it.each([
+    ['one asked for by name', { limit: 20, name: 'ozzie' }],
+    ['past the end of the list', { limit: 1 }],
+    ['at another stage', { limit: 20, stage: 'offered' as const }],
+  ])('hides a prospect named in another one’s notes who is not listed: %s', async (_, input) => {
+    const rows = [{ ...MADE_UP[0]!, status: 'offered' }, MADE_UP[1]!];
+    const read = (await getRecruits.run(toolCtx(fakeSb({ golf_recruits: { rows } }).sb, coachWho()), input)) as { model_text: string; detail: { recruits: Array<{ name: string; notes: string }> } };
+    expect(read.detail.recruits.map((r) => r.name)).toEqual([ozzie]);
+    expect(read.detail.recruits[0]!.notes).toContain(`swings like ${brindle}.`);
+    expect(read.model_text).not.toMatch(A_NAME);
+    // The coach still reads the name, and a later request has it taken out too.
+    expect(restoreProspects(read.model_text, prospectNames([read]))).toContain('swings like Brindle Thackeray.');
+  });
+
+  it('sends no notes when the names to take out of them could not be read', async () => {
+    const { sb } = fakeSb({ golf_recruits: { rows: MADE_UP } });
+    const from = (sb as { from: (t: string) => unknown }).from;
+    let reads = 0;
+    const flaky = { ...(sb as object), from: (t: string) => ((reads += 1) === 1 ? from(t) : (fakeSb({ [t]: { error: { message: 'down' } } }).sb as { from: (t: string) => unknown }).from(t)) };
+    const read = await getRecruits.run(toolCtx(flaky, coachWho()), { limit: 20 });
+    expect(reads).toBe(2);
+    expect(JSON.stringify(read)).not.toMatch(/Strong wedges|thackeray/i);
+  });
 });
 
 describe('labels', () => {

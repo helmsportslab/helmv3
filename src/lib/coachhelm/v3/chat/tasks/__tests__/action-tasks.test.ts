@@ -143,8 +143,39 @@ describe('update_recruit_stage', () => {
     a.updateRecruit.mockImplementation(async (_id: string, patch: Record<string, unknown>) => (Object.assign(tables.golf_recruits!.rows![0]!, patch), { success: true }));
     expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'completed', summary: 'The recruit is updated.', created: [expect.objectContaining({ label: 'Mara Ellison' })] });
     expect((await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).status).toBe('completed');
-    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(R, { status: 'offered' });
+    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(R, { status: 'offered' }, { was: { status: 'watched' } });
     expect(editTaskTools().map((t) => t.name)).toEqual(['unpublish_practice_plan', 'update_recruit_stage']);
+  });
+
+  it('sends what each field held on the card, blank ones too, so another coach’s newer change is seen', async () => {
+    const { sb } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered', next_step: 'Campus visit', next_step_date: '2027-01-18' }));
+    a.updateRecruit.mockResolvedValue({ success: true });
+    await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p);
+    expect(a.updateRecruit).toHaveBeenCalledExactlyOnceWith(
+      R,
+      { status: 'offered', next_step_label: 'Campus visit', next_step_date: '2027-01-18' },
+      { was: { status: 'watched', next_step_label: null, next_step_date: null } },
+    );
+  });
+
+  it('tells the coach when the prospect changed after the card was made, and offers no second try of the same card', async () => {
+    const { sb, tables } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered' }));
+    tables.golf_recruits!.rows![0]!.status = 'committed';
+    a.updateRecruit.mockResolvedValue({ success: false, error: 'This prospect changed since you opened them', data: { recruit: {}, clash: ['status'] } });
+    const receipt = await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p);
+    expect(receipt).toMatchObject({ status: 'failed', retryable: false, error: 'card_out_of_date', summary: 'Someone changed this prospect after the card was made. Ask for the change again. Nothing was changed.' });
+    // The model reads the line too.
+    expect(receipt.summary).not.toMatch(/mara|ellison/i);
+  });
+
+  it('does not run a card that never kept what the fields held', async () => {
+    const { sb } = db();
+    const p = stored(await updateRecruitStageTool.plan(toolCtx(sb, coachWho()), { recruit_id: R, status: 'offered' }));
+    delete (p.input as { was?: unknown }).was;
+    expect(await updateRecruitStageTool.commit(toolCtx(sb, coachWho()), p)).toMatchObject({ status: 'failed', retryable: false, error: 'card_out_of_date' });
+    expect(a.updateRecruit).not.toHaveBeenCalled();
   });
 });
 
