@@ -97,6 +97,8 @@ it('opened again, it reads again and never shows last time’s number meanwhile;
   const key = screen.getByRole('button', { name: 'Men. Switch team' });
   await user.click(key);
   await screen.findByRole('option', { name: /^Women\s?, 1 unread message$/ });
+  // Focus moves into the list a frame after it opens, and Escape is heard there.
+  await waitFor(() => expect(screen.getByRole('option', { name: 'Men' })).toBe(document.activeElement));
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   getOtherTeamsUnread.mockReturnValueOnce(new Promise(() => {}));
