@@ -19843,6 +19843,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/signed-in-as.ts",
+          "anchor": "src/lib/supabase/client"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/signup-gate.ts",
           "anchor": "src/lib/auth/supabase-rate-limit"
         },
