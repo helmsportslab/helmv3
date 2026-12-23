@@ -3750,15 +3750,25 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: var(--ch-ink-300);
+  }
+  .ch-calm-month__dots {
+    display: flex;
+    gap: 3px;
   }
   .ch-calm-month__c i.is-major,
   .ch-calm-month__lg i.is-major {
     background: var(--ch-green-fill-700);
   }
+  /* Travel is a ring, as the week's legend draws it, so it is never told from a meeting by a shade of grey alone. */
+  .ch-calm-month__c i.ch-dot-travel,
+  .ch-calm-month__lg i.ch-dot-travel {
+    background: transparent;
+    box-shadow: var(--ch-ring-ink);
+  }
   .ch-calm-month__lg {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 6px 16px;
     margin-top: 8px;
     padding-top: 12px;
     box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
@@ -4919,13 +4929,18 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* P-5 4.3: round mode. The banner names the tournament on a pale green tint with a full hairline, never a side bar. */
 .ch-red__banner {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  /* The button under the words at every width: the banner has half the form on a computer (CAL-C68). */
+  grid-template-columns: 32px minmax(0, 1fr);
   align-items: center;
   gap: var(--ch-space-3);
   padding: var(--ch-space-3) var(--ch-space-4);
   background: var(--ch-green-50);
   border: var(--ch-hairline-w) solid var(--ch-border-hairline);
   border-radius: var(--ch-radius-lg);
+}
+.ch-red__banner > .ch-btn {
+  grid-column: 2;
+  justify-self: start;
 }
 .ch-red__plate {
   display: grid;
@@ -4956,6 +4971,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 }
 .ch-red__fields {
   display: grid;
+  /* A column that may shrink: a wide field can't push the form past its card (CAL-C67). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ch-space-4);
   min-width: 0;
   margin: 0;
@@ -4966,11 +4983,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   color: var(--ch-danger-600);
 }
 @media (max-width: 719px) {
-  .ch-red__banner {
-    grid-template-columns: 32px minmax(0, 1fr);
-  }
   .ch-red__banner > .ch-btn {
     grid-column: 1 / -1;
+    justify-self: stretch;
     min-height: 44px;
   }
 }

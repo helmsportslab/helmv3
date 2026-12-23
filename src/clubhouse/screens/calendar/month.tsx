@@ -29,7 +29,15 @@ export const dayOfDate = (date: Date): string => `${date.getFullYear()}-${pad(da
 interface ChDayMarks {
   n: number;
   major: boolean;
+  /** The kinds of event the day holds, in DOT_ORDER (CAL-C69). */
+  kinds: Set<DotKind>;
 }
+/** The dots a day may carry, in the order they are drawn: the week's own colors (`.ch-dot-*`), a qualifier with the
+ * tournaments and an "Event" with the meetings, as the week's legend groups them. */
+const DOT_ORDER = ['tournament', 'practice', 'meeting', 'travel', 'busy'] as const;
+type DotKind = (typeof DOT_ORDER)[number];
+const DOTS_MAX = 3;
+const dotOf = (t: ChCalEvent['type']): DotKind => (isMajor(t) ? 'tournament' : t === 'practice' || t === 'travel' || t === 'busy' ? t : 'meeting');
 const Marks = createContext<Map<string, ChDayMarks>>(new Map());
 
 
@@ -92,7 +100,7 @@ const COMPONENTS: Partial<CustomComponents> = {
   DayButton: MonthDay,
 };
 
-/** A day: its number in the disc (today filled green, the chosen day ringed green) and a dot for its events, the dark dot for a competition. */
+/** A day: its number in the disc (today filled green, the chosen day ringed green) and up to three dots, one for each kind of event in the week's colors. */
 function MonthDay({ day, modifiers, className, children, ...rest }: DayButtonProps) {
   const date = dayOfDate(day.date);
   const marks = useContext(Marks).get(date);
@@ -107,7 +115,15 @@ function MonthDay({ day, modifiers, className, children, ...rest }: DayButtonPro
       aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}${modifiers.today ? ', today' : ''}: ${n ? `${plural(n, 'event')}${marks?.major ? ', competition' : ''}` : 'no events'}`}
     >
       <b className="ch-num">{children}</b>
-      {marks?.major ? <i className="is-major" /> : n ? <i /> : null}
+      {marks && (
+        <span className="ch-calm-month__dots">
+          {DOT_ORDER.filter((k) => marks.kinds.has(k))
+            .slice(0, DOTS_MAX)
+            .map((k) => (
+              <i key={k} className={`ch-dot-${k}${k === 'tournament' ? ' is-major' : ''}`} />
+            ))}
+        </span>
+      )}
     </RdpDayButton>
   );
 }
@@ -139,8 +155,8 @@ export function MonthGrid({
     const by = new Map<string, ChDayMarks>();
     for (const e of events) {
       if (e.type === 'class' || (e.type === 'busy' && !e.prospect)) continue;
-      const m = by.get(e.date) ?? { n: 0, major: false };
-      by.set(e.date, { n: m.n + 1, major: m.major || isMajor(e.type) });
+      const m = by.get(e.date) ?? { n: 0, major: false, kinds: new Set<DotKind>() };
+      by.set(e.date, { n: m.n + 1, major: m.major || isMajor(e.type), kinds: m.kinds.add(dotOf(e.type)) });
     }
     return by;
   }, [events]);
@@ -182,12 +198,20 @@ export function MonthGrid({
       </Marks.Provider>
       <div className="ch-calm-month__lg" aria-hidden="true">
         <span>
-          <i className="is-major" />
+          <i className="ch-dot-tournament is-major" />
           Competition
         </span>
         <span>
-          <i />
-          Practice or meeting
+          <i className="ch-dot-practice" />
+          Practice
+        </span>
+        <span>
+          <i className="ch-dot-meeting" />
+          Meeting
+        </span>
+        <span>
+          <i className="ch-dot-travel" />
+          Travel
         </span>
       </div>
     </section>
