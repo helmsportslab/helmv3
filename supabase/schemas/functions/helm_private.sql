@@ -2884,6 +2884,41 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_messages_sync_bell"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_text text := pg_catalog.btrim(coalesce(new.content, ''));
+begin
+  if coalesce(new.is_deleted, false) then
+    delete from public.golf_calendar_notifications n
+     where n.message_id = new.id;
+  elsif new.content is distinct from old.content
+        and v_text <> ''
+        and new.kind = 'text' then
+    update public.golf_calendar_notifications n
+       set message = case
+             when pg_catalog.length(v_text) > 80
+               then pg_catalog.left(v_text, 80) || '…'
+             else v_text
+           end
+     where n.message_id = new.id
+       and exists (
+         select 1
+           from public.golf_conversation_participants p
+          where p.conversation_id = new.conversation_id
+            and p.user_id = n.user_id
+       );
+  end if;
+  return null;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_messages_sync_bell"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_messages_sync_bell"() IS 'Keeps the bell true to its message: a delete removes the message''s bell rows, an edit rewrites their text for people still in the conversation.';
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_confirmed_squad_lock"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''

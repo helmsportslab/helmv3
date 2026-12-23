@@ -2054,5 +2054,22 @@ GRANT EXECUTE ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid"
 REVOKE ALL ON FUNCTION "helm_private"."golf_documents_mark_posts"() FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "helm_private"."golf_announcements_mark_edited"() FROM PUBLIC, "anon", "authenticated";
 
+REVOKE ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."hidden_from_me"("p_message" "public"."golf_messages") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_my_seat_starts"() FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_my_seat_starts"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") FROM PUBLIC, "anon";
+GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_message_file_readable"("p_name" "text", "p_owner" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."golf_participants_seat_start"() FROM PUBLIC, "anon", "authenticated";
+GRANT ALL ON FUNCTION "public"."golf_participants_seat_start"() TO "service_role";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "anon", "authenticated";
+
 -- Confirmed squad (HELD 20261223200000).
 REVOKE ALL ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() FROM PUBLIC, "anon", "authenticated";

@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_calendar_notifications" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "title" "text",
     "action_url" "text",
+    "message_id" "uuid",
     CONSTRAINT "golf_calendar_notifications_notification_type_check" CHECK ((("notification_type" = ANY (ARRAY['event_invitation'::"text", 'event_updated'::"text", 'event_cancelled'::"text", 'rsvp_response'::"text", 'rsvp_reminder'::"text", 'event_reminder'::"text", 'event_reminder_24h'::"text", 'event_reminder_1h'::"text", 'event_reminder_manual'::"text", 'message'::"text", 'announcement'::"text", 'task_assigned'::"text", 'qualifier_created'::"text", 'reminder'::"text", 'update'::"text", 'cancellation'::"text", 'rsvp_request'::"text"])) OR ("notification_type" ~~ 'rsvp_response:%'::"text") OR ("notification_type" ~~ 'event_updated:%'::"text")))
 );
 
@@ -537,6 +538,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_participants" (
     "notification_level" "text" DEFAULT 'all'::"text" NOT NULL,
     "muted_until" timestamp with time zone,
     "hidden_at" timestamp with time zone,
+    "sees_from" timestamp with time zone,
     CONSTRAINT "golf_participants_notification_level_check" CHECK (("notification_level" = ANY (ARRAY['all'::"text", 'mentions'::"text", 'muted'::"text"])))
 );
 
