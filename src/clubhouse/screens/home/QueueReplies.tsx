@@ -45,7 +45,7 @@ export function QueueReplies({ events, today }: { events: ChQueueEvent[]; today:
             <span className="ch-h-qsheet__n ch-num">{e.missing}</span>
             <span className="ch-h-qsheet__t">
               {title}
-              <small> · {when(e, today, t)}</small>
+              <small className="ch-h-qsheet__who">{when(e, today, t)}</small>
               <small className="ch-h-qsheet__who">Not accepted: {whoWaits(awaiting)}</small>
             </span>
           </>

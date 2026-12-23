@@ -23714,6 +23714,11 @@
           "name": "--ch-home-x4",
           "value": "inset -0.66px 0 0 var(--ch-separator)",
           "scope": "[data-ui='clubhouse']"
+        },
+        {
+          "name": "--ch-btn-pad-x",
+          "value": "12px",
+          "scope": ".ch-h-board > [data-slot='acts'] .ch-btn"
         }
       ]
     },
