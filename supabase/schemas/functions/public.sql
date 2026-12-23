@@ -19266,7 +19266,7 @@ ALTER FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) OWNER TO "pos
 COMMENT ON FUNCTION "public"."golf_round_putts"("p_round_ids" "uuid"[]) IS 'Every putt with a 0-120 ft distance and a result on the given rounds, as [round_id, feet, made] ordered by shot id (the Clubhouse putt-band read). SECURITY INVOKER: golf_shots RLS applies.';
 
 -- App Store 1.2 reports and blocks (HELD 20261216120000).
-CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19282,7 +19282,7 @@ ALTER FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") OWNER
 
 COMMENT ON FUNCTION "public"."golf_blocked_between"("p_a" "uuid", "p_b" "uuid") IS 'True when p_a and p_b have blocked each other in either direction. service_role only: the server refuses a new one-to-one thread with it.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_block_user"("p_blocked" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -19428,11 +19428,11 @@ begin
 end
 $$;
 
-ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") OWNER TO "postgres";
+ALTER FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text" DEFAULT NULL::"text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
+COMMENT ON FUNCTION "public"."golf_report_message"("p_message_id" "uuid", "p_reason" "text", "p_note" "text") IS 'Report a team message the caller can see and did not send. Copies the text into the report. Idempotent per reporter and message.';
 
-CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS "boolean"
+CREATE OR REPLACE FUNCTION "public"."golf_moderate_delete_message"("p_message_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
