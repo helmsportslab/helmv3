@@ -412,7 +412,7 @@ function PhotoTile({ api, file, onOpen }: { api: ChMessagesApi; file: ChFile; on
 
 /** Photos and files (MSG-607): six tiles, then file rows; "See all" sits in the card header and opens the rest in place. */
 export function PhotosAndFiles({ api, conv }: { api: ChMessagesApi; conv: ChConv }) {
-  const { files, failed, retry, open } = useConversationFiles(api, conv);
+  const { files, total, failed, retry, open, more: loadMore, loadingMore } = useConversationFiles(api, conv);
   const [all, setAll] = useState(false);
   const images = (files ?? []).filter(isImage);
   const rest = (files ?? []).filter((f) => !isImage(f));
@@ -422,7 +422,7 @@ export function PhotosAndFiles({ api, conv }: { api: ChMessagesApi; conv: ChConv
   return (
     <section className="ch-msp-panel ch-msv-files ch-msd-lcard" aria-label="Photos and files">
       <header className="ch-msv-members__h ch-msd-lcard__h">
-        <b>Photos and files</b>
+        <b className="ch-num">Photos and files{files?.length ? ` · ${total.toLocaleString('en-US')}` : ''}</b>
         {more && (
           <button data-ctl="CTL-P007-038" type="button" className="ch-msd-link" onClick={() => setAll(true)}>
             See all
@@ -459,6 +459,11 @@ export function PhotosAndFiles({ api, conv }: { api: ChMessagesApi; conv: ChConv
               </span>
             </button>
           ))}
+          {!more && total > files.length && (
+            <button data-ctl="CTL-P007-167" type="button" className="ch-msd-link" onClick={() => void loadMore()} disabled={loadingMore}>
+              {loadingMore ? 'Loading…' : 'Show more files'}
+            </button>
+          )}
         </>
       )}
     </section>

@@ -114,8 +114,8 @@ export interface ChMessagesApi {
    * preview.
    */
   removeMember?: (userId: string, name: string) => Promise<boolean>;
-  /** The open conversation's shared files, newest first (D-48). */
-  files: (conversationId: string) => Promise<ChFile[] | null>;
+  /** The open conversation's shared files, newest first (D-48): a page from `offset`, and how many there are. */
+  files: (conversationId: string, offset?: number) => Promise<{ files: ChFile[]; total: number } | null>;
 
   /**
    * P-10 class awareness, a coach only: the team's class day for the thread's class line. Absent (or null) when the

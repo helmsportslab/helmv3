@@ -465,13 +465,18 @@ export async function getGolfMessageAttachments(messageId: string): Promise<{
  * a URL for that message's files. Participants only: the caller is checked
  * against golf_conversation_participants before anything is read, and the
  * read itself is RLS-scoped ("Users can view attachments in their
- * conversations"). Files on deleted messages are left out.
+ * conversations"). Files on deleted messages are left out. One page of
+ * `FILES_PAGE` from `offset`, with how many there are in all.
  *
  * HELD (D-61, docs/clubhouse/held/features/conversation-files.md): a new
  * server capability, so it answers only where the Clubhouse UI is on for the
  * caller, and refuses everywhere else until the owner releases it.
  */
-async function getGolfConversationFilesImpl(conversationId: string): Promise<{
+const FILES_PAGE = 100;
+
+async function getGolfConversationFilesImpl(conversationId: string, offset: number = 0): Promise<{
+  /** Every file in the conversation the reader may see, however many this page holds. */
+  total?: number;
   files?: Array<{
     id: string;
     messageId: string;
@@ -514,15 +519,20 @@ async function getGolfConversationFilesImpl(conversationId: string): Promise<{
       return { error: 'Not a participant in this conversation' };
     }
 
-    const { data, error } = await leaveOutHidden((hide) => {
+    const from = Number.isInteger(offset) && offset > 0 ? offset : 0;
+    const { data, error, count } = await leaveOutHidden((hide) => {
       const q = supabase
         .from('golf_message_attachments')
-        .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)')
+        .select('id, message_id, file_name, mime_type, file_size, created_at, message:golf_messages!inner(conversation_id, sender_id, is_deleted)', { count: 'exact' })
         .eq('message.conversation_id', conversationId)
         // In the query, so files on deleted messages don't take slots under the cap. Files from someone the reader
         // blocked, or on a message they reported, are left out the same way.
         .not('message.is_deleted', 'is', true);
-      return (hide ? q.eq(`message.${HIDDEN_FROM_ME}` as never, false as never) : q).order('created_at', { ascending: false }).limit(100);
+      // The id breaks ties, so a page boundary never skips or repeats a file sent in the same instant.
+      return (hide ? q.eq(`message.${HIDDEN_FROM_ME}` as never, false as never) : q)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, from + FILES_PAGE - 1);
     });
 
     if (error) {
@@ -551,7 +561,7 @@ async function getGolfConversationFilesImpl(conversationId: string): Promise<{
         senderId: row.message?.sender_id ?? null,
       }));
 
-    return { files };
+    return { files, total: count ?? from + files.length };
   } catch (err) {
     await logServerError(`[Attachments] Unexpected error: ${describeError(err)}`, { action: 'message_attachments.getGolfConversationFiles' });
     return { error: 'Failed to load files' };
@@ -564,7 +574,7 @@ const observedGetGolfConversationFiles = withAdminObserved(
   getGolfConversationFilesImpl,
 );
 
-export async function getGolfConversationFiles(conversationId: string): Promise<{
+export async function getGolfConversationFiles(conversationId: string, offset: number = 0): Promise<{
   files?: Array<{
     id: string;
     messageId: string;
@@ -574,9 +584,10 @@ export async function getGolfConversationFiles(conversationId: string): Promise<
     sentAt: string | null;
     senderId: string | null;
   }>;
+  total?: number;
   error?: string;
 }> {
-  return observedGetGolfConversationFiles(conversationId);
+  return observedGetGolfConversationFiles(conversationId, offset);
 }
 
 /**

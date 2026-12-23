@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1993 controls in 450 files; 21 forward their caller's id.
+1994 controls in 450 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -830,14 +830,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P007 Messages
 
-157 controls.
+158 controls.
 
 ### `src/clubhouse/screens/messages/ComposerPlusV2.tsx`
 
-- CTL-P007-001 142 `button` "{Close|Add a photo, file or pol…" (button, onClick)
-- CTL-P007-002 147 `button` "Photos" (button, onClick, role=menuitem)
-- CTL-P007-003 151 `button` "File" (button, onClick, role=menuitem)
-- CTL-P007-004 156 `button` "Poll" (button, onClick, role=menuitem)
+- CTL-P007-001 96 `button` "{Close|Add a photo, file or poll}" (button, onClick)
+- CTL-P007-002 102 `button` "Photos" (button, onClick, role=menuitem)
+- CTL-P007-003 106 `button` "File" (button, onClick, role=menuitem)
+- CTL-P007-004 111 `button` "Poll" (button, onClick, role=menuitem)
 
 ### `src/clubhouse/screens/messages/GroupClassLine.tsx`
 
@@ -878,21 +878,22 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/details-v2.tsx`
 
-- CTL-P007-025 160 `div` "Mute menu backdrop (ledger)" (onClick)
-- CTL-P007-026 163 `button` "{label}" (button, onClick, role=menuitem)
-- CTL-P007-027 211 `button` "{Muted. Turn notifications back…" (button, onClick)
-- CTL-P007-028 228 `button` "Search" (button, onClick)
-- CTL-P007-029 232 `button` "Files" (button, onClick)
-- CTL-P007-030 237 `Link` "Profile" (link, href)
-- CTL-P007-031 243 `button` "Add" (button, onClick)
-- CTL-P007-032 249 `button` "Leave" (button, onClick)
-- CTL-P007-033 290 `button` "Cancel" (button, onClick)
-- CTL-P007-034 338 `button` "{undefined|Message {name}}" (button, onClick)
-- CTL-P007-035 347 `button` "Remove {name}" (button, onClick)
-- CTL-P007-036 355 `button` "Show all {length}" (button, onClick)
-- CTL-P007-037 411 `button` "Open {name}" (button, onClick)
-- CTL-P007-038 431 `button` "See all" (button, onClick)
-- CTL-P007-039 456 `button` "{name} {fileMeta}" (button, onClick)
+- CTL-P007-025 152 `div` "Mute menu backdrop (ledger)" (onClick)
+- CTL-P007-026 157 `button` "{label}" (button, onClick, role=menuitem)
+- CTL-P007-027 207 `button` "{Muted. Turn notifications back…" (button, onClick)
+- CTL-P007-028 224 `button` "Search" (button, onClick)
+- CTL-P007-029 228 `button` "Files" (button, onClick)
+- CTL-P007-030 233 `Link` "Profile" (link, href)
+- CTL-P007-031 239 `button` "Add" (button, onClick)
+- CTL-P007-032 245 `button` "Leave" (button, onClick)
+- CTL-P007-033 286 `button` "Cancel" (button, onClick)
+- CTL-P007-034 334 `button` "{undefined|Message {name}}" (button, onClick)
+- CTL-P007-035 343 `button` "Remove {name}" (button, onClick)
+- CTL-P007-036 351 `button` "Show all {length}" (button, onClick)
+- CTL-P007-037 407 `button` "Open {name}" (button, onClick)
+- CTL-P007-038 427 `button` "See all" (button, onClick)
+- CTL-P007-039 452 `button` "{name} {fileMeta}" (button, onClick)
+- CTL-P007-167 463 `button` "{Loading…|Show more files}" (button, onClick)
 
 ### `src/clubhouse/screens/messages/details/Details.tsx`
 

@@ -720,13 +720,14 @@ export function Messages({ data }: { data: ChMessagesData }) {
       })),
     };
   }, [selectedId, people]);
-  const loadFiles = useCallback(async (conversationId: string): Promise<ChFile[] | null> => {
-    const res = await getGolfConversationFiles(conversationId);
+  const loadFiles = useCallback(async (conversationId: string, offset = 0): Promise<{ files: ChFile[]; total: number } | null> => {
+    const res = await getGolfConversationFiles(conversationId, offset);
     if (res.error || !res.files) {
       chReport(new Error(res.error || 'files read failed'), { surface: 'messages.files', severity: 'low' });
       return null;
     }
-    return res.files.map((f) => ({ id: f.id, messageId: f.messageId, name: f.fileName, size: f.fileSize, mime: f.mimeType, sentAt: f.sentAt, senderId: f.senderId }));
+    const files = res.files.map((f) => ({ id: f.id, messageId: f.messageId, name: f.fileName, size: f.fileSize, mime: f.mimeType, sentAt: f.sentAt, senderId: f.senderId }));
+    return { files, total: res.total ?? offset + files.length };
   }, []);
 
   // Stable across renders: the attachment tiles key their fetch on it, and signed URLs cost a round trip.

@@ -102,7 +102,7 @@ again and Delete message (CH-7016, 71403), and the draft is never lost.
 | CH-7211 | An announcement crashes | "This announcement couldn't be shown." … | `SectionBoundary messages.announcement` | messages.test › CH-7211 |
 | CH-7212 | The thread crashes | "This conversation couldn't be shown." …; the rail stays | `SectionBoundary messages.thread` | messages.test › CH-7212 |
 | CH-7213 | Details crash | "Details couldn't be shown." … | `SectionBoundary messages.details` | messages.test › CH-7213 |
-| CH-7214 | The shared files don't load (Details) | "Files didn’t load" + "Your messages are safe…" Try again | `FilesPanel`, `FilesSection` | messages.test › CH-7214 |
+| CH-7214 | The shared files don't load (Details) | "Files didn’t load" + "Your messages are safe…" Try again. A next page that doesn’t load ("Show more files") toasts "Couldn’t load more files" and keeps the list | `FilesPanel`, `FilesSection` | messages.test › CH-7214 |
 | CH-7215 | The Add sheet's team list doesn't load | "The team list didn’t load" Try again | `AddMembersModal` | messages.test › CH-7215 |
 | CH-7216 | A conversation's messages don't refresh while an earlier copy is shown | The messages stay; above them "This conversation may be out of date" + "It didn’t refresh…" Try again | `Thread`, `PhoneThread` | messages.test › CH-7216 |
 | CH-7217 | Pending attachment recovery cannot be checked | "Couldn’t check a pending send" + "Try again before sending another message." Try again; ordinary Send stays locked | `Composer` | messages.test › CH-7217 |

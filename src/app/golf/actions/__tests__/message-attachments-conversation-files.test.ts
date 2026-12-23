@@ -19,7 +19,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(async () => ({ data: { user: { id: 'u-1' } } as { user: { id: string } | null } })),
   membership: { data: { id: 'p-1' } as unknown, error: null as unknown },
-  files: { data: [] as unknown[], error: null as unknown },
+  files: { data: [] as unknown[], error: null as unknown, count: undefined as number | undefined },
+  ranges: [] as Array<[number, number]>,
   attachmentReads: 0,
   notFilters: [] as unknown[][],
   eqFilters: [] as unknown[][],
@@ -60,7 +61,10 @@ vi.mock('@/lib/supabase/server', () => ({
           eq: (...args: unknown[]) => (mocks.eqFilters.push(args), (hides ||= args[0] === 'message.hidden_from_me'), chain),
           not: (...args: unknown[]) => (mocks.notFilters.push(args), chain),
           order: () => chain,
-          limit: async () => (hides && mocks.ruleMissing ? { data: null, error: { code: '42703', message: 'column golf_messages_1.hidden_from_me does not exist' } } : mocks.files),
+          range: async (from: number, to: number) => (
+            mocks.ranges.push([from, to]),
+            hides && mocks.ruleMissing ? { data: null, error: { code: '42703', message: 'column golf_messages_1.hidden_from_me does not exist' } } : mocks.files
+          ),
         };
         return { select: () => chain };
       }
@@ -87,7 +91,8 @@ describe('getGolfConversationFiles', () => {
   beforeEach(() => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'u-1' } } });
     mocks.membership = { data: { id: 'p-1' }, error: null };
-    mocks.files = { data: [], error: null };
+    mocks.files = { data: [], error: null, count: undefined };
+    mocks.ranges = [];
     mocks.attachmentReads = 0;
     mocks.notFilters = [];
     mocks.eqFilters = [];
@@ -143,7 +148,7 @@ describe('getGolfConversationFiles', () => {
   });
 
   it('returns metadata only, newest first as read, without deleted messages', async () => {
-    mocks.files = { data: [row('a', false), row('b', true), row('c', null)], error: null };
+    mocks.files = { data: [row('a', false), row('b', true), row('c', null)], error: null, count: 3 };
     const res = await getGolfConversationFiles('c-1');
     expect(res.files?.map((f) => f.id)).toEqual(['a', 'c']);
     expect(res.files?.[0]).toEqual({ id: 'a', messageId: 'm-a', fileName: 'a.pdf', mimeType: 'application/pdf', fileSize: 48 * 1024, sentAt: '2026-10-14T15:02:00Z', senderId: 'u-2' });
@@ -156,7 +161,7 @@ describe('getGolfConversationFiles', () => {
   });
 
   it('reports a failed read as an error, and logs it', async () => {
-    mocks.files = { data: [], error: { message: 'boom' } };
+    mocks.files = { data: [], error: { message: 'boom' }, count: undefined };
     const res = await getGolfConversationFiles('c-1');
     expect(res.error).toBe('Failed to load files');
     expect(mocks.logServerError).toHaveBeenCalled();
@@ -170,10 +175,18 @@ describe('getGolfConversationFiles', () => {
 
   it('lists the files as before on a database without the rule', async () => {
     mocks.ruleMissing = true;
-    mocks.files = { data: [row('a', false)], error: null };
+    mocks.files = { data: [row('a', false)], error: null, count: 1 };
     const res = await getGolfConversationFiles('c-1');
     expect(res.files?.map((f) => f.id)).toEqual(['a']);
     expect(mocks.logServerError).not.toHaveBeenCalled();
     mocks.ruleMissing = false;
+  });
+
+  // Item 43: the list stopped at 100 with nothing saying there was more.
+  it('answers a page of 100 with the total, and the next page from where it is asked', async () => {
+    mocks.files = { data: [row('a', false)], error: null, count: 143 };
+    expect((await getGolfConversationFiles('c-1')).total).toBe(143);
+    await getGolfConversationFiles('c-1', 100);
+    expect(mocks.ranges).toEqual([[0, 99], [100, 199]]);
   });
 });

@@ -324,7 +324,11 @@ export function PreviewMessages({ state, view, play, role = 'coach' }: { state?:
   const [mutes, setMutes] = useState<Record<string, ChMute>>({});
   const muteOf = useCallback(async (id: string): Promise<ChMute> => mutes[id] ?? { muted: false, until: null }, [mutes]);
 
-  const files = useCallback(async (id: string) => (state === 'files-failed' ? null : design ? (designFiles[id] ?? []) : (previewFiles[id] ?? [])), [state, design]);
+  const files = useCallback(async (id: string, offset = 0) => {
+    if (state === 'files-failed') return null;
+    const all = design ? (designFiles[id] ?? []) : (previewFiles[id] ?? []);
+    return { files: all.slice(offset, offset + 100), total: all.length };
+  }, [state, design]);
   const addCandidates = useCallback(async () => (state === 'add-failed' ? null : { people: previewCandidates, mayShareLast: true }), [state]);
 
   const drafts = useRef(new Map<string, string>());

@@ -27,6 +27,8 @@ export function fileSize(b: number) {
 export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
   const toast = useToast();
   const [files, setFiles] = useState<ChFile[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const load = api.files;
@@ -35,7 +37,12 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
     setFailed(false);
     setFiles(null);
     load(conv.id)
-      .then((r) => live && (r ? setFiles(r) : setFailed(true)))
+      .then((r) => {
+        if (!live) return;
+        if (!r) return setFailed(true);
+        setFiles(r.files);
+        setTotal(r.total);
+      })
       .catch((err: unknown) => {
         // A null answer is reported where it is read; a throw is reported here.
         chReport(err, { surface: "messages.files", extra: { conversationId: conv.id } });
@@ -62,7 +69,27 @@ export function useConversationFiles(api: ChMessagesApi, conv: ChConv) {
     }
     tab.land(hit.url);
   };
-  return { files, failed, retry: () => setAttempt((n) => n + 1), open };
+  /** The next page, added under what is already listed (CH-7214 if it doesn't load; the list stays). */
+  const more = async () => {
+    if (!files || loadingMore) return;
+    setLoadingMore(true);
+    const r = await load(conv.id, files.length).catch((err: unknown) => {
+      chReport(err, { surface: "messages.files", action: "more", severity: "low", extra: { conversationId: conv.id } });
+      return null;
+    });
+    setLoadingMore(false);
+    if (!r) {
+      haptic("error");
+      toast({ tone: "error", title: "Couldn’t load more files", body: "Try again.", code: "CH-7214" });
+      return;
+    }
+    // A file sent meanwhile pushes one down onto the next page: it is listed once.
+    const have = new Set(files.map((f) => f.id));
+    setFiles([...files, ...r.files.filter((f) => !have.has(f.id))]);
+    // A page with nothing new ends the list, whatever was counted.
+    setTotal(r.files.some((f) => !have.has(f.id)) ? r.total : files.length);
+  };
+  return { files, total, failed, retry: () => setAttempt((n) => n + 1), open, more, loadingMore };
 }
 
 export const fileKind = (mime: string) =>

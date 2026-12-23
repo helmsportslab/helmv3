@@ -1160,6 +1160,23 @@ describe('Messages · phone', () => {
     expect(screen.queryByRole('group', { name: 'Filter conversations' })).toBeNull();
   });
 
+  // Item 43: past 100 files the list stopped, and nothing said there were more.
+  it('Details says how many files there are and reads the next page', async () => {
+    const user = userEvent.setup();
+    const file = (i: number) => ({ id: `f${i}`, messageId: `m${i}`, fileName: `Sheet ${i}.pdf`, mimeType: 'application/pdf', fileSize: 1024, sentAt: '2026-10-14T15:02:00Z', senderId: 'me' });
+    a.getGolfConversationFiles.mockImplementation(async (_id: string, offset = 0) => ({ files: offset === 0 ? [file(1), file(2), file(3)] : [file(4)], total: 4 }));
+    show();
+    await openDetails(user);
+    const panel = await screen.findByRole('region', { name: 'Photos and files' });
+    await waitFor(() => expect(panel.textContent).toContain('Sheet 1.pdf'));
+    expect(within(panel).getByText('Photos and files · 4')).toBeTruthy();
+    await user.click(within(panel).getByRole('button', { name: 'See all' }));
+    await user.click(within(panel).getByRole('button', { name: 'Show more files' }));
+    await waitFor(() => expect(panel.textContent).toContain('Sheet 4.pdf'));
+    expect(a.getGolfConversationFiles).toHaveBeenLastCalledWith('team', 3);
+    expect(within(panel).queryByRole('button', { name: 'Show more files' })).toBeNull();
+  });
+
   it('CH-7409 CH-7306 CH-7214 Details files load, say when there are none, and fail with Try again', async () => {
     const user = userEvent.setup();
     const first = deferred<{ files: [] }>();
@@ -1253,7 +1270,7 @@ describe('Messages · desktop Schedule and shared files (clickables 10, 13)', ()
     await openDetails(user);
     const row = await screen.findByRole('button', { name: /Room list\.pdf/ });
     expect(row.textContent).toMatch(/PDF · 48 KB · Today/);
-    expect(a.getGolfConversationFiles).toHaveBeenCalledWith('team');
+    expect(a.getGolfConversationFiles).toHaveBeenCalledWith('team', 0);
     await user.click(row);
     // The tab opens inside the tap, or iPhone Safari blocks it; the signed address fills it in.
     expect(open).toHaveBeenCalledWith('about:blank', '_blank');
