@@ -377,6 +377,28 @@ function readSeen(): Seen | null {
   }
 }
 
+/** Out of Home this long, the next opening is a new visit; sooner, it is the same one (a reload, or a tab away and back). */
+const VISIT_GAP_MS = 30 * 60_000;
+const VISIT_KEY = 'ch.home.visit.v1';
+
+/**
+ * The last look this visit compares with. The stored look moves on each time Home draws, so a second opening within one visit
+ * would find nothing new and the list would be gone; the look the visit began with is kept beside it, for this visit only.
+ */
+export function visitSeen(now: number = Date.now()): Seen | null {
+  try {
+    const raw = sessionStorage.getItem(VISIT_KEY);
+    const visit = raw ? (JSON.parse(raw) as { at?: unknown; seen?: Seen | null }) : null;
+    const same = typeof visit?.at === 'number' && now - visit.at < VISIT_GAP_MS;
+    const seen = same ? (visit!.seen ?? null) : readSeen();
+    sessionStorage.setItem(VISIT_KEY, JSON.stringify({ at: now, seen }));
+    return seen;
+  } catch {
+    // Storage blocked or a value that no longer parses: compare with the last look, as before.
+    return readSeen();
+  }
+}
+
 /**
  * What this device stores as its last look, or null to leave the stored one as it is. A part whose read failed keeps its
  * last look (its ids from `prev`): storing the empty list a failed read gives would show every one of its items as new on
@@ -429,7 +451,7 @@ export function SinceYouLooked({
   const read = useMarkReader();
   const clock = useChClock();
   useEffect(() => {
-    if (prev.current === undefined) prev.current = readSeen();
+    if (prev.current === undefined) prev.current = visitSeen();
     setChips(sinceChips(prev.current, rounds, event, changes, (id) => read(id).got));
     const seen = nextSeen(prev.current, rounds, event, changes, { rounds: roundsError, changes: changesError });
     if (!seen) return;

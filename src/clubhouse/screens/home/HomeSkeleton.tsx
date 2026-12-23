@@ -35,7 +35,10 @@ function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
 
 /** The board in waiting: the same grid and the same cards as the loaded page, a title each, grey blocks for what loads. */
 function BoardSkel({ phone }: { phone: boolean }) {
-  const player = useClubhouseRole() === 'player';
+  const role = useClubhouseRole();
+  const player = role === 'player';
+  /** A card whose name depends on who is looking keeps it back until the role is known: a player never sees a coach's titles flash by. */
+  const titled = (coachs: string, players: string) => (role == null ? '' : player ? players : coachs);
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
       <UpNextSkel phone={phone} player={player} />
@@ -44,12 +47,12 @@ function BoardSkel({ phone }: { phone: boolean }) {
         <Block w="100%" h={phone ? 80 : 120} />
         <Block w="100%" h={phone ? 24 : 18} />
       </HomeTile>
-      <HomeTile tile="scoring" title={player ? 'Scoring' : 'Team scoring'} mode="loading">
+      <HomeTile tile="scoring" title={titled('Team scoring', 'Scoring')} mode="loading">
         <Block w={120} h={44} />
         <Block w="70%" h={18} />
         <Block w="100%" h={phone ? 150 : 190} />
       </HomeTile>
-      <HomeTile tile="rounds" title={player ? 'Your rounds' : 'Recent rounds'} mode="loading">
+      <HomeTile tile="rounds" title={titled('Recent rounds', 'Your rounds')} mode="loading">
         <Block w="100%" h={48} />
         <Block w="100%" h={phone ? (player ? 104 : 130) : 84} />
         <Block w="100%" h={44} />
@@ -59,7 +62,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
         <Block w="100%" h={phone ? 80 : 60} />
         <Block w="70%" h={phone ? (player ? 46 : 30) : 18} />
       </HomeTile>
-      <HomeTile tile="queue" title={player ? 'From your coach' : 'Waiting on you'} mode="loading">
+      <HomeTile tile="queue" title={titled('Waiting on you', 'From your coach')} mode="loading">
         <Block w={48} h={phone ? 64 : 44} />
         <Block w="80%" h={phone ? 20 : 12} round />
         <Block w="60%" h={phone ? 30 : 18} />

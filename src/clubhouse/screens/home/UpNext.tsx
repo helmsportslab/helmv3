@@ -32,6 +32,23 @@ export function upNextLine(e: ChHomeEvent, now: Date | null, clockText: (s: stri
 const COINS = 6;
 
 /**
+ * The faces on the card: one per person, told apart by their golf_players id, so two players with one name are two coins and only
+ * the one who hasn't accepted is outlined. Names and ids line up only when every invitee has a name; without ids (a player's own
+ * Home) the coins go by place and none is outlined.
+ */
+export function upNextCoins(e: Pick<ChHomeEvent, 'invitees' | 'inviteeIds' | 'awaiting'>): { faces: Array<{ key: string; id: string | undefined; name: string; waiting: boolean }>; more: number } {
+  const people = e.invitees ?? [];
+  const ids = e.inviteeIds?.length === people.length ? e.inviteeIds : null;
+  const waitingIds = new Set((e.awaiting ?? []).map((p) => p.id));
+  const waitingNames = new Set((e.awaiting ?? []).map((p) => p.name));
+  const faces = people.slice(0, COINS).map((name, i) => {
+    const id = ids?.[i];
+    return { key: id ?? `${i}-${name}`, id, name, waiting: id ? waitingIds.has(id) : waitingNames.has(name) };
+  });
+  return { faces, more: people.length - faces.length };
+}
+
+/**
  * The Up next card (RD-002): the one green card. A label, the kind and time, the countdown, the title and place, a hairline, then
  * face coins with the going count and one action pill (Nudge for a coach, Accept for a player). Coins overlap by 6 px with a 2 px
  * ring in the card's own green, so no initial is clipped (I-2). A coin outlined with no fill is someone who hasn't accepted.
@@ -46,7 +63,7 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
   const mark = useRowMark()(e);
   const was = mark && !mark.change.partial ? markSub(e.location, mark.change, clock, false) : null;
   const people = e.invitees ?? [];
-  const waiting = new Set((e.awaiting ?? []).map((p) => p.name));
+  const coins = upNextCoins(e);
   const [answered, setAnswered] = useState(false);
   const asking = answered || asksToAccept(e);
   const boxed = asking || !!unaccepted;
@@ -75,11 +92,12 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
       {people.length > 0 && !asking && (
         <div className="ch-h-up__f">
           <span className="ch-h-up__coins" aria-hidden="true">
-            {people.slice(0, COINS).map((n) => (
-              <span key={n} className={'ch-h-up__coin' + (waiting.has(n) ? ' is-waiting' : '')}>
-                <Avatar name={n} size="sm" />
+            {coins.faces.map((f) => (
+              <span key={f.key} className={'ch-h-up__coin' + (f.waiting ? ' is-waiting' : '')}>
+                <Avatar name={f.name} id={f.id} size="sm" />
               </span>
             ))}
+            {coins.more > 0 && <span className="ch-h-up__more ch-num">+{coins.more}</span>}
           </span>
           <span className="ch-h-up__going ch-num">{e.going != null ? `${e.going} of ${people.length} going` : `${people.length} invited`}</span>
           {unaccepted?.nudge && (

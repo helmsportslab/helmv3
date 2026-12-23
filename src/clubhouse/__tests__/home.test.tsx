@@ -131,21 +131,21 @@ beforeEach(() => {
 // Tests here read the drawn hero figures: the session has already seen their screens.
 seenFirstViews();
 describe('Home · reads that fail', () => {
-  it('CH-2201 21402 the week does not load: the page says so once and each card quietly, never an empty week', async () => {
+  it('CH-2201 21402 the week does not load: the desk, which draws no schedule changes, names only its own cards, never an empty week', async () => {
     tables.current = { golf_events: { error: { message: 'boom' } } };
     const data = await load();
     expect(data.week.error).toBe(true);
     logged('events');
     wrap(<CoachHome data={data} now={PREVIEW_HOME_NOW} />);
-    // The same read fails the schedule changes too, so it is two parts: one notice for the page, a quiet line on each card.
-    expect(code('CH-1209')).not.toBeNull();
+    // The same read fails the schedule changes too, but only the phone lists those: here it is one part, said on its own cards.
+    expect(code('CH-1209')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/schedule changes/i);
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('failed');
-    expect(week.textContent).toContain('Didn’t load');
+    expect(week.textContent).toContain('This week’s schedule didn’t load');
     expect(slotMode()).toBe('failed');
     expect(screen.queryByText('No events this week')).toBeNull();
-    expect(within(week).queryByRole('button', { name: 'Try again' })).toBeNull();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.setup().click(within(week).getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalled();
   });
 
@@ -316,7 +316,7 @@ describe('Home · empty', () => {
 describe('Home · loading, motion, haptics, accessibility', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('CH-2401 the route skeleton is busy and shaped like the page: the same board of tiles, each with its title and grey blocks', () => {
+  it('CH-2401 the route skeleton is busy and shaped like the page: the same board of tiles, each with grey blocks and the titles that are the same for a coach and a player', () => {
     wrap(<HomeSkeleton />);
     const main = code('CH-2401')!;
     expect(main.getAttribute('aria-busy')).toBe('true');
@@ -325,19 +325,20 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     expect(boards).toHaveLength(2);
     for (const board of boards) {
       expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'scoring', 'rounds', 'week', 'queue']);
-      expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
+      expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', '', '', 'This week', '']);
     }
     expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs, .ch-h-dash')).toBeNull();
   });
 
-  it('CH-2802 each day says how many events it has, in words', () => {
+  it('CH-2802 each day opens the calendar on that day, and its link says the date and how many events it has', () => {
     wrap(<WeekTile days={PREVIEW_HOME.week.days} note={null} fail={false} />);
     const days = [...document.querySelectorAll('.ch-h-wk > li')];
     expect(days).toHaveLength(7);
     // The letters are the only visible day names; the words are for a screen reader.
     expect(days.map((d) => d.firstElementChild!.textContent)).toEqual(PREVIEW_HOME.week.days.map((d) => d.weekday.slice(0, 1).toUpperCase()));
-    const said = (d: Element) => d.querySelector('.ch-sr-only')!.textContent!;
-    expect(said(document.querySelector('.ch-h-wk [aria-current="date"]')!)).toMatch(/^Wednesday, today: 4 events/);
+    const said = (d: Element) => d.querySelector('a')!.getAttribute('aria-label')!;
+    expect(said(document.querySelector('.ch-h-wk [aria-current="date"]')!)).toMatch(/^Wednesday, [A-Z][a-z]{2} \d{1,2}, today: 4 events/);
+    expect(days.map((d) => d.querySelector('a')!.getAttribute('href'))).toEqual(PREVIEW_HOME.week.days.map((d) => `/golf/dashboard/calendar?date=${d.date}`));
     for (const [i, d] of PREVIEW_HOME.week.days.entries()) {
       const n = d.eventCount;
       expect(said(days[i]!)).toContain(n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`);
@@ -977,7 +978,7 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('ready');
     expect(week.querySelectorAll('.ch-h-wk__dot.is-ring')).toHaveLength(3);
-    expect([...week.querySelectorAll('.ch-sr-only')].map((n) => n.textContent).filter((t) => t!.includes('a competition or trip'))).toHaveLength(3);
+    expect(within(week).getAllByRole('link', { name: /a competition or trip/ })).toHaveLength(3);
   });
 });
 
@@ -1260,6 +1261,9 @@ describe('Home · the page’s contracts on the redesign', () => {
   });
 
   it('21901 20301 at 820px and below Home is the phone Home, in its own order, and none of the desktop page', () => {
+    // This device looked before, and this is a new visit.
+    sessionStorage.clear();
+    localStorage.setItem('ch.home.seen.v1', JSON.stringify({ rounds: [], event: null, changes: [] }));
     window.matchMedia = ((q: string) => ({ ...real(q), matches: q === PHONE })) as typeof window.matchMedia;
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(document.querySelector('.ch-h-main--desk')).toBeNull();

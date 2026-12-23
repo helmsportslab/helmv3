@@ -82,7 +82,7 @@ export function PlayerScoringTile({ data, ...c }: Common & { data: Pick<ChPlayer
   const stats = rebuiltHref('/golf/dashboard/stats', 'player');
   const label = m.points.length === 1 ? `Your scoring, one round of ${formatFixed(m.points[0]!.value)}.` : `Your scoring over your last ${m.points.length} rounds, from ${formatFixed(m.points[0]?.value)} to ${formatFixed(m.points[m.points.length - 1]?.value)}.`;
   return (
-    <HomeTile data-ctl="CTL-P002-101" {...base} meta={`Last ${m.points.length}`} href={stats} linkLabel="Open your stats" ctl="CTL-P002-072">
+    <HomeTile data-ctl="CTL-P002-101" {...base} meta={m.points.length === 1 ? 'One round' : `Last ${m.points.length}`} href={stats} linkLabel="Open your stats" ctl="CTL-P002-072">
       <Average value={avg} verdict={m.points.length === 1 ? soFar(1) : (m.verdict ?? 'Your average over your last rounds')} />
       <ScoreLine points={m.points} format={(v) => formatFixed(v)} par={m.par} parLabel={m.par != null ? `Par ${m.par}` : undefined} label={label} />
     </HomeTile>

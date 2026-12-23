@@ -20,6 +20,7 @@ import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTou
 import { formatFixed } from '../lib/format';
 import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
 import { dayMonth } from './home-trips';
+import { firstAsk } from '../screens/home/asks-parts';
 
 export { legRows } from './leg-rows';
 export type { ChLegKey, ChPlayerLeg } from './leg-rows';
@@ -77,6 +78,8 @@ export interface ChPlayerHome {
    * yet" (CH-2312) asks this, not the 18-hole lists: a player with only nines has posted. Absent (fixtures): the lists decide.
    */
   hasRounds?: boolean;
+  /** They joined this team within the last NEW_HERE_DAYS: with nothing on the page yet, the greeting is the welcome. */
+  newHere?: true;
   /** Oldest to newest, 18-hole countable rounds, up to SCORING_MAX. */
   scoring: { points: ChScoringPoint[]; error: boolean };
   sgPerRound: number | null;
@@ -122,6 +125,8 @@ export interface ChPlayerAsks {
    * page draws three. Absent (fixtures): the row of counts.
    */
   items?: ChAskItem[];
+  /** The ask to answer first (asks-parts.ts `firstAsk`), chosen from all of them, not only the `items` sent. */
+  first?: ChAskItem | null;
 }
 
 /** One thing the coach asked of the player (HOME-6), with what its row says and does. */
@@ -191,7 +196,9 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     visibleMeetings: weekRead.then((w) => w.meetingIds),
   });
   const openRead = loadOpenRound(supabase, input.playerId);
-  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open] = await Promise.all([
+  // The welcome is for a player's first week on the team only.
+  const joinedRead = Promise.resolve(supabase.from('golf_team_members').select('joined_at').eq('team_id', input.teamId).eq('player_id', input.playerId).maybeSingle());
+  const [{ greeting, todayLabel, tz, day }, wk, roundsRes, playerRes, teamRes, latest, cache, bench, coachUserId, asks, changes, open, joinedRes] = await Promise.all([
     readSpan('home.player', 'clock', clockRead),
     readSpan('home.player', 'week', weekRead),
     readSpan('home.player', 'rounds', roundsRead),
@@ -204,9 +211,12 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     readSpan('home.player', 'asks', asksRead),
     readSpan('home.player', 'changes', changesRead),
     readSpan('home.player', 'open', openRead),
+    readSpan('home.player', 'joined', joinedRead),
   ]);
   if (playerRes.error) log('player', playerRes.error);
   if (teamRes.error) log('team', teamRes.error);
+  // Not knowing when they joined only costs the welcome: the page greets them by the day.
+  if (joinedRes.error) log('joined', joinedRes.error);
   // Settled already (the rounds read waits on it): whether the player has posted at all, nines included (CH-2312).
   const raw = await rawRead;
 
@@ -244,6 +254,7 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     latest: { rounds: sgAsCounted(latest.rounds, roundsRes.rounds, roundsRes.sgEarly), newestDay: latest.newestDay, error: roundsRes.error, holesError: latest.holesError },
     scoring: { points, error: roundsRes.error },
     hasRounds: !raw.error && raw.rounds.length > 0,
+    ...(joinedLately(joinedRes.data?.joined_at ?? null, now) ? { newHere: true as const } : {}),
     sgPerRound: sg?.total ?? null,
     ...(roundsRes.sgUnknown ? { sgBasisUnknown: true as const } : {}),
     scoringLast10: roundsRes.error ? null : playerScoringAverage(roundsRes.rounds),
@@ -259,6 +270,15 @@ export async function loadPlayerHome(input: { teamId: string; playerId: string; 
     ...(changes.error ? { changesError: true as const } : {}),
     marks: input.marks ?? [],
   };
+}
+
+/** A player counts as new to the team for the seven days after they joined. */
+export const NEW_HERE_DAYS = 7;
+
+/** Whether a player joined within the last NEW_HERE_DAYS; an unknown date is not new. */
+export function joinedLately(joinedAt: string | null, now: Date): boolean {
+  const at = joinedAt ? Date.parse(joinedAt) : Number.NaN;
+  return !Number.isNaN(at) && now.getTime() - at < NEW_HERE_DAYS * 86_400_000;
 }
 
 const coachOnlyOut = ({ awaiting: _a, inviteeIds: _i, ...e }: ChHomeEvent): ChHomeEvent => e;
@@ -366,7 +386,8 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const todo: ChAskItem[] = [...due]
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));
-  return { rsvps, acks, tasksDue, items: [...replies, ...posts, ...todo].slice(0, ASK_ITEMS_READ) };
+  const all = [...replies, ...posts, ...todo];
+  return { rsvps, acks, tasksDue, items: all.slice(0, ASK_ITEMS_READ), first: firstAsk(all, await input.today) };
 }
 
 /** A post's first line, cut to a phone row ("Bus leaves the lot Sunday at 7:00 AM"); null with no body. */

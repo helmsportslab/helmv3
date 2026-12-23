@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1971 controls in 447 files; 21 forward their caller's id.
+1972 controls in 447 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -24,7 +24,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
-- CTL-P001-001 70 `LedgerRow` "{title}" (href)
+- CTL-P001-001 71 `LedgerRow` "{title}" (href)
 
 ### `src/clubhouse/shell/AccountSheet.tsx`
 
@@ -172,7 +172,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P002 Home
 
-64 controls.
+65 controls.
 
 ### `src/clubhouse/screens/home/Brief.tsx`
 
@@ -188,16 +188,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/home/CoachAsks.tsx`
 
 - CTL-P002-002 56 `Link` "From your coach {map}" (link, href)
-- CTL-P002-085 185 `Link` "See all in Team Hub" (link, href)
-- CTL-P002-086 210 `Button` "Got it" (button, onClick)
-- CTL-P002-087 214 `Button` "Open {title}" (button, href)
+- CTL-P002-085 181 `Link` "See all in Team Hub" (link, href)
+- CTL-P002-086 206 `Button` "Got it" (button, onClick)
+- CTL-P002-087 210 `Button` "Open {title}" (button, href)
 
 ### `src/clubhouse/screens/home/CoachHome.tsx`
 
-- CTL-P002-093 132 `NewEventButton` "New event (ledger)" (button) CH-2213
-- CTL-P002-094 140 `InvitePlayersButton` "Invite players (led…" (button) CH-2212
-- CTL-P002-095 150 `InvitePlayersButton` "Invite players (led…" (button) CH-2206
-- CTL-P002-096 154 `NewEventButton` "New event (ledger)" (button) CH-2205
+- CTL-P002-093 133 `NewEventButton` "New event (ledger)" (button) CH-2213
+- CTL-P002-094 141 `InvitePlayersButton` "Invite players (led…" (button) CH-2212
+- CTL-P002-095 151 `InvitePlayersButton` "Invite players (led…" (button) CH-2206
+- CTL-P002-096 155 `NewEventButton` "New event (ledger)" (button) CH-2205
 
 ### `src/clubhouse/screens/home/DayCard.tsx`
 
@@ -209,8 +209,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P002-014 199 `Link` "{All day|{replace}} {title} {{location…" (link, href)
 - CTL-P002-015 239 `Link` "{body}" (link, href)
 - CTL-P002-016 254 `Link` "Calendar" (link, href)
-- CTL-P002-017 462 `LedgerRow` "{label}" (onClick)
-- CTL-P002-018 464 `LedgerRow` "{label}" (href)
+- CTL-P002-017 484 `LedgerRow` "{label}" (onClick)
+- CTL-P002-018 486 `LedgerRow` "{label}" (href)
 
 ### `src/clubhouse/screens/home/HomeActions.tsx`
 
@@ -249,12 +249,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/PlayerHome.tsx`
 
-- CTL-P002-063 86 `Button` "Message coach" (button, href)
-- CTL-P002-064 90 `Button` "New round" (button, href)
+- CTL-P002-063 87 `Button` "Message coach" (button, href)
+- CTL-P002-064 91 `Button` "New round" (button, href)
 
 ### `src/clubhouse/screens/home/QueueTile.tsx`
 
-- CTL-P002-097 98 `Link` "{count} {replace}{· {sub}|{…}}" (link, onClick, href)
+- CTL-P002-097 111 `Link` "{count} {replace}{· {sub}|{…}}" (link, onClick, href)
 
 ### `src/clubhouse/screens/home/RoundSheet.tsx`
 
@@ -264,14 +264,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/RoundsTile.tsx`
 
-- CTL-P002-006 41 `Link` "{playerName}, {score}{, {said}…" (link, onClick, href)
-- CTL-P002-098 73 `Link` "{playerName}, {score}{, {said}…" (link, onClick, href)
-- CTL-P002-099 123 `HomeTile` "{{map}|}" (href)
+- CTL-P002-006 44 `Link` "{join}. Open recap" (link, onClick, href)
+- CTL-P002-098 83 `Link` "{join}. Open recap" (link, onClick, href)
+- CTL-P002-099 136 `HomeTile` "{{map}|}" (href)
 
 ### `src/clubhouse/screens/home/ScoringTile.tsx`
 
-- CTL-P002-100 56 `HomeTile` "Team scoring (ledger)" (href)
-- CTL-P002-101 73 `HomeTile` "Scoring (ledger)" (href)
+- CTL-P002-100 67 `HomeTile` "Team scoring (ledger)" (href)
+- CTL-P002-101 85 `HomeTile` "Scoring (ledger)" (href)
 
 ### `src/clubhouse/screens/home/TeammatesLiveCard.tsx`
 
@@ -279,15 +279,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/TodaysPlan.tsx`
 
-- CTL-P002-090 113 `Button` "New plan" (button, href)
-- CTL-P002-102 143 `Button` "New plan" (button, href)
-- CTL-P002-103 177 `HomeTile` "{title} {{detail}|} {{{label}|}|}" (href)
+- CTL-P002-090 117 `Button` "New plan" (button, href)
+- CTL-P002-102 167 `Button` "New plan" (button, href)
+- CTL-P002-103 201 `HomeTile` "{title} {{detail}|} {{{label}|}|}" (href)
 
 ### `src/clubhouse/screens/home/UpNext.tsx`
 
-- CTL-P002-077 63 `Link` "{title}" (link, onClick, href)
-- CTL-P002-079 84 `Link` "{aria}" (link, onClick, href)
-- CTL-P002-073 102 `Link` "{body}" (link, onClick, href)
+- CTL-P002-077 82 `Link` "{title}" (link, onClick, href)
+- CTL-P002-079 104 `Link` "{aria}" (link, onClick, href)
+- CTL-P002-073 122 `Link` "{body}" (link, onClick, href)
 
 ### `src/clubhouse/screens/home/UpNextAccept.tsx`
 
@@ -305,7 +305,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/WeekTile.tsx`
 
-- CTL-P002-105 93 `HomeTile` "{map} {{line}|}" (href)
+- CTL-P002-105 104 `HomeTile` "{map} {{line}|}" (href)
+- CTL-P002-106 117 `Link` "{dayWords}" (link, href)
 
 ## P003 Roster
 

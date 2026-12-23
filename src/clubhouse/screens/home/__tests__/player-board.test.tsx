@@ -22,7 +22,7 @@ import { QueueTile } from '../QueueTile';
 import { RoundsTile } from '../RoundsTile';
 import { ScoreLine } from '../ScoreLine';
 import { PlayerScoringTile } from '../ScoringTile';
-import { playerAsksTile, playerScoring, queueDots, roundsTile } from '../board-model';
+import { playerAsksTile, playerScoring, queueDots } from '../board-model';
 
 afterEach(cleanup);
 
@@ -231,7 +231,7 @@ const asksOf = (items: ChAskItem[]): ChPlayerAsks => ({
 });
 
 describe('QueueTile as the player’s From your coach', () => {
-  it('the total, one dot per ask with the largest kind in the lead, and one line; a tap opens the sheet that lists the asks', async () => {
+  it('the total, one dot per ask with the largest kind in the lead, and the ask to answer first by name; a tap opens the sheet that lists the asks', async () => {
     const user = userEvent.setup();
     // Four asks, three drawn (ASKS_SHOWN): the rest are a See all in Team Hub away.
     const asks = asksOf([ev('a'), ack('c'), task('d'), ev('b')]);
@@ -241,7 +241,7 @@ describe('QueueTile as the player’s From your coach', () => {
     expect(t.querySelector('.ch-h-total')!.textContent).toBe('4');
     expect(t.querySelectorAll('.ch-h-dots i')).toHaveLength(4);
     expect(t.querySelectorAll('.ch-h-dots i.is-lead')).toHaveLength(2);
-    expect(t.querySelector('.ch-h-qline')!.textContent).toBe('2 to accept');
+    expect([...t.querySelectorAll('.ch-h-qline')].map((x) => x.textContent)).toEqual(['Event a', expect.stringMatching(/^To accept · .+ · and 3 more$/)]);
     // The sheet is closed until the chevron is tapped, and it is a button (the card opens a sheet, not a page).
     expect(document.querySelector('dialog')!.textContent).toBe('');
     await user.click(within(t).getByRole('button', { name: 'From your coach: 4. Open the list' }));
@@ -274,7 +274,7 @@ describe('QueueTile as the player’s From your coach', () => {
       const t = tile('queue');
       expect(t.getAttribute('data-ch-mode')).toBe('empty');
       expect(t.querySelector('.ch-h-tile__empty-line')!.textContent).toBe('Nothing from your coach');
-      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Forms and requests from your coach land here.');
+      expect(t.querySelector('.ch-h-tile__empty-sentence')!.textContent).toBe('Events to accept, posts to acknowledge and tasks due land here.');
       expect(within(t).queryAllByRole('button')).toHaveLength(0);
       expect(within(t).queryAllByRole('link')).toHaveLength(0);
       cleanup();

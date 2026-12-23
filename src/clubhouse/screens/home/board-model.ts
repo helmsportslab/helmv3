@@ -5,7 +5,7 @@ import { weekdayMonthDay } from '../../lib/dates';
 import { formatSigned, toParWords } from '../../lib/format';
 import { changeSe, deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
 import { queueParts } from './CoachQueue';
-import { asksParts } from './asks-parts';
+import { askNote, asksParts, firstAsk } from './asks-parts';
 import { PLAN_REASSURE } from './todays-plan-model';
 
 /**
@@ -80,6 +80,8 @@ export interface QueueTileModel {
   dots: string[];
   /** The largest kind's words, or null with nothing waiting. */
   line: string | null;
+  /** The player's card names the ask to answer first, what it wants and by when, and how many more there are, in place of `line`. */
+  first?: { title: string; note: string; more: number };
   /** Part of the read didn't load: the total counts the rest, and the tile says "Some items didn’t load". */
   partial: boolean;
   /** Nothing loaded at all: the card failed (the caller draws the failed body, never a 0). */
@@ -115,15 +117,25 @@ export function coachQueueTile(queue: ChCoachQueue | null | undefined): QueueTil
   return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: failed && !allNull, failed: allNull };
 }
 
-/** The player's From your coach, from `asksParts` (rsvps, acks, tasks). */
-export function playerAsksTile(asks: ChPlayerAsks | null | undefined, error: boolean): QueueTileModel {
+/** The player's From your coach, from `asksParts` (rsvps, acks, tasks), naming the ask to answer first when the asks themselves loaded. */
+export function playerAsksTile(asks: ChPlayerAsks | null | undefined, error: boolean, today: string | null = null): QueueTileModel {
   if (error) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: true };
   if (!asks) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const words = asksParts(asks);
   const counts = [asks.rsvps ?? 0, asks.acks ?? 0, asks.tasksDue ?? 0].filter((n) => n > 0);
   const keys = [asks.rsvps ? 'rsvps' : null, asks.acks ? 'acks' : null, asks.tasksDue ? 'tasks' : null].filter((k): k is string => !!k);
   const kinds = sortKinds(words.map((text, i) => ({ key: keys[i]!, count: counts[i]!, text, href: null })));
-  return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: false, failed: false };
+  const total = kinds.reduce((s, k) => s + k.count, 0);
+  const lead = asks.first ?? firstAsk(asks.items ?? [], today);
+  return {
+    total,
+    kinds,
+    dots: queueDots(kinds),
+    line: kinds[0]?.text ?? null,
+    ...(lead ? { first: { title: lead.title, note: askNote(lead, today), more: total - 1 } } : {}),
+    partial: false,
+    failed: false,
+  };
 }
 
 /* ── Recent rounds ── */

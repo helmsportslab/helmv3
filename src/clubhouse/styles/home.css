@@ -4553,6 +4553,11 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
 }
+.ch-h-plan__names {
+  margin: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
 .ch-h-plan__strip {
   display: flex;
   flex: 1;
@@ -4839,6 +4844,14 @@ button.ch-h-tile__go {
   outline: var(--ch-hairline-w) dashed var(--ch-on-green-3);
   outline-offset: calc(var(--ch-hairline-w) * -1);
 }
+/* How many more are invited than the faces show. */
+.ch-h-up__more {
+  align-self: center;
+  margin-inline-start: var(--ch-space-1);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink);
+}
 .ch-h-up__going {
   font: var(--ch-type-17);
   letter-spacing: var(--ch-track-17);
@@ -5123,6 +5136,16 @@ button.ch-h-tile__go {
   font: var(--ch-type-13-medium);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
+}
+/* A day's own link covers its letter and dots, over the card's. */
+.ch-h-wk > li {
+  position: relative;
+}
+.ch-h-tile.is-pressable .ch-h-wk a.ch-h-wk__go:not(.ch-h-tile__go) {
+  position: absolute;
+  inset: calc(var(--ch-space-1) * -1) 0;
+  z-index: 1;
+  border-radius: var(--ch-radius-sm);
 }
 .ch-h-wk > li > span:first-child {
   display: grid;
