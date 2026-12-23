@@ -24,6 +24,7 @@ import { ThreadClassSub } from '../ThreadClassSub';
 import { Tooltip } from '../../../ui/Tooltip';
 import { ConversationSearch } from '../details-v2';
 import { useFirstUnread, useOpenAtUnread } from '../use-first-unread';
+import { useReadOnReturn } from '../use-read-on-return';
 import { useThreadHistory } from './use-thread-history';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
@@ -113,6 +114,7 @@ export function Thread({
   const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing || unread.holding });
   // After the anchor's own effects, so the New line has the last word on where the thread opens.
   useOpenAtUnread(scroller, conv.id, unread.messageId, unread.settled);
+  useReadOnReturn({ convId: conv.id, atEnd: anchor.atEnd, unread: conv.unread, msgs: api.msgs, markOpenRead: api.markOpenRead });
   const reducedMotion = useChReducedMotion();
   useThreadMakeRoom(scroller, history.count, true, reducedMotion);
   // The same send, arrival and jump hooks as the phone (MOT-SEND-7, -12, MOT-JMP-3): the artifact runs them on both devices.

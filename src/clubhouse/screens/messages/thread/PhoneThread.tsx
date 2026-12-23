@@ -24,6 +24,7 @@ import { personOf } from '../person-of';
 import { Info, Reply, Copy, Pencil, Trash2, Flag, Ban, ShieldMinus } from 'lucide-react';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { useFirstUnread, useOpenAtUnread } from '../use-first-unread';
+import { useReadOnReturn } from '../use-read-on-return';
 import { useThreadHistory } from './use-thread-history';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
@@ -145,6 +146,7 @@ function PhoneThreadContent({
   const anchor = useThreadAnchor(scroller, { convId: conv.id, count: history.count, lastMine: !!api.msgs.at(-1)?.mine, typing: api.typing, paused: focusing || unread.holding });
   // After the anchor's own effects, so the New line has the last word on where the thread opens.
   useOpenAtUnread(scroller, conv.id, unread.messageId, unread.settled);
+  useReadOnReturn({ convId: conv.id, atEnd: anchor.atEnd, unread: conv.unread, msgs: api.msgs, markOpenRead: api.markOpenRead });
   const reducedMotion = useChReducedMotion();
   useFocusMessage(scroller, { target: api.focusMessageId ?? null, loading: api.msgsLoading || history.seeking, count: api.msgs.length, reduced: reducedMotion, onDone: (id) => api.messageFocused?.(id), toEnd: anchor.toEnd });
   useThreadDragTimes(scroller, true, threadReduced);

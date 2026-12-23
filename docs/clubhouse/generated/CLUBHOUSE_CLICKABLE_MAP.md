@@ -1079,15 +1079,15 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/PhoneThread.tsx`
 
-- CTL-P007-132 178 `button` "Details for {title|firstName}" (button, onClick)
-- CTL-P007-133 189 `PhoneIconAction` "Details" (onClick)
-- CTL-P007-134 252 `SheetRow` "Reply" (onClick)
-- CTL-P007-135 257 `SheetRow` "{Copy poll|Copy}" (onClick)
-- CTL-P007-136 258 `SheetRow` "Edit" (onClick)
-- CTL-P007-137 261 `SheetRow` "Delete" (onClick)
-- CTL-P007-162 263 `SheetRow` "Report…" (onClick)
-- CTL-P007-163 265 `SheetRow` "Block {senderFirst}" (onClick)
-- CTL-P007-164 268 `SheetRow` "Remove message" (onClick)
+- CTL-P007-132 180 `button` "Details for {title|firstName}" (button, onClick)
+- CTL-P007-133 191 `PhoneIconAction` "Details" (onClick)
+- CTL-P007-134 254 `SheetRow` "Reply" (onClick)
+- CTL-P007-135 259 `SheetRow` "{Copy poll|Copy}" (onClick)
+- CTL-P007-136 260 `SheetRow` "Edit" (onClick)
+- CTL-P007-137 263 `SheetRow` "Delete" (onClick)
+- CTL-P007-162 265 `SheetRow` "Report…" (onClick)
+- CTL-P007-163 267 `SheetRow` "Block {senderFirst}" (onClick)
+- CTL-P007-164 270 `SheetRow` "Remove message" (onClick)
 
 ### `src/clubhouse/screens/messages/thread/SendState.tsx`
 
@@ -1095,10 +1095,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/messages/thread/Thread.tsx`
 
-- CTL-P007-143 158 `IconButton` "All conversations" (button, onClick)
-- CTL-P007-144 179 `IconButton` "Search in conversation" (button, onClick)
-- CTL-P007-145 182 `a` "Schedule" (link, href)
-- CTL-P007-146 192 `button` "Details" (button, onClick)
+- CTL-P007-143 160 `IconButton` "All conversations" (button, onClick)
+- CTL-P007-144 181 `IconButton` "Search in conversation" (button, onClick)
+- CTL-P007-145 184 `a` "Schedule" (link, href)
+- CTL-P007-146 194 `button` "Details" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/composer-parts.tsx`
 

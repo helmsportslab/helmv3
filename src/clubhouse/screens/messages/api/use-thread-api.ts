@@ -12,7 +12,7 @@ import { chReport } from '../../../lib/track';
  * Package B: the open thread, sending, retry, typing and the composer's recovery state.
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
-export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' | 'attachmentRecovery' | 'classDay' | 'msgs' | 'msgsLoading' | 'msgsError' | 'msgsStale' | 'refetchMsgs' | 'older' | 'typing' | 'typingUserIds' | 'onTyping' | 'loadPendingAttachmentSend' | 'retryPendingAttachmentSend' | 'send' | 'sendFiles' | 'retry' | 'discard' | 'sendWaiting'> {
+export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' | 'attachmentRecovery' | 'classDay' | 'msgs' | 'msgsLoading' | 'msgsError' | 'msgsStale' | 'refetchMsgs' | 'older' | 'typing' | 'typingUserIds' | 'onTyping' | 'loadPendingAttachmentSend' | 'retryPendingAttachmentSend' | 'send' | 'sendFiles' | 'retry' | 'discard' | 'sendWaiting' | 'markOpenRead'> {
   const { data, attachmentRecovery, attempt, autoOpened, chMsgs, classOn, convTeamId, drafts, fail, getPendingAttachmentSend, msgs, privateTyping, retryPendingAttachmentSend, select, selectedId, sendMessageWithAttachments, teamClass, toast, safety } = ctx;
   // App Store 1.2: someone the viewer blocked is never shown typing. A typing signal with no id (the legacy public topic)
   // still shows unless the only ids known are blocked ones.
@@ -94,6 +94,9 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
           }
         });
         return queued ? 'queued' : ok;
+      },
+      markOpenRead: () => {
+        if (selectedId && selectedId !== autoOpened) void msgs.markRead();
       },
       sendFiles: async (text, files, replyToId, opts) => {
         if (!selectedId) return false;

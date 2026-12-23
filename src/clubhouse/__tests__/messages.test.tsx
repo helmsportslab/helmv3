@@ -1302,6 +1302,48 @@ describe('Messages · behaviour contracts (P007, docs/clubhouse/pages/P007-messa
     expect(live.msgs.markRead).not.toHaveBeenCalled();
   });
 
+  // Item 32: coming back to a chat left open never marked what had arrived while you were away.
+  const away = (hidden: boolean) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  it('returning to an open chat at its end marks what arrived while away', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [{ ...team, unread_count: 0 }];
+    const view = show();
+    await user.click((await screen.findAllByRole('button', { name: /^(?!Actions for ).*Varsity team/ }))[0]!);
+    live.msgs.markRead.mockClear();
+    act(() => away(true));
+    live.msgs.messages = [mine, { id: 'late', conversation_id: 'team', sender_id: 'jonah', content: 'Running late', created_at: '2026-10-14T18:30:00Z', isRead: false }];
+    view.rerender(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <Messages data={data} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    expect(live.msgs.markRead).not.toHaveBeenCalled();
+    act(() => away(false));
+    expect(live.msgs.markRead).toHaveBeenCalledTimes(1);
+    // Coming back again with nothing new marks nothing.
+    act(() => away(true));
+    act(() => away(false));
+    expect(live.msgs.markRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('the thread the desktop opened by itself is not read by coming back', async () => {
+    live.convs.conversations = [{ ...team, unread_count: 2 }];
+    show();
+    await screen.findByRole('textbox', { name: /Message Varsity team/ });
+    live.msgs.markRead.mockClear();
+    act(() => away(true));
+    act(() => away(false));
+    expect(live.msgs.markRead).not.toHaveBeenCalled();
+  });
+
   it('70102 a ?conversation= link opens that thread and cleans the address', async () => {
     live.convs.conversations = [team, dm];
     params.current = new URLSearchParams('conversation=dm');

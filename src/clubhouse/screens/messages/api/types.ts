@@ -72,6 +72,8 @@ export interface ChMessagesApi {
   /** The thread's refresh failed while an earlier copy is shown (CH-7216). */
   msgsStale?: boolean;
   refetchMsgs: () => void;
+  /** Marks the open chat read, as when it is returned to at its end. A thread the desktop opened by itself is left alone. */
+  markOpenRead?: () => void;
   /** How many messages were unread when the open conversation was picked, before reading it took the count down. */
   openedUnread?: number;
   /** What is above the messages loaded (messages-01): pages of older ones as the reader scrolls up. */
