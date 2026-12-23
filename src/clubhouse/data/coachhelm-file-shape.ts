@@ -346,6 +346,7 @@ export interface ChFileTrack {
   assigned: number;
   improved: number;
   noChange: number;
+  worse: number;
   /** Assigned with no measured outcome yet. */
   open: number;
   rows: ChFileTrackRow[];
@@ -354,21 +355,23 @@ export interface ChFileTrack {
 const OUTCOME: Record<string, ChFileTrackRow['word']> = { improved: 'Improved', no_change: 'No change', worsened: 'Got worse' };
 
 /** Counts, and one row per measured focus. A delta only at three rounds after; nothing measured is "Not measured yet" on the card, never a zero that reads as a failure. */
-export function toChFileTrack(rows: ReadonlyArray<{ id: string; title: string; outcome_status: string | null; completed_at: string | null; from_insight_id: string | null }>, attribution: ReadonlyArray<{ insight_id: string; baseline_value: number; post_value: number; n_rounds_after: number }>, zone: string): ChFileTrack {
+export function toChFileTrack(rows: ReadonlyArray<{ id: string; title: string; outcome_status: string | null; completed_at: string | null; from_insight_id: string | null; /** Who set it, "Coach Reed". */ coach?: string }>, attribution: ReadonlyArray<{ insight_id: string; baseline_value: number; post_value: number; n_rounds_after: number }>, zone: string): ChFileTrack {
   const byInsight = new Map(attribution.filter((a) => a.n_rounds_after >= 3).map((a) => [a.insight_id, a]));
   const out: ChFileTrackRow[] = [];
   let improved = 0;
   let noChange = 0;
+  let worse = 0;
   for (const r of rows) {
     const word = OUTCOME[r.outcome_status ?? ''] ?? null;
     if (word === 'Improved') improved++;
     if (word === 'No change') noChange++;
+    if (word === 'Got worse') worse++;
     if (!word) continue;
     const a = r.from_insight_id ? byInsight.get(r.from_insight_id) : undefined;
     const delta = a ? `${formatSigned(a.baseline_value).replace('+', '')} to ${formatSigned(a.post_value).replace('+', '')}` : null;
-    out.push({ id: r.id, title: r.title, word, meta: [delta, fileDay(r.completed_at, zone)].filter(Boolean).join(' · ') });
+    out.push({ id: r.id, title: r.title, word, meta: [r.coach, delta, fileDay(r.completed_at, zone)].filter(Boolean).join(' · ') });
   }
-  return { assigned: rows.length, improved, noChange, open: rows.length - out.length, rows: out };
+  return { assigned: rows.length, improved, noChange, worse, open: rows.length - out.length, rows: out };
 }
 
 export interface ChFileDismissed {
@@ -394,11 +397,69 @@ export interface ChFileCards {
   learning?: ChDeepInsight[];
   /** Reads past the Board's caps, for the player's card note. */
   more: number;
+  /** "From last season": set when no round has been played lately, so the open reads are drawn as older ones (`oldReadsLine`). */
+  from?: string | null;
   sg: ChFileSg | null;
   plan: ChFilePlan | null;
   field: ChFileField | null;
   intent?: ChFileIntent | null;
   track?: ChFileTrack | null;
+}
+
+/** How far a player is toward CoachHelm reading them: the engine's own floor and window, never typed in (CH-C34). */
+export interface ChFileProgress {
+  floor: number;
+  counted: number;
+  days: number;
+  /** The newest round's day, "Oct 12", or null when none is known. */
+  lastRound: string | null;
+  /** The newest round is older than the engine's window, so this is a player who has played, not a new one. */
+  older: boolean;
+}
+
+/** Whether the newest round is before the engine's window of `days`; false when no round is known. */
+export function roundIsOlder(newestRound: string | null | undefined, today: string, days: number): boolean {
+  const idle = daysSince(newestRound, today);
+  return idle != null && idle > days;
+}
+
+/** Whole days from a round's day to today, or null when no round is known. */
+function daysSince(newestRound: string | null | undefined, today: string): number | null {
+  const day = newestRound?.slice(0, 10);
+  return day ? (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000 : null;
+}
+
+/**
+ * Why no read leads the page: `new` never had the rounds; `resting` did, but too few are recent; `clear` has the rounds and nothing
+ * open; `unknown` when a count did not load, which is never told as no rounds. `rounds` can be this season's count alone, so in August a player
+ * from last season has none: their last round, older than the window, says they are not new.
+ */
+export type ChNoReadsState = 'new' | 'resting' | 'clear' | 'unknown';
+
+export function noReadsState(p: ChFileProgress | null, rounds: number | null): ChNoReadsState {
+  if (!p) return 'unknown';
+  if (p.counted >= p.floor) return 'clear';
+  if (p.older || (rounds ?? 0) >= p.floor) return 'resting';
+  return rounds == null ? 'unknown' : 'new';
+}
+
+/** "Reads start after 3 full rounds in the last 90 days.": the engine's own numbers, or no number when they did not load. */
+export function readsStartLine(p: ChFileProgress | null): string {
+  return p ? `Reads start after ${p.floor} full ${pluralWord(p.floor, 'round', 'rounds')} in the last ${p.days} days.` : 'Reads start once enough recent rounds are in.';
+}
+
+/** Days without a round after which the open reads are older ones. */
+const OLD_READS_DAYS = 45;
+
+/**
+ * The heading over the open reads once no round has been played for more than 45 days (CH-C30): "From last season" when the newest
+ * round was before 1 August, else the day the reads go up to. Null while the player is playing, or when no round is known.
+ */
+export function oldReadsLine(newestRound: string | null | undefined, today: string, seasonStart: string): string | null {
+  const day = newestRound?.slice(0, 10);
+  if (!day) return null;
+  if (!((daysSince(newestRound, today) ?? 0) > OLD_READS_DAYS)) return null;
+  return day < seasonStart ? 'From last season' : `From rounds up to ${fileDay(day, 'UTC')}`;
 }
 
 export interface ChFileRosterRow {
@@ -416,9 +477,9 @@ export interface ChPlayerFile {
   /** "As {first} sees it", sent with the page so the toggle needs no request. Absent when the file failed. */
   lens: ChFileCards | null;
   failed: { reads?: true; sg?: true; plan?: true; field?: true; intent?: true; track?: true; /** The reads the coach dismissed (Undo) did not load: `cards.dismissed` is empty because of that, not because none were. */ dismissed?: true };
-  /** Rounds that count, and how many more until reads start. */
+  /** Rounds that count on file, and how far that is toward reads. Null: the count did not load. */
   rounds: number | null;
-  roundsToGo: number | null;
+  progress: ChFileProgress | null;
   /** Whether the Read page and the team pool are on (server-only flags). */
   readOn: boolean;
   /** Last 8 countable rounds' penalties, oldest first. */
@@ -430,7 +491,7 @@ export interface ChPlayerWeek {
   cards: ChFileCards;
   proposals: { list: ChProposal[]; error: boolean };
   rounds: number | null;
-  roundsToGo: number | null;
+  progress: ChFileProgress | null;
   readOn: boolean;
   penalties: Array<{ label: string; value: number }> | null;
   refreshed: string | null;

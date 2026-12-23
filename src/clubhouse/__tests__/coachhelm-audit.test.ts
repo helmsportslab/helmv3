@@ -145,13 +145,18 @@ describe('CH13-9 the sample in its own unit, and when the read was made', () => 
     expect(toChInsight(withEvidence(slope(jonah), { detail: { window_kind: 'lifetime' } })).evidence.window).toBe('All rounds');
   });
 
-  it('"As of" is the day the read was last refreshed, in UTC; without it, the day its window ended; without either, nothing', () => {
-    const refreshed = { ...slope(jonah), metadata: { last_refreshed_at: '2026-09-30T23:30:26.370Z' } };
-    expect(toChInsight(refreshed).evidence.asOf).toBe('As of Sep 30');
-    const ended = withEvidence(slope(jonah), { window_end: '2026-09-12' });
-    expect(toChInsight(ended).evidence.asOf).toBe('As of Sep 12');
-    expect(toChInsight(withEvidence(slope(jonah), { window_end: '' })).evidence.asOf).toBeNull();
-    expect(toChInsight({ ...slope(jonah), metadata: { last_refreshed_at: 'not a date' } }).evidence.asOf).toBeNull();
+  it('CH-C30 "As of" is the newest round behind the read, never the night the row was saved again', () => {
+    // The last round was Sep 17; the row was saved again on Sep 30 with no new round in it.
+    const saved = { metadata: { last_refreshed_at: '2026-09-30T23:30:26.370Z' } };
+    const ended = { ...withEvidence(slope(jonah), { window_end: '2026-09-30' }), ...saved };
+    expect(toChInsight(ended, { newestRound: '2026-09-17' }).evidence.asOf).toBe('As of Sep 17');
+    // No window end on the row: the player's newest round.
+    expect(toChInsight({ ...slope(jonah), ...saved }, { newestRound: '2026-09-17' }).evidence.asOf).toBe('As of Sep 17');
+    // A round played after the window ended is not in the read, so the window's own end stands.
+    expect(toChInsight(withEvidence(slope(jonah), { window_end: '2026-09-12' }), { newestRound: '2026-09-17' }).evidence.asOf).toBe('As of Sep 12');
+    expect(toChInsight(withEvidence(slope(jonah), { window_end: '2026-09-12' })).evidence.asOf).toBe('As of Sep 12');
+    // Neither known: no date, whatever day the row was saved.
+    expect(toChInsight({ ...slope(jonah), ...saved }).evidence.asOf).toBeNull();
   });
 });
 
@@ -192,7 +197,10 @@ describe('CH13-3 a read older than the player’s newest round is not drawn as c
   it('the card carries it: stale, with the date of the round it does not include, and its own as-of line', () => {
     const ch = toChInsight(refreshedOn('2026-09-28T02:30:43Z'), { newestRound: '2026-09-30' });
     expect(ch.stale).toEqual({ newestRound: 'Sep 30' });
-    expect(ch.evidence.asOf).toBe('As of Sep 28');
+    // It doesn't hold the Sep 30 round and names no window end, so no day can be said for it.
+    expect(ch.evidence.asOf).toBeNull();
+    const ended = withEvidence(refreshedOn('2026-09-28T02:30:43Z'), { window_end: '2026-09-27' });
+    expect(toChInsight(ended, { newestRound: '2026-09-30' }).evidence.asOf).toBe('As of Sep 27');
     expect(toChInsight(refreshedOn('2026-09-30T02:30:43Z'), { newestRound: '2026-09-30' }).stale).toBeNull();
     expect(toChInsight(slope(jonah)).stale).toBeNull();
   });

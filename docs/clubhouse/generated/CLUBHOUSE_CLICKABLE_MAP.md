@@ -2297,16 +2297,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P013-158 84 `section` "{{first}’s top read · {AREA}|{playerKic…" (onClick)
 - CTL-P013-159 104 `button` "Open the read: {title}" (button, onClick)
-- CTL-P013-160 187 `Button` "Message {first}" (button, href)
-- CTL-P013-161 214 `Button` "{Assigning|Assign as focus}" (button, onClick)
-- CTL-P013-162 429 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
-- CTL-P013-163 445 `button` "{word} {title} {join}" (button, onClick)
-- CTL-P013-350 478 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
-- CTL-P013-351 487 `button` "{learningText}" (button, onClick)
-- CTL-P013-164 546 `button` "{Undoing|Undo}" (button, onClick)
-- CTL-P013-165 583 `button` "Working {title} {meta}" (button, onClick)
-- CTL-P013-166 624 `button` "Edit plan" (button, onClick)
-- CTL-P013-167 634 `Button` "Set a plan" (button, onClick)
+- CTL-P013-160 208 `Button` "Message {first}" (button, href)
+- CTL-P013-161 235 `Button` "{Assigning|Assign as focus}" (button, onClick)
+- CTL-P013-162 450 `Link` "{Full standing, {toLowerCase}|Full sta…" (link, href)
+- CTL-P013-163 466 `button` "{word} {title} {join}" (button, onClick)
+- CTL-P013-350 499 `summary` "{STILL_LEARNING_WORD} ({length})" (button)
+- CTL-P013-351 508 `button` "{learningText}" (button, onClick)
+- CTL-P013-164 568 `button` "{Undoing|Undo}" (button, onClick)
+- CTL-P013-165 605 `button` "Working {title} {meta}" (button, onClick)
+- CTL-P013-166 646 `button` "Edit plan" (button, onClick)
+- CTL-P013-167 656 `Button` "Set a plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/parts.tsx`
 
@@ -2381,11 +2381,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/read/ReadPage.tsx`
 
-- CTL-P013-221 147 `button` "More" (button)
-- CTL-P013-222 177 `Button` "{Open {first}’s reads|Ope…" (button, href) CH-13861
-- CTL-P013-223 265 `Link` "CoachHelm" (link, href)
-- CTL-P013-224 274 `IconButton` "Previous read" (button, onClick)
-- CTL-P013-225 275 `IconButton` "Next read" (button, onClick)
+- CTL-P013-221 153 `button` "More" (button)
+- CTL-P013-222 183 `Button` "{Open {first}’s reads|Ope…" (button, href) CH-13861
+- CTL-P013-223 271 `Link` "{label}" (link, href)
+- CTL-P013-224 280 `IconButton` "Previous read" (button, onClick)
+- CTL-P013-225 281 `IconButton` "Next read" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/read/actions.tsx`
 

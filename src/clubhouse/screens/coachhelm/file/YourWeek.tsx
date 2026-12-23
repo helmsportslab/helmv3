@@ -8,7 +8,7 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { Check } from 'lucide-react';
 import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import type { ChPlayerWeek } from '../../../data/coachhelm-file-shape';
+import { readsStartLine, type ChPlayerWeek } from '../../../data/coachhelm-file-shape';
 import { moreReadsLine } from '../../../data/coachhelm-shape';
 import type { ChViewLoad } from '../../../data/coachhelm-views-shape';
 import { useChPhone } from '../../../lib/use-phone';
@@ -80,7 +80,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         Your focus since {cards.plan?.since}
       </span>
     ) : null;
-  const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} toGo={data.roundsToGo} />;
+  const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} progress={data.progress} held={cards.reads.length + (cards.learning?.length ?? 0) > 0} />;
   const empty = !cards.feat && data.rounds === 0;
   const penalties = open && /penalt/i.test(`${open.base.metric} ${open.base.title}`) ? data.penalties : null;
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
@@ -116,7 +116,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
                 code="CH-13386"
                 kind="first-run"
                 title="No rounds yet"
-                body="Reads start after 4 full rounds in the last 90 days."
+                body={readsStartLine(data.progress)}
                 action={
                   <Button data-ctl="CTL-P013-157" variant="primary" size="lg" href="/golf/dashboard/rounds">
                     Go to Rounds

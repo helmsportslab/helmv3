@@ -20,7 +20,7 @@ import {
   assignedByInsight,
   declinedByInsight,
   drillTextByInsight,
-  earliestStaleFloor,
+  newestRoundSince,
   handled,
   loadCoachHelmGate,
   loadVisible,
@@ -203,7 +203,7 @@ export async function loadCoachTeamBoard(input: { coachId: string; teamId: strin
   const readIds = allReads.map((i) => i.id);
 
   let patternsFailed = false;
-  const newestRead = newestRounds(supabase, ids, earliestStaleFloor([...visible.rows, ...allReads]));
+  const newestRead = newestRounds(supabase, ids, newestRoundSince([...visible.rows, ...allReads]));
   const openRows = Promise.all([newestRead, tourRead]).then(([n, t]) => visible.rows.filter((r) => isOpenFinding(r, t.baseline, n.days.get(r.player_id) ?? null)));
   const readFailed = { verdicts: false, corrections: false };
   const [drills, assigned, declined, newest, tourResult, patterns, focus, corrections, seasonRounds, sgSource, zone, team] = await Promise.all([
