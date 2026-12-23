@@ -63,7 +63,7 @@ const MESSAGE_PAGE = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A chat's columns with its team, or without it where the held column (20261223200000) is not there yet. */
+/** A chat's columns with its team, or without it where the held column (20261223230000) is not there yet. */
 async function withChatTeam<R extends { data: unknown; error: { code: string; message: string } | null }>(columns: string, read: (columns: string) => PromiseLike<R>): Promise<R> {
   if (askForChatTeam()) {
     const res = await read(`${columns}, team_id`);

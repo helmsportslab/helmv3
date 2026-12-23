@@ -1,4 +1,4 @@
--- 20261223200000_coachhelm_harmful_answers_and_chat_team.sql: a CoachHelm chat
+-- 20261223230000_coachhelm_harmful_answers_and_chat_team.sql: a CoachHelm chat
 -- keeps its team, and a person can report a CoachHelm answer.
 BEGIN;
 \ir _helpers.sql

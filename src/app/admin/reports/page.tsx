@@ -41,7 +41,7 @@ type ReportRow = {
   content_snapshot: string;
   snapshot_has_attachments: boolean;
   created_at: string;
-  /** Set on a report about a CoachHelm answer (held migration 20261223200000; missing until it is applied). */
+  /** Set on a report about a CoachHelm answer (held migration 20261223230000; missing until it is applied). */
   coachhelm_message_id?: string | null;
   /** The text came from the reporter's device: a player's CoachHelm answer isn't stored. */
   snapshot_from_reporter?: boolean;
@@ -61,7 +61,7 @@ export default async function ReportsPage() {
   const supabase = loose(await createClient());
   const read = (columns: string) => supabase.from(REPORTS_TABLE).select(columns).eq('status', 'open').order('created_at', { ascending: true }).limit(200);
   let { data, error } = await read(`${COLUMNS}, coachhelm_message_id, snapshot_from_reporter`);
-  // Until 20261223200000 is applied the two CoachHelm columns aren't there: the message reports still load.
+  // Until 20261223230000 is applied the two CoachHelm columns aren't there: the message reports still load.
   if (error?.code === '42703') ({ data, error } = await read(COLUMNS));
 
   if (error) {

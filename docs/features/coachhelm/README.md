@@ -376,7 +376,7 @@ Older plans and audits stay where they are; link them here when they matter.
   done: the per-cell list of contributing shots (needs a new read), the sections
   protocol, deeper analysis, the action loop, experiments, the SDK upgrade.
 - 2026-12-23: two parts of Ask that need held migration
-  `20261223200000_coachhelm_harmful_answers_and_chat_team.sql` (branch
+  `20261223230000_coachhelm_harmful_answers_and_chat_team.sql` (branch
   `agent/coachhelm-database`). A saved chat keeps the team it was started for
   (`team_id`, written once by the stream route). A coach of two or more teams
   sees the list in one group per team, chats with no team under Earlier, and

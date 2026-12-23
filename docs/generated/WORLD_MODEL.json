@@ -4919,7 +4919,7 @@
       },
       {
         "id": "golf_report_coachhelm_answer",
-        "definedIn": "supabase/migrations/20261223200000_coachhelm_harmful_answers_and_chat_team.sql"
+        "definedIn": "supabase/migrations/20261223230000_coachhelm_harmful_answers_and_chat_team.sql"
       },
       {
         "id": "golf_report_message",

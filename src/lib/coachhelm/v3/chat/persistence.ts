@@ -74,7 +74,7 @@ export const resetSurfaceColumnCheck = (): void => {
 };
 
 /**
- * `team_id`, the team a chat was started for, is the held migration 20261223200000, read and written the same way as `surface`: where
+ * `team_id`, the team a chat was started for, is the held migration 20261223230000, read and written the same way as `surface`: where
  * the column is not there yet, the chat is kept without its team and nothing fails.
  */
 let teamMissingUntil = 0;

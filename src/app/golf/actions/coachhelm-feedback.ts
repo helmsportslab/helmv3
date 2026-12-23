@@ -76,7 +76,7 @@ type Owner = { coach_id: string; player_id: null; conversation_id: string } | { 
 async function reportAnswer(sb: Client, messageId: string, answer: string | null): Promise<boolean> {
   const { data, error } = await loose(sb).rpc('golf_report_coachhelm_answer', { p_message_id: messageId, p_answer: answer?.slice(0, REPORTED_ANSWER_MAX) ?? null });
   if (error || typeof data !== 'string') {
-    // The function is not there yet (held migration 20261223200000), or the database refused: the person is told either way.
+    // The function is not there yet (held migration 20261223230000), or the database refused: the person is told either way.
     const missing = isSafetySchemaMissing(error);
     await logServerError(`coachhelm ask: report not sent: ${missing ? 'not set up yet' : (error?.message ?? 'no report id')}`, { action: 'coachhelm.ask.report', handled: true }, 'warning');
     return false;

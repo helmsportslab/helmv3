@@ -24,7 +24,7 @@ const QUALIFYING_CONVERSATION_TITLE = 'Qualifying Updates';
 /**
  * Push a travel brief into the coach's "Qualifying Updates" conversation.
  * Creates the conversation if it doesn't exist yet. With `team_id`, each team has its own: a coach of two teams never reads one team's
- * brief in the other's chat. Until chats can keep a team (the held migration 20261223200000) there is one for the coach, as before.
+ * brief in the other's chat. Until chats can keep a team (the held migration 20261223230000) there is one for the coach, as before.
  */
 export async function pushTravelBriefToChat(
   supabase: Sb,

@@ -9,6 +9,6 @@
   the owners get the same alert. If the report can't be saved, the person is
   told it wasn't sent.
 
-Both need the held file `20261223200000_coachhelm_harmful_answers_and_chat_team.sql`,
+Both need the held file `20261223230000_coachhelm_harmful_answers_and_chat_team.sql`,
 which only adds. Until it is applied, chats have no team and a harmful answer is
 kept as a thumbs down with "The report wasn't sent".
