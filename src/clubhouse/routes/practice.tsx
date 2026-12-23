@@ -32,7 +32,6 @@ import { PLAN_STARTERS } from '../screens/practice/starters';
 import { loadPracticeInsights } from '../data/practice-insights';
 import { InsightsPage, type InsightsView } from '../screens/practice/InsightsPage';
 import { loadDrillScoring, loadPlanScores } from '../data/practice-scores';
-import { PlayerScores } from '../screens/practice/ScoreEntry';
 import { DrillScoring } from '../screens/practice/ScoreFormatField';
 import { loadMyMakeups, loadOwnWork, loadPlanFollowUp } from '../data/practice-followup';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
@@ -93,11 +92,14 @@ export async function PracticeHomeRoute({ newPlan, template, event, copy }: { ne
     if (load.status === 'failed') return failed('Practice');
     // PRAC-6: the next practice's own work sits on the card, checked off there (F3). Unread or none, the card has none.
     const nextPlan = load.data.next?.planId ?? null;
-    const [makeups, ownWork] = await Promise.all([loadMyMakeups(team.teamId, team.playerId), nextPlan ? loadOwnWork(nextPlan, team.playerId) : Promise.resolve(null)]);
+    const [makeups, ownWork, scores] = await Promise.all([loadMyMakeups(team.teamId, team.playerId), nextPlan ? loadOwnWork(nextPlan, team.playerId) : null, nextPlan ? loadPlanScores(nextPlan, { role: 'player', playerId: team.playerId }) : null]);
+    // PRAC-C15: the stop on now takes its score here. Unread, or nothing scored, the card has no field.
+    const played = planScores(scores?.results ?? [], { planId: nextPlan ?? '', startsAt: load.data.next?.startsAt ?? null });
+    const scoring = nextPlan && scores?.drills.length ? { planId: nextPlan, playerId: team.playerId, drills: scores.drills, results: [...played.today, ...played.earlier], userId: session.userId } : null;
     return (
       <>
         <KeptSender userId={session.userId} />
-        <PlayerPracticeHome data={load.data} makeups={<><WaitingScores userId={session.userId} /><MakeupCards items={makeups} userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
+        <PlayerPracticeHome data={load.data} scoring={scoring} makeups={<><WaitingScores userId={session.userId} /><MakeupCards items={makeups} userId={session.userId} /></>} ownWork={nextPlan && ownWork ? <OwnWorkCheck planId={nextPlan} items={ownWork} userId={session.userId} /> : null} />
       </>
     );
   }
@@ -299,7 +301,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
     // This practice's scores and the few before it, so the page never carries a season of them.
     const starts = practice.status === 'ready' ? (practice.data.starts ?? null) : null;
     const picked = planScores(scores?.results ?? [], { planId, startsAt: starts?.at ?? null });
-    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={<><WaitingScores userId={session.userId} planId={planId} />{scores?.drills.length ? <PlayerScores planId={planId} playerId={player.id} drills={scores.drills} results={[...picked.today, ...picked.earlier]} opens={starts ? { ...starts, now: Date.now() } : null} userId={session.userId} /> : null}</>} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
+    if (practice.status === 'ready') return <><KeptSender userId={session.userId} planId={planId} /><PlayerPractice data={practice.data} planId={planId} ownWork={ownWork ? <OwnWorkCheck planId={planId} items={ownWork} userId={session.userId} /> : null} scores={<WaitingScores userId={session.userId} planId={planId} />} scoring={scores?.drills.length ? { planId, playerId: player.id, drills: scores.drills, results: [...picked.today, ...picked.earlier], opens: starts ? { ...starts, now: Date.now() } : null, userId: session.userId } : null} everyone={<>{load.formatFailed && FORMAT_UNREAD}<PlanPageActions plan={load.plan} playerPlanId={null} inPage /><PracticePlanSheet plan={load.plan} /></>} /></>;
   }
   // Each part fails on its own (GAP-S-10, CH-13204): the coach's bar (status, Seen by, the live run) crashing keeps the
   // sheet, and the sheet crashing keeps the head and the bar.

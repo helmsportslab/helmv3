@@ -123,6 +123,8 @@ export interface ChPlayerPracticeNext {
   /** PRAC-6: the plan, for the player's own work under the card; and the team's clock, for the stop's end. */
   planId?: string;
   zone?: string;
+  /** When it starts, epoch ms: a score from before it is a last one (PRAC-C15). */
+  startsAt?: number;
   title: string;
   when: string;
   context: string;

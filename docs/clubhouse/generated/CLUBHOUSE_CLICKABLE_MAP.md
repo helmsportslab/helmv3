@@ -2384,8 +2384,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/plan/player/PlayerPractice.tsx`
 
-- CTL-P013-219 156 `a` "In Documents {label}" (link, href)
-- CTL-P013-220 160 `Button` "Open the plan" (button, onClick)
+- CTL-P013-219 165 `a` "In Documents {label}" (link, href)
+- CTL-P013-220 169 `Button` "Open the plan" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/read/ReadPage.tsx`
 
@@ -2989,7 +2989,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/routes/practice.tsx`
 
-- CTL-P017-001 49 `Button` "Go to Calendar" (button, href)
+- CTL-P017-001 48 `Button` "Go to Calendar" (button, href)
 
 ### `src/clubhouse/screens/practice/CoachPlanBar.tsx`
 
@@ -3062,8 +3062,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/practice/NewPlanSheet.tsx`
 
 - CTL-P017-033 54 `button` "{title} {{wholeFa…" (button, onClick, onPointerDown)
-- CTL-P017-151 294 `button` "{Done|Change}" (button, onClick) CH-13395
-- CTL-P017-034 346 `button` "{a}" (button, onClick, onPointerDown) CH-13395
+- CTL-P017-151 301 `button` "{Done|Change}" (button, onClick) CH-13395
+- CTL-P017-034 353 `button` "{a}" (button, onClick, onPointerDown) CH-13395
 
 ### `src/clubhouse/screens/practice/OnNowCard.tsx`
 
@@ -3088,9 +3088,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/PlayerPracticeHome.tsx`
 
-- CTL-P017-039 146 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
-- CTL-P017-040 164 `Button` "See calendar" (button, href) CH-13397
-- CTL-P017-152 194 `Button` "Show more" (button, onClick)
+- CTL-P017-039 149 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
+- CTL-P017-040 167 `Button` "See calendar" (button, href) CH-13397
+- CTL-P017-152 197 `Button` "Show more" (button, onClick)
 
 ### `src/clubhouse/screens/practice/PracticeHome.tsx`
 
@@ -3150,7 +3150,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-162 250 `button` "{chips}{· {score}|{· {scoreText…" (button, onClick)
 - CTL-P017-163 262 `Button` "Clear" (button, onClick)
 - CTL-P017-114 267 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
-- CTL-P017-115 368 `Button` "{Update|Save}" (button, onClick)
+- CTL-P017-115 406 `Button` "{Update|Save}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScoreFormatField.tsx`
 

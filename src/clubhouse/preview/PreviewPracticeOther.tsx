@@ -3,7 +3,6 @@
 import type { ChPlanStatus } from '../screens/practice/CoachPlanBar';
 import { CoachPlanPage } from '../screens/practice/CoachPlanPage';
 import { currentBlockIndex } from '../screens/practice/PlanRun';
-import { PlayerScores } from '../screens/practice/ScoreEntry';
 import type { ScoredDrill } from '@/lib/golf/practice-scores';
 import { PlayerPracticePlanSkeleton, PracticePlanSkeleton } from '../screens/practice/PracticeSkeletons';
 import { PrintStudio, type PrintDrill } from '../screens/practice/PrintStudio';
@@ -60,6 +59,9 @@ const STOPS = [
   ['4:55', 'Clubhouse patio', 'Wrap'],
 ];
 
+/** The stops with a scored drill, by row. */
+const SCORED_STOPS: Record<number, { blockId: string; drillId: string }> = { 1: { blockId: 'b-lag', drillId: 'd-lag' }, 6: { blockId: 'b-six', drillId: 'd-six' } };
+
 /** `coachhelm-practice-player?state=notify|practice|plan|docs|loading|scores`: a push can only be drawn; the rest are the player's screens. `loading` is the route's loading state. */
 export function PreviewPracticePlayer({ state }: { state?: string }) {
   if (state === 'loading') return <PlayerPracticePlanSkeleton />;
@@ -83,7 +85,7 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
       )}
       <PlayerPractice
         everyone={sheet}
-        scores={state === 'scores' ? <PlayerScores preview planId="preview" playerId="me" drills={[SCORE_MAKES('b-six'), SCORE_POINTS]} results={[scoreRow('r1', SCORE_MAKES('b-six'), 'me', 6, 'earlier'), scoreRow('r2', SCORE_MAKES('b-six'), 'me', 8, 'older'), scoreRow('r3', SCORE_POINTS, 'me', 14, 'earlier')]} /> : null}
+        scoring={state === 'scores' ? { preview: true, planId: 'preview', playerId: 'me', opens: null, drills: [SCORE_MAKES('b-six'), SCORE_POINTS], results: [scoreRow('r1', SCORE_MAKES('b-six'), 'me', 6, 'earlier'), scoreRow('r2', SCORE_MAKES('b-six'), 'me', 8, 'older'), scoreRow('r3', SCORE_POINTS, 'me', 14, 'earlier')] } : null}
         data={{
           context: 'Thursday',
           title: 'Thursday practice',
@@ -92,7 +94,7 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
           group: { name: 'B', me: 'Jonah', mates: ['Eli', 'Owen'] },
           notes: 'Bring a towel and your yardage book. We finish on the green whatever the weather.',
           // The drill as published (R12), and whose stop it is, on the first two stops.
-          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.' } : undefined })),
+          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.' } : undefined, ...SCORED_STOPS[i] })),
           documents: { label: 'Team Hub › Documents › Practice plans', href: '/clubhouse-preview/hub' },
           planHref: null,
         }}

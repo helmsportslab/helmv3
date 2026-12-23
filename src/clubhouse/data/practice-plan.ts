@@ -295,8 +295,9 @@ export async function loadPlayerPractice(planId: string, playerId: string, now: 
       stops: mine.stops.map((s, i) => {
         const kind = stopKind(body, s.blockId);
         // R12: the drill as it was published, from the version's own freeze, never the bank as it is today.
-        const card = frozen ? frozenDrillFor(body, s, frozen) : null;
-        return { startsAt: +s.start, endsAt: +s.end, time: clockOf(s.start), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, ...(card ? { drill: playerDrill(card) } : {}) };
+        const ref = stopDrillRef(body, s);
+        const card = (ref && frozen?.[drillKey(ref)]) ?? null;
+        return { startsAt: +s.start, endsAt: +s.end, time: clockOf(s.start), place: s.place, line: [s.title, s.note].filter(Boolean).join(' · '), now: i === nowAt, next: i === nextAt, kind, blockId: s.blockId, ...(ref ? { drillId: ref.id } : {}), ...(card ? { drill: playerDrill(card) } : {}) };
       }),
       // The plan's notes are written for players (the builder's Note says "Players see this", R20).
       notes: body.notes.trim() || null,
@@ -424,13 +425,12 @@ function stopKind(body: PlanBodyV2, blockId: string): 'team' | 'group' | 'own' |
 }
 
 /**
- * The frozen drill behind one of a player's stops: the block's drill, or the drill of the station the rotation put them at. Two
+ * The drill of one of a player's stops: the block's drill, or the drill of the station the rotation put them at. Two
  * stations can share a place and note (two on the putting green, no notes), so the station is the one the stop names (Codex review,
  * Dec 2026); place and note are only for a stop that names none.
  */
-function frozenDrillFor(body: PlanBodyV2, stop: { blockId: string; place: string; note: string; stationId?: string }, frozen: DrillSnapshot): DrillCard | null {
+function stopDrillRef(body: PlanBodyV2, stop: { blockId: string; place: string; note: string; stationId?: string }) {
   const b = body.variants.main.blocks.find((x) => x.id === stop.blockId);
   const station = b?.kind === 'stations' ? (stop.stationId != null ? b.stations.find((s) => s.id === stop.stationId) : b.stations.find((s) => s.place === stop.place && s.note === stop.note)) : undefined;
-  const ref = !b ? null : b.kind === 'team' ? b.drill : b.kind === 'stations' ? (station?.drill ?? null) : null;
-  return ref ? (frozen[drillKey(ref)] ?? null) : null;
+  return b?.kind === 'team' ? b.drill : (station?.drill ?? null);
 }

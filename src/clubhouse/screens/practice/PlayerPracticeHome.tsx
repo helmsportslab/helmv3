@@ -15,6 +15,7 @@ import { EmptyState } from '../../ui/States';
 import { stopsAt, type PlayerStop } from '../coachhelm/plan/player/PlayerPractice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { SeeDrill } from './DrillSheet';
+import { StopScore, type PlayerScoring } from './ScoreEntry';
 import { wholeFacts } from './facts';
 import { PlanRows, WeekStrip } from './PracticeHome';
 
@@ -30,7 +31,7 @@ const HOME_STOPS = 3;
  * when and the minutes left, the drill as published (else the place) large, a quiet bar of what is left of it. Worked out on this
  * phone from the stop's own times, every 30 seconds and the moment the page is back in view.
  */
-export function NowStop({ stop, now, zone, nextTime }: { stop: PlayerStop; now: number; zone?: string; nextTime?: string }) {
+export function NowStop({ stop, now, zone, nextTime, score = null }: { /** The drill's own score entry (PRAC-C15). */ score?: ReactNode; stop: PlayerStop; now: number; zone?: string; nextTime?: string }) {
   if (stop.startsAt == null || stop.endsAt == null) return null;
   const minLeft = Math.max(1, Math.ceil((stop.endsAt - now) / 60_000));
   const until = zone ? formatWith(new Date(stop.endsAt), { hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(/\s?[AP]M$/, '') : nextTime;
@@ -44,6 +45,7 @@ export function NowStop({ stop, now, zone, nextTime }: { stop: PlayerStop; now: 
       <b className="ch-prc-plynow__big">{stop.drill?.name ?? stop.place}</b>
       {(stop.drill ? stop.place : stop.line) && <p className="ch-prc-plynow__l">{stop.drill ? stop.place : wholeFacts(stop.line)}</p>}
       {stop.drill && <SeeDrill drill={stop.drill} />}
+      {score}
       <span className="ch-prc-run__bar" aria-hidden="true">
         <i style={{ transform: `scaleX(${Math.round(left * 1000) / 1000})`, transformOrigin: 'left' }} />
       </span>
@@ -51,7 +53,7 @@ export function NowStop({ stop, now, zone, nextTime }: { stop: PlayerStop; now: 
   );
 }
 
-export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { data: ChPlayerPracticeHome; makeups?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
+export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scoring = null }: { /** The next practice's scored drills: the stop on now takes its score. */ scoring?: PlayerScoring | null; data: ChPlayerPracticeHome; makeups?: ReactNode; /** PRAC-6: the next practice's own work, checked off on the card (F3). */ ownWork?: ReactNode }) {
   const phone = useChPhone();
   const waiting = data.waiting ?? null;
   const none = !data.next && !waiting && !data.upcoming.length && !data.past.length;
@@ -64,6 +66,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
   // Start at the stop that is on now (or next), so the card is about this minute, not 2:00.
   const at = Math.max(0, all.findIndex((s) => s.now || s.next));
   const stops = all.slice(at, at + HOME_STOPS);
+  const scored = scoring?.drills.find((d) => d.blockId === stops[0]?.blockId && d.drillId === stops[0]?.drillId);
   const [pastShown, setPastShown] = useState(20);
   // On a desk the week runs across the top and the next practice leads the left, its plans listed beside it.
   return (
@@ -124,7 +127,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null }: { d
           {/* PRAC-6: during practice the stop on now leads, then the rest from the next one. */}
           {ticking && stops[0]?.now && stops[0].endsAt != null && (
             <section className="art" aria-label="Now">
-              <NowStop stop={stops[0]} now={ticking.getTime()} zone={next.zone} nextTime={stops[1]?.time} />
+              <NowStop stop={stops[0]} now={ticking.getTime()} zone={next.zone} nextTime={stops[1]?.time} score={scoring && scored && <StopScore key={`${scored.blockId}:${scored.drillId}`} scoring={scoring} drill={scored} named={!stops[0].drill} />} />
             </section>
           )}
           {/* F3's own check (OwnWorkCheck draws its own card), here so the player ticks it off without opening the plan. */}

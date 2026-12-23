@@ -114,13 +114,20 @@ beforeEach(() => {
   });
 });
 
+/** The published drill on a player's stop, with the rest of its card behind it (PRAC-C4). */
+const LADDER = {
+  name: 'Ladder (as published)',
+  goal: 'Make three in a row',
+  more: { line: 'Putting · 15 min', setup: 'Five tees', equipment: [], scoring: [], levels: null, diagram: 'rings', mediaUrl: null },
+};
+
 describe('the app deployed before the player function (20261201090000)', () => {
   it('the player still gets their plan, from the live version, instead of "Practice isn’t on yet"', async () => {
     playerFnMissing = true;
     const load = await loadPlayerPractice('plan-1', 'p1');
     if (load.status !== 'ready') throw new Error(load.status);
     expect(reads).toContain('golf_practice_plan_versions');
-    expect(load.data.stops[0]!.drill).toEqual({ name: 'Ladder (as published)', goal: 'Make three in a row' });
+    expect(load.data.stops[0]!.drill).toEqual(LADDER);
   });
 });
 
@@ -130,7 +137,7 @@ describe('R12: the player reads the drill as it was published', () => {
     if (load.status !== 'ready') throw new Error(load.status);
     expect(reads).toContain('rpc:golf_practice_plan_player_view');
     expect(reads).not.toContain('golf_practice_plan_versions');
-    expect(load.data.stops[0]!.drill).toEqual({ name: 'Ladder (as published)', goal: 'Make three in a row' });
+    expect(load.data.stops[0]!.drill).toEqual(LADDER);
     expect(load.data.stops[0]!.kind).toBe('team');
     expect(load.data.notes).toBe('Bring a towel.');
     expect(reads).not.toContain('golf_team_drills');
@@ -230,6 +237,11 @@ describe('R12: a rotation through two stations with the same place and note', ()
     expect(load.data.stops.map((s) => s.drill)).toEqual([
       { name: 'Ladder (as published)', goal: 'Make three in a row' },
       { name: 'Gate (as published)', goal: 'Ten through the gate' },
+    ]);
+    // PRAC-C15: each stop carries its block and drill, so a score is entered at the stop it belongs to.
+    expect(load.data.stops.map((s) => [s.blockId, s.drillId])).toEqual([
+      ['st', 'td-1'],
+      ['st', 'td-2'],
     ]);
   });
 });
