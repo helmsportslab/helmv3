@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
-import { changeLines, diffVersions, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, changeLines, diffVersions, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBuilderData } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
@@ -88,12 +88,14 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   const latest = useRef({ body, title, tell, republish });
   latest.current = { body, title, tell, republish };
 
-  const diff = useMemo(() => (republish && liveBody ? diffVersions(liveBody, body, new Date(data.start), data.zone) : null), [republish, liveBody, body, data.start, data.zone]);
+  // Publish sends the layout that is on, so that is what is held against the one players have (PRAC-C12).
+  const active = useMemo(() => activeBody(body, data.activeVariant), [body, data.activeVariant]);
+  const diff = useMemo(() => (republish && liveBody ? diffVersions(liveBody, active, new Date(data.start), data.zone) : null), [republish, liveBody, active, data.start, data.zone]);
   const edited = useMemo<PublishState['edited']>(() => {
     if (!republish || !liveBody || !diff) return null;
-    if (JSON.stringify(liveBody) === JSON.stringify(body)) return null;
+    if (JSON.stringify(liveBody) === JSON.stringify(active)) return null;
     return { lines: changeLines(diff), wordingOnly: diff.wordingOnly };
-  }, [republish, liveBody, diff, body]);
+  }, [republish, liveBody, diff, active]);
 
   // A preview opens on the hold (A_p_sent).
   useEffect(() => {
@@ -130,7 +132,7 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
       }
       save.adopt(res.version);
       setStatus('published');
-      setLiveBody(snapBody);
+      setLiveBody(activeBody(snapBody, data.activeVariant));
       setSent({ body: snapBody, title: snapTitle });
       toast({ title: wasRepublish ? 'Republished' : 'Published', body: wasRepublish && !told ? 'No one was told.' : `${plural(res.recipients, 'person', 'people')} told`, code: 'CH-13081' });
     } catch (err) {
@@ -141,7 +143,7 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
       running.current = false;
       committing.current = false;
     }
-  }, [save, data.planId, toast]);
+  }, [save, data.planId, toast, data.activeVariant]);
 
   // Leaving with the hold running sends it now. `commit` clears the timer first, so a close that fires both events, then the unmount,
   // still publishes once.

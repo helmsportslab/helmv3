@@ -258,6 +258,20 @@ export function restoreLiveBody(draft: PlanBodyV2, live: PlanBodyV2, lines: read
   return { ...live, variants };
 }
 
+/**
+ * A draft as the plan runs now (PRAC-C12): with the rain plan on, its rain layout stands where every reader looks (`main`). For the
+ * plan row's own body only. A version body holds the one layout it was published from, already in `main`.
+ */
+export function activeBody(body: PlanBodyV2, variant: string | null | undefined): PlanBodyV2 {
+  return variant === 'rain' && body.variants.rain ? { ...body, variants: { main: body.variants.rain, rain: null } } : body;
+}
+
+/** An edit made on `activeBody` back in the draft, in the layout it came from: a change on a rain day never overwrites the dry plan. */
+export function withActiveLayout(draft: PlanBodyV2, variant: string | null | undefined, edited: PlanBodyV2): PlanBodyV2 {
+  if (variant !== 'rain' || !draft.variants.rain) return edited;
+  return { ...edited, variants: { main: draft.variants.main, rain: edited.variants.main } };
+}
+
 /** The automatic rotation: [turn][station] = group id or ''. Each group moves one station a turn. */
 export function autoGrid(b: Pick<StationsBlock, 'stations' | 'groupIds' | 'turns'>): string[][] {
   const n = b.stations.length;

@@ -178,7 +178,8 @@
   {"id":"CTL-P017-268","page":"P017","file":"src/clubhouse/screens/practice/CoachPlanBar.tsx","element":"Button","label":"Save as template","description":"\"Save as template\" button: runs setTemplateOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P017-269","page":"P017","file":"src/clubhouse/screens/practice/DrillSheet.tsx","element":"a","label":"Watch the video","description":"\"Watch the video\" link: opens a page chosen at run time (mediaUrl)","role":"both","viewport":"all","actions":[],"verdict":null,"via":"link, onClick, href"},
   {"id":"CTL-P017-270","page":"P017","file":"src/clubhouse/screens/practice/DrillSheet.tsx","element":"button","label":null,"labelTemplate":"{words}","description":"\"{words}\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
-  {"id":"CTL-P017-271","page":"P017","file":"src/clubhouse/screens/practice/DrillSheet.tsx","element":"Button","label":"See the drill","description":"\"See the drill\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P017-271","page":"P017","file":"src/clubhouse/screens/practice/DrillSheet.tsx","element":"Button","label":"See the drill","description":"\"See the drill\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P017-272","page":"P017","file":"src/clubhouse/screens/practice/RainSwitch.tsx","element":"Button","label":null,"labelTemplate":"Use the {name}","description":"\"Use the {name}\" button: runs setOpen","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
   {"id":"CTL-P017-062","file":"src/clubhouse/screens/practice/builder/Builder.tsx","label":"Try again","removedAt":"2026-12-17"},

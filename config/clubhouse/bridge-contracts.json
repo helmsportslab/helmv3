@@ -24725,6 +24725,17 @@
     "catalog": "docs/clubhouse/catalog/practice.md"
   },
   {
+    "id": 170514,
+    "page": "P017",
+    "category": 5,
+    "item": 14,
+    "name": "A_PLAN_CANT_TURN_OVER_TO_ITS",
+    "chCode": "CH-17119",
+    "meaning": "A plan can't turn over to its other layout",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
     "id": 170601,
     "page": "P017",
     "category": 6,

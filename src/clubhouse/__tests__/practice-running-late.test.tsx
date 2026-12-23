@@ -137,6 +137,17 @@ describe('Running late', () => {
     expect((save.mock.calls[0]![0] as { body: typeof body }).body.variants.main.blocks[1]).toMatchObject({ turnMin: 20, turnMins: [24, 23, 23], len: 70 });
     expect(moveStart).not.toHaveBeenCalled();
   });
+  it('on a rain day the shift moves the rain layout and leaves the dry one as it is (PRAC-C12)', async () => {
+    const dry = { blocks: [blocks[0]!] };
+    const draft = { ...body, variants: { main: dry, rain: { blocks } } };
+    render(<RunningLate {...base} draft={draft} variant="rain" mode="rest" index={1} now={start.getTime() + 35 * MIN} />);
+    fireEvent.click(screen.getByRole('radio', { name: '+10', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move the rest 10 min later', hidden: true }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const sent = (save.mock.calls[0]![0] as { body: typeof draft }).body.variants;
+    expect(sent.main).toEqual(dry);
+    expect(sent.rain!.blocks[1]).toMatchObject({ len: 70 });
+  });
   it('before practice: moves the start through the calendar, telling players only when asked, and saves no plan', async () => {
     render(<RunningLate {...base} mode="start" index={0} now={start.getTime() - 60 * MIN} />);
     fireEvent.click(screen.getByRole('radio', { name: '+10', hidden: true }));

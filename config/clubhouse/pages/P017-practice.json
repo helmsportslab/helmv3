@@ -231,6 +231,21 @@
       ]
     },
     {
+      "id": "ACT-P017-RAIN-SWITCH",
+      "label": "Turn a plan over to its rain layout, or back",
+      "component": "src/clubhouse/screens/practice/RainSwitch.tsx",
+      "handler": "RainSwitch's confirm",
+      "service": "src/app/golf/actions/practice-publish.ts#switchPracticeVariant",
+      "data": [
+        "golf_practice_plans",
+        "golf_practice_plan_versions",
+        "golf_practice_plan_lines"
+      ],
+      "tests": [
+        "src/clubhouse/screens/practice/__tests__/rain-switch.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P017-TAKE-DOWN",
       "label": "Take a published plan down",
       "component": "src/clubhouse/screens/practice/CoachPlanBar.tsx",

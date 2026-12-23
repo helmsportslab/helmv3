@@ -145,12 +145,13 @@ const scoreRow = (id: string, d: ScoredDrill, playerId: string, value: number, p
  * `coachhelm-practice-run?state=draft|scheduled|edited|down|later|loading|before|after|shortened|roster|drift|scores`: the coach's plan page as the route
  * draws it (CoachPlanPage), with Run in its window. `before`: 70 minutes to the start. `after`: ended 20 minutes ago. `later`: a published
  * plan for tomorrow, so no Run card. `shortened` (R15), `roster` (R18) and `drift` (R12): the banners. `scores`: the block under way is a scored drill, two players already in. `loading`: the route's loading state.
+ * `rain`: the published plan has turned over to its rain layout.
  */
 export function PreviewPracticeRun({ state }: { state?: string }) {
   if (state === 'loading') return <PracticePlanSkeleton />;
   // `scheduled`: a draft that publishes itself at 8 PM the night before (RULES F6).
   const draft = state === 'draft' || state === 'scheduled';
-  const status: ChPlanStatus = { planId: 'preview', title: PP_PLAN_PART.title, version: 3, status: draft ? 'draft' : 'published', edited: state === 'edited', seen: draft ? null : { names: ['Sofia', 'Maya', 'Lena', 'Eli', 'Jonah', 'Owen'], of: 9 }, publishedLine: draft ? null : 'Published Tue 4:30 PM by Coach Lin', schedule: state === 'scheduled' ? { at: '2026-12-02T01:00:00Z', zone: 'America/New_York' } : null };
+  const status: ChPlanStatus = { planId: 'preview', title: PP_PLAN_PART.title, version: 3, status: draft ? 'draft' : 'published', edited: state === 'edited', rain: state === 'rain' ? 'rain' : undefined, seen: draft ? null : { names: ['Sofia', 'Maya', 'Lena', 'Eli', 'Jonah', 'Owen'], of: 9 }, publishedLine: draft ? null : 'Published Tue 4:30 PM by Coach Lin', schedule: state === 'scheduled' ? { at: '2026-12-02T01:00:00Z', zone: 'America/New_York' } : null };
   const now = Date.now();
   // Twenty minutes in by default, so the first rotation is under way however long the preview has been open.
   const offset = state === 'later' ? 24 * 60 : state === 'before' ? 70 : state === 'after' ? -200 : -20;

@@ -22,6 +22,7 @@ import { fmtMinutes } from './builder/builder-model';
 import { wholeFacts } from './facts';
 import { NewPlanSheet, type NewPlanStart } from './NewPlanSheet';
 import { OnNowCard } from './OnNowCard';
+import { RainSwitch } from './RainSwitch';
 import { reviewHref, upNextKeys } from './up-next';
 
 /** The state's word and tone. A past plan reads "Ended" (05 S-PRC.past); the tone never carries the meaning alone. */
@@ -358,6 +359,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
                     {up.planHref ? 'Edit' : 'Keep building'}
                   </Button>
                 )}
+                {up.rain && <RainSwitch rain={up.rain} variant="ghost" />}
               </div>
             </section>
               );

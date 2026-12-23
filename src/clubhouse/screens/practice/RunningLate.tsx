@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
 import { savePracticePlan } from '@/app/golf/actions/practice-plans';
 import { movePracticeStart } from '@/app/golf/actions/practice-schedule';
-import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, withActiveLayout, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { formatWith } from '../../lib/dates';
 import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
@@ -33,6 +33,7 @@ export function RunningLate({
   version,
   body,
   draft,
+  variant,
   start,
   index,
   eventEnd,
@@ -49,6 +50,8 @@ export function RunningLate({
   body: PlanBodyV2;
   /** The stored draft: what a shift saves (with no edits pending it is the same plan, and only it keeps Own work lines). */
   draft?: PlanBodyV2;
+  /** The draft's layout that is on: the shift moves that one and leaves the other as it is. */
+  variant?: 'main' | 'rain';
   start: Date;
   /** The block under way when the sheet opened: a confirm a minute later moves that block. */
   index: number;
@@ -75,7 +78,8 @@ export function RunningLate({
     if (!busy) onClose();
   };
   const moveRest = async () => {
-    const next = lateBody(draft ?? body, index, by, into);
+    const moved = lateBody(draft ? activeBody(draft, variant) : body, index, by, into);
+    const next = draft ? withActiveLayout(draft, variant, moved) : moved;
     const saved = await savePracticePlan({ planId, expectedVersion: version, title, step: 'blocks', body: next }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.run', action: 'practice.moveBlocks', severity: 'high' });
       return { success: false as const, error: 'That didn’t move.' };

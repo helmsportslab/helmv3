@@ -2,7 +2,7 @@ import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { formatWith } from '../lib/dates';
 import { createClient } from '@/lib/supabase/server';
-import { arriveAt, parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, arriveAt, parsePlanBody, parseVersionBody, toPlayerPlan, withOwnLines, type DrillRef, type PlanBodyV2, type PlanLayout, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { drillDrift, drillKey, layoutDrillRefs, rosterGaps, rosterOut, shortenedOverrun, versionDrills, versionEventEnd, type DrillCard, type DrillDrift, type DrillSnapshot, type Overrun } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow } from '@/lib/golf/practice-db';
 import { withLiveLines } from '@/lib/golf/practice-live-version';
@@ -25,6 +25,8 @@ export interface CoachPlanExtras {
   /** The plan's team: the route checks it is the coach's active team (audit 1 Dec 2026, P1). */
   teamId: string;
   body: PlanBodyV2;
+  /** Which of the draft's layouts is on. */
+  variant: 'main' | 'rain';
   /** What players have now (the live version), for Run; null when not published or it wouldn't read. */
   liveBody: PlanBodyV2 | null;
   start: Date | null;
@@ -164,6 +166,8 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
   const row = data as PracticePlanRow | null;
   const body: PlanBodyV2 | null = row ? parsePlanBody(row.body) : null;
   if (!row || !body) return { status: 'gone' };
+  // What the plan runs as: its rain layout while that one is on. `body` stays the whole draft, for the saves (PRAC-C12).
+  const active = activeBody(body, row.active_variant);
   const ctx = await context(sb, row.event_id);
   if (ctx === FAILED) return { status: 'failed' };
   if (!ctx) return { status: 'gone' };
@@ -183,14 +187,14 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
   const state = stateWord(row, zone, publishedAt, await publisherName(sb, liveRow?.published_by));
   const frozenBody = liveRow ? parseVersionBody(liveRow.body) : null;
   // The published copy prints each player's own work too. Edited since, the draft's lines may not be what went out, so they never stand in for them.
-  const liveBody = frozenBody && row.published_version != null ? await withLiveLines(practiceTables(sb), planId, row.published_version, frozenBody, editedAfterPublish(row) ? null : body) : null;
+  const liveBody = frozenBody && row.published_version != null ? await withLiveLines(practiceTables(sb), planId, row.published_version, frozenBody, editedAfterPublish(row) ? null : active) : null;
   const liveDrills = liveRow ? versionDrills(liveRow.body) : null;
   const why = (row.coach_why ?? {}) as Record<string, PlanWhy>;
   const start = new Date(ctx.event.start_time);
   const end = ctx.event.end_time ? new Date(ctx.event.end_time) : null;
   const draftTitle = row.title ?? 'Practice plan';
   // The bank as it is now, for the drills either copy names. A read that fails leaves their names off the sheet and claims no drift (logged where it failed).
-  const keys = [...new Set([...Object.keys(liveDrills ?? {}), ...[body, liveBody].flatMap((b) => (b ? layoutDrillRefs(b.variants.main).map(drillKey) : []))])];
+  const keys = [...new Set([...Object.keys(liveDrills ?? {}), ...[active, liveBody].flatMap((b) => (b ? layoutDrillRefs(b.variants.main).map(drillKey) : []))])];
   const bank = keys.length ? await liveDrillCards(sb, keys).catch(() => null) : null;
   // What went out keeps its frozen names (R12); a draft isn't frozen, so the bank's name comes first.
   const namesOf = (first: (k: string) => string | undefined, then: (k: string) => string | undefined) => new Map(keys.flatMap((k) => (first(k) || then(k) ? [[k, (first(k) || then(k))!] as const] : [])));
@@ -201,10 +205,11 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
   const drift = liveDrills && bank ? drillDrift(liveDrills, archivedAsGone(bank)) : [];
   const gaps = rosterGaps(body, ctx.active);
   const out = rosterOut(gaps);
-  const draftEnd = start.getTime() + body.variants.main.blocks.reduce((n, b) => n + b.len, 0) * 60_000;
+  const draftEnd = start.getTime() + active.variants.main.blocks.reduce((n, b) => n + b.len, 0) * 60_000;
   const coach: CoachPlanExtras = {
     teamId: row.team_id,
     body,
+    variant: row.active_variant === 'rain' ? 'rain' : 'main',
     liveBody,
     // The title frozen with the version, as the player's copy reads it (loadPlayerPlan): a title edited since publish is the draft's.
     livePlan: liveBody ? sheet(liveBody, liveRow?.title || 'Practice plan', namesOf(frozenName, bankName)) : null,
@@ -221,9 +226,9 @@ export async function loadCoachPlan(planId: string): Promise<PlanPageLoad> {
     draftOver: end ? Math.max(0, Math.ceil((draftEnd - end.getTime()) / 60_000)) : 0,
     roster: { out: out.map((id) => ({ id, name: ctx.names.get(id) || 'A player' })), missing: gaps.missing.length, ungrouped: gaps.ungrouped.length },
     names: ctx.names,
-    status: { planId, teamId: row.team_id, title: row.title ?? 'Practice plan', version: row.version, status: row.status === 'published' ? 'published' : 'draft', edited: editedAfterPublish(row), seen, publishedLine: row.status === 'published' ? state : null, schedule: row.publish_at && !ctx.cancelled ? { at: row.publish_at, zone } : null, cancelled: ctx.cancelled },
+    status: { planId, teamId: row.team_id, title: row.title ?? 'Practice plan', version: row.version, status: row.status === 'published' ? 'published' : 'draft', edited: editedAfterPublish(row), ...(body.variants.rain && (end ?? new Date(draftEnd)) > new Date() ? { rain: row.active_variant === 'rain' ? 'rain' as const : 'main' as const } : {}), seen, publishedLine: row.status === 'published' ? state : null, schedule: row.publish_at && !ctx.cancelled ? { at: row.publish_at, zone } : null, cancelled: ctx.cancelled },
   };
-  return { status: 'ready', coach, formatFailed, plan: sheet(body, draftTitle, namesOf(bankName, frozenName)) };
+  return { status: 'ready', coach, formatFailed, plan: sheet(active, draftTitle, namesOf(bankName, frozenName)) };
 }
 
 /**
@@ -332,9 +337,10 @@ export async function loadPlanDrills(planId: string, live: { body: PlanBodyV2; d
   // freeze didn't hold, falls back to the drill as it is now. A draft is not frozen, so it reads the bank.
   let body: PlanBodyV2 | null = live?.body ?? null;
   if (!body) {
-    const { data, error } = await practiceTables(sb).from('golf_practice_plans').select('body').eq('id', planId).maybeSingle();
+    const { data, error } = await practiceTables(sb).from('golf_practice_plans').select('body, active_variant').eq('id', planId).maybeSingle();
     if (error) drillsUnread('plan', error);
-    body = data ? parsePlanBody((data as { body: unknown }).body) : null;
+    const draft = data ? parsePlanBody((data as { body: unknown }).body) : null;
+    body = draft && activeBody(draft, (data as { active_variant?: string | null }).active_variant);
   }
   if (!body) return [];
   const refs = layoutDrillRefs(body.variants.main);

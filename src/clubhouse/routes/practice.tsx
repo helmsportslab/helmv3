@@ -25,7 +25,7 @@ import { loadCoachPracticeHome, loadPlayerPracticeHome, loadPlanForBuilder } fro
 import { PracticeHome } from '../screens/practice/PracticeHome';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { Builder } from '../screens/practice/builder/Builder';
-import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { loadDrill, loadDrills, loadGroups, loadTemplates } from '../data/practice-library';
 import { DrillPage, DrillsPage, GroupsPage, TemplatesPage } from '../screens/practice/LibraryPages';
 import { PLAN_STARTERS } from '../screens/practice/starters';
@@ -315,7 +315,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
   if (coach) {
     // The coach's page (RULES R12, R15, R18): the state line with its one primary action and who published it, Run on the day, the
     // banners, then the groups and stops. On a desk the sheet (the timeline) and this pane sit side by side.
-    const run = coach.start && out ? { planId, title: coach.status.title, version: coach.status.version, body: coach.liveBody ?? coach.body, draft: coach.body, edited: coach.status.edited, start: coach.start, zone: coach.zone, serverNow: Date.now(), drills: coach.liveDrills, scores: runScores, eventEnd: coach.end ?? null, userId: session.userId } : null;
+    const run = coach.start && out ? { planId, title: coach.status.title, version: coach.status.version, body: coach.liveBody ?? activeBody(coach.body, coach.variant), draft: coach.body, variant: coach.variant, edited: coach.status.edited, start: coach.start, zone: coach.zone, serverNow: Date.now(), drills: coach.liveDrills, scores: runScores, eventEnd: coach.end ?? null, userId: session.userId } : null;
     return (
       <CoachPlanPage
         plan={load.plan}
@@ -324,7 +324,7 @@ export async function PracticePlanRoute({ planId }: { planId: string }) {
         beside={followUp ? <PlanFollowUp data={followUp} /> : null}
         printHref={`/golf/dashboard/practice/print/${planId}`}
         notice={load.formatFailed ? FORMAT_UNREAD : null}
-        alerts={coach.status.cancelled ? null : { planId, title: coach.status.title, version: coach.status.version, published: coach.status.status === 'published', draft: coach.body, eventId: coach.eventId, start: coach.start ?? new Date(), end: coach.end, zone: coach.zone, drift: coach.drift, overrun: coach.overrun, draftOver: coach.draftOver, roster: coach.roster }}
+        alerts={coach.status.cancelled ? null : { planId, title: coach.status.title, version: coach.status.version, published: coach.status.status === 'published', draft: coach.body, variant: coach.variant, eventId: coach.eventId, start: coach.start ?? new Date(), end: coach.end, zone: coach.zone, drift: coach.drift, overrun: coach.overrun, draftOver: coach.draftOver, roster: coach.roster }}
       />
     );
   }

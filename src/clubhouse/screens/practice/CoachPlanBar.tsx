@@ -16,6 +16,7 @@ import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
+import { RainSwitch } from './RainSwitch';
 import { SaveTemplateSheet } from './SaveTemplateSheet';
 import { ScheduledLine } from './ScheduledPublish';
 
@@ -27,6 +28,8 @@ export interface ChPlanStatus {
   version: number;
   status: 'draft' | 'published';
   edited: boolean;
+  /** The plan has a rain layout and the practice isn't over: which one is on (PRAC-C12). */
+  rain?: 'main' | 'rain';
   seen: { names: string[]; of: number } | null;
   /** RULES R19: "Published by Coach Lin, Tue, Dec 1, 4:12 PM" (or "Published Tue, …" when the publisher can't be read). */
   publishedLine?: string | null;
@@ -134,6 +137,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       </div>
       {/* A published plan's line is who sent it; the sentence that repeats "Published" is still read aloud. */}
       <p className={state.key === 'live' ? 'ch-sr-only' : undefined}>{state.line}</p>
+      {status.rain && !cancelled && (status.edited && published ? <p>Publish or discard your edits to use the {status.rain === 'rain' ? 'dry' : 'rain'} plan.</p> : status.rain === 'rain' && <p data-ch="rain-on">The rain plan is on.</p>)}
       {status.schedule && <ScheduledLine planId={status.planId} at={status.schedule.at} zone={status.schedule.zone} />}
       {by && (
         <p className="ch-prc-planbar__by ch-num" data-ch="published-by">
@@ -163,6 +167,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
           Edit
         </Button>
       )}
+      {status.rain && !cancelled && <RainSwitch rain={{ planId: status.planId, version: status.version, active: status.rain, published, edited: status.edited }} />}
       {state.key === 'edited' && (
         <Button data-ctl="CTL-P017-103" variant="ghost" className="ch-prc-danger" onClick={() => setDiscardOpen(true)}>
           Discard edits

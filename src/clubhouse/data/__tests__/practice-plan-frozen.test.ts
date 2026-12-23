@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * RULES R12, R15 and R18 in the plan's reads (1 Dec 2026): a published plan's drills come from the version's own freeze (players,
@@ -289,5 +289,28 @@ describe('PRAC-C23: the published copy a coach prints is whole', () => {
   it('a drill on the print page says where the plan runs it', async () => {
     const drills = await loadPlanDrills('plan-1', { body: parseVersionBody(frozenBody(true))!, drills: null });
     expect(drills.map((d) => d.where)).toEqual(['Warm-up', 'Chipping']);
+  });
+});
+
+describe('the rain plan, on (PRAC-C12)', () => {
+  const rain = { blocks: [{ id: 'r', kind: 'team', title: 'Indoor putting', len: 45, coach: null, note: '', place: 'Studio', drill: null }] };
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-11-05T12:00:00Z'), toFake: ['Date'] });
+    Object.assign(tables.golf_practice_plans![0]!, { status: 'draft', published_version: null, active_variant: 'rain', body: { ...draft, variants: { main: draft.variants.main, rain } } });
+  });
+  afterEach(() => vi.useRealTimers());
+  it('the coach’s page draws the rain stops, keeps the whole draft for saves, and offers the switch back', async () => {
+    const r = await loadCoachPlan('plan-1');
+    if (r.status !== 'ready') throw new Error(r.status);
+    expect(JSON.stringify(r.plan)).toContain('Indoor putting');
+    expect(JSON.stringify(r.plan)).not.toContain('Chipping');
+    expect(r.coach).toMatchObject({ variant: 'rain', body: { variants: { main: { blocks: [{ id: 'w' }, { id: 'c' }] }, rain: { blocks: [{ id: 'r' }] } } } });
+    expect(r.coach!.status.rain).toBe('rain');
+  });
+  it('a practice that is over offers no switch', async () => {
+    vi.setSystemTime(new Date('2026-11-06T12:00:00Z'));
+    const r = await loadCoachPlan('plan-1');
+    if (r.status !== 'ready') throw new Error(r.status);
+    expect(r.coach!.status.rain).toBeUndefined();
   });
 });

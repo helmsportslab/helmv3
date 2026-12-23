@@ -57,6 +57,16 @@ export interface ChPracticeTile {
   items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null; hasPlan?: boolean; title?: string; place?: string }>;
 }
 
+/** A plan that has a rain layout: which one is on, and what the switch needs (PRAC-C12). */
+export interface ChPlanRain {
+  planId: string;
+  version: number;
+  active: 'main' | 'rain';
+  published: boolean;
+  /** Edits not published: the switch waits for them. */
+  edited: boolean;
+}
+
 export interface ChPracticeUpNext {
   title: string;
   when: string;
@@ -80,6 +90,8 @@ export interface ChPracticeUpNext {
   planHref: string | null;
   editHref: string | null;
   eventId: string | null;
+  /** The plan has a rain layout: the coach turns it over from here. */
+  rain?: ChPlanRain;
   /**
    * PRAC-1 (owner pick A, 3 Dec 2026): a published plan inside Run's window (from 2 hours before its start) carries what Run reads,
    * so Up next becomes On now on the day. The live version only (R13), never the draft; left out otherwise, or when the live

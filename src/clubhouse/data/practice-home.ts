@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
 import { getTeamStrokesGained } from '@/lib/coachhelm/v3/chat/practice-reads';
 import { loadTeamStrokesGained } from './team-sg';
-import { keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { activeMemberIds } from '@/lib/golf/practice-roster';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow, type TeamDrillRow } from '@/lib/golf/practice-db';
 import { readLiveVersion } from '@/lib/golf/practice-live-version';
@@ -188,7 +188,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   const teamRead = started(teamBasics(sb, teamId));
   // New plan offers CoachHelm only when CoachHelm is on for this coach and team, as the builder's helper does (never rejects).
   const helperRead = started(helperGate(sb, teamId));
-  const plansRead = started(db.from('golf_practice_plans').select('id, title, status, event_id, version, published_version, edited_after_publish, updated_at, body, step, team_id', { count: 'exact' }).eq('team_id', teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(HOME_PLAN_CAP));
+  const plansRead = started(db.from('golf_practice_plans').select('id, title, status, event_id, version, published_version, edited_after_publish, updated_at, body, step, team_id, active_variant', { count: 'exact' }).eq('team_id', teamId).eq('kind', 'event').order('updated_at', { ascending: false }).limit(HOME_PLAN_CAP));
   const windowRead = started(
     Promise.all([
       sb.from('golf_events').select(EVENT_COLUMNS).eq('team_id', teamId).eq('event_type', 'practice').is('cancelled_at', null).gte('start_time', new Date(now.getTime() - 8 * DAY).toISOString()).lte('start_time', new Date(now.getTime() + 21 * DAY).toISOString()).order('start_time').limit(120),
@@ -232,20 +232,25 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
   // PRAC-C8: a published plan with edits is drawn as players have it, its live version. The plan's own body is then the edits,
   // which only the coach has. With nothing edited the two are the same, so no version is read.
   const live = await readLiveBodies(sb, plans.filter(editedAfterPublish));
+  /** The coach's own copy, in the layout that is on: a rain day is drawn and timed from the rain plan (PRAC-C12). */
+  const draftOf = (p: PlanRow): PlanBodyV2 | null => {
+    const draft = parsePlanBody(p.body);
+    return draft && activeBody(draft, p.active_variant);
+  };
   /** What the page draws for a plan: its body and title, or `unread` when the live version of an edited plan didn't read. */
   const shownOf = (p: PlanRow): { title: string; body: PlanBodyV2 | null; unread: boolean } => {
-    if (!editedAfterPublish(p)) return { title: p.title ?? '', body: parsePlanBody(p.body), unread: false };
+    if (!editedAfterPublish(p)) return { title: p.title ?? '', body: draftOf(p), unread: false };
     const v = live.get(p.id);
     return v ? { ...v, unread: !v.body } : { title: p.title ?? '', body: null, unread: true };
   };
   /** The plan a practice runs to when the calendar has no end: what players have, or the coach's own copy when that didn't read. */
-  const runsTo = (p: PlanRow | undefined): PlanBodyV2 | null => (p ? (shownOf(p).body ?? parsePlanBody(p.body)) : null);
+  const runsTo = (p: PlanRow | undefined): PlanBodyV2 | null => (p ? (shownOf(p).body ?? draftOf(p)) : null);
   type Row = ChPracticeRow & { at: string; ended: boolean; weekday: number; minutes: number; plainTitle: string };
   const rowOf = (p: PlanRow, event: EventRow): Row => {
     const { event: e, onCalendar } = placed(event, ownTimes, zone);
     const start = new Date(e.start_time);
     const ended = isOver(e, now, zone, runsTo(p));
-    const body = parsePlanBody(p.body);
+    const body = draftOf(p);
     const state = stateOf(p, ended);
     const weekday = new Date(`${eventDay(e, zone)}T12:00:00Z`).getUTCDay();
     // A copy is made from the plan's own body, so its length is that body's.
@@ -316,7 +321,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     const p = byEvent.get(nextEvent.id);
     const shown = p ? shownOf(p) : null;
     const body = shown?.body ?? null;
-    const edits = p && editedAfterPublish(p) ? parsePlanBody(p.body) : null;
+    const edits = p && editedAfterPublish(p) ? draftOf(p) : null;
     const start = new Date(planned.start_time);
     upNext = {
       title: shown?.title || nextEvent.title,
@@ -334,6 +339,7 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
       planHref: p && p.status === 'published' ? `${HREF}${p.id}` : null,
       editHref: p ? `${HREF}${p.id}/edit` : null,
       eventId: p ? null : nextEvent.id,
+      ...(p && parsePlanBody(p.body)?.variants.rain ? { rain: { planId: p.id, version: p.version, active: p.active_variant === 'rain' ? 'rain' : 'main', published: p.status === 'published', edited: editedAfterPublish(p) } } : {}),
     };
     // PRAC-1: on the day, Up next becomes On now. Read only inside Run's window, and only the live version (R13).
     const running = p && p.status === 'published' && p.published_version != null && now.getTime() >= start.getTime() - RUN_LEAD_MS ? await readLiveBody(sb, p.id, p.published_version) : null;
