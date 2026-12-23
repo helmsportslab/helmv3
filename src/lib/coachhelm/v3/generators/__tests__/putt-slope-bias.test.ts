@@ -248,6 +248,7 @@ describe('CH-C55 — a downhill read needs downhill misses, and "smaller beyond 
 
     const shown = gen.composeContent(agg({ longer: { ...longer!, downhill_pct: 47, level_pct: 51 } }));
     expect(shown.content).toContain('smaller beyond 6 ft');
+    expect(shown.content).not.toContain('line matters more');
     expect(shown.content).toContain('From 7-10 ft the rates are 47% downhill and 51% level.');
 
     const notShown = gen.composeContent(agg({ longer: null }));

@@ -374,7 +374,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     const gap = Math.round(agg.gap_pp);
     // "Smaller beyond 6 ft" is a finding of its own, so it is said only when longer putts show it.
     const beyondClause = agg.longer
-      ? `the gap is smaller beyond 6 ft, where line matters more than speed. ` +
+      ? `the gap is smaller beyond 6 ft. ` +
         `From ${LONGER_BAND_LABEL} the rates are ${Math.round(agg.longer.downhill_pct)}% downhill and ` +
         `${Math.round(agg.longer.level_pct)}% level.`
       : null;

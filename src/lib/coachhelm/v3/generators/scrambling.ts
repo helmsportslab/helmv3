@@ -262,14 +262,14 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
         title = `Bunkers: it's the lag, not the escape (${saveDisp} up-and-down)`;
         driver =
           `${v.pick('You get', 'The player gets')} ${escapePct}% of ${v.your} ${agg.attempts} sand shots onto the green, ` +
-          `but ${v.pick('finish', 'finishes')} ${leaveDisp} from the hole on average and then 2-putt${v.pick('', 's')} ` +
+          `but ${v.pick('you finish', 'finishes')} ${leaveDisp} from the hole on average and then 2-putt${v.pick('', 's')} ` +
           `(${agg.two_putt_after_reach_n} of ${agg.reached_green_n} reached greens). The driver is ` +
           `distance control OUT of the sand and the lag putt that follows, not ${v.your} splash. ` +
           `${v.pick('Drill', 'Drill to assign')}: bunker shots to a 6-ft circle (carry-to-rollout control), then 10-20 ft lag putts.`;
       } else if (agg.failure_mode === 'escape') {
         title = `Bunkers: escape is the leak (${saveDisp} up-and-down)`;
         driver =
-          `Only ${escapePct}% of ${v.your} ${agg.attempts} sand shots reached the green. ` +
+          `Only ${escapePct}% of ${v.pick('your', "the player's")} ${agg.attempts} sand shots reached the green. ` +
           `${v.pick('Before distance control, fix the escape: open the face, ', 'Before distance control, fix the escape: have the player open the face, ')}` +
           `splash a full cushion of sand under the ball, and accelerate through. ` +
           `${v.pick('Drill', 'Drill to assign')}: dollar-bill splash drill until 9/10 escape the lip.`;

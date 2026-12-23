@@ -73,7 +73,7 @@ describe('ScramblingGenerator', () => {
       avg_leave_feet: 13.7, two_putt_after_reach_n: 22, failure_mode: 'lag',
     }));
     // Headline-inversion contract: must NOT blame escape; must name the lag driver + a leave number.
-    expect(c.content).toContain('You get 75% of your 32 sand shots onto the green'); // 24 of 32
+    expect(c.content).toContain('You get 75% of your 32 sand shots onto the green, but you finish 14 ft'); // 24 of 32
     expect(c.content).not.toMatch(/\bfine\b/);
     expect(c.content).toMatch(/14 ft|13\.7 ft|13 ft/);       // the avg leave
     expect(c.content.toLowerCase()).toContain('distance control');
@@ -89,6 +89,8 @@ describe('ScramblingGenerator', () => {
       avg_leave_feet: 18, two_putt_after_reach_n: 6, failure_mode: 'escape',
     }));
     expect(c.content.toLowerCase()).toContain('only 45% of your 20 sand shots reached the green');
+    // Nobody is named before this sentence on the coach's page.
+    expect(c.coach?.content).toContain("Only 45% of the player's 20 sand shots reached the green");
     // A shot that missed the green in rough or fringe did leave the bunker.
     expect(c.content.toLowerCase()).not.toContain('leaving balls in the bunker');
     expect(c.content.toLowerCase()).toContain('splash');

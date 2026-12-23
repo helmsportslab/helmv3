@@ -295,7 +295,7 @@ describe('PuttDistanceGenerator — player-own attempts per round (audit defect 
     const agg = await g.aggregate();
     expect(agg?.attempts_per_round).toBe(3);
     // 8.03 pp × 3 putts/round × 1 stroke = 0.241. The old constant path gave
-    // 10.5 × 0.10 = 1.05 — the audit's ~2× (here 3.3×) overstatement.
+    // The per-point constant (8.0 × 0.10 = 0.8) — the audit's ~2× (here 3.3×) overstatement.
     expect(agg?.strokes_impact).toBeCloseTo(0.2409, 3);
     const c = g.composeContent(agg!);
     // Below the 0.3 display floor? No — but either way the row carries its
