@@ -460,7 +460,8 @@ export async function getFocusAreas(
   if (error) return unavailableEnvelope('Could not read focus areas.', 'The focus-area query failed.');
 
   const nameById = new Map(ctx.roster.map((p) => [p.id, p.name]));
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((f) => ({ ...f, title: writing.title(f.title) }));
   return {
     summary: `${rows.length} active focus area${rows.length === 1 ? '' : 's'}.`,
     measurements: [],
@@ -480,8 +481,8 @@ export async function getFocusAreas(
         last_updated: f.updated_at,
       })),
     },
-    coverage: rows.length === 0 ? 'empty' : 'complete',
-    coverage_note: rows.length === 0 ? 'No active focus areas.' : null,
+    coverage: rows.length === 0 ? 'empty' : writing.note() ? 'partial' : 'complete',
+    coverage_note: rows.length === 0 ? 'No active focus areas.' : writing.note(),
     as_of: nowIso(),
   };
 }
@@ -560,7 +561,9 @@ export async function getOpenTasks(sb: Sb, ctx: CoachChatContext): Promise<ToolE
     .limit(TASKS_CAP);
   if (error) return unavailableEnvelope('Could not read tasks.', 'The tasks query failed.');
 
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((t) => ({ ...t, title: writing.title(t.title) }));
+  const note = [rows.length >= TASKS_CAP ? `Only the first ${TASKS_CAP} open tasks were read, so the counts are at least these.` : null, writing.note()].filter(Boolean).join(' ') || null;
   // The team's calendar day, NOT UTC's. `due_date` is a calendar date, so
   // comparing it against `new Date().toISOString().slice(0, 10)` reported a task
   // due TODAY as overdue from 20:00 EDT onward — the hours a coach is most
@@ -586,8 +589,8 @@ export async function getOpenTasks(sb: Sb, ctx: CoachChatContext): Promise<ToolE
         overdue: Boolean(t.due_date && String(t.due_date).slice(0, 10) < today),
       })),
     },
-    coverage: rows.length === 0 ? 'empty' : rows.length >= TASKS_CAP ? 'partial' : 'complete',
-    coverage_note: rows.length >= TASKS_CAP ? `Only the first ${TASKS_CAP} open tasks were read, so the counts are at least these.` : null,
+    coverage: rows.length === 0 ? 'empty' : note ? 'partial' : 'complete',
+    coverage_note: note,
     as_of: nowIso(),
   };
 }
@@ -612,11 +615,11 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
     .limit(TRIPS_CAP);
   if (error) return unavailableEnvelope('Could not read the team’s trips.', 'The travel query failed.');
 
-  const rows = data ?? [];
+  const writing = freeWriting(ctx);
+  const rows = (data ?? []).map((t) => ({ ...t, event_name: writing.title(t.event_name) }));
   if (rows.length === 0) {
     return { summary: 'No upcoming or recent trips are set up.', measurements: [], series: [], detail: { trips: [] }, coverage: 'empty', coverage_note: null, as_of: nowIso() };
   }
-  const writing = freeWriting(ctx);
   const notes = rows.map((t) => writing.said(t.notes));
   const note = [rows.length >= TRIPS_CAP ? `Only the first ${TRIPS_CAP} trips from two weeks back were read; later ones are not listed.` : null, writing.note()].filter(Boolean).join(' ') || null;
   return {

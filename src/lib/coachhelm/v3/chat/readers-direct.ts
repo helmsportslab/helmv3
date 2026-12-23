@@ -6,7 +6,7 @@
  * These read through the session client, so RLS applies. Each merged reader runs the existing typed reads behind one
  * name; a part that fails is named as failed and the rest still answers.
  */
-import { readWithout } from './ai-left-out';
+import { freeWriting, readWithout } from './ai-left-out';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
@@ -591,8 +591,10 @@ export const findThread: ReadTool<{ title: string }> = {
   run: async (ctx, { title }) => {
     const { data, error } = await ctx.sb.from('golf_conversations').select('id, title, golf_conversation_participants(user_id)').eq('team_id', ctx.who.team_id).ilike('title', title.replace(/[%_]/g, '')).limit(5);
     if (error) return { ...failed('your threads'), evidence: false };
-    const matches = (data ?? []).map((c) => ({ id: c.id, title: c.title, members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
-    return notice(matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.', { detail: { matches } });
+    const writing = freeWriting(ctx.who);
+    const matches = (data ?? []).map((c) => ({ id: c.id, title: writing.title(c.title), members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
+    const found = matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.';
+    return notice([found, writing.note()].filter(Boolean).join(' '), { detail: { matches } });
   },
 };
 

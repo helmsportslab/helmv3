@@ -130,9 +130,13 @@ export function namesLeftOut(who: CoachChatContext, text: string): boolean {
   });
 }
 
+/** What stands in for a title that names a left-out player: the row stays, and is still found by its id. */
+export const TITLE_LEFT_OUT = 'Title not included';
+
 /**
- * Free writing read for one answer (a message, a note, a review): it can name anyone, so what names a left-out player is left out
- * whole, whoever wrote it. `said` gives the text back or null, and `note` says how many pieces were left out, or null for none.
+ * Free writing read for one answer (a message, a note, a review, a title): it can name anyone, so what names a left-out player is left
+ * out whole, whoever wrote it. `said` gives the text back or null, `title` gives it back or `TITLE_LEFT_OUT`, and `note` says how many
+ * pieces were left out, or null for none.
  */
 export function freeWriting(who: CoachChatContext) {
   let unsaid = 0;
@@ -143,6 +147,12 @@ export function freeWriting(who: CoachChatContext) {
       if (!aboutThem && !namesLeftOut(who, text)) return text;
       unsaid += 1;
       return null;
+    },
+    /** The name a person typed for a thing (a task, a trip, an event): "Maya’s 82" says as much as a note does. */
+    title<T extends string | null | undefined>(text: T): T | typeof TITLE_LEFT_OUT {
+      if (!text || !namesLeftOut(who, text)) return text;
+      unsaid += 1;
+      return TITLE_LEFT_OUT;
     },
     note(): string | null {
       if (unsaid === 0) return null;
@@ -172,10 +182,13 @@ function withNote(result: ToolResult, note: string): ToolResult {
 /**
  * The screens' loaders with the left-out players taken from what they return. A page's pooled figure (a team average) is the
  * loader's to compute without them, which the route binds; a pooled figure that cannot be recomputed here is dropped.
+ * `who`: the coach, so that a name or a reason typed on the page is left out too when it names one of them.
  */
-export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>): ScreenLoaders {
+export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>, who?: CoachChatContext): ScreenLoaders {
   if (out.size === 0) return loaders;
   const kept = (id: string) => !out.has(id);
+  const names = (text: string | null | undefined) => !!who && !!text && namesLeftOut(who, text);
+  const titled = (name: string) => (names(name) ? TITLE_LEFT_OUT : name);
   const { roster, teamRounds, teamDistance, qualifierList, qualifierBoard, tournaments } = loaders;
   return {
     ...loaders,
@@ -197,7 +210,7 @@ export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>): Scre
     ...(qualifierList && {
       qualifierList: async () => {
         const page = await qualifierList();
-        return page && { ...page, items: page.items.map((q) => ({ ...q, leaders: q.leaders.filter((l) => kept(l.playerId)) })) };
+        return page && { ...page, items: page.items.map((q) => ({ ...q, name: titled(q.name), leaders: q.leaders.filter((l) => kept(l.playerId)) })) };
       },
     }),
     ...(qualifierBoard && {
@@ -206,14 +219,15 @@ export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>): Scre
         if (!page) return page;
         // Positions are the board's own and stay as they are: the place a teammate holds does not change.
         const board = page.board && { ...page.board, rows: page.board.rows.filter((r) => kept(r.playerId)), unscored: page.board.unscored.filter((r) => kept(r.playerId)) };
-        return { ...page, board, selections: page.selections?.filter((s) => kept(s.playerId)) ?? null };
+        const selections = page.selections?.filter((s) => kept(s.playerId)).map((s) => (names(s.reasoning) ? { ...s, reasoning: null } : s)) ?? null;
+        return { ...page, name: titled(page.name), board, selections };
       },
     }),
     ...(tournaments && {
       tournaments: async () => {
         const load = await tournaments();
         if (load?.kind !== 'ready') return load;
-        const events = load.data.events.map((e) => ({ ...e, playerRounds: e.playerRounds.filter((r) => kept(r.playerId)) }));
+        const events = load.data.events.map((e) => ({ ...e, name: titled(e.name), playerRounds: e.playerRounds.filter((r) => kept(r.playerId)) }));
         return { ...load, data: { ...load.data, players: load.data.players.filter((p) => kept(p.id)), events } };
       },
     }),
@@ -223,7 +237,7 @@ export function leaveOut(loaders: ScreenLoaders, out: ReadonlySet<string>): Scre
 /** A turn's context as a figure read sees it: no left-out player on the roster or on any screen. */
 function reduced(ctx: ToolContext, who: CoachChatContext, out: readonly AiLeftOutPlayer[]): ToolContext {
   const ids = new Set(out.map((p) => p.id));
-  return { ...ctx, who: { ...who, roster: who.roster.filter((p) => !ids.has(p.id)) }, loaders: leaveOut(screenLoaders(ctx), ids) } as ToolContext;
+  return { ...ctx, who: { ...who, roster: who.roster.filter((p) => !ids.has(p.id)) }, loaders: leaveOut(screenLoaders(ctx), ids, who) } as ToolContext;
 }
 
 const notRead = (who: CoachChatContext, asked: readonly AiLeftOutPlayer[]): string => asked.map((p) => leftOutWords(who.roster.find((r) => r.id === p.id)?.name ?? p.name, p.unread)).join(' ');
@@ -269,7 +283,7 @@ async function roundWithout(ctx: ToolContext, who: CoachChatContext, out: readon
     if (owner) throw new LeftOutRound();
     return load;
   };
-  const result = await run({ ...reduced(ctx, who, out), loaders: { ...leaveOut(screenLoaders(ctx), new Set(out.map((p) => p.id))), roundReview: checked } } as ToolContext);
+  const result = await run({ ...reduced(ctx, who, out), loaders: { ...leaveOut(screenLoaders(ctx), new Set(out.map((p) => p.id)), who), roundReview: checked } } as ToolContext);
   return owner ? notice(notRead(who, [owner])) : result;
 }
 
