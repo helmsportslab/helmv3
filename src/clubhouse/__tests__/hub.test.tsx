@@ -285,6 +285,35 @@ describe('Team Hub · player', () => {
     expect(code('CH-10409')).toBeNull();
   });
 
+  it('CH-10409 a post a coach asks about again takes a new acknowledgment from a player who gave one this visit', async () => {
+    const user = userEvent.setup();
+    const acknowledge = vi.fn().mockResolvedValueOnce({ success: true }).mockResolvedValue({ success: false, error: 'refused' });
+    const w = writes({ acknowledge });
+    const tree = (data: ChTeamHub) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <PhoneChromeProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <TeamHub data={data} viewerName="You" writes={w} />
+            </div>
+          </PhoneChromeProvider>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(tree(PREVIEW_HUB_PLAYER));
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    await waitFor(() => expect(liveText('Acknowledged')).toHaveLength(1));
+    // The coach's edit cleared the sign offs, so the page's next read says this player owes one again.
+    rerender(tree({ ...PREVIEW_HUB_PLAYER }));
+    expect(liveText('Acknowledged')).toHaveLength(0);
+    // A refusal now goes back to owing it, not to the earlier sign off.
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    await expectCode('CH-10002', /Couldn’t acknowledge/);
+    expect(acknowledge).toHaveBeenCalledTimes(2);
+    expect(liveText('Acknowledged')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
+  });
+
   it('CH-10408 an old toast Retry cannot bypass a remounted event lock or emit a false failure', async () => {
     const user = userEvent.setup();
     let settle!: (result: { success: boolean }) => void;
@@ -716,7 +745,7 @@ describe('Team Hub · coach', () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
-  it('CH-10103 CH-10104 CH-10105 CH-10106 CH-10403 CH-10006 101201 planning a trip in steps: no event skips Travelers both ways; Logistics checks the name, place and dates before Next, says so out loud and goes to the first; a failed save keeps them', async () => {
+  it('CH-10103 CH-10104 CH-10105 CH-10106 CH-10403 CH-10006 101201 planning a trip in steps: with no event the whole team travels until players are chosen; Logistics checks the name, place and dates before Next, says so out loud and goes to the first; a failed save keeps them', async () => {
     const user = userEvent.setup();
     let release: (v: { success: boolean }) => void = () => {};
     const plan = vi.fn(() => new Promise<{ success: boolean }>((r) => (release = r)));
@@ -724,14 +753,15 @@ describe('Team Hub · coach', () => {
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     const dialog = await screen.findByRole('dialog', { name: 'Plan a trip' });
     const d = within(dialog);
-    // Event (none), then straight to Logistics: without an event there is nobody to choose, and the strip says it was skipped.
+    // Event (none), then Travelers: a trip of its own is the whole team's to start with (team-hub-01).
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
-    await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
-    expect(dialog.querySelector('.ch-hb-steps li.is-skip')?.textContent).toMatch(/Travelers, skipped/);
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    expect(d.getByRole('radio', { name: 'Whole team' }).getAttribute('aria-checked')).toBe('true');
     expect(code('CH-10313')).toBeNull();
-    // Back skips it too.
+    // Back goes to the event, one step at a time.
     await user.click(d.getByRole('button', { name: 'Back' }));
     expect(d.getByRole('radio', { name: /No calendar event/ })).toBeTruthy();
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     // Logistics checks before it lets you on: each refusal is read out (role=alert) and focus goes to the first.
     await user.click(d.getByRole('button', { name: 'Next: Itinerary' }));
@@ -759,7 +789,7 @@ describe('Team Hub · coach', () => {
     expect((d.getByRole('textbox', { name: 'Trip' }) as HTMLInputElement).value).toBe('Seahawk');
   });
 
-  it('CH-10313 the Travelers step whose event left the list while the sheet was open (cancelled, re-read) says where travelers come from', async () => {
+  it('CH-10313 the Travelers step whose event left the list while the sheet was open (cancelled, re-read) says so, and who travels is chosen there', async () => {
     const user = userEvent.setup();
     const w = writes();
     const tree = (data: ChTeamHub) => (
@@ -777,7 +807,8 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('radio', { name: /ECU Intercollegiate/ }));
     await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     rerender(tree({ ...PREVIEW_HUB_COACH, tripEvents: { ...PREVIEW_HUB_COACH.tripEvents, rows: PREVIEW_HUB_COACH.tripEvents.rows.filter((e) => e.id !== 'e-ecu') } }));
-    await expectCode('CH-10313', /Travelers come from the trip’s calendar event/);
+    await expectCode('CH-10313', /calendar event is no longer on the list/);
+    expect(d.getByRole('radio', { name: 'Choose players' })).toBeTruthy();
   });
 
   it('Enter is Next on the trip’s steps and Publish only on the last; Assign a task assigns on Enter', async () => {
@@ -786,6 +817,7 @@ describe('Team Hub · coach', () => {
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     await user.type(d.getByRole('textbox', { name: 'Trip' }), 'Seahawk');
     await user.type(d.getByRole('textbox', { name: 'Where' }), 'Wilmington');
@@ -1483,6 +1515,7 @@ const scenarios: Scenario[] = [
       await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
       const d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
       await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+      await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
       await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
       await user.type(d.getByRole('textbox', { name: 'Trip' }), 'Seahawk');
       await user.type(d.getByRole('textbox', { name: 'Where' }), 'Wilmington');
@@ -1751,6 +1784,24 @@ describe('Team Hub · what is sent to a player', () => {
     actions.docs.mockResolvedValue({ data: [], error: null });
     actions.notifs.mockResolvedValue({ success: true, data: { items: [] } });
   };
+
+  it('HUB-C05 a post carries its removed files and its edit time for both roles, and neither read stops the posts while the columns are not in the database yet', async () => {
+    base();
+    const post = { id: 'a1', title: 'Pairings', body: 'x', created_by: null, published_at: at(-H), created_at: at(-H), requires_acknowledgement: false, document_count: 0 };
+    actions.coachAnns.mockResolvedValue({ success: true, data: [post] });
+    actions.summary.mockResolvedValue({ events: [], trips: [], tasks: [], announcements: [post], announcementsLoadError: false });
+    const read = async (role: 'coach' | 'player') => (await loadTeamHub({ role, teamId: 't1', userId: 'u1', playerId: role === 'player' ? 'p1' : null })).announcements;
+    const rest = { golf_teams: team, golf_team_members: { data: [] } };
+    for (const role of ['coach', 'player'] as const) {
+      tables.current = { ...rest, golf_announcements: { data: [{ id: 'a1', edited_at: new Date().toISOString(), removed_attachments: 1 }] } };
+      expect((await read(role)).rows[0]).toMatchObject({ removedFiles: 1, edited: expect.stringMatching(/^Today /) });
+      // Only the read that names the new columns fails; every other read of the table is as it was.
+      tables.current = { ...rest, golf_announcements: (filters) => (filters.some(([k, a]) => k === 'select' && String(a[0]).includes('edited_at')) ? { data: null, error: { code: '42703', message: 'column does not exist' } } : { data: [] }) };
+      const before = await read(role);
+      expect(before.error).toBe(false);
+      expect(before.rows[0]).toMatchObject({ title: 'Pairings', removedFiles: 0, edited: null });
+    }
+  });
 
   it('100802 a player’s data carries none of their teammates’ read receipts, replies, completions or names, and the same post reads out in full for the coach', async () => {
     base();
@@ -2395,6 +2446,32 @@ describe('Team Hub · Edit an announcement', () => {
     expect((dialog.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement).value).toBe('Draft post');
   });
 
+  it('HUB-C09 an edit to a post players sign off offers Ask again; Just fix it leaves the sign offs alone', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    show(PREVIEW_HUB_COACH, w, 'ann');
+    const title = PREVIEW_HUB_COACH.announcements.rows.find((a) => a.id === 'a1')!.title;
+    await openRowMenu(user, new RegExp(`More for ${title}`), 'Edit');
+    let dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
+    // Fixing a typo is the usual edit, so nothing is asked of players until the coach says so.
+    expect(dialog.getByRole('radio', { name: 'Just fix it' }).getAttribute('aria-checked')).toBe('true');
+    await user.click(dialog.getByRole('radio', { name: 'Ask again' }));
+    expect(dialog.getByText('Clears the acknowledgements so far and tells everyone it went to.')).toBeTruthy();
+    // Choosing Ask again is a change like any other, so closing asks before letting it go (CH-8509).
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Keep editing' }));
+    dialog = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
+    expect(dialog.getByRole('radio', { name: 'Ask again' }).getAttribute('aria-checked')).toBe('true');
+    // With no sign off asked for there is nothing to ask again.
+    await user.click(dialog.getByRole('switch', { name: 'Ask players to acknowledge' }));
+    expect(dialog.queryByRole('radio', { name: 'Ask again' })).toBeNull();
+    await user.click(dialog.getByRole('switch', { name: 'Ask players to acknowledge' }));
+    await user.click(dialog.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.editAnnouncement).toHaveBeenCalledTimes(1));
+    expect(w.editAnnouncement).toHaveBeenCalledWith('a1', expect.objectContaining({ requiresAck: true, askAgain: true }));
+    await screen.findByText(/^Saved “.*” and asked again$/);
+  });
+
   it('CH-10406 an edit being saved says Saving on its button, which cannot be pressed twice', async () => {
     const user = userEvent.setup();
     let release: (v: { success: boolean }) => void = () => {};
@@ -2764,11 +2841,14 @@ describe('Team Hub · Plan a trip warns when a traveler has a class during the t
     const user = userEvent.setup();
     const read = vi.fn(async () => answer([]));
     const w = writes({ travelerClasses: read });
-    // No calendar event: no travelers, so the Travelers step is skipped.
+    // No calendar event: the whole team, so there is no list of players to ask about.
     show(PREVIEW_HUB_COACH, w, 'travel');
     await user.click(screen.getByRole('button', { name: 'Plan a trip' }));
     let d = within(await screen.findByRole('dialog', { name: 'Plan a trip' }));
     await user.click(d.getByRole('radio', { name: /No calendar event/ }));
+    await user.click(d.getByRole('button', { name: 'Next: Travelers' }));
+    await new Promise((r) => setTimeout(r, 450));
+    expect(read).not.toHaveBeenCalled();
     await user.click(d.getByRole('button', { name: 'Next: Logistics' }));
     expect(d.getByRole('textbox', { name: 'Trip' })).toBeTruthy();
     cleanup();
@@ -2915,6 +2995,28 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
     expect(data.tripEvents.rows[0]).toMatchObject({ id: 'e1', date: '2026-11-03', endDate: '2026-11-05', label: 'Tue Nov 3' });
     // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the read is checked too.
     expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(1);
+  });
+});
+
+describe('Team Hub · Edit travelers', () => {
+  it('CH-10111 an empty list is refused; CH-10014 100626 a failed save keeps the choices', async () => {
+    const user = userEvent.setup();
+    const setTripTravelers = refuse();
+    const trip = { ...PREVIEW_HUB_COACH.trips.rows[0]!, wholeTeam: true };
+    show({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: [trip] } }, writes({ setTripTravelers }), 'travel');
+    await user.click(within(screen.getByRole('region', { name: 'Travelers' })).getByRole('button', { name: 'Edit' }));
+    const d = within(await screen.findByRole('dialog', { name: 'Edit travelers' }));
+    await user.click(d.getByRole('radio', { name: 'Choose players' }));
+    await user.click(d.getByRole('button', { name: 'Save travelers' }));
+    await expectCode('CH-10111', /Choose at least one player, or pick Whole team/);
+    expect(code('CH-10111')!.getAttribute('role')).toBe('alert');
+    expect(setTripTravelers).not.toHaveBeenCalled();
+    const player = () => d.getByRole('button', { name: new RegExp(PREVIEW_HUB_COACH.players[0]!.name) });
+    await user.click(player());
+    expect(code('CH-10111')).toBeNull();
+    await user.click(d.getByRole('button', { name: 'Save travelers' }));
+    await expectCode('CH-10014');
+    expect(player().getAttribute('aria-pressed')).toBe('true');
   });
 });
 
