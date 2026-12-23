@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { markTournament, saveTournamentField, substituteTournamentPlayer } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
 import type { ChTourEvent, ChTourFieldTeam, ChTourPlayer } from './types';
@@ -42,16 +43,19 @@ export function ReasonSheet({
     setTouched(true);
     if (!missing) onConfirm(reason.trim());
   };
+  const guard = useDiscardGuard({ open, dirty: !missing, busy, onClose });
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={busy}
       width={460}
       title={title}
       description={description}
       footer={
         <>
-          <Button data-ctl="CTL-P016-144" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P016-144" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P016-145" variant="primary" busy={busy} onClick={submit}>
@@ -74,6 +78,8 @@ export function ReasonSheet({
         </label>
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 

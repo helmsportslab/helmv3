@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeShotRecord, makeRoundHole } from '@/test/fixtures/golf-shots';
-import { buildErrantStroke, buildPenaltyShot } from '@/hooks/golf/use-penalty-handler';
+import { buildDroppedStroke, buildErrantStroke, buildPenaltyShot, endsWithErrantStrokePair, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
 import type { ShotTrackingState } from '@/hooks/golf/use-shot-state-machine';
 
 /** A full tracking state at rest; tests override the position they need. */
@@ -156,5 +156,53 @@ describe('buildErrantStroke', () => {
     const row = buildErrantStroke(state, makeRoundHole({ par: 4 }));
     expect(row.shotType).toBe('approach');
     expect(row.clubType).toBe('non_driver');
+  });
+});
+
+describe('endsWithErrantStrokePair: a water or unplayable shot added with its penalty', () => {
+  const drop = (over: Partial<PenaltyDrop> = {}): PenaltyDrop => ({ lie: 'rough', distance: 180, unit: 'yards', usedDriver: true, ...over });
+  const added = (where: PenaltyDrop, type: 'water' | 'unplayable' = 'water') => {
+    const state = standingState();
+    return [buildDroppedStroke(state, makeRoundHole({ par: 4 }), where), buildPenaltyShot(state, type, 'here', 2, where)];
+  };
+  /** The rows as they come back from the server: only what golf_shots stores. */
+  const reloaded = (rows: ReturnType<typeof added>) => rows.map(({ strokeAdded: _, ...row }) => row);
+
+  it.each([
+    ['in the rough', drop()],
+    ['on the green', drop({ lie: 'green', distance: 30, unit: 'feet' })],
+    ['on the same spot', drop({ lie: 'tee', distance: 400 })],
+    ['in another lie', drop({ lie: 'other' })],
+  ])('dropped %s: one entry, so one Undo lifts both', (_where, where) => {
+    expect(endsWithErrantStrokePair(added(where))).toBe(true);
+    expect(endsWithErrantStrokePair(added(where, 'unplayable'))).toBe(true);
+  });
+
+  it('is still known after a reload when the drop lie tells it apart from an entered shot', () => {
+    expect(endsWithErrantStrokePair(reloaded(added(drop())))).toBe(true);
+    expect(endsWithErrantStrokePair(reloaded(added(drop({ lie: 'tee', distance: 400 }))))).toBe(true);
+  });
+
+  it('a reloaded drop in an "other" lie looks the same as an entered shot, so the shot is kept', () => {
+    expect(endsWithErrantStrokePair(reloaded(added(drop({ lie: 'other' }))))).toBe(false);
+  });
+
+  it('never takes a shot the player entered', () => {
+    expect(endsWithErrantStrokePair([teeShotIntoTrouble, buildPenaltyShot(atTheLandingSpot, 'water')])).toBe(false);
+    const inTheRough = { ...teeShotIntoTrouble, result: 'rough' as const };
+    const penalty = buildPenaltyShot({ ...atTheLandingSpot, shotHistory: [inTheRough], currentLie: 'rough' }, 'unplayable');
+    expect(endsWithErrantStrokePair([inTheRough, penalty])).toBe(false);
+  });
+
+  it('never takes that shot either once its first penalty was deleted and another one added to it', () => {
+    const [stroke] = added(drop({ lie: 'other' }));
+    const again = buildPenaltyShot({ ...atTheLandingSpot, shotHistory: [stroke!] }, 'water');
+    expect(endsWithErrantStrokePair([stroke!, again])).toBe(false);
+  });
+
+  it('a second penalty added after the pair is lifted alone', () => {
+    const pair = added(drop());
+    const again = buildPenaltyShot({ ...atTheLandingSpot, shotHistory: pair, currentShot: 3, currentLie: 'rough' }, 'water');
+    expect(endsWithErrantStrokePair([...pair, again])).toBe(false);
   });
 });

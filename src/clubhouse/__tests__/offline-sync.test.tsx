@@ -12,6 +12,7 @@ const engine = {
   initialize: vi.fn(async () => {}),
   syncAll: vi.fn(async () => ({ syncedRounds: 1, syncedHoles: 0, syncedShots: 0 })),
   stopAutoSync: vi.fn(),
+  wake: vi.fn(),
 };
 vi.mock('@/lib/offline/sync-engine', () => ({ getSyncEngine: () => engine }));
 
@@ -56,6 +57,25 @@ describe('Clubhouse OfflineSync', () => {
     callbacks.onItemFailed('round', 'off-2', 'Max sync attempts reached');
     expect(chReport).toHaveBeenNthCalledWith(1, expect.any(Error), expect.objectContaining({ surface: 'offline-sync', action: 'sync.itemFailed', severity: 'low', extra: { itemType: 'hole', offlineId: 'off-1' } }));
     expect(chReport).toHaveBeenNthCalledWith(2, expect.any(Error), expect.objectContaining({ action: 'sync.gaveUp', severity: 'high', extra: { itemType: 'round', offlineId: 'off-2' } }));
+  });
+
+  it('reports a round waiting for signal once, not on every try (rounds-06)', () => {
+    render(<OfflineSync />);
+    const callbacks = engine.setCallbacks.mock.calls[0]![0] as { onItemFailed: (t: string, id: string, e: string) => void };
+    callbacks.onItemFailed('round', 'off-1', 'Failed to fetch');
+    callbacks.onItemFailed('round', 'off-1', 'Failed to fetch');
+    callbacks.onItemFailed('round', 'off-2', 'Failed to fetch');
+    callbacks.onItemFailed('round', 'off-1', 'Invalid round data');
+    expect(chReport).toHaveBeenCalledTimes(3);
+  });
+
+  it('wakes the sender when the app comes back into view, and not after it is gone (rounds-06)', () => {
+    const { unmount } = render(<OfflineSync />);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(engine.wake).toHaveBeenCalledTimes(1);
+    unmount();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(engine.wake).toHaveBeenCalledTimes(1);
   });
 
   it('syncs on a service worker request and stops auto sync on unmount', () => {

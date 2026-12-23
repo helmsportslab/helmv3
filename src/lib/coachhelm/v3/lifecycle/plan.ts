@@ -10,6 +10,7 @@
 import type { RecheckRecord } from '@/lib/coachhelm/v3/engine/recent-recheck';
 import { decideArchive, archiveMetadata, isLifecycleRetired, RETIREMENT_KEYS, type ArchiveReason } from './archive-rules';
 import { anyCheckpoint, checkpointCovers, familyForMetric, type CheckpointDecision } from './checkpoint';
+import { firstClaim } from './first-claim';
 import { pairReads, type StrategyLink } from './contradiction';
 import {
   CONTRADICTION_RESOLVED_BY,
@@ -74,6 +75,15 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
+/**
+ * A recheck with no `since` graded the read on the rounds it was made from (before roundsSinceClaim). When the first fair one arrives,
+ * the held count and the Cleared mark that came from the old ones don't carry over.
+ */
+function withoutUnfairHistory(meta: ReadLifecycleMeta): ReadLifecycleMeta {
+  if (!meta.recheck || meta.recheck.since) return meta;
+  return { ...meta, recheck: null, checkpoints_held: 0, cleared_at_checkpoint: null, cleared_at: null };
+}
+
 /** Drop undefined / null keys so the stored block stays small and stable. */
 function compactMeta(meta: ReadLifecycleMeta): ReadLifecycleMeta {
   const out: Record<string, unknown> = {};
@@ -136,7 +146,8 @@ export function planPlayer(input: PlayerPlanInput): PlayerPlan {
   }
 
   for (const read of live) {
-    const before = readLifecycleMeta(read.metadata);
+    const stored = readLifecycleMeta(read.metadata);
+    const before = rechecks.has(read.id) ? withoutUnfairHistory(stored) : stored;
     const meta: ReadLifecycleMeta = { ...before };
     const covered = checkpointCovers(decision, familyForMetric(read.evidence?.metric));
     const previousCheckpointAt = before.last_checkpoint_at ?? null;
@@ -145,6 +156,10 @@ export function planPlayer(input: PlayerPlanInput): PlayerPlan {
       meta.checkpoints_seen = before.checkpoints_seen + 1;
       meta.last_checkpoint_at = nowIso;
     }
+
+    // --- what it first said ----------------------------------------------
+    // Saved on any night, so the clock starts when the read does and not at the next checkpoint.
+    meta.first_claim = firstClaim(read, nowIso);
 
     // --- recheck ---------------------------------------------------------
     const rec = covered ? rechecks.get(read.id) : undefined;
@@ -221,7 +236,7 @@ export function planPlayer(input: PlayerPlanInput): PlayerPlan {
     });
 
     const nextMeta = compactMeta(meta);
-    const metaChanged = !same(compactMeta(before), nextMeta);
+    const metaChanged = !same(compactMeta(stored), nextMeta);
     const evidenceBefore = (read.evidence ?? null) as Record<string, unknown> | null;
     const evidenceAfter = mirrorEvidence(evidenceBefore, nextMeta);
     const evChanged = evidenceChanged(evidenceBefore, evidenceAfter);
@@ -254,6 +269,7 @@ export function planPlayer(input: PlayerPlanInput): PlayerPlan {
       ...before,
       checkpoints_seen: before.checkpoints_seen + 1,
       last_checkpoint_at: nowIso,
+      first_claim: firstClaim(read, nowIso),
     };
     let restore = false;
     if (read.metadata?.resolved_by === RECHECK_RESOLVED_BY) {

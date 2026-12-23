@@ -4594,6 +4594,10 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   background: var(--ch-green-500);
   color: var(--ch-text-on-accent);
 }
+/* At night --ch-green-500 is a pale green, 2.1:1 under the ivory ink; the accent stays deep enough for it. */
+html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
+  background: var(--ch-accent);
+}
 /* On the desktop board the blocks are tall enough to say their minutes too (plan-a-desk). */
 @media (min-width: 1024px) {
   .ch-h-plan__seg {
@@ -4763,7 +4767,7 @@ button.ch-h-tile__go {
   gap: var(--ch-space-2);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-xl);
-  background: var(--ch-forest-800);
+  background: var(--ch-feature-bg);
   color: var(--ch-on-green-ink);
   text-decoration: none;
 }
@@ -4825,7 +4829,7 @@ button.ch-h-tile__go {
 .ch-h-up__coin {
   display: grid;
   border-radius: var(--ch-radius-full);
-  box-shadow: 0 0 0 2px var(--ch-forest-800);
+  box-shadow: 0 0 0 2px var(--ch-feature-bg);
 }
 .ch-h-up__coin + .ch-h-up__coin {
   margin-inline-start: calc(var(--ch-space-1) * -1);
@@ -5131,6 +5135,9 @@ button.ch-h-tile__go {
   padding-inline: var(--ch-space-1_5);
   background: var(--ch-green-500);
   color: var(--ch-text-on-accent);
+}
+html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
+  background: var(--ch-accent);
 }
 .ch-h-wk.is-outline > li.is-today > span:first-child {
   background: none;

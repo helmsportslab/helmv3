@@ -48,11 +48,43 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   limit, budget claim or any write, for coaches and players, messages and card
   decisions alike.
 - Whose permission covers what: a coach's grant covers the team data their
-  CoachHelm reads, a player's rounds, stats and messages included, whether or
-  not that player has allowed it (the coach's tools are not filtered by player
-  consent; that is Nick's call, see PR #2988). A player's grant covers the
-  player's own questions, uploads and round recaps. The player's sheet and the
-  privacy policy say so.
+  CoachHelm reads. A player who said no (Not now, or withdrawn) is left out of
+  it: their rounds, stats and focus reads (`readPlayersWhoDeclinedAi`, put on
+  the turn as `ctx.ai_left_out`, `v3/chat/ai-left-out.ts`), and direct messages
+  with anyone who has not said yes (`v3/chat/message-reads.ts`). Team averages
+  are worked out without them, a course's scoring by hole included (today's
+  roster only), and Ask says who was left out. A player who was never asked
+  still counts as before. Events, practice, lineups and qualifiers still name
+  everyone. An older chat holds what was read before the no, so an earlier turn
+  goes to the model again only if it already left out everyone who is left out
+  now (`data-turn-left-out` on the stored turn, `leftOutNow` and `replayable` in
+  `v3/chat/engine/store.ts`); the coach still sees the whole chat. A message, a
+  coach's saved note, a tournament's review, reflection or note, a trip's notes
+  or a recruit's notes and next step that name a player who said no aren't sent
+  either (`namesLeftOut`, `freeWriting`); accents, apostrophes and capitals
+  don't matter, but a nickname that isn't on the roster can't be recognised. A
+  typed title, name or label that names them (a thread, trip, task, event,
+  document, goal, plan, drill, class, term, qualifier or tournament) is sent as
+  "Title not included" with its id (`freeWriting(...).title`), while the coach's
+  own cards keep it; a request to change something by its title still names it
+  in the chat's own record of that change. A typed place that names them (an
+  event's location, a trip's destination, start or hotel, a tournament's host)
+  is sent as "Place not included" and counted; a golf course's name is sent as
+  it is. When an action's own sentence names them, the model is told only what
+  became of it, and the coach reads the sentence on the card (`mayTell`). The
+  app's own refusal that a player has said no is still told. A name
+  that is also an everyday word, or a short half of a hyphenated one (Ji-Won),
+  counts only with its capital. A thread read keeps whose
+  words it held on the stored turn (`data-turn-words-from`, account ids, never
+  sent to the model or the browser). They are asked about again on every later
+  turn (`withWithdrawnWords`), and that turn stays out once any of them has said
+  no, on the roster or not. If the roster can't be read, the turn is refused
+  with a 503 before anything is claimed or stored, because nobody's choice was
+  read. A player's grant covers the player's own questions, uploads and round
+  recaps. The player's sheet says so.
+- The sheet must name what Ask reads: `src/clubhouse/shell/__tests__/
+  coachhelm-consent-covers.test.ts` fails when the chat's code opens a table
+  the coach's list has no word for.
 - Asked in the browser: `useCoachHelmChat` calls the shell's gate
   (`src/clubhouse/shell/CoachHelmConsent.tsx`) before every request. The sheet
   opens only on a send; Not now sends nothing and leaves a `consent` notice

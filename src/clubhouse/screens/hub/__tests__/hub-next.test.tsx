@@ -153,6 +153,19 @@ describe('Team Hub "Next up"', () => {
     expect(screen.getByText(/Player assignments:/)).toBeTruthy();
   });
 
+  // team-hub-12: Travel drew every team trip as the player's own, rooms and bus time included.
+  it('Travel tells a player who is not on a trip so, with no itinerary under it', () => {
+    const trip = { ...PREVIEW_HUB_PLAYER.trips.rows[0]!, mine: false };
+    show({ ...PREVIEW_HUB_PLAYER, trips: { rows: [trip], error: false } }, 'travel');
+    expect(screen.getByText('Team away. You’re not on this trip.')).toBeTruthy();
+    expect(screen.queryByText('Next trip')).toBeNull();
+    expect(screen.queryByText('Rooms')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Itinerary' })).toBeNull();
+    expect(screen.queryByText(/haven’t added the hotel/)).toBeNull();
+    expect(document.querySelector('.ch-hn-rail')).toBeNull();
+    expect(screen.getByText(trip.name)).toBeTruthy();
+  });
+
   it('a player whose reads failed is told so, never "Nothing is asked of you"', () => {
     show({
       ...PREVIEW_HUB_PLAYER,

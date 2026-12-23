@@ -38,6 +38,14 @@ const h = vi.hoisted(() => ({
   reserveBudget: vi.fn(async (..._args: unknown[]) => ({ allowed: true, reserved_usd: 0.05, date: '2026-11-10' }) as { allowed: boolean; fallback_reason?: string; reserved_usd: number; date: string }),
   settleSpend: vi.fn(async (..._args: unknown[]) => {}),
   loadPlayersFigures: vi.fn(async (..._args: unknown[]) => new Map()),
+  /** Who on the roster has said no to CoachHelm's AI: nobody, except where a test says so. */
+  readPlayersWhoDeclinedAi: vi.fn(async (..._args: unknown[]) => ({ declined: new Set<string>(), unread: new Set<string>() })),
+  /** The accounts that have said no since: everyone else asked about allows it. */
+  saidNoSince: new Set<string>(),
+  readAiConsentForUsers: vi.fn(async (ids: readonly string[], ..._args: unknown[]) => new Map<string, boolean>(ids.map((id) => [id, true]))),
+  rosterFailed: false,
+  loadTeamRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
+  loadTeamStrokesGained: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadPlayerProfile: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   loadTeamStats: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
   loadSeasonRounds: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ rounds: [], error: false })),
@@ -73,8 +81,9 @@ vi.mock('@/clubhouse/data/qualifiers', () => ({ loadQualifierList: vi.fn(async (
 vi.mock('@/clubhouse/data/roster', () => ({ loadRoster: vi.fn(async () => null) }));
 vi.mock('@/clubhouse/data/stats-player', () => ({ loadPlayerProfile: h.loadPlayerProfile, DETAIL_MAX_ROUNDS: 100, isRoundLevelFallback: (s: { fallback?: boolean }) => s.fallback === true }));
 vi.mock('@/clubhouse/data/stats-team', () => ({ loadTeamStats: h.loadTeamStats }));
-vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: vi.fn(async () => null) }));
-vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: vi.fn(async () => null) }));
+vi.mock('@/clubhouse/data/team-rounds', () => ({ loadTeamRounds: h.loadTeamRounds }));
+vi.mock('@/clubhouse/data/team-sg', () => ({ loadTeamStrokesGained: h.loadTeamStrokesGained }));
+vi.mock('@/lib/coachhelm/ai-consent-admin', async (original) => ({ ...(await original<typeof import('@/lib/coachhelm/ai-consent-admin')>()), readPlayersWhoDeclinedAi: h.readPlayersWhoDeclinedAi, readAiConsentForUsers: h.readAiConsentForUsers }));
 // The team a coach is acting in comes from a cookie; there is none here.
 vi.mock('@/lib/golf/resolve-team-server', async (original) => ({ ...(await original<typeof import('@/lib/golf/resolve-team-server')>()), resolveCoachTeamIdWithCookie: vi.fn(async () => 'team-1') }));
 vi.mock('@/lib/coachhelm/v3/chat/registry', () => ({ toolsFor: h.toolsFor }));
@@ -107,7 +116,7 @@ vi.mock('@/lib/coachhelm/v3/chat/context', async (original) => {
     ...real,
     resolveCoachChatContext: vi.fn(async () => {
       if (h.role === 'player') throw Object.assign(new real.CoachContextError('Ask CoachHelm is for coaches.', 403), { reason: 'not_a_coach' });
-      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] };
+      return { coach_id: 'coach-1', user_id: 'user-1', team_id: 'team-1', team_name: 'Test Team', timezone: 'America/New_York', ...(h.rosterFailed ? { roster: [], roster_failed: true } : { roster: [{ id: 'player-a', name: 'Avery Lane' }, { id: 'player-b', name: 'Blake Reed' }] }) };
     }),
   };
 });
@@ -179,6 +188,10 @@ function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColu
   h.modelId = null;
   h.notes = null;
   h.flags = new Set();
+  h.rosterFailed = false;
+  h.saidNoSince = new Set();
+  h.readAiConsentForUsers.mockClear();
+  h.readAiConsentForUsers.mockImplementation(async (ids) => new Map(ids.map((id) => [id, !h.saidNoSince.has(id)])));
   const coachTools: ChatTool[] = asTools(
     readTool('get_player_stats', log, 71.4),
     readTool('get_team_stats', log, 74.2),
@@ -3442,6 +3455,38 @@ describe('the screens the tools read through', () => {
     expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toEqual({ viewer: 'coach', teamId: 'team-1', playerId: 'player-a', window: 'season', filter: { ...filterFor('season'), types: ['qualifier'], from: '2025-08-01', to: '2026-07-31' } });
   });
 
+  // Nick's pick, 22 Dec 2026: a player who says no to AI has their rounds left out of what the coach's Ask reads.
+  it('a player who said no to AI is named to the tools as left out, and no team page is read with their rounds', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-b']), unread: new Set() });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(h.readPlayersWhoDeclinedAi).toHaveBeenLastCalledWith(['player-a', 'player-b'], expect.anything());
+    const read = log.reads.at(-1)!;
+    // The whole roster is still there for a task or the schedule; the figure reads take the left-out list.
+    expect(read.who).toMatchObject({ roster: [{ id: 'player-a' }, { id: 'player-b' }], ai_left_out: [{ id: 'player-b', name: 'Blake Reed' }] });
+    const loaders = read.loaders as ScreenLoaders;
+    await loaders.teamStats!('last10');
+    expect(h.loadTeamStats.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.playerStats!('player-a', 'last10');
+    expect(h.loadPlayerProfile.mock.calls.at(-1)?.[0]).toMatchObject({ playerId: 'player-a', excludePlayerIds: ['player-b'] });
+    await loaders.teamRounds!();
+    expect(h.loadTeamRounds.mock.calls.at(-1)?.[0]).toMatchObject({ excludePlayerIds: ['player-b'] });
+    await loaders.teamStrokesGained!('last10');
+    expect(h.loadTeamStrokesGained.mock.calls.at(-1)?.[1]).toMatchObject({ playerIds: ['player-a'] });
+    h.loadSeasonRounds.mockResolvedValueOnce({ rounds: [], error: false });
+    expect((await loaders.teamDistance!('last10'))?.map((p) => p.player_id)).toEqual(['player-a']);
+  });
+
+  it('a choice that could not be read is left out too, and says so; with nobody left out nothing is added', async () => {
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-a']) });
+    script({ content: [toolUse('tu_1', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team?');
+    expect(log.reads.at(-1)!.who).toMatchObject({ ai_left_out: [{ id: 'player-a', name: 'Avery Lane', unread: true }] });
+    script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    await ask('Team again?');
+    expect(log.reads.at(-1)!.who).not.toHaveProperty('ai_left_out');
+  });
+
   const roundOn = (id: string, player_id: string, round_type: string, round_date: string, over: object = {}) => ({ id, player_id, round_type, round_date, course_name: 'Pine Hill', tees_played: null, total_score: 74, score_to_par: 2, front_nine: 37, back_nine: 37, holes_played: 18, total_putts: 30, total_gir: null, total_gir_possible: null, total_fairways_hit: null, total_fairways: null, strokes_gained_total: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null, ...over });
   const today = new Date().toISOString().slice(0, 10);
 
@@ -3838,6 +3883,254 @@ describe('a player’s turn', () => {
     const { response, events } = await ask('And my putting?', conversationOf(first.events));
     expect(response.status).toBe(200);
     expect(done(events)?.status).toBe('complete');
+  });
+});
+
+// The consent sheet says a player who says no has their rounds, stats and messages kept out of the coach's CoachHelm. A chat that was
+// open before they said no holds what was read then, and every turn sends the chat's earlier turns again.
+describe('an older chat, after a player says no to AI', () => {
+  const FIGURE = 'get_player_stats is 71.4';
+  const sayNo = (id = 'player-b') => h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set([id]), unread: new Set() });
+  const marker = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-left-out')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  /** A chat whose first turn read figures and wrote them down, everyone's among them. */
+  const readBefore = async () => {
+    script({ content: [toolUse('tu_1', 'get_player_stats', { player_id: 'player-b' })] }, { content: [text('Blake is at 71.4 and wrote that his wrist is sore.')] });
+    return conversationOf((await ask('How is Blake scoring?')).events);
+  };
+
+  it.each([['the full record', true], ['the older record, replayed as text', false]])('%s: the next request holds neither the figures nor the words', async (_what, modelColumns) => {
+    setup({ modelColumns });
+    const conversationId = await readBefore();
+    // The control: with nobody left out the turn is sent again as it always was.
+    const before = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(before)).toContain('71.4');
+    expect(sent(before)).toContain('wrist');
+
+    sayNo();
+    const model = script({ content: [text('I can look at the others.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+    expect(sent(model)).not.toContain('71.4');
+    expect(sent(model)).not.toContain('wrist');
+    // The model is told that something is missing, and not who or why.
+    const [note] = lastRequestMessages(model)[0]!.content as Array<{ text: string }>;
+    expect(note!.text).toContain('Earlier messages in this chat are left out');
+    expect(note!.text).not.toMatch(/Blake|said no/);
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('wrist');
+  });
+
+  it('turns run after the no are sent again, and go too once another player says no', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    script({ content: [text('Avery is steady.')] });
+    await ask('And Avery?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+
+    sayNo();
+    const model = script({ content: [text('Yes.')] });
+    await ask('Keep going?', conversationId);
+    expect(sent(model)).toContain('Avery is steady.');
+    expect(sent(model)).not.toContain('71.4');
+
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(['player-a', 'player-b']), unread: new Set() });
+    const both = script({ content: [text('Nobody to read.')] });
+    await ask('And both?', conversationId);
+    expect(lastRequestMessages(both)).toHaveLength(1);
+  });
+
+  it('a choice that could not be read this time leaves the turn out this time only', async () => {
+    const conversationId = await readBefore();
+    h.readPlayersWhoDeclinedAi.mockResolvedValueOnce({ declined: new Set(), unread: new Set(['player-b']) });
+    const unread = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(unread)).not.toContain('71.4');
+    const later = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(later)).toContain('71.4');
+  });
+
+  it('a read from before is not there to be tapped or cited, and a new read never takes its number', async () => {
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [toolUse('tu_2', 'get_team_stats', {})] }, { content: [text('74.2.')] });
+    const { events } = await ask('Why so low?', conversationId, { about: { evidence_ref: 'e1' } });
+    expect(events[0]).toMatchObject({ type: 'message_start', about: null });
+    expect(sent(model)).not.toContain(FIGURE);
+    const refs = events.flatMap((e) => (e.type === 'evidence' ? [(e.part.data as { ref: string }).ref] : []));
+    expect(refs).toEqual(['e2']);
+  });
+
+  it('a card from before can still be confirmed: it is written, and no model is called with that turn', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Never said.')] });
+    const { events } = await decide(conversationOf(first.events), keyOf(first.events), true);
+    expect(receiptStates(events).at(-1)).toBe('completed');
+    expect(done(events)?.status).toBe('complete');
+    expect(log.commits).toHaveLength(1);
+    expect(model.requests).toHaveLength(0);
+    expect(assistantRows()[0]).toMatchObject({ status: 'complete', pending_decision: null });
+    expect(marker(assistantRows()[0])).toBeUndefined();
+  });
+
+  it('a card from before that is left for a new question sends no result without its call', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('Actually, how is Avery?', conversationOf(first.events));
+    expect(done(events)?.status).toBe('complete');
+    expect(events.some((e) => e.type === 'decision' && e.approved === false)).toBe(true);
+    expect(sent(model)).not.toContain('tool_result');
+    expect(lastRequestMessages(model)).toHaveLength(1);
+  });
+
+  it('the standing notes go again when every earlier turn has gone', async () => {
+    h.notes = { tone: 'straight', facts: [{ id: 'n1', text: 'Lead with the number.' }] };
+    const conversationId = await readBefore();
+    sayNo();
+    const model = script({ content: [text('Ok.')] });
+    await ask('And now?', conversationId);
+    expect(sent(model)).toContain('NOTES: Lead with the number.');
+  });
+
+  it('the list of who was left out never reaches the browser, and an ordinary turn stores none', async () => {
+    const conversationId = await readBefore();
+    expect(marker(assistantRows()[0])).toBeUndefined();
+    sayNo();
+    script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(marker(assistantRows()[1])).toEqual({ ids: ['player-b'] });
+    expect(JSON.stringify(events)).not.toContain('turn-left-out');
+    expect(JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never))).not.toContain('turn-left-out');
+  });
+});
+
+// The same promise for messages: a thread's words went only from people who allowed AI then, and any of them can say no later. They need not
+// be on the roster (another coach, a player who has left), so they are asked about by account.
+describe('an older chat that read a thread, after someone in it says no to AI', () => {
+  const partOf = (row: Record<string, unknown> | undefined) => ((row?.ui_parts ?? []) as Array<{ type: string; data?: unknown }>).find((p) => p.type === 'data-turn-words-from')?.data;
+  const sent = (model: FakeModel) => JSON.stringify(model.requests);
+  const readThread = async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2', 'user-left'] }) };
+    h.toolsFor.mockImplementation(() => asTools(thread, readTool('get_team_stats', log, 74.2)));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Jordan wrote that the van leaves at six.')] });
+    return conversationOf((await ask('What did they say?')).events);
+  };
+
+  it('is sent again while they all still allow it, and they are asked about each time', async () => {
+    const conversationId = await readThread();
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(h.readAiConsentForUsers).toHaveBeenLastCalledWith(['user-coach-2', 'user-left'], expect.anything());
+    expect(sent(model)).toContain('van leaves at six');
+  });
+
+  it('is not sent again once one of them has said no, though nobody on the roster has', async () => {
+    const conversationId = await readThread();
+    h.saidNoSince = new Set(['user-left']);
+    const model = script({ content: [text('Ok.')] });
+    const { events } = await ask('And now?', conversationId);
+    expect(done(events)?.status).toBe('complete');
+    expect(sent(model)).not.toContain('van leaves at six');
+    expect(sent(model)).not.toContain('get_messages is 1');
+    // The coach's own chat is untouched.
+    expect(JSON.stringify(assistantRows()[0]!.ui_parts)).toContain('van leaves at six');
+  });
+
+  it('whose words were read is the server’s own record: stored, never sent to the model or the browser', async () => {
+    const conversationId = await readThread();
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-left'] });
+    const model = script({ content: [text('Sure.')] });
+    const { events } = await ask('Thanks', conversationId);
+    expect(partOf(assistantRows()[1])).toBeUndefined();
+    const shown = JSON.stringify(restoreUIMessages((db.tables[MESSAGES] ?? []) as never));
+    for (const out of [sent(model), JSON.stringify(events), shown]) {
+      expect(out).not.toContain('user-coach-2');
+      expect(out).not.toContain('turn-words-from');
+      expect(out).not.toContain('words_from');
+    }
+  });
+
+  it('a thread that held nobody else’s words says so, so the chat keeps its memory', async () => {
+    const read = readTool('get_messages', log, 1);
+    h.toolsFor.mockImplementation(() => asTools({ ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [] }) }));
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Nobody else in that thread allows AI.')] });
+    const conversationId = conversationOf((await ask('What did they say?')).events);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: [] });
+    const model = script({ content: [text('Sure.')] });
+    await ask('Thanks', conversationId);
+    expect(sent(model)).toContain('Nobody else in that thread allows AI.');
+  });
+
+  it('a card carried on after the thread was read keeps whose words they were', async () => {
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: ['user-coach-2'] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+    script({ content: [text('Done.')] });
+    expect((await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } })).response.status).toBe(200);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2'] });
+  });
+
+  it('a second thread read after the card is answered adds its people to the first one’s', async () => {
+    let calls = 0;
+    const read = readTool('get_messages', log, 1);
+    const thread = { ...read, run: async (...args: Parameters<typeof read.run>) => ({ ...(await read.run(...args)), words_from: [`user-coach-${(calls += 1) + 1}`] }) };
+    const before = h.toolsFor.getMockImplementation()!;
+    h.toolsFor.mockImplementation((...args) => [...before(...args).filter((t: { name: string }) => t.name !== 'get_messages'), ...asTools(thread)]);
+    script({ content: [toolUse('tu_1', 'get_messages', {})] }, { content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a focus area from what they said');
+    // The turn that read the thread never tells the browser whose words it held.
+    expect(JSON.stringify(first.events)).not.toContain('user-coach-2');
+    script({ content: [toolUse('tu_2', 'get_messages', {})] }, { content: [text('Done.')] });
+    const { response } = await post({ conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } });
+    expect(response.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(partOf(assistantRows()[0])).toEqual({ ids: ['user-coach-2', 'user-coach-3'] });
+  });
+
+  it('a chat that read no thread asks nobody', async () => {
+    script({ content: [text('Hi.')] });
+    const conversationId = conversationOf((await ask('Hi')).events);
+    script({ content: [text('Hi again.')] });
+    await ask('Hi again', conversationId);
+    expect(h.readAiConsentForUsers).not.toHaveBeenCalled();
+  });
+});
+
+// A roster that did not read comes back empty, so nobody on it was asked about AI and nobody would be left out of the reads that find
+// their own rounds. The turn is refused before anything runs.
+describe('the roster could not be read', () => {
+  it('a question is refused as one to try again: no model, no claim, nothing stored', async () => {
+    h.rosterFailed = true;
+    const model = script({ content: [text('Never said.')] });
+    const { response } = await post({ message: 'How is the team scoring?' });
+    expect(response.status).toBe(503);
+    expect(model.requests).toHaveLength(0);
+    expect(h.reserveBudget).not.toHaveBeenCalled();
+    expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
+  });
+
+  it('a card stays as it was, and can be confirmed once the roster reads', async () => {
+    script({ content: [text('Here is the focus area.'), toolUse('tu_task', 'create_focus_area', { title: 'Putting from 6 feet' })] });
+    const first = await ask('Make a putting focus area');
+    const body = { conversation_id: conversationOf(first.events), decision: { key: keyOf(first.events), approved: true } };
+    h.rosterFailed = true;
+    expect((await post(body)).response.status).toBe(503);
+    expect(log.commits).toHaveLength(0);
+    h.rosterFailed = false;
+    script({ content: [text('Done.')] });
+    expect((await post(body)).response.status).toBe(200);
   });
 });
 
