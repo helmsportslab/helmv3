@@ -113,7 +113,8 @@ export function selectRounds(scope: ChTourScope, env: ScopeEnv): ChTourCompareRo
   const p: ChTourScopePeriod = c.kind === 'event' ? { kind: 'range', from: '0000-01-01', to: '9999-12-31' } : scope.period;
   const [cur, prev] = env.seasons;
   if (p.kind === 'season' && cur) rs = rs.filter((r) => r.date >= cur.start && r.date <= cur.end);
-  else if (p.kind === 'last-season' && prev) rs = rs.filter((r) => r.date >= prev.start && r.date <= prev.end);
+  // With no earlier season on file there is nothing to compare: the side is empty, never every round there is.
+  else if (p.kind === 'last-season') rs = prev ? rs.filter((r) => r.date >= prev.start && r.date <= prev.end) : [];
   else if (p.kind === 'range') rs = rs.filter((r) => r.date >= p.from && r.date <= p.to);
   else if (p.kind === 'l10' || p.kind === 'l20') {
     // The last N rounds of each player in the scope, so a pooled side is N rounds a player, not N rounds in all.
@@ -148,6 +149,11 @@ export interface ScopeSummary {
   courses: number;
   players: number;
   events: number;
+}
+
+/** Why a side holds no rounds. An event side has its own dates, so its period says nothing about it. */
+export function emptySample(scope: ChTourScope, seasons: readonly ChTourSeason[]): string {
+  return scope.period.kind === 'last-season' && scope.context.kind !== 'event' && !seasons[1] ? 'No earlier season yet' : 'No rounds in this sample';
 }
 
 export function summarize(all: readonly ChTourCompareRound[]): ScopeSummary {
@@ -248,7 +254,7 @@ export function presetsFor(env: ScopeEnv, n: ScopeNames): ComparePreset[] {
   if (first) {
     const who = { kind: 'player', id: first.id } as const;
     out.push({ key: 'tq', label: `${first.first} · tournaments vs qualifiers`, a: sc(who, { kind: 'events' }, season), b: sc(who, { kind: 'qual' }, season) });
-    out.push({ key: 'tp', label: `${first.first} · tournaments vs practice`, a: sc(who, { kind: 'events' }, season), b: sc(who, { kind: 'practice' }, last) });
+    out.push({ key: 'tp', label: `${first.first} · tournaments vs practice`, a: sc(who, { kind: 'events' }, season), b: sc(who, { kind: 'practice' }, season) });
   }
   const [e1, e2] = done;
   if (e1 && e2) out.push({ key: 'ee', label: `${e1.short} vs ${e2.short}`, a: sc({ kind: 'team' }, { kind: 'event', id: e1.id, rounds: null }, season), b: sc({ kind: 'team' }, { kind: 'event', id: e2.id, rounds: null }, season) });

@@ -229,6 +229,15 @@ function isIndeterminateWriteFailure(
     || message.includes('network');
 }
 /**
+ * The coach finished this tournament round (or made its results official) while the player was still out, and the
+ * database refuses the card's holes until it is reopened (guard_tournament_linked_holes, 20261202130000). That is the
+ * coach's call and not a fault: rebuilding the round by the fallback would meet the same refusal, so say who can help.
+ */
+const ROUND_CLOSED_BY_COACH = 'Your coach closed this round. Your card is kept, ask them to reopen it.';
+function isClosedTournamentRound(error: { message?: string | null; code?: string | null }): boolean {
+  return error.code === 'P0001' && (error.message === 'round_closed' || error.message === 'official');
+}
+/**
  * A client-side timeout only tells us that the HTTP response was lost, not
  * whether Postgres committed the atomic transaction. Never infer a commit from
  * the error alone: confirm the authenticated player's own round transitioned
@@ -1102,6 +1111,11 @@ async function submitGolfRoundComprehensiveImpl(
           })
       );
 
+      if (rpcError && isClosedTournamentRound(rpcError)) {
+        void flightRecorder.warn('db.submit_round_atomic', { errorSummary: rpcError.message });
+        endTrace('warning');
+        return { success: false, error: ROUND_CLOSED_BY_COACH };
+      }
       if (rpcError) {
         const submissionCommitted = isIndeterminateWriteFailure(rpcError)
           && await hasConfirmedRoundSubmission(supabase, existingRoundId, player.id);
@@ -1350,6 +1364,11 @@ async function submitGolfRoundComprehensiveImpl(
           })
       );
 
+      if (rpcError && isClosedTournamentRound(rpcError)) {
+        void flightRecorder.warn('db.submit_round_atomic', { errorSummary: rpcError.message });
+        endTrace('warning');
+        return { success: false, error: ROUND_CLOSED_BY_COACH };
+      }
       if (rpcError) {
         const submissionCommitted = isIndeterminateWriteFailure(rpcError)
           && await hasConfirmedRoundSubmission(supabase, newRound.id, player.id);

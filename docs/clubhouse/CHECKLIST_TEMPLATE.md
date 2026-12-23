@@ -86,10 +86,10 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
 
 ## phone
 
-- [ ] Built at 390px and 430px, respecting the safe areas
+- [ ] Built at 402px, respecting the safe areas
 - [ ] Touch targets are at least 44px, and hover-only affordances have a tap equivalent
 - [ ] Sheets are used instead of popovers, and they drag to dismiss
-- [ ] The bottom tab bar and toasts don't overlap content
+- [ ] The section menu and toasts don't overlap content
 - [ ] Checked on a real iPhone through `npm run ios:dev` (docs/clubhouse/MOBILE.md): keyboard, swipe-back with a sheet open, haptics felt
 
 ## motion

@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe('CH-7036 the question before a sign-out that would lose something', () => {
-  const ask = (left: { messages: number; scores: number; waiting: number }) => {
+  const ask = (left: { messages: number; scores: number; marks: number; waiting: number }) => {
     let answer!: Promise<'stay' | 'leave' | null>;
     act(() => {
       answer = askBeforeSignOut(left);
@@ -36,21 +36,26 @@ describe('CH-7036 the question before a sign-out that would lose something', () 
   it('names what has not sent, starts on the safe choice, and each key answers', async () => {
     const user = userEvent.setup();
     render(<UnsentWork userId="u1" />);
-    let answer = ask({ messages: 2, scores: 1, waiting: 3 });
+    let answer = ask({ messages: 2, scores: 1, marks: 0, waiting: 3 });
     const dialog = await screen.findByRole('alertdialog', { name: '2 messages and 1 practice score haven’t sent' });
     expect(dialog.closest('[data-ch-code="CH-7036"]')).not.toBeNull();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Stay signed in' })).toHaveFocus());
     await user.click(screen.getByRole('button', { name: 'Stay signed in' }));
     expect(await answer).toBe('stay');
 
-    answer = ask({ messages: 1, scores: 0, waiting: 0 });
+    answer = ask({ messages: 1, scores: 0, marks: 0, waiting: 0 });
     await screen.findByRole('alertdialog', { name: '1 message hasn’t sent' });
     await user.click(screen.getByRole('button', { name: 'Sign out and lose it' }));
     expect(await answer).toBe('leave');
+
+    answer = ask({ messages: 1, scores: 2, marks: 1, waiting: 4 });
+    await screen.findByRole('alertdialog', { name: '1 message, 2 practice scores and 1 practice mark haven’t sent' });
+    await user.click(screen.getByRole('button', { name: 'Stay signed in' }));
+    expect(await answer).toBe('stay');
   });
 
   it('with no shell on screen there is nobody to ask', async () => {
-    expect(await askBeforeSignOut({ messages: 1, scores: 0, waiting: 1 })).toBeNull();
+    expect(await askBeforeSignOut({ messages: 1, scores: 0, marks: 0, waiting: 1 })).toBeNull();
   });
 });
 

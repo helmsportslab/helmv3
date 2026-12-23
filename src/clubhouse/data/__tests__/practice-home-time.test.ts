@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockBare, clockRange } from '../practice-home-time';
+import { clockBare, clockRange, practiceOver } from '../practice-home-time';
 
 const NY = 'America/New_York';
 // 1 Dec 2026 is EST (UTC−5).
@@ -23,5 +23,21 @@ describe('Practice clock words (audit 1 Dec 2026: a range across noon or midnigh
     expect(clockRange(at('15:00'), null, NY)).toBe('3:00 PM');
     expect(clockRange(at('15:00'), at('17:00'), 'America/Los_Angeles')).toBe('12:00 to 2:00 PM');
     expect(clockBare(at('15:05'), NY)).toBe('3:05');
+  });
+});
+
+describe('Whether a practice is over (PRAC-C18: one with no end was over the minute it began)', () => {
+  const start = at('09:00');
+  it('goes by the calendar’s end when it has one', () => {
+    expect(practiceOver(start, at('11:00'), 90, at('10:45'), NY)).toBe(false);
+    expect(practiceOver(start, at('11:00'), 90, at('11:01'), NY)).toBe(true);
+  });
+  it('runs to the end of its plan with no end', () => {
+    expect(practiceOver(start, null, 90, at('10:00'), NY)).toBe(false);
+    expect(practiceOver(start, null, 90, at('10:31'), NY)).toBe(true);
+  });
+  it('with no plan either, runs to the end of its day in the team’s zone', () => {
+    expect(practiceOver(start, null, null, at('23:30'), NY)).toBe(false);
+    expect(practiceOver(start, null, null, at('00:30', '2026-12-02'), NY)).toBe(true);
   });
 });

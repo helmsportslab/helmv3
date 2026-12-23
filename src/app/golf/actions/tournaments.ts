@@ -13,7 +13,8 @@ import { isUuid } from '@/lib/utils/uuid';
 import { TOUR_REFUSAL_COPY, tourRefusalOf, type TourRefusalCode } from '@/lib/golf/tournament-refusals';
 import { isMissingSchemaError } from '@/lib/coachhelm/v3/verdicts/schema-missing';
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
-import { tourTable } from '@/lib/golf/tournaments-tables';
+import { anyObjectionableLanguage } from '@/lib/moderation/word-filter';
+import { tourTable, type TourPlayerRoundRow } from '@/lib/golf/tournaments-tables';
 import { fanOutTournamentLineup } from '@/lib/golf/tournament-fanout';
 import type { ActionResult } from './golf-action-shared';
 
@@ -52,7 +53,7 @@ async function refused<T>(action: string, error: { code?: string | null; message
 }
 
 /** The gate, the role and the team, before any read or write. */
-async function asCoach<T>(run: (c: Coach) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+async function asCoach<T, R extends { success: boolean } = ActionResult<T>>(run: (c: Coach) => Promise<R>): Promise<R | ActionResult<T>> {
   // An export is callable without its route: the role is checked here too, and RLS admits only a coach of the team.
   const role = await getGolfDashboardRole();
   if (role !== 'coach') return refuse('not_coach');
@@ -79,6 +80,8 @@ async function rpc<T>(c: Coach, action: string, fn: string, args: Record<string,
 // ── Inputs ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const roundInput = z.object({
+  /** The saved round this is (its calendar event). An edit finds it by this, so a new date or order never moves its scores. */
+  id: uuid.optional(),
   date: day,
   courseId: uuid.nullable().optional(),
   teeId: uuid.nullable().optional(),
@@ -139,7 +142,7 @@ function payloadOf(i: Partial<TourEventInput>): Record<string, unknown> {
   set('lock_minutes', i.lockMinutes);
   set('results_url', i.resultsUrl);
   set('host', i.host);
-  if (i.rounds) p.rounds = i.rounds.map((r) => ({ date: r.date, course_id: r.courseId ?? null, tee_id: r.teeId ?? null, start_type: r.startType ?? 'tee_times', first_tee_at: r.firstTeeAt ?? null }));
+  if (i.rounds) p.rounds = i.rounds.map((r) => ({ ...(r.id ? { id: r.id } : {}), date: r.date, course_id: r.courseId ?? null, tee_id: r.teeId ?? null, start_type: r.startType ?? 'tee_times', first_tee_at: r.firstTeeAt ?? null }));
   return p;
 }
 
@@ -149,6 +152,7 @@ async function createTournamentImpl(input: TourCreateInput): Promise<ActionResul
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return refuse('invalid');
   const i = parsed.data;
+  if (anyObjectionableLanguage([i.name, i.host, ...(i.fieldTeams ?? []).map((t) => t.name)])) return refuse('language');
   return asCoach((c) =>
     rpc(
       c,
@@ -171,6 +175,7 @@ async function createTournamentImpl(input: TourCreateInput): Promise<ActionResul
 async function updateTournamentImpl(id: string, input: Partial<TourEventInput>, version: number): Promise<ActionResult<{ version: number }>> {
   const parsed = eventInput.partial().safeParse(input);
   if (!uuid.safeParse(id).success || !parsed.success || !Number.isInteger(version)) return refuse('invalid');
+  if (anyObjectionableLanguage([parsed.data.name, parsed.data.host])) return refuse('language');
   return asCoach((c) => rpc(c, 'updateTournament', 'golf_tournament_update', { p_id: id, p_payload: payloadOf(parsed.data), p_version: version }, (d) => ({ version: Number(d) })));
 }
 
@@ -237,22 +242,33 @@ export type TourRoundStatusInput = z.infer<typeof roundStatus>;
 
 async function setTournamentRoundStatusImpl(roundEventId: string, status: TourRoundStatusInput, reason: string | null = null): Promise<ActionResult<null>> {
   if (!uuid.safeParse(roundEventId).success || !roundStatus.safeParse(status).success || (reason != null && reason.length > 280)) return refuse('invalid');
+  if (anyObjectionableLanguage([reason])) return refuse('language');
   return asCoach((c) => rpc(c, 'setTournamentRoundStatus', 'golf_tournament_set_round_status', { p_round_event_id: roundEventId, p_status: status, p_reason: reason }, () => null));
 }
 
 async function markTournamentImpl(id: string, state: 'official' | 'reopened', reason: string | null = null): Promise<ActionResult<null>> {
   if (!uuid.safeParse(id).success || (state !== 'official' && state !== 'reopened') || (reason != null && reason.length > 280)) return refuse('invalid');
+  if (anyObjectionableLanguage([reason])) return refuse('language');
   return asCoach((c) => rpc(c, 'markTournament', 'golf_tournament_mark', { p_id: id, p_state: state, p_reason: reason }, () => null));
 }
 
-async function publishTournamentLineupImpl(id: string, at: string | null = null): Promise<ActionResult<{ publishedAt: string }>> {
+/** `version`: the event's version just before and just after the publish, null when it couldn't be read. */
+export type TourPublished = { publishedAt: string; version: { was: number; now: number } | null };
+
+async function publishTournamentLineupImpl(id: string, at: string | null = null): Promise<ActionResult<TourPublished>> {
   if (!uuid.safeParse(id).success || (at != null && !instant.safeParse(at).success)) return refuse('invalid');
   return asCoach(async (c) => {
-    const before = await tourTable(c.supabase, 'golf_tournaments').select('name, lineup_published_at').eq('id', id).maybeSingle();
+    const before = await tourTable(c.supabase, 'golf_tournaments').select('name, lineup_published_at, version').eq('id', id).maybeSingle();
     if (before.error) return refused('publishTournamentLineup', before.error);
     if (!before.data) return refuse('not_found');
-    const prior = before.data as { name: string; lineup_published_at: string | null };
-    const res = await rpc(c, 'publishTournamentLineup', 'golf_tournament_publish', { p_id: id, p_at: at }, (d) => ({ publishedAt: String(d) }));
+    const prior = before.data as { name: string; lineup_published_at: string | null; version?: number };
+    const res = await rpc(c, 'publishTournamentLineup', 'golf_tournament_publish', { p_id: id, p_at: at }, (d): TourPublished => ({ publishedAt: String(d), version: null }));
+    if (res.success && prior.version != null) {
+      // Publishing raises the version too: the open lineup takes it, or its next save would read as someone else's change.
+      const after = await tourTable(c.supabase, 'golf_tournaments').select('version').eq('id', id).maybeSingle();
+      const now = (after.data as { version?: number } | null)?.version;
+      if (!after.error && now != null) res.data.version = { was: prior.version, now };
+    }
     // A scheduled reveal (a time later than now) tells nobody now: the players can't see it yet.
     if (res.success && (at == null || Date.parse(at) <= Date.now())) {
       const userIds = await squadUserIds(c, id);
@@ -300,29 +316,111 @@ async function playsRound(c: Coach, action: string, roundEventId: string, player
   return (rows ?? []).some((r) => r.player_id === playerId && r.role !== 'alternate') ? null : refuse('not_in_lineup');
 }
 
-/** Links a player's GolfHelm round to a tournament round (the golf_rounds row itself is never changed, D-82). */
-async function linkTournamentRoundImpl(roundEventId: string, playerId: string, roundId: string): Promise<ActionResult<null>> {
-  if (![roundEventId, playerId, roundId].every((x) => uuid.safeParse(x).success)) return refuse('invalid');
-  return asCoach(async (c) => {
+/** What a player's score row holds now, for the coach to compare with what their screen showed. */
+export type TourScoreNow = { total: number | null; status: 'ok' | 'wd' | 'dq' | 'dq_pending'; roundId: string | null };
+/** A score write that was refused because something is already there carries it (`now`), so the screen can ask. */
+export type TourScoreResult = ActionResult<null> | { success: false; error: string; code: 'score_changed' | 'score_linked' | 'score_exists'; now: TourScoreNow };
+
+const scoreRefusal = (code: 'score_changed' | 'score_linked' | 'score_exists', now: TourScoreNow): TourScoreResult => ({ success: false, error: TOUR_REFUSAL_COPY[code], code, now });
+
+/** The player's saved row for the round, or null; a linked round's total is its own card's. */
+async function scoreNow(c: Coach, roundEventId: string, playerId: string): Promise<{ row: TourScoreNow | null } | { error: { code?: string | null; message?: string | null } }> {
+  const saved = await tourTable(c.supabase, 'golf_tournament_player_rounds').select('round_id, entered_total, status').eq('round_event_id', roundEventId).eq('player_id', playerId).maybeSingle();
+  if (saved.error) return { error: saved.error };
+  if (!saved.data) return { row: null };
+  const r = saved.data as { round_id: string | null; entered_total: number | null; status: TourScoreNow['status'] };
+  if (!r.round_id) return { row: { total: r.entered_total, status: r.status, roundId: null } };
+  const card = await c.supabase.from('golf_rounds').select('total_score, status').eq('id', r.round_id).maybeSingle();
+  if (card.error) return { error: card.error };
+  return { row: { total: card.data?.status === 'completed' ? card.data.total_score : null, status: r.status, roundId: r.round_id } };
+}
+
+/**
+ * Writes only the given columns onto the player's row, and only while it still holds what was read: a save that landed
+ * in between is never written over (the answer is that newer score instead). Null when it saved.
+ */
+async function writeScoreRow(
+  c: Coach,
+  action: string,
+  key: { roundEventId: string; playerId: string },
+  was: TourScoreNow | null,
+  patch: Partial<TourPlayerRoundRow & { updated_by: string | null }>,
+): Promise<TourScoreResult | null> {
+  if (was) {
+    let q = tourTable(c.supabase, 'golf_tournament_player_rounds').update(patch).eq('round_event_id', key.roundEventId).eq('player_id', key.playerId).eq('status', was.status);
+    q = was.roundId ? q.eq('round_id', was.roundId) : q.is('round_id', null);
+    if (!was.roundId) q = was.total != null ? q.eq('entered_total', was.total) : q.is('entered_total', null);
+    const { data, error } = await q.select('player_id');
+    if (error) return refused(action, error);
+    if (data?.length) return null;
+  } else {
+    const { error } = await tourTable(c.supabase, 'golf_tournament_player_rounds').insert({ round_event_id: key.roundEventId, team_id: c.teamId, player_id: key.playerId, ...patch });
+    if (!error) return null;
+    if (error.code !== '23505') return refused(action, error);
+  }
+  return movedOn(c, action, key);
+}
+
+/** The refusal for a row that changed between the read and the write: what it says now. */
+async function movedOn(c: Coach, action: string, key: { roundEventId: string; playerId: string }): Promise<TourScoreResult> {
+  const now = await scoreNow(c, key.roundEventId, key.playerId);
+  if ('error' in now) return refused(action, now.error);
+  return scoreRefusal('score_changed', now.row ?? { total: null, status: 'ok', roundId: null });
+}
+
+/** Takes the player's row off, on the same terms as `writeScoreRow`: only while it still holds what was read. */
+async function clearScoreRow(c: Coach, action: string, key: { roundEventId: string; playerId: string }, was: TourScoreNow | null): Promise<TourScoreResult | null> {
+  if (!was) return null;
+  let q = tourTable(c.supabase, 'golf_tournament_player_rounds').delete().eq('round_event_id', key.roundEventId).eq('player_id', key.playerId).eq('status', was.status);
+  q = was.roundId ? q.eq('round_id', was.roundId) : q.is('round_id', null);
+  if (!was.roundId) q = was.total != null ? q.eq('entered_total', was.total) : q.is('entered_total', null);
+  const { data, error } = await q.select('player_id');
+  if (error) return refused(action, error);
+  return data?.length ? null : movedOn(c, action, key);
+}
+
+/**
+ * Links a player's GolfHelm round to a tournament round (the golf_rounds row itself is never changed, D-82). A score
+ * already there is never written over unasked: it comes back as `score_exists` with what is saved, and `replace` is the
+ * coach's yes. A nine-hole round never fills an 18-hole round, or the other way round.
+ */
+async function linkTournamentRoundImpl(roundEventId: string, playerId: string, roundId: string, replace = false): Promise<TourScoreResult> {
+  if (![roundEventId, playerId, roundId].every((x) => uuid.safeParse(x).success) || typeof replace !== 'boolean') return refuse('invalid');
+  return asCoach<null, TourScoreResult>(async (c) => {
     const plays = await playsRound(c, 'linkTournamentRound', roundEventId, playerId);
     if (plays) return plays;
     // The GolfHelm round must be this player's own (audit 2026-12-01 bug 11).
-    const owner = await c.supabase.from('golf_rounds').select('player_id').eq('id', roundId).maybeSingle();
+    const owner = await c.supabase.from('golf_rounds').select('player_id, holes_played').eq('id', roundId).maybeSingle();
     if (owner.error) return refused('linkTournamentRound', owner.error);
     if (!owner.data) return refuse('not_found');
     if (owner.data.player_id !== playerId) return refuse('not_their_round');
-    const { error } = await tourTable(c.supabase, 'golf_tournament_player_rounds').upsert(
-      { round_event_id: roundEventId, team_id: c.teamId, player_id: playerId, round_id: roundId, entered_total: null, entered_front: null, entered_back: null, link_source: 'coach' },
-      { onConflict: 'round_event_id,player_id' },
-    );
-    if (error) return refused('linkTournamentRound', error);
+    const length = await roundLength(c, roundEventId);
+    if (length === 'failed') return refuse('failed');
+    // Only a card of plainly the other length: a withdrawal's 12 holes still belong to an 18-hole round.
+    const holes = owner.data.holes_played;
+    if (holes != null && (length === 9 ? holes > 9 : holes === 9)) return refuse('wrong_holes');
+    const now = await scoreNow(c, roundEventId, playerId);
+    if ('error' in now) return refused('linkTournamentRound', now.error);
+    const other = now.row && now.row.roundId !== roundId && (now.row.roundId != null || now.row.total != null);
+    if (other && !replace) return scoreRefusal('score_exists', now.row!);
+    const failed = await writeScoreRow(c, 'linkTournamentRound', { roundEventId, playerId }, now.row, { round_id: roundId, entered_total: null, entered_front: null, entered_back: null, link_source: 'coach' });
+    if (failed) return failed;
     revalidatePath(ROUTE, 'layout');
     return { success: true, data: null };
   });
 }
 
+/** How many holes a tournament round is played over. */
+async function roundLength(c: Coach, roundEventId: string): Promise<9 | 18 | 'failed'> {
+  const round = await tourTable(c.supabase, 'golf_tournament_rounds').select('tournament_id').eq('round_event_id', roundEventId).maybeSingle();
+  if (round.error || !round.data) return 'failed';
+  const tour = await tourTable(c.supabase, 'golf_tournaments').select('holes_per_round').eq('id', (round.data as { tournament_id: string }).tournament_id).maybeSingle();
+  if (tour.error || !tour.data) return 'failed';
+  return (tour.data as { holes_per_round: number }).holes_per_round === 9 ? 9 : 18;
+}
+
 const scoreInput = z.object({
-  total: z.number().int().min(20).max(200).nullable(),
+  total: z.number().int().min(20).max(200).nullable().optional(),
   front: z.number().int().min(10).max(100).nullable().optional(),
   back: z.number().int().min(10).max(100).nullable().optional(),
   status: z.enum(['ok', 'wd', 'dq', 'dq_pending']).optional(),
@@ -331,41 +429,75 @@ const scoreInput = z.object({
 });
 export type TourScoreInput = z.infer<typeof scoreInput>;
 
-/** Enters (or clears) a player's score for a round when there is no GolfHelm round to link: it replaces a link. */
-async function enterTournamentScoreImpl(roundEventId: string, playerId: string, score: TourScoreInput): Promise<ActionResult<null>> {
+const scoreOptions = z.object({
+  /** What the coach's sheet showed when it opened (null: no score yet). A row that says otherwise now is refused. */
+  seen: z.object({ total: z.number().int().nullable(), status: z.enum(['ok', 'wd', 'dq', 'dq_pending']), roundId: uuid.nullable() }).nullable().optional(),
+  /** The coach's yes to a typed total in place of the linked GolfHelm round. */
+  replaceLinked: z.boolean().optional(),
+  /** Takes the score, its link and its note off the round. The GolfHelm round itself is kept. */
+  clear: z.boolean().optional(),
+  /** With `clear`: leaves the note as it is (taking back a link, which never wrote one). */
+  keepNote: z.boolean().optional(),
+});
+export type TourScoreOptions = z.infer<typeof scoreOptions>;
+
+/** A row that holds nothing reads the same as no row. */
+const sameScore = (a: TourScoreNow | null, b: TourScoreNow | null) => (a?.total ?? null) === (b?.total ?? null) && (a?.status ?? 'ok') === (b?.status ?? 'ok') && (a?.roundId ?? null) === (b?.roundId ?? null);
+
+/**
+ * Enters, corrects or clears a player's score for a round. Only the fields given are written: a status or a note alone
+ * leaves the total, the nines and the linked GolfHelm round as they are. A typed total over a linked round takes its
+ * place only on `replaceLinked` (one source, D-82).
+ */
+async function enterTournamentScoreImpl(roundEventId: string, playerId: string, score: TourScoreInput, options: TourScoreOptions = {}): Promise<TourScoreResult> {
   const parsed = scoreInput.safeParse(score);
-  if (![roundEventId, playerId].every((x) => uuid.safeParse(x).success) || !parsed.success) return refuse('invalid');
+  const opts = scoreOptions.safeParse(options);
+  if (![roundEventId, playerId].every((x) => uuid.safeParse(x).success) || !parsed.success || !opts.success) return refuse('invalid');
   const s = parsed.data;
-  return asCoach(async (c) => {
+  if (anyObjectionableLanguage([s.note])) return refuse('language');
+  const { seen, replaceLinked, clear, keepNote } = opts.data;
+  return asCoach<null, TourScoreResult>(async (c) => {
     const plays = await playsRound(c, 'enterTournamentScore', roundEventId, playerId);
     if (plays) return plays;
+    const now = await scoreNow(c, roundEventId, playerId);
+    if ('error' in now) return refused('enterTournamentScore', now.error);
+    // A linked card's own total moves as it is played: only a different source or status is someone else's change.
+    if (seen !== undefined && !sameScore(now.row?.roundId ? { ...now.row, total: null } : now.row, seen?.roundId ? { ...seen, total: null } : seen)) {
+      return scoreRefusal('score_changed', now.row ?? { total: null, status: 'ok', roundId: null });
+    }
+    const figures = [s.total, s.front, s.back].some((n) => n != null);
+    if (now.row?.roundId && figures && !clear && !replaceLinked) return scoreRefusal('score_linked', now.row);
+    // The link goes only for a total: nines alone would leave the player with no score.
+    if (now.row?.roundId && figures && !clear && s.total == null) return refuse('invalid');
     const {
       data: { user },
     } = await c.supabase.auth.getUser();
-    const { error } = await tourTable(c.supabase, 'golf_tournament_player_rounds').upsert(
-      {
-        round_event_id: roundEventId,
-        team_id: c.teamId,
-        player_id: playerId,
-        round_id: null,
-        entered_total: s.total,
-        entered_front: s.front ?? null,
-        entered_back: s.back ?? null,
-        status: s.status ?? 'ok',
-        wd_after_hole: s.wdAfterHole ?? null,
-        link_source: null,
-        updated_by: user?.id ?? null,
-      },
-      { onConflict: 'round_event_id,player_id' },
-    );
-    if (error) return refused('enterTournamentScore', error);
+    const by = user?.id ?? null;
+    if (clear) {
+      const failed = await clearScoreRow(c, 'enterTournamentScore', { roundEventId, playerId }, now.row);
+      if (failed) return failed;
+    } else {
+      const patch: Partial<TourPlayerRoundRow & { updated_by: string | null }> = {
+        ...(s.total !== undefined ? { entered_total: s.total } : {}),
+        ...(s.front !== undefined ? { entered_front: s.front } : {}),
+        ...(s.back !== undefined ? { entered_back: s.back } : {}),
+        ...(s.status !== undefined ? { status: s.status } : {}),
+        ...(s.wdAfterHole !== undefined ? { wd_after_hole: s.wdAfterHole } : {}),
+        ...(now.row?.roundId && figures ? { round_id: null, link_source: null } : {}),
+      };
+      if (Object.keys(patch).length) {
+        const failed = await writeScoreRow(c, 'enterTournamentScore', { roundEventId, playerId }, now.row, { ...patch, updated_by: by });
+        if (failed) return failed;
+      }
+    }
     // The reason (a WD or DQ note) is coach-only: its own table, never the row teammates can read (audit bug 6).
-    // Left out (undefined), the note stays as it is; null or blank clears it.
-    const note = s.note?.trim() || null;
-    const noteWrite = s.note === undefined
+    // Left out (undefined), the note stays as it is; null or blank clears it, and so does clearing the score.
+    const typed = clear ? (keepNote ? undefined : null) : s.note;
+    const note = typed?.trim() || null;
+    const noteWrite = typed === undefined
       ? { error: null }
       : note
-      ? await tourTable(c.supabase, 'golf_tournament_score_notes').upsert({ round_event_id: roundEventId, team_id: c.teamId, player_id: playerId, note, updated_by: user?.id ?? null }, { onConflict: 'round_event_id,player_id' })
+      ? await tourTable(c.supabase, 'golf_tournament_score_notes').upsert({ round_event_id: roundEventId, team_id: c.teamId, player_id: playerId, note, updated_by: by }, { onConflict: 'round_event_id,player_id' })
       : await tourTable(c.supabase, 'golf_tournament_score_notes').delete().eq('round_event_id', roundEventId).eq('player_id', playerId);
     if (noteWrite.error) return refused('enterTournamentScore', noteWrite.error);
     revalidatePath(ROUTE, 'layout');
@@ -397,6 +529,7 @@ export type TourReviewInput = z.infer<typeof reviewInput>;
 async function saveTournamentReviewImpl(id: string, review: TourReviewInput): Promise<ActionResult<null>> {
   const parsed = reviewInput.safeParse(review);
   if (!uuid.safeParse(id).success || !parsed.success) return refuse('invalid');
+  if (anyObjectionableLanguage([parsed.data.observation, parsed.data.hypothesis])) return refuse('language');
   return asCoach(async (c) => {
     const {
       data: { user },
@@ -445,9 +578,13 @@ async function saveTournamentFieldImpl(id: string, field: TourFieldInput): Promi
     if (!t || t.team_id !== c.teamId) return refuse('not_found');
     if (t.official_at) return refuse('official');
     if (f.teams.some((x) => x.rounds.length > t.rounds_count)) return refuse('invalid');
-    const existing = await tourTable(c.supabase, 'golf_tournament_field_teams').select('id, is_us').eq('tournament_id', id);
+    const existing = await tourTable(c.supabase, 'golf_tournament_field_teams').select('id, name, is_us').eq('tournament_id', id);
     if (existing.error) return refused('saveTournamentField', existing.error);
-    const rows = (existing.data as Array<{ id: string; is_us: boolean }> | null) ?? [];
+    const rows = (existing.data as Array<{ id: string; name: string; is_us: boolean }> | null) ?? [];
+    // Players see these names. The whole field is sent on every save, so only a new or changed name is checked: one that
+    // is already there (from a results file, say) doesn't stop a place or a total from being saved.
+    const named = new Map(rows.map((r) => [r.id, r.name]));
+    if (anyObjectionableLanguage(f.teams.filter((x) => x.id == null || named.get(x.id) !== x.name).map((x) => x.name))) return refuse('language');
     const us = rows.find((r) => r.is_us);
     const theirs = new Set(rows.filter((r) => !r.is_us).map((r) => r.id));
     if (f.teams.some((x) => x.id != null && !theirs.has(x.id))) return refuse('not_found');
@@ -530,12 +667,12 @@ export async function publishTournamentLineup(id: string, at: string | null = nu
   return observedPublish(id, at);
 }
 const observedLink = withAdminObserved('linkTournamentRound', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, linkTournamentRoundImpl);
-export async function linkTournamentRound(roundEventId: string, playerId: string, roundId: string) {
-  return observedLink(roundEventId, playerId, roundId);
+export async function linkTournamentRound(roundEventId: string, playerId: string, roundId: string, replace = false) {
+  return observedLink(roundEventId, playerId, roundId, replace);
 }
 const observedScore = withAdminObserved('enterTournamentScore', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, enterTournamentScoreImpl);
-export async function enterTournamentScore(roundEventId: string, playerId: string, score: TourScoreInput) {
-  return observedScore(roundEventId, playerId, score);
+export async function enterTournamentScore(roundEventId: string, playerId: string, score: TourScoreInput, options: TourScoreOptions = {}) {
+  return observedScore(roundEventId, playerId, score, options);
 }
 const observedDismiss = withAdminObserved('dismissTournamentLink', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, dismissTournamentLinkImpl);
 export async function dismissTournamentLink(roundId: string) {

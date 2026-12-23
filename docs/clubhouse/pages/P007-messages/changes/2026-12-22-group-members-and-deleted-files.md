@@ -10,7 +10,8 @@ Actions:        CTL-P000-001 (Share the last 25 messages, in Add), CTL-P007-062,
 Data impact:    a deleted message's files leave the golf-attachments bucket;
                 golf_conversation_participants.sees_from (held, 20261223050000)
 Held items:     the migration waits for its apply; until then a new member
-                reads everything, as today, and Add offers no choice
+                reads everything, as today, and Add offers no choice; no file
+                leaves storage before 20261223223000 is applied
 ```
 
 ### Changed
@@ -21,6 +22,10 @@ Held items:     the migration waits for its apply; until then a new member
   someone off the roster takes them out.
 - Deleting a message, or a coach removing one, also takes its photos and files
   out of storage. A reported message keeps its files for the review.
+- Only the sender's own files go. A file somebody else uploaded, or one another
+  message uses, stays. The database decides, once
+  `20261223223000_golf_deleted_message_files.sql` is applied; until then no file
+  is removed.
 
 ### Verification
 

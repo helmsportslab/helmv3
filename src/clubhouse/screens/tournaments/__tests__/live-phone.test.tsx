@@ -62,4 +62,13 @@ describe('the live round on a phone · one primary, quiet rows', () => {
     expect(screen.getAllByRole('button', { name: /edit score for/i })).toHaveLength(live.lanes.length);
     expect(screen.getByRole('button', { name: 'Suspend play' }).className).toContain('ch-btn--secondary');
   });
+
+  it.each([true, false])('says a linked round of another length is not counted, never "Not started" (phone: %s)', (phone) => {
+    const [first, ...rest] = live.lanes;
+    const lanes = [{ ...first!, thru: null, toPar: null, count: 'none' as const, wrongHoles: 9 }, ...rest];
+    const c = render(<LiveRound data={{ ...live, lanes }} load="ready" phone={phone} />).container;
+    const lane = c.querySelector(`[data-ch-lane="${first!.playerId}"]`)!;
+    expect(lane.textContent).toContain('9 holes, not counted');
+    expect(lane.textContent).not.toContain('Not started');
+  });
 });

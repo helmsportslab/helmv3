@@ -8,38 +8,65 @@
  *
  * P-5 6.4: the tournament round confirm ("Move Pinehurst Invitational R1 to Fri 6 Nov, 8:42 AM?") is RoundMoveConfirm.
  */
-import { m } from 'motion/react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { m, useIsPresent } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { haptic } from '../../lib/haptics';
-import { CH_POP, chTween } from '../../lib/motion';
+import { chMenuMotion } from '../../lib/menu-motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { menuKeyDown } from '../../ui/Menu';
 import type { ChMoveScope } from './move-write';
 
 const W = 248;
 
-export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { anchorId: string; dayChanged: boolean; onPick: (scope: Extract<ChMoveScope, 'this' | 'thisAndFuture'>) => void; onCancel: () => void }) {
-  const reduced = useChReducedMotion();
-  const list = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+/** Where the question stands, and the point on it nearest the event, which it grows from. */
+type Spot = { left: number; top: number; origin: string };
+
+/** Below the event the question is about, or above it, always on screen. The phone keeps each neighbouring day's page in
+ *  the document, so the first row with the event's id can be off screen: the one in view is the one that was dropped. */
+function spotBy(anchorId: string, h: number): Spot {
+  const rects = [...document.querySelectorAll<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`)].map((el) => el.getBoundingClientRect());
+  const seen = rects.find((r) => r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth);
+  const r = seen ?? rects[0] ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
+  const below = window.innerHeight - r.bottom - 8 >= h;
+  const top = below ? r.bottom + 8 : r.top - h - 8;
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - W - 8));
+  return {
+    left,
+    top: Math.max(8, Math.min(top, window.innerHeight - h - 8)),
+    origin: `${Math.round(Math.max(0, Math.min(r.left - left, W)))}px ${below ? '0px' : '100%'}`,
+  };
+}
+
+/** The question's place and focus as it opens, and a press outside as Cancel until it starts to leave (CAL-C63). */
+function useQuestion(box: RefObject<HTMLDivElement | null>, anchorId: string, height: number, first: string, onCancel: () => void) {
+  const present = useIsPresent();
+  const [pos, setPos] = useState<Spot | null>(null);
   useLayoutEffect(() => {
-    const anchor = document.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`);
-    const r = anchor?.getBoundingClientRect() ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
-    const h = list.current?.offsetHeight || 180;
-    const below = window.innerHeight - r.bottom - 8;
-    const top = below >= h ? r.bottom + 8 : Math.max(8, r.top - h - 8);
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top });
-    const frame = requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[role="menuitemradio"]')?.focus({ preventScroll: true }));
+    setPos(spotBy(anchorId, box.current?.offsetHeight || height));
+    const frame = requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(first)?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [box, anchorId, height, first]);
+  useEffect(() => {
+    if (!present) return;
     const outside = (e: PointerEvent) => {
-      if (!list.current?.contains(e.target as Node)) onCancel();
+      if (!box.current?.contains(e.target as Node)) onCancel();
     };
     document.addEventListener('pointerdown', outside, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('pointerdown', outside, true);
-    };
-  }, [anchorId, onCancel]);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [box, present, onCancel]);
+  const motion = chMenuMotion(useChReducedMotion());
+  return {
+    style: { left: pos?.left ?? -9999, top: pos?.top, width: W, transformOrigin: pos?.origin },
+    ...motion,
+    inert: !present,
+    'aria-hidden': !present || undefined,
+  };
+}
+
+export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { anchorId: string; dayChanged: boolean; onPick: (scope: Extract<ChMoveScope, 'this' | 'thisAndFuture'>) => void; onCancel: () => void }) {
+  const list = useRef<HTMLDivElement | null>(null);
+  const ask = useQuestion(list, anchorId, 180, '[role="menuitemradio"]', onCancel);
   const pick = (scope: 'this' | 'thisAndFuture') => {
     haptic('select');
     onPick(scope);
@@ -52,10 +79,7 @@ export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { an
       aria-label="Repeating event"
       className="ch-menu ch-popover ch-dd-scope"
       data-ui="clubhouse"
-      style={{ left: pos?.left ?? -9999, top: pos?.top, width: W }}
-      initial={reduced ? { opacity: 0 } : CH_POP.initial}
-      animate={reduced ? { opacity: 1 } : CH_POP.animate}
-      transition={chTween('quick', reduced)}
+      {...ask}
       onKeyDown={(e) => menuKeyDown(e, list.current, { onEscape: onCancel, onTab: onCancel })}
     >
       <div className="ch-dd-scope__h" aria-hidden="true">
@@ -86,26 +110,8 @@ export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { an
  * and what happens to the players' tee times, then Cancel (Esc, a tap outside) or Move round, which is focused.
  */
 export function RoundMoveConfirm({ anchorId, question, teeSheet, onMove, onCancel }: { anchorId: string; question: string; teeSheet: boolean; onMove: () => void; onCancel: () => void }) {
-  const reduced = useChReducedMotion();
   const box = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  useLayoutEffect(() => {
-    const anchor = document.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(anchorId)}"]`);
-    const r = anchor?.getBoundingClientRect() ?? { top: window.innerHeight / 2, bottom: window.innerHeight / 2, left: window.innerWidth / 2 - W / 2 };
-    const h = box.current?.offsetHeight || 160;
-    const below = window.innerHeight - r.bottom - 8;
-    const top = below >= h ? r.bottom + 8 : Math.max(8, r.top - h - 8);
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - W - 8)), top });
-    const frame = requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('[data-primary]')?.focus({ preventScroll: true }));
-    const outside = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) onCancel();
-    };
-    document.addEventListener('pointerdown', outside, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('pointerdown', outside, true);
-    };
-  }, [anchorId, onCancel]);
+  const ask = useQuestion(box, anchorId, 160, '[data-primary]', onCancel);
   if (typeof document === 'undefined') return null;
   return createPortal(
     <m.div
@@ -114,10 +120,7 @@ export function RoundMoveConfirm({ anchorId, question, teeSheet, onMove, onCance
       aria-label={question}
       className="ch-menu ch-popover ch-dd-scope"
       data-ui="clubhouse"
-      style={{ left: pos?.left ?? -9999, top: pos?.top, width: W }}
-      initial={reduced ? { opacity: 0 } : CH_POP.initial}
-      animate={reduced ? { opacity: 1 } : CH_POP.animate}
-      transition={chTween('quick', reduced)}
+      {...ask}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();

@@ -1,71 +1,55 @@
 import { describe, expect, it } from 'vitest';
 
-/** messages-10: a deleted message's files stayed in storage, and anyone in the chat could still open them. */
+/**
+ * messages-10: a deleted message's files stayed in storage, and anyone in the chat could still open them. Which files
+ * may go is the database's answer; its rules are proved in supabase/tests/rls/golf_deleted_message_files.sql.
+ */
 
 import { removeDeletedMessageFiles } from '../deleted-message-files';
 
-type Row = Record<string, unknown>;
-const CONV = 'c1';
-const file = (message_id: string, name: string) => ({ message_id, storage_path: `u1/${CONV}/${name}` });
+const file = (name: string, verdict: string) => ({ storage_path: `conversations/c1/m1/${name}`, verdict });
 
-function admin(tables: Record<string, Row[]>, fail: { table?: string; storage?: boolean } = {}) {
+function admin(rows: { storage_path: string; verdict: string }[] | null, fail: { rpc?: string; storage?: boolean } = {}) {
   const removed: string[][] = [];
+  const asked: unknown[] = [];
   const client = {
+    rpc: async (fn: string, args: unknown) => { asked.push([fn, args]); return fail.rpc ? { data: null, error: { message: fail.rpc } } : { data: rows, error: null }; },
     storage: { from: (bucket: string) => ({ remove: async (paths: string[]) => { expect(bucket).toBe('golf-attachments'); removed.push(paths); return { error: fail.storage ? { message: 'down' } : null }; } }) },
-    from(table: string) {
-      let rows = tables[table] ?? [];
-      const q = {
-        select: () => q,
-        eq: (k: string, v: unknown) => { rows = rows.filter((r) => r[k] === v); return q; },
-        neq: (k: string, v: unknown) => { rows = rows.filter((r) => r[k] !== v); return q; },
-        in: (k: string, v: unknown[]) => { rows = rows.filter((r) => v.includes(r[k])); return q; },
-        limit: () => q,
-        maybeSingle: async () => (fail.table === table ? { data: null, error: { message: 'down' } } : { data: rows[0] ?? null, error: null }),
-        then: (ok: (a: unknown) => unknown) => Promise.resolve(fail.table === table ? { data: null, error: { message: 'down' } } : { data: rows, error: null }).then(ok),
-      };
-      return q;
-    },
   };
-  return { client: client as never, removed };
+  return { client: client as never, removed, asked };
 }
-const deleted = { id: 'm1', conversation_id: CONV, is_deleted: true };
 
 describe('removeDeletedMessageFiles', () => {
-  it('takes a deleted message’s files out of storage', async () => {
-    const { client, removed } = admin({ golf_messages: [deleted], golf_message_attachments: [file('m1', 'a.png'), file('m1', 'b.pdf'), file('m2', 'c.png')] });
-    await removeDeletedMessageFiles(client, 'm1');
-    expect(removed).toEqual([[`u1/${CONV}/a.png`, `u1/${CONV}/b.pdf`]]);
+  it('takes only the files the database says to remove, and counts what it left', async () => {
+    const { client, removed, asked } = admin([
+      file('a', 'remove'), file('b', 'other_owner'), file('c', 'other_place'), file('d', 'shared'), file('e', 'gone'), file('f', 'remove'), file('g', 'a word it has not said before'),
+    ]);
+    const found = await removeDeletedMessageFiles(client, 'm1');
+    expect(asked).toEqual([['golf_deleted_message_files', { p_message_id: 'm1' }]]);
+    expect(removed).toEqual([['conversations/c1/m1/a', 'conversations/c1/m1/f']]);
+    expect(found).toMatchObject({ left: 4, kept: null, error: null });
   });
 
-  it('touches nothing while the message still stands', async () => {
-    const { client, removed } = admin({ golf_messages: [{ ...deleted, is_deleted: false }], golf_message_attachments: [file('m1', 'a.png')] });
+  it('touches nothing when the message has no files, or still stands', async () => {
+    const { client, removed } = admin([]);
     await removeDeletedMessageFiles(client, 'm1');
     expect(removed).toEqual([]);
   });
 
   it('keeps the files of a reported message for the admin who reads the report', async () => {
-    const { client, removed } = admin({ golf_messages: [deleted], golf_content_reports: [{ id: 'r1', message_id: 'm1' }], golf_message_attachments: [file('m1', 'a.png')] });
-    await removeDeletedMessageFiles(client, 'm1');
+    const { client, removed } = admin([file('a', 'reported')]);
+    expect((await removeDeletedMessageFiles(client, 'm1')).kept).toBe('reported');
     expect(removed).toEqual([]);
   });
 
-  it('keeps them when the reports can’t be read, and says so', async () => {
-    const { client, removed } = admin({ golf_messages: [deleted], golf_message_attachments: [file('m1', 'a.png')] }, { table: 'golf_content_reports' });
-    expect((await removeDeletedMessageFiles(client, 'm1')).error).toMatch(/down/);
+  it('removes nothing when the database can’t answer, or the migration isn’t applied, and says so', async () => {
+    const { client, removed } = admin(null, { rpc: 'Could not find the function' });
+    expect((await removeDeletedMessageFiles(client, 'm1')).error).toMatch(/Could not find/);
     expect(removed).toEqual([]);
-  });
-
-  it('never takes a file from another chat, or one another message also names', async () => {
-    const { client, removed } = admin({
-      golf_messages: [deleted],
-      golf_message_attachments: [{ message_id: 'm1', storage_path: 'u2/c9/theirs.png' }, file('m1', 'shared.png'), file('m2', 'shared.png'), file('m1', 'own.png')],
-    });
-    await removeDeletedMessageFiles(client, 'm1');
-    expect(removed).toEqual([[`u1/${CONV}/own.png`]]);
   });
 
   it('a storage failure is reported and never thrown: the message is already deleted', async () => {
-    const { client } = admin({ golf_messages: [deleted], golf_message_attachments: [file('m1', 'a.png')] }, { storage: true });
+    const { client } = admin([file('a', 'remove')], { storage: true });
     expect((await removeDeletedMessageFiles(client, 'm1')).error).toMatch(/down/);
   });
 });

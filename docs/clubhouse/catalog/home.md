@@ -52,6 +52,7 @@ events follow Calendar's date-span rules. Owner decision: Safari review,
 | CH-2070 | Saving the term dates fails (class status, P-10) | A toast "Couldn’t save the term dates" + "Nothing was changed." with Try again. The sheet stays open with what was typed | `TermSheet` via `useAction` | class-awareness.test › CH-2070 |
 | CH-2071 | Saving a team no-class range fails | A toast "Couldn’t save the break" + "Nothing was changed." with Try again | `TeamBreakSheet` via `useAction` | class-awareness.test › CH-2071 |
 | CH-2072 | Removing a team no-class range fails | A toast "Couldn’t remove the break" + "It is still on the list." with Try again | `TeamBreakSheet` via `useAction` | class-awareness.test › CH-2072 |
+| CH-2073 | The term dates or a break saved, but the classes on the calendar could not be brought in line | A toast "The term dates are saved, but class times on the calendar didn’t update" + "They still show the old dates." with Try again. For a break: "The break is saved, …" or "The break is removed, …" + "Save the term dates again to update them." | `classesBehind` from `class-status.ts`; `TermSheet`, `TeamBreakSheet` | class-awareness.test › CH-2073 |
 
 ## 21xx Validation
 

@@ -4,9 +4,9 @@ import { redirectUnlessClubhousePractice } from '@/clubhouse/routes/practice-gat
 
 export const metadata: Metadata = { title: 'Practice' };
 
-/** Practice, the tab. `?new=1` opens New plan. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ new?: string; template?: string; event?: string }> }) {
+/** Practice, the tab. `?new=1` opens New plan; `&copy=<plan>` starts it from that plan. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ new?: string; template?: string; event?: string; copy?: string }> }) {
   await redirectUnlessClubhousePractice();
-  const { new: open, template, event } = await searchParams;
-  return <PracticeHomeRoute newPlan={open === '1'} template={template} event={event} />;
+  const { new: open, template, event, copy } = await searchParams;
+  return <PracticeHomeRoute newPlan={open === '1'} template={template} event={event} copy={copy} />;
 }

@@ -22,7 +22,6 @@ Held items:     none
   so a team of 8 with 4 inactive read 12 to the coach and 8 to the players. It
   counts active players for both; the coach's line adds "4 inactive".
 
-
 ### Verification
 
 - `src/clubhouse/__tests__/roster-player.test.tsx` (CH-3308).

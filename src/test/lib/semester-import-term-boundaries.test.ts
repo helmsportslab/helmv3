@@ -14,11 +14,9 @@ import { detectSemester } from '@/lib/utils/schedule-parser';
  * 15 May, the last day of spring. Two days a year — both inside an enrolment
  * rush, which is when this feature is actually used.
  *
- * The rule now: never infer a term whose last day is today or earlier, because
- * such a term has no date left to put a meeting on. A term with only a FEW days
- * left is still legitimate (a student really can be in the last week of summer
- * session), so the test walks each boundary day by day rather than asserting a
- * single date.
+ * The rule now: a class added without a term goes in the soonest main term with
+ * at least 21 days left (classes-01). A term with a few days left is never the
+ * one being entered; a player who does mean it picks it in the term list.
  */
 
 const at = (iso: string) => vi.setSystemTime(new Date(iso));
@@ -70,10 +68,18 @@ describe('inferTermForImport — never returns a term with no days left', () => 
     expect(inferTermForImport('2026-08-15')).not.toBe('Summer 2026');
   });
 
-  it('14 August still returns Summer — one day left is a real day', () => {
-    // Deliberately NOT "a term needs meaningful runway". Narrowing the fix to
-    // "no days left" keeps a genuine late-summer import working.
-    expect(inferTermForImport('2026-08-14')).toBe('Summer 2026');
+  // classes-01. Until December 2026 this said "14 August still returns Summer": the last weeks of a term are when
+  // students enter the NEXT one, so their fall and spring classes were saved in the term that was ending.
+  it.each([
+    ['2026-07-24', 'Summer 2026'], // 22 days left
+    ['2026-08-14', 'Fall 2026'],
+    ['2026-11-24', 'Fall 2026'], // 21 days left
+    ['2026-11-25', 'Spring 2027'],
+    ['2026-12-08', 'Spring 2027'],
+    ['2026-12-22', 'Spring 2027'], // the winter window is running, and it is nobody's main term
+    ['2027-01-10', 'Spring 2027'],
+  ])('%s: a new class goes in %s', (today, term) => {
+    expect(inferTermForImport(today)).toBe(term);
   });
 
   it('the gap between terms rolls forward to the next one', () => {

@@ -9,7 +9,7 @@ Data impact:    none (reads only; no new columns)
 Held items:     none
 ```
 
-### Changed
+## Changed
 
 - When four or more players who can play, and two thirds of them, have gone
   seven days without a scoring round, coach Roster says so once above the list
@@ -23,7 +23,7 @@ Held items:     none
   Recent rounds and the peek. What counts as a scoring round is unchanged.
 - Home's brief says a quiet team once, then who is slipping.
 
-### Verification
+## Verification
 
 - `src/clubhouse/data/__tests__/roster-team-quiet.test.tsx`, and the Roster and
   Home tests that held the old words.
