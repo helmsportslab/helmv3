@@ -18,11 +18,11 @@ describe('groupMetaText', () => {
     expect(groupMetaText({ rounds: [r(38, { holes: 9 })] }, 'month')).toBe('1 round');
   });
 
-  it("leaves a former player out of a month's average, as the season's does, and says so", () => {
+  it("leaves a former player out of a month’s average, as the season’s does, and says so", () => {
     expect(groupMetaText({ rounds: [r(72), r(74), r(90, { former: true })] }, 'month')).toBe('3 rounds · average 73.0 over 2');
   });
 
-  it("still gives a former player's own group their own average", () => {
+  it("still gives a former player’s own group their own average", () => {
     expect(groupMetaText({ rounds: [r(90, { former: true }), r(80, { former: true })] }, 'player')).toBe('2 rounds · average 85.0');
   });
 });

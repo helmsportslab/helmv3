@@ -385,6 +385,29 @@
         "src/clubhouse/screens/rounds/__tests__/export.test.ts",
         "src/app/golf/actions/__tests__/rounds-export.test.ts"
       ]
+    },
+    {
+      "id": "ACT-P011-MAKE-EVENT",
+      "label": "Make the event from tournament rounds (coach)",
+      "component": "src/clubhouse/screens/rounds/EventSuggestion.tsx#EventSuggestion",
+      "handler": "make.run (useAction rounds.eventFromRounds) -> createTournamentFromRounds",
+      "useAction": "rounds.eventFromRounds",
+      "service": "src/app/golf/actions/tournaments-suggest.ts#createTournamentFromRounds",
+      "data": [
+        "golf_tournaments",
+        "golf_tournament_rounds",
+        "golf_events",
+        "golf_tournament_entries",
+        "golf_tournament_player_rounds"
+      ],
+      "bridge": {
+        "failure": 110733,
+        "success": 110734
+      },
+      "tests": [
+        "src/clubhouse/__tests__/team-rounds-unsent.test.tsx",
+        "src/app/golf/actions/__tests__/tournaments-suggest.test.ts"
+      ]
     }
   ],
   "held": [
