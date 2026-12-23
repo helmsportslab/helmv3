@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1979 controls in 448 files; 20 forward their caller's id.
+1981 controls in 449 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -304,12 +304,17 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P003 Roster
 
-58 controls.
+60 controls.
 
 ### `src/clubhouse/screens/roster/InviteByEmail.tsx`
 
 - CTL-P003-001 156 `button` "Remove {text}" (button, onClick)
 - CTL-P003-002 184 `Button` "{Send {count} invites|Send invi…" (button, onClick)
+
+### `src/clubhouse/screens/roster/NewPlayerEvents.tsx`
+
+- CTL-P003-065 104 `Button` "Not now" (button, onClick) CH-3503
+- CTL-P003-066 107 `Button` "{Adding…|{Add|Add all}}" (button, onClick) CH-3503
 
 ### `src/clubhouse/screens/roster/Roster.tsx`
 
@@ -1150,7 +1155,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/Preferences.tsx`
 
-- CTL-P008-025 61 `Button` "Feel it" (button, onClick)
+- CTL-P008-025 61 `Button` "Try it" (button, onClick)
 
 ### `src/clubhouse/screens/settings/SettingsView.tsx`
 
@@ -1225,7 +1230,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/phone/PreferencesPhone.tsx`
 
-- CTL-P008-068 24 `ActionRow` "Feel it" (onClick)
+- CTL-P008-068 24 `ActionRow` "Try it" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/Reorder.tsx`
 
@@ -2022,19 +2027,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
-- CTL-P013-026 173 `Link` "{{whenLabel}|{title}}" (link, onClick, href)
-- CTL-P013-303 213 `button` "Options for {title}" (button)
-- CTL-P013-027 254 `button` "Hide chats" (button, onClick) CH-13820
-- CTL-P013-028 259 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-029 285 `dialog` "{retainContent}" (onClick) CH-13822
-- CTL-P013-030 303 `aside` "Chats New chat" (onPointerDown) CH-13822
-- CTL-P013-031 309 `button` "New chat" (button, onClick) CH-13822
+- CTL-P013-026 175 `Link` "{{whenLabel}|{title}}" (link, onClick, href)
+- CTL-P013-303 215 `button` "Options for {title}" (button)
+- CTL-P013-027 256 `button` "Hide chats" (button, onClick) CH-13820
+- CTL-P013-028 261 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-029 287 `dialog` "{retainContent}" (onClick) CH-13822
+- CTL-P013-030 305 `aside` "Chats New chat" (onPointerDown) CH-13822
+- CTL-P013-031 311 `button` "New chat" (button, onClick) CH-13822
 
 ### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
 
-- CTL-P013-320 78 `button` "Rename {label}" (button, onClick)
-- CTL-P013-321 84 `button` "Delete {label}" (button, onClick)
-- CTL-P013-322 90 `div` "{children}" (onPointerDown)
+- CTL-P013-320 79 `button` "Rename {label}" (button, onClick)
+- CTL-P013-321 85 `button` "Delete {label}" (button, onClick)
+- CTL-P013-322 91 `div` "{children}" (onPointerDown)
 
 ### `src/clubhouse/screens/coachhelm/chat/Home.tsx`
 
@@ -2044,11 +2049,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-326 90 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
-- CTL-P013-346 118 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-316 159 `Link` "{action}: {title}" (link, href)
-- CTL-P013-317 177 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-343 185 `button` "Back to {title} {whenL…" (button, onClick) CH-13820
+- CTL-P013-326 93 `button` "{{figure}|} {category} …" (button, onClick) CH-13721
+- CTL-P013-346 121 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-316 162 `Link` "{action}: {title}" (link, href)
+- CTL-P013-317 180 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-343 188 `button` "Back to {title} {whenL…" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 
@@ -2076,8 +2081,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/TimeSheetA.tsx`
 
-- CTL-P013-323 125 `Button` "End at {clockWords}" (button, onClick)
-- CTL-P013-324 129 `Button` "Keep {rangeWords}" (button, onClick)
+- CTL-P013-323 127 `Button` "End at {clockWords}" (button, onClick)
+- CTL-P013-324 131 `Button` "Keep {rangeWords}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/answers.tsx`
 
@@ -2086,7 +2091,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/bodies-schedule.tsx`
 
-- CTL-P013-044 106 `Button` "Show all {length}" (button, onClick)
+- CTL-P013-044 108 `Button` "Show all {length}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/edit.tsx`
 
@@ -2097,12 +2102,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/kit.tsx`
 
-- CTL-P013-049 146 `button` "{inner} {. Hide the list|. Show…" (button, onClick)
-- CTL-P013-050 194 `Button` "{Show less|Show the whole {what…" (button, onClick)
-- CTL-P013-051 275 `Button` "Set it" (button, onClick)
-- CTL-P013-052 515 `Button` "Edit" (button, onClick)
-- CTL-P013-325 520 `Button` "Change time" (button, onClick)
-- CTL-P013-053 525 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
+- CTL-P013-049 147 `button` "{inner} {. Hide the list|. Show…" (button, onClick)
+- CTL-P013-050 195 `Button` "{Show less|Show the whole {what…" (button, onClick)
+- CTL-P013-051 276 `Button` "Set it" (button, onClick)
+- CTL-P013-052 517 `Button` "Edit" (button, onClick)
+- CTL-P013-325 522 `Button` "Change time" (button, onClick)
+- CTL-P013-053 527 `Button` "{Details · {count} assumed|Deta…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/island/ActivityIsland.tsx`
 
@@ -2156,20 +2161,20 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/ConfirmCard.tsx`
 
-- CTL-P013-075 200 `button` "{value} {source}" (button, onClick)
-- CTL-P013-076 237 `Button` "Change" (button, onClick)
-- CTL-P013-077 318 `button` "See what this is based on" (button, onClick)
-- CTL-P013-078 326 `Button` "Cancel" (button, onClick)
-- CTL-P013-079 335 `Button` "{{action}|{verb}}" (button, onClick)
-- CTL-P013-082 380 `Button` "Ask again" (button, onClick)
-- CTL-P013-348 387 `Button` "Take a look" (button, href)
-- CTL-P013-330 394 `Button` "Try again" (button, onClick)
-- CTL-P013-331 397 `Button` "Not now" (button, onClick)
-- CTL-P013-080 623 `button` "Save now and open" (button, onClick)
-- CTL-P013-081 630 `Button` "{Undo|Undo, {when} left}" (button, onClick)
-- CTL-P013-349 657 `Button` "Ask again" (button, onClick)
-- CTL-P013-083 662 `Button` "Try again" (button, onClick)
-- CTL-P013-084 689 `a` "Open" (link, onClick, href)
+- CTL-P013-075 201 `button` "{value} {source}" (button, onClick)
+- CTL-P013-076 238 `Button` "Change" (button, onClick)
+- CTL-P013-077 319 `button` "See what this is based on" (button, onClick)
+- CTL-P013-078 327 `Button` "Cancel" (button, onClick)
+- CTL-P013-079 336 `Button` "{{action}|{verb}}" (button, onClick)
+- CTL-P013-082 381 `Button` "Ask again" (button, onClick)
+- CTL-P013-348 388 `Button` "Take a look" (button, href)
+- CTL-P013-330 395 `Button` "Try again" (button, onClick)
+- CTL-P013-331 398 `Button` "Not now" (button, onClick)
+- CTL-P013-080 625 `button` "Save now and open" (button, onClick)
+- CTL-P013-081 632 `Button` "{Undo|Undo, {when} left}" (button, onClick)
+- CTL-P013-349 659 `Button` "Ask again" (button, onClick)
+- CTL-P013-083 664 `Button` "Try again" (button, onClick)
+- CTL-P013-084 691 `a` "Open" (link, onClick, href)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/FollowUps.tsx`
 
@@ -2177,7 +2182,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/HandoffCard.tsx`
 
-- CTL-P013-086 102 `Button` "Open in Messages" (button, onClick)
+- CTL-P013-086 104 `Button` "Open in Messages" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/KnowsPanel.tsx`
 
@@ -2260,19 +2265,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/components.tsx`
 
-- CTL-P013-119 89 `OpenKey` "Open {label}" (href)
-- CTL-P013-120 141 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-121 185 `OpenKey` "Open {label}’s stats" (href)
-- CTL-P013-122 275 `OpenLine` "Open the round" (href)
-- CTL-P013-123 309 `OpenLine` "Open the round" (href)
-- CTL-P013-124 321 `a` "{label} {{purpose}|}" (link, href)
-- CTL-P013-125 333 `LinkRow` "{label}" (href)
-- CTL-P013-126 665 `OpenKey` "Open {title} on the Calendar" (href)
-- CTL-P013-127 673 `OpenLine` "Open the Calendar" (href)
-- CTL-P013-128 727 `OpenKey` "Open {name}’s rounds" (href)
-- CTL-P013-129 736 `OpenLine` "Open the board" (href)
-- CTL-P013-347 762 `OpenLine` "Open the plan" (href)
-- CTL-P013-130 780 `LinkRow` "{label}" (href)
+- CTL-P013-119 90 `OpenKey` "Open {label}" (href)
+- CTL-P013-120 142 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-121 186 `OpenKey` "Open {label}’s stats" (href)
+- CTL-P013-122 276 `OpenLine` "Open the round" (href)
+- CTL-P013-123 310 `OpenLine` "Open the round" (href)
+- CTL-P013-124 322 `a` "{label} {{purpose}|}" (link, href)
+- CTL-P013-125 334 `LinkRow` "{label}" (href)
+- CTL-P013-126 667 `OpenKey` "Open {title} on the Calendar" (href)
+- CTL-P013-127 675 `OpenLine` "Open the Calendar" (href)
+- CTL-P013-128 729 `OpenKey` "Open {name}’s rounds" (href)
+- CTL-P013-129 738 `OpenLine` "Open the board" (href)
+- CTL-P013-347 764 `OpenLine` "Open the plan" (href)
+- CTL-P013-130 782 `LinkRow` "{label}" (href)
 
 ### `src/clubhouse/screens/coachhelm/chat/studio/drawings.tsx`
 
@@ -3058,7 +3063,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/OnNowCard.tsx`
 
-- CTL-P017-171 139 `Button` "Open Run" (button, href)
+- CTL-P017-171 141 `Button` "Open Run" (button, href)
 
 ### `src/clubhouse/screens/practice/PlanAlerts.tsx`
 
@@ -3123,8 +3128,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/RunningLate.tsx`
 
-- CTL-P017-037 120 `Button` "Cancel" (button, onClick)
-- CTL-P017-038 123 `Button` "{key}" (button, onClick)
+- CTL-P017-037 122 `Button` "Cancel" (button, onClick)
+- CTL-P017-038 125 `Button` "{key}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScheduledPublish.tsx`
 

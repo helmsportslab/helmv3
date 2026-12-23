@@ -113,7 +113,7 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
     const { sessionTables } = world({
       allMemberships: [{ id: 'm-other', team_id: 'team-2', player_id: 'player-1', status: 'removed' }],
     });
-    expect(await acceptJoinRequest('req-1')).toEqual({ success: true });
+    expect(await acceptJoinRequest('req-1')).toEqual({ success: true, data: { playerId: 'player-1' } });
     expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
   });
 
@@ -121,7 +121,7 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
     const { sessionTables } = world({
       allMemberships: [{ id: 'm-here', team_id: 'team-1', player_id: 'player-1', status: 'active' }],
     });
-    expect(await acceptJoinRequest('req-1')).toEqual({ success: true });
+    expect(await acceptJoinRequest('req-1')).toEqual({ success: true, data: { playerId: 'player-1' } });
     expect(sessionTables.golf_team_members).toHaveLength(1);
     expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
   });
@@ -149,7 +149,7 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
       allMemberships: [{ id: 'm-someone', team_id: 'team-2', player_id: 'player-9' }],
     });
     const result = await acceptJoinRequest('req-1');
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, data: { playerId: 'player-1' } });
     expect(sessionTables.golf_team_members).toHaveLength(1);
     expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
   });

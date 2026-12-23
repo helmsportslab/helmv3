@@ -3,6 +3,7 @@ import { getGolfSessionProfile } from '@/lib/auth/session';
 import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { loadRoster } from '../data/roster';
 import { loadPlayerRoster } from '../data/roster-player';
+import { NewPlayerEvents } from '../screens/roster/NewPlayerEvents';
 import { Roster } from '../screens/roster/Roster';
 import { RosterNoTeam } from '../screens/roster/RosterNoTeam';
 import { TeamRoster } from '../screens/roster/TeamRoster';
@@ -23,7 +24,14 @@ export async function ClubhouseRosterRoute() {
   // the onboarded one (an unfinished coach profile beside it) is a player here, as the layout and the page's gate have
   // it, and gets their team's roster rather than the coach's no-team page (wiring audit, 2026-10-17).
   const team = await resolveClubhouseTeam(session);
-  if (team?.role === 'coach') return <Roster data={await loadRoster({ teamId: team.teamId, coachId: team.coachId })} />;
+  if (team?.role === 'coach') {
+    return (
+      <>
+        <Roster data={await loadRoster({ teamId: team.teamId, coachId: team.coachId })} />
+        <NewPlayerEvents />
+      </>
+    );
+  }
   if (team?.role === 'player') return <TeamRoster data={await loadPlayerRoster({ teamId: team.teamId, playerId: team.playerId })} />;
   return <RosterNoTeam viewer={pickGolfDashboardRole(session) === 'player' ? 'player' : 'coach'} />;
 }

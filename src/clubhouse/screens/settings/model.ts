@@ -476,10 +476,10 @@ export interface ChComingEvents {
 }
 
 /** The question before a new team timezone (CH-8513). `coming` is null when the events could not be counted. */
-export function zoneChangeWords(from: string, to: string, coming: ChComingEvents | null) {
+export function zoneChangeWords(from: string, to: string, coming: ChComingEvents | null, clock: ChClock = '12') {
   const count = coming?.count ?? 0;
-  const was = coming?.next ? formatClock(coming.next, from) : '';
-  const will = coming?.next ? formatClock(coming.next, to) : '';
+  const was = coming?.next ? formatClock(coming.next, from, clock) : '';
+  const will = coming?.next ? formatClock(coming.next, to, clock) : '';
   // Two zones can agree today and part when the clocks change, so the example is given only when it shows a difference.
   const example = was !== will ? ` ${count === 1 ? 'It' : 'The next one'} goes from ${was} to ${will}.` : '';
   return {

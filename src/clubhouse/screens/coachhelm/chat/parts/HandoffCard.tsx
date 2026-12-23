@@ -10,6 +10,7 @@ import { captureBoard } from '../board-image';
 import { formatWith } from '../../../../lib/dates';
 import { chReport } from '../../../../lib/track';
 import { Icon } from '../../../../ui/Icon';
+import { useChClockText } from '../../../../lib/use-clock';
 import { useAskLook } from '../look';
 
 const HEAD: Record<AskHandoffData['kind'], { icon: LucideIcon; on: string; lede: string }> = {
@@ -31,6 +32,7 @@ function closes(iso: string | undefined): string {
 export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles?: ReactNode }) {
   const router = useRouter();
   const toast = useToast();
+  const clockText = useChClockText();
   const board = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const head = HEAD[handoff.kind] ?? HEAD.message;
@@ -93,7 +95,7 @@ export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles
             ))}
           </ul>
           <small className="pf">
-            {closes(poll.closes)} · names show on votes{poll.multi ? ' · more than one answer' : ''}
+            {clockText(closes(poll.closes))} · names show on votes{poll.multi ? ' · more than one answer' : ''}
           </small>
         </div>
       )}

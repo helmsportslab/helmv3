@@ -16,6 +16,7 @@ import { clockRange, count, dayParts, dayWords, tellsSomebody } from './facts';
 import { rangeWords, minutesOf } from './time-sheet';
 import { TimeSheetA } from './TimeSheetA';
 import { channelChip, channelWords, editableOf, recipientWords } from './truth';
+import { useChClock } from '../../../../lib/use-clock';
 import { isSaved, isWithdrawn, type CardBodyProps, type CardDensity, type CardPerson, type CardPhase } from './types';
 
 /**
@@ -444,6 +445,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
     if (hadForm.current && !open && document.activeElement === document.body) root.current?.querySelector<HTMLElement>('[data-ch-card-edit]')?.focus({ preventScroll: true });
     hadForm.current = open;
   }, [open]);
+  const clock = useChClock();
   // Option A's time sheet for a card with a date, a start and an end (BUILD step 9). It is opened by its own key beside Edit.
   const lookA = useAskLook() === 'a';
   const valueOf = (key: string) => {
@@ -479,7 +481,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
   const panelRows: PanelRow[] = !panelled || !cal
     ? []
     : [
-        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: !editable ? undefined : canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
+        { label: 'When', value: (<><span className="ch-num">{[dayWords(cal.date), cal.start ? clockRange(cal.start, cal.end, clock) : 'All day'].join(' \u00b7 ')}</span>{was && was.version !== version && <span className="ch-aka-was">Was {was.text}</span>}</>), onEdit: !editable ? undefined : canTime ? () => openTime(true) : canEdit && fields.some((f) => f.key === 'date') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-327', editLabel: 'Edit when' },
         ...(cal.where ? [{ label: 'Where', value: cal.where, onEdit: editable && canEdit && fields.some((f) => f.key === 'location') ? () => setOpen(true) : undefined, ctl: 'CTL-P013-328', editLabel: 'Edit where' }] : []),
         ...(cal.who ? [{ label: 'Who', value: cal.who }] : []),
         ...(card.copy.reach === 'sends' && how.length ? [{ label: 'Tells them', value: `${how.length > 1 ? `${how.slice(0, -1).join(', ')} and ${how[how.length - 1]}` : how[0]}, right away` }] : []),
@@ -547,7 +549,7 @@ export function Body({ label, card, wordless = false, rows = [], lead, children 
           error={card.editError ?? null}
           onClose={() => openTime(false)}
           onDone={(patch) => {
-            setWas({ version, text: rangeWords(minutesOf(when.start), minutesOf(when.end)) });
+            setWas({ version, text: rangeWords(minutesOf(when.start), minutesOf(when.end), clock) });
             setTimeOpen(false);
             card.onEdit?.(patch);
           }}

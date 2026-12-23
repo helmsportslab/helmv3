@@ -266,6 +266,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'getPlayerEventRSVP',
         'getEventRSVP',
       ],
+      'src/app/golf/actions/new-player-events.ts': ['newPlayerEvents', 'addPlayerToComingEvents'],
       'src/app/golf/actions/calendar-blocked-time.ts': [
         'addCoachBlockedTime',
         'deleteCoachBlockedTime',

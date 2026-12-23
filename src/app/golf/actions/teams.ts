@@ -11,6 +11,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
 import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
+import { comingEventsWithoutPlayer } from '@/lib/golf/new-player-events';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { readTeamTimezone } from '@/lib/golf/team-timezone';
 import { inactiveRefusal } from '@/lib/golf/inactive-team-words';
@@ -515,13 +516,26 @@ async function joinGolfTeamImpl(
       if (coaches && coaches.length > 0) {
         const playerName = `${player.first_name} ${player.last_name}`.trim();
 
+        // The one notice also asks about the coming events this player isn't on (calendar-11). It only counts: the
+        // coach's tap adds them. A count that can't be read leaves the plain notice.
+        const events = await comingEventsWithoutPlayer(admin, { teamId, playerId });
+        if (events.error) {
+          await logServerError(
+            `coming events unread after join; the coaches were told without them: ${describeError(events.error)}`,
+            { action: 'teams.joinGolfTeam', featureArea: 'teams' },
+            'warning'
+          );
+        }
+        const missing = events.data?.length ?? 0;
+        const joined = `${playerName} has joined ${team.name}`;
+
         // Create notifications for each coach
         const notifications = coaches.map((userId) => ({
           user_id: userId,
           type: 'team_join' as const,
           title: 'New Player Joined',
-          body: `${playerName} has joined ${team.name}`,
-          action_url: '/golf/dashboard/roster',
+          body: missing > 0 ? `${joined}. Add them to ${missing} coming ${missing === 1 ? 'event' : 'events'}?` : joined,
+          action_url: missing > 0 ? `/golf/dashboard/roster?newPlayer=${playerId}` : '/golf/dashboard/roster',
           data: {
             player_id: playerId,
             player_name: playerName,
@@ -1300,7 +1314,7 @@ export async function getTeamJoinRequests(): Promise<TeamActionResult<JoinReques
  */
 async function acceptJoinRequestImpl(
   requestId: string
-): Promise<TeamActionResult> {
+): Promise<TeamActionResult<{ playerId: string }>> {
   const supabase = await createClient();
 
   // Verify user is authenticated
@@ -1498,7 +1512,8 @@ async function acceptJoinRequestImpl(
   revalidatePath('/golf/dashboard');
   revalidatePath('/golf/dashboard/roster');
 
-  return { success: true };
+  // The roster asks about this player's coming events next (screens/roster/NewPlayerEvents).
+  return { success: true, data: { playerId: request.player_id } };
 }
 
 const observedAcceptJoinRequest = withAdminObserved(
@@ -1509,7 +1524,7 @@ const observedAcceptJoinRequest = withAdminObserved(
 
 export async function acceptJoinRequest(
   requestId: string
-): Promise<TeamActionResult> {
+): Promise<TeamActionResult<{ playerId: string }>> {
   return observedAcceptJoinRequest(requestId);
 }
 

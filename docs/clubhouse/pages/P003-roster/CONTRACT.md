@@ -215,6 +215,7 @@ refused change shows the server's own sentence when it is short and readable
 | 30620 | CH-3009 | `MARKING_A_PLAYER_AVAILABLE_INJURED_OR_AWAY` | Marking a player available, injured or away fails (row menu, the panel's or phone profile's Availability control) |
 | 30622 | CH-3212 | `COACHHELMS_COUNTS_DONT_LOAD_FOR_THE_ROSTER` | CoachHelm's counts don't load for the roster (the coach's gate, the visible reads or the newest rounds) |
 | 30623 | CH-3011 | `THE_COACH_ONLY_REASON_FOR_AN_INJURED` | The coach-only reason for an injured or away player doesn’t save (Why field, on leaving it) |
+| 30624 | CH-3012 | `ADDING_A_NEW_PLAYER_TO_COMING_EVENTS_FAILS` | Adding a new player to the coming events fails (Add all) |
 | 30680 | CH-3080 | `EMAILING_THE_INVITE_TO_PLAYERS_FAILS_THE` | Emailing the invite to players fails (Invite players › Email them): the request fails, the coach has sent a lot of invites this hour, email is paused, or the team has no code |
 | 30681 | CH-3081 | `SAVING_THE_ROSTER_LIMIT_FAILS` | Saving the roster limit fails (launch readiness F-05; the limit's sheet, from the header's Roster limit) |
 | 30682 | CH-3082 | `MARKING_A_PLAYER_AS_NOT_COUNTING_TOWARD` | Marking a player as not counting toward the roster limit, or counting them again, fails (row menu: Doesn’t count toward the limit…, Count toward the roster limit) |
@@ -345,6 +346,7 @@ the coach's active team through the same resolver and cookie as the route.
 | --- | --- | --- | --- |
 | 31101 | CH-3501 | `REMOVE_FROM_TEAM` | Remove from team (row menu; on the phone, the profile's ⋯ sheet) |
 | 31102 | CH-3502 | `MARK_INACTIVE_MARK_ACTIVE` | Mark inactive / Mark active (coach only: row menu; on the phone, the profile's ⋯ sheet) |
+| 31103 | CH-3503 | `ADD_A_NEW_PLAYER_TO_COMING_EVENTS` | A player joined after coming events were made (the New Player Joined notice, or right after Approve) |
 
 ## 12 — State preservation
 

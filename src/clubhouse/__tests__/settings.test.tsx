@@ -41,7 +41,7 @@ import { ClubhouseMarker } from '../shell/context';
 import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 import { SettingsView } from '../screens/settings/SettingsView';
 import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
-import { parseSection, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
+import { parseSection, zoneChangeWords, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
 import { formatHcp } from '../lib/format';
 import './dialog-polyfill';
@@ -2835,6 +2835,11 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
       await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Pacific (PT)' }));
       await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ scoringFormat: 'stroke_play', handicapSystem: 'world', defaultTees: 'blue', timezone: 'America/Los_Angeles' }));
+    });
+
+    it('CH-8513 the timezone question reads in 24 hours for a coach who chose them', () => {
+      const coming = { count: 14, next: '2026-10-15T19:00:00Z' };
+      expect(zoneChangeWords('America/New_York', 'America/Denver', coming, '24').message).toContain('from 15:00 to 13:00.');
     });
 
     it('CH-8513 a new team timezone asks first when events are coming, and says what the next one would read', async () => {

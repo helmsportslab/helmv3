@@ -11,7 +11,7 @@ import { areHapticsEnabled, setHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { getNativeAppVersion } from '@/lib/utils/capacitor';
 import { useToast } from '../../ui/Toast';
 import { SIGN_OUT_FAILED } from '../../lib/sign-out-copy';
-import { useChClockPref } from '../../lib/use-clock';
+import { useChClock, useChClockPref } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
 import { sameClock } from '@/lib/golf/team-zone-options';
 import { haptic } from '../../lib/haptics';
@@ -216,6 +216,7 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
 export function useZoneChange(writes: ChSettingsWrites) {
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
+  const clock = useChClock();
   const [words, setWords] = useState(() => zoneChangeWords('', '', null));
   const go = useRef<() => void>(() => {});
   const start = async (from: string, to: string, then: () => void) => {
@@ -228,7 +229,7 @@ export function useZoneChange(writes: ChSettingsWrites) {
     setChecking(false);
     if (coming?.count === 0) return then();
     go.current = then;
-    setWords(zoneChangeWords(from, to, coming));
+    setWords(zoneChangeWords(from, to, coming, clock));
     setOpen(true);
   };
   return {

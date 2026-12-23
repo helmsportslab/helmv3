@@ -13,7 +13,7 @@ const STAFF: Row[] = [
   { team_id: 'team-w', coach: { user_id: null } },
   { team_id: 'team-m', coach: { user_id: 'user-m-head' } },
 ];
-const state = vi.hoisted(() => ({ told: [] as Array<Record<string, unknown>>, staffError: null as { message: string } | null, log: vi.fn() }));
+const state = vi.hoisted(() => ({ told: [] as Array<Record<string, unknown>>, staffError: null as { message: string } | null, log: vi.fn(), events: vi.fn() }));
 
 /** One table's rows, filtered by the `.eq()` calls made on it. */
 function chain(rows: Row[], error: { message: string } | null = null) {
@@ -59,6 +59,7 @@ vi.mock('@/lib/supabase/admin', () => ({
     },
   }),
 }));
+vi.mock('@/lib/golf/new-player-events', () => ({ comingEventsWithoutPlayer: state.events }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: state.log, logServerException: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
@@ -68,6 +69,7 @@ beforeEach(() => {
   state.told.length = 0;
   state.staffError = null;
   state.log.mockReset();
+  state.events.mockReset().mockResolvedValue({ data: [], error: null });
 });
 
 describe.each([
@@ -85,5 +87,29 @@ describe.each([
     expect(await act()).toEqual(expect.objectContaining({ success: true }));
     expect(state.told).toEqual([]);
     expect(state.log).toHaveBeenCalledWith(expect.stringMatching(/nobody was notified/), expect.anything(), 'warning');
+  });
+});
+
+describe('the one notice asks about the coming events the new player isn’t on (calendar-11)', () => {
+  const join = () => processGolfTeamInvitation('MADEUP01', 'player-1');
+
+  it('gives the count and opens the question on the roster', async () => {
+    state.events.mockResolvedValue({ data: Array.from({ length: 14 }, (_, i) => `event-${i}`), error: null });
+    expect(await join()).toEqual(expect.objectContaining({ success: true }));
+    expect(state.events).toHaveBeenCalledExactlyOnceWith(expect.anything(), { teamId: 'team-w', playerId: 'player-1' });
+    expect(state.told).toHaveLength(2);
+    expect(state.told[0]).toMatchObject({
+      body: 'Made Up has joined Made Up Women’s Golf. Add them to 14 coming events?',
+      action_url: '/golf/dashboard/roster?newPlayer=player-1',
+    });
+  });
+
+  it('stays the plain notice with no such event, or when they can’t be read, which is written down', async () => {
+    await join();
+    state.events.mockResolvedValue({ data: null, error: { message: 'down' } });
+    await join();
+    expect(state.told).toHaveLength(4);
+    expect(state.told.every((n) => n.body === 'Made Up has joined Made Up Women’s Golf' && n.action_url === '/golf/dashboard/roster')).toBe(true);
+    expect(state.log).toHaveBeenCalledWith(expect.stringMatching(/coming events unread/), expect.anything(), 'warning');
   });
 });

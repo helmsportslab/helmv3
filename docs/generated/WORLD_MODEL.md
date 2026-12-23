@@ -76,7 +76,7 @@ Admin SLO Center · active · criticality high · owner platform
 
 Auth Onboarding And Join · active · criticality high · owner platform
 
-- **Relations:** 1 doc/structurally-evidenced, 34 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 35 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `check_rate_limit_atomic`, `golf_team_by_join_code`
 - **Test surfaces:** 4
@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -406,6 +406,7 @@ Team Operations · active · criticality high · owner product
 | `admin_slo` | `observability_sentry` | import_graph (weak) |
 | `auth_onboarding_join` | `admin_platform` | import_graph (weak) |
 | `auth_onboarding_join` | `baseball_core` | import_graph (weak) |
+| `auth_onboarding_join` | `calendar_events` | import_graph (weak) |
 | `auth_onboarding_join` | `crm_outreach` | import_graph (weak) |
 | `auth_onboarding_join` | `email_outbound` | import_graph (weak) |
 | `auth_onboarding_join` | `golf_round_lifecycle` | import_graph (weak) |
