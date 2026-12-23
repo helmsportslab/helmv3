@@ -10,6 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { gateCustomerEmail } from '@/lib/email/outbound-gate';
 import type { NotificationPreferences, NotificationType, EmailTemplate } from './types';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from './types';
+import { decidedByCoachHelmList, gatedDelivery } from '@/lib/coachhelm/v3/notifications/types';
 import { enqueueJob, isHelmQueueEnabled } from '@/lib/jobs/enqueue';
 import { HELM_REPLY_TO } from '@/lib/email/reply-to';
 
@@ -95,10 +96,13 @@ export async function getUserNotificationPreferences(
 /**
  * Check if user wants notifications for a specific type
  */
-function shouldSendEmail(
+export function shouldSendEmail(
   type: NotificationType,
-  prefs: NotificationPreferences
+  prefs: NotificationPreferences,
+  data?: Record<string, unknown>,
 ): boolean {
+  // The player's CoachHelm list already said yes to this kind: only quiet mode is left to ask.
+  if (decidedByCoachHelmList(type, data)) return gatedDelivery({ ...prefs, email_coachhelm: true }, 'email_coachhelm');
   switch (type) {
     // Messages
     case 'new_message':
@@ -970,7 +974,7 @@ export async function sendEmailNotificationDirect(
   try {
     // Check user preferences
     const prefs = await getUserNotificationPreferences(recipientId);
-    if (!shouldSendEmail(type, prefs)) {
+    if (!shouldSendEmail(type, prefs, data)) {
       return { success: true }; // User opted out, but not an error
     }
 

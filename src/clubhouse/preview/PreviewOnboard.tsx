@@ -86,6 +86,11 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
       if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your details are still here. Try again.' };
       return { ok: true };
     },
+    async askToJoin() {
+      await wait(700);
+      if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your code is still here. Try again.' };
+      return { ok: true };
+    },
   };
 }
 

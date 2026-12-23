@@ -14,6 +14,7 @@ vi.mock('@/app/golf/actions/auth', () => ({ signupAction: vi.fn() }));
 const complete = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/onboarding', () => ({ completePlayerOnboarding: vi.fn(), completeCoachOnboarding: complete }));
 vi.mock('@/app/golf/actions/coach-entry', () => ({ getGolfCoachEntry: vi.fn() }));
+vi.mock('@/app/golf/actions/teams', () => ({ createTeamJoinRequest: vi.fn() }));
 vi.mock('@/app/actions/demo-request', () => ({ submitDemoRequest: vi.fn() }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
@@ -44,6 +45,7 @@ function writes(over: Partial<OnboardWrites> = {}): OnboardWrites {
     finishCoach: vi.fn(async () => ({ ok: true as const, joinCode: 'M4RT2KQ9' })),
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(),
+    askToJoin: vi.fn(async () => ({ ok: true as const })),
     ...over,
   } as OnboardWrites;
 }

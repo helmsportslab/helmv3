@@ -509,7 +509,8 @@ export interface ChSettingsWrites {
   saveTeam: (t: ChTeamInfo) => Promise<ChResult>;
   regenerateCode: () => Promise<ChResult<{ joinCode: string }>>;
   saveGolf: (d: ChGolfDetails) => Promise<ChResult>;
-  leaveTeam: () => Promise<ChResult>;
+  /** Leaves the team, or is refused with the `openRoundId` that has to be finished first. */
+  leaveTeam: () => Promise<ChResult & { openRoundId?: string }>;
   requestJoin: (code: string, message: string) => Promise<ChResult>;
   cancelRequest: (id: string) => Promise<ChResult>;
   setCoachHelmCoach: (patch: Partial<ChCoachHelmSettings['coach']>) => Promise<ChResult>;

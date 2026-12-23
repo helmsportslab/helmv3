@@ -15,8 +15,8 @@
  *      Upstash KV we already use (fail-open when KV isn't configured).
  *   4. Deliver each enabled channel:
  *        • in_app → a receipt row in `notifications` (always when in_app=true).
- *        • push   → sendPushNotification (which re-checks the user's push prefs).
- *        • email  → sendEmailNotification (which re-checks the user's email prefs).
+ *        • push   → sendPushNotification (which only asks the user's quiet mode).
+ *        • email  → sendEmailNotification (the same).
  *
  * NEVER throws — a notification failure must never break the engine caller. All
  * CoachHelm notifications (insight landed/matured/resolved, goal achieved/missed,
@@ -318,13 +318,13 @@ export async function dispatchCoachHelmNotification(args: DispatchArgs): Promise
       ...(args.action_url ? { url: args.action_url } : {}),
     };
 
-    // 4b. Push (the client re-checks the user's push prefs).
+    // 4b. Push (the list of kinds decided; the client only asks quiet mode).
     if (decision.push) {
       const r = await sendPushNotification(deliveryType, recipient.userId, payload);
       out.push = r.success;
     }
 
-    // 4c. Email (the client re-checks the user's email prefs).
+    // 4c. Email (the same).
     if (decision.email && recipient.email) {
       const r = await sendEmailNotification(deliveryType, recipient.userId, recipient.email, payload);
       out.email = r.success;

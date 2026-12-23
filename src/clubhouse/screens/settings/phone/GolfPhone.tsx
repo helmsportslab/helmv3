@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
+import { FINISH_ROUND_FIRST } from '@/lib/golf/leave-team-words';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
-import { SAVE_COPY, useMembership } from '../hooks';
+import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction } from '../parts';
 import { golfReadsFailed } from '../Golf';
 import { LiveRoundsGroup } from '../LiveRounds';
@@ -102,7 +104,8 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
     setCode('');
     setNote('');
   };
-  const { requests, leave, join, cancel } = useMembership(m, writes, { onLeft: () => setLeaving(false), onJoined: clear });
+  const router = useRouter();
+  const { requests, leave, openRound, clearOpenRound, join, cancel } = useMembership(m, writes, { onLeft: () => setLeaving(false), onJoined: clear });
 
   if (m.team) {
     return (
@@ -133,6 +136,15 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
               },
             },
           ]}
+        />
+        <ActionSheet
+          open={!!openRound}
+          onClose={clearOpenRound}
+          code="CH-8514"
+          title="Finish your round first"
+          message={FINISH_ROUND_FIRST}
+          actions={[{ label: 'Open the round', onClick: () => router.push(continueRoundHref(openRound?.id ?? '')) }]}
+          cancelLabel="Not now"
         />
       </>
     );

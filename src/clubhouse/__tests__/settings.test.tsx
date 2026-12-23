@@ -65,6 +65,7 @@ const GOLF: ChGolfDetails = { handicap: '2.4', handicapIndex: '2.1', graduationY
 const withGolf = (over: Partial<ChGolfDetails>): ChSettingsData => ({ ...playerData(true), golf: { value: { ...GOLF, ...over }, error: false } });
 
 const fail = (error = 'nope'): Promise<ChResult> => Promise.resolve({ success: false, error });
+const roundOpen = () => Promise.resolve({ success: false, error: 'You have a round in progress. Finish or discard it, then leave.', openRoundId: 'r9' });
 const okw = (): Promise<ChResult> => Promise.resolve({ success: true });
 
 function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
@@ -221,6 +222,15 @@ describe('Settings · 80xx error toasts', () => {
     await user.click(screen.getByRole('button', { name: 'Send a test' }));
     await expectCode('CH-8029', /Couldn’t send a test/);
     expect(test).toHaveBeenCalledTimes(2);
+  });
+
+  it('SET-C12 a player has one place for CoachHelm updates, their own card; a coach keeps the CoachHelm row', () => {
+    const player = setup({ data: playerData(true), section: 'notifications' });
+    expect(screen.queryByRole('switch', { name: 'CoachHelm AI by push' })).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Messages by push' })).toBeTruthy();
+    player.unmount();
+    setup({ section: 'notifications' });
+    expect(screen.getByRole('switch', { name: 'CoachHelm AI by push' })).toBeTruthy();
   });
 
   it('CH-8008 a CoachHelm update switch fails (player)', async () => {
@@ -693,6 +703,17 @@ describe('Settings · 85xx confirm', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
     await user.click(screen.getByRole('button', { name: 'Stay on the team' }));
     expect(writes.leaveTeam).not.toHaveBeenCalled();
+  });
+
+  it('CH-8514 leaving with a round open asks to finish it, and opens it', async () => {
+    const { user } = setup({ data: playerData(true), section: 'golf', writes: { leaveTeam: vi.fn(roundOpen) } });
+    await user.click(screen.getByRole('button', { name: 'Leave team' }));
+    await user.click(within(code('CH-8502') as HTMLElement).getByRole('button', { name: 'Leave team' }));
+    await expectCode('CH-8514', /Finish or discard it, then leave/);
+    expect(code('CH-8017')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the round' }).getAttribute('href')).toBe('/golf/dashboard/rounds/continue/r9');
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect((code('CH-8514') as HTMLDialogElement | null)?.open ?? false).toBe(false));
   });
 
   it('CH-8503 a new team code asks first', async () => {
@@ -1948,6 +1969,17 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(top().queryByRole('button', { name: 'Back to More' })).toBeNull();
   });
 
+  it('SET-C12 on the phone too, only a coach has the CoachHelm row in Email and push', async () => {
+    const player = phone({ data: playerData(true) });
+    await openRow(player.user, /^Notifications/);
+    expect(await screen.findByRole('region', { name: 'CoachHelm updates' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Email and push' })).queryByRole('button', { name: /^CoachHelm AI/ })).toBeNull();
+    player.unmount();
+    const coach = phone();
+    await openRow(coach.user, /^Notifications/);
+    expect(within(await screen.findByRole('region', { name: 'Email and push' })).getByRole('button', { name: /^CoachHelm AI/ })).toBeTruthy();
+  });
+
   it('81901 CH-8008 a kind of update says what is on, and its sheet changes every category in it with one write (player)', async () => {
     const setRoutingAll = vi.fn((_prefs: PrefsByCategory) => okw());
     const { user } = phone({ data: playerData(true), writes: { setRoutingAll } });
@@ -2636,6 +2668,17 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.click(within(await openSheet('CH-8502')).getByRole('button', { name: 'Leave team' }));
       await waitFor(() => expect(writes.leaveTeam).toHaveBeenCalledTimes(1));
       expect(writes.refresh).toHaveBeenCalled();
+    });
+
+    it('CH-8514 leaving with a round open asks to finish it, and opens it', async () => {
+      const { user } = phone({ data: playerData(true), writes: { leaveTeam: vi.fn(roundOpen) } });
+      await openRow(user, /^Golf profile/);
+      await user.click(await screen.findByRole('button', { name: 'Leave team' }));
+      await user.click(within(await openSheet('CH-8502')).getByRole('button', { name: 'Leave team' }));
+      const ask = await openSheet('CH-8514');
+      expect(within(ask).getByText(/Finish or discard it, then leave/)).toBeTruthy();
+      await user.click(within(ask).getByRole('button', { name: 'Open the round' }));
+      expect(router.push).toHaveBeenCalledWith('/golf/dashboard/rounds/continue/r9');
     });
 
     it('81901 CH-8017 leaving that fails says so, with Retry', async () => {

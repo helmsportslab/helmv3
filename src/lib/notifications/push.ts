@@ -25,7 +25,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { surfaceHref } from '@/lib/golf/surface-registry';
 import type { NotificationType, NotificationPreferences } from './types';
 import { getUserNotificationPreferences } from './email';
-import { gatedDelivery, type DeliveryNotificationKey } from '@/lib/coachhelm/v3/notifications/types';
+import { decidedByCoachHelmList, gatedDelivery, type DeliveryNotificationKey } from '@/lib/coachhelm/v3/notifications/types';
 import { logServerError, logServerEvent, logServerException } from '@/lib/server-error-logger';
 import { recordPush } from '@/lib/observability/metrics';
 import { helmLog } from '@/lib/observability/structured-log';
@@ -89,10 +89,13 @@ function pushDeliveryKeyFor(type: NotificationType): DeliveryNotificationKey | n
  */
 export function shouldSendPush(
   type: NotificationType,
-  prefs: NotificationPreferences
+  prefs: NotificationPreferences,
+  data?: Record<string, unknown> | null,
 ): boolean {
   const key = pushDeliveryKeyFor(type);
   if (!key) return true;
+  // The player's CoachHelm list already said yes to this kind: only quiet mode is left to ask.
+  if (decidedByCoachHelmList(type, data)) return gatedDelivery({ ...prefs, [key]: true }, key);
   return gatedDelivery(prefs, key);
 }
 
@@ -426,7 +429,7 @@ export async function sendPushNotificationDirect(
   try {
     // Check user preferences
     const prefs = await getUserNotificationPreferences(userId);
-    if (!shouldSendPush(type, prefs)) {
+    if (!shouldSendPush(type, prefs, data)) {
       recordPushOutcome(type, 'opted_out');
       return { success: true }; // User opted out
     }

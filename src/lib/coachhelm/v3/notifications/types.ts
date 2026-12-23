@@ -125,6 +125,15 @@ export const DELIVERY_NOTIFICATION_GROUPS: readonly DeliveryNotificationGroup[] 
   },
 ] as const;
 
+/**
+ * A CoachHelm notice to a player that their own list of kinds (Settings, CoachHelm updates) already let through: dispatch.ts
+ * stamps `coachhelm_category` on those and nothing else sends it under this type. The general CoachHelm switch is the
+ * coach's, so it is not asked a second time here.
+ */
+export function decidedByCoachHelmList(type: string, data: Record<string, unknown> | null | undefined): boolean {
+  return type === 'coachhelm_insight' && typeof data?.coachhelm_category === 'string';
+}
+
 /** Categories that keep delivering even when quiet mode is on. */
 const QUIET_EXEMPT_DELIVERY_KEYS: ReadonlySet<DeliveryNotificationKey> = new Set(
   DELIVERY_NOTIFICATION_GROUPS.flatMap((g) =>

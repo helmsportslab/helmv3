@@ -3,6 +3,7 @@
 import { validateAccessCode } from '@/app/golf/actions/access-code';
 import { signupAction } from '@/app/golf/actions/auth';
 import { completeCoachOnboarding, completePlayerOnboarding } from '@/app/golf/actions/onboarding';
+import { createTeamJoinRequest } from '@/app/golf/actions/teams';
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
@@ -118,6 +119,28 @@ export async function uploadPhoto(file: File): Promise<{ ok: true; url: string }
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.photo', severity: 'medium' });
     return { ok: false, error: AUTH_FAILURE_COPY.network };
+  }
+}
+
+/**
+ * A finished player with no team asks to join one by its code: the same server step as Settings, so the coach answers it
+ * on the roster and nothing here puts anyone on a team.
+ */
+export async function askToJoin(code: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const failed = 'Your request didn’t send. Your code is still here. Try again.';
+  try {
+    const supabase = createClient();
+    const { data: s, error: se } = await supabase.auth.getSession();
+    if (se) throw se;
+    const uid = s.session?.user?.id;
+    if (!uid) return { ok: false, error: 'Your session has expired. Sign in again to send your request.' };
+    const { data: me, error } = await supabase.from('golf_players').select('id').eq('user_id', uid).maybeSingle();
+    if (error || !me) throw error ?? new Error('no player for this account');
+    const r = await createTeamJoinRequest(code, me.id);
+    return r.success ? { ok: true } : { ok: false, error: r.error || failed };
+  } catch (e) {
+    if (!offlineLike(e)) chReport(e, { surface: 'onboard.join', severity: 'medium' });
+    return { ok: false, error: failed };
   }
 }
 

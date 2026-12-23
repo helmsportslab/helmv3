@@ -15,7 +15,9 @@ import { useHoldDuringClass } from './hold-during-class';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
 
 /** Recruiting and profile-view emails don't apply to GolfHelm coaches or players (as in the current app). */
-export const DELIVERY_GROUPS = DELIVERY_NOTIFICATION_GROUPS.filter((g) => g.id !== 'pipeline' && g.id !== 'profile_views');
+const DELIVERY_GROUPS = DELIVERY_NOTIFICATION_GROUPS.filter((g) => g.id !== 'pipeline' && g.id !== 'profile_views');
+/** A player's CoachHelm updates have their own card, kind by kind, so one general CoachHelm row here would be a second switch for the same thing. */
+export const deliveryGroupsFor = (player: boolean) => (player ? DELIVERY_GROUPS.filter((g) => g.id !== 'coachhelm') : DELIVERY_GROUPS);
 
 /** Notifications' reads that failed, for its one section notice (shared with NotificationsPhone). */
 export const notificationReadsFailed = (data: ChSettingsData) =>
@@ -33,12 +35,12 @@ export function NotificationsSection({ data, writes, device }: { data: ChSetting
       {data.delivery.error ? (
         <ReadFailed what="Your email and push settings" code="CH-8202" onRetry={writes.refresh} title="Email and push" description="Which updates reach you, and how. Changes save as you make them." covered={covered} />
       ) : (
-        <DeliveryCard prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
+        <DeliveryCard player={!!data.playerRouting} prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
       )}
       <HoldCard data={data} />
       {data.playerRouting &&
         (data.playerRouting.error ? (
-          <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. These are separate from email and push above." covered={covered} />
+          <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you." covered={covered} />
         ) : (
           <RoutingCard initial={data.playerRouting.value} writes={writes} emailPaused={data.emailPaused} />
         ))}
@@ -63,12 +65,14 @@ function HoldCard({ data }: { data: ChSettingsData }) {
 }
 
 function DeliveryCard({
+  player,
   prefs,
   writes,
   device,
   digest,
   emailPaused,
 }: {
+  player: boolean;
   prefs: Record<string, boolean>;
   writes: ChSettingsWrites;
   device: ChDevice;
@@ -76,6 +80,7 @@ function DeliveryCard({
   emailPaused: boolean;
 }) {
   const { p, dg, quiet, pending, saved, flip, flipDigest } = useDelivery(prefs, digest, writes);
+  const groups = deliveryGroupsFor(player);
   const push = device.push;
   const native = device.nativePush;
   const onDevice = push.status === 'subscribed';
@@ -152,7 +157,7 @@ function DeliveryCard({
             {(native ? native.status !== 'granted' : push.status !== 'unsupported' && !onDevice) && <> <em className="ch-set-matrix__note">Off on this device</em></>}
           </span>
         </div>
-        {DELIVERY_GROUPS.map((g) => {
+        {groups.map((g) => {
           const silenced = quiet && !g.quietExempt;
           return (
             <div key={g.id} className={'ch-set-matrix__row' + (silenced ? ' is-dim' : '')} role="row">
@@ -217,10 +222,10 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
       description={
         emailPaused ? (
           <>
-            Round reviews, goals and insights from CoachHelm. These are separate from email and push above. <EmailPaused />
+            Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you. <EmailPaused />
           </>
         ) : (
-          'Round reviews, goals and insights from CoachHelm. These are separate from email and push above.'
+          'Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you.'
         )
       }
       aside={

@@ -27,8 +27,8 @@ export function joinReason(error: string | null | undefined): { sub: string; app
 }
 
 /**
- * The iOS app's way onto a team, which never promises a code entry there: joining by team code is web only, as sign up
- * is (owner, 2026-12-14: no account creation or team-code join in the app; the proxy sends the app's /golf/join to sign
- * in). `sub` keeps the web's words, `appSub` is the app's (App Store readiness, 2026-12-16).
+ * The iOS app's way onto a team. Making an account and the web's join page stay out of the app, but a signed-in player may
+ * enter a team code there: this step has the box (owner, 2026-12), and Settings has the same one. It asks the coach; it
+ * never joins on its own. `sub` keeps the web's words, `appSub` is the app's.
  */
-export const APP_JOIN_LINE = 'Ask your coach to add you, or join with your team code at helmsportslabs.com.';
+export const APP_JOIN_LINE = 'Enter a team code to ask your coach to add you.';

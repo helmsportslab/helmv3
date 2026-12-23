@@ -198,11 +198,11 @@ describe('a player who could not join says why, and what to do', () => {
   it('anything else keeps the earlier wording', () => {
     expect(joinReason(null).sub).toMatch(/Ask your coach to resend it/);
   });
-  it('the app’s words never promise a code entry there (team-code join is web only)', () => {
+  it('the app’s words send the player to the code box on the same step, and say the coach decides', () => {
     for (const e of ['Invalid join code', 'Team not found', null]) {
       const r = joinReason(e);
-      expect(r.appSub).not.toMatch(/enter it|enter the team code/i);
-      expect(r.appSub).toMatch(/Ask your coach to add you, or join with your team code at helmsportslabs\.com\.$/);
+      expect(r.appSub).toMatch(/Enter a team code to ask your coach to add you\.$/);
+      expect(r.appSub).not.toMatch(/helmsportslabs\.com/);
     }
     const other = joinReason('You are already on Men’s Golf.');
     expect(other.appSub).toBe(other.sub);

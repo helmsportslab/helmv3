@@ -11,6 +11,7 @@ import {
   createStaffInvite,
   createTeamJoinRequest,
   declinePendingAssistantCoach,
+  leaveGolfTeam,
   listPendingAssistantCoaches,
   listTeamCoachingStaff,
   regenerateJoinCode,
@@ -226,14 +227,8 @@ export function createLiveWrites(ctx: {
     },
 
     async leaveTeam() {
-      // RLS "Players can leave teams": player_id = the caller's own player.
-      const { error, count } = await sb
-        .from('golf_team_members')
-        .delete({ count: 'exact' })
-        .eq('player_id', ctx.playerId!)
-        .eq('team_id', ctx.teamId!);
-      if (error) return res(error);
-      return count === 0 ? { success: false, error: 'You are not on that team.' } : { success: true };
+      const r = await leaveGolfTeam(ctx.teamId!);
+      return { success: r.success, error: r.error, openRoundId: r.data?.roundId ?? undefined };
     },
 
     requestJoin: (code, message) => createTeamJoinRequest(code.trim().toUpperCase(), ctx.playerId!, message.trim() || undefined),

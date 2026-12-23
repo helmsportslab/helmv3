@@ -1,13 +1,14 @@
 'use client';
 
-import { Clock, LogOut } from 'lucide-react';
+import { Clock, Flag, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
+import { FINISH_ROUND_FIRST } from '@/lib/golf/leave-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
-import { SAVE_COPY, useMembership } from './hooks';
+import { continueRoundHref, SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
@@ -61,7 +62,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
   const [note, setNote] = useState('');
   const [leaving, setLeaving] = useState(false);
   useReportDirty('join', code.trim() !== '');
-  const { requests, leave, join, cancel } = useMembership(m, writes, {
+  const { requests, leave, openRound, clearOpenRound, join, cancel } = useMembership(m, writes, {
     onLeft: () => setLeaving(false),
     onJoined: () => {
       setCode('');
@@ -100,6 +101,22 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
               <Button data-ctl="CTL-P008-016" variant="danger" busy={leave.pending} onClick={() => void leave.run()}>
                 {leave.pending ? 'Leaving…' : 'Leave team'}
               </Button>
+            </>
+          }
+        />
+        <Modal
+          open={!!openRound}
+          code="CH-8514"
+          onClose={clearOpenRound}
+          icon={Flag}
+          title="Finish your round first"
+          description={FINISH_ROUND_FIRST}
+          footer={
+            <>
+              <Button variant="secondary" onClick={clearOpenRound}>
+                Not now
+              </Button>
+              <Button href={continueRoundHref(openRound?.id ?? '')}>Open the round</Button>
             </>
           }
         />

@@ -451,7 +451,10 @@ export function useStaffInvite(staff: ChStaffWrites) {
   return { role, setRole, made, canShare, create, copy, share };
 }
 
-/** A player's team: leave it, ask to join another, cancel a request (CH-8017 to CH-8019). */
+/** Where a player goes on with an open round. */
+export const continueRoundHref = (roundId: string) => `/golf/dashboard/rounds/continue/${roundId}`;
+
+/** A player's team: leave it (or finish the open round first, CH-8514), ask to join another, cancel a request (CH-8017 to CH-8019). */
 export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: { onLeft: () => void; onJoined: () => void }) {
   const [requests, setRequests] = useState(m.requests);
   // A fresh server read (the refresh after Ask to join) brings the new request: the card follows it, so the waiting
@@ -462,10 +465,27 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
     setSeen(m.requests);
     setRequests(m.requests);
   }
-  const leave = useSaveAction('settings.leaveTeam', writes.leaveTeam, SAVE_COPY.leave, () => {
-    done.onLeft();
-    writes.refresh();
-  });
+  /** The open round that keeps them on the team (CH-8514): the page asks for it instead of the failure toast. */
+  const [openRound, setOpenRound] = useState<{ id: string } | null>(null);
+  const asked = useRef(false);
+  const leave = useAction(
+    'settings.leaveTeam',
+    async () => {
+      const r = await writes.leaveTeam();
+      if (r.success || r.ok) {
+        done.onLeft();
+        writes.refresh();
+      }
+      asked.current = !!r.openRoundId;
+      if (r.openRoundId) {
+        done.onLeft();
+        setOpenRound({ id: r.openRoundId });
+      }
+      return r;
+    },
+    SAVE_COPY.leave,
+    (result, copy) => (asked.current ? { ...copy, quiet: true } : refineSaveFailure(result, copy)),
+  );
   const join = useSaveAction('settings.requestJoin', writes.requestJoin, SAVE_COPY.join, () => {
     done.onJoined();
     writes.refresh();
@@ -473,7 +493,7 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
   const cancel = useSaveAction('settings.cancelRequest', writes.cancelRequest, SAVE_COPY.cancel, (_r, id) => {
     setRequests((x) => x.filter((y) => y.id !== id));
   });
-  return { requests, leave, join, cancel };
+  return { requests, leave, openRound, clearOpenRound: () => setOpenRound(null), join, cancel };
 }
 
 /** A profile photo: validated and uploaded by the write, the new address handed back (CH-8002). */

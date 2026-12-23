@@ -16,6 +16,7 @@ import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { readTeamTimezone } from '@/lib/golf/team-timezone';
 import { inactiveRefusal } from '@/lib/golf/inactive-team-words';
 import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
+import { FINISH_ROUND_FIRST, isSavedRoundRefusal } from '@/lib/golf/leave-team-words';
 import {
   signStaffInvite,
   verifyStaffInvite,
@@ -1235,6 +1236,87 @@ export async function createTeamJoinRequest(
   message?: string
 ): Promise<TeamActionResult<JoinRequestData>> {
   return observedCreateTeamJoinRequest(joinCode, playerId, message);
+}
+
+/**
+ * A player leaves their team. The place comes off with the player's own access ("Players can leave teams"), and each
+ * coach on that team's staff gets one line in the bell. A round still open keeps the player on the team: the answer
+ * carries its id (none when only the database saw it), so the screen can open it.
+ */
+async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ roundId: string | null }>> {
+  const supabase = await createClient();
+  const { user } = await getUserResilient(supabase);
+  if (!user) return { success: false, error: 'Not authenticated' };
+
+  const { data: player, error: playerError } = await supabase
+    .from('golf_players')
+    .select('id, first_name, last_name')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (playerError) return { success: false, error: 'Couldn’t check your team. Try again.' };
+  if (!player) return { success: false, error: 'You are not on that team.' };
+
+  const { data: open, error: openError } = await supabase
+    .from('golf_rounds')
+    .select('id')
+    .eq('player_id', player.id)
+    .eq('team_id', teamId)
+    .eq('status', 'in_progress')
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  // A failed look is not a refusal: the database checks the same thing below.
+  if (openError) {
+    await logServerError(`open round unread before leaving: ${describeError(openError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  }
+  if (open?.[0]) return { success: false, error: FINISH_ROUND_FIRST, data: { roundId: open[0].id } };
+
+  // The team's name, while the player can still read it.
+  const { data: team } = await supabase.from('golf_teams').select('name').eq('id', teamId).maybeSingle();
+
+  const { error, count } = await supabase.from('golf_team_members').delete({ count: 'exact' }).eq('player_id', player.id).eq('team_id', teamId);
+  if (error) {
+    if (isSavedRoundRefusal(error)) return { success: false, error: FINISH_ROUND_FIRST, data: { roundId: null } };
+    maybeCaptureRlsDenial(error, { table: 'golf_team_members', verb: 'delete', action: 'leaveGolfTeam', feature: 'join_team_flow', sport: 'golf' });
+    return { success: false, error: 'You’re still on the team. Try again.' };
+  }
+  if (count === 0) return { success: false, error: 'You are not on that team.' };
+
+  // The player has left whatever happens here: a notice that can't be sent is written down, never a failed leave.
+  try {
+    const admin = createAdminClient();
+    const coaches = await coachUserIdsOf(admin, teamId);
+    if (coaches.error) {
+      await logServerError(`coach lookup failed after a player left; nobody was notified: ${describeError(coaches.error)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+    } else if (coaches.data.length > 0) {
+      const playerName = `${player.first_name} ${player.last_name}`.trim();
+      // Written with the service role: a player can't address a row to a coach (as in the join above).
+      const { error: notifyError } = await fromUntyped(admin, 'notifications').insert(
+        coaches.data.map((userId) => ({
+          user_id: userId,
+          type: 'team_join' as const,
+          title: 'Player left the team',
+          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds are kept.`,
+          action_url: '/golf/dashboard/roster',
+          data: { player_id: player.id, player_name: playerName, team_id: teamId, team_name: team?.name ?? null, left: true },
+          read: false,
+        })),
+      );
+      if (notifyError) await logServerError(`leave notification insert failed: ${describeError(notifyError)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' });
+    }
+  } catch (err) {
+    await logServerError(`Unexpected error: ${describeError(err)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  }
+
+  revalidatePath('/golf/dashboard');
+  revalidatePath('/golf/dashboard/roster');
+  revalidatePath('/golf/dashboard/settings');
+  return { success: true };
+}
+
+const observedLeaveGolfTeam = withAdminObserved('leaveGolfTeam', { sport: 'golf', feature: 'join_team_flow' }, leaveGolfTeamImpl);
+
+export async function leaveGolfTeam(teamId: string): Promise<TeamActionResult<{ roundId: string | null }>> {
+  return observedLeaveGolfTeam(teamId);
 }
 
 /**

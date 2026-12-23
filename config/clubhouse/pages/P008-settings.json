@@ -448,7 +448,10 @@
       "useAction": "settings.leaveTeam",
       "service": "src/clubhouse/screens/settings/writes.ts#leaveTeam",
       "data": [
-        "golf_team_members"
+        "golf_team_members",
+        "golf_rounds",
+        "golf_team_coach_staff",
+        "notifications"
       ],
       "bridge": {
         "confirm": 81102,

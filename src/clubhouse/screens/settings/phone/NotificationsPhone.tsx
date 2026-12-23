@@ -5,7 +5,7 @@ import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/c
 import { channelsFor, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
-import { DELIVERY_GROUPS } from '../Notifications';
+import { deliveryGroupsFor } from '../Notifications';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
 import { ListSheet } from './sheets';
@@ -69,13 +69,14 @@ function DeliveryPhone({
   const togglePush = usePushToggle(push);
   const test = useTestPush(push);
   const [kind, setKind] = useState<string | null>(null);
-  const open = DELIVERY_GROUPS.find((g) => g.id === kind);
+  const groups = deliveryGroupsFor(!!data.playerRouting);
+  const open = groups.find((g) => g.id === kind);
   const denied = push.status === 'denied';
   const native = device.nativePush;
   // Push is off on this device: the app's own push in the iOS app, the browser's elsewhere.
   const offHere = native ? native.status !== 'granted' : push.status !== 'unsupported' && push.status !== 'subscribed';
   const silenced = (exempt: boolean) => quiet && !exempt;
-  const summary = (g: (typeof DELIVERY_GROUPS)[number]) => {
+  const summary = (g: (typeof groups)[number]) => {
     if (silenced(g.quietExempt)) return 'Paused';
     const on = [p[g.emailKey] && 'Email', g.pushKey && p[g.pushKey] && 'Push'].filter((l): l is string => !!l);
     return onList(on);
@@ -112,7 +113,7 @@ function DeliveryPhone({
       )}
 
       <Group title="Email and push" note={offHere ? 'Push is off on this device; push choices still apply to your other devices.' : undefined}>
-        {DELIVERY_GROUPS.map((g) => (
+        {groups.map((g) => (
           <NavRow data-ctl="CTL-P008-065" key={g.id} label={g.label} value={summary(g)} onClick={() => setKind(g.id)} />
         ))}
       </Group>

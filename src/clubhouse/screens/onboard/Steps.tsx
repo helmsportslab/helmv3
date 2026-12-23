@@ -1018,6 +1018,86 @@ function AppWords({ native, web, app }: { native: boolean; web: string; app: str
   );
 }
 
+type Ask = ReturnType<typeof useAskToJoin>;
+
+/** The app's team code on the last step: one ask to the coach, whose answer keeps what was typed. */
+function useAskToJoin() {
+  const { askToJoin } = useOnboardWrites();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    if (busy || sent || !codeCanSubmit(code)) return;
+    setError(null);
+    setBusy(true);
+    const r = await askToJoin(code);
+    setBusy(false);
+    haptic(r.ok ? 'success' : 'error');
+    if (r.ok) setSent(true);
+    else setError(r.error);
+  };
+  return {
+    code,
+    busy,
+    sent,
+    error,
+    send: () => void send(),
+    type: (v: string) => {
+      setCode(codeFromEntry(v));
+      setError(null);
+    },
+  };
+}
+
+function AskToJoin({ ask }: { ask: Ask }) {
+  if (ask.sent) {
+    return (
+      <div className="ch-ox-body">
+        <AuthNotice tone="positive" code="CH-15122">
+          Request sent. You’ll be on the roster when your coach approves it.
+        </AuthNotice>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="ch-ox-body">
+        <div className="ch-ox-fields">
+          <Field id="ch-ox-ask" label="Team code">
+            {/* A pasted invite link is longer than a code: it is cut down to the code it carries. */}
+            <Input
+              kind="code"
+              id="ch-ox-ask"
+              value={ask.code}
+              onChange={(e) => ask.type(e.target.value)}
+              readOnly={ask.busy}
+              maxLength={200}
+              aria-invalid={ask.error ? true : undefined}
+              aria-describedby={ask.error ? 'ch-ox-ask-e' : undefined}
+            />
+          </Field>
+        </div>
+      </div>
+      {ask.error && (
+        <div className="ch-ox-err">
+          <AuthNotice tone="danger" id="ch-ox-ask-e" code="CH-15123">
+            {ask.error}
+          </AuthNotice>
+        </div>
+      )}
+    </>
+  );
+}
+
+function AskButton({ ask }: { ask: Ask }) {
+  return (
+    <Button type="submit" variant="primary" size="lg" rightIcon={Send} busy={ask.busy} disabled={!codeCanSubmit(ask.code)}>
+      {ask.busy ? 'Sending…' : 'Ask to join'}
+    </Button>
+  );
+}
+
 export function Done({ d, finish, dir }: StepProps) {
   const router = useRouter();
   useEffect(() => {
@@ -1025,8 +1105,9 @@ export function Done({ d, finish, dir }: StepProps) {
   }, [router]);
   const first = d.first.trim() || 'there';
   const reason = joinReason(d.joinError);
-  // Joining by team code is web only (the proxy sends the app's /golf/join to sign in): the app never offers it.
+  // The web's join page is not in the app (the proxy sends /golf/join to sign in), so there the code box is on this step.
   const native = useNativeShell();
+  const ask = useAskToJoin();
   if (d.joinedTeam === false) {
     return (
       <Q
@@ -1039,7 +1120,10 @@ export function Done({ d, finish, dir }: StepProps) {
         }
         title={`Your profile is saved, ${first}.`}
         sub={<AppWords native={native} web={reason.sub} app={reason.appSub} />}
+        hold={ask.busy}
+        onSubmit={native && !reason.onAnotherTeam ? ask.send : undefined}
       >
+        {native && !reason.onAnotherTeam && <AskToJoin ask={ask} />}
         <div className="ch-ox-act">
           {reason.onAnotherTeam ? (
             <>
@@ -1054,7 +1138,8 @@ export function Done({ d, finish, dir }: StepProps) {
                   Enter a team code
                 </Button>
               )}
-              <Button data-ctl="CTL-P015-081" variant={native ? 'primary' : 'ghost'} size="lg" rightIcon={native ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
+              {native && !ask.sent && <AskButton ask={ask} />}
+              <Button data-ctl="CTL-P015-081" variant={native && ask.sent ? 'primary' : 'ghost'} size="lg" rightIcon={native && ask.sent ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
                 Go to your dashboard
               </Button>
             </>
@@ -1064,8 +1149,8 @@ export function Done({ d, finish, dir }: StepProps) {
     );
   }
   if (!d.code) {
-    // Finished with no team code at all (signed in on a phone that never saw one): never a dead end. On the web the code is
-    // one tap away; in the app, which never takes one, the words say where to use it.
+    // Finished with no team code at all (signed in on a phone that never saw one): never a dead end. On the web the code
+    // page is one tap away; in the app the box is right here.
     return (
       <Q
         dir={dir}
@@ -1081,14 +1166,18 @@ export function Done({ d, finish, dir }: StepProps) {
             You’re not on a team yet. <AppWords native={native} web="When your coach sends you a team code, enter it to join the roster." app={APP_JOIN_LINE} />
           </>
         }
+        hold={ask.busy}
+        onSubmit={native ? ask.send : undefined}
       >
+        {native && <AskToJoin ask={ask} />}
         <div className="ch-ox-act">
           {!native && (
             <Button data-ctl="CTL-P015-082" data={{ 'data-ch-web-only': '' }} variant="primary" size="lg" rightIcon={ArrowRight} href="/golf/join" replace>
               Enter a team code
             </Button>
           )}
-          <Button data-ctl="CTL-P015-083" variant={native ? 'primary' : 'ghost'} size="lg" rightIcon={native ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
+          {native && !ask.sent && <AskButton ask={ask} />}
+          <Button data-ctl="CTL-P015-083" variant={native && ask.sent ? 'primary' : 'ghost'} size="lg" rightIcon={native && ask.sent ? ArrowRight : undefined} onClick={() => finish('/golf/dashboard')}>
             Go to your dashboard
           </Button>
         </div>

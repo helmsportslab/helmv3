@@ -57,6 +57,7 @@ const actions = vi.hoisted(() => ({
   cancelJoinRequest: vi.fn(),
   createTeamJoinRequest: vi.fn(),
   regenerateJoinCode: vi.fn(),
+  leaveGolfTeam: vi.fn(),
   saveCoachingPhilosophy: vi.fn(),
   clearActiveTeam: vi.fn(),
   clearAllCachedResources: vi.fn(),
@@ -72,6 +73,7 @@ vi.mock('@/app/golf/actions/teams', () => ({
   cancelJoinRequest: actions.cancelJoinRequest,
   createTeamJoinRequest: actions.createTeamJoinRequest,
   regenerateJoinCode: actions.regenerateJoinCode,
+  leaveGolfTeam: actions.leaveGolfTeam,
 }));
 vi.mock('@/app/golf/actions/v3/notification-prefs', () => ({ setAllChannels: vi.fn(), setCategoryChannel: vi.fn(), setQuietMode: vi.fn() }));
 vi.mock('@/app/golf/actions/coaching-philosophy', () => ({ revalidateCoachingPhilosophyPaths: vi.fn(), saveCoachingPhilosophy: actions.saveCoachingPhilosophy }));
@@ -644,18 +646,12 @@ describe('Settings · the live writes', () => {
     expect(update![1][0]).toMatchObject({ handicap: -0.8, handicap_index: -1.2 });
   });
 
-  it('80806 leaving deletes the player’s own membership of that team, and a delete that removed nothing is a failure', async () => {
-    clientTables.current = { golf_team_members: record('golf_team_members', { count: 1 }) };
-    expect(await playerWrites().leaveTeam()).toEqual({ success: true });
-    expect(called('golf_team_members')[0]).toEqual([
-      ['delete', [{ count: 'exact' }]],
-      ['eq', ['player_id', 'p1']],
-      ['eq', ['team_id', 't1']],
-    ]);
-    clientTables.current = { golf_team_members: { count: 0 } };
-    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: 'You are not on that team.' });
-    clientTables.current = { golf_team_members: { error: { message: 'rls' } } };
-    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: 'rls' });
+  it('80806 leaving is one server step for this team, and an open round comes back with its id', async () => {
+    const refused = { success: false, error: 'You have a round in progress. Finish or discard it, then leave.', data: { roundId: 'r1' } };
+    actions.leaveGolfTeam.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce(refused);
+    expect(await playerWrites().leaveTeam()).toMatchObject({ success: true });
+    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: refused.error, openRoundId: 'r1' });
+    expect(actions.leaveGolfTeam).toHaveBeenCalledWith('t1');
   });
 
   it('80806 the server actions get the caller’s own ids: the player for a join request, the team for a new code and the team switch, the coach for the weekly email', async () => {
