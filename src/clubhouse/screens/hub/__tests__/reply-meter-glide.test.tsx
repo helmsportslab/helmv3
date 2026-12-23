@@ -8,13 +8,14 @@ import { describe, expect, it } from 'vitest';
  */
 describe('reply meter', () => {
   const css = readFileSync(join(__dirname, '../../../styles/team-hub.css'), 'utf8');
-  const home = readFileSync(join(__dirname, '../next/home.tsx'), 'utf8');
+  // The coach's "N not accepted" reply meter lives in the "This week" workspace now (RD-003; it was Home's Waiting on).
+  const week = readFileSync(join(__dirname, '../board/workspaces.tsx'), 'utf8');
 
   it('the bar scales from the left and nothing transitions flex or width', () => {
     expect(css).toMatch(/\.ch-hn-meter__bar > i,\n\.ch-hn-track > i \{[^}]*transform-origin: left center;/);
     expect(css).not.toMatch(/transition:[^;]*(flex-grow|width)/);
-    expect(home).toMatch(/<i style=\{\{ transform: `scaleX\(\$\{pct\}\)` \}\} \/>/);
-    expect(home).not.toMatch(/style=\{\{[^}]*width:/);
+    expect(week).toMatch(/<i style=\{\{ transform: `scaleX\(\$\{r\.counts\.going \/ asked\}\)` \}\} \/>/);
+    expect(week).not.toMatch(/style=\{\{[^}]*width:/);
   });
 
   it('the glide runs on the marks beat and the iOS curve, and never under Reduce Motion or Animations off', () => {
