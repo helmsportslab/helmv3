@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { publishPracticePlan } from '@/app/golf/actions/practice-publish';
-import { changeLines, diffVersions, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, changeLines, diffVersions, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBuilderData } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
@@ -41,7 +41,7 @@ export interface PublishState {
   /** The hold is running: what it sends and when it began (the notice's ring). */
   hold: { startedAt: number; sending: NonNullable<NoticeInput['sending']> } | null;
   /** What the top bar's key says. */
-  label: 'Publish' | 'Republish' | 'Published';
+  label: 'Publish' | 'Republish' | 'Publishing' | 'Published';
   /** The plan has been published (before this page or on it). */
   republish: boolean;
   /** The body players have, for "edited since you published". */
@@ -55,9 +55,22 @@ export interface PublishState {
   undo: () => void;
 }
 
+type Published = Awaited<ReturnType<typeof publishPracticePlan>>;
+
+/**
+ * The publish as the page or the app closes: a server action's request is dropped with the page, a `keepalive` one is delivered. When the
+ * page was only hidden (another app, another tab) it is still here to read the answer.
+ */
+async function publishOnLeave(input: Parameters<typeof publishPracticePlan>[0]): Promise<Published> {
+  const res = await fetch('/api/golf/practice/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), keepalive: true, credentials: 'same-origin' });
+  return (await res.json()) as Published;
+}
+
 /**
  * Publish (RD-001, D-2): one tap, then a five second hold with Undo and the Sending notice; nothing is written or sent until it runs out, so
- * Undo, or closing the page, leaves the draft as it was. The coach stays on the call sheet, which then reads Published.
+ * Undo leaves the draft as it was. Leaving the page, or closing it, inside the hold publishes at once: the coach tapped Publish and didn't
+ * take it back (PRAC-C7; it used to publish nothing and say nothing). The coach stays on the call sheet, which reads Published once the
+ * server has answered, never before.
  */
 export function usePublish({ data, body, title, save, previewing, tell, startHeld }: Input): PublishState {
   const toast = useToast();
@@ -75,24 +88,25 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   const latest = useRef({ body, title, tell, republish });
   latest.current = { body, title, tell, republish };
 
-  const diff = useMemo(() => (republish && liveBody ? diffVersions(liveBody, body, new Date(data.start), data.zone) : null), [republish, liveBody, body, data.start, data.zone]);
+  // Publish sends the layout that is on, so that is what is held against the one players have (PRAC-C12).
+  const active = useMemo(() => activeBody(body, data.activeVariant), [body, data.activeVariant]);
+  const diff = useMemo(() => (republish && liveBody ? diffVersions(liveBody, active, new Date(data.start), data.zone) : null), [republish, liveBody, active, data.start, data.zone]);
   const edited = useMemo<PublishState['edited']>(() => {
     if (!republish || !liveBody || !diff) return null;
-    if (JSON.stringify(liveBody) === JSON.stringify(body)) return null;
+    if (JSON.stringify(liveBody) === JSON.stringify(active)) return null;
     return { lines: changeLines(diff), wordingOnly: diff.wordingOnly };
-  }, [republish, liveBody, diff, body]);
+  }, [republish, liveBody, diff, active]);
 
-  useEffect(() => () => {
-    if (timer.current != null) window.clearTimeout(timer.current);
-  }, []);
   // A preview opens on the hold (A_p_sent).
   useEffect(() => {
     if (startHeld && !hold) setHold({ startedAt: Date.now(), sending: { first: !republish, players: body.players.length, notify: diff?.affected.length ?? null, wordingOnly: diff?.wordingOnly ?? false } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const commit = useCallback(async () => {
+  const gone = useRef(false);
+  const commit = useCallback(async (send: (input: Parameters<typeof publishPracticePlan>[0]) => Promise<Published> = publishPracticePlan) => {
     committing.current = true;
+    if (timer.current != null) window.clearTimeout(timer.current);
     timer.current = null;
     setHold((h) => (h ? { ...h, sending: { ...h.sending, committing: true } } : h));
     const { republish: wasRepublish, tell: told } = latest.current;
@@ -107,16 +121,18 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
         toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.' });
         return;
       }
-      const res = await publishPracticePlan({ planId: data.planId, expectedVersion: flushed.version, notify });
+      const res = await send({ planId: data.planId, expectedVersion: flushed.version, notify });
       setHold(null);
       if (!res.success) {
-        if (res.stale) return save.markStale();
-        toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.', body: res.error });
+        if (res.stale) save.markStale();
+        // On the builder the stale notice says it; a coach who left hears it here.
+        if (res.stale && !gone.current) return;
+        toast({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.', body: res.stale ? 'Another coach changed this plan. Open it to load the latest.' : res.error });
         return;
       }
       save.adopt(res.version);
       setStatus('published');
-      setLiveBody(snapBody);
+      setLiveBody(activeBody(snapBody, data.activeVariant));
       setSent({ body: snapBody, title: snapTitle });
       toast({ title: wasRepublish ? 'Republished' : 'Published', body: wasRepublish && !told ? 'No one was told.' : `${plural(res.recipients, 'person', 'people')} told`, code: 'CH-13081' });
     } catch (err) {
@@ -127,7 +143,29 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
       running.current = false;
       committing.current = false;
     }
-  }, [save, data.planId, toast]);
+  }, [save, data.planId, toast, data.activeVariant]);
+
+  // Leaving with the hold running sends it now. `commit` clears the timer first, so a close that fires both events, then the unmount,
+  // still publishes once.
+  const sendNow = useRef(commit);
+  sendNow.current = commit;
+  useEffect(() => {
+    gone.current = false;
+    const closing = () => {
+      if (timer.current != null) void sendNow.current(publishOnLeave);
+    };
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') closing();
+    };
+    window.addEventListener('pagehide', closing);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('pagehide', closing);
+      document.removeEventListener('visibilitychange', hidden);
+      gone.current = true;
+      if (timer.current != null) void sendNow.current();
+    };
+  }, []);
 
   const press: PublishState['press'] = async ({ errors }) => {
     if (running.current || hold) return 'ignored';
@@ -162,8 +200,8 @@ export function usePublish({ data, body, title, save, previewing, tell, startHel
   };
 
   const unchanged = !!sent && sent.body === body && sent.title === title;
-  // The key reads Published from the tap: the ring and Undo in the notice say it can still be taken back (A_p_sent).
-  const label: PublishState['label'] = hold || unchanged ? 'Published' : republish ? 'Republish' : 'Publish';
+  // From the tap the key reads Publishing: the ring and Undo in the notice say it can still be taken back. Published waits for the answer.
+  const label: PublishState['label'] = hold ? 'Publishing' : unchanged ? 'Published' : republish ? 'Republish' : 'Publish';
   const empty = blocksOf(body).length === 0;
   const disabled = empty || !!hold || unchanged || save.status === 'stale' || save.status === 'failed' || save.status === 'offline';
   return { hold, label, republish, liveBody, edited, disabled, empty, press, undo };

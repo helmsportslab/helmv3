@@ -7,6 +7,7 @@ import { parsePlanBody, toSaveBody, type PlanDraft } from '@/lib/coachhelm/v3/pr
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { resolveCoachChatContext } from '@/lib/coachhelm/v3/chat/context';
+import { refuseScoredPlanDelete } from '@/lib/golf/practice-event-delete';
 import { withActiveRoster } from '@/lib/golf/practice-roster';
 import { sendMessage } from '@/app/actions/messages';
 import { getAppBaseUrl } from '@/lib/app-base-url';
@@ -46,13 +47,15 @@ async function savePracticePlanDraftImpl(input: { eventId: string | null; planId
   return { success: true, planId: row.plan_id, version: row.plan_version, documentId: doc?.document_id ?? null, folder, created: !input.planId, savedAt: new Date().toISOString() };
 }
 
-/** Undo: within 10s of the save, allowing for skew, and only a plan this save created. */
+/** Undo: within 10s of the save, allowing for skew, and only a draft this save created that no player has scored. */
 async function undoPracticePlanDraftImpl(input: { planId: string; created: boolean; savedAt: string }): Promise<{ success: boolean; error?: string }> {
   if (Date.now() - Date.parse(input.savedAt) > 10_000) return { success: false, error: 'Too late to undo. Open it to change it.' };
   if (!input.created) return { success: false, error: 'That plan was already saved. Open it to change it.' };
   const sb = await createClient();
-  const { error } = await practiceTables(sb).from('golf_practice_plans').delete().eq('id', input.planId);
-  return error ? { success: false, error: 'That wasn’t undone.' } : { success: true };
+  const scored = await refuseScoredPlanDelete(sb, input.planId);
+  if (scored) return { success: false, error: scored };
+  const { data, error } = await practiceTables(sb).from('golf_practice_plans').delete().eq('id', input.planId).eq('status', 'draft').select('id');
+  return error || !data?.length ? { success: false, error: 'That wasn’t undone.' } : { success: true };
 }
 
 /** Folder names with counts, last used first; drafts included for a coach. */

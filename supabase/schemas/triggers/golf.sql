@@ -287,6 +287,8 @@ CREATE OR REPLACE TRIGGER "golf_events_shift_practice_plan_time" AFTER UPDATE OF
 
 CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_own_time" BEFORE INSERT ON "public"."golf_practice_plan_versions" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plan_versions_own_time"();
 
+CREATE OR REPLACE TRIGGER "golf_practice_plan_versions_score_format" BEFORE INSERT ON "public"."golf_practice_plan_versions" FOR EACH ROW EXECUTE FUNCTION "public"."golf_practice_plan_versions_score_format"();
+
 CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_content_reports" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
 
 CREATE OR REPLACE TRIGGER "golf_messages_removed_guard" BEFORE UPDATE OF "is_deleted", "content", "payload" ON "public"."golf_messages" FOR EACH ROW WHEN (("old"."is_deleted" IS TRUE)) EXECUTE FUNCTION "public"."golf_messages_removed_guard"();

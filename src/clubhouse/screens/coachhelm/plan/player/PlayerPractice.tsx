@@ -1,19 +1,26 @@
 'use client';
 
-import { Button } from '../../../../ui/Button';
+import { groupLabel } from '@/lib/golf/group-label';
 
 import { Avatar } from '../../../../ui/Avatar';
+import { listInWords } from '../../../../lib/hub-tab-logic';
 
 import { CH_SECTION_ICON } from '../../../../shell/nav';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { placeScores } from '@/lib/golf/practice-scores';
+import { PlayerScores, ScoresNote, StopScore, type PlayerScoring } from '../../../practice/ScoreEntry';
 import { recordPracticePlanOpen } from '@/app/golf/actions/practice-plans';
 import { Icon } from '../../../../ui/Icon';
 import { LargeTitle } from '../../../../ui/LargeTitle';
 import { Segmented } from '../../../../ui/Segmented';
 import { EmptyState } from '../../../../ui/States';
 import { SectionBoundary } from '../../../../ui/SectionBoundary';
+import type { PlayerDrill } from '../../../../data/player-drill';
+import { useChPhone } from '../../../../lib/use-phone';
+import { StopDrill } from '../../../practice/DrillSheet';
 import { wholeFacts } from '../../../practice/facts';
+import { StopsDesk } from './StopsDesk';
 
 export interface PlayerStop {
   time: string;
@@ -27,10 +34,15 @@ export interface PlayerStop {
   /** Whose stop it is: the whole team's, the player's group's (a station), or their own work. */
   kind?: 'team' | 'group' | 'own' | 'course' | 'break';
   /** RULES R12: the drill as the coach published it (the version's frozen card), never the bank as it is today. */
-  drill?: { name: string; goal: string | null };
+  drill?: PlayerDrill;
+  /** The part of the plan it is, and its drill: a score is entered at its own stop (PRAC-C15). */
+  blockId?: string;
+  drillId?: string;
 }
 export interface PlayerPracticeData {
   context: string;
+  /** When it starts: epoch ms, and the clock time in the team's zone (a player's scores open then, PRAC-C17). */
+  starts?: { at: number; time: string };
   title: string;
   when: string;
   focus: string;
@@ -38,7 +50,6 @@ export interface PlayerPracticeData {
   notes?: string | null;
   group: { name: string; mates: string[]; me?: string } | null;
   stops: PlayerStop[];
-  documents: { label: string; href: string } | null;
   planHref: string | null;
 }
 
@@ -50,11 +61,12 @@ export function stopsAt(stops: readonly PlayerStop[], at: number): PlayerStop[] 
 }
 
 /** A player's Practice page (S-PLY.practice): their own stops only, with Now and Next. A player's model never carries a Why, an Aim or another group's stops, and the sheet tab is their own copy. */
-export function PlayerPractice({ data, everyone, planId = null, scores = null, ownWork = null }: { data: PlayerPracticeData; everyone: ReactNode; planId?: string | null; /** Practice F5: the player's own score entry. */ scores?: ReactNode; /** Practice F3: the player's own-work checks. */ ownWork?: ReactNode }) {
+export function PlayerPractice({ data, everyone, planId = null, scores = null, scoring = null, ownWork = null }: { /** The plan's scored drills, each drawn in its own stop. */ scoring?: PlayerScoring | null; data: PlayerPracticeData; everyone: ReactNode; planId?: string | null; /** Practice F5: the player's own score entry. */ scores?: ReactNode; /** Practice F3: the player's own-work checks. */ ownWork?: ReactNode }) {
   // The one open this view records, after paint (Seen by). A preview passes no plan.
   useEffect(() => {
     if (planId) void recordPracticePlanOpen({ planId });
   }, [planId]);
+  const phone = useChPhone();
   const asked = useSearchParams().get('view');
   const [tab, setTab] = useState<'mine' | 'all'>(() => (asked === 'sheet' ? 'all' : 'mine'));
   // Now and Next from the clock here, and again on a return to the app: the server's answer is only true when it was asked.
@@ -74,6 +86,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, o
     };
   }, [data.stops]);
   const stops = clockAt == null ? data.stops : stopsAt(data.stops, clockAt);
+  const placed = placeScores(data.stops, scoring?.drills ?? [], scoring?.results ?? [], scoring?.planId ?? '');
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice">
       <LargeTitle>Practice</LargeTitle>
@@ -103,8 +116,8 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, o
               ))}
             </span>
             <span>
-              <b>Group {data.group.name}</b>
-              {data.group.mates.length > 0 && ` · with ${data.group.mates.join(' and ')}`}
+              <b>{groupLabel(data.group.name)}</b>
+              {data.group.mates.length > 0 && ` · with ${listInWords(data.group.mates)}`}
             </span>
           </div>
         )}
@@ -123,45 +136,38 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, o
       {tab === 'mine' && stops.length === 0 ? (
         <EmptyState kind="first-run" title="No stops for you in this one" body="Your coach hasn’t put you in a group on this plan yet." />
       ) : tab === 'mine' ? (
-        // Each view fails on its own (GAP-S-10, CH-13204): the head, the switch and Documents stay.
+        // Each view fails on its own (GAP-S-10, CH-13204): the head and the switch stay.
         <SectionBoundary surface="practice.plan.stops" label="Your stops" code="CH-13204">
-          <section className="art" aria-label="Your stops">
-            {stops.map((s) => (
-              <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={s.time + s.place} data-kind={s.kind}>
-                <span className="tm ch-num">{s.time}</span>
-                <div>
-                  <div className="pl">{s.place}</div>
-                  <div className="dr">{wholeFacts(s.line)}</div>
-                  {s.drill && (
-                    <div className="drl">
-                      <b>{s.drill.name}</b>
-                      {s.drill.goal && <span>{s.drill.goal}</span>}
-                    </div>
-                  )}
-                  {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
-                  {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
+          {!phone ? (
+            <div className="ch-cpv-ply__cols">
+              <StopsDesk stops={stops} scoring={scoring} scored={placed.at} />
+            </div>
+          ) : (
+            <section className="art" aria-label="Your stops">
+              {stops.map((s, i) => (
+                <div className={'stop' + (s.kind === 'own' ? ' is-own' : '')} key={`${s.startsAt ?? s.time}:${i}`} data-kind={s.kind}>
+                  <span className="tm ch-num">{s.time}</span>
+                  <div>
+                    <div className="pl">{s.place}</div>
+                    <div className="dr">{wholeFacts(s.line)}</div>
+                    {s.drill && <StopDrill drill={s.drill} />}
+                    {/* Whose stop it is, in a word: the team's together, or the player's own work. A group's station needs no word. */}
+                    {(s.kind === 'own' || s.kind === 'team') && <span className="who">{s.kind === 'own' ? 'Your own work' : 'Everyone'}</span>}
+                  </div>
+                  {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
+                  {scoring && placed.at.has(i) && <StopScore scoring={scoring} drill={placed.at.get(i)!} named={!s.drill} />}
                 </div>
-                {s.now ? <span className="now">Now</span> : s.next ? <span className="nx">Next</span> : <span />}
-              </div>
-            ))}
-          </section>
+              ))}
+              {scoring && placed.at.size > 0 && <ScoresNote opens={scoring.opens} />}
+            </section>
+          )}
           {scores}
+          {scoring && <PlayerScores {...scoring} drills={placed.rest} />}
         </SectionBoundary>
       ) : (
         <SectionBoundary surface="practice.plan.sheet" label="Your sheet" code="CH-13204">
           {everyone}
         </SectionBoundary>
-      )}
-      {data.documents && (
-        <section className="art is-docs">
-          <a data-ctl="CTL-P013-219" className="docrow" href={data.documents.href}>
-            <span className="t">In Documents</span>
-            <span className="m">{data.documents.label}</span>
-          </a>
-          <Button data-ctl="CTL-P013-220" variant="secondary" size="sm" onClick={() => setTab('all')}>
-            Open the plan
-          </Button>
-        </section>
       )}
     </main>
   );

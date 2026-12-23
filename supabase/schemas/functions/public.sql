@@ -18801,6 +18801,35 @@ $$;
 
 ALTER FUNCTION "public"."golf_practice_plan_versions_own_time"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_versions_score_format"()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_drill record;
+BEGIN
+  IF pg_catalog.jsonb_typeof(NEW.body) = 'object'
+     AND pg_catalog.jsonb_typeof(NEW.body -> 'drills') = 'object' THEN
+    FOR v_drill IN
+      SELECT c.key, d.score_format
+        FROM pg_catalog.jsonb_each(NEW.body -> 'drills') AS c(key, value)
+        JOIN public.golf_team_drills d
+          ON d.team_id = NEW.team_id
+         AND c.key = 'team:' || d.id::text
+       WHERE pg_catalog.jsonb_typeof(c.value) = 'object'
+    LOOP
+      NEW.body := pg_catalog.jsonb_set(
+          NEW.body, ARRAY['drills', v_drill.key, 'scoreFormat'],
+          COALESCE(v_drill.score_format, 'null'::jsonb), true);
+    END LOOP;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_practice_plan_versions_score_format"() OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "public"."golf_practice_plan_cards"(p_plan_ids uuid[])
 RETURNS TABLE (
     plan_id uuid, state text, title text, live_version integer,
@@ -18996,7 +19025,12 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT DISTINCT ON (b.ord, d.id)
-         v.team_id, b.value ->> 'id', d.id, d.name, d.score_format, d.scoring
+         v.team_id, b.value ->> 'id', d.id,
+         CASE WHEN f.frozen THEN COALESCE(f.card ->> 'name', d.name)
+              ELSE d.name END,
+         f.score_format,
+         CASE WHEN f.frozen THEN NULLIF(f.card -> 'scoring', 'null'::jsonb)
+              ELSE d.scoring END
     FROM public.golf_practice_plan_versions v
     CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(
         CASE WHEN pg_catalog.jsonb_typeof(v.body -> 'blocks') = 'array'
@@ -19017,9 +19051,17 @@ AS $$
       ON d.team_id = v.team_id
      AND r.ref ->> 'src' = 'team'
      AND d.id::text = r.ref ->> 'id'
+    CROSS JOIN LATERAL (
+      SELECT c.card,
+             COALESCE(c.card ? 'scoreFormat', false) AS frozen,
+             CASE WHEN COALESCE(c.card ? 'scoreFormat', false)
+                  THEN NULLIF(c.card -> 'scoreFormat', 'null'::jsonb)
+                  ELSE d.score_format END AS score_format
+        FROM (SELECT v.body -> 'drills' -> ('team:' || d.id::text) AS card) c
+    ) f
    WHERE v.plan_id = p_plan
      AND v.is_live
-     AND d.score_format IS NOT NULL
+     AND f.score_format IS NOT NULL
      AND (SELECT auth.uid()) IS NOT NULL
      AND (
        public.is_golf_team_coach(v.team_id)
@@ -19063,6 +19105,7 @@ DECLARE
   v_coach boolean;
   v_version integer;
   v_attempts integer;
+  v_opens timestamptz;
   v_id uuid;
 BEGIN
   IF v_uid IS NULL THEN
@@ -19089,6 +19132,18 @@ BEGIN
        AND m.status = 'active'::public.team_member_status
   ) THEN
     RAISE EXCEPTION 'practice_score_player_not_on_team';
+  END IF;
+  -- A player's score waits for the practice to start: the plan's own start,
+  --   or its calendar event's. A coach may enter one early; a make-up has no
+  --   start, and a player does it when they can.
+  IF NOT v_coach THEN
+    SELECT COALESCE(p.starts_at, e.start_time) INTO v_opens
+      FROM public.golf_practice_plans p
+      JOIN public.golf_events e ON e.id = p.event_id
+     WHERE p.id = p_plan AND p.kind = 'event';
+    IF v_opens > pg_catalog.now() THEN
+      RAISE EXCEPTION 'practice_score_early';
+    END IF;
   END IF;
   SELECT v.version INTO v_version
     FROM public.golf_practice_plan_versions v
@@ -19132,6 +19187,34 @@ END;
 $$;
 
 ALTER FUNCTION "public"."golf_practice_drill_result_record"(uuid, text, uuid, uuid, integer) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_practice_drill_result_dates"(
+    p_plans uuid[]
+)
+RETURNS TABLE (plan_id uuid, practice_at timestamptz)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p.id, COALESCE(p.starts_at, e.start_time)
+    FROM public.golf_practice_plans p
+    JOIN public.golf_events e ON e.id = p.event_id
+   WHERE p.id = ANY (p_plans)
+     AND p.kind = 'event'
+     AND (SELECT auth.uid()) IS NOT NULL
+     AND (
+       public.is_golf_team_coach(p.team_id)
+       OR EXISTS (
+         SELECT 1
+           FROM public.golf_practice_drill_results r
+           JOIN public.golf_players gp ON gp.id = r.player_id
+          WHERE r.plan_id = p.id
+            AND gp.user_id = (SELECT auth.uid()))
+     );
+$$;
+
+ALTER FUNCTION "public"."golf_practice_drill_result_dates"(uuid[]) OWNER TO "postgres";
 
 CREATE OR REPLACE FUNCTION "public"."golf_events_plan_same_team"()
 RETURNS trigger

@@ -89,8 +89,8 @@ export function buildMakeupBody(live: PlanBodyV2, playerId: string): PlanBodyV2 
     if (b.kind === 'team') blocks.push({ ...b });
     else if (b.kind === 'own') blocks.push({ ...b, lines: b.lines[playerId] ? { [playerId]: b.lines[playerId]! } : {} });
     else if (b.kind === 'course') {
-      if (!b.pairings.length) blocks.push({ ...b, pairings: [] });
-      else if (b.pairings.some((p) => p.players.includes(playerId))) blocks.push({ ...b, pairings: [{ teeMin: 0, players: [playerId] }] });
+      // They play it alone, whoever they were paired with, or nobody (PRAC-C21): the holes are still theirs to make up.
+      blocks.push({ ...b, pairings: b.pairings.length ? [{ teeMin: 0, players: [playerId] }] : [] });
     } else if (b.kind === 'stations' && group) {
       gridOf(b).forEach((row, t) => {
         const s = b.stations[row.indexOf(group.id)];
