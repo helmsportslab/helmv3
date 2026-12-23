@@ -155,3 +155,22 @@ describe('a Back that is refused with no signal (every-page-01)', () => {
     expect(await tapBack(() => {})).toHaveLength(1);
   });
 });
+
+describe('Back tapped twice while its page slides away (RND-C29)', () => {
+  it('goes back once, and the bar answers again once the page it uncovered is there', async () => {
+    const nav = await setup();
+    const back = document.querySelector<HTMLButtonElement>('.ch-pbar__back')!;
+    const pressed = vi.fn();
+    back.addEventListener('click', pressed);
+    const tap = () => back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    tap();
+    tap();
+    expect(pressed).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 312 + 80 + 20));
+    tap();
+    expect(pressed).toHaveBeenCalledTimes(1);
+    nav.chNavShown('/golf/dashboard/roster');
+    tap();
+    expect(pressed).toHaveBeenCalledTimes(2);
+  });
+});

@@ -59,6 +59,8 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
     let offset = 0;
     /** What is still moving after a release; the cleanup ends it. */
     let ending: (() => void) | null = null;
+    /** A pop is on its way out, from the first frame of its slide until its page has arrived or the Back was refused. */
+    let leaving = false;
     const look = chUnderLook();
 
     const place = (f: Pick<EdgeFrame, 'offset' | 'progress'>) => {
@@ -148,12 +150,14 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         underVeil(u.layer).animate([{ opacity: underVeil(u.layer).style.opacity || '1' }, { opacity: 0 }], { ...timing, fill: 'forwards' }),
       ];
       machine = null;
+      leaving = true;
       let pressed = false;
       let frame = 0;
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
+        leaving = false;
         ending = null;
         window.clearTimeout(timer);
         window.clearTimeout(wait);
@@ -179,6 +183,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
           frame = requestAnimationFrame(() => {
             if (done || chShownPath() !== before || !(overlayIsOpen() || refusedMoves() !== refused)) return;
             done = true;
+            leaving = false;
             ending = null;
             window.clearTimeout(wait);
             for (const a of anims) a.cancel();
@@ -205,6 +210,12 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
 
     /** A tap on the bar's Back while the page beneath is kept: the same pop, over a Back's 312ms on the iOS curve. */
     const onBackTap = (e: MouseEvent) => {
+      // The page is already leaving: a second tap on Back is the same Back, not another one (RND-C29).
+      if (leaving && !pressing && e.target instanceof Element && e.target.closest('.ch-topbar .ch-pbar__back')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (pressing || machine || ending || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const back = routeBack();
       const target = e.target instanceof Element ? e.target.closest('.ch-pbar__back') : null;
