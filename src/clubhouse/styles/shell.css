@@ -871,20 +871,21 @@
   box-shadow: var(--ch-elevation-feature);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") is drawn in the Ledger as the Ledger draws
-     what it stands for: a rule along its top and two lines of type under it, not a filled card. It keeps its box, so
-     nothing moves when the page lands; a real object that loads filled asks for shape="solid". The lines are still. */
+  /* A block in waiting (a fluid Skeleton from 56px tall, or shape="block") stands as the card that will land there:
+     its surface, corner and edge, with two lines of type, so no card appears out of nothing (RD-011). A real object
+     that loads filled asks for shape="solid". The lines are still. */
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block {
     position: relative;
     overflow: visible;
-    border-radius: 0 !important;
-    background: linear-gradient(var(--ch-ledger-rule), var(--ch-ledger-rule)) 0 0 / 100% 1px no-repeat;
+    border-radius: var(--ch-radius-lg) !important;
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card);
   }
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block::before,
   [data-ui='clubhouse'] main[data-canopy] .ch-skel--block::after {
     position: absolute;
     inset: auto;
-    left: 0;
+    left: 16px;
     border-radius: var(--ch-radius-sm);
     background: var(--ch-skel-base);
     content: '';

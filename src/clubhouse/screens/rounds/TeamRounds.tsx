@@ -46,7 +46,6 @@ import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
 import { HeroCount } from '../../ui/HeroCount';
-import { useTeamCascade } from './team-motion';
 
 type Group = 'month' | 'player';
 
@@ -448,9 +447,7 @@ export function TeamRounds({
   initial?: { player?: string | null; view?: TeamView; q?: string };
 }) {
   const phone = useChPhone();
-  // RD-004's deliberate exception (DESIGN_RULES, the ninth): the page's first view cascades in once per session (team-motion.ts).
   const page = useRef<HTMLElement | null>(null);
-  const cascade = useTeamCascade(page);
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the list the coach was reading and says it may be out of date; a first load that fails is the error as it came.
   const { value: data, stale } = useLastGood(teamId, fresh, landed);
@@ -820,7 +817,7 @@ export function TeamRounds({
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   return (
-    <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''} data-ch-cascade={cascade ?? undefined}>
+    <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
       {phone && <PhoneTop start heading={false} title="Rounds" />}
       <header className="ch-rd-h" data-canopy-head={phone ? undefined : 'tight'}>
         <div>

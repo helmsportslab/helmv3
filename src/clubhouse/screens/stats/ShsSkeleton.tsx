@@ -5,35 +5,34 @@ import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import '../../styles/stats-redesign.css';
 import { LedgerPhoneSkeleton } from './ledger/LedgerSkeleton';
 
-/** Each card keeps its loaded height (06 S-STATS loading, 393 wide), so nothing shifts as the page lands (08 criterion 93). */
+/** Each card keeps its loaded height (WebKit 390, 2026-12-23), so nothing shifts as the page lands (08 criterion 93). */
 const SECTIONS: ReadonlyArray<{ name: string; cards: ReadonlyArray<{ title: string; height: number; feature?: boolean }> }> = [
   {
     name: 'Overview',
     cards: [
-      { title: 'Scoring average', height: 342, feature: true },
-      { title: 'What changed', height: 193 },
-      { title: 'At a glance', height: 237 },
+      { title: 'Scoring average', height: 366, feature: true },
+      { title: 'What changed', height: 228 },
+      { title: 'At a glance', height: 247 },
     ],
   },
   {
     name: 'Your game',
     cards: [
-      { title: 'Strokes gained', height: 323 },
-      { title: 'Off the tee', height: 256 },
-      { title: 'Approach', height: 413 },
-      { title: TERMS.shortGame.long, height: 262 },
-      { title: 'Putting', height: 332 },
+      { title: 'Strokes gained', height: 406 },
+      { title: 'Off the tee', height: 275 },
+      { title: 'Approach', height: 439 },
+      { title: TERMS.shortGame.long, height: 285 },
+      { title: 'Putting', height: 355 },
     ],
   },
-  { name: 'Rounds', cards: [{ title: 'Round by round', height: 151 }] },
-  { name: 'Development', cards: [{ title: 'Goals and focus areas', height: 182 }] },
+  { name: 'Rounds', cards: [{ title: 'Round by round', height: 185 }] },
+  { name: 'Development', cards: [{ title: 'Goals and focus areas', height: 310 }] },
 ];
 
 const TEAM_SECTIONS: typeof SECTIONS = [
-  // 300 measured, plus the round-day average's key under the chart (F-0009): 8px above a 13/18 line.
-  { name: 'Overview', cards: [{ title: 'Scoring average', height: 326, feature: true }] },
-  { name: 'Team game', cards: [{ title: 'Strokes gained by leg', height: 298 }] },
-  { name: 'Players', cards: [{ title: 'Who gains and loses', height: 262 }] },
+  { name: 'Overview', cards: [{ title: 'Scoring average', height: 354, feature: true }] },
+  { name: 'Team game', cards: [{ title: 'Strokes gained by leg', height: 344 }] },
+  { name: 'Players', cards: [{ title: 'Who gains and loses', height: 299 }] },
 ];
 
 /**

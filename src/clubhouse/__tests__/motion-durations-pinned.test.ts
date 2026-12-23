@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cascadeDelayMs, TEAM_CASCADE } from '../screens/rounds/team-motion';
-import { CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
+import { CH_CASCADE, CH_EASE_IOS, CH_EASE_OUT, CH_HERO_COUNT, CH_LINE_DRAW, CH_PALETTE_MS, CH_POP_BACK_MS, CH_PUSH_MS, CH_SPRING_SETTLE_MS, CH_STATS_LEDGER } from '../lib/motion';
 
 /**
  * The live Clubhouse duration set, decided 2026-10-18 (complete-and-elevate pass, owner delegation): the code is
@@ -197,9 +196,7 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   // count is allowed in LedgerHero and PillarWidget and nowhere else; change it only together with the rules and lib/motion.ts.
   it('the Strokes ledger exception: its timings, its rules entry, and a count in two named files only', () => {
     expect(CH_STATS_LEDGER).toEqual({
-      cardStartMs: 60, cardStepMs: 40, cardMs: 460, cardRisePx: 10, figureStartMs: 120, figureMs: 520, lineStartMs: 180, lineMs: 520,
-      barStartMs: 200, barStepMs: 40, barMs: 360, rowStartMs: 380, rowStepMs: 40, rowMs: 180,
-      pinStartMs: 700, pinMs: 180, fadeMs: 180,
+      figureStartMs: 0, figureMs: 525, lineStartMs: 60, lineMs: 525, barStartMs: 60, barMs: 525, pinStartMs: 405, pinMs: 180, fadeMs: 180,
     });
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/A seventh \(owner's choice, 2026-12-13, signed off 2026-12-14/);
@@ -220,14 +217,14 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
   // eighth exception): the hero figures' first-view count, the trend lines' draw-in, the 0.98 card press and the glass's
   // specular edge. Change a value only together with the rules and lib/motion.ts.
   it('the premium pass: its timings, its rules entry and its token', () => {
-    expect(CH_HERO_COUNT).toEqual({ startMs: 120, ms: 520, floorShare: 0.9, floorFrom: 20 });
-    expect(CH_LINE_DRAW).toEqual({ startMs: 120, ms: 520, dotMs: 180 });
-    // On the scale: the count and the draw run the reveal beat, a point fades in over the quick beat.
-    expect(CH_HERO_COUNT.ms).toBe(520);
+    expect(CH_HERO_COUNT).toEqual({ startMs: 0, ms: 525, floorShare: 0.9, floorFrom: 20 });
+    expect(CH_LINE_DRAW).toEqual({ startMs: 60, ms: 525, dotMs: 180 });
+    // On the scale: the count and the draw run the standard beat, a point fades in over the quick beat.
+    expect(CH_HERO_COUNT.ms).toBe(525);
     expect(CH_LINE_DRAW.dotMs).toBe(180);
     const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
     expect(rules).toMatch(/An eighth \(owner, 2026-12-16\)/);
-    expect(rules).toMatch(/from 120 ms over 520 ms on\s+the iOS curve, ending exactly on the figure/);
+    expect(rules).toMatch(/from 0 over 525 ms on\s+the one curve, ending exactly on the figure/);
     expect(rules).toMatch(/scales to 0\.98 under the finger/);
     const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
     expect(tokens).toMatch(/--ch-glass-specular: inset 0 1px 0 rgb\(255 255 255 \/ 0\.55\);/);
@@ -237,15 +234,10 @@ describe('Clubhouse motion durations (D-64 as built)', () => {
     expect(tokens).toMatch(/--ch-elevation-sheet: var\(--ch-glass-specular\), var\(--ch-elevation-raised\);/);
     expect(tokens).toMatch(/--ch-crh-sheet-shadow: var\(--ch-glass-specular\), /);
   });
-  // The Team rounds exception (owner, Nick, 2026-12-17; RD-004): the entrance's step, cap and its rules entry, and the figures'
-  // count on the same HeroCount timings. A change here is a change to DESIGN_RULES (the ninth exception) and screens/rounds/team-motion.ts.
-  it('the Team rounds exception: its cascade timings and its rules entry', () => {
-    expect(TEAM_CASCADE).toEqual({ stepMs: 40, capMs: 200 });
-    expect([0, 1, 2, 5, 9].map(cascadeDelayMs)).toEqual([0, 40, 80, 200, 200]);
-    expect(token('ch-dur-marks')).toBe('360ms');
-    const rules = readFileSync(join(process.cwd(), 'docs/clubhouse/DESIGN_RULES.md'), 'utf8');
-    expect(rules).toMatch(/A ninth \(owner, Nick, 2026-12-17; RD-004 Team rounds/);
-    expect(rules).toMatch(/40\s+ms\s+apart,\s+the\s+delay\s+capped\s+at\s+200\s+ms/);
-    expect(rules).toMatch(/one\s+180\s+ms\s+opacity\s+fade,\s+`CH_FADE_MS`,\s+no\s+transform,\s+no\s+delay/);
+  // DESIGN_RULES, the ninth. RD-011: one first-view cascade replaces the per-screen ones (Team Hub tiles, Strokes ledger, Team rounds).
+  it('the first-view card cascade: 8px, 30 ms steps, card 6 onward with card 5', () => {
+    expect(CH_CASCADE).toEqual({ risePx: 8, stepMs: 30, maxSteps: 4 });
+    expect([token('ch-cascade-rise'), token('ch-cascade-step'), token('ch-cascade-max'), token('ch-draw-lag')]).toEqual(['8px', '30ms', '4', '60ms']);
+    expect(CH_LINE_DRAW.startMs).toBe(60);
   });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { CH_EASE_HELD, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
+import { CH_EASE_IOS, CH_STATS_LEDGER, chBezier } from '../../../lib/motion';
 import { useLedgerPlaying } from './ledger-motion';
 import { formatSigned } from '../../../lib/format';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
@@ -114,7 +114,7 @@ export function useLedgerCountUp(value: number, playing: boolean): number | null
   return shown;
 }
 
-const countEase = chBezier(CH_EASE_HELD);
+const countEase = chBezier(CH_EASE_IOS);
 
 export function LedgerFigure({ value, format }: { value: number; format: (v: number) => string; /** Its card's place in the cascade. */ order?: number }) {
   const shown = useLedgerCountUp(value, useLedgerPlaying());

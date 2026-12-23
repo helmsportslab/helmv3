@@ -71,8 +71,10 @@ function Board() {
  * CSS, since this renders on the server.
  */
 export function HubSkeleton({ tab = 'home' }: { tab?: ChHubTab } = {}) {
+  // The pass card and the pinned pair differ in height by role (team-hub.css).
+  const role = useClubhouseRole() === 'player' ? 'player' : 'coach';
   return (
-    <main className="ch-hb ch-hb--skel is-next" data-canopy="" aria-busy="true" aria-label="Loading Team Hub" data-ch-code="CH-10405" data-tab={tab}>
+    <main className="ch-hb ch-hb--skel is-next" data-role={role} data-canopy="" aria-busy="true" aria-label="Loading Team Hub" data-ch-code="CH-10405" data-tab={tab}>
       <header className="ch-hb-h" data-canopy-head="tight">
         <div>
           <HubSkeletonChip />

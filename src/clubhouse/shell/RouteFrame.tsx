@@ -10,6 +10,7 @@ import { chReturning } from '../lib/pop-mark';
 import { canvasScrollNow } from '../lib/smooth-scroll';
 import { noteSectionsChanged, sectionsChangedAt, takeSectionSwitch } from '../lib/section-scroll';
 // Registers the Back that iOS animated itself, which turns off the crossfade for that one Back (CH-1908, shell.css).
+import { runCascade } from '../lib/cascade';
 import '../lib/ua-pop';
 // Knows which way a navigation moves (push, pop, a swap, or the crossfade) as the tap or the Back happens.
 import { chFocusQuietly } from '../lib/focus-quietly';
@@ -79,7 +80,7 @@ function fadeOutGhost(skeleton: Element, page: HTMLElement, duration: number, ea
  * page arriving takes the attribute off, which ends the old page's fade where it stands. A swap, a push and a pop show
  * the skeleton at once, whole (S4.4).
  *
- * The page that takes a skeleton's place fades in over the press beat (CH-1619, owner-approved 2026-10-08) only once the
+ * The page that takes a skeleton's place crossfades with it on the quick beat (CH-1619; RD-011), only once the
  * skeleton has been on screen and the crossfade is over: never two fades at once. Opacity only. It never runs on the
  * first paint of a server-rendered page, on a refresh or an update inside the page, or with reduced motion or
  * Animations off.
@@ -115,9 +116,9 @@ function useSkeletonReveal(frame: RefObject<HTMLDivElement | null>, routeKey: st
       const arrived = records
         .flatMap((r) => Array.from(r.addedNodes))
         .filter((n): n is HTMLElement => n instanceof HTMLElement && n.isConnected);
-      // A skeleton that asks for it (data-ch-arrive="crossfade", READ-S4) stays up and fades as the page does, on the quick beat, once its own fade in has finished. Opacity only, so it never moves anything.
-      const crossfade = skeleton instanceof HTMLElement && skeleton.dataset.chArrive === 'crossfade';
-      const duration = (crossfade ? CH_DUR.quick : CH_DUR.press) * 1000;
+      // RD-011: the placeholder fades out as the content fades in, the same frame, on the quick beat, with no travel.
+      // Opacity only, so it never moves anything.
+      const duration = CH_DUR.quick;
       const easing = `cubic-bezier(${CH_EASE.join(', ')})`;
       const tops = arrived.filter((n) => !arrived.some((o) => o !== n && o.contains(n)));
       for (const n of tops) {
@@ -128,7 +129,7 @@ function useSkeletonReveal(frame: RefObject<HTMLDivElement | null>, routeKey: st
         requestAnimationFrame(() => fade?.play());
       }
       // One skeleton left, so one copy, however many nodes took its place.
-      if (crossfade && skeleton && tops[0] && performance.now() - since >= VT_DONE_MS + CH_DUR.base * 1000) fadeOutGhost(skeleton, tops[0], duration, easing);
+      if (skeleton && tops[0] && performance.now() - since >= VT_DONE_MS + CH_DUR.base * 1000) fadeOutGhost(skeleton, tops[0], duration, easing);
     });
     watch.observe(el, { childList: true, subtree: true });
     return () => {
@@ -259,6 +260,18 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
       window.removeEventListener('scroll', record);
     };
   }, [scrollKey]);
+
+  // RD-011: a page's first view cascades its cards, only on a section change the client draws with no placeholder:
+  // never server-drawn, after a push, on a return or under Reduce Motion. The layout effect above has run, so the
+  // first view is spent whatever the answer.
+  const arrived = cameByNavigation || navigated;
+  useLayoutEffect(() => {
+    const page = routeKey.split('\u0000')[0] ?? routeKey;
+    const plays = arrived && motion.crossfade && !reduced && mode === 'full' && !chReturning() && !frame.current?.querySelector(ROUTE_SKELETON);
+    return runCascade(frame.current, page, { plays });
+    // Decided once per route, as it arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
 
   // I-1: iOS 16 and 17 have no view transitions, so a section switch fades the arriving page in itself.
   useLayoutEffect(() => {

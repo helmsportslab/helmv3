@@ -297,14 +297,14 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
-  it('full motion: cards rise, the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
+  it('full motion: the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
     motion.mode = 'full';
     show(LEDGER, true);
     const of = (attr: string) => calls.filter((c) => c.el.hasAttribute(attr));
-    expect(of('data-ch-ledger-card').map((c) => c.opts.delay)).toEqual(of('data-ch-ledger-card').map((_, i) => CH_STATS_LEDGER.cardStartMs + i * CH_STATS_LEDGER.cardStepMs));
-    expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 180, duration: 520 });
+    // The cards' rise is the page's shared cascade (lib/cascade.ts, RD-011).
+    expect(of('data-ch-ledger-card')).toEqual([]);
+    expect(of('data-ch-ledger-line')[0]!.opts).toMatchObject({ delay: 60, duration: 525 });
     expect(of('data-ch-ledger-bar').length).toBe(5);
-    expect(of('data-ch-ledger-heat-row')[0]!.opts).toMatchObject({ delay: 380, duration: 180 });
     expect(calls.every((c) => c.opts.fill === 'backwards')).toBe(true);
     // The figure counts from 0 and names its final value throughout.
     expect(hero().getAttribute('aria-label')).toBe(formatSigned(LEDGER.team.sgMean));

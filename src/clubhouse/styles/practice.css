@@ -2960,6 +2960,20 @@ main.ch-prc-planpage > .ch-backlink {
   flex-wrap: wrap;
   column-gap: 6px;
 }
+/* Up next's lines that wrap or stack on the loaded card are held at that height (WebKit 390 and 1440, 2026-12-23). */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  main[aria-busy='true'] .ch-prc-sk-facts {
+    min-height: 40px;
+  }
+  main[aria-busy='true'] .ch-prc-next__more {
+    min-height: 44px;
+  }
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  main[aria-busy='true'] .ch-prc-next__a {
+    min-height: 80px;
+  }
+}
 /* Seen by, at the status line's end as the loaded key is (`.ch-prc-planbar__s > .ch-btn`), its words inside the key's 12px. */
 .ch-prc-sk-end {
   margin-inline-start: auto;

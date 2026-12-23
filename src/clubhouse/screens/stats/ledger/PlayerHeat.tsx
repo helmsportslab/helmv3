@@ -88,7 +88,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
             </tr>
           </thead>
           <tbody>
-            <tr className="is-team" data-ch-ledger-heat-row="0">
+            <tr className="is-team">
               <th scope="row">
                 <span className="ch-stl-heat__who">
                   <b>Team</b>
@@ -106,11 +106,11 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               <td className="ch-num">{formatFixed(scoring?.value ?? null)}</td>
               <td />
             </tr>
-            {rows.map((r, idx) => {
+            {rows.map((r) => {
               const href = teamPlayerHref(r.id, data.filter);
               if (isEarlyRead(r))
                 return (
-                  <tr key={r.id} className="is-early" data-ch-ledger-heat-row={idx + 1}>
+                  <tr key={r.id} className="is-early">
                     <td colSpan={10}>
                       <Link data-ctl="CTL-P004-039" href={href} className="ch-stl-heat__early" data-ch-ledger-player="" onKeyDown={arrowRows}>
                         {r.name} · Early read · {r.sgRounds ?? 0} of {r.rounds} {pluralWord(r.rounds, 'round')} with shots
@@ -121,7 +121,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                 );
               const chip = r.change == null ? null : changeChip({ delta: r.change, se: r.changeSe ?? null, lowerIsBetter: false, digits: 1, context: 'vs their earlier rounds' });
               return (
-                <tr key={r.id} data-ch-ledger-heat-row={idx + 1}>
+                <tr key={r.id}>
                   <th scope="row">
                     <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
                       <Avatar name={r.name} id={r.id} size="sm" />

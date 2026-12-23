@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CH_EASE_HELD, CH_HERO_COUNT, chBezier } from './motion';
+import { CH_EASE_IOS, CH_HERO_COUNT, chBezier } from './motion';
 import { formatFixed, formatWhole } from './format';
 import { firstView } from './motion-glide';
 import { chMotionModeNow } from './reduced-motion';
@@ -13,7 +13,7 @@ import { chMotionModeNow } from './reduced-motion';
  *
  * The figure arrives formatted ("74.3", "−1.2", "68%", "1,204"): the first run of digits counts and everything around it
  * stays put. From 0, or from CH_HERO_COUNT.floorShare of the figure for a decimal figure of CH_HERO_COUNT.floorFrom or more,
- * to the figure, over CH_HERO_COUNT.ms from CH_HERO_COUNT.startMs on the iOS curve, in the figure's own decimals, and the
+ * to the figure, over CH_HERO_COUNT.ms from CH_HERO_COUNT.startMs on the app's curve, in the figure's own decimals, and the
  * last frame is the figure itself. A sign shows only once the counting figure is not zero. Text that is not one plain
  * figure (`E`, `—`, "3 of 7") never counts.
  *
@@ -47,7 +47,7 @@ export function countFloor(parts: ChCountParts): number {
   return parts.decimals > 0 && parts.value >= CH_HERO_COUNT.floorFrom ? parts.value * CH_HERO_COUNT.floorShare : 0;
 }
 
-const ease = chBezier(CH_EASE_HELD);
+const ease = chBezier(CH_EASE_IOS);
 
 /** The text a count shows at progress p (0..1, already eased or not): the final text exactly at 1. */
 export function countFrame(text: string, parts: ChCountParts, p: number): string {

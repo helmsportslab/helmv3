@@ -1197,6 +1197,10 @@
   --ch-dur-fade: 180ms;
   /* The section menu: panel and contents on one clock, about 380 (RD-014 I-3). */
   --ch-dur-menu: 380ms;
+  --ch-cascade-rise: 8px;
+  --ch-cascade-step: 30ms;
+  --ch-cascade-max: 4;
+  --ch-draw-lag: 60ms;
   --ch-ease-ios: cubic-bezier(0.29, 0.51, 0.03, 1);
   --ch-ease-out: cubic-bezier(0.29, 0.51, 0.03, 1);
   /* Two named beats off the scale (motion audit 2026-12-03, decisions 7 and 1), mirrored in lib/motion.ts: a tapped Back

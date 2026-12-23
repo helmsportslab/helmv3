@@ -22,19 +22,20 @@ import { PLAN_STARTERS } from './starters';
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** The head: the title's one line, the line under it, and on a Mac the page's keys at their loaded sizes. */
-function Head({ title, line, keys }: { title: { phone: number; desk: number }; line?: number; keys?: number[] }) {
+function Head({ title, line, keys, under }: { title: { phone: number; desk: number }; line?: number; keys?: number[]; /** The small key the loaded head holds under its line. */ under?: boolean }) {
   return (
     <header className="ch-prc-h" aria-hidden="true">
       <div>
         <LargeTitleSkeleton width={title.phone} className="ch-prc-sk-title" />
         <span className="ch-prc-sk-desk">
-          <SkelLine line={47.5} bar={36} width={title.desk} />
+          <SkelLine line={under ? 46 : 47.5} bar={36} width={title.desk} />
         </span>
         {line != null && (
           <p className="ch-prc-h__line">
             <SkelLine line={20} bar={12} width={line} />
           </p>
         )}
+        {under && <SkelLine line={30} bar={14} width={120} />}
       </div>
       {keys && (
         <div className="ch-prc-h__a ch-prc-sk-desk">
@@ -141,7 +142,7 @@ function Plans({ rows }: { rows: number }) {
 export function PracticeHomeSkeleton() {
   return (
     <main className="ch-page ch-prc" data-ch="practice" aria-busy="true" aria-label="Loading practice">
-      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[108, 115]} />
+      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[108, 115]} under />
       {/* The tabs under the head, as on every tab's page and as the loaded Plans tab draws them. */}
       <Tabs active="plans" />
       <section aria-hidden="true">

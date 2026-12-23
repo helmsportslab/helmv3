@@ -11,8 +11,7 @@ import type { Transition } from 'motion/react';
  *   base and release are quick, and reveal is standard, under their older names; marks 360 (chart marks gliding) stays.
  *   Beside them: the Reduce Motion fade (fade, 180, CH_FADE_MS) and the command palette opening (CH_PALETTE_MS, 100).
  *   A tap-Back pop takes quick (CH_POP_BACK_MS): back is quicker than in.
- *   The older iOS curve (CH_EASE_HELD) stays only on the iOS keyboard's ride and on the first-view cascades, counts
- *   and draws, whose timings are not decided yet.
+ *   The older iOS curve (CH_EASE_HELD) stays only on the iOS keyboard's ride.
  *   Springs: CH_SPRINGS, all bounce 0, for drags and sheets that can be interrupted; a released gesture finishes on
  *   `gesture` (CH_SPRING's physics), seeded with the finger's speed. A WAAPI or CSS copy of a spring comes from
  *   chSpringCurve, which on an engine that does not run `linear()` on the compositor settles on the curve instead
@@ -24,7 +23,7 @@ import type { Transition } from 'motion/react';
  */
 /** The one curve for motion nobody is dragging (--ch-ease-ios and --ch-ease-out in tokens.css). */
 export const CH_CURVE = [0.29, 0.51, 0.03, 1] as const;
-/** The older iOS curve: the keyboard's ride and today's first-view cascades, counts and draws only. */
+/** The older iOS curve: the keyboard's ride only (CH_KEYBOARD_EASE). */
 export const CH_EASE_HELD = [0.32, 0.72, 0, 1] as const;
 export const CH_EASE_HELD_CSS = `cubic-bezier(${CH_EASE_HELD.join(', ')})`;
 /** A press going down and things leaving (--ch-ease-out). The same curve, under its role's name. */
@@ -420,20 +419,10 @@ export const CH_SECTION_MENU = {
 } as const;
 
 /**
- * Named exceptions (owner decision 2026-12-13, docs/clubhouse/team-hub/MOTION.md 3 and 4):
- * Team Hub's "Next up" tabs, and only they, keep two motions the vocabulary above bans. A tab's cards rise in as it opens
- * (10px, 60 ms after the panel, then 40 ms apart, at most 8 steps, over 460 ms on the iOS curve), and its named figures
- * (Waiting on, the read margin, the Tasks board, the trip countdown and travelers) count up from 0 over the reveal beat,
- * and move old to new over the marks beat when they change in place. Reduce Motion gets fades only; Animations off,
- * nothing. scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx alone.
+ * The first-view card cascade (RD-011; lib/cascade.ts): each card rises `risePx` and fades in on the standard beat,
+ * `stepMs` apart; past `maxSteps` steps the rest go together. CSS copies: --ch-cascade-rise, -step and -max.
  */
-export const CH_HUB_NEXT = {
-  riseStartMs: 60,
-  riseStepMs: 40,
-  riseMs: 460,
-  riseMaxSteps: 8,
-  risePx: 10,
-} as const;
+export const CH_CASCADE = { risePx: 8, stepMs: 30, maxSteps: 4 } as const;
 
 /**
  * Named exception (Nick's pick of 17 Dec 2026, "make sure motion is well thought out and widgets of opening and creating
@@ -449,10 +438,10 @@ export const CH_HUB_NEXT = {
  * scripts/clubhouse/check.mjs allows the count in screens/hub/next/HubFigure.tsx (useHubCountUp's slips argument) alone.
  */
 export const CH_HUB_SLIPS = {
-  tileStartMs: 150,
-  tileStepMs: 35,
-  tileMaxSteps: 6,
-  countStartMs: 120,
+  tileStartMs: 0,
+  tileStepMs: CH_CASCADE.stepMs,
+  tileMaxSteps: CH_CASCADE.maxSteps + 1,
+  countStartMs: 0,
   stepStartMs: 120,
   stepGapMs: 40,
   stepMaxSteps: 8,
@@ -469,22 +458,15 @@ export const CH_HUB_SLIPS = {
  * allows the count in screens/stats/ledger/LedgerHero.tsx and PillarWidget.tsx alone.
  */
 export const CH_STATS_LEDGER = {
-  cardStartMs: 60,
-  cardStepMs: 40,
-  cardMs: 460,
-  cardRisePx: 10,
-  figureStartMs: 120,
-  figureMs: 520,
-  lineStartMs: 180,
-  lineMs: 520,
-  barStartMs: 200,
-  barStepMs: 40,
-  barMs: 360,
-  rowStartMs: 380,
-  rowStepMs: 40,
-  rowMs: 180,
-  /** Pins land as the line finishes: lineStartMs + lineMs, over the quick beat. */
-  pinStartMs: 700,
+  figureStartMs: 0,
+  figureMs: CH_DUR_MS.standard,
+  /** The line and the bars start CH_LINE_DRAW.startMs after their card, on the standard beat, together (RD-011). */
+  lineStartMs: 60,
+  lineMs: CH_DUR_MS.standard,
+  barStartMs: 60,
+  barMs: CH_DUR_MS.standard,
+  /** Pins land as the line finishes. */
+  pinStartMs: 405,
   pinMs: 180,
   /** Reduce Motion: the body's one fade. */
   fadeMs: 180,
@@ -535,8 +517,8 @@ export const CH_QUALIFIER_BOARD = {
  * figure is always the accessible text. Never under Reduce Motion or Animations off, never on a revisit.
  */
 export const CH_HERO_COUNT = {
-  startMs: 120,
-  ms: 520,
+  startMs: 0,
+  ms: CH_DUR_MS.standard,
   floorShare: 0.9,
   floorFrom: 20,
 } as const;
@@ -544,12 +526,13 @@ export const CH_HERO_COUNT = {
 /**
  * The trend lines' first view (same decision; `useFirstViewDraw` in `lib/motion-glide.ts`, `ui/charts/Line.tsx`'s
  * `firstView`): the main Stats trend lines and the player scoring trend draw along their length once per screen per
- * session, from `startMs` over `ms` on the iOS curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
+ * session, from `startMs` over `ms` (the standard beat) on the app's curve (stroke-dashoffset on a unit `pathLength`), the wash under a line
  * fades in with it, and each point fades in over `dotMs` as the line reaches it. Never under Reduce Motion or Animations
  * off, never on a revisit, never over a page the server drew.
  */
+export const CH_DRAW_ID = 'ch-draw';
 export const CH_LINE_DRAW = {
-  startMs: 120,
-  ms: 520,
+  startMs: 60,
+  ms: CH_DUR_MS.standard,
   dotMs: 180,
 } as const;
