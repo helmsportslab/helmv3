@@ -58,24 +58,30 @@ const ANSWERS_WITHIN = 21 * DAY;
 const isOurs = (i: TimelineItem) => i.source === 'contact_log' && i.type !== 'note';
 /** They wrote, asked for a demo, toured it or looked at our times. An out-of-office message is nobody's answer. */
 export const isTheirs = (i: TimelineItem) => i.source === 'demo_session' || i.source === 'demo_request' || i.source === 'booking_open' || (i.source === 'reply' && !isAutoReply(i.metadata.subject as string | null));
-const DID: Partial<Record<TimelineItem['source'], string>> = { reply: 'Wrote back', demo_session: 'Toured the demo', demo_request: 'Asked for a demo', booking_open: 'Looked at your times' };
+const DID: Partial<Record<TimelineItem['source'], string>> = { reply: 'Wrote back', demo_session: 'Toured the demo', demo_request: 'Asked for a demo', booking_open: 'Looked at your times', demo_open: 'Opened the demo link' };
 
 function daysBetween(from: string, to: string): number {
   const day = (iso: string) => { const d = new Date(iso); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
   return Math.round((day(to) - day(from)) / DAY);
 }
 
-/** The first thing they did after each thing we sent, by the id of what we sent. `after` goes in front of its name. */
+/**
+ * The first thing they did after each thing we sent, by the id of what we sent. `after` goes in front of its name. Opening
+ * the demo link only counts until they do something with it: going in, a minute later, is what the email led to.
+ */
 export function whatItLedTo(items: readonly TimelineItem[]): Map<string, { words: string; after: string }> {
   const led = new Map<string, { words: string; after: string }>();
   // A school's history has several people in it, and one coach's answer isn't another's.
   const last = new Map<string, TimelineItem>();
+  const onlyLooked = new Set<string>();
   for (const item of [...items].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))) {
     const who = item.coach_id ?? '';
     if (isOurs(item)) { last.set(who, item); continue; }
     const before = last.get(who);
-    if (!isTheirs(item) || !before || led.has(before.id)) continue;
+    const looked = item.source === 'demo_open';
+    if (!before || !(looked || isTheirs(item)) || (led.has(before.id) && (looked || !onlyLooked.has(before.id)))) continue;
     if (Date.parse(item.occurred_at) - Date.parse(before.occurred_at) > ANSWERS_WITHIN) continue;
+    if (looked) onlyLooked.add(before.id); else onlyLooked.delete(before.id);
     const days = daysBetween(before.occurred_at, item.occurred_at);
     led.set(before.id, {
       words: `${DID[item.source]} ${days === 0 ? 'the same day' : days === 1 ? 'the next day' : `${days} days later`}`,

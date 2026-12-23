@@ -389,6 +389,18 @@ CREATE TABLE IF NOT EXISTS "public"."crm_booking_opens" (
 
 ALTER TABLE "public"."crm_booking_opens" OWNER TO "postgres";
 
+CREATE TABLE IF NOT EXISTS "public"."crm_demo_opens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "coach_id" "uuid" NOT NULL,
+    "source" "text" DEFAULT ''::"text" NOT NULL,
+    "traffic_quality" "text" DEFAULT 'unknown'::"text" NOT NULL,
+    "opened_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_demo_opens_source_check" CHECK (("char_length"("source") <= 40)),
+    CONSTRAINT "crm_demo_opens_traffic_quality_check" CHECK (("traffic_quality" = ANY (ARRAY['automated'::"text", 'likely_human'::"text", 'unknown'::"text"])))
+);
+
+ALTER TABLE "public"."crm_demo_opens" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."crm_events" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "title" "text" NOT NULL,
