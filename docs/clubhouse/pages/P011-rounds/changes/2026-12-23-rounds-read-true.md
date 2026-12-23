@@ -3,8 +3,8 @@
 ## 2026-12-23 — Rounds: figures say what they count, and names open rounds
 
 ```text
-Design package: none (root causes RND-C20, C22, C24, C26, C38, C39, EAR-C22, the Rounds part of EAR-C47)
-PR/commit:      agent/rounds-reading-majors
+Design package: none (root causes RND-C20, C24, C26, C38, C39, EAR-C22, the Rounds part of EAR-C47)
+PR/commit:      #3188 (agent/rounds-reading-majors)
 Contract IDs:   CTL-P011-194 (a player on the live card), CTL-P011-195 (a practice day), CTL-P011-196 (a round in it)
 Actions:        none that write
 Data impact:    none; no database change
