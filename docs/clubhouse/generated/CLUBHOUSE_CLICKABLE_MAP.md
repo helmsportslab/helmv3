@@ -2837,13 +2837,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-160 332 `Button` "Save my picks" (button, onClick) CH-16383
 - CTL-P016-161 335 `Button` "Open the newer lineup" (button, onClick) CH-16383
 - CTL-P016-165 352 `Button` "Use the qualifier’s te…" (button, onClick) CH-16384
-- CTL-P016-060 369 `Button` "Open the roster" (button, href) CH-16362
-- CTL-P016-061 429 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-062 458 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
-- CTL-P016-063 504 `Button` "{Add|Full}" (button, onClick) CH-16294
-- CTL-P016-064 531 `Button` "Keep editing" (button, onClick) CH-16560
-- CTL-P016-065 534 `Button` "Lock lineup" (button, onClick) CH-16560
-- CTL-P016-066 597 `IconButton` "Take {name} out of B spot {…" (button, onClick)
+- CTL-P016-060 370 `Button` "Open the roster" (button, href) CH-16362
+- CTL-P016-061 430 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-062 459 `IconButton` "Take {first} out o…" (button, onClick) CH-16294
+- CTL-P016-063 505 `Button` "{Add|Full}" (button, onClick) CH-16294
+- CTL-P016-064 532 `Button` "Keep editing" (button, onClick) CH-16560
+- CTL-P016-065 535 `Button` "Lock lineup" (button, onClick) CH-16560
+- CTL-P016-066 598 `IconButton` "Take {name} out of B spot {…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LinkInbox.tsx`
 
