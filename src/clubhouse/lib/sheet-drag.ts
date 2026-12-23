@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { haptic } from './haptics';
 import { hapticPrepare } from './haptic-prepare';
+import { chDialogSaving } from './dialog-saving';
 import { CH_DUR, CH_EASE_IOS_CSS, chSpringCurve } from './motion';
 import { CH_SHEET_FLICK_MIN_PX, CH_SHEET_FLICK_PX_PER_MS, CH_SHEET_MEDIUM_DIM, CH_SHEET_MEDIUM_MIN_PX, CH_SHEET_MEDIUM_SHARE, sheetDragCloses } from './gesture-rules';
 
@@ -454,25 +455,24 @@ export function useSheetDrag(
         const d = detents.get(el);
         // A cancel (the browser taking the touch) never closes it; a release past a quarter of the height (a third for
         // Messages) or a flick does (lib/gesture-rules.ts). With a medium (CB-2) it lands on a detent or closes
-        // (sheetDetentLands); a cancel goes back to the detent it was on.
-        const lands: ChSheetDetent | null = ev.type !== 'pointerup' ? null : d ? sheetDetentLands({ offset: dy, size, medium: d.medium, speed, from: start }) : sheetDragCloses({ offset: dy, size, speed, fraction: messages ? MS_CLOSE_FRACTION : undefined }) ? 'close' : null;
+        // (sheetDetentLands); a cancel goes back to the detent it was on, and so does a sheet whose key is saving.
+        const lands: ChSheetDetent | null = ev.type !== 'pointerup' || chDialogSaving(dialog) ? null : d ? sheetDetentLands({ offset: dy, size, medium: d.medium, speed, from: start }) : sheetDragCloses({ offset: dy, size, speed, fraction: messages ? MS_CLOSE_FRACTION : undefined }) ? 'close' : null;
         if (lands === 'close') {
           if (floored) el.style.boxShadow = '';
           flings.set(el, { speed: Math.max(0, speed), at: performance.now() });
           sheetSettleHaptic();
           close.current();
-          // A close the sheet's owner refuses (unsaved changes: it asks first) leaves it open: it goes back to the detent
-          // it was on rather than hanging where the finger let go (CB-2).
-          if (d) {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
-                if (!el.isConnected || el.closest('[data-closing]') || dialog?.open === false || stop.current || held.has(el)) return;
-                flings.delete(el);
-                dy = sheetDragOffset(el, direction);
-                springBack(0, d.rest);
-              }),
-            );
-          }
+          // A close the sheet's owner refuses (unsaved changes: it asks first; a save in flight) leaves it open: it goes back
+          // to where it was, full height or the detent it was on (CB-2), with its dim, rather than hanging where the finger
+          // let go. Only a <dialog> can say it is still open: a drop or a viewer that closes some other way is left alone.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (!dialog?.open || !el.isConnected || el.closest('[data-closing]') || stop.current || held.has(el)) return;
+              flings.delete(el);
+              dy = sheetDragOffset(el, direction);
+              springBack(0);
+            }),
+          );
           return;
         }
         if (d && lands) {

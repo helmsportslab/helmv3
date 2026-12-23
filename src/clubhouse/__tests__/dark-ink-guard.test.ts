@@ -16,6 +16,30 @@ const rules = readdirSync(dir)
 const bgOf = (body: string) => /background(?:-color)?:\s*([^;]+);/.exec(body)?.[1]?.trim() ?? '-';
 
 describe('ink that holds at night', () => {
+  it('Home keeps the Up next card dark behind the ivory text in both themes', () => {
+    const card = rules.find((r) => r.f === 'home.css' && r.sel === '.ch-h-up' && bgOf(r.body) !== '-');
+    expect(bgOf(card?.body ?? '')).toBe('var(--ch-feature-bg)');
+  });
+
+  it("Home's next practice block and this week's today chip read at 4.5:1 at night", () => {
+    // By day --ch-green-500 is a deep green; at night it is a pale one, 2.1:1 under the ivory ink.
+    const src = readFileSync(join(dir, 'tokens.css'), 'utf8');
+    const night = src.slice(src.indexOf("html[data-fw-theme='dark'] [data-ui='clubhouse'] {"));
+    const hex = (name: string) => new RegExp(`${name}: (#[0-9a-f]{6});`).exec(night.slice(0, night.indexOf('\n}')))?.[1] ?? '';
+    const lum = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const home = readFileSync(join(dir, 'home.css'), 'utf8');
+    for (const sel of [".ch-h-plan__seg[data-state='next']", '.ch-h-wk > li.is-today > span:first-child']) {
+      const at = home.indexOf(`html[data-fw-theme='dark'] ${sel}`);
+      expect(at, `${sel} has a night rule`).toBeGreaterThan(-1);
+      const fill = /background: var\((--ch-[\w-]+)\);/.exec(home.slice(at, home.indexOf('}', at)))?.[1] ?? '';
+      const [ink, under] = [lum(hex('--ch-text-on-accent')), lum(hex(fill))];
+      expect((ink + 0.05) / (under + 0.05), sel).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('ivory ink sits only where the fill turns light at night, or in a night rule', () => {
     const left = rules.filter((r) => /(?<![-\w])color:\s*(?:color-mix\(in oklab, )?var\(--ch-ivory-(0|25|50|100)\)/.test(r.body)).map((r) => `${r.f} ${r.sel}`);
     expect(left.sort()).toEqual(

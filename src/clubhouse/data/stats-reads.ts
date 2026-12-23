@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { coachTour, earliestStaleFloor, loadPlayerDismissed, loadPlayerHelmGate, loadVisible, newestRounds, playerTeam } from './coachhelm';
+import { coachTour, earliestStaleFloor, loadPlayerDismissed, loadPlayerHelmGate, loadPlayerVisible, loadVisible, newestRounds, playerTeam } from './coachhelm';
 import { countReads, readAreaOf, type ChReadArea, type ChReadCount, type ClassifiableInsight } from './coachhelm-classify';
 import type { ChCoachPlayerScope, ChCoachPlayerScopeResult } from './coachhelm-player';
 import type { ChTourBaseline } from './coachhelm-shape';
@@ -81,7 +81,7 @@ async function playerReads(playerId: string): Promise<ChStatsReads> {
   if (gate.status === 'failed') return FAILED;
   if (gate.status === 'off') return { status: 'off' };
   const supabase = await createClient();
-  const [visible, dismissed, team] = await Promise.all([loadVisible(supabase, [playerId]), loadPlayerDismissed(supabase, playerId), playerTeam(supabase, playerId)]);
+  const [visible, dismissed, team] = await Promise.all([loadPlayerVisible(supabase, playerId), loadPlayerDismissed(supabase, playerId), playerTeam(supabase, playerId)]);
   if (visible.error || dismissed.error || team.error || team.tourError) return FAILED;
   const rows = visible.rows.filter((r) => r.player_id === playerId && !dismissed.ids.has(r.id));
   const newest = await newestRounds(supabase, [playerId], earliestStaleFloor(rows));

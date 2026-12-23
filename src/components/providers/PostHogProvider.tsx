@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import type { PostHog } from 'posthog-js';
+import type { CaptureResult, PostHog } from 'posthog-js';
+import { cleanAddress, cleanEventProperties, isPrivateLinkPage } from '@/lib/observability/private-links';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -17,10 +18,22 @@ export interface PostHogLoaderEnv {
  * Privacy options every PostHog load carries, web and the iOS app alike (security review of #2988, M1). The screens
  * show player names, scores and team messages, so: no session recording, whatever the project's setting, and
  * autocapture keeps the click (which element, on which page) without the text on screen.
+ *
+ * `before_send` is the last stop for every event, the ones posthog-js makes by itself included. It drops anything from a
+ * page whose address may be a key (reset, sign-in, join, invite) and cleans every address in the rest.
  */
 export const POSTHOG_PRIVACY_OPTIONS = {
   disable_session_recording: true,
   mask_all_text: true,
+  before_send: (event: CaptureResult | null): CaptureResult | null => {
+    if (!event || isPrivateLinkPage(window.location.pathname, window.location.search)) return null;
+    return {
+      ...event,
+      properties: cleanEventProperties(event.properties),
+      ...(event.$set ? { $set: cleanEventProperties(event.$set) } : {}),
+      ...(event.$set_once ? { $set_once: cleanEventProperties(event.$set_once) } : {}),
+    };
+  },
 } as const;
 
 /**
@@ -90,7 +103,9 @@ function PostHogPageviewTracker() {
     // Capture pageview on every route change (App Router does not auto-fire it).
     // The first call loads and initialises PostHog (nothing on localhost or without a key).
     const qs = searchParams.toString();
-    const url = window.location.origin + pathname + (qs ? `?${qs}` : '');
+    // Not even loaded on a page whose address may be a key (reset, sign-in, join, invite).
+    if (isPrivateLinkPage(pathname, qs)) return;
+    const url = cleanAddress(window.location.origin + pathname + (qs ? `?${qs}` : ''));
     void loadPostHog().then((posthog) => posthog?.capture('$pageview', { $current_url: url }));
   }, [pathname, searchParams]);
 

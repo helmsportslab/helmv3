@@ -130,6 +130,21 @@ describe('relinkAfterEdit', () => {
     expect(chainBreaks(out)).toEqual([]);
   });
 
+  it('keeps the lie the player dropped in when the shot into the water is corrected', () => {
+    const history = [
+      shot(1, { shotType: 'tee', lieBefore: 'tee', distanceToHoleBefore: 400, result: 'other', distanceToHoleAfter: 130, distanceUnitAfter: 'yards' }),
+      penalty(2, 'water', { lieBefore: 'fairway', distanceToHoleBefore: 130, distanceToHoleAfter: 130, distanceUnitAfter: 'yards' }),
+      shot(3, { lieBefore: 'fairway', distanceToHoleBefore: 130 }),
+    ];
+    const edited = { ...history[0]!, distanceToHoleAfter: 110 };
+
+    const { history: out } = relinkAfterEdit([edited, history[1]!, history[2]!], 0, history[0]!);
+
+    expect(out[1]).toMatchObject({ lieBefore: 'fairway', distanceToHoleBefore: 110, distanceToHoleAfter: 110 });
+    expect(out[2]).toMatchObject({ lieBefore: 'fairway', distanceToHoleBefore: 110 });
+    expect(chainBreaks(out)).toEqual([]);
+  });
+
   it('leaves the re-tee alone when only the end of an out-of-bounds shot changes', () => {
     const history = [
       shot(1, { shotType: 'tee', lieBefore: 'tee', distanceToHoleBefore: 400, result: 'other', distanceToHoleAfter: 140, distanceUnitAfter: 'yards' }),

@@ -31,6 +31,9 @@ export const OWN_SD_MIN_ROUNDS = 5;
  */
 export const MIN_TREND_POINTS = 4;
 
+/** The whole rounds behind a week before its dot is solid and it counts toward the usual week. Here because the browser reads it. */
+export const WEEK_MIN_ROUNDS = 3;
+
 /** A spread under this is not a measurement: no player's rounds repeat to a twentieth of a stroke. */
 const MIN_OWN_SD = 0.05;
 

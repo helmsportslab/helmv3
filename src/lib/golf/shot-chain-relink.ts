@@ -171,7 +171,11 @@ function endsWhereItBegan(shot: ShotRecord): boolean {
   return shot.distanceToHoleAfter === shot.distanceToHoleBefore && shot.distanceUnitAfter === shot.distanceUnitBefore;
 }
 
-function relinkForward(history: ShotRecord[], from: number, changed: Set<number>): void {
+/**
+ * @param keepDropLie The edited shot was and still is an 'other' (a ball in trouble), so the lie its drop penalty names is
+ *   the lie the player said they dropped in, not a copy of the shot's own result.
+ */
+function relinkForward(history: ShotRecord[], from: number, changed: Set<number>, keepDropLie = false): void {
   const origin = history[from]!;
   let spot = endOf(origin);
   let lieAfter = deriveLieAfter(origin);
@@ -179,7 +183,9 @@ function relinkForward(history: ShotRecord[], from: number, changed: Set<number>
     const row = history[i]!;
     if (isPenaltyRow(row)) {
       // Stroke and distance replays from where the offending shot was hit.
-      const replay = isStrokeAndDistance(row) ? startOf(history[i - 1]!) : spot;
+      const keepsLie = keepDropLie && i === from + 1 && row.distanceUnitBefore === spot.unit;
+      const drop = keepsLie ? { ...spot, lie: row.lieBefore } : spot;
+      const replay = isStrokeAndDistance(row) ? startOf(history[i - 1]!) : drop;
       const placed = placePenalty(row, replay);
       if (!sameSpot(startOf(placed), startOf(row)) || placed.distanceToHoleAfter !== row.distanceToHoleAfter) {
         history[i] = placed;
@@ -253,7 +259,7 @@ export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: num
   const edited = next[editedIndex];
   if (!edited) return { history: next, changed: [] };
   if (!sameSpot(startOf(edited), startOf(original))) relinkBackward(next, editedIndex, changed);
-  if (edited.result !== 'hole') relinkForward(next, editedIndex, changed);
+  if (edited.result !== 'hole') relinkForward(next, editedIndex, changed, original.result === 'other' && edited.result === 'other');
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
 

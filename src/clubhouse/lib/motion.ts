@@ -447,8 +447,6 @@ export const CH_STATS_LEDGER = {
   figureMs: 520,
   lineStartMs: 180,
   lineMs: 520,
-  ringStartMs: 300,
-  ringMs: 360,
   barStartMs: 200,
   barStepMs: 40,
   barMs: 360,

@@ -77,8 +77,17 @@ export interface StandingLite {
   team_avg: number | null;
   team_n: number;
   team_pct: number | null;
+  /** Set when the stored team columns count a player who is left out: they are blanked, and the read says why. */
+  team_unusable?: true;
   basis: string | null;
 }
+/**
+ * The nightly standing averages every player on the team. When someone is left out of the AI's figures (`ai-left-out.ts`) that stored
+ * average still holds them, so its team columns are not used; the player's own figure is.
+ */
+const withoutPooled = <T extends { team_avg: number | null; team_n: number; team_pct: number | null; team_unusable?: true }>(row: T, ctx: { ai_left_out?: readonly unknown[] } | null | undefined): T =>
+  ctx?.ai_left_out?.length ? { ...row, team_avg: null, team_n: 0, team_pct: null, team_unusable: true } : row;
+
 const STANDING_COLUMNS = 'player_id, metric_id, player_value, team_avg, team_n, team_pct, basis';
 
 export interface BenchmarkSource {
@@ -148,7 +157,7 @@ export function benchmarkSource(sb: Sb, teamId: string, opts: { ctx?: CoachChatC
         void logServerError(`benchmarkSource standing failed: ${error.message}`, { action: 'coachhelm.ask.benchmarks', feature: 'coachhelm_chat', userId: opts.ctx?.user_id ?? null, errorCode: error.code, handled: true });
         return null;
       }
-      for (const r of (data ?? []) as unknown as StandingLite[]) out.set(`${r.player_id}|${r.metric_id}`, r);
+      for (const r of (data ?? []) as unknown as StandingLite[]) out.set(`${r.player_id}|${r.metric_id}`, withoutPooled(r, opts.ctx));
     }
     return out;
   };
@@ -223,6 +232,7 @@ export const teamLabel = (window: CohortWindow, method: 'pooled' | 'mean'): stri
 
 /** The team reference from the nightly standing, over all recorded rounds. */
 export function teamRefFromStanding(standing: StandingLite | null): TeamRef {
+  if (standing?.team_unusable) return { kind: 'missing', reason: 'the stored average counts players who are left out', note: 'The stored team average counts players whose rounds aren’t read here, so it isn’t used.' };
   if (standing && standing.team_avg != null && standing.team_n >= TEAM_MARKER_MIN_N) return { kind: 'standing', avg: round2(standing.team_avg), n: standing.team_n, percent: standing.team_pct == null ? null : Math.round(standing.team_pct) };
   return { kind: 'missing', reason: standing ? `fewer than ${TEAM_MARKER_MIN_N} teammates` : 'no team average yet', note: standing ? `Fewer than ${TEAM_MARKER_MIN_N} teammates have this stat, so there is no team average.` : 'There is no team average for this metric yet.' };
 }
@@ -306,6 +316,8 @@ interface StandingRow {
   team_avg: number | null;
   team_n: number;
   team_pct: number | null;
+  /** Set when the stored team columns count a player who is left out: they are blanked, and the read says why. */
+  team_unusable?: true;
   basis: string | null;
   computed_at: string;
 }
@@ -370,7 +382,7 @@ export async function getBenchmarks(sb: Sb, ctx: CoachChatContext, source: Bench
       void logServerError(`getBenchmarks standing failed: ${error.message}`, { action: 'coachhelm.ask.benchmarks', feature: 'coachhelm_chat', userId: ctx.coach_id || ctx.user_id, handled: true });
     } else {
       const name = who.role === 'player' ? 'You' : (ctx.roster.find((p) => p.id === playerId)?.name ?? 'The player');
-      const byMetric = new Map(((data ?? []) as unknown as StandingRow[]).map((r) => [r.metric_id, r]));
+      const byMetric = new Map(((data ?? []) as unknown as StandingRow[]).map((r) => [r.metric_id, withoutPooled(r, ctx)]));
       const rows = (
         await Promise.all(
           wanted.map(async (id) => {

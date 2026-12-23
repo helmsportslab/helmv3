@@ -155,6 +155,11 @@ export interface ShotRecord {
    * `lib/golf/data-prompts/recovery.ts`.
    */
   lieAfterRecovery?: boolean;
+  /**
+   * On a water / unplayable penalty row: the stroke just before it was written by the same Penalty tap (`buildDroppedStroke`), so
+   * one Undo lifts both. Kept on the device only; the server does not store it.
+   */
+  strokeAdded?: true;
 }
 
 /**

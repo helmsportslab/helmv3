@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { CH_SWIPE } from '../lib/motion';
 import { chHandPop, chPopTiming, cssNum, chShownPath, chUnderLook, grabPush, underFor, underVeil, type ChUnder } from '../lib/nav-motion';
+import { refusedMoves } from '../lib/refused-move';
 import { claimWebSwipe, createEdgeSwipe, edgeSwipeAllowed, findScreenBack, overlayIsOpen, swipeFinish, type EdgeFrame, type EdgeRelease } from './edge-swipe';
 
 const PHONE = CH_PHONE_QUERY;
@@ -134,7 +135,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
      * The pop's finish, after a swipe let go past its mark or a tap on the bar's Back: the live page slides off to the
      * right edge over the copy beneath, which comes back from the parallax mark as its dim lifts. Back is pressed once the
      * page is off; the copy stays until the page it shows is really there, so no frame shows the page that left. A Back
-     * that is refused (a prompt opens instead) brings the page home again.
+     * that is refused (a prompt opens instead, or there is no signal and its page isn't held) brings the page home again.
      */
     const popOff = (back: HTMLButtonElement, from: number, timing: KeyframeAnimationOptions, ms: number) => {
       const p = page;
@@ -166,6 +167,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         if (pressed || done) return;
         pressed = true;
         const before = chShownPath();
+        const refused = refusedMoves();
         chHandPop();
         pressing = true;
         try {
@@ -175,7 +177,7 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
         }
         frame = requestAnimationFrame(() => {
           frame = requestAnimationFrame(() => {
-            if (done || chShownPath() !== before || !overlayIsOpen()) return;
+            if (done || chShownPath() !== before || !(overlayIsOpen() || refusedMoves() !== refused)) return;
             done = true;
             ending = null;
             window.clearTimeout(wait);

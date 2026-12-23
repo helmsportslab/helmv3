@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { playerTitle } from '@/lib/coachhelm/reads/player-cause';
 import type { CoachChatContext } from './context';
 import { nowIso, unavailableEnvelope, type ToolEnvelope } from './provenance';
@@ -14,10 +15,12 @@ type Sb = SupabaseClient<Database>;
 
 /** Own reads, read through the coach's own pipeline's reader but only titles and the read word: never a guessed cause (Read CR0). The evidence is read to judge the title, and stays here. */
 export async function myReads(sb: Sb, playerId: string): Promise<ToolEnvelope> {
-  const { data, error } = await applyInsightVisibility(sb.from('golf_coach_insights').select('title, category, evidence').eq('player_id', playerId).not('evidence', 'is', null)).limit(12);
+  const reads = await readsClientFor(sb, playerId);
+  if (!reads) return unavailableEnvelope('Could not read your CoachHelm reads.', 'The player lookup failed.');
+  const { data, error } = await applyInsightVisibility(reads.from('golf_coach_insights').select('title, category, evidence').eq('player_id', playerId).not('evidence', 'is', null)).limit(12);
   if (error) return unavailableEnvelope('Could not read your CoachHelm reads.', 'The reads query failed.');
-  const reads = (data ?? []).map((r) => ({ title: playerTitle(r.title, r.evidence), category: r.category }));
-  return { summary: `${reads.length} open reads.`, measurements: [], series: [], detail: { reads }, coverage: reads.length ? 'complete' : 'empty', coverage_note: null, as_of: nowIso() };
+  const titles = (data ?? []).map((r) => ({ title: playerTitle(r.title, r.evidence), category: r.category }));
+  return { summary: `${titles.length} open reads.`, measurements: [], series: [], detail: { reads: titles }, coverage: titles.length ? 'complete' : 'empty', coverage_note: null, as_of: nowIso() };
 }
 
 /**

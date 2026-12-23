@@ -6,6 +6,7 @@
  * These read through the session client, so RLS applies. Each merged reader runs the existing typed reads behind one
  * name; a part that fails is named as failed and the rest still answers.
  */
+import { readWithout } from './ai-left-out';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
@@ -311,9 +312,12 @@ export const getPracticeTool: ReadTool<PracticeInput> = {
       else if (what === 'plan') parts.push(await part('plan', () => getPlanContents(ctx.sb, who, input.plan_id ?? ctx.open?.plan_id, wordsFor(ctx))));
       else if (what === 'drill_bank') parts.push(await part('drill bank', () => getDrillBank(ctx.sb, who, { category: input.category })));
       else if (what === 'drill_outcomes') {
-        const load = screenLoaders(ctx).playerStats;
-        const player_id = ownOrOne(ctx, input.player_id);
-        parts.push(await part('drill outcomes', () => getDrillOutcomes(ctx.sb, who, { player_id, since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined)));
+        // The one part made of players' rounds: a player who said no to the AI is left out of it (`ai-left-out.ts`).
+        const outcomes = (c: ToolContext) => {
+          const load = screenLoaders(c).playerStats;
+          return getDrillOutcomes(c.sb, teamOf(c), { player_id: ownOrOne(c, input.player_id), since_days: input.since_days }, load ? (id) => load(id, 'season') : undefined);
+        };
+        parts.push(await part('drill outcomes', () => readWithout(ctx, input.player_id ? [input.player_id] : [], outcomes)));
       }
       else parts.push(await part('plan format', () => getPlanFormat(ctx.sb, who)));
     }
@@ -340,12 +344,19 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
       return plain(await getMetricDefinitions(ctx.sb, { metric_ids: input.metric_ids, category: input.category }), wordsFor(ctx));
     case 'standards': {
       if (!input.metric_ids?.length) return failed('the standards', 'Name the metrics to compare.');
-      const source = benchmarkSource(ctx.sb, who.team_id, { ctx: who, figures: screenLoaders(ctx).playerFigures, role: me ? 'player' : 'coach' });
-      const player_id = ownOrOne(ctx, input.player_id);
-      return plain(asOwn(ctx, withoutTeamRow(await getBenchmarks(ctx.sb, who, source, { metric_ids: input.metric_ids, player_id, window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' }))), wordsFor(ctx));
+      const standards = async (c: ToolContext) => {
+        const coach = teamOf(c);
+        const source = benchmarkSource(c.sb, coach.team_id, { ctx: coach, figures: screenLoaders(c).playerFigures, role: me ? 'player' : 'coach' });
+        const read = await getBenchmarks(c.sb, coach, source, { metric_ids: input.metric_ids as string[], player_id: ownOrOne(c, input.player_id), window: input.window }, me ? { role: 'player', playerId: me } : { role: 'coach' });
+        return plain(asOwn(c, withoutTeamRow(read)), wordsFor(c));
+      };
+      // With no player named this is the Tour's own figures, which leave nobody out.
+      return input.player_id ? readWithout(ctx, [input.player_id], standards) : standards(ctx);
     }
     case 'course':
-      return me || !input.course_id ? failed('the course', 'Give a course id (from a round or the team\'s records).') : plain(await getCourse(ctx.sb, who, { course_id: input.course_id }), wordsFor(ctx));
+      if (me || !input.course_id) return failed('the course', 'Give a course id (from a round or the team\'s records).');
+      // The hole-by-hole scoring is worked out from the team's rounds, so it leaves out a player who said no and says so.
+      return readWithout(ctx, [], async (c) => plain(await getCourse(c.sb, teamOf(c), { course_id: input.course_id as string }), wordsFor(c)));
     case 'documents':
       return me ? failed('Documents', 'This part is the coach\'s.') : plain(await getDocuments(ctx.sb, who, { folder: input.folder, limit: 30 }), wordsFor(ctx));
     case 'team_settings':
