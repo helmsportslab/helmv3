@@ -13,7 +13,7 @@ import type { StudioLeg } from './types';
 
 /**
  * The studio's two drawings, in the chat's approved look (LOOK.md, "A. The yardage book"; the owner's sheet is drawn by
- * preview/ask-look/a/TurnA.tsx, and the hole here is that drawing, path for path).
+ * the look study of Nov 2026, since removed, and the hole here is that drawing, path for path).
  *
  *   HolePlan     the hole in plan, tee to green, each part of the game a station on it and, on the same x, a stem above
  *                the baseline for strokes gained or below it for strokes lost. Position on one scale, labelled at the

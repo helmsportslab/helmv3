@@ -179,7 +179,7 @@
   justify-content: space-between;
   gap: var(--ch-space-3);
   padding: var(--ch-space-4);
-  border: 1px solid var(--ch-border-hairline);
+  border: var(--ch-hairline-w) solid var(--ch-border-hairline);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-surface);
   font: var(--ch-type-body);
