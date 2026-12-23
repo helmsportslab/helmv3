@@ -2430,6 +2430,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-16-hub-documents-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-16-tab-swipe.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-17-rd-003-pr1-rounds-data.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-22-all-day-replies.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trip-details-and-uploads.md` | current | - | - | - | - |

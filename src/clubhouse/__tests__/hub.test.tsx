@@ -1954,8 +1954,18 @@ describe('Team Hub · what is sent to a player', () => {
     expect(replyIsClosed({ ...open, start_time: '2026-10-14T18:00:00Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T17:59:59Z' }, now)).toBe(true);
     expect(replyIsClosed({ ...open, rsvp_deadline: '2026-10-14T18:00:00Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:01Z' }, now)).toBe(false);
-    expect(replyIsClosed({ ...open, all_day: true, start_time: '2026-10-13T18:00:00Z' }, now)).toBe(true);
+  });
+
+  it('100803 an all-day event takes replies until midnight after its last day in the team’s zone', () => {
+    const allDay = { status: null, cancelled_at: null, all_day: true, start_time: '2026-12-23T00:00:00+00:00', end_time: null, rsvp_deadline: null, requires_rsvp: true };
+    const eastern = 'America/New_York';
+    // 11:59 PM Eastern on Dec 23, then midnight.
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(allDay, Date.parse('2026-12-24T05:00:00Z'), eastern)).toBe(true);
+    // Three days: open through the third.
+    const run = { ...allDay, end_time: '2026-12-25T00:00:00+00:00' };
+    expect(replyIsClosed(run, Date.parse('2026-12-26T04:59:00Z'), eastern)).toBe(false);
+    expect(replyIsClosed(run, Date.parse('2026-12-26T05:00:00Z'), eastern)).toBe(true);
   });
 });
 
@@ -2994,7 +3004,8 @@ describe('Team Hub · the trip’s dates and the class lines (Q-84)', () => {
     const data = await loadTeamHub({ role: 'coach', teamId: 't1', userId: 'u1', playerId: null });
     expect(data.tripEvents.rows[0]).toMatchObject({ id: 'e1', date: '2026-11-03', endDate: '2026-11-05', label: 'Tue Nov 3' });
     // The days only come from columns the read asks for: a fake answers the same whatever is selected, so the read is checked too.
-    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(1);
+    // Two do: the trip builder's events, and the RSVPs section's (an all-day event takes replies until its last day ends).
+    expect(selects.filter((c) => /\bend_time\b/.test(c) && /\ball_day\b/.test(c))).toHaveLength(2);
   });
 });
 
