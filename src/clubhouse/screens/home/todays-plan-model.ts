@@ -1,4 +1,6 @@
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad, ChPracticeTile, ChPracticeUpNext } from '../../data/practice-home-shape';
+import type { ChClock } from '../../lib/clock-cookie';
+import { clockFromMinutes, restyleClock } from '../../lib/clock-format';
 import { formatClock, zoneWallParts } from '../../lib/dates';
 
 /**
@@ -84,7 +86,8 @@ function blockStates(starts: Array<{ start: number; min: number }>, nowMin: numb
 
 const matchesToday = (item: ChPracticeTile['items'][number], up: ChPracticeUpNext | null) => !!up && ((item.href != null && (item.href === up.planHref || item.href === up.editHref)) || (item.eventId != null && item.eventId === up.eventId));
 
-export function coachTodaysPlan(load: ChPracticeLoad<ChPracticeHome>, nowMs: number): TodaysPlanView {
+/** `clock` is the reader's own (Settings › Time format). The words are written in it here: a bare "4:30" on the strip can't be rewritten later. */
+export function coachTodaysPlan(load: ChPracticeLoad<ChPracticeHome>, nowMs: number, clock: ChClock = '12'): TodaysPlanView {
   if (load.status === 'unavailable') return { kind: 'hidden' };
   if (load.status === 'failed') return { kind: 'failed' };
   const d = load.data;
@@ -97,13 +100,13 @@ export function coachTodaysPlan(load: ChPracticeLoad<ChPracticeHome>, nowMs: num
     // A practice that ended with no plan opens nothing (it has no event id): the day has no plan to show.
     const event = d.open.find((e) => e.id === item.eventId);
     if (!event) return { kind: 'none' };
-    return { kind: 'noplan', time: item.time, title: event.title, place: event.place, newHref: `${NEW_PLAN_HREF}&event=${encodeURIComponent(event.id)}` };
+    return { kind: 'noplan', time: restyleClock(item.time, clock), title: event.title, place: event.place, newHref: `${NEW_PLAN_HREF}&event=${encodeURIComponent(event.id)}` };
   }
   const chip = stateChip(item.state);
   const rows = matchesToday(item, up) && up ? up.rows.filter((r) => (r.min ?? 0) > 0) : [];
   if (up && matchesToday(item, up) && rows.length > 0) {
-    const fromClock = up.from ?? item.time;
-    const start0 = clockMinutes(fromClock);
+    const start0 = clockMinutes(up.from ?? item.time);
+    const fromClock = restyleClock(up.from ?? item.time, clock);
     let cursor = start0 ?? 0;
     const starts = rows.map((r) => {
       const b = { start: cursor, min: r.min! };
@@ -125,16 +128,16 @@ export function coachTodaysPlan(load: ChPracticeLoad<ChPracticeHome>, nowMs: num
       minutes: sum,
       label: labelRow.title,
       blocks: rows.map((r, i) => ({ key: `${i}`, min: r.min!, name: r.min! >= 15 ? r.title : null, state: states[i]! })),
-      ends: { from: bareClock(fromClock), mid: rows.length > 2 ? { label: rows[midIdx]!.time, at: (starts[midIdx]!.start - starts[0]!.start) / sum } : null, to: up.to ? bareClock(up.to) : null },
+      ends: { from: bareClock(fromClock), mid: rows.length > 2 ? { label: start0 == null ? rows[midIdx]!.time : clockFromMinutes(starts[midIdx]!.start, clock, false), at: (starts[midIdx]!.start - starts[0]!.start) / sum } : null, to: up.to ? bareClock(restyleClock(up.to, clock)) : null },
       href: up.planHref ?? up.editHref,
     };
   }
   // A plan whose blocks this read doesn't carry (a second practice later in the day, or one already over): its time and title, no strip.
   const row = [...d.published, ...d.drafts, ...d.past].find((r) => r.href === item.href);
-  return { kind: 'plan', chip, time: item.time, title: row?.title ?? 'Practice', place: '', minutes: null, label: null, blocks: [], ends: null, href: item.href };
+  return { kind: 'plan', chip, time: restyleClock(item.time, clock), title: row?.title ?? 'Practice', place: '', minutes: null, label: null, blocks: [], ends: null, href: item.href };
 }
 
-export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, nowMs: number): TodaysPlanView {
+export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, nowMs: number, clock: ChClock = '12'): TodaysPlanView {
   if (load.status === 'unavailable') return { kind: 'hidden' };
   if (load.status === 'failed') return { kind: 'failed' };
   const d = load.data;
@@ -147,9 +150,9 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
     const first = items[0]!;
     // A plan that was posted and has run: the loader moves it to `past` and `next` points at a later day. It is done, not unposted.
     const done = d.past.find((r) => r.href === first.href);
-    if (done) return { kind: 'plan', chip: 'Done', time: first.time, title: done.title, place: '', minutes: null, label: null, blocks: [], ends: null, href: done.href };
+    if (done) return { kind: 'plan', chip: 'Done', time: restyleClock(first.time, clock), title: done.title, place: '', minutes: null, label: null, blocks: [], ends: null, href: done.href };
     const row = d.upcoming.find((r) => r.href === first.href);
-    return { kind: 'unposted', time: first.time, title: row?.title ?? null };
+    return { kind: 'unposted', time: restyleClock(first.time, clock), title: row?.title ?? null };
   }
   const stops = next.stops.filter((s) => s.startsAt != null && s.endsAt != null && s.endsAt > s.startsAt);
   const mins = stops.map((s) => Math.round((s.endsAt! - s.startsAt!) / 60_000));
@@ -160,17 +163,18 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
   const states: PlanBlockState[] = stops.map((_, i) => (on < 0 ? 'past' : i < on ? 'past' : i === on ? 'next' : 'later'));
   const midIdx = Math.floor(stops.length / 2);
   const zone = next.zone;
-  const fmt = (ms: number) => (zone ? bareClock(formatClock(ms, zone)) : '');
+  const startClock = restyleClock(item.time, clock);
+  const fmt = (ms: number) => (zone ? bareClock(formatClock(ms, zone, clock)) : '');
   return {
     kind: 'plan',
     chip: null,
-    time: item.time,
+    time: startClock,
     title: next.title,
     place: next.stops[0]?.place ?? '',
     minutes: sum || null,
     label: next.group?.name ?? null,
     blocks: stops.map((s, i) => ({ key: `${i}`, min: mins[i]!, name: mins[i]! >= 15 ? s.line : null, state: states[i]! })),
-    ends: stops.length ? { from: bareClock(item.time), mid: stops.length > 2 && sum > 0 ? { label: stops[midIdx]!.time, at: (stops[midIdx]!.startsAt! - stops[0]!.startsAt!) / 60_000 / sum } : null, to: zone ? fmt(stops[stops.length - 1]!.endsAt!) : null } : null,
+    ends: stops.length ? { from: bareClock(startClock), mid: stops.length > 2 && sum > 0 ? { label: zone ? fmt(stops[midIdx]!.startsAt!) : stops[midIdx]!.time, at: (stops[midIdx]!.startsAt! - stops[0]!.startsAt!) / 60_000 / sum } : null, to: zone ? fmt(stops[stops.length - 1]!.endsAt!) : null } : null,
     href: next.planHref,
   };
 }

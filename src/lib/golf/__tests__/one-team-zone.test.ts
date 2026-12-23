@@ -13,8 +13,8 @@ const files = (dir: string): string[] =>
 
 const OLD_COPY = /from\(\s*['"]golf_teams['"]\s*\)\s*\.select\(\s*(['"`])(?:(?!\1)[\s\S])*\btimezone\b/;
 
-/** A reader someone else holds; its one-line change is written up for them. Take the line off when it lands; add none. */
-const WAITING = ['src/app/golf/actions/whats-new.ts'];
+/** Readers of the old copy still to move. There are none left, so this stays empty. */
+const WAITING: string[] = [];
 
 describe('one time zone for a team', () => {
   it('nothing new reads the zone from golf_teams', () => {
