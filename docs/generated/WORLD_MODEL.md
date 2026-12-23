@@ -58,7 +58,7 @@ Admin Self-Heal · active · criticality high · owner platform
 
 - **Relations:** 7 doc/structurally-evidenced, 2 import-graph-only (weak)
 - **Tables:** none
-- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_auto_resolve_error_fingerprints`, `resolve_admin_event`
+- **RPCs:** `admin_auto_resolve_error_fingerprint`, `admin_auto_resolve_error_fingerprints`, `clear_deleted_person_from_logs`, `resolve_admin_event`
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** none
 
