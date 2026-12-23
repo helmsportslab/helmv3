@@ -74,7 +74,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 225 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 227 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
@@ -3347,11 +3347,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Peek.tsx`
 
-- CTL-P000-030 403 `Link` "{body}" (link, onClick, href, role=menuitem)
-- CTL-P000-031 407 `button` "{body}" (button, onClick, role=menuitem)
-- CTL-P000-032 549 `dialog` "{label}" (onClick, onPointerDown) CH-1830
-- CTL-P000-060 568 `m.div` "{children} {{map}|} Close" (onPointerDown) CH-1830
-- CTL-P000-057 589 `button` "Close" (button, onClick) CH-1830
+- CTL-P000-030 404 `Link` "{body}" (link, onClick, href, role=menuitem)
+- CTL-P000-031 408 `button` "{body}" (button, onClick, role=menuitem)
+- CTL-P000-032 561 `dialog` "{label}" (onClick, onPointerDown) CH-1830
+- CTL-P000-060 580 `m.div` "{children} {{map}|} Close" (onPointerDown) CH-1830
+- CTL-P000-057 601 `button` "Close" (button, onClick) CH-1830
 
 ### `src/clubhouse/ui/PhoneBar.tsx`
 

@@ -306,12 +306,12 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
       if (release.outcome === 'commit') commit(release);
       else goHome(release);
     };
-    /** The system took the touch: everything back where it rests, at once. */
+    /** The system or a second finger took the touch: the page goes home from where it was, as after any release (ALL-C19). */
     const abort = () => {
       disarm();
       if (!machine) return;
       machine.cancel();
-      rest();
+      goHome({ offset });
     };
 
     document.addEventListener('touchstart', onStart, { passive: true, capture: true });
@@ -325,7 +325,11 @@ export function useRouteSwipe(on: boolean, routeKey: string): void {
       document.removeEventListener('touchend', onEnd, { capture: true });
       document.removeEventListener('touchcancel', abort, { capture: true });
       ending?.();
-      abort();
+      // This page is leaving: nothing is left to slide, so everything goes back at once.
+      if (machine) {
+        machine.cancel();
+        rest();
+      }
     };
   }, [on]);
 }

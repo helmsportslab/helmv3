@@ -116,6 +116,30 @@ describe('a pushed route page let go by the back swipe (MOTION-AND-VISUAL 3.3)',
     expect(home!.options.duration).toBe(182);
   });
 
+  it('a second finger mid swipe brings the page home from where it was, not in one jump (ALL-C19)', async () => {
+    await setup();
+    let t = 1000;
+    touch('touchstart', 8, t);
+    for (const x of [40, 90, 130]) touch('touchmove', x, (t += 120));
+    const two = new Event('touchmove', { bubbles: true, cancelable: true });
+    Object.defineProperty(two, 'touches', { value: [{ clientX: 130, clientY: 400 }, { clientX: 200, clientY: 400 }] });
+    page().dispatchEvent(two);
+    const home = calls.find((c) => c.el === page());
+    expect(home).toBeDefined();
+    expect(home!.keyframes[0]!.translate).not.toBe('0px 0');
+    expect(home!.keyframes.at(-1)).toMatchObject({ translate: '0px 0' });
+  });
+
+  it('a page that leaves mid swipe starts no slide of its own', async () => {
+    await setup();
+    touch('touchstart', 8, 1000);
+    for (const [i, x] of [40, 90, 130].entries()) touch('touchmove', x, 1120 + i * 120);
+    const el = page();
+    (await import('@testing-library/react')).cleanup();
+    expect(calls.filter((c) => c.el === el)).toEqual([]);
+    expect(el.style.translate).toBe('');
+  });
+
   it('crossing the mark and back fires no haptic', async () => {
     await setup();
     let t = 1000;
