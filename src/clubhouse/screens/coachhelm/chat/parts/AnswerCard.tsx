@@ -6,7 +6,7 @@ import { BriefCard } from './BriefCard';
 import { HandoffCard } from './HandoffCard';
 import { NoteChip } from '../cards/NoteChip';
 import { BadgeCheck, Copy } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { stepsReceipt, type AskAssistantTurn, type AskBlock } from '../../../../data/coachhelm-chat-thread';
 import { Icon } from '../../../../ui/Icon';
 import { chReport } from '../../../../lib/track';
@@ -193,7 +193,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
       : undefined;
   const waiting = turn.blocks.some((b) => b.kind === 'proposal' && (b.view.status === 'live' || b.view.status === 'preparing'));
   // The answer has begun once there is something under the name that is not a card and not a held-back read: from then the read list is folded.
-  // In option A a visual is a figure, not words: one that lands first is drawn under the work, which goes on saying what is happening.
+  // In option A a visual is a figure, not words: one that lands first waits for them, and the work goes on saying what is happening.
   const hasBody = turn.blocks.some((b) => b.kind !== 'proposal' && b.kind !== 'receipt' && !(b.kind === 'evidence' && b.ref) && !(lookA && (b.kind === 'visual' || b.kind === 'composition'))) || !!turn.note;
   // In the flow the island speaks for the turn, so the work line and the read list are never drawn; the hook still times the turn's arrival.
   const work = useWork({ steps: turn.steps, live, sentAt, started, hasText: hasBody, waitingForCoach: waiting && !live, seconds, island: island ? { showing: island.showing } : flow ? { showing: false } : null });
@@ -250,13 +250,18 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     else segments.push({ kind: 'body', key: b.key, blocks: [b] });
   };
   // Option A: the words come first, together, and the figures they rest on sit under them in one place of their own, so the
-  // verdict and what to do about it are never a screen of charts apart. The first read worth drawing is there from the moment
-  // it lands, before any words; the rest wait one tap away in the answer's sources.
-  const figures = lookA ? figuresOf(turn, { live: writing, onBoard: !!boardTiles }) : [];
+  // verdict and what to do about it are never a screen of charts apart. They arrive once, after the last word (MOTION
+  // "Block"), so nothing already on the page is pushed; ones that were there stay when a Confirm runs the turn on. The other
+  // reads wait one tap away in the answer's sources.
+  const drew = useRef<{ arriving: boolean } | null>(null);
+  const figures = lookA ? figuresOf(turn, { writing: writing && !drew.current, onBoard: !!boardTiles }) : [];
+  if (figures.length > 0) drew.current ??= { arriving: watched.current && !ended };
   const placed = new Set(figures.map((b) => b.key));
   if (work.textReady)
     for (const b of turn.blocks) {
       if (placed.has(b.key)) continue;
+      // Option A's visuals are its figures: one still waiting for the last word is not drawn among the words either.
+      if (lookA && (b.kind === 'visual' || b.kind === 'composition')) continue;
       // A board holds the turn's charts: they're drawn once, on it, and what's on it is what the player gets.
       if (boardTiles && (b.kind === 'visual' || b.kind === 'composition')) continue;
       // A plan and its intake sit on the thread, beside this answer (PP-2).
@@ -317,7 +322,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     </>
   );
   const firstFigure = (figures[0] ?? segments.flatMap((x) => (x.kind === 'body' ? x.blocks : [])).find(isFigure))?.key;
-  const steady = useSteadyFigures({ on: lookA && writing, listOpen: islandOpen, hasBody });
+  const figuresRef = useSteadyFigures(lookA && writing);
   const drawBlock = (b: BodyBlock, inLeaf: boolean) => {
     if (b.kind === 'text')
       return (
@@ -362,7 +367,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     <div className={'ch-ak-turn' + (fresh ? ' is-new' : '') + (footed && watched.current ? ' is-settling' : '')}>
       <article className="msg-a" aria-label="CoachHelm answer" aria-busy={live || undefined}>
         {flow
-          ? showIsland && model && <TurnIsland boxRef={steady.work} model={model} summary={summary} meta={meta} words={waitWords} instead={catching ? null : rejoin} open={islandOpen} all={chosen === true} since={sentAt} onToggle={() => setChosen(!islandOpen)} onShowAll={() => setChosen(true)} onOpenStep={onOpenRead} />
+          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} instead={catching ? null : rejoin} open={islandOpen} all={chosen === true} since={sentAt} onToggle={() => setChosen(!islandOpen)} onShowAll={() => setChosen(true)} onOpenStep={onOpenRead} />
           : work.line.kind !== 'none' && (
               <div className="ch-ak-wlrow">
                 <WorkLine work={work} listId={listId} handle={island ? { open: island.open, onOpen: island.onOpen } : undefined} />
@@ -370,13 +375,12 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
             )}
         {/* What stands in place of an answer that was not to be shown. */}
         {turn.note && !turn.stopped && noteLine}
-        {segments.map((seg, i) => {
+        {segments.map((seg) => {
           if (seg.kind === 'card') return seg.node;
           const leaf = isLeaf(seg);
           const last = seg === lastBody;
           return (
-            // The words take the room the finished list leaves, so the figure under them does not jump up and back down.
-            <div key={seg.key} className={leaf ? 'ch-ak-leaf' : 'ch-ak-say'} style={i === 0 && steady.room > 0 ? ({ '--ch-aka-room': `${steady.room}px` } as CSSProperties) : undefined}>
+            <div key={seg.key} className={leaf ? 'ch-ak-leaf' : 'ch-ak-say'}>
               {leaf && seg === opens && (subject || verified) && (
                 <header className="ch-ak-leaf__head">
                   <span>{subject ?? verified?.question}</span>
@@ -400,7 +404,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
           );
         })}
         {figures.length > 0 && (
-          <div ref={steady.figures} className="ch-ak-say ch-aka-figs">
+          <div ref={figuresRef} className={'ch-ak-say ch-aka-figs' + (drew.current?.arriving ? ' is-arriving' : '')}>
             {figures.map((b) => drawBlock(b, false))}
           </div>
         )}

@@ -120,7 +120,7 @@ describe('the search field beside CoachHelm’s switch', () => {
 
   it('is centred again only on a coach’s page, and only where that clears Team and Ask', () => {
     expect(css.match(/\.ch-hsw\[data-ch-switch='(\w+)'\]\) \{\s*position: absolute;/g)).toHaveLength(1);
-    expect(css).toMatch(/@container \(min-width: 1224px\) \{\s*\.ch-topbar__find:has\(~ \.ch-topbar__dslot > \.ch-hsw\[data-ch-switch='coach'\]\) \{\s*position: absolute;/);
+    expect(css).toMatch(/@container \(min-width: 960px\) \{\s*\.ch-topbar__find:has\(~ \.ch-topbar__dslot > \.ch-hsw\[data-ch-switch='coach'\]\) \{\s*position: absolute;/);
   });
 
   it('gives up its key hint, then its words, never its icon, and is still called Search', () => {

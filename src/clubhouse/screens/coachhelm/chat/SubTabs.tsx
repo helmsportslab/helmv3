@@ -1,5 +1,6 @@
 'use client';
 
+import { useChPhone } from '../../../lib/use-phone';
 import { useHelmViews } from '../../../shell/context';
 import { Segmented } from '../../../ui/Segmented';
 
@@ -21,11 +22,13 @@ export type CoachHelmView = keyof typeof COACHHELM_HREF;
  */
 export function CoachHelmTabs({ boardLabel, active, onGo, held = false }: { boardLabel?: 'Board' | 'Team'; active: CoachHelmView; onGo?: (view: CoachHelmView) => void; held?: boolean }) {
   const views = useHelmViews();
+  // On a desk it is the control's desktop size, 36, the search field's height beside it in the bar.
+  const phone = useChPhone();
   return (
     <div className="ch-ask-tabs" data-ch-strip="" data-ch-code={held ? undefined : 'CH-13923'} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
         label="CoachHelm view"
-        size={views.team ? 'lg' : undefined}
+        size={phone && views.team ? 'lg' : undefined}
         value={active}
         options={[
           { value: 'board', label: boardLabel ?? (views.team ? 'Team' : 'Board') },
