@@ -108,7 +108,7 @@ export function previewPlayerFile(state: string): ChPlayerFile {
     failed: { ...(state === 'sgfailed' ? { sg: true as const } : {}), ...(state === 'intentfailed' ? { intent: true as const } : {}), ...(state === 'fieldfailed' ? { field: true as const } : {}) },
     rounds: state === 'empty' ? 0 : state === 'early' ? 2 : WHO.rounds,
     // Two rounds on file, two of the four that count played: the hero's "2 of 4" and its "2 rounds" chip say one thing.
-    progress: state === 'resting' ? { floor: 4, counted: 1, days: 90, lastRound: 'Jul 30' } : { floor: 4, counted: state === 'empty' ? 0 : state === 'early' ? 2 : 8, days: 90, lastRound: state === 'empty' ? null : 'Oct 12' },
+    progress: state === 'resting' ? { floor: 4, counted: 1, days: 90, lastRound: 'Jul 30', older: true } : { floor: 4, counted: state === 'empty' ? 0 : state === 'early' ? 2 : 8, days: 90, lastRound: state === 'empty' ? null : 'Oct 12', older: false },
     readOn: false,
     penalties: [0, 1, 3, 0, 2, 1, 0, 2].map((value, i) => ({ label: `Oct ${i + 1}`, value })),
   };

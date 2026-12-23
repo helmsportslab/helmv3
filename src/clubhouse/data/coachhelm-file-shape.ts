@@ -411,18 +411,34 @@ export interface ChFileProgress {
   days: number;
   /** The newest round's day, "Oct 12", or null when none is known. */
   lastRound: string | null;
+  /** The newest round is older than the engine's window, so this is a player who has played, not a new one. */
+  older: boolean;
+}
+
+/** Whether the newest round is before the engine's window of `days`; false when no round is known. */
+export function roundIsOlder(newestRound: string | null | undefined, today: string, days: number): boolean {
+  const idle = daysSince(newestRound, today);
+  return idle != null && idle > days;
+}
+
+/** Whole days from a round's day to today, or null when no round is known. */
+function daysSince(newestRound: string | null | undefined, today: string): number | null {
+  const day = newestRound?.slice(0, 10);
+  return day ? (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000 : null;
 }
 
 /**
  * Why no read leads the page: `new` never had the rounds; `resting` did, but too few are recent; `clear` has the rounds and nothing
- * open; `unknown` when the count did not load, which is never told as no rounds.
+ * open; `unknown` when a count did not load, which is never told as no rounds. `rounds` can be this season's count alone, so in August a player
+ * from last season has none: their last round, older than the window, says they are not new.
  */
 export type ChNoReadsState = 'new' | 'resting' | 'clear' | 'unknown';
 
 export function noReadsState(p: ChFileProgress | null, rounds: number | null): ChNoReadsState {
   if (!p) return 'unknown';
   if (p.counted >= p.floor) return 'clear';
-  return (rounds ?? 0) >= p.floor ? 'resting' : 'new';
+  if (p.older || (rounds ?? 0) >= p.floor) return 'resting';
+  return rounds == null ? 'unknown' : 'new';
 }
 
 /** "Reads start after 3 full rounds in the last 90 days.": the engine's own numbers, or no number when they did not load. */
@@ -440,8 +456,7 @@ const OLD_READS_DAYS = 45;
 export function oldReadsLine(newestRound: string | null | undefined, today: string, seasonStart: string): string | null {
   const day = newestRound?.slice(0, 10);
   if (!day) return null;
-  const idle = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000;
-  if (!(idle > OLD_READS_DAYS)) return null;
+  if (!((daysSince(newestRound, today) ?? 0) > OLD_READS_DAYS)) return null;
   return day < seasonStart ? 'From last season' : `From rounds up to ${fileDay(day, 'UTC')}`;
 }
 

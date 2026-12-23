@@ -85,7 +85,7 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
                 {[phone ? shortYear(p.classYear) : p.classYear, p.rounds ? `${p.rounds} rounds` : 'no rounds yet'].filter(Boolean).join(' · ')}
                 {p.early && p.rounds ? ' · early' : ''}
                 {p.total != null && sgIsEstimate(p.sgMix) ? ' · estimated' : ''}
-                {p.heldBack ? ` · ${p.heldBack} held back` : ''}
+                {p.heldBack ? ` · ${p.heldBack} ${pluralWord(p.heldBack, 'read', 'reads')} not firm yet` : ''}
               </span>
             </span>
             {/* L-075: a player with no rounds says so once, in the line under the name; a chip in the stat column repeated it off-centre. */}

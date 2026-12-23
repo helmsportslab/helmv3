@@ -81,9 +81,10 @@ vi.mock('../season', async (orig) => ({ ...(await orig<typeof import('../season'
 import { loadProposals, playerTeam, roundsProgress, topInsights } from '../coachhelm';
 import { loadCoachPlayerStanding } from '../coachhelm-player';
 import { loadPlayerStanding, readStandingRows } from '../coachhelm-standing';
-import { loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
+import { coachCards, loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
 import { HELM_PLAYERS, penalties, slope } from '../../preview/fixtures-coachhelm';
 import { readTextFor } from '../coachhelm-voice';
+import type { ChDeepInsight } from '../coachhelm-dive-shape';
 import type { ChCoachPlayerScope } from '../coachhelm-player';
 import { sgPolicy } from '../stats-sg-mix';
 import { V3_ENGINE_FILTER } from '@/lib/coachhelm/v3/insight-visibility';
@@ -174,6 +175,12 @@ describe('loadFilePlan (W-LNS-1, W-LNS-5)', () => {
     db.tables.golf_player_focus_areas = { data: [focus], error: null };
     goals.active.mockResolvedValue([goal({ title: 'shared', creator_role: 'player', shared_with_coach: true }), goal({ title: 'from-read', origin_insight_id: 'ins-1' })]);
     expect((await loadFilePlan(scope, 'America/New_York'))?.goal?.title).toBe('from-read');
+  });
+
+  it('a goal about something else is not drawn as this plan’s goal', async () => {
+    db.tables.golf_player_focus_areas = { data: [focus], error: null };
+    goals.active.mockResolvedValue([goal({ title: 'about-putting', origin_insight_id: 'ins-9' }), goal({ title: 'about-nothing' })]);
+    expect((await loadFilePlan(scope, 'America/New_York'))?.goal).toBeNull();
   });
 
   it('a failed exposure read is a failed plan, never a false tick', async () => {
@@ -530,7 +537,7 @@ describe('audit sweep 2026-12-02: a failed read is not an empty answer', () => {
 });
 
 describe('CH-C25 the track record holds every coach’s focuses', () => {
-  const focus = (id: string, coach_id: string, outcome_status: string) => ({ id, title: id, coach_id, outcome_status, completed_at: null, from_insight_id: null, created_at: '2026-10-01T12:00:00Z' });
+  const focus = (id: string, coach_id: string, outcome_status: string, team_id: string | null = 'team-1') => ({ id, title: id, coach_id, team_id, outcome_status, completed_at: null, from_insight_id: null, created_at: '2026-10-01T12:00:00Z' });
 
   it('asks for the player’s focuses whoever set them, and names who did', async () => {
     db.tables.golf_player_focus_areas = { data: [focus('a', 'coach-1', 'improved'), focus('b', 'coach-2', 'worsened')], error: null };
@@ -541,6 +548,23 @@ describe('CH-C25 the track record holds every coach’s focuses', () => {
     expect(read?.filters).toContainEqual(['eq', 'player_id', 'p1']);
     expect(track).toMatchObject({ improved: 1, worse: 1 });
     expect(track?.rows.map((r) => r.meta)).toEqual(['Coach Reed', 'Coach Vale']);
+  });
+
+  it('a focus from another team the player was on never reaches this team’s coach, whoever set it', async () => {
+    db.tables.golf_player_focus_areas = { data: [focus('ours', 'coach-2', 'improved'), focus('other-team', 'coach-9', 'worsened', 'team-2'), focus('my-other-team', 'coach-1', 'worsened', 'team-2')], error: null };
+    db.tables.golf_coaches = { data: [{ id: 'coach-2', full_name: 'Lee Vale' }], error: null };
+    const track = await loadFileTrack(scope, 'UTC');
+    expect(track).toMatchObject({ assigned: 1, improved: 1, worse: 0 });
+    expect(JSON.stringify(track)).not.toContain('other-team');
+    expect(db.calls.find((c) => c.table === 'golf_coaches')?.filters).toContainEqual(['in', 'id', ['coach-2']]);
+  });
+
+  it('an older focus with no team is kept when this coach set it, and left out when another did', async () => {
+    db.tables.golf_player_focus_areas = { data: [focus('mine', 'coach-1', 'improved', null), focus('someone-elses', 'coach-9', 'worsened', null)], error: null };
+    db.tables.golf_coaches = { data: [], error: null };
+    const track = await loadFileTrack(scope, 'UTC');
+    expect(track).toMatchObject({ assigned: 1, improved: 1, worse: 0 });
+    expect(track?.rows.map((r) => r.id)).toEqual(['mine']);
   });
 
   it('a failed name read leaves the names out and keeps the outcomes', async () => {
@@ -578,6 +602,23 @@ describe('CH-C26 the file rail holds a read back as the board does', () => {
     const { row, counted } = await roster([rated(slope(eli), 'not_enough_yet'), firm]);
     expect(row?.line).toBe(readTextFor(firm, true).title);
     expect(counted).toEqual([firm.id]);
+  });
+});
+
+describe('CH-C35 the file’s lead read follows the board’s rule', () => {
+  const read = (id: string, over: object = {}) => ({ base: { id, metric: null, strength: false, severity: 'high', kind: 'leak', ...over }, firmness: 'Solid read' }) as unknown as ChDeepInsight;
+  const rows = (ladders: Record<string, string | undefined>) => new Map(Object.entries(ladders).map(([id, ladder]) => [id, { evidence: ladder ? { ladder } : {} }]));
+
+  it('a read never rated does not lead, and does not call itself solid', () => {
+    const cards = coachCards([read('a')], rows({ a: undefined }), [], []);
+    expect(cards.feat).toBeNull();
+    expect(cards.reads.map((r) => r.firmness)).toEqual(['Not firm yet']);
+  });
+
+  it('a firm read leads in its place, and keeps its own word', () => {
+    const cards = coachCards([read('a'), read('b')], rows({ a: undefined, b: 'working' }), [], []);
+    expect(cards.feat?.base.id).toBe('b');
+    expect(cards.reads.map((r) => r.firmness)).toEqual(['Not firm yet', 'Solid read']);
   });
 });
 

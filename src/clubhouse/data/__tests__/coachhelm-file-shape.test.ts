@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FieldDayEntry } from '@/lib/coachhelm/v3/field-day/field';
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import type { Goal } from '@/lib/coachhelm/v3/goals/types';
-import { FIELD_PLAYER_FLOOR, goalWord, noReadsState, oldReadsLine, readsStartLine, teamFigureOf, toChFileField, toChFilePlan, toChFileSg, toChFileTrack, type ChFocusRow } from '../coachhelm-file-shape';
+import { FIELD_PLAYER_FLOOR, goalWord, noReadsState, roundIsOlder, oldReadsLine, readsStartLine, teamFigureOf, toChFileField, toChFilePlan, toChFileSg, toChFileTrack, type ChFocusRow } from '../coachhelm-file-shape';
 import { playerFileHref } from '../coachhelm-views-shape';
 import type { ChLadder } from '../coachhelm-ladder-shape';
 
@@ -155,14 +155,29 @@ describe('CH-C25 the track record counts every outcome', () => {
 });
 
 describe('CH-C34 why no read leads the page', () => {
-  const p = (counted: number) => ({ floor: 4, counted, days: 90, lastRound: null });
+  const p = (counted: number, older = false) => ({ floor: 4, counted, days: 90, lastRound: null, older });
 
   it('tells a new player, one without recent rounds, one with nothing open and a failed count apart', () => {
     expect(noReadsState(p(1), 1)).toBe('new');
-    expect(noReadsState(p(0), null)).toBe('new');
+    expect(noReadsState(p(0), 0)).toBe('new');
     expect(noReadsState(p(1), 9)).toBe('resting');
     expect(noReadsState(p(9), 9)).toBe('clear');
     expect(noReadsState(null, 9)).toBe('unknown');
+  });
+
+  it('a player back in August, whose season count is empty, is not told they are new', () => {
+    expect(noReadsState(p(0, true), 0)).toBe('resting');
+    expect(noReadsState(p(0, true), null)).toBe('resting');
+  });
+
+  it('a count that did not load is never told as no rounds', () => {
+    expect(noReadsState(p(0), null)).toBe('unknown');
+  });
+
+  it('a round is older only once it is outside the engine’s own window', () => {
+    expect(roundIsOlder('2026-09-24', '2026-12-23', 90)).toBe(false);
+    expect(roundIsOlder('2026-09-23', '2026-12-23', 90)).toBe(true);
+    expect(roundIsOlder(null, '2026-12-23', 90)).toBe(false);
   });
 
   it('says the engine’s own floor and window, and no number when they did not load', () => {

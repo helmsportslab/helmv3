@@ -11,7 +11,7 @@ import { goalsVisibleToCoach } from '@/lib/coachhelm/v3/goals/visibility';
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import type { Goal } from '@/lib/coachhelm/v3/goals/types';
 import { loadPlayerHelmGate, loadProposals, playerTeam, roundsProgress, topInsights, type ChRoundsProgress } from './coachhelm';
-import { splitFirm } from './coachhelm-firm';
+import { isNotEnoughYet, splitFirm } from './coachhelm-firm';
 import { playerDiveCore } from './coachhelm-dive';
 import { coachDiveCore, loadCoachPlayerStanding, type ChCoachPlayerScope } from './coachhelm-player';
 import { firstName, partitionInsights, type ChHelmLifecycle } from './coachhelm-shape';
@@ -25,7 +25,7 @@ import { holeRounds } from './round-scope';
 import { teamLastTenStrokesGained } from './stats-team-sg';
 import { readTextFor } from './coachhelm-voice';
 import { V3_ENGINE_FILTER } from '@/lib/coachhelm/v3/insight-visibility';
-import { fileDay, oldReadsLine, teamFigureOf, toChFileField, toChFilePlan, toChFileSgOver, toChFileTrack, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileRosterRow, type ChFileTrack, type ChFocusRow, type ChPlayerFile, type ChPlayerWeek } from './coachhelm-file-shape';
+import { fileDay, oldReadsLine, roundIsOlder, teamFigureOf, toChFileField, toChFilePlan, toChFileSgOver, toChFileTrack, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileRosterRow, type ChFileTrack, type ChFocusRow, type ChPlayerFile, type ChPlayerWeek } from './coachhelm-file-shape';
 import type { ChViewLoad } from './coachhelm-views-shape';
 import type { ChStanding } from './coachhelm-standing-shape';
 
@@ -145,18 +145,20 @@ async function loadOwnPlan(supabase: Supabase, playerId: string, row: PlanRow | 
   }
 }
 
-/** The player's own goal for this focus, else the first of theirs: every goal on the player is theirs to see. */
+/** The player's own goal made from this focus's read, or null: a goal about something else is never drawn as this plan's. */
 async function ownGoal(playerId: string, row: Pick<ChFocusRow, 'from_insight_id'> | null): Promise<Goal | null> {
   const [active, done] = await Promise.all([loadActiveGoals(playerId), loadRecentlyAchievedGoals(playerId)]);
   const mine = [...active, ...done].filter((g) => g.player_id === playerId);
-  return mine.find((g) => row?.from_insight_id && g.origin_insight_id === row.from_insight_id) ?? mine[0] ?? null;
+  return goalFor(mine, row);
 }
 
-/** A goal the coach may see: this team's, coach-made or shared (RLS `goals_coach_view`), never a player's private one (lenses PR 0) or another team's. */
+const goalFor = (goals: readonly Goal[], row: { from_insight_id: string | null } | null): Goal | null => goals.find((g) => row?.from_insight_id && g.origin_insight_id === row.from_insight_id) ?? null;
+
+/** The focus's goal, when the coach may see it: this team's, coach-made or shared (RLS `goals_coach_view`), never a player's private one (lenses PR 0) or another team's. */
 async function fileGoal(scope: ChCoachPlayerScope, row: { from_insight_id: string | null } | null): Promise<Goal | null> {
   const [active, done] = await Promise.all([loadActiveGoals(scope.playerId), loadRecentlyAchievedGoals(scope.playerId)]);
   const mine = goalsVisibleToCoach([...active, ...done], scope.teamId).filter((g) => g.player_id === scope.playerId);
-  return mine.find((g) => row?.from_insight_id && g.origin_insight_id === row.from_insight_id) ?? mine[0] ?? null;
+  return goalFor(mine, row);
 }
 
 async function filePractice(supabase: Supabase, row: { id: string; drill_ids: string[] | null } | null): Promise<ChFilePlan['practice']> {
@@ -248,15 +250,20 @@ export async function loadFileIntent(scope: ChCoachPlayerScope): Promise<ChFileI
   }
 }
 
-/** Every coach's focuses on this player this season, with who set each one (not `ChTrackRecord`, which is team-wide). `undefined`: the read failed. */
+/**
+ * This team's focuses on this player this season, whichever of its coaches set them, with who set each one (not `ChTrackRecord`, which
+ * is team-wide). A focus from another team the player was on is not this coach's to see; one with no team on it is kept only when this
+ * coach set it. `undefined`: the read failed.
+ */
 export async function loadFileTrack(scope: ChCoachPlayerScope, zone: string): Promise<ChFileTrack | undefined> {
   try {
     const supabase = await createClient();
     const since = seasonStartDate(new Date(), zone);
-    const { data, error } = await supabase.from('golf_player_focus_areas').select('id, title, outcome_status, completed_at, from_insight_id, created_at, coach_id').eq('player_id', scope.playerId).gte('created_at', since).order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('golf_player_focus_areas').select('id, title, outcome_status, completed_at, from_insight_id, created_at, coach_id, team_id').eq('player_id', scope.playerId).gte('created_at', since).order('created_at', { ascending: false });
     if (error) throw error;
-    const [attribution, words] = await Promise.all([readAttributionForPlayer(supabase, scope.playerId), coachWords(supabase, (data ?? []).map((r) => r.coach_id))]);
-    return toChFileTrack((data ?? []).map((r) => ({ ...r, coach: r.coach_id ? words.get(r.coach_id) : undefined })), attribution.ok ? attribution.rows : [], zone);
+    const ours = (data ?? []).filter((r) => (r.team_id ? r.team_id === scope.teamId : r.coach_id === scope.coachId));
+    const [attribution, words] = await Promise.all([readAttributionForPlayer(supabase, scope.playerId), coachWords(supabase, ours.map((r) => r.coach_id))]);
+    return toChFileTrack(ours.map((r) => ({ ...r, coach: r.coach_id ? words.get(r.coach_id) : undefined })), attribution.ok ? attribution.rows : [], zone);
   } catch (err) {
     log('track', err);
     return undefined;
@@ -336,14 +343,21 @@ async function loadFileDismissed(scope: ChCoachPlayerScope): Promise<ChFileCards
   }
 }
 
-function coachCards(list: ChDeepInsight[], rows: readonly PlayerStanding[], cleared: ChFileCards['cleared']): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more'> {
+/** What a read says of itself when the support pass has not rated it: the sample-size word ("Solid read") would claim more. */
+const UNRATED_WORD = 'Not firm yet';
+
+/** `raw`: the stored rows, whose rating picks the lead as it does on the board and the rail (`splitFirm`). */
+export function coachCards(list: ChDeepInsight[], raw: ReadonlyMap<string, { evidence?: unknown }>, rows: readonly PlayerStanding[], cleared: ChFileCards['cleared']): Pick<ChFileCards, 'feat' | 'featTeam' | 'reads' | 'cleared' | 'working' | 'more'> {
   const { focus } = partitionInsights(
     list.map((d) => d.base),
     undefined,
   );
-  // A read still learning never leads the file; it is in the list's own closed group.
-  const feat = list.find((d) => d.base.id === focus?.id) ?? list.find((d) => !d.base.learning) ?? null;
-  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads: list, cleared, working: [], more: 0 };
+  // Only a firm read leads the file. One still learning is in the list's own closed group; one never rated stays in the list, unclaimed.
+  const rated = list.map((d) => ({ id: d.base.id, evidence: raw.get(d.base.id)?.evidence, d }));
+  const { head } = splitFirm(rated.find((r) => r.id === focus?.id) ?? rated[0], rated);
+  const feat = head?.d ?? null;
+  const reads = rated.map(({ evidence, d }) => (!d.base.learning && isNotEnoughYet(evidence) ? { ...d, firmness: UNRATED_WORD } : d));
+  return { feat, featTeam: feat ? teamFigureOf(rows, feat.base.metric) : null, reads, cleared, working: [], more: 0 };
 }
 
 /** The Board's own caps, in the Board's order, so the lens and the player's "Your week" draw the same reads (S-FILE.lens 3). */
@@ -359,7 +373,7 @@ export function playerCards(list: ChDeepInsight[], rows: readonly PlayerStanding
 }
 
 /** The engine's count with the newest round's day beside it. */
-const progressOf = (counted: ChRoundsProgress | null, lastRound: string | null | undefined, zone: string): ChFileProgress | null => (counted ? { ...counted, lastRound: fileDay(lastRound, zone) } : null);
+const progressOf = (counted: ChRoundsProgress | null, lastRound: string | null | undefined, zone: string): ChFileProgress | null => (counted ? { ...counted, lastRound: fileDay(lastRound, zone), older: roundIsOlder(lastRound, isoDay(new Date(), zone), counted.days) } : null);
 
 const readsFrom = (lastRound: string | null | undefined, zone: string): string | null => {
   const now = new Date();
@@ -369,7 +383,7 @@ const readsFrom = (lastRound: string | null | undefined, zone: string): string |
 /** One coach's file on one player: one `coach_feed` set per view (W-LNS-3); the lens records nothing (W-LNS-4). */
 export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }): Promise<ChViewLoad<ChPlayerFile>> {
   const { scope } = input;
-  const { load, lens } = await coachDiveCore({ scope }, { exampleRounds: true, lens: true });
+  const { load, raw, lens } = await coachDiveCore({ scope }, { exampleRounds: true, lens: true });
   if (load.status !== 'ready') return load;
   try {
     const supabase = await createClient();
@@ -400,7 +414,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     // (when the read carries no team figure) and the link to the Standing page.
     const basis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
     const from = readsFrom(scope.lastRound, zone);
-    const cards: ChFileCards = { from, ...coachCards(load.data.list, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
+    const cards: ChFileCards = { from, ...coachCards(load.data.list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
     const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: lensField ?? null } : null;
     const failed: ChPlayerFile['failed'] = {
       ...(sgRounds === null ? { sg: true as const } : {}),
