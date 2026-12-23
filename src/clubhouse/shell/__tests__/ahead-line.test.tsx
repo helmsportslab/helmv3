@@ -97,4 +97,26 @@ describe('pages fetched ahead (ALL-C24)', () => {
     land(TABS[1]!);
     expect(asked()).toEqual([TABS[1], D]);
   });
+
+  it('an empty line sets no timer, and the page it was waiting for still goes first when someone joins again', () => {
+    const got: string[] = [];
+    const who = (href: string) => ({ rank: 0 as const, idle: false, wants: () => [href], ask: (h: string) => void got.push(h) });
+    const leave = joinAheadLine(who('first'));
+    expect(got).toEqual(['first']);
+    leave();
+    expect(vi.getTimerCount()).toBe(0);
+    joinAheadLine(who('second'));
+    expect(got).toEqual(['first']);
+    land('first');
+    expect(got).toEqual(['first', 'second']);
+  });
+
+  it('one that leaves while it is being asked sets no more timers either', () => {
+    ready = 'loading';
+    const leave = joinAheadLine({ rank: 0, idle: false, wants: () => ['row-1'], ask: () => leave() });
+    ready = 'complete';
+    advance(CH_AHEAD_LOOK_MS);
+    advance(CH_AHEAD_LOOK_MS);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
