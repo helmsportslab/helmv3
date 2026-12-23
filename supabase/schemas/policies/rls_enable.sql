@@ -675,3 +675,12 @@ ALTER TABLE "public"."golf_content_reports" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."golf_user_blocks" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "public"."golf_trip_travelers" ENABLE ROW LEVEL SECURITY;
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+ALTER TABLE public.golf_account_suspensions ENABLE ROW LEVEL SECURITY;
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+ALTER TABLE public.golf_message_edits ENABLE ROW LEVEL SECURITY;
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+ALTER TABLE public.golf_conversation_departures ENABLE ROW LEVEL SECURITY;

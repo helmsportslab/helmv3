@@ -539,6 +539,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_conversation_participants" (
     "muted_until" timestamp with time zone,
     "hidden_at" timestamp with time zone,
     "sees_from" timestamp with time zone,
+    "marked_unread_at" timestamp with time zone,
     CONSTRAINT "golf_participants_notification_level_check" CHECK (("notification_level" = ANY (ARRAY['all'::"text", 'mentions'::"text", 'muted'::"text"])))
 );
 
@@ -1418,7 +1419,7 @@ CREATE TABLE IF NOT EXISTS "public"."golf_player_standing" (
 
 ALTER TABLE "public"."golf_player_standing" OWNER TO "postgres";
 
-CREATE TABLE IF NOT EXISTS public.golf_player_standing_season (
+CREATE TABLE IF NOT EXISTS "public"."golf_player_standing_season" (
   player_id uuid NOT NULL REFERENCES public.golf_players (id) ON DELETE CASCADE,
   metric_id text NOT NULL REFERENCES public.golf_metrics (metric_id) ON DELETE RESTRICT,
   player_value numeric NOT NULL,
@@ -1443,7 +1444,7 @@ CREATE TABLE IF NOT EXISTS public.golf_player_standing_season (
 
 ALTER TABLE public.golf_player_standing_season OWNER TO "postgres";
 
-CREATE TABLE IF NOT EXISTS public.golf_standing_refresh_queue (
+CREATE TABLE IF NOT EXISTS "public"."golf_standing_refresh_queue" (
   team_id uuid PRIMARY KEY REFERENCES public.golf_teams (id) ON DELETE CASCADE,
   first_marked_at timestamptz NOT NULL DEFAULT now(),
   marked_at timestamptz NOT NULL DEFAULT now(),
@@ -2920,3 +2921,27 @@ CREATE TABLE "public"."golf_trip_travelers" (
 );
 
 ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";
+
+-- From 20261223090000_golf_account_suspensions.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_account_suspensions" (
+    user_id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+    suspended_at timestamptz NOT NULL DEFAULT now(),
+    suspended_by uuid REFERENCES auth.users (id) ON DELETE SET NULL,
+    report_id uuid
+);
+
+-- From 20261223090400_golf_message_edit_window.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_message_edits" (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    message_id uuid NOT NULL REFERENCES public.golf_messages (id) ON DELETE CASCADE,
+    content text NOT NULL,
+    replaced_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- From 20261223090500_golf_group_departures.sql (HELD)
+CREATE TABLE IF NOT EXISTS "public"."golf_conversation_departures" (
+    conversation_id uuid NOT NULL REFERENCES public.golf_conversations (id) ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    left_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (conversation_id, user_id)
+);
