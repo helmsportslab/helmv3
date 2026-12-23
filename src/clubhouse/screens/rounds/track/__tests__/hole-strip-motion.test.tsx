@@ -13,7 +13,7 @@ type Played = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOp
 let played: Played[] = [];
 let origAnimate: typeof HTMLElement.prototype.animate | undefined;
 let reduce = false;
-const IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const IOS = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
 
 beforeEach(() => {
   played = [];
@@ -61,7 +61,7 @@ describe('holing out on the strip', () => {
     rerender(<TrackStrip holes={holes(11)} current={11} onJump={() => {}} />);
     const [move] = plateMoves();
     expect(move).toBeDefined();
-    expect(move!.options.duration).toBe(260);
+    expect(move!.options.duration).toBe(300);
     expect(move!.options.easing).toBe(IOS);
     expect(move!.keyframes[0]!.transform).toBe('translate(-44px, 0px)');
     expect(move!.keyframes.at(-1)!.transform).toBe('none');
@@ -84,7 +84,7 @@ describe('holing out on the strip', () => {
       { opacity: 0, transform: 'scale(0.8)' },
       { opacity: 1, transform: 'none' },
     ]);
-    expect(marks[0]!.options).toMatchObject({ duration: 280, easing: IOS });
+    expect(marks[0]!.options).toMatchObject({ duration: 300, easing: IOS });
   });
 
   it('a wrap in play order (18 to 1 on a shotgun start) fades the plate in where it lands, never sweeping back', async () => {

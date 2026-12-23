@@ -99,7 +99,7 @@ describe('MOT-EMP-2', () => {
     result.current(el, 0.8, { once: true, fade: true });
     expect(animate).toHaveBeenCalledTimes(1);
     expect(animate.mock.calls[0]![0]).toEqual([{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]);
-    expect(tokenBeat(false)).toBe(520);
+    expect(tokenBeat(false)).toBe(525);
     expect(tokenBeat(true)).toBe(200);
   });
 });

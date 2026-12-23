@@ -118,7 +118,7 @@ function useSkeletonReveal(frame: RefObject<HTMLDivElement | null>, routeKey: st
         .filter((n): n is HTMLElement => n instanceof HTMLElement && n.isConnected);
       // RD-011: the placeholder fades out as the content fades in, the same frame, on the quick beat, with no travel.
       // Opacity only, so it never moves anything.
-      const duration = CH_DUR.quick;
+      const duration = CH_DUR.quick * 1000;
       const easing = `cubic-bezier(${CH_EASE.join(', ')})`;
       const tops = arrived.filter((n) => !arrived.some((o) => o !== n && o.contains(n)));
       for (const n of tops) {

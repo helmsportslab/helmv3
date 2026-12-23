@@ -604,7 +604,7 @@ describe('the sign-in micro-motion', () => {
     expect(animate).toHaveBeenCalledTimes(2);
     expect(animate.mock.calls[0]?.[0]).toEqual([{ transform: 'translateY(37px)' }, { transform: 'translateY(0)' }]);
     expect(animate.mock.calls[1]?.[0]).toEqual([{ transform: 'translateY(-75px)' }, { transform: 'translateY(0)' }]);
-    expect(animate.mock.calls[1]?.[1]).toMatchObject({ duration: 260, id: 'ch-au-glide' });
+    expect(animate.mock.calls[1]?.[1]).toMatchObject({ duration: 300, id: 'ch-au-glide' });
     // Nothing captured, nothing played; and reduced motion takes the new layout at once.
     animate.mockClear();
     formGliding = false;

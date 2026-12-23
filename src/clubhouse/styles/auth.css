@@ -1720,12 +1720,6 @@ html[data-fw-theme='dark'] .ch-au-wl-mark b {
 html[data-fw-theme='dark'] .ch-au-input[data-invalid='true'] {
   box-shadow: 0 0 0 1px var(--ch-danger-600), 0 0 0 4px rgb(239 133 118 / 0.14);
 }
-/* The unlit key: engraved into the dark paper, so the word's catch-light falls below it as a shadow, not a glow. */
-html[data-fw-theme='dark'] .ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  color: var(--ch-ink-500);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
-  box-shadow: 0 0 0 1px rgb(237 231 216 / 0.06);
-}
 /* The welcome's reading plane: the night paper, not the day's ivory, under the ivory type. The hour's own night scrim
    ([data-dark], navy) still wins where the sky is dark. */
 html[data-fw-theme='dark'] .ch-au-wl-scrim {

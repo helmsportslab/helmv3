@@ -38,7 +38,7 @@ export function RunTime({ value, className }: { value: string; className?: strin
 }
 
 /**
- * The end time's wash: the linen selection (`--ch-sel`) in and out on the iOS curve over the reveal beat (520 ms, in then out), once per change after
+ * The end time's wash: the linen selection (`--ch-sel`) in and out on the iOS curve over the reveal beat (525 ms, in then out), once per change after
  * mount, with motion on only. A background on a few words of text: nothing moves, nothing reflows.
  */
 export function RunEnds({ value, children }: { value: string; children: ReactNode }) {

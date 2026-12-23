@@ -388,7 +388,9 @@ describe('Messages · actions that fail', () => {
   });
 
   it('CH-1902 the Messages progress notice ends when mute settles and its failure stays visible', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Only the timeouts are faked. A clock left five seconds ahead of the real one made motion, which times its frames
+    // on it, crawl through every later exit in this file.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       let finish!: (result: { success: boolean; error: string }) => void;
@@ -586,7 +588,7 @@ describe('Messages · empty and loading', () => {
     </LazyMotion>
   );
 
-  it('3.5 late content: the rail waits 150 ms before its skeleton, and the conversations that replace it fade in over 180 ms, opacity only', async () => {
+  it('3.5 late content: the rail waits 150 ms before its skeleton, and the conversations that replace it fade in over 300 ms, opacity only', async () => {
     const runs = recordFades();
     live.convs.conversations = [];
     live.convs.loading = true;
@@ -602,10 +604,10 @@ describe('Messages · empty and loading', () => {
     const body = document.querySelector('.ch-ms-rail__body');
     const fade = runs.find((r) => r.el === body);
     expect(fade?.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(fade?.opts.duration).toBe(180);
+    expect(fade?.opts.duration).toBe(300);
   });
 
-  it('3.5 late content: messages that replace the thread skeleton fade in over 180 ms, opacity only', async () => {
+  it('3.5 late content: messages that replace the thread skeleton fade in over 300 ms, opacity only', async () => {
     const runs = recordFades();
     live.msgs.messages = [];
     live.msgs.loading = true;
@@ -616,7 +618,7 @@ describe('Messages · empty and loading', () => {
     view.rerender(tree());
     await waitFor(() => expect(code('CH-7403')).toBeNull());
     const fade = runs.find((r) => r.el.classList.contains('ch-ms-msgs') && JSON.stringify(r.frames) === JSON.stringify([{ opacity: 0 }, { opacity: 1 }]));
-    expect(fade?.opts.duration).toBe(180);
+    expect(fade?.opts.duration).toBe(300);
     expect(fade?.frames.some((f) => 'transform' in f)).toBe(false);
   });
 });
