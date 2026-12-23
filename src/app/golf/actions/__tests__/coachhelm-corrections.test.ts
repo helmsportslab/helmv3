@@ -13,6 +13,7 @@ const OTHER_TEAM = 'team-2';
 const ROUND = 'round-1';
 
 interface Calls {
+  db: 'session' | 'server';
   table: string;
   op: 'select' | 'insert';
   filters: Record<string, unknown>;
@@ -34,6 +35,7 @@ const state = vi.hoisted(() => ({
     error: { code?: string; message?: string } | null;
   },
   inserts: [] as Array<{ table: string; payload: unknown }>,
+  insertedBy: [] as string[],
   tablesTouched: [] as string[],
   logServerError: vi.fn(async (..._args: unknown[]) => undefined),
 }));
@@ -46,7 +48,10 @@ vi.mock('@/lib/server-error-logger', () => ({ logServerError: state.logServerErr
 function respond(calls: Calls): { data: unknown; error: unknown } {
   switch (calls.table) {
     case 'golf_coach_insights':
-      return { data: state.insight, error: state.insightError };
+      if (state.insightError) return { data: null, error: state.insightError };
+      // A player's own sign-in reads no row of this table; the server's client reads only the player it was asked for.
+      if (calls.db === 'session') return { data: state.coach ? state.insight : null, error: null };
+      return { data: state.insight?.player_id === calls.filters.player_id ? state.insight : null, error: null };
     case 'golf_coaches':
       return { data: state.coach, error: null };
     case 'golf_team_coach_staff':
@@ -66,9 +71,9 @@ function respond(calls: Calls): { data: unknown; error: unknown } {
   }
 }
 
-function builder(table: string) {
+function builder(table: string, db: Calls['db'] = 'session') {
   state.tablesTouched.push(table);
-  const calls: Calls = { table, op: 'select', filters: {} };
+  const calls: Calls = { db, table, op: 'select', filters: {} };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const b: any = {
     select: () => b,
@@ -76,12 +81,17 @@ function builder(table: string) {
       calls.filters[k] = v;
       return b;
     },
+    or: () => b,
+    in: () => b,
+    neq: () => b,
+    not: () => b,
     order: () => b,
     limit: () => b,
     insert: (payload: unknown) => {
       calls.op = 'insert';
       calls.payload = payload;
       state.inserts.push({ table, payload });
+      state.insertedBy.push(db);
       return b;
     },
     maybeSingle: async () => respond(calls),
@@ -97,6 +107,11 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
     from: (table: string) => builder(table),
   }),
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ from: (table: string) => builder(table, 'server') }),
 }));
 
 import { recordCoachHelmCorrection } from '../coachhelm-corrections';
@@ -118,6 +133,7 @@ beforeEach(() => {
   state.roundsError = null;
   state.insertResult = { data: { id: 'corr-1' }, error: null };
   state.inserts = [];
+  state.insertedBy = [];
   state.tablesTouched = [];
   state.logServerError.mockClear();
 });
@@ -193,6 +209,7 @@ describe('recordCoachHelmCorrection: who may correct', () => {
       freeText: '  He has been working on this.  ',
     });
     expect(result).toEqual({ status: 'recorded', id: 'corr-1' });
+    expect(state.insertedBy).toEqual(['session']);
     expect(state.inserts).toEqual([
       {
         table: 'golf_coachhelm_corrections',
@@ -229,6 +246,7 @@ describe('recordCoachHelmCorrection: who may correct', () => {
     const result = await recordCoachHelmCorrection({ insightId: INSIGHT, kind: 'confirm' });
     expect(result.status).toBe('recorded');
     expect(state.inserts[0]?.payload).toMatchObject({ author_role: 'player', team_id: TEAM });
+    expect(state.insertedBy).toEqual(['server']);
   });
 
   it('the player on a read tagged with a team they left: team_id null (RLS binds it)', async () => {

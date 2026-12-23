@@ -5,8 +5,11 @@ import { WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useOfflineSyncStatus } from '@/stores/offline-sync-store';
 import { Icon } from '../ui/Icon';
-import { CH_DUR, CH_EASE_IOS, CH_EASE_OUT, chFade } from '../lib/motion';
-import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
+import { useToast } from '../ui/Toast';
+import { chFade } from '../lib/motion';
+import { useChMotionMode } from '../lib/reduced-motion';
+import { formatClock } from '../lib/dates';
+import { useChClockText } from '../lib/use-clock';
 import { chTrail } from '../lib/track';
 import { plural } from '../lib/plural';
 import { usePhoneChromeState } from './phone-chrome';
@@ -17,89 +20,83 @@ export function pendingLine(total: number): string | null {
   return `${plural(total, 'change')} saved on this device will sync when you reconnect.`;
 }
 
-/** The banner's arrival: down from under the bar over the base beat on the iOS curve (motion audit 2026-12-03, L7). */
-const IN = { duration: CH_DUR.base, ease: [...CH_EASE_IOS] as [number, number, number, number] };
-/** Its way out: back up under the bar over the quick beat on ease-out, the curve things leaving ride. */
-const OUT = { duration: CH_DUR.quick, ease: [...CH_EASE_OUT] as [number, number, number, number] };
+/** What still works, said in full: to VoiceOver as the connection drops, and to anyone who taps the line. */
+const WORDS = 'You can keep reading and keep scoring a round; other changes need a connection.';
 
 /**
- * CH-1901: a slim banner under the top bar while the device is offline. Saves
- * are refused with CH-1903 instead of spinning; only round scoring keeps going
- * (it is held on the device and synced later), so the copy says exactly that.
- * When the offline queue holds anything, the banner counts it. The banner
- * clears itself when the connection comes back.
+ * CH-1901: one short line in the top bar while the device is offline, "Offline · as of 2:41 PM", and the rest on a tap.
+ * Saves are refused with CH-1903 instead of spinning; only round scoring keeps going (it is held on the device and
+ * synced later), so the words say exactly that, and count what the offline queue holds. The line goes when the connection
+ * comes back.
  *
- * It lies over the page, never in its flow (motion audit 2026-12-03, L7 and F8): a sticky banner in the flow pushed the
- * page down about 35 px as the connection dropped and pulled it back up as it returned. A zero-height anchor rides
- * under the bar (sticky, so it stays inside the canvas on a desk and clear of the sidebar), and the banner hangs from
- * it: it slides down from under the bar, `translateY(-100%)` to 0, over 260 ms on the iOS curve, and goes back up over
- * 180 ms on ease-out, transform and opacity only, and only for a change after mount: a page that opens offline shows
- * it in place. Under Reduce Motion it fades over the quick beat; with Animations off it
- * is there at once. No haptic marks a network drop (the haptic map: nothing on a network drop).
+ * It has its own room in the bar (shell.css .ch-offline): on a phone the bar's title moves up for it, on a desk it
+ * stands before the bar's keys. It was a strip laid over the top of the page, where it covered the page's title
+ * (every-page-39); in the page's flow it pushed the page down (motion audit 2026-12-03, L7). In the bar it does neither.
+ * It fades, and only for a change after mount: a page that opens offline shows it at once. No haptic marks a network drop.
+ *
+ * The time is when the page on screen last came from the server: its arrival, or the last refresh. A page opened with no
+ * signal was fetched at some earlier moment nobody noted, so it shows no time instead of a wrong one.
  *
  * What VoiceOver hears comes from one status line that is on the page from the start and is filled as the connection
- * drops: a live region mounted with its words already in it is often not read at all (MDN, ARIA live regions). The drawn
- * banner is hidden from assistive tech so the words are said once (audit 2026-12-03, L1-L2).
+ * drops: a live region mounted with its words already in it is often not read at all (MDN, ARIA live regions).
  */
-export function OfflineBanner() {
+export function OfflineBanner({ pathname, loaded }: {
+  pathname?: string;
+  /** What the server last sent the shell: a new one with every refresh. */
+  loaded?: unknown;
+}) {
   const [offline, setOffline] = useState(false);
-  // Whether the connection has changed since the shell mounted: only then does the banner slide. A page that opens
-  // already offline shows it at once (motion gate, first paint: nothing animates as the screen opens).
-  const [changed, setChanged] = useState(false);
-  const reduced = useChReducedMotion();
+  const [asOf, setAsOf] = useState<Date | null>(null);
   const mode = useChMotionMode();
+  const toast = useToast();
+  const clock = useChClockText();
   const pending = pendingLine(useOfflineSyncStatus().pendingCount.total);
-  // An immersive screen (the shot screen) hides the top bar, so the sticky banner sat over its Exit and Card and pushed
-  // its result chips under the bar (F-0011). It steps aside there; the screen says offline itself (the track's CH-11901).
+  // An immersive screen (the shot screen) hides the top bar and says offline itself (the track's CH-11901).
   const { immersive } = usePhoneChromeState();
+  useEffect(() => setAsOf(navigator.onLine === false ? null : new Date()), [pathname, loaded]);
   useEffect(() => {
     const sync = () => {
       const now = navigator.onLine === false;
       setOffline((was) => {
-        if (was !== now) {
-          // CH-1605: the banner comes and goes. CH-1706's warning haptic on the drop is retired: the map has nothing on a
-          // network drop (motion audit 2026-12-03, B7), and the banner says it.
-          chTrail(now ? 'went offline' : 'back online');
-        }
+        // CH-1605: the line comes and goes. The haptic map has nothing on a network drop (motion audit 2026-12-03, B7).
+        if (was !== now) chTrail(now ? 'went offline' : 'back online');
         return now;
       });
     };
-    const change = () => {
-      setChanged(true);
-      sync();
-    };
     sync();
-    window.addEventListener('online', change);
-    window.addEventListener('offline', change);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
     return () => {
-      window.removeEventListener('online', change);
-      window.removeEventListener('offline', change);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
     };
   }, []);
   const shown = offline && !immersive;
-  const words = 'You’re offline. You can keep reading and keep scoring a round; other changes need a connection.';
+  const rest = pending ? `${WORDS} ${pending}` : WORDS;
   return (
     <>
       <p className="ch-sr-only" role="status">
-        {shown ? (pending ? `${words} ${pending}` : words) : ''}
+        {shown ? `You’re offline. ${rest}` : ''}
       </p>
       <div className="ch-offline-anchor">
         <AnimatePresence initial={false}>
           {shown && (
-            <m.div
+            <m.button
+              type="button"
               className="ch-offline"
-              aria-hidden="true"
+              data-ctl="CTL-P001-091"
               data-ch-code="CH-1901"
-              initial={!changed ? false : reduced ? { opacity: 0 } : { opacity: 1, transform: 'translateY(-100%)' }}
-              animate={{ opacity: 1, transform: 'translateY(0%)', transition: reduced ? chFade(mode) : IN }}
-              exit={reduced ? { opacity: 0, transition: chFade(mode) } : { opacity: 0, transform: 'translateY(-100%)', transition: OUT }}
+              onClick={() => toast({ tone: 'error', title: 'You’re offline', body: rest, code: 'CH-1901', reported: true, replace: 'offline' })}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: chFade(mode) }}
+              exit={{ opacity: 0, transition: chFade(mode) }}
             >
-              <Icon icon={WifiOff} size={15} />
-              <span>
-                {words}
-                {pending && <span data-ch-offline-pending=""> {pending}</span>}
+              <Icon icon={WifiOff} size={12} />
+              <span className="ch-offline__t ch-num">
+                Offline{asOf && <span className="ch-offline__at"> · as of {clock(formatClock(asOf))}</span>}
               </span>
-            </m.div>
+              {pending && <span className="ch-sr-only" data-ch-offline-pending=""> {pending}</span>}
+            </m.button>
           )}
         </AnimatePresence>
       </div>

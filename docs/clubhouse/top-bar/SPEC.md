@@ -27,13 +27,16 @@ back button.
 | --- | --- | --- |
 | Lead group (left) | Section-menu button, brass Glyph | One 44px-tall capsule, hairline divider between the two. The Glyph opens the section menu too, so the whole group is one big target. |
 | Title | Page title, between the groups | As today. |
-| Trail group (right) | CoachHelm, Bell | One capsule, same build. The Bell's badge sits on the Bell, inside the group. |
+| Trail group (right) | Search (a coach), CoachHelm, Bell | One capsule, same build. Search leaves the bar under 390px and beside a page's own action; the section menu's first row opens it everywhere. The Bell's badge sits on the Bell, inside the group. |
 | Page action | e.g. Roster's invite button | Stays outside the groups, at its own place, so the groups always mean the same thing on every screen. |
 
 Each button is at least 44 x 44pt. The tabs, the section menu and its motion are
 unchanged.
 
 ## 3. Glass search (desktop)
+
+A tablet gets the same panel with no key caps. A coach's phone gets the same
+search as a full sheet (SET-C32, `changes/2026-12-23-phone-search.md`).
 
 Opened by the field or ⌘K. 640px wide, top of the panel 14px under the top
 bar, centred on the canvas column (not the window), so it lines up with the

@@ -195,6 +195,11 @@ export function holdLastGood(prev: MenuExtra | undefined, next: MenuExtra, now: 
   return out;
 }
 
+/** True when Up next holds an event, not one of its three lines about the calendar (`kind` is then "Up next" alone). */
+export function isRealUpNext(next: MenuUpNext): boolean {
+  return next.kind !== 'Up next';
+}
+
 /** The Up next card (SPEC 3.1). */
 export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?: string): MenuUpNext {
   const eyebrow = `Today · ${shortDate(now, timeZone)}`;

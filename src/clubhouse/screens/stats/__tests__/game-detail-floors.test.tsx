@@ -56,3 +56,23 @@ describe('rate floors on Game detail (A7)', () => {
     expect(sand.note).toBe('Tour 50%');
   });
 });
+
+/** The putting lead names the range that costs the most putts, not the widest gap in rate (Stats root causes, stats-04). */
+describe('the range that costs the most', () => {
+  const lead = () => document.querySelector('#gm-putting .ch-gm__t p')!.textContent!;
+  const band = (label: string, made: number, attempts: number, bench: number) => ({ label, made, attempts, bench });
+  const putts = (bands: Array<ReturnType<typeof band>>, holesPlayed: number) =>
+    render(
+      <div className="ch-root" data-ui="clubhouse">
+        <GameDetail s={{ ...base, holesPlayed }} x={PREVIEW_PLAYER.extra} puttBands={bands} bench={PREVIEW_PLAYER.bench} first="Jonah" rounds={6} window={PREVIEW_PLAYER.window} />
+      </div>,
+    );
+  it('60 putts losing 9.6 outrank 10 putts losing 3.1, and the cost is said', () => {
+    putts([band('5–10 ft', 24, 60, 56), band('10–15 ft', 0, 10, 31)], 108);
+    expect(lead()).toBe('From 5–10 feet Jonah makes 40%. The Tour rate is 56%, so that range costs the most, about 1.6 putts a round.');
+  });
+  it('under 30 putts it is an early read', () => {
+    putts([band('5–10 ft', 8, 20, 56)], 108);
+    expect(lead()).toMatch(/costs the most, about 0\.5 putts a round\. An early read from 20 putts\.$/);
+  });
+});

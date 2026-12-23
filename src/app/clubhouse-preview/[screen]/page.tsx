@@ -18,11 +18,16 @@ import { PreviewRounds, PreviewTeamRounds } from '@/clubhouse/preview/PreviewRou
 import { PreviewTracking } from '@/clubhouse/preview/PreviewTracking';
 import { PreviewSetup } from '@/clubhouse/preview/PreviewSetup';
 import { RoundReview } from '@/clubhouse/screens/rounds/RoundReview';
-import { RoundReviewSkeleton, RoundsSkeleton } from '@/clubhouse/screens/rounds/RoundsSkeleton';
+import { CourseHistorySkeleton, RoundRecoverSkeleton, RoundReviewSkeleton, RoundsSkeleton } from '@/clubhouse/screens/rounds/RoundsSkeleton';
+import { CoursePage } from '@/clubhouse/screens/rounds/CoursePage';
+import { CourseLoadFailed } from '@/clubhouse/screens/rounds/CourseLoadFailed';
+import { PreviewRoundRecover } from '@/clubhouse/preview/PreviewRoundRecover';
+import { PREVIEW_COURSE_HISTORY, PREVIEW_COURSE_HISTORY_COACH, PREVIEW_COURSE_HISTORY_LONG, PREVIEW_COURSE_HISTORY_ONE } from '@/clubhouse/preview/fixtures-course-history';
 import { previewViewer } from '@/clubhouse/preview/viewer';
 import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH, PREVIEW_REVIEW_COACH_NOTED, PREVIEW_REVIEW_NOTE_FAILED, PREVIEW_REVIEW_PLAYER_NOTED, PREVIEW_REVIEW_HOLE_BY_HOLE, PREVIEW_REVIEW_NO_HOLES, PREVIEW_REVIEW_NO_SG, PREVIEW_REVIEW_NO_SHOTS, PREVIEW_REVIEW_TOTAL_ONLY, PREVIEW_REVIEW_DEBRIEF, PREVIEW_REVIEW_DEBRIEF_THIN } from '@/clubhouse/preview/fixtures-round-review';
 import { PREVIEW_ROUNDS, PREVIEW_ROUNDS_EMPTY, PREVIEW_ROUNDS_FAILED, PREVIEW_ROUNDS_IDLE, PREVIEW_ROUNDS_MANY, PREVIEW_ROUNDS_NO_SEASON, PREVIEW_ROUNDS_UNFINISHED_FAILED } from '@/clubhouse/preview/fixtures-rounds';
 import '@/clubhouse/styles/rounds.css';
+import '@/clubhouse/styles/rounds-recover.css';
 import { TeamRoundsSkeleton } from '@/clubhouse/screens/rounds/TeamRoundsSkeleton';
 import { WhatsNew } from '@/clubhouse/screens/whats-new/WhatsNew';
 import { WhatsNewSkeleton } from '@/clubhouse/screens/whats-new/WhatsNewSkeleton';
@@ -208,6 +213,8 @@ import { ChClockProvider } from '@/clubhouse/lib/use-clock';
  *   /clubhouse-preview/rounds ?state=idle | many | empty | noseason | failed | unfinished-failed | failwrites   (Jonah)
  *   /clubhouse-preview/team-rounds ?state=loaded (default) | player | pnone | live | wd | one | practice | nomatch | stale | long | loading | error | empty | earlier | unscored | eventserror | rosterfailed | noroster, &player=<fixture id>   (the coach's Team rounds over the demo season; player opens Theo and pnone Sam, both overridable with &player=; earlier: rounds from before this season; failed is error's old name)
  *   /clubhouse-preview/round ?state=coach | noshots | noholes | total | holebyhole | nosg | failed | notfound | loading, &from=rounds   (a round's review; from=rounds: opened from Team rounds, so a coach's; failed: CH-11206, notfound: CH-11307)
+ *   /clubhouse-preview/course-history ?state=coach | one | long | failed | loading   (one player's rounds at one course; one: a single round, so every average is under its floor)
+ *   /clubhouse-preview/round-recover ?state=one | empty | long | unreadable | partial | failwrites | loading   (the rounds a phone still holds)
  *   /clubhouse-preview/classes ?state=clear | empty | failed | partial | mixed | noteam | loading | failwrites | failsync | read-notschedule | read-fault | read-none | read-warn   (Jonah)
  *   /clubhouse-preview/setup ?state=failcourses | failtees | failholes | failstart | noqualifiers | qualifiersfailed | loading   (new round; loading: CH-11407)
  *   /clubhouse-preview/track ?state=approach | chip | putt | holed | checkpointfail | last | meters | exit | card | summary | submitting | posted | submitfail | saved | phone | saving | retrying   (the shot screen; the last four fake the round's save line, CH-11901)
@@ -388,6 +395,23 @@ export default async function ClubhousePreview({
             data={{ long: PREVIEW_CLASSES_LONG, clear: PREVIEW_CLASSES_CLEAR, empty: PREVIEW_CLASSES_EMPTY, failed: PREVIEW_CLASSES_FAILED, partial: PREVIEW_CLASSES_PARTIAL, mixed: PREVIEW_CLASSES_MIXED }[state ?? ''] ?? PREVIEW_CLASSES}
           />
         ),
+    },
+    'course-history': {
+      path: '/golf/dashboard/rounds/course/n-pine%20hollow%20golf%20club',
+      node:
+        state === 'loading' ? (
+          <CourseHistorySkeleton />
+        ) : state === 'failed' ? (
+          <CourseLoadFailed />
+        ) : state === 'coach' ? (
+          <CoursePage history={PREVIEW_COURSE_HISTORY_COACH} playerName="Jonah Okafor" playerId="jonah" initialHole={null} />
+        ) : (
+          <CoursePage history={state === 'one' ? PREVIEW_COURSE_HISTORY_ONE : state === 'long' ? PREVIEW_COURSE_HISTORY_LONG : PREVIEW_COURSE_HISTORY} playerName={null} playerId={null} initialHole={null} />
+        ),
+    },
+    'round-recover': {
+      path: '/golf/dashboard/rounds/recover',
+      node: state === 'loading' ? <RoundRecoverSkeleton /> : <PreviewRoundRecover key={state ?? 'many'} state={state} />,
     },
     round: {
       path: `/golf/dashboard/rounds/${PREVIEW_REVIEW.id}`,

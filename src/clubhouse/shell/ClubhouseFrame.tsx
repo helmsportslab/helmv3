@@ -12,6 +12,7 @@ import { clubhouseFontVariables } from '../lib/fonts';
 import { chTagSession } from '../lib/track';
 import { chLoadMotionFeatures } from '../lib/motion-features';
 import { chKeepFocusThroughDisable } from '../lib/focus-keeper';
+import { isOffline } from '../lib/use-action';
 import { liftHandoffCurtain } from '../lib/handoff';
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { usePresence } from '@/hooks/use-presence';
@@ -26,7 +27,7 @@ import { DemoTour } from './DemoTour';
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { OfflineBanner } from './OfflineBanner';
+import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
@@ -41,6 +42,8 @@ import { teamSwitchFor } from './team-switch';
 import { AliasWait, NotRebuilt, PlayersOnlyRounds } from './NotRebuilt';
 import { useRelinkEpoch } from './relink';
 import { ClubhouseMarker } from './context';
+import { ShellErrorViewProvider } from '../lib/route-error';
+import { RouteErrorView } from '../ui/Notices';
 import { LightProvider } from './light';
 import { DockProvider, PhoneDock } from './Dock';
 import { PushAsk } from './PushAsk';
@@ -190,7 +193,8 @@ export function ClubhouseFrame({
   // A player's address drops the coach-only parameters it was opened with (F-0066); what the page shows is unchanged.
   const router = useRouter();
   useEffect(() => {
-    if (role !== 'player') return;
+    // Not with no network: a page move the router can't fetch loses the app (this router is above OfflineNav).
+    if (role !== 'player' || isOffline()) return;
     const clean = withoutCoachParams(pathname, search, role);
     if (clean !== search.replace(/^\?/, '')) router.replace(`${pathname}${clean ? `?${clean}` : ''}`, { scroll: false });
   }, [role, pathname, search, router]);
@@ -198,7 +202,8 @@ export function ClubhouseFrame({
   // The live shell renders the animation features above the frame (ChMotionFeatures, below); a preview renders the frame alone.
   const scoped = useContext(ChMotionScope);
   const frame = (
-    <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true}>
+    <ClubhouseMarker role={role} userId={userData.userId ?? null} helmViews={shell.helmViews} fixture={shell.fixture === true} inactiveTeam={role === 'player' ? shell.inactiveTeam : null}>
+      <ShellErrorViewProvider value={RouteErrorView}>
       <LightProvider course={shell.course ?? null} timeZone={shell.timezone ?? null} at={lightAt}>
         <PhoneChromeProvider>
           <SectionSwitchProvider pathname={pathname} role={role} shell={shell}>
@@ -206,6 +211,8 @@ export function ClubhouseFrame({
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>
+                {/* With no network, a tap that would open another page keeps this one and says why (CH-1914). */}
+                <OfflineNav>
                 <CrumbProvider>
                   {/* CoachHelm's consent gate (App Store 5.1.2(i)): every chat below asks it before anything goes to Anthropic. */}
                   <CoachHelmConsentProvider initial={shell.aiConsent ?? null} viewer={role}>
@@ -222,8 +229,7 @@ export function ClubhouseFrame({
                       <div className="ch-app" data-ch-rail={folded ? 'folded' : undefined} data-ch-refresh="on">
                         <Sidebar userData={userData} shell={shell} pathname={pathname} search={search} teamSwitch={teamSwitch} folded={folded} />
                         <div className="ch-canvas" id="ch-canvas">
-                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} />
-                          <OfflineBanner />
+                          <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} loaded={userData} />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
                           <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`}>
                             {rebuilt || !known || dynamicChild ? children : (
@@ -255,8 +261,8 @@ export function ClubhouseFrame({
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
                       {/* The phone section menu (docs/clubhouse/section-menu): the top bar's menu button opens it. */}
                       <SectionMenu />
-                      {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
-                      <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
+                      {/* The search on every screen, and the desktop's keys: Cmd K, G-then-letter jumps, / and ? (shell/command). */}
+                      <CommandLayer role={role} pathname={pathname} search={search} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />
@@ -272,12 +278,14 @@ export function ClubhouseFrame({
                   </QuickChatProvider>
                   </CoachHelmConsentProvider>
                 </CrumbProvider>
+                </OfflineNav>
               </ToastProvider>
             </FrameRoot>
           </SectionMenuProvider>
           </SectionSwitchProvider>
         </PhoneChromeProvider>
       </LightProvider>
+      </ShellErrorViewProvider>
     </ClubhouseMarker>
   );
   return scoped ? frame : <ChMotionFeatures>{frame}</ChMotionFeatures>;
