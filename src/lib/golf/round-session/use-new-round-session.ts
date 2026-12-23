@@ -2043,7 +2043,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         roundId: next.data.activeRoundId,
       };
     }
-    if (form.qualifierRoundNumber == null || !next.data.availableRounds.includes(form.qualifierRoundNumber)) {
+    if (form.qualifierRoundNumber == null || !(next.data.openRounds ?? next.data.availableRounds).includes(form.qualifierRoundNumber)) {
       return {
         ok: false,
         reason: 'qualifier_round_unavailable',

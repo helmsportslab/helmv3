@@ -5,9 +5,9 @@ import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { profilesById, readGolfPlayerProfiles } from '@/lib/golf/player-profiles';
 import { readQualifierBoardRounds } from '@/lib/golf/teammate-round-reads';
 import { readQualifierSelectionReasons } from '@/lib/golf/qualifier-selection-reasons';
-import { loadQualifyingWorkspace } from '@/lib/coachhelm/v3/qualifying/loader';
-import { NEW_QUALIFIER_RULES, readQualifierRules, readQualifierRulesMany, STORED_DEFAULT_RULES } from '@/lib/golf/qualifier-rules';
-import { readQualifierExemptions } from '@/lib/golf/qualifier-exemptions';
+import { loadQualifyingWorkspace, placesAtClose } from '@/lib/coachhelm/v3/qualifying/loader';
+import { NEW_QUALIFIER_RULES, readQualifierRules, readQualifierRulesMany, STORED_DEFAULT_RULES, type QualifierRules } from '@/lib/golf/qualifier-rules';
+import { exemptAtClose, readQualifierExemptions, type QualifierExemption } from '@/lib/golf/qualifier-exemptions';
 import {
   applyScoreCorrections,
   entryOutOf,
@@ -21,6 +21,7 @@ import {
 } from '@/lib/golf/qualifier-adjustments';
 import type { QualifyingWorkspace } from '@/lib/coachhelm/v3/qualifying/types';
 import { chLogServer } from '../lib/track-server';
+import { loadQualifierForms } from './qualifier-form';
 import { classYearLabel, currentSeasonLabel, fullName, loadTeamZone } from './season';
 import {
   buildBoard,
@@ -32,13 +33,21 @@ import {
   roundOfRow,
   roundPars,
   adjustRoundPars,
+  findViewer,
+  movesAtClose,
+  courseFact,
+  otherCourseRounds,
   type ChQBoard,
+  type ChQClosingMoves,
+  type ChQOtherCourse,
   type ChQEntrant,
+  type ChQForm,
   type ChQFormValues,
   type ChQHole,
   type ChQRound,
   type ChQRoundPar,
   type ChQRoundRow,
+  type ChQRuleField,
   type ChQSelection,
   type ChQSelectionState,
   type ChQStatus,
@@ -78,6 +87,9 @@ interface QRow {
 type PlayerCols = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null };
 /** `out`: withdrew, disqualified or left the team (Q10, Q11); `inactive`: on the team, off the active roster, named by the staff read. */
 type EntryRow = { qualifier_id: string; player_id: string; status?: string | null; player: PlayerCols | null; out?: EntryOut; inactive?: boolean };
+/** A planned round's course, as the coach set it. */
+type PlannedCourse = { round_number: number; course_id?: string | null; course_name: string | null };
+
 type RoundRow = ChQRoundRow & { qualifier_id: string | null; created_at?: string | null };
 
 export interface ChQListItem {
@@ -110,6 +122,8 @@ export interface ChQListItem {
     played: number;
     next?: { round: number; course: string | null } | null;
     squad?: boolean | null;
+    /** Withdrawn, disqualified or off the team: no place, and no next round. */
+    out?: EntryOut;
   } | null;
 }
 
@@ -179,6 +193,10 @@ export interface ChQDetailCore {
   today?: string;
   /** Q9, coach only: rounds posted since the squad was confirmed (they move the board, never the squad). Left out, none. */
   lateRounds?: number;
+  /** Coach only, while the standings are open: whose place on score changes if the qualifier closes now. */
+  closingMoves?: ChQClosingMoves;
+  /** Coach only: the round numbers with a card from another course than the one they are set for. Left out, none (or not known). */
+  otherCourses?: ChQOtherCourse[];
   /** Q15: the tie rule didn't load, so the board ranks on the default rule. Left out, it loaded. */
   rulesError?: boolean;
 }
@@ -246,6 +264,11 @@ export interface ChQFormData {
    * qualifier is under way (exempting is before it starts; a coach's pick gives a place after). Only `ok` can change them.
    */
   exemptState: 'ok' | 'missing' | 'error' | 'started';
+  /**
+   * The field and its rounds, for an edit once a round is in: the form ranks them by the saved rule and by the chosen one and says who
+   * moves before the coach saves. Null with no round in; `error` when they didn't load, so the form says it can't tell.
+   */
+  standings: ChQRuleField | 'error' | null;
 }
 
 function entrantOf(e: Pick<EntryRow, 'out' | 'inactive'> & { player: PlayerCols }, now: Date, tz: string): ChQEntrant {
@@ -274,7 +297,7 @@ export const FORMER_TEAMMATE = 'Former teammate';
 export const INACTIVE_PLAYER = 'Inactive player';
 
 const ENTRY_SELECT = 'qualifier_id, player_id, status';
-const ROUND_SELECT = 'id, qualifier_id, player_id, qualifier_round_number, total_score, score_to_par, round_date, course_name, holes_played, status, is_test, created_at';
+const ROUND_SELECT = 'id, qualifier_id, player_id, qualifier_round_number, total_score, score_to_par, round_date, course_name, course_id, holes_played, status, is_test, created_at';
 
 /** The id a round entered by a coach's correction is drawn under (it has no golf_rounds row, so no scorecard). */
 const ENTERED_PREFIX = 'entered:';
@@ -446,6 +469,46 @@ async function readScorecards(supabase: Supabase, roundIds: string[]): Promise<{
   return { holes, holesError };
 }
 
+/** What a board needs of its golf_qualifiers row. */
+type BoardQ = Pick<QRow, 'id' | 'status' | 'num_rounds' | 'selection_state' | 'selection_slots_total' | 'selection_slots_coach_pick'>;
+
+/** One qualifier's board from the shared reads: the list card's and Team rounds' own, so the two can't rank apart. */
+function boardOf(q: BoardQ, entries: readonly EntryRow[], rounds: readonly RoundRow[], rules: QualifierRules | undefined, now: Date, tz: string) {
+  const field = entries.filter((e) => e.qualifier_id === q.id && e.player);
+  const { tieRule, countBest } = rules ?? STORED_DEFAULT_RULES;
+  const board = buildBoard({
+    entrants: field.map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
+    rounds: rounds.filter((r) => r.qualifier_id === q.id).map(roundOfRow),
+    squad: q.selection_slots_total,
+    picks: q.selection_slots_coach_pick,
+    status: parseStatus(q.status),
+    selectionState: parseSelectionState(q.selection_state),
+    selections: null,
+    numRounds: q.num_rounds,
+    tieRule,
+    countBest,
+  });
+  return { board, entrants: field.length };
+}
+
+/**
+ * The boards of these qualifiers for a coach's Team rounds, by id: the same entries, rounds, corrections and rules as the
+ * qualifier page, so an event reads the same in both places. `error` when a read a board can't do without failed.
+ */
+export async function loadSeasonBoards(input: { teamId: string; qualifiers: readonly BoardQ[]; now: Date; tz: string }): Promise<{ boards: Map<string, ChQBoard>; error: boolean }> {
+  const ids = input.qualifiers.map((q) => q.id);
+  if (!ids.length) return { boards: new Map(), error: false };
+  const supabase = await createClient();
+  const [entries, rounds, rules] = await Promise.all([
+    readEntries(supabase, ids, input.teamId, 'rounds.team'),
+    readRounds(supabase, ids, 'rounds.team', 'coach'),
+    readQualifierRulesMany(supabase, ids),
+  ]);
+  if (rules.error) chLogServer('rounds.team', 'rules', rules.error, 'qualifiers');
+  if (entries.error || rounds.error) return { boards: new Map(), error: true };
+  return { boards: new Map(input.qualifiers.map((q) => [q.id, boardOf(q, entries.rows, rounds.rows, rules.byId.get(q.id), input.now, input.tz).board])), error: false };
+}
+
 /** The team's qualifiers, newest first. `mine` keeps only the ones the player is entered in. */
 export async function loadQualifierList(input: { role: Role; teamId: string; playerId: string | null }): Promise<ChQList> {
   const supabase = await createClient();
@@ -486,20 +549,8 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
   const tz = await tzRead;
   const items: ChQListItem[] = qs.map((q) => {
     const status = parseStatus(q.status);
-    const qEntries = entries.rows.filter((e) => e.qualifier_id === q.id && e.player);
-    const board = buildBoard({
-      entrants: qEntries.map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
-      rounds: rounds.rows.filter((r) => r.qualifier_id === q.id).map(roundOfRow),
-      squad: q.selection_slots_total,
-      picks: q.selection_slots_coach_pick,
-      status,
-      selectionState: parseSelectionState(q.selection_state),
-      selections: null,
-      numRounds: q.num_rounds,
-      tieRule: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).tieRule,
-      countBest: (rulesRead.byId.get(q.id) ?? STORED_DEFAULT_RULES).countBest,
-    });
-    const me = input.playerId ? [...board.rows, ...board.unscored].find((r) => r.playerId === input.playerId) : undefined;
+    const { board, entrants } = boardOf(q, entries.rows, rounds.rows, rulesRead.byId.get(q.id), now, tz);
+    const me = findViewer(board, input.playerId);
     return {
       id: q.id,
       name: q.name,
@@ -511,7 +562,7 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
       numRounds: q.num_rounds,
       squad: q.selection_slots_total,
       picks: q.selection_slots_coach_pick,
-      entrants: qEntries.length,
+      entrants,
       submitted: board.submitted,
       owed: standingsError ? null : (board.owed ?? null),
       topScore: board.topScore,
@@ -533,8 +584,9 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
               position: me?.position != null ? (me.tied ? 'T' : '') + me.position : null,
               toPar: me?.toPar ?? null,
               played: me?.played ?? 0,
-              next: me && status === 'in_progress' && !standingsError ? nextOf(me.rounds, q, nextCourses) : null,
+              next: me && !me.out && status === 'in_progress' && !standingsError ? nextOf(me.rounds, q, nextCourses) : null,
               squad: me && parseSelectionState(q.selection_state) === 'selected' && mySquad ? mySquad.has(q.id) : null,
+              ...(me?.out ? { out: me.out } : {}),
             }
           : null,
     };
@@ -632,7 +684,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
   const roundsRead = handled(readRounds(supabase, [input.qualifierId], 'qualifiers', input.role));
   const coursesRead = handled(
     Promise.resolve(
-      supabase.from('golf_qualifier_round_courses').select('round_number, course_name, tee_id').eq('qualifier_id', input.qualifierId).order('round_number', { ascending: true }),
+      supabase.from('golf_qualifier_round_courses').select('round_number, course_id, course_name, tee_id').eq('qualifier_id', input.qualifierId).order('round_number', { ascending: true }),
     ),
   );
   // The tie rule (F-04) needs only the id too: it starts here. A table not there yet is the default rule; a failed read is the
@@ -650,10 +702,13 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
   const status = parseStatus(q.status);
   const selectionState = parseSelectionState(q.selection_state);
   const secondary = readDetailSecondary({ supabase, input, q, roundsRead, coursesRead });
-  const [entries, rounds, selRes, reasonsRes, rulesRead] = await Promise.all([
+  // A saved pick, an exempt player and a settled tie are rows before the squad is confirmed: the coach's board marks them. A player
+  // is shown the selections only once confirmed.
+  const readPlaces = selectionState === 'selected' || (selectionState === 'closed' && input.role === 'coach');
+  const [entries, rounds, selRes, reasonsRes, rulesRead, planned] = await Promise.all([
     entriesRead,
     roundsRead,
-    selectionState === 'selected'
+    readPlaces
       ? supabase.from('golf_qualifier_selections').select('player_id, selection_type, selected_at').eq('qualifier_id', q.id)
       : Promise.resolve({ data: [], error: null }),
     // The pick reasoning is the coach's note (D-35): only a coach asks for it, through the coach-gated reader.
@@ -661,6 +716,9 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
       ? readQualifierSelectionReasons(supabase, q.id)
       : Promise.resolve({ reasons: new Map<string, string | null>(), error: null }),
     rulesStart,
+    // The coach's board says when a card came from another course. A plan that didn't load leaves that unsaid (the streamed part logs it).
+    // Both roles: the head names the courses the rounds are on. It started beside the rounds, so it holds nothing up.
+    coursesRead.catch(() => null),
   ]);
   if (selRes.error) chLogServer('qualifiers', 'selections', selRes.error, 'qualifiers');
   if (rulesRead.error) chLogServer('qualifiers', 'rules', rulesRead.error, 'qualifiers');
@@ -683,7 +741,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
         }))
       : null;
 
-  const board =
+  const drawBoard = (as: ChQStatus) =>
     entries.error || rounds.error
       ? null
       : buildBoard({
@@ -691,17 +749,27 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
           rounds: qRounds,
           squad: q.selection_slots_total,
           picks: q.selection_slots_coach_pick,
-          status,
+          status: as,
           selectionState,
           selections,
+          saved:
+            selectionState === 'closed'
+              ? ((selRes.data ?? []) as Array<{ player_id: string; selection_type: string }>).map((s) => ({
+                  playerId: s.player_id,
+                  type: s.selection_type === 'coach_pick' ? ('coach_pick' as const) : ('top_score' as const),
+                }))
+              : undefined,
           numRounds: q.num_rounds,
           tieRule: rulesRead.rules.tieRule,
           countBest: rulesRead.rules.countBest,
         });
+  const board = drawBoard(status);
+  // Closing ranks every full card first (Q3), so a place can change hands: the coach reads who before they close.
+  const closed = input.role === 'coach' && board && !board.final && status !== 'completed' ? drawBoard('completed') : null;
 
   // Q9: rounds posted since the squad was confirmed move the board, never the squad. The confirm time is the newest
   // selection's (confirm writes the places on score then); the coach is told how many came in since.
-  const confirmedAt = ((selRes.data ?? []) as Array<{ selected_at?: string | null }>).reduce<string | null>(
+  const confirmedAt = (selectionState !== 'selected' ? [] : (selRes.data ?? []) as Array<{ selected_at?: string | null }>).reduce<string | null>(
     (m, r) => (r.selected_at && (!m || r.selected_at > m) ? r.selected_at : m),
     null,
   );
@@ -710,6 +778,9 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
     input.role === 'coach' && confirmedAt && !rounds.error
       ? rounds.rows.filter((r) => entered.has(r.player_id) && !isEnteredRound(r.id) && r.created_at && r.created_at > confirmedAt).length
       : 0;
+
+  const plan = new Map(((planned?.data ?? []) as PlannedCourse[]).flatMap((c) => (c.course_name ? [[c.round_number, { id: c.course_id ?? null, name: c.course_name }] as const] : [])));
+  const otherCourses = input.role === 'coach' && planned && !planned.error && !entries.error && !rounds.error ? otherCourseRounds(qRounds, plan, (id) => nameOf.get(id)) : [];
 
   return {
     role: input.role,
@@ -722,7 +793,7 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
     startDate: q.start_date,
     endDate: q.end_date,
     deadline: q.entry_deadline,
-    course: q.course_name,
+    course: courseFact(q.course_name, q.num_rounds, plan),
     rules: q.rules,
     numRounds: q.num_rounds,
     squad: q.selection_slots_total,
@@ -732,10 +803,13 @@ export async function loadQualifierDetail(input: { role: Role; teamId: string; p
     entriesError: entries.error,
     roundsError: rounds.error,
     selections,
-    selectionsError: !!selRes.error,
+    // The page's squad notice is for a confirmed squad; before that a failed read only leaves the saved places unmarked (logged above).
+    selectionsError: selectionState === 'selected' && !!selRes.error,
     reasonsError: !!reasonsRes.error,
     today: endDayFor(now, tz),
     ...(lateRounds ? { lateRounds } : {}),
+    ...(board && closed ? { closingMoves: movesAtClose(board, closed) } : {}),
+    ...(otherCourses.length ? { otherCourses } : {}),
     ...(rulesRead.error ? { rulesError: true } : {}),
     secondary,
   };
@@ -804,7 +878,6 @@ const EMPTY_FORM: ChQFormValues = {
   description: '',
   startDate: '',
   endDate: '',
-  entryDeadline: '',
   rounds: '3',
   oneRoundAck: false,
   course: '',
@@ -862,6 +935,7 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
       minRounds: 1,
       rulesState,
       exemptState: exemptStore,
+      standings: null,
     };
   }
 
@@ -873,13 +947,15 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
   // A test qualifier is hidden from the list, so a link to one is "not found" too (swap audit §11 reconciliation).
   if (!q || q.team_id !== input.teamId || q.is_test) return null;
 
-  const [entries, usedRes, placedRes, coursesRes] = await Promise.all([
+  const [entries, usedRes, placedRes, coursesRes, scored] = await Promise.all([
     readEntries(supabase, [q.id], q.team_id, 'qualifiers'),
     // Any round counts, started or not: an entrant with one can't be removed (setQualifierEntrants), and its slot can't be cut.
     supabase.from('golf_rounds').select('player_id, qualifier_round_number, status').eq('qualifier_id', q.id).limit(1000),
     // So does a selection row, confirmed or not (setQualifierEntrants refuses both).
     supabase.from('golf_qualifier_selections').select('player_id').eq('qualifier_id', q.id),
     supabase.from('golf_qualifier_round_courses').select('round_number, course_id, course_name, tee_id').eq('qualifier_id', q.id).order('round_number', { ascending: true }),
+    // The rounds the board ranks, corrections included, so the form can say who a new rule moves.
+    readRounds(supabase, [q.id], 'qualifiers', 'coach'),
   ]);
   if (usedRes.error) chLogServer('qualifiers', 'usedRounds', usedRes.error, 'qualifiers');
   if (placedRes.error) chLogServer('qualifiers', 'placed', placedRes.error, 'qualifiers');
@@ -912,7 +988,6 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
       description: q.description ?? '',
       startDate: q.start_date,
       endDate: q.end_date ?? '',
-      entryDeadline: q.entry_deadline ?? '',
       rounds: String(q.num_rounds),
       oneRoundAck: q.num_rounds === 1,
       course: q.course_name ?? '',
@@ -942,6 +1017,17 @@ export async function loadQualifierForm(input: { teamId: string; qualifierId: st
     minRounds: Math.max(1, ...used.filter((u) => u.status === 'in_progress' || u.status === 'completed').map((u) => u.qualifier_round_number ?? 1)),
     rulesState,
     exemptState: exemptStore === 'ok' && q.status != null && q.status !== 'upcoming' ? 'started' : exemptStore,
+    standings:
+      entries.error || scored.error
+        ? 'error'
+        : scored.rows.length === 0
+          ? null
+          : {
+              entrants: entries.rows.filter((e) => e.player).map((e) => entrantOf(e as EntryRow & { player: PlayerCols }, now, tz)),
+              rounds: scored.rows.map(roundOfRow),
+              status: parseStatus(q.status),
+              selectionState: parseSelectionState(q.selection_state),
+            },
   };
 }
 
@@ -967,6 +1053,12 @@ export interface ChQCandidate {
   out?: EntryOut;
   /** On the team but off the active roster: in the field as anyone. */
   inactive?: boolean;
+  /** F-06: exempt from this qualifier, so a pick needs no round. */
+  exempt?: true;
+  /** Given a place at a tied cut: the coach's reason, when there is one. */
+  tieReason?: string | null;
+  /** Recent rounds, the season's average and this qualifier's courses, for choosing a pick. Left out when they weren't read. */
+  form?: ChQForm;
   /** Strokes by qualifier round (index 0 for round 1), a coach's corrections included: what the correction sheet starts from. */
   slots?: Array<number | null>;
 }
@@ -992,6 +1084,10 @@ export interface ChQSelectionData {
   adjustable?: boolean;
   /** KB-1: each round's par and where it comes from, so a correction's to par works itself out. Left out, every par is unknown. */
   roundPars?: ChQRoundPar[];
+  /** Whose place on score changes when selecting starts, while it hasn't. */
+  atClose?: ChQClosingMoves;
+  /** The players' recent rounds didn't load, so no candidate carries `form`. */
+  formError?: true;
 }
 
 export type ChQSelectionLoad = { kind: 'ok'; data: ChQSelectionData } | { kind: 'missing' } | { kind: 'error' };
@@ -1009,7 +1105,7 @@ export type ChQSelectionLoad = { kind: 'ok'; data: ChQSelectionData } | { kind: 
  */
 export async function loadQualifierSelection(input: { teamId: string; qualifierId: string }): Promise<ChQSelectionLoad> {
   const supabase = await createClient();
-  const own = await supabase.from('golf_qualifiers').select('id, team_id').eq('id', input.qualifierId).maybeSingle();
+  const own = await supabase.from('golf_qualifiers').select('id, team_id, course_name').eq('id', input.qualifierId).maybeSingle();
   if (own.error) {
     chLogServer('qualifiers', 'selection', own.error, 'qualifiers');
     return { kind: 'error' };
@@ -1031,11 +1127,19 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
   // The coach's own records beside the squad: WD/DQ reasons and the corrections with their notes. Either failing leaves
   // its part out (and is logged); neither changes who is on the squad. The round pars (KB-1) are read beside them; any
   // read failing leaves the pars unknown, and the correction sheet asks for the to par by hand.
-  const [reasons, fixes, pars] = await Promise.all([
+  // Who is exempt is read too (F-06), and, while there are picks to make, each player's form.
+  const entered = ws.candidates.filter((c) => !c.out);
+  const [reasons, fixes, pars, exemptions, forms] = await Promise.all([
     readEntryReasons(supabase, ws.qualifier_id),
     readCorrectionRecords(supabase, ws.qualifier_id),
     readAdjustPars(supabase, ws.qualifier_id, ws.num_rounds ?? 1),
+    readQualifierExemptions(supabase, ws.qualifier_id),
+    ws.selection_slots_coach_pick > 0 && state !== 'selected'
+      ? loadQualifierForms(supabase, { teamId: input.teamId, qualifierId: ws.qualifier_id, courseName: own.data.course_name, playerIds: entered.map((c) => c.player_id) })
+      : null,
   ]);
+  if (exemptions.error) chLogServer('qualifiers', 'exemptions', exemptions.error, 'qualifiers');
+  const exemptIds = new Set(exemptions.exemptions.map((e) => e.playerId));
   if (reasons.error) chLogServer('qualifiers', 'entryReasons', reasons.error, 'qualifiers');
   if (fixes.error) chLogServer('qualifiers', 'corrections', fixes.error, 'qualifiers');
   const coachNames = fixes.rows.length ? await readStaffNames(supabase, input.teamId) : new Map<string, string>();
@@ -1061,6 +1165,9 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
         tiedAtCut: !!c.tied_at_cut,
         ...(c.out ? { out: c.out } : {}),
         ...(c.inactive ? { inactive: true } : {}),
+        ...(exemptIds.has(c.player_id) ? { exempt: true as const } : {}),
+        ...(c.tied_at_cut && c.selection?.selection_type === 'top_score' && c.selection.coach_reasoning ? { tieReason: c.selection.coach_reasoning } : {}),
+        ...(forms?.forms.has(c.player_id) ? { form: forms.forms.get(c.player_id)! } : {}),
         slots: c.rounds_by_slot ?? [],
       })),
       tie: ws.tie_at_cut ?? null,
@@ -1078,8 +1185,30 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
       })),
       adjustable: !reasons.missing && !fixes.missing,
       roundPars: pars,
+      ...((state === 'open' || state === 'scoring') && parseStatus(ws.status) !== 'completed' ? { atClose: movesWhenSelecting(ws, exemptions.exemptions) } : {}),
+      ...(forms?.error ? { formError: true as const } : {}),
     },
   };
+}
+
+/** Whose place changes when the coach starts selecting, by name: worked out as the server's close does it (loader.ts placesAtClose). */
+function movesWhenSelecting(ws: QualifyingWorkspace, exemptions: QualifierExemption[]): ChQClosingMoves {
+  const names = new Map(ws.candidates.map((c) => [c.player_id, fullName({ first_name: c.player_first_name, last_name: c.player_last_name })]));
+  const named = (ids: string[]) => ids.map((id) => names.get(id) ?? '').filter(Boolean);
+  const { placed } = exemptAtClose(exemptions, {
+    entered: new Set(ws.candidates.filter((c) => !c.out).map((c) => c.player_id)),
+    picked: new Set(ws.candidates.filter((c) => c.selection?.selection_type === 'coach_pick').map((c) => c.player_id)),
+    slots: ws.selection_slots_coach_pick,
+  });
+  const exempt = placed.map((e) => e.playerId);
+  const moves = placesAtClose(ws.candidates, {
+    tieRule: ws.tie_rule ?? 'coach',
+    top_n: Math.max(0, ws.selection_slots_total - ws.selection_slots_coach_pick),
+    exempt: new Set(exempt),
+  });
+  const field = ws.candidates.filter((c) => !c.out && c.rounds_completed > 0);
+  const nine = field.some((c) => c.holes_counted == null) ? named(field.filter((c) => c.holes_counted != null).map((c) => c.player_id)) : [];
+  return { gain: named(moves.gain), lose: named(moves.lose), tied: named(moves.tie), exempt: named(exempt), ...(nine.length ? { nine } : {}) };
 }
 
 /**

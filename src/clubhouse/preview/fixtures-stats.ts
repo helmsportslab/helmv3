@@ -151,7 +151,7 @@ export const PREVIEW_TEAM_STATS: ChTeamStats = {
     ],
   },
   bests: [
-    { label: 'Low round', playerId: 'theo', name: 'Theo Marchetti', value: '69 (−3)', meta: 'Pine Needles · Oct 11', under: true },
+    { label: 'Low round', playerId: 'theo', name: 'Theo Marchetti', value: '69 (−3)', meta: 'Pine Needles · Oct 11', under: true, roundId: 'round-low' },
     { label: 'Most birdies', playerId: 'sofia', name: 'Sofia Alvarez', value: '6', meta: 'Finley GC · Sep 27' },
     { label: 'Best SG round', playerId: 'theo', name: 'Theo Marchetti', value: '+4.1', meta: 'Oakmont CC · Oct 12' },
     { label: 'Longest putt made', playerId: 'ava', name: 'Ava Lindqvist', value: '42 ft', meta: 'Finley GC · Oct 8' },
@@ -294,6 +294,8 @@ function jonahStats(): GolfStats {
     girCountFromFairway: 70,
     girCountFromRough: 52,
     girCountFromSand: 11,
+    girCountByDistance: { '50_75': 10, '75_100': 17, '100_125': 23, '125_150': 32, '150_175': 27, '175_200': 14, '200_plus': 10 },
+    scrambleCountByDistance: { '0_10': 28, '10_20': 25, '20_30': 18 },
     approachProximityWhenHitGreen: 28,
     approachProximityWhenMissedGreen: 52,
     approachEff30_75: { fairway: 2.3, rough: 2.6, sand: null },

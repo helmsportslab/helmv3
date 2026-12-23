@@ -3948,7 +3948,7 @@
     "item": 10,
     "name": "NO_COUNTABLE_ROUND_ALL_SEASON",
     "chCode": "CH-4310",
-    "meaning": "No countable round all season, of either length (D-71)",
+    "meaning": "No counted round all season, of either length (D-71)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
@@ -11618,8 +11618,8 @@
     "item": 4,
     "name": "THE_ENTRY_DEADLINE_IS_AFTER_THE_START",
     "chCode": "CH-09104",
-    "meaning": "The entry deadline is after the start",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with the form's hidden entry deadline) The entry deadline is after the start",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
@@ -12188,6 +12188,39 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90640,
+    "page": "P009",
+    "category": 6,
+    "item": 40,
+    "name": "SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED",
+    "chCode": "CH-09015",
+    "meaning": "Selecting starts, but an exempt player has no pick (F-06)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90641,
+    "page": "P009",
+    "category": 6,
+    "item": 41,
+    "name": "COACH_THE_READ_OF_ROUNDS_NOT_SENT",
+    "chCode": "CH-09226",
+    "meaning": "Coach: the read of rounds not sent in fails (detail)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90642,
+    "page": "P009",
+    "category": 6,
+    "item": 42,
+    "name": "THE_ROUNDS_NOT_SENT_IN_CRASH",
+    "chCode": "CH-09227",
+    "meaning": "The rounds not sent in crash",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12340,6 +12373,28 @@
     "name": "COACH_CONCLUDED_BOARD_V2_WHO_MADE_THE",
     "chCode": "CH-09911",
     "meaning": "Coach, concluded, board v2: who made the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90711,
+    "page": "P009",
+    "category": 7,
+    "item": 11,
+    "name": "COACH_A_ROUND_HAS_A_CARD_FROM_ANOTHER_COURSE",
+    "chCode": "CH-09912",
+    "meaning": "Coach: a round number has a card from another course",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90712,
+    "page": "P009",
+    "category": 7,
+    "item": 12,
+    "name": "COACH_A_PLAYER_STARTED_A_ROUND_FOR",
+    "chCode": "CH-09913",
+    "meaning": "Coach: a player started a round for this qualifier and has not posted it (a score on the card, nothing saved for four hours)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -12638,6 +12693,17 @@
     "name": "REOPEN_THE_SQUAD",
     "chCode": "CH-09506",
     "meaning": "Reopen the squad",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 91106,
+    "page": "P009",
+    "category": 11,
+    "item": 6,
+    "name": "WHY_A_LEVEL_PLAYER_GOT_THE_PLACE",
+    "chCode": "CH-09507",
+    "meaning": "Add or change why a level player got the place (Q-114)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -13243,8 +13309,8 @@
     "item": 1,
     "name": "NO_EVENTS_NEED_A_REPLY",
     "chCode": "CH-10301",
-    "meaning": "No events in the next 7 days",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) No events in the next 7 days",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13287,8 +13353,8 @@
     "item": 5,
     "name": "A_COACH_WITH_NOTHING_POSTED",
     "chCode": "CH-10305",
-    "meaning": "A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13298,8 +13364,8 @@
     "item": 6,
     "name": "A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES",
     "chCode": "CH-10306",
-    "meaning": "A player with nothing from their coaches (EMPTY.hub.player)",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home) A player with nothing from their coaches (EMPTY.hub.player)",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13388,7 +13454,7 @@
     "item": 14,
     "name": "PLAN_A_TRIP_THE_TRAVELERS_STEP_WITH",
     "chCode": "CH-10313",
-    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open (a trip with no event skips the step)",
+    "meaning": "Plan a trip: the Travelers step when its event has left the list while the sheet was open",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -13547,6 +13613,17 @@
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
+    "id": 100511,
+    "page": "P010",
+    "category": 5,
+    "item": 11,
+    "name": "A_TRIP_FOR_SOME_PLAYERS_WITH_NOBODY",
+    "chCode": "CH-10111",
+    "meaning": "A trip for some players with nobody chosen (Plan a trip, Edit travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
     "id": 100601,
     "page": "P010",
     "category": 6,
@@ -13663,8 +13740,8 @@
     "item": 11,
     "name": "UPDATES_DONT_LOAD",
     "chCode": "CH-10202",
-    "meaning": "Updates don't load",
-    "status": "implemented",
+    "meaning": "(retired 2026-12-23, with Home's Updates list) Updates don't load",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -13818,6 +13895,28 @@
     "name": "SAVING_AN_EDIT_TO_A_TRIP_FAILS",
     "chCode": "CH-10013",
     "meaning": "Saving an edit to a trip fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100626,
+    "page": "P010",
+    "category": 6,
+    "item": 26,
+    "name": "SAVING_WHO_IS_ON_A_TRIP_FAILS",
+    "chCode": "CH-10014",
+    "meaning": "Saving who is on a trip fails (Edit on Travelers)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/hub.md"
+  },
+  {
+    "id": 100627,
+    "page": "P010",
+    "category": 6,
+    "item": 27,
+    "name": "RECENT_ROUNDS_DONT_LOAD",
+    "chCode": "CH-10213",
+    "meaning": "Recent rounds don't load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -14013,7 +14112,7 @@
     "name": "CHANGING_TABS",
     "chCode": "CH-10602",
     "meaning": "Changing tabs",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14024,7 +14123,7 @@
     "name": "THE_TABS_PANEL_SWAPS",
     "chCode": "CH-10603",
     "meaning": "The tab's panel swaps",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14035,7 +14134,7 @@
     "name": "A_TAB_AN_RSVP_REPLY_AN_AUDIENCE",
     "chCode": "CH-10701",
     "meaning": "A tab, an Accept, an audience or transport choice, a player chip, a file to attach or take off",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -14057,7 +14156,7 @@
     "name": "THE_SECTIONS_ARE_REAL_TABS_AN_RSVP",
     "chCode": "CH-10801",
     "meaning": "The sections are real tabs (selected state, each controls its panel); Accept is a button named for its event (\"Accept Team dinner\"); a task's box names the task and says when it's done",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
   {
@@ -15064,6 +15163,17 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110512,
+    "page": "P011",
+    "category": 5,
+    "item": 12,
+    "name": "QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE",
+    "chCode": "CH-11111",
+    "meaning": "New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110601,
     "page": "P011",
     "category": 6,
@@ -15573,6 +15683,28 @@
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },
   {
+    "id": 110647,
+    "page": "P011",
+    "category": 6,
+    "item": 47,
+    "name": "A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE",
+    "chCode": "CH-11021",
+    "meaning": "A coach's Same course or Different course didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110648,
+    "page": "P011",
+    "category": 6,
+    "item": 48,
+    "name": "A_COACHS_SEPARATE_OR_THE_UNDO_OF",
+    "chCode": "CH-11022",
+    "meaning": "A coach's Separate, or the Undo of a join, didn't save (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110649,
     "page": "P011",
     "category": 6,
@@ -16036,6 +16168,28 @@
     "name": "A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER",
     "chCode": "CH-11940",
     "meaning": "A save is refused because the player is signed out mid-round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110736,
+    "page": "P011",
+    "category": 7,
+    "item": 36,
+    "name": "A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER",
+    "chCode": "CH-11941",
+    "meaning": "A coach answered about a course's other name, or took a joined one apart (RND-C23)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
+    "id": 110737,
+    "page": "P011",
+    "category": 7,
+    "item": 37,
+    "name": "A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER",
+    "chCode": "CH-11942",
+    "meaning": "A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/rounds.md"
   },

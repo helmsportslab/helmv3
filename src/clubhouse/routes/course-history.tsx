@@ -82,5 +82,5 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
     );
   }
   const holeN = hole ? Number(hole) : NaN;
-  return <CoursePage history={result.data} playerName={result.playerName} playerId={coach ? (player ?? null) : null} initialHole={Number.isInteger(holeN) && holeN >= 1 && holeN <= 18 ? holeN : null} />;
+  return <CoursePage history={result.data} playerName={result.playerName} playerId={coach ? (player ?? null) : null} initialHole={Number.isInteger(holeN) && holeN >= 1 && holeN <= 18 ? holeN : null} names={result.names} />;
 }

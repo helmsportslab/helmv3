@@ -155,6 +155,17 @@ describe('setQualifierEntrants', () => {
     expect(await setQualifierEntrants(Q, [p(2), p(1)])).toEqual({ success: true, data: { added: 0, removed: 0 } });
   });
 
+  it('QUAL-C39 refuses to enter or take out a player once the squad is confirmed, and changes nothing', async () => {
+    world({ selection_state: 'selected' });
+    const refusal = { success: false, error: 'The squad is confirmed. Reopen the squad first.' };
+    expect(await setQualifierEntrants(Q, [p(1), p(2), p(3)])).toEqual(refusal);
+    expect(await setQualifierEntrants(Q, [p(1)])).toEqual(refusal);
+    const { data } = await fake.from('golf_qualifier_entries').select('player_id').eq('qualifier_id', Q);
+    expect((data as Array<{ player_id: string }>).map((e) => e.player_id)).toEqual([p(1), p(2)]);
+    // The edit form sends the list with every save: the same list goes through.
+    expect(await setQualifierEntrants(Q, [p(2), p(1)])).toEqual({ success: true, data: { added: 0, removed: 0 } });
+  });
+
   it('refuses a player who is not on the active roster, and enters nobody', async () => {
     world({ members: [p(1), p(2)] });
     const res = await setQualifierEntrants(Q, [p(1), p(2), p(4)]);

@@ -548,6 +548,9 @@ ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."golf_events"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_calendar_notifications"
+    ADD CONSTRAINT "golf_calendar_notifications_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "public"."golf_messages"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_calendar_notifications"
     ADD CONSTRAINT "golf_calendar_notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE;
 
 ALTER TABLE ONLY "public"."golf_causal_relationships"
@@ -1630,3 +1633,42 @@ ALTER TABLE ONLY "public"."golf_user_blocks"
 
 ALTER TABLE ONLY "public"."golf_user_blocks"
     ADD CONSTRAINT "golf_user_blocks_blocked_id_fkey" FOREIGN KEY ("blocked_id") REFERENCES "auth"."users"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_pkey" PRIMARY KEY ("trip_id", "player_id");
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_trip_id_fkey" FOREIGN KEY ("trip_id") REFERENCES "public"."golf_travel_itineraries"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_trip_travelers"
+    ADD CONSTRAINT "golf_trip_travelers_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_pair_key" UNIQUE ("team_id", "from_key", "to_key");
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_course_same_names"
+    ADD CONSTRAINT "golf_course_same_names_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_pkey" PRIMARY KEY ("id");
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_decided_by_fkey" FOREIGN KEY ("decided_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_player_id_fkey" FOREIGN KEY ("player_id") REFERENCES "public"."golf_players"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_requested_by_fkey" FOREIGN KEY ("requested_by") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_round_id_fkey" FOREIGN KEY ("round_id") REFERENCES "public"."golf_rounds"("id") ON DELETE CASCADE;
+
+ALTER TABLE ONLY "public"."golf_round_corrections"
+    ADD CONSTRAINT "golf_round_corrections_team_id_fkey" FOREIGN KEY ("team_id") REFERENCES "public"."golf_teams"("id") ON DELETE SET NULL;

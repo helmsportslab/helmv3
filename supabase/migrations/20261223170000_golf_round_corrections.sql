@@ -30,6 +30,8 @@
 --     when the round now counts for a team that coach does not staff.
 --   Either way the hole's shots are replaced, the hole's figures follow them,
 --     and the round's totals, strokes gained and stats are worked out again.
+--     What the player wrote on a shot stays on that shot. Words on a shot the
+--     correction takes away move to the hole's last shot.
 --   guard_golf_corrected_round_type and guard_golf_corrected_round_link: a
 --     round a player corrected on their own cannot then be turned into a
 --     team's qualifier or tournament round, or linked to a tournament round,
@@ -39,7 +41,14 @@
 --   SELECT: the round's player and the coaches of the team that was asked.
 --   No INSERT, UPDATE or DELETE for signed-in accounts: the two functions
 --   write. anon holds nothing.
---   No existing policy, grant or function changes.
+--   No existing policy or grant changes.
+--
+-- Account deletion: the table points at golf_players, so
+--   helm_private.golf_player_unlink_rules() is written again here with one
+--   more row: the corrections of a player who deletes their account are
+--   deleted. The rounds they corrected stay as corrected.
+--
+-- Order: after 20261223043000, which creates that function.
 --
 -- Demo: the table has team_id, so it carries
 --   helm_private.golf_demo_write_guard().
@@ -72,6 +81,7 @@
 -- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_rounds'::regclass and tgname = 'guard_golf_corrected_round_type' and not tgisinternal;
 -- VERIFY: select 1 from pg_trigger where tgrelid = 'public.golf_tournament_player_rounds'::regclass and tgname = 'guard_golf_corrected_round_link' and not tgisinternal;
 -- VERIFY: select 1 where not has_function_privilege('authenticated', 'helm_private.golf_round_counting_team(uuid)', 'EXECUTE');
+-- VERIFY: select 1 from helm_private.golf_player_unlink_rules() where table_name = 'golf_round_corrections' and action = 'delete';
 
 set local lock_timeout = '3s';
 
@@ -224,10 +234,16 @@ set search_path = ''
 as $$
 DECLARE
   v_hole_id uuid;
+  v_shots_before jsonb;
 BEGIN
   SELECT h.id INTO STRICT v_hole_id
   FROM public.golf_holes AS h
   WHERE h.round_id = p_round_id AND h.hole_number = p_hole_number;
+
+  -- Kept for the words written on each shot, which p_after does not carry.
+  SELECT jsonb_agg(to_jsonb(s)) INTO v_shots_before
+  FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
 
   -- Transaction-local, as submit_round_atomic sets it: the guards on a
   -- completed round's rows let postgres through under this mark only.
@@ -266,6 +282,60 @@ BEGIN
     s.shot ->> 'penalty_type'
   FROM jsonb_array_elements(p_after -> 'shots') AS s (shot)
   ORDER BY (s.shot ->> 'shot_number')::integer;
+
+  -- What was written on a shot stays with that shot. It is found again by what
+  -- it was, else by its place among the strokes (or the penalties) of the
+  -- hole. Words on a shot that is gone go to the hole's last shot.
+  WITH was AS (
+    SELECT
+      o.shot_number, o.notes, coalesce(o.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        o.shot_type, o.lie_before, o.distance_to_hole_before,
+        o.distance_unit_before, o.result, o.distance_to_hole_after,
+        o.distance_unit_after
+      ) AS content
+    FROM jsonb_populate_recordset(null::public.golf_shots, v_shots_before) AS o
+  ), now_is AS (
+    SELECT
+      g.id, g.shot_number, coalesce(g.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        g.shot_type, g.lie_before, g.distance_to_hole_before,
+        g.distance_unit_before, g.result, g.distance_to_hole_after,
+        g.distance_unit_after
+      ) AS content
+    FROM public.golf_shots AS g
+    WHERE g.round_id = p_round_id AND g.hole_number = p_hole_number
+  ), was_placed AS (
+    SELECT
+      w.*,
+      row_number() OVER (PARTITION BY w.penalty, w.content ORDER BY w.shot_number) AS twin,
+      row_number() OVER (PARTITION BY w.penalty ORDER BY w.shot_number) AS place
+    FROM was AS w
+  ), now_placed AS (
+    SELECT
+      n.*,
+      row_number() OVER (PARTITION BY n.penalty, n.content ORDER BY n.shot_number) AS twin,
+      row_number() OVER (PARTITION BY n.penalty ORDER BY n.shot_number) AS place
+    FROM now_is AS n
+  ), carried AS (
+    SELECT
+      coalesce(
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.content = w.content AND n.twin = w.twin),
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.place = w.place),
+        (SELECT n.id FROM now_placed AS n ORDER BY n.shot_number DESC LIMIT 1)
+      ) AS id,
+      w.shot_number, w.notes
+    FROM was_placed AS w
+    WHERE w.notes IS NOT NULL AND btrim(w.notes) <> ''
+  )
+  UPDATE public.golf_shots AS g
+  SET notes = c.notes
+  FROM (
+    SELECT k.id, string_agg(k.notes, E'\n' ORDER BY k.shot_number) AS notes
+    FROM carried AS k
+    GROUP BY k.id
+  ) AS c
+  WHERE g.id = c.id;
 
   -- The same limits submit_round_atomic puts on the details.
   INSERT INTO public.putt_details (
@@ -742,3 +812,94 @@ on public.golf_tournament_player_rounds;
 create trigger guard_golf_corrected_round_link
 before insert or update of round_id on public.golf_tournament_player_rounds
 for each row execute function helm_private.guard_golf_corrected_round_link();
+
+-- The list 20261223043000 wrote, with golf_round_corrections added.
+create or replace function helm_private.golf_player_unlink_rules()
+returns table (table_name text, column_name text, action text)
+language sql
+immutable
+set search_path = ''
+as $$
+    values
+        ('golf_qualifier_entries', 'player_id', 'keep'),
+        ('golf_qualifier_score_corrections', 'player_id', 'keep'),
+        ('golf_qualifier_selections', 'player_id', 'keep'),
+        ('golf_round_stats_cache', 'player_id', 'keep'),
+        ('golf_rounds', 'player_id', 'keep'),
+        ('golf_tournament_entries', 'player_id', 'keep'),
+        ('golf_tournament_player_rounds', 'player_id', 'keep'),
+        ('golf_tournament_round_lineups', 'player_id', 'keep'),
+        ('golf_coachhelm_llm_calls', 'player_id', 'detach'),
+        ('golf_tournament_coach_presence', 'with_player_id', 'detach'),
+        ('golf_tournament_round_lineups', 'substituted_for', 'keep'),
+        ('ask_credit_requests', 'player_id', 'delete'),
+        ('ask_usage_weekly', 'player_id', 'delete'),
+        ('golf_academic_exclusions', 'player_id', 'delete'),
+        ('golf_announcement_acknowledgements', 'player_id', 'delete'),
+        ('golf_announcement_recipients', 'player_id', 'delete'),
+        ('golf_attendance_summary', 'player_id', 'delete'),
+        ('golf_calendar_feeds', 'player_id', 'delete'),
+        ('golf_causal_relationships', 'player_id', 'delete'),
+        ('golf_class_exceptions', 'player_id', 'delete'),
+        ('golf_coach_insights', 'player_id', 'delete'),
+        ('golf_coach_player_intent', 'player_id', 'delete'),
+        ('golf_coach_read_feedback', 'player_id', 'delete'),
+        ('golf_coach_read_focus', 'player_id', 'delete'),
+        ('golf_coach_reads', 'player_id', 'delete'),
+        ('golf_coachhelm_action_runs', 'player_id', 'delete'),
+        ('golf_coachhelm_chat_conversations', 'player_id', 'delete'),
+        ('golf_coachhelm_chat_feedback', 'player_id', 'delete'),
+        ('golf_coachhelm_corrections', 'player_id', 'delete'),
+        ('golf_coachhelm_player_state', 'player_id', 'delete'),
+        ('golf_coachhelm_run_log', 'player_id', 'delete'),
+        ('golf_event_attendance', 'player_id', 'delete'),
+        ('golf_focus_area_criteria', 'player_id', 'delete'),
+        ('golf_focus_area_practice_sessions', 'player_id', 'delete'),
+        ('golf_goal_suggestions', 'player_id', 'delete'),
+        ('golf_goals', 'player_id', 'delete'),
+        ('golf_ingest_connections', 'player_id', 'delete'),
+        ('golf_ingest_sync_log', 'player_id', 'delete'),
+        ('golf_insight_action', 'player_id', 'delete'),
+        ('golf_insight_exposure', 'player_id', 'delete'),
+        ('golf_insight_generation_log', 'player_id', 'delete'),
+        ('golf_insight_outcome', 'player_id', 'delete'),
+        ('golf_insight_player_feedback', 'player_id', 'delete'),
+        ('golf_patterns_v2', 'player_id', 'delete'),
+        ('golf_player_availability_coach_notes', 'player_id', 'delete'),
+        ('golf_player_class_settings', 'player_id', 'delete'),
+        ('golf_player_classes', 'player_id', 'delete'),
+        ('golf_player_courses', 'player_id', 'delete'),
+        ('golf_player_focus_areas', 'player_id', 'delete'),
+        ('golf_player_genome', 'player_id', 'delete'),
+        ('golf_player_notification_state', 'player_id', 'delete'),
+        ('golf_player_standing', 'player_id', 'delete'),
+        ('golf_player_standing_season', 'player_id', 'delete'),
+        ('golf_player_stats_cache', 'player_id', 'delete'),
+        ('golf_practice_drill_results', 'player_id', 'delete'),
+        ('golf_practice_plan_line_done', 'player_id', 'delete'),
+        ('golf_practice_plan_lines', 'player_id', 'delete'),
+        ('golf_practice_plan_opens', 'player_id', 'delete'),
+        ('golf_practice_plan_versions', 'for_player_id', 'delete'),
+        ('golf_practice_plans', 'for_player_id', 'delete'),
+        ('golf_practice_sessions', 'player_id', 'delete'),
+        ('golf_prediction_validations', 'player_id', 'delete'),
+        ('golf_predictions', 'player_id', 'delete'),
+        ('golf_qualifier_entry_reasons', 'player_id', 'delete'),
+        ('golf_qualifier_exemptions', 'player_id', 'delete'),
+        ('golf_review_events', 'player_id', 'delete'),
+        ('golf_roster_exemptions', 'player_id', 'delete'),
+        ('golf_round_corrections', 'player_id', 'delete'),
+        ('golf_round_live', 'player_id', 'delete'),
+        ('golf_round_live_prefs', 'player_id', 'delete'),
+        ('golf_round_recap_provenance', 'player_id', 'delete'),
+        ('golf_round_reviews', 'player_id', 'delete'),
+        ('golf_task_assignments', 'player_id', 'delete'),
+        ('golf_tasks', 'assigned_to', 'delete'),
+        ('golf_team_join_requests', 'player_id', 'delete'),
+        ('golf_team_members', 'player_id', 'delete'),
+        ('golf_tournament_entry_notes', 'player_id', 'delete'),
+        ('golf_tournament_player_notes', 'player_id', 'delete'),
+        ('golf_tournament_reflections', 'player_id', 'delete'),
+        ('golf_tournament_score_notes', 'player_id', 'delete'),
+        ('golf_trip_travelers', 'player_id', 'delete')
+$$;

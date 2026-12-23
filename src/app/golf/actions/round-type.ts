@@ -76,6 +76,8 @@ import {
 } from '@/lib/golf/round-type-options';
 
 
+const SQUAD_CONFIRMED = 'That qualifier’s squad is confirmed, so nobody can be added to it. Reopen the squad first.';
+
 async function updateRoundTypeImpl(
   input: UpdateRoundTypeInput,
 ): Promise<UpdateRoundTypeResult> {
@@ -199,7 +201,7 @@ async function updateRoundTypeImpl(
 
       const { data: qualifier, error: qualifierError } = await supabase
         .from('golf_qualifiers')
-        .select('id, status, num_rounds, team_id')
+        .select('id, status, num_rounds, team_id, selection_state')
         .eq('id', qualifierId)
         .maybeSingle();
 
@@ -283,6 +285,8 @@ async function updateRoundTypeImpl(
               'You are not in that qualifier yet. Ask your coach to add you to it, then change this round.',
           };
         }
+        // QUAL-C39: nobody joins a squad the players were already told about. Said here, before any write.
+        if (qualifier.selection_state === 'selected') return { success: false, error: SQUAD_CONFIRMED };
         mustEnterPlayer = true;
       }
 
@@ -393,7 +397,8 @@ async function updateRoundTypeImpl(
       if (enterError) {
         return {
           success: false,
-          error: 'Could not add this player to that qualifier. Please try again.',
+          // 55000: the squad was confirmed between the check above and this write.
+          error: enterError.code === '55000' ? SQUAD_CONFIRMED : 'Could not add this player to that qualifier. Please try again.',
         };
       }
     }

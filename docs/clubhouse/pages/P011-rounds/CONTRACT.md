@@ -247,6 +247,7 @@ shot 12 warns of the 15-stroke limit (CH-11106). A test covers 110510.
 | 110509 | CH-11109 | `THE_ROUNDS_DATE_IS_AFTER_TODAY` | The round's date is after today |
 | 110510 | — | `START_NAMES_THE_ONE_THING_STOPPING_IT` | Start round is off until the setup is complete, and the dock names the one thing stopping it, in the order a player fixes it: no course ("Choose a course to start"), no date, a date after today (CH-11109), the qualifier round when the type is Qualifier, a 9-hole card played as 9, then the first hole with no yardage or a yardage over 999 (CH-11107). While the scorecard loads or fails to load, the dock says so instead. |
 | 110511 | CH-11110 | `CHANGE_ROUND_TYPE_EVERY_ROUND_OF_THE` | Change round type: every round of the chosen qualifier already holds one of the player's other rounds |
+| 110512 | CH-11111 | `QUALIFIER_ROUND_IS_SET_FOR_ANOTHER_COURSE` | New round, Qualifier chosen: the round it will count as is set for another course or other tees than the ones picked |
 
 ## 06 — Server / system error
 
@@ -318,6 +319,8 @@ Fairway's too.
 | 110644 | CH-11222 | `A_ROUNDS_COACH_NOTE_CANT_BE_CHECKED` | A round's coach note can't be checked (the read of `golf_round_reviews.coach_notes` failed) |
 | 110645 | CH-11223 | `RECOVER_NOTHING_WAS_FOUND_BUT_THE_RECOVERY` | Recover: nothing was found, but the recovery journal or the failed-submit queue couldn't be read, while some store did read (when none did, it is CH-11212) |
 | 110646 | CH-11224 | `RECOVER_ROUNDS_WERE_FOUND_BUT_THE_RECOVERY` | Recover: rounds were found, but the recovery journal or the failed-submit queue couldn't be read |
+| 110647 | CH-11021 | `A_COACHS_SAME_COURSE_OR_DIFFERENT_COURSE` | A coach's Same course or Different course didn't save (RND-C23) |
+| 110648 | CH-11022 | `A_COACHS_SEPARATE_OR_THE_UNDO_OF` | A coach's Separate, or the Undo of a join, didn't save (RND-C23) |
 | 110649 | CH-11024 | `SAVING_A_CORRECTION_TO_A_POSTED_HOLE` | Saving a correction to a posted hole fails (RND-C18) |
 | 110650 | CH-11025 | `A_COACHS_ANSWER_TO_A_CORRECTION_OR` | A coach's answer to a correction, or the player's Take back, doesn't save (RND-C18) |
 | 110651 | CH-11225 | `CORRECT_THIS_HOLE_THE_HOLES_SHOTS_DONT` | Correct this hole: the hole's shots don't load (RND-C18) |
@@ -378,6 +381,8 @@ load, with Try again (CH-11208 to CH-11210).
 | 110733 | CH-11938 | `MAKE_THE_EVENT_FAILED` | Make the event failed |
 | 110734 | CH-11939 | `MAKE_THE_EVENT_WORKED` | Make the event worked |
 | 110735 | CH-11940 | `A_SAVE_IS_REFUSED_BECAUSE_THE_PLAYER` | A save is refused because the player is signed out mid-round |
+| 110736 | CH-11941 | `A_COACH_ANSWERED_ABOUT_A_COURSES_OTHER` | A coach answered about a course's other name, or took a joined one apart (RND-C23) |
+| 110737 | CH-11942 | `A_COACHS_COURSE_PAGE_WHERE_THE_PLAYER` | A coach's course page where the player has rounds under another name that is likely this course, not yet answered (RND-C23) |
 | 110738 | CH-11943 | `CORRECT_THIS_HOLE_THE_LAST_SHOT_IS` | Correct this hole: the last shot is not in the hole (RND-C18) |
 | 110739 | CH-11944 | `ADD_A_MISSED_PENALTY_NO_SHOT_ON` | Add a missed penalty: no shot on the hole can have the kind picked (RND-C18) |
 | 110740 | CH-11945 | `A_POSTED_ROUND_WITH_A_CORRECTED_HOLE` | A posted round with a corrected hole (RND-C18) |

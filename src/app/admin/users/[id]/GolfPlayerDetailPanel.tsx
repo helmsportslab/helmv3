@@ -272,9 +272,6 @@ export async function GolfPlayerDetailPanel({ userId }: { userId: string }) {
                         {q.qualifierStatus}
                       </Badge>
                     ) : null}
-                    {q.position !== null ? (
-                      <span className="font-fw-mono text-xs tabular-nums text-warm-500">pos {q.position}</span>
-                    ) : null}
                     {q.totalToPar !== null ? (
                       <span className="font-fw-mono text-xs tabular-nums text-warm-500">
                         {q.totalToPar > 0 ? `+${q.totalToPar}` : q.totalToPar === 0 ? 'E' : q.totalToPar}

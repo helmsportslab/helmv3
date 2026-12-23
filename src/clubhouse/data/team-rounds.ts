@@ -8,6 +8,8 @@ import { suggestTourEvent } from '@/lib/golf/tournaments/suggest-event';
 import type { TourLinkCandidateRow } from '@/lib/golf/tournaments-tables';
 import { chLogServer } from '../lib/track-server';
 import { fullName, loadTeamZone, seasonStartDate } from './season';
+import { loadSeasonBoards } from './qualifiers';
+import { FORMER_MEMBER } from '../lib/person-fallback';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
 import { type ChEventSuggestion, teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 import { readUnsentRows, toUnsentRounds } from './unsent-rounds';
@@ -34,7 +36,7 @@ const LIST_COLUMNS =
  */
 const TOUR_LINK_COLUMNS =
   'round_id, player_id, status, wd_after_hole, entered_total, tround:golf_tournament_rounds(round_number, tournament_id, t:golf_tournaments(id, name, start_date, end_date, rounds_count, event_kind, tiebreak))';
-const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name';
+const QUALIFIER_COLUMNS = 'id, name, status, start_date, end_date, num_rounds, course_name, selection_state, selection_slots_total, selection_slots_coach_pick';
 
 /** The longest roster sent as a "not these players" list. */
 const FORMER_FILTER_MAX = 200;
@@ -77,9 +79,14 @@ export async function loadTeamRounds(input: {
   const unsentRead = readUnsentRows(supabase, { teamId: input.teamId, now, since: seasonStart });
   const correctionsRead = readWaitingCorrections(supabase, input.teamId);
   const suggestionRead = input.suggestEvent ? readSuggestion(supabase, input.teamId, seasonStart, names) : null;
+  // The qualifiers and their boards need only the team and the season: read beside the rounds.
+  const qualifiersRead = readQualifiers(supabase, input.teamId, seasonStart, now, tz);
+  qualifiersRead.catch(() => {});
 
   const rows: ChTeamRoundRow[] = [];
   let failed = false;
+  // Who left but has rounds in the history: listed on the boards those rounds are part of (RND-C37).
+  let left: Array<{ id: string; name: string }> = [];
   // Chunked and paged: a team's history is past PostgREST's 1,000-row cap in a few seasons, and a long id list overruns the URL.
   for (const ids of chunkIds(roster.map((p) => p.id))) {
     const res = await fetchAllRowsResult<ChTeamRoundRow>(
@@ -119,7 +126,9 @@ export async function loadTeamRounds(input: {
       log('former', res.error);
       failed = true;
     } else {
-      rows.push(...(res.data ?? []).filter((r) => !onRoster.has(r.player_id) && !input.excludePlayerIds?.includes(r.player_id)));
+      const theirs = (res.data ?? []).filter((r) => !onRoster.has(r.player_id) && !input.excludePlayerIds?.includes(r.player_id));
+      rows.push(...theirs);
+      left = [...new Set(theirs.map((r) => r.player_id))].map((id) => ({ id, name: FORMER_MEMBER }));
     }
   }
 
@@ -137,14 +146,14 @@ export async function loadTeamRounds(input: {
     const [tourRes, statusRes, qualRes] = await Promise.all([
       readTourLinks(supabase, ids),
       readStatusLinks(supabase, [...new Set([...onRoster, ...rows.map((r) => r.player_id)])]),
-      readQualifiers(supabase, input.teamId, seasonStart),
+      qualifiersRead,
     ]);
     if (tourRes.error || statusRes.error || qualRes.error) {
       eventsError = true;
       log('events', tourRes.error ?? statusRes.error ?? qualRes.error);
     } else {
       eventNames = new Map(qualRes.data.flatMap((q) => (q.name?.trim() ? [[q.id, q.name.trim()] as const] : [])));
-      const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: roster });
+      const season = buildSeason({ rounds: list, tourLinks: mergeLinks(tourRes.data, statusRes.data), qualifiers: qualRes.data, seasonStart, players: [...roster, ...left] });
       events = season.events;
       linked = list.map((r) => ({ ...r, event: season.roundEvents.get(r.id) ?? null }));
     }
@@ -224,12 +233,15 @@ function mergeLinks(a: ChTourLinkRow[], b: ChTourLinkRow[]): ChTourLinkRow[] {
   });
 }
 
-/** The team's qualifiers in the season: ended on or after `seasonStart`, or with no end and started on or after it. */
-async function readQualifiers(supabase: Supabase, teamId: string, seasonStart: string): Promise<{ data: ChQualifierRow[]; error: unknown }> {
+/** The team's qualifiers in the season (ended on or after `seasonStart`, or with no end and started on or after it), each with its page's board. */
+async function readQualifiers(supabase: Supabase, teamId: string, seasonStart: string, now: Date, tz: string): Promise<{ data: ChQualifierRow[]; error: unknown }> {
   const res = await supabase
     .from('golf_qualifiers')
     .select(QUALIFIER_COLUMNS)
     .eq('team_id', teamId)
     .or(`end_date.gte.${seasonStart},and(end_date.is.null,start_date.gte.${seasonStart})`);
-  return res.error ? { data: [], error: res.error } : { data: (res.data ?? []) as ChQualifierRow[], error: null };
+  if (res.error) return { data: [], error: res.error };
+  const rows = res.data ?? [];
+  const { boards, error } = await loadSeasonBoards({ teamId, qualifiers: rows, now, tz });
+  return error ? { data: [], error: new Error('qualifier boards') } : { data: rows.map((q) => ({ ...q, board: boards.get(q.id) ?? null })), error: null };
 }

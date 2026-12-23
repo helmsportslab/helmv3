@@ -49,8 +49,26 @@ export type HeldTables = {
     hold_pushes: boolean;
     updated_at: string;
   };
+  /** Names of one course on a team's rounds (20261223160000): `from_*` is shown under `to_*`, or kept apart when `same_course` is false. */
+  golf_course_same_names: {
+    id: string;
+    team_id: string;
+    from_key: string;
+    from_name: string;
+    to_key: string;
+    to_name: string;
+    same_course: boolean;
+    created_by: string | null;
+    created_at: string;
+  };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
+  /** The generated row plus the columns 20261223080000 adds. */
+  golf_announcements: Rows['golf_announcements']['Row'] & { edited_at: string | null; removed_attachments: number };
+  /** The generated row plus the column 20261223080100 adds. */
+  golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
+  /** Who is on a trip whose `whole_team` is false (20261223080100). */
+  golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
   /** One corrected hole of a posted round, both sides kept (20261223170000). Written only by its two functions. */
@@ -72,7 +90,7 @@ export type HeldTables = {
   };
 };
 
-export type HeldError = { code?: string; message?: string } | null;
+export type HeldError = { code?: string; message: string } | null;
 export type HeldResponse<Data> = { data: Data | null; error: HeldError };
 
 /**
@@ -93,6 +111,7 @@ export interface HeldQuery<Row, Data = Partial<Row>[]> extends PromiseLike<HeldR
   lte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
   order<K extends keyof Row & string>(column: K, options?: { ascending?: boolean }): HeldQuery<Row, Data>;
   limit(count: number): HeldQuery<Row, Data>;
+  range(from: number, to: number): HeldQuery<Row, Data>;
   maybeSingle(): HeldQuery<Row, Partial<Row>>;
   single(): HeldQuery<Row, Partial<Row>>;
 }

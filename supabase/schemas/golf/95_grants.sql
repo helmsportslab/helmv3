@@ -832,3 +832,18 @@ REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "anon";
 REVOKE ALL ON TABLE "public"."golf_user_blocks" FROM "authenticated";
 GRANT SELECT,DELETE ON TABLE "public"."golf_user_blocks" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_user_blocks" TO "service_role";
+
+-- Trip travelers (HELD 20261223080100).
+REVOKE ALL ON TABLE "public"."golf_trip_travelers" FROM "anon", "authenticated";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_trip_travelers" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_trip_travelers" TO "service_role";
+
+-- Course names (HELD 20261223160000).
+REVOKE ALL ON TABLE "public"."golf_course_same_names" FROM "anon", "authenticated";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_course_same_names" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_course_same_names" TO "service_role";
+
+-- Round corrections (HELD 20261223170000).
+REVOKE ALL ON TABLE "public"."golf_round_corrections" FROM "anon", "authenticated";
+GRANT SELECT ON TABLE "public"."golf_round_corrections" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_round_corrections" TO "service_role";

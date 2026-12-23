@@ -8,7 +8,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(68);
+SELECT plan(74);
 
 -- Test helpers (rolled back with the transaction).
 -- One round: a par 4 on hole 7 made in 4, and a par 3 on hole 12 made in 3.
@@ -37,6 +37,9 @@ BEGIN
   INSERT INTO public.putt_details (shot_id, miss_tags, break_direction, distance_feet, made)
   SELECT s.id, ARRAY['low'], 'left_to_right', 20, false FROM public.golf_shots AS s
   WHERE s.round_id = p_round AND s.hole_number = 7 AND s.shot_number = 3;
+  UPDATE public.golf_shots AS s SET notes = n.words
+  FROM (VALUES (1, 'Aimed left'), (2, 'Held it up'), (4, 'Read it firm')) AS n (shot, words)
+  WHERE s.round_id = p_round AND s.hole_number = 7 AND s.shot_number = n.shot;
   PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
   UPDATE public.golf_rounds SET status = 'completed' WHERE id = p_round;
   PERFORM public.recompute_golf_round_totals(p_round);
@@ -57,6 +60,32 @@ CREATE FUNCTION public.grc_after() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $f$
     'putt_details', '[{"hole_number":7,"shot_number":4,"miss_tags":["low"],"break_direction":"left_to_right","estimated_break_inches":null,"distance_feet":20,"made":false}]'::jsonb,
     'approach_details', '[]'::jsonb
   )
+$f$;
+
+-- The same hole with the tee shot lost: the stroke that was lost and its penalty go in ahead of it.
+CREATE FUNCTION public.grc_lost_ball() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $f$
+  SELECT jsonb_set(jsonb_set(jsonb_set(public.grc_after(), '{hole,score}', '6'), '{putt_details,0,shot_number}', '5'), '{shots}', '[
+    {"shot_number":1,"shot_type":"tee","club_type":"driver","lie_before":"tee","distance_to_hole_before":400,"distance_unit_before":"yards","result":"other","distance_to_hole_after":400,"distance_unit_after":"yards","is_penalty":false},
+    {"shot_number":2,"shot_type":"penalty","lie_before":"tee","distance_to_hole_before":400,"distance_unit_before":"yards","result":"penalty","distance_to_hole_after":400,"distance_unit_after":"yards","is_penalty":true,"penalty_type":"lost"},
+    {"shot_number":3,"shot_type":"tee","club_type":"driver","lie_before":"tee","lie_after":"fairway","distance_to_hole_before":400,"distance_unit_before":"yards","result":"fairway","distance_to_hole_after":150,"distance_unit_after":"yards","is_penalty":false},
+    {"shot_number":4,"shot_type":"approach","club_type":"non_driver","lie_before":"fairway","lie_after":"green","distance_to_hole_before":150,"distance_unit_before":"yards","result":"green","distance_to_hole_after":20,"distance_unit_after":"feet","is_penalty":false},
+    {"shot_number":5,"shot_type":"putting","club_type":"putter","lie_before":"green","lie_after":"green","distance_to_hole_before":20,"distance_unit_before":"feet","result":"green","distance_to_hole_after":2,"distance_unit_after":"feet","putt_distance_feet":20,"putt_made":false,"is_penalty":false},
+    {"shot_number":6,"shot_type":"putting","club_type":"putter","lie_before":"green","lie_after":"green","distance_to_hole_before":2,"distance_unit_before":"feet","result":"hole","distance_to_hole_after":0,"distance_unit_after":"feet","putt_distance_feet":2,"putt_made":true,"is_penalty":false}
+  ]')
+$f$;
+
+-- The same hole holed from the fairway: two shots, so the putts are gone.
+CREATE FUNCTION public.grc_holed_out() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $f$
+  SELECT jsonb_set(jsonb_set(jsonb_set(public.grc_after(), '{hole,score}', '2'), '{putt_details}', '[]'), '{shots}', '[
+    {"shot_number":1,"shot_type":"tee","club_type":"driver","lie_before":"tee","lie_after":"fairway","distance_to_hole_before":400,"distance_unit_before":"yards","result":"fairway","distance_to_hole_after":150,"distance_unit_after":"yards","is_penalty":false},
+    {"shot_number":2,"shot_type":"approach","club_type":"non_driver","lie_before":"fairway","lie_after":"green","distance_to_hole_before":150,"distance_unit_before":"yards","result":"hole","distance_to_hole_after":0,"distance_unit_after":"feet","is_penalty":false}
+  ]')
+$f$;
+
+-- The words on hole 7's shots, by shot.
+CREATE FUNCTION public.grc_words(p_round uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $f$
+  SELECT jsonb_object_agg(s.shot_number, s.notes) FROM public.golf_shots AS s
+  WHERE s.round_id = p_round AND s.hole_number = 7 AND s.notes IS NOT NULL
 $f$;
 
 CREATE FUNCTION public.grc_ask(p_round uuid) RETURNS jsonb LANGUAGE sql AS $f$
@@ -89,7 +118,7 @@ END $f$;
 --   player 04 on team A
 --   rounds: 41 practice, 44 practice with holes missing, 42 and 46 tournament, 43 tournament outside a team
 --   and with no team on the round itself: 47 in team A's qualifier (61), 48 practice linked by the coach to team A's
---   tournament round (81), 49 practice. 4a and 4b are practice rounds of team A. 62 is team B's qualifier.
+--   tournament round (81), 49, 4c and 4d practice. 4a and 4b are practice rounds of team A. 62 is team B's qualifier.
 DO $$
 BEGIN
   INSERT INTO auth.users (id, email, role) VALUES
@@ -159,6 +188,8 @@ BEGIN
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c1849', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184a', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'practice', NULL);
   PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184b', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1821', 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184c', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
+  PERFORM public.grc_seed_round('00000000-0000-0000-0000-0000000c184d', '00000000-0000-0000-0000-0000000c1831', NULL, 'practice', NULL);
   INSERT INTO public.golf_tournament_player_rounds (round_event_id, team_id, player_id, round_id, link_source) VALUES
     ('00000000-0000-0000-0000-0000000c1881', '00000000-0000-0000-0000-0000000c1821', '00000000-0000-0000-0000-0000000c1831', '00000000-0000-0000-0000-0000000c1848', 'coach');
 END $$;
@@ -238,6 +269,11 @@ SELECT is(
   'a putt keeps how it missed'
 );
 SELECT is(
+  public.grc_words('00000000-0000-0000-0000-0000000c1841'),
+  '{"1":"Aimed left","3":"Held it up","5":"Read it firm"}'::jsonb,
+  'and every shot keeps the words written on it, past the penalty that moved it'
+);
+SELECT is(
   (SELECT (total_score, front_nine, back_nine, total_putts, total_penalties, status)::text FROM public.golf_rounds WHERE id = '00000000-0000-0000-0000-0000000c1841'),
   '(8,5,3,4,1,completed)', 'the round''s totals follow and it stays finished'
 );
@@ -248,6 +284,26 @@ SELECT is(
 SELECT is(
   (SELECT jsonb_array_length(before -> 'shots') FROM public.golf_round_corrections WHERE round_id = '00000000-0000-0000-0000-0000000c1841'), 4,
   'and keeps the hole as it was'
+);
+
+-- Words stay with their own shot when a stroke goes in ahead of it, and outlast a shot that is taken off
+SELECT is(
+  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184c', 7, public.grc_lost_ball()) ->> 'result',
+  'applied', 'a lost ball is put on the hole'
+);
+SELECT is(
+  public.grc_words('00000000-0000-0000-0000-0000000c184c'),
+  '{"3":"Aimed left","4":"Held it up","6":"Read it firm"}'::jsonb,
+  'a lost ball moves the words with the shots they were written on'
+);
+SELECT is(
+  public.request_golf_round_correction('00000000-0000-0000-0000-0000000c184d', 7, public.grc_holed_out()) ->> 'result',
+  'applied', 'two putts that were never hit come off the hole'
+);
+SELECT is(
+  public.grc_words('00000000-0000-0000-0000-0000000c184d'),
+  jsonb_build_object('1', 'Aimed left', '2', E'Held it up\nRead it firm'),
+  'the words of a shot that is no longer there go to the last shot of the hole'
 );
 
 -- That round cannot then be counted in an event by the player
@@ -421,6 +477,11 @@ SELECT is(
   (SELECT array_agg(total_score ORDER BY id) FROM public.golf_rounds
    WHERE id IN ('00000000-0000-0000-0000-0000000c1847', '00000000-0000-0000-0000-0000000c1848')),
   ARRAY[8, 8], 'and only then do both scores move'
+);
+SELECT is(
+  public.grc_words('00000000-0000-0000-0000-0000000c1847'),
+  '{"1":"Aimed left","3":"Held it up","5":"Read it firm"}'::jsonb,
+  'a coach''s yes keeps the words on the shots too'
 );
 
 -- A round no team counts has no coach to ask: it changes at once, and the player cannot count it afterwards

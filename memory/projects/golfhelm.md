@@ -671,6 +671,7 @@ src/lib/coachhelm/
 - `src/app/golf/actions/conflict-inbox.ts`
 - `src/app/golf/actions/conversation-hide.ts`
 - `src/app/golf/actions/course-library.ts`
+- `src/app/golf/actions/course-names.ts`
 - `src/app/golf/actions/crm-activity.ts`
 - `src/app/golf/actions/crm-assignee.ts`
 - `src/app/golf/actions/crm-automations.ts`
