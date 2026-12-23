@@ -1,7 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
-import { hasAiConsent } from './ai-consent';
+import { aiConsentOf, hasAiConsent } from './ai-consent';
 
 /**
  * Reads of SOMEONE ELSE's CoachHelm AI consent, for the model calls that run on a person's data without that person
@@ -107,6 +107,57 @@ export function readPlayersAiConsent(playerIds: readonly string[], admin?: Admin
 /** `golf_coaches.id` → has a current grant. */
 export function readCoachesAiConsent(coachIds: readonly string[], admin?: Admin): Promise<Map<string, boolean>> {
   return readProfileConsent('golf_coaches', coachIds, admin);
+}
+
+/** Whose rounds a coach's Ask leaves out: those who said no, and those whose choice could not be read. */
+export interface DeclinedAi {
+  declined: Set<string>;
+  unread: Set<string>;
+}
+
+/**
+ * `golf_players.id` of everyone who has said no to CoachHelm's AI, at any version of the wording. Someone who was never
+ * asked, or has no account of their own, has not said no. A choice that can't be read is `unread`, for the caller to
+ * leave out too, never quietly counted as a yes. Never throws.
+ */
+export async function readPlayersWhoDeclinedAi(playerIds: readonly string[], admin?: Admin): Promise<DeclinedAi> {
+  const ids = [...new Set(playerIds.filter((id) => typeof id === 'string' && id.length > 0))];
+  const out: DeclinedAi = { declined: new Set(), unread: new Set() };
+  if (!ids.length) return out;
+  const sb = await adminOrNull(ids.length, admin);
+  if (!sb) return { ...out, unread: new Set(ids) };
+  const linked: Array<{ id: string; userId: string }> = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK) {
+    const chunk = ids.slice(i, i + IN_CHUNK);
+    try {
+      const { data, error } = await sb.from('golf_players').select('id, user_id').in('id', chunk);
+      if (error) throw error;
+      const rows = new Map(((data ?? []) as Array<{ id: string; user_id: string | null }>).map((r) => [r.id, r.user_id]));
+      for (const id of chunk) {
+        const userId = rows.get(id);
+        if (userId) linked.push({ id, userId });
+        else if (!rows.has(id)) out.unread.add(id);
+      }
+    } catch {
+      for (const id of chunk) out.unread.add(id);
+    }
+  }
+  let next = 0;
+  const worker = async () => {
+    while (next < linked.length) {
+      const { id, userId } = linked[next++]!;
+      try {
+        const { data, error } = await sb.auth.admin.getUserById(userId);
+        if (error || !data?.user) out.unread.add(id);
+        else if (aiConsentOf(data.user.user_metadata)?.status === 'declined') out.declined.add(id);
+      } catch {
+        out.unread.add(id);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, linked.length) }, worker));
+  if (out.unread.size > 0) await reportUnreadable('players’ choices could not be read', out.unread.size, ids.length);
+  return out;
 }
 
 /** One player's grant (a round's recap or review paragraph). */

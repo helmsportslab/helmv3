@@ -65,8 +65,13 @@ describe('universal links (apple-app-site-association)', () => {
     expect(paths).toEqual(['/golf/*']);
   });
 
-  it('leaves the demo, which the app never shows, to the browser', () => {
+  it('leaves the demo, and the sign-up and join pages, which the app never shows, to the browser', () => {
     const left = aasa.applinks.details.flatMap((d) => d.components.filter((c) => c.exclude).map((c) => c['/']));
-    expect(left).toEqual(['/golf/demo', '/golf/demo/*']);
+    expect(left).toEqual([
+      '/golf/signup', '/golf/signup/*',
+      '/golf/join', '/golf/join/*',
+      '/golf/staff/join', '/golf/staff/join/*',
+      '/golf/demo', '/golf/demo/*',
+    ]);
   });
 });

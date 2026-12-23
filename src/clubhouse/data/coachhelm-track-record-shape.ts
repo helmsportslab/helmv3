@@ -149,7 +149,7 @@ function familyView(row: FamilyRow): ChTrackFamily {
 function programLine(tr: TrackRecord, sinceWord: string): string {
   const p = tr.program;
   const shown = `Since ${sinceWord} CoachHelm showed ${plural(p.shown, 'read')} on this team.`;
-  if (p.rechecked === 0) return `${shown} None has been rechecked yet: a read is rechecked once its player has 3 more rounds, or 20 more attempts in its family.`;
+  if (p.rechecked === 0) return `${shown} None has been rechecked yet: a read is rechecked only on rounds played after it was made, once they hold 20 new shots of its kind.`;
   const parts = [
     `${p.held} held when rechecked`,
     `${p.cleared} cleared on ${p.cleared === 1 ? 'its' : 'their'} own`,

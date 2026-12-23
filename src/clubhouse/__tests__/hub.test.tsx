@@ -2290,6 +2290,34 @@ describe('Team Hub · Attach from Documents in New announcement', () => {
 });
 
 describe('Team Hub · Edit an announcement', () => {
+  it('CH-8509 I-79 closing an edit with changes asks first: Keep editing brings the words back, Discard lets them go, and an untouched edit just closes', async () => {
+    const user = userEvent.setup();
+    const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
+    const openIt = async () => {
+      await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
+      return within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
+    };
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    let form = await openIt();
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialogOpen()).toBe(false));
+
+    form = await openIt();
+    await user.type(form.getByRole('textbox', { name: 'Headline' }), ' at 8:50');
+    for (const way of ['Close', 'Cancel']) {
+      await user.click(within(screen.getByRole('dialog', { name: 'Edit announcement' })).getByRole('button', { name: way }));
+      await user.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+      form = within(await screen.findByRole('dialog', { name: 'Edit announcement' }));
+      expect((form.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement).value).toBe('Pairings and tee times for Thursday at 8:50');
+    }
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(dialogOpen()).toBe(false));
+    expect(w.editAnnouncement).not.toHaveBeenCalled();
+    form = await openIt();
+    expect((form.getByRole('textbox', { name: 'Headline' }) as HTMLInputElement).value).toBe('Pairings and tee times for Thursday');
+  });
+
   it('101501 an edit starts from the post, offers only headline, message and acknowledgement, and sends the post’s id, the new words and its urgency as posted; the card shows it at once', async () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_COACH, writes(), 'ann');
@@ -2354,6 +2382,8 @@ describe('Team Hub · Edit an announcement', () => {
     await expectCode('CH-10010');
     expect(headline().value).toBe('Pairings and tee times for Thursday (moved)');
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    // The edit is only let go once the coach says so (CH-8509).
+    await user.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(dialogOpen()).toBe(false));
 
     await openRowMenu(user, /More for Pairings and tee times for Thursday/, 'Edit');
