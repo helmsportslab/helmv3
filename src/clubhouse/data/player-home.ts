@@ -351,7 +351,7 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const waiting = [...new Set(parsed.rows.filter((e) => e.event_type !== 'class' && e.rsvp_status === 'pending').map((e) => e.event_id))];
   const openTasks = [...new Set((assignRes.data ?? []).filter((a) => a.status !== 'completed').map((a) => a.task_id))];
   const [rules, tasks] = await Promise.all([
-    Promise.all(chunkIds(waiting).map((ids) => supabase.from('golf_events').select('id, status, cancelled_at, all_day, start_time, rsvp_deadline, requires_rsvp').in('id', ids))),
+    Promise.all(chunkIds(waiting).map((ids) => supabase.from('golf_events').select('id, status, cancelled_at, all_day, start_time, end_time, rsvp_deadline, requires_rsvp').in('id', ids))),
     Promise.all(chunkIds(openTasks).map((ids) => supabase.from('golf_tasks').select('id, title, due_date').in('id', ids).eq('team_id', input.teamId))),
   ]);
   const ruleErr = rules.find((r) => r.error)?.error;
@@ -366,7 +366,8 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     return null;
   }
   const nowMs = input.now.getTime();
-  const open = rules.flatMap((r) => r.data ?? []).filter((e) => !replyClosedAt(e, nowMs));
+  const tz = input.tz ? await input.tz : 'UTC';
+  const open = rules.flatMap((r) => r.data ?? []).filter((e) => !replyClosedAt(e, nowMs, tz));
   const rsvps = open.length;
   const toAck = owed.rows;
   const acks = toAck.length;
@@ -375,7 +376,6 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const tasksDue = due.length;
 
   // HOME-6: the same asks as items, on the same rules, in the order the page lists them.
-  const tz = input.tz ? await input.tz : 'UTC';
   const titleOf = new Map(parsed.rows.map((e) => [e.event_id, e.title]));
   const replies: ChAskItem[] = [...open]
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
