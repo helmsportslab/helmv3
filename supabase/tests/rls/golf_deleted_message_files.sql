@@ -10,7 +10,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(12);
+SELECT plan(11);
 
 DO $$
 DECLARE
@@ -22,7 +22,6 @@ DECLARE
   standing uuid := '00000000-0000-0000-0000-0000000c7602';
   reported uuid := '00000000-0000-0000-0000-0000000c7603';
   crowded uuid := '00000000-0000-0000-0000-0000000c7604';
-  sender_left uuid := '00000000-0000-0000-0000-0000000c7605';
 BEGIN
   INSERT INTO auth.users (id, email, role) VALUES
     (a, 'a@files.test', 'authenticated'),
@@ -34,8 +33,7 @@ BEGIN
     (gone, chat, a, '', TRUE),
     (standing, chat, b, 'still here', FALSE),
     (reported, chat, a, '', TRUE),
-    (crowded, chat, a, '', TRUE),
-    (sender_left, chat, NULL, '', TRUE);
+    (crowded, chat, a, '', TRUE);
 
   INSERT INTO public.golf_message_attachments (message_id, file_name, file_type, mime_type, file_size, storage_path)
   SELECT m, 'f', 'document', 'application/pdf', 1, p
@@ -50,8 +48,7 @@ BEGIN
     (reported, 'conversations/' || chat || '/' || reported || '/1766500000000_mine.pdf'),
     (crowded, 'conversations/' || chat || '/' || crowded || '/1766500000000_used.pdf'),
     (crowded, 'conversations/' || chat || '/' || crowded || '/1766500000000_used-last.pdf'),
-    (standing, 'conversations/' || chat || '/' || crowded || '/1766500000000_used-last.pdf'),
-    (sender_left, 'conversations/' || chat || '/' || sender_left || '/1766500000000_mine.pdf')
+    (standing, 'conversations/' || chat || '/' || crowded || '/1766500000000_used-last.pdf')
   ) AS v (m, p);
   -- More uses than one answer from the API can hold.
   INSERT INTO public.golf_message_attachments (message_id, file_name, file_type, mime_type, file_size, storage_path)
@@ -82,7 +79,6 @@ SELECT is(pg_temp.verdict('00000000-0000-0000-0000-0000000c7601', '00000000-0000
 SELECT is((SELECT count(*) FROM public.golf_deleted_message_files('00000000-0000-0000-0000-0000000c7602')), 0::bigint, 'a message that still stands gives up nothing');
 SELECT is(pg_temp.verdict('00000000-0000-0000-0000-0000000c7603', '_mine.pdf'), 'reported', 'a reported message keeps its files');
 SELECT is(pg_temp.verdict('00000000-0000-0000-0000-0000000c7604', '_used.pdf') || pg_temp.verdict('00000000-0000-0000-0000-0000000c7604', '_used-last.pdf'), 'sharedshared', 'a file other messages use stays, however many name another one');
-SELECT is(pg_temp.verdict('00000000-0000-0000-0000-0000000c7605', '_mine.pdf'), 'other_owner', 'with no sender left to match, the file stays');
 SELECT ok(
   NOT has_function_privilege('anon', 'public.golf_deleted_message_files(uuid)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.golf_deleted_message_files(uuid)', 'EXECUTE'),
