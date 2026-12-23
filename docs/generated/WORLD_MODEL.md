@@ -96,7 +96,7 @@ BaseballHelm (recruiting + team management + Lift Lab) · active · criticality 
 
 Calendar And Events · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 10 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 11 import-graph-only (weak)
 - **Tables:** `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`, `helm_debug`
 - **RPCs:** `golf_event_attendance_counts`, `golf_import_player_classes`
 - **Test surfaces:** 3
@@ -276,7 +276,7 @@ Settings And Preferences · active · criticality medium · owner product
 
 Shot Tracking · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 9 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 10 import-graph-only (weak)
 - **Tables:** `helm_debug`, `helm_private`
 - **RPCs:** none
 - **Test surfaces:** 4
@@ -527,6 +527,7 @@ Team Operations · active · criticality high · owner product
 | `settings_preferences` | `player_coachhelm_development` | import_graph (weak) |
 | `shot_tracking` | `admin_platform` | import_graph (weak) |
 | `shot_tracking` | `auth_onboarding_join` | import_graph (weak) |
+| `shot_tracking` | `calendar_events` | import_graph (weak) |
 | `shot_tracking` | `golf_round_lifecycle` | import_graph (weak) |
 | `shot_tracking` | `observability_sentry` | import_graph (weak) |
 | `shot_tracking` | `qualifiers` | import_graph (weak) |

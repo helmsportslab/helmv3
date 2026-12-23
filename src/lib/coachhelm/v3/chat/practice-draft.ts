@@ -2,6 +2,7 @@ import { planTimeOf, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import 'server-only';
 import { z } from 'zod';
 import { autoGrid, stationsLen, type PlanBodyV2, type PlanBlock, type PlanWhy } from '../practice-plan/model';
+import { TITLE_LEFT_OUT } from './ai-left-out';
 import { checkGrounding } from './grounding';
 import type { ToolEnvelope } from './provenance';
 import { ActionPlanError } from './action-planners';
@@ -114,6 +115,20 @@ export function evidenceValue(value: unknown): string {
   return `${value < 0 && shown !== '0' ? '\u2212' : ''}${shown}`;
 }
 
+/**
+ * The drills a read was sent without a name for, by the coach's own names: the card is the coach's, and only what the AI is sent leaves
+ * a title out. A name that can't be read is left off, and the card says "Swap" there.
+ */
+async function withOwnNames(ctx: CoachChatContext, reads: readonly ToolEnvelope[]): Promise<ToolEnvelope[]> {
+  type Drill = { ref: string; title: string };
+  const drillsOf = (e: ToolEnvelope) => (e.detail as { drills?: Drill[] } | undefined)?.drills ?? [];
+  const unnamed = [...new Set(reads.flatMap(drillsOf).filter((d) => d.title === TITLE_LEFT_OUT && d.ref.startsWith('team:')).map((d) => d.ref.slice(5)))];
+  if (!unnamed.length) return [...reads];
+  const { data } = await practiceTables(await createClient()).from('golf_team_drills').select('id, name').eq('team_id', ctx.team_id).in('id', unnamed);
+  const names = new Map(((data ?? []) as Array<{ id: string; name: string }>).map((d) => [`team:${d.id}`, d.name]));
+  return reads.map((e) => (drillsOf(e).length ? { ...e, detail: { ...(e.detail as object), drills: drillsOf(e).flatMap((d) => (d.title !== TITLE_LEFT_OUT ? [d] : names.has(d.ref) ? [{ ...d, title: names.get(d.ref)! }] : [])) } } : e));
+}
+
 function planCardMeta(input: In, reads: readonly ToolEnvelope[], byRef: ReadonlyMap<string, ToolEnvelope>) {
   const bank = reads.flatMap((e) => ((e.detail as { drills?: Array<{ ref: string; title: string; minutes?: number | null; kind?: string | null }> } | undefined)?.drills ?? []));
   const kindOf = (k: string | null | undefined): 'skill' | 'random' | 'pressure' => (k === 'random' || k === 'pressure' ? k : 'skill');
@@ -197,7 +212,7 @@ export async function practiceDraft(ctx: CoachChatContext, input: In, reads: Rea
     const d = e.detail as { drills?: unknown; 'drill bank'?: { drills?: unknown } } | undefined;
     return d && !d.drills && d['drill bank']?.drills ? { ...e, detail: { ...d, drills: d['drill bank'].drills } } : e;
   });
-  return { ok: true, message: `A ${Math.round((sum / 60) * 10) / 10} hour plan in ${input.blocks.length} blocks is on the card. Nothing is saved yet.`, card: { version, eventId: input.event_id, title: input.title, draft: { body, why, version }, saveOn: true, sheet: await planSheetFor(ctx, input.event_id), ...planCardMeta(input, flat, reads) } };
+  return { ok: true, message: `A ${Math.round((sum / 60) * 10) / 10} hour plan in ${input.blocks.length} blocks is on the card. Nothing is saved yet.`, card: { version, eventId: input.event_id, title: input.title, draft: { body, why, version }, saveOn: true, sheet: await planSheetFor(ctx, input.event_id), ...planCardMeta(input, await withOwnNames(ctx, flat), reads) } };
 }
 
 /** One text message in the team channel, with no second push. False when it could not post (the publish still stands); the coach must be a participant. */

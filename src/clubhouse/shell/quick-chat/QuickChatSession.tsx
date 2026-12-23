@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { useChMotionMode } from '../../lib/reduced-motion';
-import { sheetSettleHaptic } from '../../lib/sheet-drag';
+import { chLiveY, sheetSettleHaptic } from '../../lib/sheet-drag';
 import { useChPhone } from '../../lib/use-phone';
 import { useOverlayScrollLock } from '../../lib/overlay-scroll';
 import { CoachMark } from '../../screens/coachhelm/chat/CoachMark';
@@ -304,12 +304,13 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   };
 
   // MO-1-5: the header and the grab bar are the sheet's handles. A drag follows the finger from the grab point, either way.
-  const drag = useRef<{ id: number; y0: number; on: boolean; y: number; t: number; v: number } | null>(null);
+  // `base` is where the sheet stood as the finger took it: caught on its way back to rest, it goes on from there.
+  const drag = useRef<{ id: number; y0: number; base: number; on: boolean; y: number; t: number; v: number } | null>(null);
   const handle = phone
     ? {
         onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
           if ((e.target as HTMLElement).closest('button, a')) return;
-          drag.current = { id: e.pointerId, y0: e.clientY, on: false, y: e.clientY, t: e.timeStamp, v: 0 };
+          drag.current = { id: e.pointerId, y0: e.clientY, base: 0, on: false, y: e.clientY, t: e.timeStamp, v: 0 };
         },
         onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
           const d = drag.current;
@@ -320,6 +321,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
             if (Math.abs(dy) < DRAG_SLOP_PX) return;
             d.on = true;
             d.y0 += Math.sign(dy) * DRAG_SLOP_PX;
+            d.base = chLiveY(el);
             // A pointer the browser no longer has cannot be captured; the drag still follows its moves.
             try {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -331,14 +333,14 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
           if (dt > 0) d.v = (e.clientY - d.y) / dt;
           d.y = e.clientY;
           d.t = e.timeStamp;
-          motion.dragTo(el, scrim.current, e.clientY - d.y0);
+          motion.dragTo(el, scrim.current, d.base + e.clientY - d.y0);
         },
         onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
           const d = drag.current;
           const el = panel.current;
           drag.current = null;
           if (!d?.on || !el) return;
-          const dy = e.clientY - d.y0;
+          const dy = d.base + e.clientY - d.y0;
           // A finger that rested before it lifted is not a fling: its last speed is stale.
           const v = e.timeStamp - d.t > DRAG_REST_MS ? 0 : d.v;
           if (dragCloses(dy, v, el.offsetHeight, DRAG_CLOSE_SHARE, DRAG_FLING)) {
@@ -351,7 +353,7 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
         onPointerCancel: () => {
           const d = drag.current;
           drag.current = null;
-          if (d?.on && panel.current) motion.dragBack(panel.current, scrim.current, d.y - d.y0, 0);
+          if (d?.on && panel.current) motion.dragBack(panel.current, scrim.current, d.base + d.y - d.y0, 0);
         },
       }
     : {};

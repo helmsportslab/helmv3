@@ -89,6 +89,31 @@
   }
 
   /* ---------- Up next: the view's one feature card ---------- */
+  /* A coach's search (SET-C32): a field to press, above Up next; it opens the search sheet as the menu goes. */
+  .ch-smenu-search {
+    display: flex;
+    align-items: center;
+    gap: var(--ch-space-2);
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--ch-space-3);
+    padding: 0 var(--ch-space-4);
+    border: 0;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-menu-card);
+    box-shadow: var(--ch-menu-card-shadow);
+    color: var(--ch-text-secondary);
+    font: var(--ch-type-callout);
+    text-align: start;
+  }
+  .ch-smenu-search[data-ch-pressed] {
+    background: var(--ch-sel);
+  }
+  @media (hover: hover) {
+    .ch-smenu-search:active {
+      background: var(--ch-sel);
+    }
+  }
   .ch-smenu-next {
     /* The press well (ui.css .ch-press-well) is drawn inside the card. */
     position: relative;
@@ -412,6 +437,9 @@
 
   /* ---------- The menu button: three lines to an X ---------- */
   .ch-menubtn {
+    /* The group's own colours follow the bar at once: the base button's ease ran as a page opened, when the bar changes
+       from a section's to a page's. Its lines and its press keep their own motion. */
+    transition: none;
     position: relative;
     display: grid;
     flex: none;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../SceneMount', () => ({ SceneMount: () => <div data-testid="scene" /> }));
@@ -29,22 +29,22 @@ afterEach(() => {
 });
 
 describe('a crash under the welcome (the stage is the segment layout, so it stays mounted)', () => {
-  it('draws the gate on the body, clear of the stage and its welcome phase', () => {
+  it('draws the gate on the body, clear of the stage and its welcome phase', async () => {
     const { container } = render(
       <WelcomeStage>
         <GateError {...props} />
       </WelcomeStage>,
     );
+    await waitFor(() => expect(gate()).not.toBeNull());
     const alert = gate();
-    expect(alert).not.toBeNull();
     expect(container.contains(alert)).toBe(false);
     expect(alert.closest('.ch-au--welcome')).toBeNull();
     expect(document.body.contains(alert)).toBe(true);
   });
 
-  it('elsewhere, draws the gate where the boundary is', () => {
+  it('elsewhere, draws the gate where the boundary is', async () => {
     const { container } = render(<GateError {...props} />);
-    expect(gate()).not.toBeNull();
+    await waitFor(() => expect(gate()).not.toBeNull());
     expect(container.contains(gate())).toBe(true);
   });
 });
