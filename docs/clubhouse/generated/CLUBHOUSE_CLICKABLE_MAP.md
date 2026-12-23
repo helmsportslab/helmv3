@@ -143,7 +143,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/command/GlassSearch.tsx`
 
-- CTL-P001-087 353 `span` "Message" (onClick, role=button)
+- CTL-P001-087 354 `span` "Message" (onClick, role=button)
 
 ### `src/clubhouse/shell/command/SearchPill.tsx`
 
@@ -151,8 +151,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/quick-chat/QuickChatProvider.tsx`
 
-- CTL-P001-043 125 `button` "CoachHelm" (button, onClick, onPointerDown)
-- CTL-P001-044 159 `button` "{label}" (button, onClick)
+- CTL-P001-043 126 `button` "CoachHelm" (button, onClick, onPointerDown)
+- CTL-P001-044 160 `button` "{label}" (button, onClick)
 
 ### `src/clubhouse/shell/quick-chat/QuickChatSession.tsx`
 
@@ -1982,12 +1982,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 413 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 579 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 583 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 613 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 619 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 635 `button` "Reading {typedScope} .…" (button, onClick) CH-13820
+- CTL-P013-345 414 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 580 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 584 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 614 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 620 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 636 `button` "Reading {typedScope} .…" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2166,12 +2166,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/KnowsPanel.tsx`
 
-- CTL-P013-088 159 `Button` "Save" (button)
-- CTL-P013-089 162 `Button` "Cancel" (button, onClick)
-- CTL-P013-352 203 `button` "Change: {text}" (button, onClick)
-- CTL-P013-087 206 `Button` "Remove: {text}" (button, onClick)
-- CTL-P013-090 217 `button` "Tell it something" (button, onClick)
-- CTL-P013-091 221 `button` "What CoachHelm can see" (button, onClick)
+- CTL-P013-088 179 `Button` "Save" (button)
+- CTL-P013-089 182 `Button` "Cancel" (button, onClick)
+- CTL-P013-352 224 `button` "Change: {text}" (button, onClick)
+- CTL-P013-087 227 `Button` "Remove: {text}" (button, onClick)
+- CTL-P013-090 238 `button` "Tell it something" (button, onClick)
+- CTL-P013-091 242 `button` "What CoachHelm can see" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Rating.tsx`
 
@@ -2512,11 +2512,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/coachhelm/views/Standing.tsx`
 
 - CTL-P013-292 58 `Link` "Open the read" (link, href)
-- CTL-P013-293 157 `OpenRead` "Open the read (ledger)" (href)
-- CTL-P013-294 263 `button` "Because {length} {pluralWord}" (button, onClick)
-- CTL-P013-295 275 `a` "{title}" (link, href)
-- CTL-P013-308 344 `summary` "About these numbers" (button)
-- CTL-P013-296 417 `Button` "{label}" (button, href) CH-13370
+- CTL-P013-293 156 `OpenRead` "Open the read (ledger)" (href)
+- CTL-P013-294 262 `button` "Because {length} {pluralWord}" (button, onClick)
+- CTL-P013-295 274 `a` "{title}" (link, href)
+- CTL-P013-308 343 `summary` "About these numbers" (button)
+- CTL-P013-296 416 `Button` "{label}" (button, href) CH-13370
 
 ### `src/clubhouse/screens/coachhelm/views/TrackRecord.tsx`
 

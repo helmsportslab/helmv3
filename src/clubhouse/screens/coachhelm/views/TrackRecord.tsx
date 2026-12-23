@@ -90,7 +90,7 @@ function FamilyRow({ f }: { f: ChTrackFamily }) {
   );
 }
 
-/** Desktop: two columns (the season and its levels; the families and the staff's corrections). The phone is one column in that order. */
+/** Desktop: two columns (the season and its levels; the subjects and the staff's corrections). The phone is one column in that order. */
 function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
   return (
     <div className="ch-htr-body">
@@ -117,7 +117,7 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
         </Surface>
       </div>
       <div className="ch-htr-col">
-        <Surface id="ch-htr-fams" title="By family">
+        <Surface id="ch-htr-fams" title="By subject">
           <ul className="ch-htr-fams" data-ch-code="CH-13964">
             {d.families.map((f) => (
               <FamilyRow key={f.id} f={f} />
@@ -136,7 +136,7 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
 
 /**
  * The Track record in waiting (`?view=track-record`): the page's own frame and head, then its two columns of Surfaces (the season
- * and its levels; the families and the corrections), so the page keeps its shape when the record lands. It stood in for the board's
+ * and its levels; the subjects and the corrections), so the page keeps its shape when the record lands. It stood in for the board's
  * skeleton, a different page. `chained`: the route's Suspense draws it after `loading.tsx` in the same place.
  */
 export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) {
@@ -153,7 +153,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
           </Surface>
         </div>
         <div className="ch-htr-col">
-          <Surface title="By family">
+          <Surface title="By subject">
             <SkelRows rows={4} trail />
           </Surface>
           <Surface title="Your corrections">
@@ -168,7 +168,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
 
 /**
  * The coach's Track record (P013, `?view=track-record`; supercharge 02 §9, 03 §7.3): the
- * program line, the five-level strip with the target drawn as a thin line, the staff's corrections and one row per family. Read
+ * program line, the five-level strip with the target drawn as a thin line, the staff's corrections and one row per subject. Read
  * only; words and counts, never a percent, and "Not enough yet" below the minimum.
  */
 export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {

@@ -29,7 +29,7 @@ export interface ChBriefRow {
 export interface ChMondayBrief {
   /** "9 players · 6 with enough rounds · 14 countable rounds last week". */
   team: string;
-  /** "Week of Oct 12". */
+  /** "Oct 12 to 18", the Monday to the Sunday it covers. */
   week: string;
   rows: ChBriefRow[];
   /** "2 new · 1 cleared · 0 contradicted · 1 out of date". */
@@ -47,6 +47,13 @@ function shortDay(day: string): string {
   if (!Number.isFinite(t)) return day;
   const d = new Date(t);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+/** "Dec 14 to 20", or "Nov 30 to Dec 6" across a month's end. */
+function weekWords(start: string, end: string): string {
+  const last = shortDay(end);
+  const first = shortDay(start);
+  return `${first} to ${first.slice(0, 4) === last.slice(0, 4) ? last.slice(4) : last}`;
 }
 
 const strokesWords = (n: number) => `${n.toFixed(1)} ${n === 1 ? 'stroke' : 'strokes'} a round`;
@@ -83,7 +90,7 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
   const n = b.counts.out_of_date;
   return {
     team: briefTeamLine(b),
-    week: `Week of ${shortDay(b.week_start)}`,
+    week: weekWords(b.week_start, b.week_end),
     rows,
     counts: briefCountsLine(b.counts),
     cleared: b.cleared.map((c) => `${c.player_name} · ${c.title}`),

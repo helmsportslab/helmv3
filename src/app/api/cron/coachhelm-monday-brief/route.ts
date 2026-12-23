@@ -111,7 +111,9 @@ async function handle(): Promise<NextResponse> {
         continue;
       }
 
-      const brief = await loadMondayBrief(sb, team.id, now);
+      // The Monday is this run's own: it goes out at 05:00 UTC, still Sunday evening in the west, where the team's own date would pick
+      // the week before last.
+      const brief = await loadMondayBrief(sb, team.id, now, week);
       if (!brief) {
         summary.errors += 1;
         continue;

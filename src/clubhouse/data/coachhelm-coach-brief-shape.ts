@@ -85,7 +85,7 @@ export interface ChBriefGoalPlayer {
 export interface ChCoachBrief {
   /** "9 players · 6 with enough rounds · 14 countable rounds last week". */
   team: string;
-  /** "Week of Oct 12". */
+  /** "Oct 12 to 18". */
   week: string;
   /** One read per player at Likely or above, most strokes first (the Monday brief's rows, the team pattern drawn in its own section). */
   reads: ChBriefRow[];

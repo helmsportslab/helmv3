@@ -201,16 +201,17 @@
   pointer-events: none;
 }
 
-/* The loops. Each one is on a layer of its own, so a cloud drifting moves a bitmap and repaints nothing. */
+/* The scene plays once and rests (CH-C18): the wind passes, the birds cross, the light moves, and then it is a still behind the form. Each
+   part is on a layer of its own, so a cloud drifting moves a bitmap and repaints nothing. Two sways are one there and back. */
 .ch-au-layer--clouds {
-  animation: chAuDrift var(--ch-au-loop-clouds) linear infinite alternate;
+  animation: chAuDrift var(--ch-au-loop-clouds) ease-out both;
 }
 .ch-au-layer--birds {
-  animation: chAuBirds var(--ch-au-loop-birds) linear infinite;
+  animation: chAuBirds var(--ch-au-loop-birds) linear both;
 }
 .ch-au-sway {
   transform-origin: 17.857% 100%;
-  animation: chAuSwayS var(--ch-au-loop-sway) ease-in-out infinite alternate;
+  animation: chAuSwayS var(--ch-au-loop-sway) ease-in-out 2 alternate both;
 }
 .ch-au-sway--bough {
   transform-origin: 100% 0;
@@ -219,7 +220,7 @@
 .ch-au-oak {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: chAuSway var(--ch-au-loop-oak) ease-in-out infinite alternate;
+  animation: chAuSway var(--ch-au-loop-oak) ease-in-out 2 alternate both;
 }
 .ch-au-oak--r {
   animation-duration: var(--ch-au-loop-oak-r);
@@ -228,19 +229,19 @@
 .ch-au-reeds {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: chAuSway var(--ch-au-loop-reeds) ease-in-out infinite alternate;
+  animation: chAuSway var(--ch-au-loop-reeds) ease-in-out 2 alternate both;
 }
 .ch-au-shim line {
-  animation: chAuShim var(--ch-au-loop-shimmer) ease-in-out infinite;
+  animation: chAuShim var(--ch-au-loop-shimmer) ease-in-out both;
 }
 .ch-au-shim line:nth-child(2) {
-  animation-delay: -1.2s;
+  animation-delay: 1.2s;
 }
 .ch-au-shim line:nth-child(3) {
-  animation-delay: -2.3s;
+  animation-delay: 2.3s;
 }
 .ch-au-tw {
-  animation: chAuTwinkle var(--ch-au-loop-twinkle) ease-in-out infinite;
+  animation: chAuTwinkle var(--ch-au-loop-twinkle) ease-in-out;
 }
 /* Hidden tab or reduced motion: everything holds still. */
 .ch-au-scene[data-paused] *,
@@ -288,21 +289,20 @@
   }
 }
 @keyframes chAuShim {
-  0%,
-  100% {
+  0% {
     opacity: 0.15;
   }
   50% {
     opacity: 0.7;
   }
-}
-@keyframes chAuTwinkle {
-  0%,
   100% {
-    opacity: 0.25;
+    opacity: 0.4;
   }
+}
+/* From each star's own light and back to it. */
+@keyframes chAuTwinkle {
   50% {
-    opacity: 1;
+    opacity: 0.25;
   }
 }
 

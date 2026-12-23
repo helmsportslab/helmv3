@@ -20404,6 +20404,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/__tests__/putt-ranges-agree.test.ts",
+          "anchor": "src/lib/coachhelm/v3/generators/insight-angles/three-putt-chain"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/demo/__tests__/generate.test.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/model"
         },
@@ -24326,6 +24331,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/engine/root-cause.ts",
+          "anchor": "src/lib/golf/putt-make"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/field-day/loader.ts",
           "anchor": "src/lib/golf/round-countable"
         },
@@ -24343,6 +24353,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/load-angle-data.ts",
           "anchor": "src/lib/golf/round-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/insight-angles/three-putt-chain.ts",
+          "anchor": "src/lib/golf/putt-make"
         },
         {
           "kind": "import_graph",
@@ -24747,6 +24762,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/course-mgmt.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/par-type.ts",
           "anchor": "src/lib/golf/benchmarks/tour"
         },
         {

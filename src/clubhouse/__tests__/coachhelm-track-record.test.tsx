@@ -50,9 +50,13 @@ vi.mock('@/lib/supabase/server', () => {
 });
 
 import { loadCoachTrackRecord } from '../data/coachhelm-track-record';
-import { familyLabel, sinceWord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
+import { familyLabel, sinceWord, toChTrackRecord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
+import { RUNG_TARGETS, type TrackRecord as Computed } from '@/lib/coachhelm/v3/track-record/track-record';
 import { TrackRecord } from '../screens/coachhelm/views/TrackRecord';
 import { PREVIEW_TRACK_RECORD, PREVIEW_TRACK_RECORD_EARLY, PREVIEW_TRACK_RECORD_EMPTY, PREVIEW_TRACK_RECORD_UNAVAILABLE, trackLoad } from '../preview/fixtures-coachhelm-track';
+
+const NONE = { shown: 0, held: 0, cleared: 0, contradicted: 0, rechecked: 0 };
+const EMPTY_RECORD: Computed = { program: { ...NONE, shown: 30 }, unrated: NONE, rungs: [], families: [], corrections: {} as Computed['corrections'], correctedThenCleared: 0 };
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 const all = (c: string) => [...document.querySelectorAll(`[data-ch-code="${c}"]`)];
@@ -106,11 +110,11 @@ describe('the words', () => {
       ['Working hypothesis', 'Not enough yet'],
       ['Not enough yet', 'Not enough yet'],
     ]);
-    expect(d.rungs[0]!.sub).toBe('12 still true, 1 got better, 1 was wrong. Target: at least 8 in 10 not wrong; on target');
-    expect(d.rungs[1]!.sub).toBe('11 still true, 3 got better, 1 was wrong. Target: at least 7 in 10 not wrong; on target');
-    expect(d.rungs[2]!.sub).toBe('5 still true, 3 got better, 2 were wrong. Target: at least 6 in 10 not wrong; on target');
-    expect(d.rungs[3]!.sub).toBe('2 of 6 rechecked so far. Judged from 10');
-    expect(d.rungs[4]!.sub).toBe('0 of 3 rechecked so far. Judged from 10');
+    expect(d.rungs[0]!.sub).toBe('12 still true, 1 got better, 1 was wrong');
+    expect(d.rungs[1]!.sub).toBe('11 still true, 3 got better, 1 was wrong');
+    expect(d.rungs[2]!.sub).toBe('5 still true, 3 got better, 2 were wrong');
+    expect(d.rungs[3]!.sub).toBe('2 of 6 rechecked so far');
+    expect(d.rungs[4]!.sub).toBe('0 of 3 rechecked so far');
     expect(d.rungs[3]!.bar).toBeNull();
     expect(d.rungs[0]!.bar).toEqual({ judged: 13, of: 14, target: 8 });
     expect(JSON.stringify(d)).not.toContain('%');
@@ -123,17 +127,43 @@ describe('the words', () => {
     expect(ready(PREVIEW_TRACK_RECORD_EARLY).corrections).toBeNull();
   });
 
-  it('families: named, most shown first, counts under the name', () => {
+  it('subjects: named, most shown first, counts under the name', () => {
     const d = ready(PREVIEW_TRACK_RECORD);
     expect(d.families.map((f) => [f.label, f.line])).toEqual([
-      ['Putting by distance', '21 of 22 not wrong'],
-      ['Approach misses', '14 of 17 not wrong'],
-      ['Tee strategy', 'Not enough yet'],
-      ['Scoring by par', 'Not enough yet'],
-      ['Scrambling', 'Not enough yet'],
+      ['Putting', '21 of 22 not wrong'],
+      ['Approach', '14 of 17 not wrong'],
+      ['Off the tee', 'Not enough yet'],
+      ['Scoring', 'Not enough yet'],
+      ['Short game', 'Not enough yet'],
     ]);
     expect(d.families[0]!.sub).toBe('22 shown · 18 still true · 3 got better · 1 wrong · 2 good reads');
     expect(d.families[2]!.sub).toBe('6 shown · 2 rechecked');
+  });
+
+  it('CH-C63: two kinds of read on one part of the game are one row, their counts added up', () => {
+    const counts = { shown: 7, held: 4, cleared: 1, contradicted: 1, rechecked: 6, not_this: 1, confirm: 0, standing: 'not_enough' as const };
+    const d = ready(
+      toChTrackRecord({ ...EMPTY_RECORD, families: [{ family: 'approach', ...counts, shown: 9 }, { family: 'putt_distance', ...counts }, { family: 'putting', ...counts }] }, { since: '2026-08-01', correctionsAvailable: false }),
+    );
+    expect(d.families.map((f) => [f.label, f.line])).toEqual([
+      ['Putting', '10 of 12 not wrong'],
+      ['Approach', 'Not enough yet'],
+    ]);
+    expect(d.families[0]!.sub).toBe('14 shown · 8 still true · 2 got better · 2 wrong · 2 not this');
+  });
+
+  it('CH-C63: every level says not wrong; a level under its target says so once, and the lowest level is never judged', () => {
+    const counts = { shown: 12, held: 9, cleared: 0, contradicted: 3, rechecked: 12, not_this: 0, confirm: 0 };
+    const d = ready(
+      toChTrackRecord(
+        { ...EMPTY_RECORD, rungs: [{ rung: 'seen_repeatedly', ...counts, target: RUNG_TARGETS.seen_repeatedly, standing: 'below_target' }, { rung: 'not_enough_yet', ...counts, target: RUNG_TARGETS.not_enough_yet, standing: 'too_strict' }] },
+        { since: '2026-08-01', correctionsAvailable: false },
+      ),
+    );
+    expect(d.rungs.map((r) => [r.line, r.sub, r.tone, r.bar?.target])).toEqual([
+      ['9 of 12 not wrong', '9 still true, 0 got better, 3 were wrong. Below target', 'warn', 8],
+      ['9 of 12 not wrong', '9 still true, 0 got better, 3 were wrong', 'plain', null],
+    ]);
   });
 
   it('today’s production shape: reads shown, none with a level, none rechecked', () => {
@@ -144,7 +174,7 @@ describe('the words', () => {
     expect(d.rungs.every((r) => r.line === 'Not enough yet' && r.sub.startsWith('None shown since Aug 1'))).toBe(true);
   });
 
-  it('a family not in the label list reads as its type in sentence case', () => {
+  it('a type not in the label list reads as its type in sentence case', () => {
     expect(familyLabel('three_putt_chain')).toBe('Three putt chain');
     expect(sinceWord('2026-08-01')).toBe('Aug 1');
   });
@@ -162,6 +192,7 @@ describe('the screen', () => {
     expect(code('CH-13964')?.querySelectorAll('li')).toHaveLength(5);
     expect(screen.getByRole('link', { name: 'CoachHelm' }).getAttribute('href')).toBe('/golf/dashboard/coachhelm');
     expect(document.body.textContent).not.toContain('%');
+    expect(document.body.textContent).not.toMatch(/floors|famil|judged from/i);
   });
 
   it('corrections not recorded yet says so, never "0 not this"', () => {

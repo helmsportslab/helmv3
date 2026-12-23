@@ -2425,75 +2425,26 @@ html[data-ch-ua-pop] .ch-pscreen::after {
       radial-gradient(var(--ch-lip) at 0 var(--ch-lip), transparent 97%, #000 100%) right top / var(--ch-lip) var(--ch-lip) no-repeat;
     content: '';
   }
-  /* UIActivityIndicatorView's eight spokes, in the bar's ivory: they come in one by one as the sheet comes down (set
-     from script), then turn in eighths with a fading tail while the page re-reads. */
+  /* The one spinner (ui/Spinner), in the bar's ivory: it comes up as the sheet comes down (its opacity is set from script) and turns only
+     while the page re-reads, so nothing loops behind the bar at rest (CH-C18). */
   .ch-ptr__spin {
     position: absolute;
     bottom: 0;
     left: 50%;
+    display: grid;
+    place-items: center;
     width: 26px;
     height: 26px;
     translate: -50% 13px;
+    color: var(--ch-on-green-ink);
   }
-  .ch-ptr__spin > i {
-    position: absolute;
-    top: 0;
-    left: 11.75px;
-    width: 2.5px;
-    height: 7px;
-    border-radius: var(--ch-radius-full);
-    background: var(--ch-on-green-ink);
+  .ch-ptr__spin > .ch-spinner {
+    width: 22px;
+    height: 22px;
     opacity: 0;
-    transform-origin: 1.25px 13px;
   }
-  .ch-ptr__spin > i:nth-child(2) {
-    rotate: 45deg;
-  }
-  .ch-ptr__spin > i:nth-child(3) {
-    rotate: 90deg;
-  }
-  .ch-ptr__spin > i:nth-child(4) {
-    rotate: 135deg;
-  }
-  .ch-ptr__spin > i:nth-child(5) {
-    rotate: 180deg;
-  }
-  .ch-ptr__spin > i:nth-child(6) {
-    rotate: 225deg;
-  }
-  .ch-ptr__spin > i:nth-child(7) {
-    rotate: 270deg;
-  }
-  .ch-ptr__spin > i:nth-child(8) {
-    rotate: 315deg;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin {
-    /* The busy ring's turn (motion.css's kept ch-spinner-turn, 3.12), one turn per working beat, in eight steps. */
-    animation: ch-spinner-turn var(--ch-dur-typing) steps(8) infinite;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(1) {
-    opacity: 1;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(8) {
-    opacity: 0.89;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(7) {
-    opacity: 0.78;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(6) {
-    opacity: 0.67;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(5) {
-    opacity: 0.56;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(4) {
-    opacity: 0.45;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(3) {
-    opacity: 0.34;
-  }
-  .ch-ptr[data-state='spin'] .ch-ptr__spin > i:nth-child(2) {
-    opacity: 0.23;
+  .ch-ptr:not([data-state='spin']) .ch-spinner {
+    animation: none;
   }
 }
 

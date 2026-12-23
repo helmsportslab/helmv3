@@ -33,6 +33,7 @@ vi.mock('@/lib/coachhelm/v3/effectiveness/event-ledger', async (importOriginal) 
 });
 
 import { getTopInsightsForPlayers } from '@/app/golf/actions/insight-delivery';
+import { DEMO_TEAM_IDS } from '@/app/golf/actions/admin/demo-teams';
 
 function row(id: string, playerId: string, metric: string) {
   return {
@@ -58,21 +59,21 @@ function row(id: string, playerId: string, metric: string) {
   };
 }
 
-function makeClient(insightRows: unknown[]) {
+function makeClient(insightRows: unknown[], tables: Record<string, unknown[]> = {}) {
   const make = (data: unknown[]) => {
     const terminal = { data, error: null };
     const b: Record<string, unknown> = {};
     for (const m of ['select', 'not', 'or', 'in', 'eq', 'neq', 'gte', 'lte', 'is', 'order', 'limit', 'range']) {
       b[m] = vi.fn(() => b);
     }
-    b.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+    b.maybeSingle = vi.fn(async () => ({ data: data[0] ?? null, error: null }));
     b.then = (resolve: (v: typeof terminal) => void) => Promise.resolve(resolve(terminal));
     return b;
   };
   return {
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'coach-1' } }, error: null })) },
     // Insights for the sweep; every other table (e.g. calibration) reads empty.
-    from: vi.fn((table: string) => make(table === 'golf_coach_insights' ? insightRows : [])),
+    from: vi.fn((table: string) => make(table === 'golf_coach_insights' ? insightRows : (tables[table] ?? []))),
   } as unknown as SupabaseClient;
 }
 
@@ -113,6 +114,26 @@ describe('getTopInsightsForPlayers — exposure ledger is written once per sweep
     await getTopInsightsForPlayers(['p-1'], {}, client);
     const tables = (client.from as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
     expect(tables).not.toContain('golf_confidence_calibration');
+  });
+
+  // CH-C48: the ledger counts what a real coach saw.
+  it('saves the views under the signed-in coach', async () => {
+    await getTopInsightsForPlayers(['p-1'], {}, makeClient([row('i-1', 'p-1', 'approach_125_175')], { golf_coaches: [{ id: 'coach-row-1' }] }));
+    const written = recordInsightExposure.mock.calls[0]?.[0] as Array<{ coach_id: string | null }>;
+    expect(written.map((r) => r.coach_id)).toEqual(['coach-row-1']);
+  });
+
+  it('shows a demo or test team’s reads and records none of them; a player also on a real team still counts', async () => {
+    const insights = ['p-demo', 'p-test', 'p-both'].map((p) => row(`i-${p}`, p, 'approach_125_175'));
+    const member = (player_id: string, team_id: string, is_test: boolean) => ({ player_id, team_id, golf_teams: { is_test } });
+    const out = await getTopInsightsForPlayers(
+      ['p-demo', 'p-test', 'p-both'],
+      {},
+      makeClient(insights, { golf_team_members: [member('p-demo', [...DEMO_TEAM_IDS][0]!, false), member('p-test', 't-test', true), member('p-both', 't-test', true), member('p-both', 't-real', false)] }),
+    );
+    expect([...out.keys()].sort()).toEqual(['p-both', 'p-demo', 'p-test']);
+    const written = recordInsightExposure.mock.calls[0]?.[0] as Array<{ player_id: string }>;
+    expect(written.map((r) => r.player_id)).toEqual(['p-both']);
   });
 
   it('writes nothing when no player has a visible insight', async () => {
