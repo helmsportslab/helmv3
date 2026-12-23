@@ -509,10 +509,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/GameDetail.tsx`
 
-- CTL-P005-004 117 `Link` "{map} Deep dive" (link, href)
-- CTL-P005-005 262 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P005-006 296 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P005-007 555 `button` "{l}" (button, onClick)
+- CTL-P005-004 131 `Link` "{map} Deep dive" (link, href)
+- CTL-P005-005 276 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P005-006 310 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P005-007 573 `button` "{l}" (button, onClick)
 
 ### `src/clubhouse/screens/stats/GoalSheet.tsx`
 
@@ -572,16 +572,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsPlayerPhoneShs.tsx`
 
-- CTL-P005-043 253 `Button` "Add focus area" (button, onClick) CH-5207
-- CTL-P005-044 372 `PhoneIconAction` "Share {first}’s stats" (onClick)
-- CTL-P005-045 405 `Link` "Message {first}" (link, href)
-- CTL-P005-054 473 `Button` "New round" (button, href)
-- CTL-P005-046 609 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
-- CTL-P005-047 1116 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
-- CTL-P005-048 1146 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
-- CTL-P005-049 1218 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
-- CTL-P005-050 1253 `GoalSetButton` "Set a goal (ledger)" (button)
-- CTL-P005-051 1300 `Button` "Add focus area" (button, onClick)
+- CTL-P005-043 255 `Button` "Add focus area" (button, onClick) CH-5207
+- CTL-P005-044 374 `PhoneIconAction` "Share {first}’s stats" (onClick)
+- CTL-P005-045 407 `Link` "Message {first}" (link, href)
+- CTL-P005-054 475 `Button` "New round" (button, href)
+- CTL-P005-046 611 `button` "{label} {value}{{unit}|} {meta}…" (button, onClick)
+- CTL-P005-047 1139 `button` "{{label}: {tag}|{label}: {form…" (button, onClick)
+- CTL-P005-048 1169 `button` "{name} {label} {|{value}{unit}…" (button, onClick)
+- CTL-P005-049 1241 `Link` "{course}, {date}: {join}. Open the ro…" (link, href)
+- CTL-P005-050 1276 `GoalSetButton` "Set a goal (ledger)" (button)
+- CTL-P005-051 1323 `Button` "Add focus area" (button, onClick)
 
 ### `src/clubhouse/screens/stats/detail.tsx`
 

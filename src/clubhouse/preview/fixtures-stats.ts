@@ -294,6 +294,8 @@ function jonahStats(): GolfStats {
     girCountFromFairway: 70,
     girCountFromRough: 52,
     girCountFromSand: 11,
+    girCountByDistance: { '50_75': 10, '75_100': 17, '100_125': 23, '125_150': 32, '150_175': 27, '175_200': 14, '200_plus': 10 },
+    scrambleCountByDistance: { '0_10': 28, '10_20': 25, '20_30': 18 },
     approachProximityWhenHitGreen: 28,
     approachProximityWhenMissedGreen: 52,
     approachEff30_75: { fairway: 2.3, rough: 2.6, sand: null },
