@@ -7818,7 +7818,7 @@
     "item": 81,
     "name": "THE_WEEKS_VERDICT_IS_ONE_POLITE_LINE",
     "chCode": "CH-6881",
-    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player) or “No warnings this week”",
+    "meaning": "The week's verdict is one polite line: “2 players with a warning”, “A team warning” (Division III with no team day off, CH-6383; both join with “·”), “A warning this week” (a player), “Can’t check this week” (no warning, but an event’s hours can’t be read, CH-6381) or “No warnings this week”",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/calendar.md"
   },

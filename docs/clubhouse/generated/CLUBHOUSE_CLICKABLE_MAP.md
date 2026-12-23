@@ -755,13 +755,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/calendar/hours/PracticeHours.tsx`
 
 - CTL-P006-105 261 `Button` "Change how {title} counts" (button, onClick)
-- CTL-P006-106 315 `IconButton` "Previous week" (button, onClick)
-- CTL-P006-107 319 `IconButton` "Next week" (button, onClick)
-- CTL-P006-108 321 `Button` "This week" (button, onClick)
-- CTL-P006-109 329 `ExportButton` "Export (ledger)" (button) CH-6082
-- CTL-P006-110 350 `BackLink` "Calendar" (link, href)
-- CTL-P006-111 365 `Button` "Limits" (button, onClick)
-- CTL-P006-182 436 `Button` "Invite players" (button, href) CH-6380
+- CTL-P006-106 322 `IconButton` "Previous week" (button, onClick)
+- CTL-P006-107 326 `IconButton` "Next week" (button, onClick)
+- CTL-P006-108 328 `Button` "This week" (button, onClick)
+- CTL-P006-109 336 `ExportButton` "Export (ledger)" (button) CH-6082
+- CTL-P006-110 357 `BackLink` "Calendar" (link, href)
+- CTL-P006-111 372 `Button` "Limits" (button, onClick)
+- CTL-P006-182 443 `Button` "Invite players" (button, href) CH-6380
 
 ### `src/clubhouse/screens/calendar/hours/UntimedAsk.tsx`
 
