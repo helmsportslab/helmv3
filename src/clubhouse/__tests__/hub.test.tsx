@@ -223,6 +223,9 @@ describe('Team Hub · player', () => {
     settle({ success: false, error: 'refused' });
     await expectCode('CH-10002', /Couldn’t acknowledge/);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy());
+    // The toast is drawn in the page first and moves into the open workspace dialog a beat later (CH-1812, ui/Toast useToastHost):
+    // a press on it before that lands on the node that is about to be replaced. A person cannot press that fast; the test waits.
+    await waitFor(() => expect(workspace()!.contains(code('CH-10002'))).toBe(true));
     await user.click(within(code('CH-10002')!).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(acknowledge).toHaveBeenCalledTimes(2));
     expect(code('CH-10409')).not.toBeNull();
