@@ -32,6 +32,13 @@ export async function readTeamRemovalSubject(
       'warning',
     );
   }
+  if (team.error) {
+    await logServerError(
+      `team removal notice: the team's name could not be read, so the notice says "this team": ${describeError(team.error)}`,
+      { action: 'teamRemovalNotice.read', featureArea: 'roster' },
+      'warning',
+    );
+  }
   return { userId: player.data?.user_id ?? null, teamName: team.data?.name ?? null };
 }
 

@@ -2060,8 +2060,8 @@
 /* Adding a note (REC-C4): the box, who will read it, and its two keys, on the notes' own width. */
 .ch-rec-note {
   display: grid;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--ch-space-2);
+  margin: 0 0 var(--ch-space-3);
 }
 .ch-rec-note__who {
   font: var(--ch-type-footnote);
@@ -2073,12 +2073,12 @@
 .ch-rec-note__do {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-rec-log {
   justify-self: start;
   width: fit-content;
-  margin-top: 8px;
+  margin-top: var(--ch-space-2);
 }
 /* The plate under a name, drawn only while sorted by next step, shows only once the Next step column is gone. */
 .ch-rec-tb__name .ch-rec-plate {

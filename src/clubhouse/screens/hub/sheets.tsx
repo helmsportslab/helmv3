@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRight, Check, FileText, Megaphone, Paperclip, Pencil, Plane, SquareCheck, TriangleAlert, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { ChHubAnnouncement, ChHubFile, ChTeamHub } from '../../data/hub';
 import { tripWindow } from '../../data/hub-shape';
 import { Avatar } from '../../ui/Avatar';
@@ -27,6 +27,7 @@ import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { Input, Textarea } from '../../ui/Input';
 import { EMPTY_COPY } from '../../ui/Notices';
+import { Field } from './field';
 
 /*
  * Team Hub's forms, each a Modal (a bottom sheet on the phone). A form keeps
@@ -36,43 +37,6 @@ import { EMPTY_COPY } from '../../ui/Notices';
  * Retry re-runs the action and nothing else, so a Retry that lands finishes
  * the job the same way the first press would have.
  */
-
-/** A labelled field. `optional` adds the shared Optional tag (controls.css); a refused save's message is read out at once. */
-export function Field({
-  label,
-  error,
-  errorCode,
-  children,
-  id,
-  optional = false,
-}: {
-  label: string;
-  error?: string | null;
-  errorCode?: string;
-  children: ReactNode;
-  id: string;
-  optional?: boolean;
-}) {
-  return (
-    <div className="ch-field">
-      <label className="ch-field__label" htmlFor={id}>
-        {label}
-        {optional && (
-          <>
-            {' '}
-            <span className="ch-field__opt">Optional</span>
-          </>
-        )}
-      </label>
-      {children}
-      {error && (
-        <span className="ch-field__help is-error" id={`${id}-err`} role="alert" data-ch-code={errorCode}>
-          {error}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /**
  * Players to include: the whole team, or chosen players. With none to show it says why: the roster didn't load

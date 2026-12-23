@@ -677,11 +677,11 @@
 /* A covered message (safety.ts): whose it is, and a tap to read it. The whole bubble is the button. */
 .ch-ms-bub.is-covered {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-height: var(--ch-target-min);
   border: 0;
   background: transparent;
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  box-shadow: var(--ch-ring-field);
   filter: none;
   color: var(--ch-text-secondary);
   text-align: start;
@@ -1182,7 +1182,7 @@
 /* The one choice above the people to add: what it does, then what happens without it. */
 .ch-ms-share {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
 }
 .ch-ms-share > b {
   font: var(--ch-type-body);
@@ -1298,7 +1298,7 @@
 }
 /* "Newest 50 of 180" beside a message search's heading (MSG-C13). */
 .ch-ms-found {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--ch-space-2);
   font: var(--ch-type-footnote);
   letter-spacing: 0;
   color: var(--ch-text-secondary);

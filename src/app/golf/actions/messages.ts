@@ -77,17 +77,17 @@ interface PlayerIdentityRow {
   avatar_url: string | null;
 }
 
-/** `conversation:person` for everyone whose two-person chat belongs to a team they are no longer on. Unknown is nobody. */
+/** `conversation:person` for everyone whose two-person chat belongs to a team they are no longer on. Null when that can't be told. */
 async function seatsOfPeopleWhoLeft(
   admin: ReturnType<typeof createAdminClient>,
   conversationIds: string[],
   seats: ConversationParticipantRow[],
   viewerId: string,
-): Promise<Set<string>> {
+): Promise<Set<string> | null> {
   const { data, error } = await admin.from('golf_conversations').select('id, team_id').in('id', conversationIds);
   if (error) {
     await logServerError(`[getGolfConversationParticipantIdentities] Team lookup failed: ${describeError(error)}`, { action: 'messages.getGolfConversationParticipantIdentities' });
-    return new Set();
+    return null;
   }
   const teams = new Map<string, Array<{ conversation: string; person: string }>>();
   for (const { id, team_id: team } of data ?? []) {
@@ -207,7 +207,7 @@ export async function getGolfConversationParticipantIdentities(
       if (seen.has(key)) continue;
       seen.add(key);
 
-      const leftTeam = left.has(key) ? { leftTeam: true as const } : {};
+      const leftTeam = left?.has(key) ? { leftTeam: true as const } : {};
       const coach = coachByUserId.get(row.user_id);
       if (coach) {
         participants.push({

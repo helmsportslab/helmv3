@@ -11,7 +11,7 @@ import { Input } from '../../ui/Input';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
-import { Field } from './sheets';
+import { Field } from './field';
 import { fileTitle } from './upload';
 import type { ChHubWrites } from './writes';
 

@@ -962,7 +962,8 @@ export function useGolfMessages(
   /** Where a message sits in the thread; null when it is gone, or was never in this conversation. */
   const locateMessage = useCallback(
     async (id: string, messageId: string): Promise<MessageCursor | null> => {
-      const { data } = await supabase.from('golf_messages').select('id, created_at').eq('conversation_id', id).eq('id', messageId).eq('is_deleted', false).eq('is_test', false).maybeSingle();
+      const { data, error: locateError } = await supabase.from('golf_messages').select('id, created_at').eq('conversation_id', id).eq('id', messageId).eq('is_deleted', false).eq('is_test', false).maybeSingle();
+      if (locateError) throw locateError;
       return data?.created_at ? { id: data.id, createdAt: data.created_at } : null;
     },
     [supabase],
