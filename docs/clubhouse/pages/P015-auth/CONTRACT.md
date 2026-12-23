@@ -190,6 +190,7 @@ A sign-in that cannot reach the server says so (CH-15004).
 | 150728 | CH-15970 | `GOLF_DEMO` | `/golf/demo` |
 | 150729 | CH-15971 | `THE_DEMO_IS_OPENED_BY_SOMEONE_ALREADY` | The demo is opened by someone already signed in |
 | 150730 | CH-15972 | `MESSAGE_DEMO_SESSION_EXPIRED` | `?message=demo_session_expired` |
+| 150731 | CH-15973 | `GOLF_DEMO_C_NAMES_A_COACH_IN` | `/golf/demo?c=` names a coach in our CRM: the link in every email we send them (`/demo?c=`) |
 
 ## 08 — Permission / authorization
 

@@ -190,6 +190,7 @@ remain four seconds and errors eight seconds.
 | 10706 | CH-1910 | `TWO_NOTICES_ABOUT_THE_SAME_THING_IN` | Two notices about the same thing in a row (Conversation muted, then Notifications back on) |
 | 10707 | CH-1912 | `SOMEONE_PICKS_REPORT_A_PROBLEM_THE_DESKS` | Someone picks Report a problem: the desk's account menu (beside Help), the phone's account sheet (under Help) or the command palette (an action, found by "report", "bug", "wrong", "broken") |
 | 10708 | CH-1913 | `SOMEONE_PICKS_SEND_A_SUGGESTION_THE_DESKS` | Someone picks Send a suggestion: the desk's account menu (under Report a problem), the phone's account sheet (under Report a problem) or the command palette (an action, found by "suggest", "idea", "feedback", "feature") |
+| 10709 | CH-1915 | `A_VISITOR_ARRIVES_IN_THE_DEMO_ONCE` | A visitor arrives in the demo (`/golf/dashboard?demo=1`), once per visit |
 | 10790 | CH-1990 | `A_SAVE_STILL_HASNT_ANSWERED_AFTER_20` | A save still hasn’t answered after 20 seconds (GAP-S-31) |
 | 10791 | CH-1991 | `SOMEONE_PRESSED_CANCEL_ON_CH_1990_OR` | Someone pressed Cancel on CH-1990, or presses Save again while that stopped save is still out |
 

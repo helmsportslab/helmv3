@@ -34,7 +34,9 @@ export function isAccountCreationRoute(pathname: string): boolean {
  * Lead forms (App Review risk check, 16 Dec 2026): the demo request page asks
  * a visitor for their name, school and email, which is a marketing surface,
  * and the app reaches it without meaning to (an expired shared-demo session is
- * sent there). The app goes to sign in instead, as for the pages above.
+ * sent there). The app goes to sign in instead, as for the pages above. A link
+ * to /golf/demo opens in the browser (the universal links file leaves it out),
+ * so a coach with the app can still use the one in an email.
  */
 export const NATIVE_LEAD_FORM_PREFIXES = ['/golf/demo', '/baseball/demo'] as const;
 
