@@ -2,11 +2,11 @@
  * @vitest-environment jsdom
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, clearAllKeptScores, dropKept, isNoSignal, keepScore, keptKey, readKept, refusedScores, sendKeptScores, type KeptScore } from '../kept-scores';
+import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, clearAllKeptScores, dropKept, isNoSignal, keepScore, keptKey, readKept, refusedScores, sendKeptScores, sendStaleScore, staleScores, type KeptScore } from '../kept-scores';
 
 /** PRAC-5 (owner pick A, 3 Dec 2026): a score saved with no signal is kept on the phone and sent when the signal returns. */
 const key = keptKey('user-1', 'plan-1')!;
-/** A recent instant: kept scores older than a week are dropped unsent. */
+/** A recent instant: a kept score older than a week no longer sends by itself. */
 const T = Date.now() - 60_000;
 const score = (playerId: string, value = 5) => ({ blockId: 'b1', drillId: 'd1', playerId, value });
 
@@ -37,9 +37,31 @@ describe('kept scores', () => {
     expect(readKept(keptKey('user-2', 'plan-1'), 4000)).toEqual([]);
   });
 
-  it('drop scores older than a week, and read bad JSON as nothing kept', () => {
-    keepScore(key, score('p1'), 0);
-    expect(readKept(key, CH_KEPT_MAX_AGE_MS + 1)).toEqual([]);
+  it('stop sending a score by themselves after a week, and keep it for its writer to send or delete', async () => {
+    keepScore(key, score('p1'), Date.now() - CH_KEPT_MAX_AGE_MS - 1000);
+    keepScore(key, score('p2'));
+    expect(readKept(key).map((k) => k.playerId)).toEqual(['p2']);
+    expect(staleScores(key).map((k) => k.playerId)).toEqual(['p1']);
+    const send = vi.fn(async () => ({ status: 'sent' as const, id: 'r' }));
+    await sendKeptScores(key, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(staleScores(key)).toHaveLength(1);
+
+    const old = staleScores(key)[0]!;
+    await expect(sendStaleScore(key, old, async () => ({ status: 'offline' }))).resolves.toEqual({ status: 'offline' });
+    expect(staleScores(key)).toHaveLength(1);
+    await expect(sendStaleScore(key, old, send)).resolves.toEqual({ status: 'sent', id: 'r' });
+    expect(staleScores(key)).toEqual([]);
+  });
+
+  it('a score older than a week that the server refuses is said with its reason, as any refused one is', async () => {
+    keepScore(key, score('p1'), Date.now() - CH_KEPT_MAX_AGE_MS - 1000);
+    await sendStaleScore(key, staleScores(key)[0]!, async () => ({ status: 'refused', error: 'This practice was taken down.' }));
+    expect(staleScores(key)).toEqual([]);
+    expect(refusedScores(key)).toEqual([expect.objectContaining({ playerId: 'p1', error: 'This practice was taken down.' })]);
+  });
+
+  it('read bad JSON as nothing kept', () => {
     window.localStorage.setItem(key, '{not json');
     expect(readKept(key)).toEqual([]);
   });

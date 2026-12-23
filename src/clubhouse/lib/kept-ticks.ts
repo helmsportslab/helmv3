@@ -1,12 +1,12 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { CH_KEPT_MAX_AGE_MS, CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
+import { CH_KEPT_PREFIX, isNoSignal } from './kept-scores';
 
 /**
  * A player's practice ticks kept on this phone (PRAC-C6): their own work marked done, or a make-up, with no signal. The same
  * promise as `kept-scores.ts`: kept under the signed-in person, replaced by a newer tick for the same line, sent when the
- * connection is back, and a refusal comes back as one instead of vanishing. The key sits under the kept scores' prefix, so
+ * connection is back however long that takes (work done stays done), and a refusal comes back as one instead of vanishing. The key sits under the kept scores' prefix, so
  * the sweep every sign-out runs (`clearAllKeptScores`) takes these with it.
  */
 
@@ -27,7 +27,7 @@ export interface RefusedTick extends KeptTick {
   error: string;
 }
 
-export type TickSend = { status: 'sent' } | { status: 'refused'; error: string } | { status: 'offline' };
+export type TickSend = { status: 'sent' } | { status: 'refused'; error: string } | { status: 'offline' } | { status: 'later' };
 
 export const sameTick = (a: TickOf, b: TickOf) => a.kind === b.kind && a.planId === b.planId && a.blockId === b.blockId;
 
@@ -41,12 +41,12 @@ function valid(t: unknown): t is KeptTick {
   return !!k && (k.kind === 'own' || k.kind === 'makeup') && typeof k.planId === 'string' && (k.blockId === null || typeof k.blockId === 'string') && typeof k.done === 'boolean' && typeof k.keptAt === 'number';
 }
 
-export function readTicks(key: string | null, now: number = Date.now()): KeptTick[] {
+export function readTicks(key: string | null): KeptTick[] {
   if (!key || typeof window === 'undefined') return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(key) ?? '[]') as unknown;
     const list = Array.isArray(parsed) ? parsed.filter(valid) : [];
-    return list.filter((k) => now - k.keptAt <= CH_KEPT_MAX_AGE_MS).sort((a, b) => a.keptAt - b.keptAt);
+    return list.sort((a, b) => a.keptAt - b.keptAt);
   } catch {
     return [];
   }
@@ -73,7 +73,7 @@ function write(key: string, list: KeptTick[]): boolean {
 /** Keeps a tick to send later, replacing a kept one for the same line. False when nothing could be kept. */
 export function keepTick(key: string | null, tick: Omit<KeptTick, 'keptAt'>, now: number = Date.now()): boolean {
   if (!key) return false;
-  return write(key, [...readTicks(key, now).filter((k) => !sameTick(k, tick)), { ...tick, keptAt: now }]);
+  return write(key, [...readTicks(key).filter((k) => !sameTick(k, tick)), { ...tick, keptAt: now }]);
 }
 
 /** Forgets a line's kept tick and any refusal: it was sent, or marked again since. */
@@ -88,7 +88,7 @@ export function dropTick(key: string | null, tick: TickOf): void {
 
 const sending = new Set<string>();
 
-/** Sends a person's kept ticks, oldest first, and stops at the first that still has no signal. One run at a time. */
+/** Sends a person's kept ticks, oldest first, and stops at the first that still has no signal. One that failed for a moment stays and the next is tried. One run at a time. */
 export async function sendKeptTicks(key: string | null, send: (tick: KeptTick) => Promise<TickSend>): Promise<{ sent: number; refused: RefusedTick[] }> {
   const out = { sent: 0, refused: [] as RefusedTick[] };
   if (!key || sending.has(key)) return out;
@@ -97,6 +97,7 @@ export async function sendKeptTicks(key: string | null, send: (tick: KeptTick) =
     for (const tick of readTicks(key)) {
       const r = await send(tick).catch((err: unknown): TickSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t mark it done. Try again.' }));
       if (r.status === 'offline') break;
+      if (r.status === 'later') continue;
       // Marked again while this one was out: the newer tick stands and goes next time.
       const now = readTicks(key).find((k) => sameTick(k, tick));
       if (r.status === 'sent') out.sent += 1;

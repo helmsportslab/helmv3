@@ -169,3 +169,32 @@ describe('completePracticeMakeup', () => {
     expect(rpc).toHaveBeenCalledWith('golf_practice_makeup_complete', { p_plan_id: 'mk1', p_done: true });
   });
 });
+
+describe('a tick kept on a phone', () => {
+  it.each([
+    ['another person is signed in', { id: 'u2' }],
+    ['nobody is signed in', null],
+  ])('is not saved when %s: it is still the player’s to send', async (_when, signedIn) => {
+    user = signedIn;
+    await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', done: true, writerId: 'u1' })).resolves.toMatchObject({ success: false, notWriter: true });
+    await expect(completePracticeMakeup({ planId: 'mk', done: true, writerId: 'u1' })).resolves.toMatchObject({ success: false, notWriter: true });
+    expect(calls).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('is saved for the person who marked it', async () => {
+    rpc.mockResolvedValue({ data: '2026-12-22T15:00:00Z', error: null });
+    await expect(completePracticeMakeup({ planId: 'mk', done: true, writerId: 'u1' })).resolves.toMatchObject({ success: true });
+  });
+
+  it('tells a failure that may pass from a refusal', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'statement timeout' } });
+    await expect(completePracticeMakeup({ planId: 'mk', done: true })).resolves.toMatchObject({ success: false, retry: true });
+    set('golf_players', { data: null, error: { message: 'timeout' } });
+    await expect(setOwnWorkDone({ planId: 'pl', blockId: 'o', done: true })).resolves.toMatchObject({ success: false, retry: true });
+    rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'practice_plan_forbidden' } });
+    const refused = await completePracticeMakeup({ planId: 'mk', done: true });
+    expect(refused).toMatchObject({ success: false, error: 'You can’t mark this make-up.' });
+    expect(refused).not.toHaveProperty('retry');
+  });
+});

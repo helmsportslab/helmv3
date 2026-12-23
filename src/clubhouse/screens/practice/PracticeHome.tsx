@@ -4,7 +4,7 @@ import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { PracticeTabs } from './PracticeTabs';
 import { CalendarDays, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChPlayerComingRow, ChPracticeHome, ChPracticeRow, ChPracticeState, ChPracticeTile } from '../../data/practice-home-shape';
 import { NoData } from '../../ui/NoData';
 import { pluralWord } from '../../lib/plural';
@@ -179,7 +179,7 @@ const UP_NEXT_ROWS = 4;
  * bar's plus. With no plan ever made, one card with the ways to start (S-PRC.home-first-run), and no empty headers. New plan makes the
  * practice too when there is none to plan (Q7, owner, 12 Nov), so it is always there; the calendar stays a quiet link.
  */
-export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, templates = [], templatesFailed = false, savedGroups = [] }: { newEvent?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
+export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null }: { /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
   const phone = useChPhone();
   const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart } | null>(openNew ? { event: newEvent } : null);
   const [pastOpen, setPastOpen] = useState(false);
@@ -229,6 +229,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
       {/* The tabs sit under the head on all four of their pages, at both widths, so switching tabs never moves them (they were
           under Up next on a phone here and under the title on Drills, Groups and Templates). Plans' own week follows them. */}
       <PracticeTabs active="plans" />
+      {waiting}
 
       {/* Each section that draws its own read fails on its own (GAP-S-10): the rest of Practice keeps working. */}
       <section aria-label="This week">

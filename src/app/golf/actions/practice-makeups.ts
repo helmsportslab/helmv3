@@ -30,30 +30,39 @@ async function signedIn(sb: Awaited<ReturnType<typeof createClient>>): Promise<s
   return data.user?.id ?? null;
 }
 
-/** The signed-in player's own player id, or null (not a player, or the read failed). */
-async function ownPlayerId(sb: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null> {
+/**
+ * A tick kept on a phone names who marked it: it is saved only while that person is signed in, so it never lands as someone
+ * else's, and the phone keeps it for them (`notWriter`). `retry`: the failure may pass, so the phone tries again later.
+ */
+type TickResult<T> = PracticeResult<T> & { notWriter?: true; retry?: true };
+const NOT_WRITER = { success: false, error: 'Not signed in as the person who marked this.', code: 'CH-17010', notWriter: true } as const;
+
+/** The signed-in player's own player id; null: not a player; undefined: the read failed. */
+async function ownPlayerId(sb: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<string | null | undefined> {
   const { data, error } = await sb.from('golf_players').select('id').eq('user_id', userId).limit(1).maybeSingle();
   if (error) {
     await logServerError(`practice own player: ${error.message}`, { action: 'practice.ownWorkDone', errorCode: 'CH-17010' }, 'warning');
-    return null;
+    return undefined;
   }
   return (data as { id: string } | null)?.id ?? null;
 }
 
-async function setOwnWorkDoneImpl(input: { planId: string; blockId: string; done: boolean }): Promise<PracticeResult<{ doneAt: string | null }>> {
+async function setOwnWorkDoneImpl(input: { planId: string; blockId: string; done: boolean; writerId?: string }): Promise<TickResult<{ doneAt: string | null }>> {
   const sb = await createClient();
   const userId = await signedIn(sb);
+  if (input.writerId !== undefined && input.writerId !== userId) return NOT_WRITER;
   if (!userId) return { success: false, error: 'Sign in to mark your work.', code: 'CH-17010' };
   const playerId = await ownPlayerId(sb, userId);
+  if (playerId === undefined) return { success: false, error: DONE_FAILED, code: 'CH-17010', retry: true };
   if (!playerId) return { success: false, error: DONE_FAILED, code: 'CH-17010' };
   // The player's own line on this plan: RLS answers only their own lines, in the live version, on their team.
   const { data: line, error: lineError } = await practiceTables(sb).from('golf_practice_plan_lines').select('block_id').eq('plan_id', input.planId).eq('player_id', playerId).eq('block_id', input.blockId).limit(1).maybeSingle();
-  if (lineError) return { success: false, error: DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(lineError.code) };
+  if (lineError) return { success: false, error: DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(lineError.code), retry: true };
   if (!line) return { success: false, error: 'That isn’t on your plan any more.', code: 'CH-17010' };
   const { data, error } = await practiceRpc(sb, 'golf_practice_line_done_set', { p_plan_id: input.planId, p_block_id: input.blockId, p_done: input.done });
   if (error) {
     if (!isPracticeMissing(error.code)) await logServerError(`practice own work done: ${error.message}`, { action: 'practice.ownWorkDone', errorCode: 'CH-17010' }, 'warning');
-    return { success: false, error: DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(error.code) };
+    return { success: false, error: DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(error.code), ...(practiceErrorOf(error.message).token ? {} : { retry: true as const }) };
   }
   return { success: true, doneAt: typeof data === 'string' ? data : null };
 }
@@ -123,16 +132,17 @@ async function createMakeupImpl(input: { sourcePlanId: string; playerId: string;
   return { success: true, planId: makeupId };
 }
 
-async function completeMakeupImpl(input: { planId: string; done: boolean }): Promise<PracticeResult<{ completedAt: string | null }>> {
+async function completeMakeupImpl(input: { planId: string; done: boolean; writerId?: string }): Promise<TickResult<{ completedAt: string | null }>> {
   const sb = await createClient();
   const userId = await signedIn(sb);
+  if (input.writerId !== undefined && input.writerId !== userId) return NOT_WRITER;
   if (!userId) return { success: false, error: 'Sign in to mark the make-up.', code: 'CH-17010' };
   // The database function is the team check: the make-up's own player (an active member, the make-up published) or a coach of its team.
   const { data, error } = await practiceRpc(sb, 'golf_practice_makeup_complete', { p_plan_id: input.planId, p_done: input.done });
   if (error) {
     const m = practiceErrorOf(error.message);
     if (!m.token && !isPracticeMissing(error.code)) await logServerError(`practice make-up complete: ${error.message}`, { action: 'practice.makeupDone', errorCode: 'CH-17010' }, 'warning');
-    return { success: false, error: m.token === 'practice_plan_forbidden' ? 'You can’t mark this make-up.' : MAKEUP_DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(error.code) };
+    return { success: false, error: m.token === 'practice_plan_forbidden' ? 'You can’t mark this make-up.' : MAKEUP_DONE_FAILED, code: 'CH-17010', unavailable: isPracticeMissing(error.code), ...(m.token ? {} : { retry: true as const }) };
   }
   revalidatePath(HOME);
   return { success: true, completedAt: typeof data === 'string' ? data : null };
@@ -142,12 +152,12 @@ const observedDone = withAdminObserved('setOwnWorkDone', { sport: 'golf', featur
 const observedCreate = withAdminObserved('createPracticeMakeup', { sport: 'golf', feature: 'practice_plans' }, createMakeupImpl);
 const observedComplete = withAdminObserved('completePracticeMakeup', { sport: 'golf', feature: 'practice_plans' }, completeMakeupImpl);
 
-export async function setOwnWorkDone(input: { planId: string; blockId: string; done: boolean }) {
+export async function setOwnWorkDone(input: { planId: string; blockId: string; done: boolean; writerId?: string }) {
   return observedDone(input);
 }
 export async function createPracticeMakeup(input: { sourcePlanId: string; playerId: string; dueOn: string }) {
   return observedCreate(input);
 }
-export async function completePracticeMakeup(input: { planId: string; done: boolean }) {
+export async function completePracticeMakeup(input: { planId: string; done: boolean; writerId?: string }) {
   return observedComplete(input);
 }

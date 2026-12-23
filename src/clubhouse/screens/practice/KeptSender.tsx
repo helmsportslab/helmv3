@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { completePracticeMakeup, setOwnWorkDone } from '@/app/golf/actions/practice-makeups';
 import { recordDrillScore } from '@/app/golf/actions/practice-scores';
-import { isNoSignal, keptKey, keptPlans, refusedScores, sendKeptScores, type KeptScore } from '../../lib/kept-scores';
+import { isNoSignal, keptKey, keptPlans, refusedScores, sendKeptScores, type KeptScore, type KeptSend } from '../../lib/kept-scores';
 import { sendKeptTicks, tickKey, type KeptTick, type TickSend } from '../../lib/kept-ticks';
 import { chReport } from '../../lib/track';
 import { useToast } from '../../ui/Toast';
@@ -47,7 +47,12 @@ export function useWhenConnected(drain: () => void): void {
  * being sent again: any other failure keeps it for the next try.
  */
 export function sendPlanScores(writerId: string | null | undefined, planId: string): Promise<Array<KeptScore & { id: string }>> {
-  return sendKeptScores(keptKey(writerId, planId), async (k) => {
+  return sendKeptScores(keptKey(writerId, planId), scoreSender(writerId, planId));
+}
+
+/** The send itself, for one of a plan's kept scores. */
+export function scoreSender(writerId: string | null | undefined, planId: string): (score: KeptScore) => Promise<KeptSend> {
+  return async (k) => {
     const r = await recordDrillScore({ planId, blockId: k.blockId, drillId: k.drillId, playerId: k.playerId, value: k.value, keptAt: k.keptAt, sentAt: Date.now(), writerId: writerId ?? '' }).catch((err: unknown) => {
       if (isNoSignal(err)) throw err;
       chReport(err, { surface: 'practice.scores', action: 'practice.sendKept', severity: 'medium' });
@@ -57,17 +62,26 @@ export function sendPlanScores(writerId: string | null | undefined, planId: stri
     // Someone else is signed in by now, or nobody: it stays here for its writer, like one with no signal.
     if (r?.notWriter) return { status: 'offline' };
     return r?.code === 'CH-17112' ? { status: 'refused', error: r.error ?? 'Couldn’t save the score.' } : { status: 'later' };
-  });
+  };
 }
 
-async function sendTick(t: KeptTick): Promise<TickSend> {
-  const r = t.kind === 'makeup' ? await completePracticeMakeup({ planId: t.planId, done: t.done }) : await setOwnWorkDone({ planId: t.planId, blockId: t.blockId ?? '', done: t.done });
-  return r.success ? { status: 'sent' } : { status: 'refused', error: r.error ?? 'Couldn’t mark it done. Try again.' };
+/** Sends one kept tick for the person who marked it, as a kept score goes: only a real refusal stops it from being sent again. */
+async function sendTick(writerId: string, t: KeptTick): Promise<TickSend> {
+  const send = t.kind === 'makeup' ? completePracticeMakeup({ planId: t.planId, done: t.done, writerId }) : setOwnWorkDone({ planId: t.planId, blockId: t.blockId ?? '', done: t.done, writerId });
+  const r = await send.catch((err: unknown) => {
+    if (isNoSignal(err)) throw err;
+    chReport(err, { surface: 'practice.ownwork', action: 'practice.sendKept', severity: 'medium' });
+    return null;
+  });
+  if (r?.success) return { status: 'sent' };
+  // Someone else is signed in by now, or nobody: it stays here for whoever marked it.
+  if (r?.notWriter) return { status: 'offline' };
+  return !r || r.retry ? { status: 'later' } : { status: 'refused', error: r.error ?? 'Couldn’t mark it done. Try again.' };
 }
 
 /**
- * PRAC-C6: sends everything a player kept on this phone with no signal, whichever practice it was for: their scores, own work
- * and make-ups. It sits on the player's Practice home and plan page, so opening either is enough. What goes lands silently
+ * PRAC-C6: sends everything a person kept on this phone with no signal, whichever practice it was for: scores, own work and
+ * make-ups. It sits on both roles' Practice home and the player's plan page, so opening one is enough. What goes lands silently
  * (the tap already happened); what the server refuses is said once. `planId` is the plan on screen, whose score rows say
  * their own refusals.
  */
@@ -95,7 +109,7 @@ export function KeptSender({ userId, planId = null }: { userId: string; planId?:
         const refused = refusedScores(key).filter((r) => r.refusedAt >= started);
         if (plan !== planId && alive.current && refused[0]) latest.current({ tone: 'error', title: `A score kept on this phone wasn’t saved. ${refused[0].error}` });
       }
-      const ticks = await sendKeptTicks(tickKey(userId), sendTick);
+      const ticks = await sendKeptTicks(tickKey(userId), (t) => sendTick(userId, t));
       if (!alive.current) return;
       if (ticks.refused[0]) latest.current({ tone: 'error', code: 'CH-17010', title: ticks.refused[0].error });
       if (sent + ticks.sent > 0) router.refresh();

@@ -18,12 +18,14 @@ import { useSyncExternalStore } from 'react';
  * - **Sending:** `sendKeptScores` sends oldest first and stops at the first one that still has no connection. A refusal
  *   from the server (a bad value, the practice taken down) stops that score from being sent again and stays here with the
  *   server's words for a week, or until that score is entered again, so its row says so however often the app is reopened.
+ * - **A week on:** a waiting score older than a week no longer sends by itself, and it is never dropped unsaid. It stays
+ *   here until the person who entered it sends or deletes it (`staleScores`, the WaitingScores card), or enters it again.
  *
  * Read after mount only (`useKeptScores` answers [] on the server and while hydrating), so a page hydrates the same.
  */
 
 export const CH_KEPT_PREFIX = 'ch-kept-scores:v1:';
-/** A kept score older than this is dropped unsent: a practice's scores are for that week, not next month. */
+/** A kept score older than this no longer sends by itself: a practice's scores are for that week. Its writer decides (`staleScores`). */
 export const CH_KEPT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface KeptScore {
@@ -33,6 +35,8 @@ export interface KeptScore {
   value: number;
   /** When it was kept (epoch ms): the order they are sent in. */
   keptAt: number;
+  /** What it reads as away from its drill's row: the drill, the score in words, and whose it is when a coach entered it. */
+  label?: { drill: string; score: string; player?: string };
 }
 
 /** A kept score the server refused when it was sent: the row says so with the server's words. */
@@ -88,16 +92,23 @@ function readAll(key: string | null, now: number = Date.now()): Array<KeptScore 
     const raw = s.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    const list = Array.isArray(parsed) ? parsed.filter(valid).filter((k) => now - (isRefused(k) ? k.refusedAt : k.keptAt) <= CH_KEPT_MAX_AGE_MS) : [];
+    const list = Array.isArray(parsed) ? parsed.filter(valid).filter((k) => !isRefused(k) || now - k.refusedAt <= CH_KEPT_MAX_AGE_MS) : [];
     return list.sort((a, b) => a.keptAt - b.keptAt);
   } catch {
     return [];
   }
 }
 
+const isStale = (k: KeptScore, now: number) => now - k.keptAt > CH_KEPT_MAX_AGE_MS;
+
 /** The scores waiting to be sent. */
 export function readKept(key: string | null, now: number = Date.now()): KeptScore[] {
-  return readAll(key, now).filter((k) => !isRefused(k));
+  return readAll(key, now).filter((k) => !isRefused(k) && !isStale(k, now));
+}
+
+/** The scores that waited more than a week: still here, sent only when the person who entered them says so. */
+export function staleScores(key: string | null, now: number = Date.now()): KeptScore[] {
+  return readAll(key, now).filter((k) => !isRefused(k) && isStale(k, now));
 }
 
 const listeners = new Set<() => void>();
@@ -124,6 +135,13 @@ export function keepScore(key: string | null, score: Omit<KeptScore, 'keptAt'>, 
   if (!key) return false;
   const list = readAll(key, now).filter((k) => !same(k, score));
   return writeKept(key, [...list, { ...score, keptAt: now }]);
+}
+
+/** Puts back a score that was just deleted, as it was, unless that score was entered again since. */
+export function restoreScore(key: string | null, score: KeptScore): void {
+  if (!key) return;
+  const list = readAll(key);
+  if (!list.some((k) => same(k, score))) writeKept(key, [...list, score]);
 }
 
 /** Forgets a waiting score: it was sent, or the coach entered or cleared that player's score since. A refused one stays (`clearRefused`). */
@@ -213,18 +231,27 @@ export async function sendKeptScores(key: string | null, send: (score: KeptScore
 async function sendAll(key: string, send: (score: KeptScore) => Promise<KeptSend>): Promise<Array<KeptScore & { id: string }>> {
   const sent: Array<KeptScore & { id: string }> = [];
   for (const score of readKept(key)) {
-    const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
+    const r = await sendOne(key, score, send);
     if (r.status === 'offline') break;
-    if (r.status === 'later') continue;
-    // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
-    const still = readKept(key).find((k) => same(k, score));
-    const unchanged = still?.keptAt === score.keptAt;
-    if (r.status === 'sent') {
-      if (unchanged) dropKept(key, score);
-      sent.push({ ...score, id: r.id });
-    } else if (unchanged) writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
+    if (r.status === 'sent') sent.push({ ...score, id: r.id });
   }
   return sent;
+}
+
+/** Sends one kept score and settles it: sent forgets it, refused keeps it with the server's words, anything else leaves it waiting. */
+async function sendOne(key: string, score: KeptScore, send: (score: KeptScore) => Promise<KeptSend>): Promise<KeptSend> {
+  const r = await send(score).catch((err: unknown): KeptSend => (isNoSignal(err) ? { status: 'offline' } : { status: 'refused', error: 'Couldn’t save the score.' }));
+  if (r.status === 'offline' || r.status === 'later') return r;
+  // Entered again or cleared while this one was out: what was done since stands, so this one only changes if it is still here.
+  const unchanged = readAll(key).some((k) => !isRefused(k) && same(k, score) && k.keptAt === score.keptAt);
+  if (unchanged && r.status === 'sent') dropKept(key, score);
+  if (unchanged && r.status === 'refused') writeKept(key, [...readAll(key).filter((k) => !same(k, score)), { ...score, error: r.error, refusedAt: Date.now() }]);
+  return r;
+}
+
+/** Sends one score that waited more than a week, because the person who entered it asked. */
+export function sendStaleScore(key: string, score: KeptScore, send: (score: KeptScore) => Promise<KeptSend>): Promise<KeptSend> {
+  return sendOne(key, score, send);
 }
 
 function subscribe(fn: () => void): () => void {
@@ -280,5 +307,30 @@ export function useRefusedScores(key: string | null): RefusedScore[] {
       return list;
     },
     () => NONE,
+  );
+}
+
+/** A score that waited more than a week, with the plan it was for. */
+export interface StaleScore extends KeptScore {
+  planId: string;
+}
+const NO_STALE: StaleScore[] = [];
+const staleSnapshots = new Map<string, { raw: string; list: StaleScore[] }>();
+
+/** A person's scores that waited more than a week, oldest first and kept current: one plan's, or every plan's on this phone. */
+export function useStaleScores(userId: string | null, planId: string | null): StaleScore[] {
+  return useSyncExternalStore(
+    subscribe,
+    () => {
+      const list = (planId ? [planId] : keptPlans(userId)).flatMap((p) => staleScores(keptKey(userId, p)).map((k) => ({ ...k, planId: p }))).sort((a, b) => a.keptAt - b.keptAt);
+      if (!list.length) return NO_STALE;
+      const id = `${userId}:${planId ?? ''}`;
+      const raw = JSON.stringify(list);
+      const last = staleSnapshots.get(id);
+      if (last?.raw === raw) return last.list;
+      staleSnapshots.set(id, { raw, list });
+      return list;
+    },
+    () => NO_STALE,
   );
 }

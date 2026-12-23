@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMyMakeups, loadPlanFollowUp, type ChPlanFollowUp } from '../data/practice-followup';
-import { clearAllKeptScores, keepScore, keptKey, readKept } from '../lib/kept-scores';
+import { CH_KEPT_MAX_AGE_MS, clearAllKeptScores, keepScore, keptKey, readKept, staleScores } from '../lib/kept-scores';
+import { keepTick, readTicks, tickKey } from '../lib/kept-ticks';
 import { KeptSender } from '../screens/practice/KeptSender';
 import { MakeupCards } from '../screens/practice/MakeupCard';
 import { OwnWorkCheck } from '../screens/practice/OwnWorkCheck';
 import { PlayerScores } from '../screens/practice/ScoreEntry';
+import { WaitingScores } from '../screens/practice/WaitingScores';
 import { PlanFollowUp } from '../screens/practice/PlanFollowUp';
 
 const done = vi.fn();
@@ -369,9 +371,9 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     render(<><KeptSender userId="u1" />{page}</>);
     await waitFor(() => expect(screen.queryByText(KEPT)).toBeNull());
     expect(done).toHaveBeenCalledTimes(1);
-    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true });
+    expect(done).toHaveBeenCalledWith({ planId: 'pl', blockId: 'o2', done: true, writerId: 'u1' });
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true });
+    expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' });
     expect(screen.getByText('1 of 1 done')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Not done yet' })).toBeTruthy();
   });
@@ -385,6 +387,100 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     fireEvent(window, new Event('online'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'That isn’t on your plan any more.' })));
     expect(screen.getByText('0 of 1 done')).toBeTruthy();
+  });
+
+  it.each([
+    ['someone else is signed in by now', { success: false, error: 'Not signed in as the person who marked this.', notWriter: true }, 1],
+    ['the server fails for a moment', { success: false, error: 'Couldn’t mark it done. Try again.', retry: true }, 2],
+  ])('keeps a tick when %s, says nothing, and sends it later', async (_when, answer, tried) => {
+    const key = tickKey('u1');
+    keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o1', done: true }, Date.now() - 2000);
+    keepTick(key, { kind: 'own', planId: 'pl', blockId: 'o2', done: true }, Date.now() - 1000);
+    done.mockResolvedValue(answer);
+    render(<KeptSender userId="u1" />);
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(tried));
+    await act(async () => {});
+    expect(done).toHaveBeenCalledTimes(tried);
+    expect(readTicks(key).map((t) => t.blockId)).toEqual(['o1', 'o2']);
+    expect(toast).not.toHaveBeenCalled();
+    done.mockReset().mockResolvedValue({ success: true, doneAt: 'x' });
+    fireEvent(window, new Event('online'));
+    await waitFor(() => expect(readTicks(key)).toEqual([]));
+  });
+
+  it('a tick kept for more than a week is still sent, never dropped unsaid', async () => {
+    keepTick(tickKey('u1'), { kind: 'makeup', planId: 'mk', blockId: null, done: true }, Date.now() - CH_KEPT_MAX_AGE_MS - 1000);
+    complete.mockResolvedValue({ success: true });
+    render(<KeptSender userId="u1" />);
+    await waitFor(() => expect(complete).toHaveBeenCalledWith({ planId: 'mk', done: true, writerId: 'u1' }));
+    await waitFor(() => expect(readTicks(tickKey('u1'))).toEqual([]));
+  });
+
+  describe('a score that waited more than a week (WaitingScores)', () => {
+    const key = keptKey('u1', 'pl');
+    const old = () => keepScore(key, { blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8, label: { drill: 'Six-footers', score: '8/10' } }, Date.now() - CH_KEPT_MAX_AGE_MS - 60_000);
+
+    it('is not sent by itself; the player is told, and sends it', async () => {
+      old();
+      record.mockResolvedValue({ success: true, id: 'r1' });
+      render(<><KeptSender userId="u1" /><WaitingScores userId="u1" /></>);
+      const box = await screen.findByRole('region', { name: 'A score was never sent' });
+      await act(async () => {});
+      expect(record).not.toHaveBeenCalled();
+      expect(within(box).getByText('Six-footers, 8/10')).toBeTruthy();
+      fireEvent.click(within(box).getByRole('button', { name: 'Send Six-footers, 8/10' }));
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'A score was never sent' })).toBeNull());
+      expect(record).toHaveBeenCalledWith(expect.objectContaining({ planId: 'pl', blockId: 'b1', drillId: 'd1', playerId: 'me', value: 8, keptAt: expect.any(Number), writerId: 'u1' }));
+      expect(staleScores(key)).toEqual([]);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays when it can’t be sent, and says why it was refused when it was', async () => {
+      old();
+      record.mockImplementation(noSignal);
+      render(<WaitingScores userId="u1" />);
+      const send = await screen.findByRole('button', { name: 'Send Six-footers, 8/10' });
+      fireEvent.click(send);
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'The score wasn’t sent. It’s still on this phone.' })));
+      expect(staleScores(key)).toHaveLength(1);
+      record.mockReset().mockResolvedValue({ success: false, error: 'A newer score was saved for this player.', code: 'CH-17112' });
+      fireEvent.click(send);
+      await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The score wasn’t saved. A newer score was saved for this player.' })));
+      expect(screen.queryByRole('region')).toBeNull();
+    });
+
+    it('is deleted only when the player says so, with a way back', async () => {
+      old();
+      const kept = staleScores(key)[0]!;
+      render(<WaitingScores userId="u1" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete Six-footers, 8/10' }));
+      expect(staleScores(key)).toEqual([]);
+      expect(screen.queryByRole('region')).toBeNull();
+      const said = toast.mock.calls[0]![0] as { title: string; action: { label: string; run: () => void } };
+      expect(said).toMatchObject({ title: 'Score deleted', action: { label: 'Undo' } });
+      act(() => said.action.run());
+      expect(staleScores(key)).toEqual([kept]);
+      expect(record).not.toHaveBeenCalled();
+    });
+
+    it('goes when that score is entered again, and is named by the drill when it was kept', async () => {
+      keepScore(key, { blockId: drill.blockId, drillId: drill.drillId, playerId: 'me', value: 3 }, Date.now() - CH_KEPT_MAX_AGE_MS - 60_000);
+      record.mockImplementation(noSignal);
+      render(<><WaitingScores userId="u1" planId="pl" />{scores}</>);
+      expect(await screen.findByText('A drill score, 3')).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(`Your score for ${drill.name}`), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await screen.findByText(KEPT);
+      expect(staleScores(key)).toEqual([]);
+      expect(screen.queryByText('A drill score, 3')).toBeNull();
+      expect(readKept(key)[0]).toMatchObject({ value: 8, label: { drill: drill.name } });
+    });
+
+    it('on a plan’s page shows that plan’s only, and nothing with none waiting', () => {
+      old();
+      const { container } = render(<WaitingScores userId="u1" planId="other" />);
+      expect(container.innerHTML).toBe('');
+    });
   });
 
   it('sign-out leaves nothing behind for the next person', async () => {

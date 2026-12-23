@@ -174,7 +174,7 @@ function RunDrill({ planId, drill, results, players, preview, endsAt, keptKey }:
     if (!r.ok) {
       // PRAC-5: no signal keeps the score on this phone (a champagne dot on the chip) and moves on, as a save does; no haptic,
       // because nothing is saved yet. Anything else, or nowhere to keep it, is the error it always was.
-      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
+      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText({ format: drill.format.type, value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null }), player: whoChip } })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     } else {
       dropKept(keptKey, entry);
       clearRefused(keptKey, entry);
@@ -331,7 +331,7 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, keptKey, 
     setBusy(false);
     if (!r.ok) {
       // No haptic: nothing is saved yet, and the line under the score says where it is.
-      if (r.offline && keepScore(keptKey, { ...entry, value })) return setText(null);
+      if (r.offline && keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText(scoreNow(value)) } })) return setText(null);
       return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     }
     dropKept(keptKey, entry);

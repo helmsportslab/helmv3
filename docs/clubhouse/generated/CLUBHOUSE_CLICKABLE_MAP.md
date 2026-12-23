@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1979 controls in 448 files; 20 forward their caller's id.
+1981 controls in 449 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -2868,13 +2868,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-082 484 `button` "{body} , {edit score|enter scor…" (button, onClick)
 - CTL-P016-083 498 `Button` "Score {name} by hole" (button, onClick)
 - CTL-P016-084 502 `Button` "{Edit|Enter} score for {name}" (button, onClick)
-- CTL-P016-158 717 `Button` "{keep}" (button, onClick)
-- CTL-P016-159 720 `Button` "{use}" (button, onClick)
-- CTL-P016-085 727 `Button` "{Unlink round|Clear score}" (button, onClick)
-- CTL-P016-086 731 `Button` "Cancel" (button, onClick)
-- CTL-P016-087 734 `Button` "Save score" (button, onClick)
-- CTL-P016-088 769 `Button` "Score hole by hole instead" (button, onClick)
-- CTL-P016-089 832 `button` "Save (Enter) (ledger)" (button)
+- CTL-P016-158 722 `Button` "{keep}" (button, onClick)
+- CTL-P016-159 725 `Button` "{use}" (button, onClick)
+- CTL-P016-085 732 `Button` "{Unlink round|Clear score}" (button, onClick)
+- CTL-P016-086 736 `Button` "Cancel" (button, onClick)
+- CTL-P016-087 739 `Button` "Save score" (button, onClick)
+- CTL-P016-088 774 `Button` "Score hole by hole instead" (button, onClick)
+- CTL-P016-089 837 `button` "Save (Enter) (ledger)" (button)
 
 ### `src/clubhouse/screens/tournaments/PlayerEvent.tsx`
 
@@ -2984,11 +2984,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P017 Practice
 
-169 controls.
+171 controls.
 
 ### `src/clubhouse/routes/practice.tsx`
 
-- CTL-P017-001 48 `Button` "Go to Calendar" (button, href)
+- CTL-P017-001 49 `Button` "Go to Calendar" (button, href)
 
 ### `src/clubhouse/screens/practice/CoachPlanBar.tsx`
 
@@ -3093,19 +3093,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-153 215 `Button` "Insights and planned hours" (button, href)
 - CTL-P017-046 221 `Button` "Plan format" (button, href)
 - CTL-P017-047 222 `Button` "New plan" (button, onClick)
-- CTL-P017-048 248 `button` "Ask CoachHelm You keep…" (button, onClick) CH-13396
-- CTL-P017-049 257 `Link` "Start from a template Six sta…" (link, href) CH-13396
-- CTL-P017-050 266 `button` "Start blank Add blocks…" (button, onClick) CH-13396
-- CTL-P017-154 314 `Link` "{more} more {pluralWord} in t…" (link, href) CH-13204
-- CTL-P017-172 329 `Button` "Review and publish" (button, href) CH-13204
-- CTL-P017-173 334 `Button` "Publish edits" (button, href) CH-13204
-- CTL-P017-053 339 `Button` "Build plan" (button, onClick) CH-13204
-- CTL-P017-051 344 `Button` "Open plan" (button, href) CH-13204
-- CTL-P017-052 349 `Button` "{Edit|Keep building}" (button, href) CH-13204
-- CTL-P017-054 369 `Button` "New plan" (button, onClick) CH-13396
-- CTL-P017-055 406 `button` "Past plans ({length})" (button, onClick)
-- CTL-P017-056 415 `Button` "Show more" (button, onClick)
-- CTL-P017-057 422 `Link` "Plan format" (link, href)
+- CTL-P017-048 249 `button` "Ask CoachHelm You keep…" (button, onClick) CH-13396
+- CTL-P017-049 258 `Link` "Start from a template Six sta…" (link, href) CH-13396
+- CTL-P017-050 267 `button` "Start blank Add blocks…" (button, onClick) CH-13396
+- CTL-P017-154 315 `Link` "{more} more {pluralWord} in t…" (link, href) CH-13204
+- CTL-P017-172 330 `Button` "Review and publish" (button, href) CH-13204
+- CTL-P017-173 335 `Button` "Publish edits" (button, href) CH-13204
+- CTL-P017-053 340 `Button` "Build plan" (button, onClick) CH-13204
+- CTL-P017-051 345 `Button` "Open plan" (button, href) CH-13204
+- CTL-P017-052 350 `Button` "{Edit|Keep building}" (button, href) CH-13204
+- CTL-P017-054 370 `Button` "New plan" (button, onClick) CH-13396
+- CTL-P017-055 407 `button` "Past plans ({length})" (button, onClick)
+- CTL-P017-056 416 `Button` "Show more" (button, onClick)
+- CTL-P017-057 423 `Link` "Plan format" (link, href)
 
 ### `src/clubhouse/screens/practice/PracticeLoading.tsx`
 
@@ -3138,14 +3138,19 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P017-159 58 `IconButton` "One less" (button, onClick)
 - CTL-P017-160 61 `IconButton` "One more" (button, onClick)
 - CTL-P017-161 66 `Button` "{label} {+|}{points}" (button, onClick)
-- CTL-P017-162 238 `button` "{chips}{· {scoreText}|{· {score…" (button, onClick)
-- CTL-P017-163 250 `Button` "Clear" (button, onClick)
-- CTL-P017-114 255 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
-- CTL-P017-115 352 `Button` "{Update|Save}" (button, onClick)
+- CTL-P017-162 239 `button` "{chips}{· {scoreText}|{· {score…" (button, onClick)
+- CTL-P017-163 251 `Button` "Clear" (button, onClick)
+- CTL-P017-114 256 `Button` "{Update {whoChip}|Save {whoChip…" (button, onClick)
+- CTL-P017-115 353 `Button` "{Update|Save}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScoreFormatField.tsx`
 
 - CTL-P017-116 101 `Button` "{Change|Score this drill}" (button, onClick)
+
+### `src/clubhouse/screens/practice/WaitingScores.tsx`
+
+- CTL-P017-264 60 `Button` "Delete {says}" (button, onClick)
+- CTL-P017-265 63 `Button` "Send {says}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/builder/AddBlock.tsx`
 
