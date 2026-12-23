@@ -7,6 +7,19 @@ For how Clubhouse looks, `design/refresh/DESIGN_LANGUAGE.md` is the source and
 its order of authority decides; this file keeps the owner decisions and the
 motion and haptics doctrine, which that file's §8 must match.
 
+## Nick's current rules (newest wins)
+
+| Rule | Since |
+| --- | --- |
+| A pop-up is just its own screen, with the page blurred behind it. Built so far for desktop search and the bell (`styles/glass.css`); phone sheets still use a plain dim. | 22 Dec 2026 |
+| Less ivory: more colour contrast, warm neutrals, green highlights. | 21 Dec 2026 |
+| No feature flag on a redesign. It replaces the old page and merges when it matches the picked design. | 17 Dec 2026 |
+| Build only from what is in the app: no made-up features or content. A redesign offers four options, and desktop is designed from the real desktop page. | Dec 2026 |
+| On the phone, sections open from the section menu, which replaced the strip. No bottom tab bar. | 13 Dec 2026 |
+| Compare with Tour, never with a college division. | 16 Nov 2026 |
+| No card with a thick left border. | 24 Oct 2026 |
+| Seasons turn over on 1 August. | 24 Oct 2026 |
+
 ## Clubhouse (the from-scratch GolfHelm UI)
 
 `src/clubhouse/` is a new UI tree built from the handoff in `design/handoff/`
@@ -39,8 +52,7 @@ rejected the result; this tree exists so that cannot happen again.
     above (no count-ups, no line draw-ins, large surfaces never scale, S1.5's
     no lit rim) for four named things, and only these:
     - Hero figures count up once per screen per session, on the first view a
-      client renders: Home's figures (`screens/home/TeamScoring.tsx`,
-      `PlayerGame.tsx`), the Stats team and player hero figures (the scoring
+      client renders: Home's figures (`screens/home/ScoringTile.tsx`), the Stats team and player hero figures (the scoring
       average, a player's SG total) and the Rounds season figures. From 0, or
       from 90% of a decimal figure of 20 or more, from 0 over 525 ms on
       the one curve, ending exactly on the figure (`CH_HERO_COUNT` in

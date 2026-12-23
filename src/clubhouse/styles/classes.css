@@ -251,8 +251,8 @@
 }
 .ch-cl-daypick {
   display: grid;
-  /* Five weekdays, and a weekend day too when the class being edited already meets on one. */
-  grid-template-columns: repeat(var(--ch-cl-pick, 5), 1fr);
+  /* All seven days, the weekend last. */
+  grid-template-columns: repeat(var(--ch-cl-pick, 7), 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: var(--ch-radius-lg);
@@ -573,9 +573,60 @@
 }
 .ch-cl-rv__r {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-1);
+  padding-right: var(--ch-space-2);
+}
+/* The row is the button that opens the class form; its edge is the row's, so the ring sits inside. */
+.ch-cl-rv__open {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  min-width: 0;
+  padding: var(--ch-space-2) var(--ch-space-1) var(--ch-space-2) var(--ch-space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cl-rv__open > svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+}
+@media (hover: hover) {
+  .ch-cl-rv__open:hover > svg {
+    color: var(--ch-text-primary);
+  }
+}
+.ch-cl-rv__open:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-md);
+}
+/* Under the words of its row, in line with them. */
+.ch-cl-rv__arr {
+  margin: 0 0 var(--ch-space-3) 76px;
+}
+.ch-cl-rv__term {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+}
+.ch-cl-rv__term > span:last-child {
+  grid-column: 2;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-cl-rv__term em {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  font-style: normal;
+  color: var(--ch-warning-600);
 }
 .ch-cl-rv__r + .ch-cl-rv__r {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
@@ -620,6 +671,13 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
+}
+.ch-cl-rv__b > .ch-cl-rv__from {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .ch-cl-rv__b em {
   display: inline-flex;
@@ -990,7 +1048,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 /* The desktop Ledger: the header shares the rows' grid, and the day cells run the row's full height so today and a team
    day read as bands down the whole list. */
 
-/* P012-B1: the read shows its work: the line that counts the rows as they arrive, each row's tag, and the read's first
+/* P012-B1: the read shows its work: the line that counts the rows as they arrive, and the read's first
    beat (no state yet). */
 .ch-cl-read.is-wait {
   min-height: 220px;
@@ -1001,22 +1059,6 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-secondary);
 }
-.ch-cl-rv__tag {
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 4px 8px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  background: var(--ch-green-50);
-  color: var(--ch-green-700);
-}
-.ch-cl-rv__tag.is-check {
-  background: var(--ch-warning-100);
-  color: var(--ch-warning-600);
-}
-
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
    under 12px. Desktop keeps the sizes above. SVG chart text is in viewBox units, so it takes 12.5px. Kept
    exceptions: the tab bar labels (11.5px, Q-139) and the bell's count numeral. Keep this block last. */
@@ -1438,7 +1480,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   background: var(--ch-cl-team-mark);
   box-shadow: none;
 }
-/* Each label at its hour on the 7 to 5 scale, not spread evenly (CRH-15). */
+/* Each label at its hour on the bar's own scale, not spread evenly (CRH-15). */
 [data-ch-crh='on'] .ch-cl-ribbon__axis {
   position: relative;
   display: block;
@@ -1741,6 +1783,27 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
 }
+/* The other terms, under this one: a plain row that opens the same cards in place. */
+.ch-cl-terms {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-cl-terms__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+  text-align: start;
+}
+.ch-cl-terms__none {
+  margin: 0;
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+}
 .ch-cl-dgrid__side {
   display: grid;
   gap: 12px;
@@ -1773,7 +1836,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 [data-ch-crh='on'] .ch-cl-ribbon__axis > span.is-at {
   transform: translateX(-50%);
 }
-/* A class wholly outside 7 to 5 still shows at the end it's past, or the ribbon claims a free evening (CRH-27). */
+/* A block wholly outside the bar's hours still shows at the end it's past, or the ribbon claims a free evening (CRH-27). */
 [data-ch-crh='on'] .ch-cl-ribbon i.is-out {
   min-width: 6px;
 }

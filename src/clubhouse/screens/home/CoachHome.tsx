@@ -98,7 +98,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const above = (
     <>
-      {phone && data.teamId && data.clock && <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="phone" />}
+      {phone && data.teamId && data.clock && <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} initial={data.classLine ?? null} variant="phone" />}
       {live && (
         <SectionBoundary surface="home.live" label="Live now">
           <div className={phone ? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'}>
@@ -121,7 +121,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
         greeting={data.greeting}
         brief={data.subline ? <Brief text={data.subline} parts={data.brief} data={data} className={phone ? 'ch-h-bhead__brief' : 'ch-h-head__sub'} /> : null}
         pills={phone ? null : <HomeActions teamChatId={data.teamChatId} />}
-        headFoot={!phone && data.teamId && data.clock ? <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="desktop" /> : null}
+        headFoot={!phone && data.teamId && data.clock ? <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} initial={data.classLine ?? null} variant="desktop" /> : null}
         banners={<PageRefreshNotice parts={parts} />}
         above={above}
         noPlan={!practiceOn}

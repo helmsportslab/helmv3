@@ -1,24 +1,26 @@
 import { chCsvName, csvPlace, type ChCsvFile, type ChCsvValue } from '../../lib/csv';
 import { plural } from '../../lib/plural';
 import { deskRows } from './desk-model';
-import type { ChTourDeskData, ChTourFieldTeam, ChTourPlayerRound } from './types';
+import { scoreCounts } from './scoring';
+import type { ChTourDeskData, ChTourFieldTeam, ChTourPlayerRound, ChTourRound } from './types';
 
 /**
  * Launch readiness F-02: an event's results as one spreadsheet, from the desk's own figures (nothing is recomputed here).
  * One table, so it sorts and filters as one: the teams first, in the order they finished (the field as entered or
  * imported; with no field, our team alone, from the scores our players' cards make), then our players in the desk's
- * order (lineup by slot, alternates, individuals). A round's cell is the strokes, or why there are none (WD, DQ); a
- * player's to par is the sum over the rounds they finished.
+ * order (lineup by slot, alternates, individuals). A round's cell is the strokes, or why there are none (WD, DQ), and a
+ * cancelled round's strokes say so; a player's total and to par are over the rounds that count for them.
  */
 
 const ROLE: Record<'lineup' | 'alternate' | 'individual', string> = { lineup: 'Lineup', alternate: 'Alternate', individual: 'Individual' };
 
-function cell(pr: ChTourPlayerRound | null): ChCsvValue {
+function cell(pr: ChTourPlayerRound | null, round: ChTourRound | undefined): ChCsvValue {
   if (!pr) return null;
   if (pr.status === 'wd') return 'WD';
   if (pr.status === 'dq') return 'DQ';
   if (pr.status === 'dq_pending') return 'DQ pending';
-  return pr.total;
+  // A washed-out round's score stays as a record, marked, so a sheet that sums the column can't take it for a round played.
+  return pr.total != null && round?.cancelled ? `${pr.total} (cancelled)` : pr.total;
 }
 
 const placeOrder = (a: ChTourFieldTeam, b: ChTourFieldTeam) =>
@@ -63,15 +65,15 @@ export function resultsCsv(data: Pick<ChTourDeskData, 'event' | 'players' | 'tea
       : [];
 
   const players = deskRows(e, data.players).map((row): ChCsvValue[] => {
-    const done = row.cells.filter((c): c is ChTourPlayerRound => c != null && c.status === 'ok' && c.total != null);
+    const done = row.cells.filter((c, i): c is ChTourPlayerRound => scoreCounts(c, e.rounds[i]));
     const toPar = done.length && done.every((c) => c.toPar != null) ? done.reduce((s, c) => s + (c.toPar ?? 0), 0) : null;
     return [
       'Player',
       null,
       row.player?.name ?? 'Unnamed player',
       row.entry.squad === 'B' ? `${us} B` : us,
-      ROLE[row.entry.role],
-      ...row.cells.map(cell),
+      row.sub ?? ROLE[row.entry.role],
+      ...row.cells.map((c, i) => cell(c, e.rounds[i])),
       row.total,
       toPar,
       row.individual || row.alternate ? null : `${row.counted} of ${row.played}`,

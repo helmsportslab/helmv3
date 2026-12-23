@@ -1,10 +1,11 @@
 'use client';
 
-import { AlertTriangle, Bus, ChevronRight } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight } from 'lucide-react';
 import { formatWith } from '../../lib/dates';
 import { useChClock } from '../../lib/use-clock';
 import {
   addDays,
+  clashLines,
   timeLabel,
   dateOf,
   dayToken,
@@ -32,10 +33,19 @@ import { GroupList, GroupRow } from '../../ui/GroupList';
 import { InlineNotice } from '../../ui/Notices';
 import { Surface } from '../../ui/Surface';
 import { plural } from '../../lib/plural';
+import { TYPE_ICON } from '../calendar/type-icon';
 import { termFigures } from './parts';
 
-const RIBBON_FROM = 7 * 60;
-const RIBBON_SPAN = 10 * 60;
+/** The hours the day bar runs, in minutes: 7 AM to 5 PM, opened to the hour that holds a class before or after them. */
+export function ribbonHours(classes: ReadonlyArray<Pick<ChClass, 'start' | 'end'>>): { from: number; to: number } {
+  const at = classes.map((c) => [toMinutes(c.start), toMinutes(c.end)] as const).filter((x): x is readonly [number, number] => x[0] != null && x[1] != null);
+  return {
+    from: Math.floor(Math.min(7 * 60, ...at.map((x) => x[0])) / 60) * 60,
+    to: Math.ceil(Math.max(17 * 60, ...at.map((x) => x[1])) / 60) * 60,
+  };
+}
+/** "7 AM", or "10" beside a label that already says AM. */
+const hourWords = (minutes: number, bare = false) => `${(minutes / 60) % 12 || 12}${bare ? '' : (minutes / 60) % 24 < 12 ? ' AM' : ' PM'}`;
 
 /**
  * The week's classes for one day, once each. Today's rule by id and start, and also by code or name and start, because a duplicated
@@ -67,6 +77,8 @@ export function soonItems(term: ChTerm, week: ChWeek, todayIso: string): Array<{
 export function TermCard({ term, classes, week, todayIso, overlaps, overlapsError, onOverlaps, desk = false }: { desk?: boolean; term: ChTerm; classes: readonly ChClass[]; week: ChWeek; todayIso: string; overlaps: number; overlapsError: boolean; onOverlaps: () => void }) {
   const mine = classes.filter((c) => inTerm(c, term));
   const fig = termFigures(mine);
+  // The bar is each class's share of the credits, so it needs every class's: short of that the classes share it evenly and no total is claimed.
+  const credited = mine.length > 0 && mine.every((c) => !!c.credits);
   const left = term.week != null ? Math.max(0, term.weeks - term.week) : null;
   const week1 = term.week != null ? `Week ${term.week}` : `Starts in ${plural(term.startsIn ?? 0, 'day')}`;
   const heading = desk && left != null ? `${week1} · ${plural(left, 'week')} left` : week1;
@@ -98,12 +110,12 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
           {!desk && (
             <span className="ch-cl-term__cl">
               <span className="ch-num">{plural(fig.count, 'class', 'classes')}</span>
-              <b className="ch-num">{plural(fig.credits, 'credit')}</b>
+              {credited && <b className="ch-num">{plural(fig.credits, 'credit')}</b>}
             </span>
           )}
           <span className="ch-cl-term__bar" aria-hidden="true">
             {mine.map((c) => (
-              <i key={c.id} className={`ch-cl-t-${c.tone}`} style={{ flexGrow: c.credits ?? 0 }} />
+              <i key={c.id} className={`ch-cl-t-${c.tone}`} style={{ flexGrow: credited ? (c.credits ?? 0) : 1 }} />
             ))}
           </span>
         </div>
@@ -181,37 +193,40 @@ function EventRow({ e, date }: { e: ChTeamEvent; date: string }) {
   );
 }
 
-const ribbonBox = (from: number, to: number) => {
-  const a = Math.max(0, Math.min(1, (from - RIBBON_FROM) / RIBBON_SPAN));
-  const b = Math.max(0, Math.min(1, (to - RIBBON_FROM) / RIBBON_SPAN));
+const ribbonBox = (hours: { from: number; to: number }, from: number, to: number) => {
+  const span = hours.to - hours.from;
+  const a = Math.max(0, Math.min(1, (from - hours.from) / span));
+  const b = Math.max(0, Math.min(1, (to - hours.from) / span));
   return { left: `${a * 100}%`, width: `${Math.max(0, b - a) * 100}%` };
 };
 
-/** The next class day at a glance, 7 AM to 5 PM (06 §4.3): classes in their tone, team events in green. Outside those hours clamps to the ends. */
+/** A class day at a glance (06 §4.3), 7 AM to 5 PM or as far as its classes run: classes in their tone, team events in green. An event past the ends clamps to them. */
 function DayRibbon({ iso, classes, events }: { iso: string; classes: readonly ChClass[]; events: readonly ChTeamEvent[] }) {
   const longName = DAY_LONG[dayToken(iso)];
+  const range = ribbonHours(classes);
+  // Two labels between the ends, on the hour: 10 and 1 PM on the ordinary day.
+  const marks = [0.3, 0.6].map((k) => range.from + Math.round(((range.to - range.from) / 60) * k) * 60);
   return (
     <div className="ch-cl-ribbon-wrap">
-      <div className="ch-cl-ribbon" role="img" aria-label={`${longName} from 7 AM to 5 PM`}>
+      <div className="ch-cl-ribbon" role="img" aria-label={`${longName} from ${hourWords(range.from)} to ${hourWords(range.to)}`}>
         {classes.map((c) => {
           const a = toMinutes(c.start);
           const b = toMinutes(c.end);
-          return a != null && b != null ? <i key={c.id} className={`ch-cl-t-${c.tone}${b <= RIBBON_FROM || a >= RIBBON_FROM + RIBBON_SPAN ? ' is-out' : ''}`} style={ribbonBox(a, b)} /> : null;
+          return a != null && b != null ? <i key={c.id} className={`ch-cl-t-${c.tone}`} style={ribbonBox(range, a, b)} /> : null;
         })}
         {events.map((e) => {
           const w = eventWindowOn(e, iso);
-          return w ? <i key={e.id} className="is-team" style={ribbonBox(w[0], w[1])} /> : null;
+          return w ? <i key={e.id} className={'is-team' + (w[1] <= range.from || w[0] >= range.to ? ' is-out' : '')} style={ribbonBox(range, w[0], w[1])} /> : null;
         })}
       </div>
       <span className="ch-cl-ribbon__axis ch-num" aria-hidden="true">
-        <span>7 AM</span>
-        <span className="is-at" style={{ left: '30%' }}>
-          10
-        </span>
-        <span className="is-at" style={{ left: '60%' }}>
-          1 PM
-        </span>
-        <span>5 PM</span>
+        <span>{hourWords(range.from)}</span>
+        {marks.map((m, i) => (
+          <span key={m} className="is-at" style={{ left: `${((m - range.from) / (range.to - range.from)) * 100}%` }}>
+            {hourWords(m, (m < 720) === ((i ? marks[0]! : range.from) < 720))}
+          </span>
+        ))}
+        <span>{hourWords(range.to)}</span>
       </span>
     </div>
   );
@@ -238,7 +253,7 @@ export function TodayCard({ classes, term, todayIso, week, onOpen }: { classes: 
   return (
     <Surface variant="card" level={2} padded={false} title="Today" actions={<span className="ch-cl-meta">{weekday}</span>}>
       {/* A class day gets the same day strip as a day off: how many, when the first one starts, and where they fall
-          from 7 to 5. Nothing here reads a clock, so the server and the phone draw the same line. */}
+          over the day. Nothing here reads a clock, so the server and the phone draw the same line. */}
       {first && (
         <div className="ch-cl-today2">
           {/* L-071: the card's title already says Today; this is its caption, not a second header. */}
@@ -275,14 +290,7 @@ export function TodayCard({ classes, term, todayIso, week, onOpen }: { classes: 
 /** Overlaps (06 §4.4): only when this week has one, or the read failed. A plain card, no tint, no edge. */
 export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, onRetry }: { groups: readonly ChConflictGroup[]; /** Two of the player's own classes at once. */ clashes?: readonly ChClassClash[]; error: boolean; onRetry: () => void }) {
   const hours = useChClock();
-  // L-071: two sections that meet at the same time read as the same line twice; say it once.
-  const seen = new Set<string>();
-  const clashes = allClashes.filter((x) => {
-    const key = [[x.a.code || x.a.name, x.b.code || x.b.name].sort().join('+'), x.days.join(','), x.start, x.end].join('|');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const clashes = clashLines(allClashes);
   if (error) {
     return <InlineNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." onRetry={onRetry} />;
   }
@@ -311,7 +319,7 @@ export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, onRet
           <li key={g.key} className="ch-cl-ov">
             <div className="ch-group__row ch-cl-ov__lead">
               <span className="ch-cl-ov__ic">
-                <Icon icon={Bus} size={18} />
+                <Icon icon={TYPE_ICON[g.event.type as keyof typeof TYPE_ICON] ?? CalendarDays} size={18} />
               </span>
               <span className="ch-cl-tr__b is-wrap">
                 <b>

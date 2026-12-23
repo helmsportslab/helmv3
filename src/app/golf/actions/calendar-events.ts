@@ -22,6 +22,7 @@ import { formatNoticeWhen } from '@/lib/calendar/timezone';
 import { dateString, getCoachTeamId } from './golf-action-shared';
 import { addDayString, copyKey, copySkipReason, COPY_WEEK_MAX, shiftZoned, type CopySkip, type CopySourceRow } from '@/lib/calendar/copy-week';
 import type { ActionResult } from './golf-action-shared';
+import { refuseScoredDelete, SCORED_PRACTICE_CODE } from '@/lib/golf/practice-event-delete';
 
 // ============================================================================
 // ACTION RESULT DATA TYPES
@@ -264,6 +265,8 @@ export type GolfEventUpdateInput = Partial<GolfEventInput> & {
   addAttendeeIds?: string[];
   /** Players to explicitly remove from the event's attendance list. */
   removeAttendeeIds?: string[];
+  /** The coach chose "Save and tell": each player this save takes off gets one notice (CAL-C44). */
+  tellRemoved?: boolean;
   /**
    * P-4 optimistic concurrency: the `updated_at` the caller read, sent back untouched (an opaque token). The update only
    * lands on that version; otherwise the result is `code: 'stale'` (with the row as it is now) or `code: 'gone'`.
@@ -274,7 +277,7 @@ export type GolfEventUpdateInput = Partial<GolfEventInput> & {
 };
 /** What updateGolfEvent returns. `code` lets a caller branch without reading copy; old callers ignore it. */
 export type UpdateGolfEventResult =
-  | { success: true; error?: undefined; data?: { invitationsError?: string; updatedAt?: string } }
+  | { success: true; error?: undefined; data?: { invitationsError?: string; tellError?: string; updatedAt?: string } }
   | {
       success: false;
       error: string;
@@ -303,6 +306,7 @@ export type RSVPErrorCode =
   | 'event_cancelled'
   | 'not_team_member'
   | 'class_meeting'
+  | 'not_invited'
   | 'write_failed';
 export type RespondToEventResult =
   | { success: true; data: undefined }
@@ -726,6 +730,7 @@ const golfEventUpdateSchema = z.object({
   // The ONLY way to remove attendees — explicit, never derived from an
   // incomplete client list.
   removeAttendeeIds: z.array(z.string().uuid()).optional(),
+  tellRemoved: z.boolean().optional(),
   timezoneOffset: z.number().int().optional(),
   endTimezoneOffset: z.number().int().optional(),
   // An opaque token (the updated_at text the caller read, microseconds and offset as the database gave them).
@@ -956,12 +961,14 @@ async function updateGolfEventImpl(
       }
     }
 
+    let tellError: string | undefined;
     if (removeIds.length > 0) {
-      const { error: removeError } = await supabase
+      const { data: removed, error: removeError } = await supabase
         .from('golf_event_attendance')
         .delete()
         .eq('event_id', eventId)
-        .in('player_id', removeIds);
+        .in('player_id', removeIds)
+        .select('event_id, player_id');
 
       if (removeError) {
         await logServerError(`updateGolfEvent attendee removal failed: ${removeError.message}`, {
@@ -970,6 +977,10 @@ async function updateGolfEventImpl(
           extra: { eventId, removeIds },
         });
         return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
+      }
+      if (validatedData.tellRemoved) {
+        const { tellRemovedPlayers } = await import('@/lib/calendar/removed-players');
+        tellError = await tellRemovedPlayers({ asked: removeIds, removed: removed ?? [] });
       }
     }
 
@@ -1004,7 +1015,7 @@ async function updateGolfEventImpl(
     // Same shape as createGolfEvent's (`data.invitationsError`), the one the Clubhouse
     // action wrapper carries through to the editor.
     // `updatedAt` is the new token, so a following move (or "Move again") has it without a re-read.
-    return invitationsError || updatedAt ? { success: true, data: { ...(invitationsError ? { invitationsError } : {}), ...(updatedAt ? { updatedAt } : {}) } } : { success: true };
+    return invitationsError || tellError || updatedAt ? { success: true, data: { ...(invitationsError ? { invitationsError } : {}), ...(tellError ? { tellError } : {}), ...(updatedAt ? { updatedAt } : {}) } } : { success: true };
 
   } catch (err) {
     if (err instanceof z.ZodError) {
@@ -1158,6 +1169,10 @@ async function deleteGolfEventImpl(
         }
       }
 
+      // PRAC-C11: the plan and every drill score hang off the event, so deleting it erased players' scores without a word.
+      const scored = await refuseScoredDelete(supabase, [eventId], 'event');
+      if (scored) return { success: false, error: scored };
+
       const { data: deletedRows, error } = await supabase
         .from('golf_events')
         .delete()
@@ -1169,6 +1184,10 @@ async function deleteGolfEventImpl(
       // at commit, 23503). Its tournament owns it.
       if (error && (error as { code?: string }).code === '23503') {
         return { success: false, error: 'This round belongs to a tournament. Manage it in Tournaments.' };
+      }
+      // A score saved between the check and the delete: the database refuses it, and the check now names it.
+      if (error && (error as { code?: string }).code === SCORED_PRACTICE_CODE) {
+        return { success: false, error: (await refuseScoredDelete(supabase, [eventId], 'event')) ?? 'Failed to delete event' };
       }
       if (error) {
         void logServerError(`deleteGolfEvent hard-delete failed: ${describeError(error)}`, {
@@ -1408,6 +1427,27 @@ async function respondToEventImpl(
         error: "Only active members of this event's team can RSVP.",
         code: 'not_team_member',
       };
+    }
+
+    // Naming players makes the list the list, whatever the event's type (CAL-C59); with nobody named the event is open to
+    // the team. A player reads only their own attendance rows, so whether there is a list comes from the counts.
+    if (!isMeetingEvent(event)) {
+      const own = await loadInvitedMeetingIds(supabase, player.id, [event.id], { action: 'golf.respondToEvent.invite' });
+      if (!own) return { success: false, error: UNREADABLE };
+      if (!own.has(event.id)) {
+        const { data: counts, error: countsError } = await supabase.rpc('golf_event_attendance_counts', { p_event_ids: [event.id] });
+        if (countsError) {
+          await logServerError(
+            `RSVP invite list read failed for ${eventId}: ${describeError(countsError)}`,
+            { action: 'golf.respondToEvent', featureArea: 'calendar' },
+            'warning'
+          );
+          return { success: false, error: UNREADABLE };
+        }
+        if ((counts?.[0]?.coach_invited ?? 0) > 0) {
+          return { success: false, error: 'This event is only for the players invited to it.', code: 'not_invited' };
+        }
+      }
     }
 
     const { updateRSVP, RSVPDeadlinePassedError, RSVPLockedError } = await import('@/lib/calendar/rsvp');

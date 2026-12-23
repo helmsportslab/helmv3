@@ -20,7 +20,7 @@ Status: approved. The owner's v2 phone board is the spec (D-22): `design/handoff
 | --- | --- |
 | Top bar "Player stats", ‹ Team, Share | Coach: the same, Team goes back to Team stats in the same window; Share opens the iOS share sheet with the page's link, or copies it (CH-5002 when blocked). Player: "My stats", ‹ More (My stats opens from More), no Share |
 | Avatar, name, "year · rounds · hcp" | `.ch-spm-head`; a coach also gets a Message button to the player's thread |
-| Scoring avg, SG / round, Trend | Three figures: the window's average (a coach sees the team's under it), strokes gained a round against D1, and form (newer rounds against older, lower is better, green or amber) |
+| Scoring avg, SG / round, Trend | Three figures: the window's average (a coach sees the team's under it), strokes gained a round against Tour, and form (newer rounds against older, lower is better, green or amber) |
 | Section chips: Scoring, Off the tee, Approach, Short game, Putting | Game detail in its phone mode: the chips switch one section at a time, each with its sentence, four figures and the desktop's panels stacked (proximity by distance, greens by lie, make rate, and the rest) |
 | Scoring trend | `ScoreLine` over every round in the window, lower scores higher and labelled "Lower is better". It is the phone's one scoring chart: the Rounds part has no Score by round (P005-D1, 2026-10-08), and Personal bests carry Share best score (P005-C2) |
 
