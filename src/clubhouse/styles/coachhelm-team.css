@@ -1873,7 +1873,7 @@
 }
 /* The gutter every desk page shares, so the title and the cards line up with the bar's own keys. */
 .ch-htb-desk {
-  padding: 20px var(--ch-gutter) 40px;
+  padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom);
 }
 /* At most the wide measure on a desk (W40: the same box as Calendar, Recruiting and Stats), from the left edge every page shares (shell.css "One left edge"), so on a big screen the
    hole and its cards stop growing with the window (owner's preview, 11 Nov 2026: "this screen is uhh very large" at 1920). */

@@ -81,7 +81,7 @@ vi.mock('../season', async (orig) => ({ ...(await orig<typeof import('../season'
 import { loadProposals, playerTeam, roundsProgress, topInsights } from '../coachhelm';
 import { loadCoachPlayerStanding } from '../coachhelm-player';
 import { loadPlayerStanding, readStandingRows } from '../coachhelm-standing';
-import { coachCards, loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
+import { coachCards, currentFocus, loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
 import { HELM_PLAYERS, penalties, slope } from '../../preview/fixtures-coachhelm';
 import { readTextFor } from '../coachhelm-voice';
 import type { ChDeepInsight } from '../coachhelm-dive-shape';
@@ -238,6 +238,19 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     expect(lens?.dismissed).toEqual([]);
     expect(JSON.stringify(lens)).not.toContain(SECRET_NOTE);
     expect(JSON.stringify(lens)).not.toContain(SECRET_DISMISSED);
+  });
+
+  it('CH-C28 a dismissed read says who dismissed it last and when; a failed read leaves the line out', async () => {
+    seedCoachOnly();
+    db.tables.golf_insight_action = { data: [{ insight_id: 'd1', actor_id: 'u-2', created_at: '2026-12-02T15:00:00Z' }, { insight_id: 'd1', actor_id: 'u-1', created_at: '2026-11-01T15:00:00Z' }], error: null };
+    db.tables.golf_coaches = { data: [{ user_id: 'u-1', full_name: 'Sam Hill' }, { user_id: 'u-2', full_name: 'Pat Reed' }], error: null };
+    const load = await loadCoachPlayerFile({ scope });
+    if (load.status !== 'ready') throw new Error('not ready');
+    expect(load.data.cards.dismissed?.[0]?.by).toBe('Coach Reed, Dec 2');
+    db.tables.golf_insight_action = { data: null, error: { message: 'x' } };
+    const again = await loadCoachPlayerFile({ scope });
+    if (again.status !== 'ready') throw new Error('not ready');
+    expect(again.data.cards.dismissed?.[0]).toMatchObject({ title: SECRET_DISMISSED, by: null });
   });
 
   it('the Undo list reads v3 rows only: a v2 row the retired writer swept to dismissed is not a coach dismissal', async () => {
@@ -663,5 +676,18 @@ describe('CH-C36 the player’s own plan shows what the coach’s file shows', (
     if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
     expect(load.data.failed.plan).toBe(true);
     expect(load.data.cards.plan).toBeNull();
+  });
+});
+
+describe('currentFocus (CH-C47)', () => {
+  const rows = (...s: string[]) => s.map((status, i) => ({ id: i, status }));
+  it('an accepted focus stands when a newer one is declined or only proposed', () => {
+    expect(currentFocus(rows('declined', 'active'))?.id).toBe(1);
+    expect(currentFocus(rows('proposed', 'declined', 'in_progress'))?.id).toBe(2);
+  });
+  it('then the newest waiting on an answer, then the newest of any', () => {
+    expect(currentFocus(rows('declined', 'proposed', 'proposed'))?.id).toBe(1);
+    expect(currentFocus(rows('declined', 'declined'))?.id).toBe(0);
+    expect(currentFocus([])).toBeNull();
   });
 });

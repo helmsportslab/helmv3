@@ -378,6 +378,8 @@ export interface ChFileDismissed {
   id: string;
   title: string;
   lifecycle: ChHelmLifecycle;
+  /** Who dismissed it last and when, "Coach Hill, Dec 2"; null when that isn't on record. */
+  by?: string | null;
 }
 
 export interface ChFileCards {

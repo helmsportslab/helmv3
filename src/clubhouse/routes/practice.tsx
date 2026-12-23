@@ -21,6 +21,7 @@ import { NoTeam } from '../ui/NoTeam';
 import { SectionBoundary } from '../ui/SectionBoundary';
 import { resolveClubhouseTeam } from './team';
 import { loadCoachPracticeHome, loadPlayerPracticeHome, loadPlanForBuilder } from '../data/practice-home';
+import { PracticeFailed } from '../screens/practice/PracticeFailed';
 import { PracticeHome } from '../screens/practice/PracticeHome';
 import { PlayerPracticeHome } from '../screens/practice/PlayerPracticeHome';
 import { Builder } from '../screens/practice/builder/Builder';
@@ -54,11 +55,7 @@ const OFF = (
 // FAILURE_COPY.page, written out: ui/Notices is a client module, and a server route can't read a value from one (it
 // would get a client reference, not the string). __tests__/client-boundary.test.ts guards the import.
 const FAILED_BODY = 'Nothing you saved is lost. Try again.';
-const failed = (what: string, className = 'ch-page') => (
-  <main className={className} data-ch="practice">
-    <EmptyState size="page" tone="danger" title={`${what} didn’t load`} body={FAILED_BODY} />
-  </main>
-);
+const failed = (what: string, className?: string) => <PracticeFailed what={what} body={FAILED_BODY} className={className} />;
 
 /** The team's sheet format didn't read (GAP-S-03): the plan shows in the standard format, and says so. */
 const FORMAT_UNREAD = <RefreshNotice code="CH-13286" title="Your plan format didn’t load" body="This plan is shown in the standard format for now. Nothing you saved is lost. Try again." />;

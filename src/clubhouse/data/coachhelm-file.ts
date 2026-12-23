@@ -97,7 +97,16 @@ function touchedSince(day: string): string {
   return `created_at.gte.${day},updated_at.gte.${day},started_at.gte.${day}`;
 }
 
-/** The newest focus this coach made for this player, with the first time its read was drawn on the player's own CoachHelm. Never a false tick (W-LNS-5). */
+/** How many of this season's newest focuses the choice below reads. */
+const FOCUS_READ = 20;
+
+/** A player's focus is the newest one they accepted, then the newest still waiting on an answer; a declined one is shown only when there is neither (CH-C47). Rows come newest first. */
+export function currentFocus<T extends { status: string | null }>(rows: readonly T[]): T | null {
+  const newest = (...statuses: string[]) => rows.find((r) => !!r.status && statuses.includes(r.status));
+  return newest('active', 'in_progress') ?? newest('proposed') ?? rows[0] ?? null;
+}
+
+/** This coach's current focus for this player, with the first time its read was drawn on the player's own CoachHelm. Never a false tick (W-LNS-5). */
 export async function loadFilePlan(scope: ChCoachPlayerScope, zone: string): Promise<ChFilePlan | null> {
   try {
     const supabase = await createClient();
@@ -110,9 +119,9 @@ export async function loadFilePlan(scope: ChCoachPlayerScope, zone: string): Pro
       // The same season rule as the player's own week, so the coach's file and "As {first} sees it" name one focus.
       .or(touchedSince(seasonStartDate(new Date(), zone)))
       .order('created_at', { ascending: false })
-      .limit(1);
+      .limit(FOCUS_READ);
     if (error) throw error;
-    const row = (data?.[0] ?? null) as PlanRow | null;
+    const row = currentFocus((data ?? []) as PlanRow[]);
     const shownAt = await firstShown(supabase, row);
     const [goal, practice, coach] = await Promise.all([fileGoal(scope, row), filePractice(supabase, row), coachLabel(supabase, scope.coachId)]);
     return toChFilePlan(row, shownAt, goal, practice, coach, zone);
@@ -326,16 +335,43 @@ export async function loadFileSgRounds(supabase: Supabase, input: { playerId: st
 }
 
 /**
+ * Who dismissed each read last, and when: "Coach Hill, Dec 2" (CH-C28: one row is shared by the whole staff, so an assistant's
+ * dismissal looked like the head coach's own). A failed read is logged and leaves the line out; the rows and their Undo still draw.
+ */
+async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly string[], zone: string): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  // chunk-audit-bounded: at most the 30 dismissed reads above
+  const { data, error } = await supabase.from('golf_insight_action').select('insight_id, actor_id, created_at').eq('player_id', playerId).eq('action_type', 'dismissed').in('insight_id', [...ids]).order('created_at', { ascending: false }).limit(200);
+  if (error) {
+    log('dismissed.by', error);
+    return new Map();
+  }
+  const last = new Map<string, { actor: string | null; at: string }>();
+  for (const a of data ?? []) if (!last.has(a.insight_id)) last.set(a.insight_id, { actor: a.actor_id, at: a.created_at });
+  const actors = [...new Set([...last.values()].flatMap((l) => l.actor ?? []))];
+  // chunk-audit-bounded: the coaches who dismissed one player's reads
+  const coaches = actors.length ? await supabase.from('golf_coaches').select('user_id, full_name').in('user_id', actors) : { data: [], error: null };
+  if (coaches.error) log('dismissed.coaches', coaches.error);
+  const names = new Map((coaches.data ?? []).map((c) => [c.user_id, coachWord(c.full_name)]));
+  return new Map([...last].flatMap(([id, l]) => {
+    const line = [l.actor ? names.get(l.actor) : null, fileDay(l.at, zone)].filter(Boolean).join(', ');
+    return line ? [[id, line] as const] : [];
+  }));
+}
+
+/**
  * Reads the coach dismissed, for Undo on reload (S-FILE.undo 3). A player route never ships them. v3 rows only (V3_ENGINE_FILTER,
  * the same engine filter every visible read uses): the retired v2 writer's age sweep marked its hidden rows 'dismissed', and those
  * were never a coach's dismissal.
  */
-async function loadFileDismissed(scope: ChCoachPlayerScope): Promise<ChFileCards['dismissed'] | null> {
+async function loadFileDismissed(scope: ChCoachPlayerScope, zone: string): Promise<ChFileCards['dismissed'] | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.from('golf_coach_insights').select('id, title, lifecycle_state').eq('player_id', scope.playerId).eq('status', 'dismissed').or(V3_ENGINE_FILTER).order('updated_at', { ascending: false }).limit(30);
     if (error) throw error;
-    return (data ?? []).map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle }));
+    const rows = data ?? [];
+    const by = await dismissedBy(supabase, scope.playerId, rows.map((r) => r.id), zone);
+    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle, by: by.get(r.id) ?? null }));
   } catch (err) {
     log('dismissed', err);
     // Not an empty list: nothing was dismissed is a different thing from the dismissed reads did not load.
@@ -396,7 +432,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
       loadFileField(scope, { role: 'coach', first }, zone),
       loadFileIntent(scope),
       loadFileTrack(scope, zone),
-      loadFileDismissed(scope),
+      loadFileDismissed(scope, zone),
       roundsProgress(supabase, scope.playerId),
       loadFilePenalties(supabase, scope.playerId, zone),
       loadFileSgRounds(supabase, { playerId: scope.playerId, teamId: scope.teamId }).catch((err: unknown) => (log('sg', err), null)),
@@ -519,7 +555,7 @@ async function newestDay(supabase: Supabase, playerId: string): Promise<string |
 }
 
 /**
- * The player's current focus: the newest one touched this season (from 1 August in the team's zone). A focus nobody has started or
+ * The player's current focus (`currentFocus`), from those touched this season (from 1 August in the team's zone). A focus nobody has started or
  * changed since last season is last season's, not "your focus" now (prod audit 2026-11-15, N13P-16: Ask and the Board showed focus
  * areas with no age limit). The rows themselves stay as they are; closing them is a data change. `undefined`: the read failed (PL-CH-04).
  */
@@ -531,10 +567,10 @@ async function latestFocus(supabase: Supabase, playerId: string, seasonStart: st
     .in('status', ['proposed', 'active', 'in_progress', 'declined'])
     .or(touchedSince(seasonStart))
     .order('created_at', { ascending: false })
-    .limit(1);
+    .limit(FOCUS_READ);
   if (error) {
     log('focus', error);
     return undefined;
   }
-  return (data?.[0] ?? null) as PlanRow | null;
+  return currentFocus((data ?? []) as PlanRow[]);
 }

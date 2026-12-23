@@ -83,4 +83,12 @@ describe('a plan whose read failed (GAP-S-06)', () => {
     expect(screen.getByText('This plan didn’t load')).toBeTruthy();
     expect(screen.getByText(FAILURE_COPY.page)).toBeTruthy();
   });
+  // CH-C42: the failure names its page itself, not only in the notice.
+  it('keeps the page’s own title over the notice', async () => {
+    const { practiceFailed } = await import('../practice');
+    const { rerender } = render(practiceFailed('Practice'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Practice');
+    rerender(practiceFailed('Drills'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Drills');
+  });
 });

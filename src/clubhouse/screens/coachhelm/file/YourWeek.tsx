@@ -43,6 +43,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off">
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {!phone && <Head title="Your week" tight />}
           <div className="ch-hf-flow">
             <HelmOff reason={load.reason} />
           </div>
@@ -53,9 +54,11 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   if (!data) {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')}>
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''}>
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {/* CH-C42: on a desk the failure had no name of its own, only the top bar's. */}
+          {!phone && <Head title="Your week" tight />}
           <div className="ch-hf-flow">
             <FileFailed who="your CoachHelm" onRetry={() => refresh()} />
           </div>
@@ -68,6 +71,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // GAP-H-10: Accept and Decline act on the proposal this plan card is (the same focus-area row), never a neighbour with the same
   // title or the first in the list. No match: no keys.
   const proposal = (cards.plan?.focusId ? data.proposals.list.find((p) => p.id === cards.plan?.focusId) : undefined) ?? null;
+  const waiting = data.proposals.list.filter((p) => p.id !== cards.plan?.focusId);
   const open = openRead ? (all.get(openRead) ?? null) : null;
   const actions =
     proposal && (stage === 'suggested' || stage === 'shown') ? (
@@ -75,10 +79,20 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
         <ProposalRow p={proposal} writes={writes} />
       </ul>
     ) : stage === 'accepted' ? (
-      <span className="stat-done" role="status">
-        <Icon icon={Check} size={18} />
-        Your focus since {cards.plan?.since}
-      </span>
+      <>
+        <span className="stat-done" role="status">
+          <Icon icon={Check} size={18} />
+          Your focus since {cards.plan?.since}
+        </span>
+        {/* The plan is the focus they accepted (CH-C47), so a newer proposal is answered here instead of taking its place. */}
+        {waiting.length > 0 && (
+          <ul className="ch-hf-prop" data-ch-hf-waiting="">
+            {waiting.map((p) => (
+              <ProposalRow key={p.id} p={p} writes={writes} />
+            ))}
+          </ul>
+        )}
+      </>
     ) : null;
   const feat = cards.feat ? <FeatureCard key="feat" d={cards.feat} lens="player" first="" name="" team={cards.featTeam} teamBasis={cards.featTeamBasis} stage={stage} coach={proposal?.coachName ?? 'Your coach'} actions={actions} onOpen={() => setOpenRead(cards.feat!.base.id)} /> : <EarlyFeature key="feat" lens="player" first="" rounds={data.rounds} progress={data.progress} held={cards.reads.length + (cards.learning?.length ?? 0) > 0} />;
   const empty = !cards.feat && data.rounds === 0;

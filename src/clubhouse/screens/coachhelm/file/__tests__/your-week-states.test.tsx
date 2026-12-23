@@ -70,4 +70,23 @@ describe('Your week’s states', () => {
     const head = screen.getByRole('main').querySelector('header.ch-hl-h') as HTMLElement;
     expect(head.textContent).toMatch(/1 round(?!s)/);
   });
+
+  it('CH-C42 a failed or switched-off week keeps the page’s own title on a desk', () => {
+    for (const load of [{ status: 'failed' }, { status: 'off', reason: null }] as const) {
+      render(<YourWeek load={load} />, { wrapper: Wrap });
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your week');
+      cleanup();
+    }
+  });
+
+  it('CH-C47 a proposal waiting beside the focus they accepted can still be answered', () => {
+    const data = previewPlayerWeek('default');
+    const plan = { ...data.cards.plan!, stage: 'accepted' as const, focusId: 'f-active', since: 'Oct 2' };
+    const list = [{ id: 'f-new', title: 'Lag putting', from: null, coachUserId: null }];
+    render(<YourWeek load={{ status: 'ready', data: { ...data, cards: { ...data.cards, plan }, proposals: { list, error: false } } }} />, { wrapper: Wrap });
+    expect(document.body.textContent).toContain('Your focus since Oct 2');
+    const waiting = document.querySelector('[data-ch-hf-waiting]') as HTMLElement;
+    expect(waiting.textContent).toContain('Lag putting');
+    expect(within(waiting).getByRole('button', { name: /Accept/ })).toBeTruthy();
+  });
 });

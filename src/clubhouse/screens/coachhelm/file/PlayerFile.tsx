@@ -24,7 +24,7 @@ import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
 import { Swap } from '../../../ui/Swap';
 import { GonePanel, ReadPanel } from '../team/panels';
-import { useFocusActions } from '../parts';
+import { Head, useFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import {  CoachActions, EarlyFeature, FeatureCard, FieldCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
 import { Avatar } from '../../../ui/Avatar';
@@ -127,6 +127,8 @@ export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')}>
         {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
+          {/* CH-C42: the page keeps a name of its own when the player's can't be read. */}
+          {!phone && <Head title="Player file" tight />}
           <div className="ch-hf-flow">
             <FileFailed who="this player’s file" onRetry={() => refresh()} />
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useChartWidth } from '../../../ui/charts/use-chart-width';
 import { Button } from '../../../ui/Button';
 
 import { Avatar } from '../../../ui/Avatar';
@@ -314,19 +315,23 @@ function Step({ on, label, date, next = false, tone }: { on: boolean; label: str
  * CH-07): a lower-is-better goal (three-putts) draws a falling figure as a rising line, as every other trend in the app does. The
  * word is the check-ins' mean against the baseline past its noise (`goalWord`), never one good round.
  */
+const GOAL_W = 320;
+const GOAL_H = 112;
+
 function GoalBlock({ goal }: { goal: NonNullable<ChFilePlan['goal']> }) {
-  const W = 320;
-  const H = 72;
+  // Drawn at the card's own width in real pixels, with every word outside the drawing (CH-C49): a fixed 320 by 72 stretched its
+  // labels and left them on the line.
+  const [box, W] = useChartWidth(GOAL_W, { min: 200, max: 720 });
+  const H = GOAL_H;
   const vals = [...goal.points.map((p) => p.value), ...(goal.target != null ? [goal.target] : [])];
   const lo = vals.length ? Math.min(...vals) : 0;
   const hi = vals.length ? Math.max(...vals) : 1;
   const pad = (hi - lo || 1) * 0.1;
   const x = (i: number) => (goal.points.length < 2 ? W / 2 : 6 + (i * (W - 12)) / (goal.points.length - 1));
-  const y = lineY([lo - pad, hi + pad], 8, H - 26, goal.lowerBetter);
+  const y = lineY([lo - pad, hi + pad], 8, H - 8, goal.lowerBetter);
   const chip = goal.word === 'Improved' ? 'gain' : goal.word === 'Worse' ? 'loss' : 'plain';
   const firstPoint = goal.points[0];
   const lastPoint = goal.points[goal.points.length - 1];
-  const goalAtStart = goal.target != null && firstPoint != null && lastPoint != null && Math.abs(y(firstPoint.value) - y(goal.target)) > Math.abs(y(lastPoint.value) - y(goal.target));
   return (
     <div className="goal">
       <div className="goal__t">
@@ -335,27 +340,31 @@ function GoalBlock({ goal }: { goal: NonNullable<ChFilePlan['goal']> }) {
       </div>
       {goal.word && <Badge tone={CHIP_TONE[chip] ?? 'neutral'}>{goal.word}</Badge>}
       {goal.points.length > 0 && (
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${goal.title}: ${goal.points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
+        <div className="goal__c" ref={box}>
           {goal.target != null && (
-            <>
-              <line x1="0" x2={W} y1={y(goal.target)} y2={y(goal.target)} className="gl" />
-              {/* The label takes the end of the goal line the trend is farther from, so it never sits on a round's dot. */}
-              <text x={goalAtStart ? 0 : W} y={y(goal.target) - 8} textAnchor={goalAtStart ? 'start' : 'end'} className="gt" data-ch-file-goal={goalAtStart ? 'start' : 'end'}>
-                Goal {goal.target}
-              </text>
-            </>
+            <span className="goal__k ch-num">
+              <i aria-hidden="true" />
+              Goal {goal.target}
+            </span>
           )}
-          <polyline points={goal.points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} className="pl" />
-          {goal.points.map((p, i) => (
-            <circle key={i} cx={x(i)} cy={y(p.value)} r={i === goal.points.length - 1 && goal.worse ? 4.5 : 3} className={i === goal.points.length - 1 && goal.worse ? 'pt hi' : 'pt'} />
-          ))}
-          <text x="0" y={H - 2} className="gd">
-            {goal.points[0]?.label}
-          </text>
-          <text x={W} y={H - 2} textAnchor="end" className="gd">
-            {goal.points[goal.points.length - 1]?.label}
-          </text>
-        </svg>
+          <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={`${goal.title}: ${goal.points.map((p) => `${p.label} ${p.value}`).join(', ')}`}>
+            {goal.target != null && <line x1="0" x2={W} y1={y(goal.target)} y2={y(goal.target)} className="gl" />}
+            <polyline points={goal.points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} className="pl" />
+            {goal.points.map((p, i) => (
+              <circle key={i} cx={x(i)} cy={y(p.value)} r={i === goal.points.length - 1 && goal.worse ? 4.5 : 3} className={i === goal.points.length - 1 && goal.worse ? 'pt hi' : 'pt'} />
+            ))}
+          </svg>
+          <div className="goal__d ch-num" aria-hidden="true">
+            <span>
+              {firstPoint?.label} · {firstPoint?.value}
+            </span>
+            {goal.points.length > 1 && (
+              <span>
+                {lastPoint?.label} · {lastPoint?.value}
+              </span>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -528,7 +537,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
   const gone = fa?.dismissed ?? {};
   const open = cards.reads.filter((d) => !gone[d.base.id]);
   const justGone = cards.reads.filter((d) => gone[d.base.id]);
-  const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
+  const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base, by: null as string | null | undefined })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
   const learning = mine ? open.filter((d) => d.base.learning) : (cards.learning ?? []);
   const firm = open.filter((d) => !d.base.learning);
   if (!mine && firm.length === 0)
@@ -564,6 +573,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
                 </span>
                 <span className="r__t">
                   <b className="ch-num">Dismissed: {x.title}</b>
+                  {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
                 </span>
                 <button data-ctl="CTL-P013-164"
                   type="button"
