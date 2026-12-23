@@ -13,6 +13,7 @@ import { useToast } from '../../ui/Toast';
 import { SIGN_OUT_FAILED } from '../../lib/sign-out-copy';
 import { useChClockPref } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
+import { sameClock } from '@/lib/golf/team-zone-options';
 import { haptic } from '../../lib/haptics';
 import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { chReport, chTrail } from '../../lib/track';
@@ -34,6 +35,7 @@ import {
   type ChStaffMember,
   type ChStaffRole,
   type ChStaffWrites,
+  zoneChangeWords,
 } from './model';
 import { refineSaveFailure, useInstantSave, useSaveAction } from './parts';
 
@@ -205,6 +207,41 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
       code: 'CH-8021',
     });
   return { coach, team, pending: save.pending, saved: save.saved, setC, setTeamOn };
+}
+
+/**
+ * Asks before a new team timezone, because every saved event keeps its moment and so reads at another time (CH-8513). Straight
+ * through when nothing would read differently: no events to come, or two zones on the same clock.
+ */
+export function useZoneChange(writes: ChSettingsWrites) {
+  const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [words, setWords] = useState(() => zoneChangeWords('', '', null));
+  const go = useRef<() => void>(() => {});
+  const start = async (from: string, to: string, then: () => void) => {
+    if (sameClock(from, to)) return then();
+    setChecking(true);
+    const coming = await writes.comingEvents().then(
+      (r) => (r.success ? (r.data ?? null) : null),
+      () => null,
+    );
+    setChecking(false);
+    if (coming?.count === 0) return then();
+    go.current = then;
+    setWords(zoneChangeWords(from, to, coming));
+    setOpen(true);
+  };
+  return {
+    open,
+    checking,
+    words,
+    start,
+    keep: () => setOpen(false),
+    change: () => {
+      setOpen(false);
+      go.current();
+    },
+  };
 }
 
 /** The team code: the code on screen, a new one (after the person confirms), copy and share (CH-8012, CH-8013). */

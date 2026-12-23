@@ -2263,6 +2263,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-share-how-i-use-the-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-22-team-details-head-coach.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P008-settings/changes/2026-12-23-inactive-on-a-team.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P008-settings/changes/2026-12-23-team-timezone-asks-first.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P009-qualifiers/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P009-qualifiers/DESIGN.md` | current | - | - | - | 1 |
@@ -2934,6 +2935,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-school-with-no-coach.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-23-inactive-on-a-team.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-team-timezone-at-sign-up.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |

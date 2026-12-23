@@ -156,6 +156,19 @@ export function createLiveWrites(ctx: {
       return res(error);
     },
 
+    async comingEvents() {
+      const { data, count, error } = await sb
+        .from('golf_events')
+        .select('start_time', { count: 'exact' })
+        .eq('team_id', ctx.teamId!)
+        .is('cancelled_at', null)
+        .or('all_day.is.null,all_day.eq.false')
+        .gt('start_time', new Date().toISOString())
+        .order('start_time')
+        .limit(1);
+      return error || count === null ? { success: false, error: error?.message || 'The coming events did not load.' } : { success: true, data: { count, next: data?.[0]?.start_time ?? null } };
+    },
+
     async saveReminders(r) {
       const { error } = await sb.from('golf_team_settings').upsert(
         {

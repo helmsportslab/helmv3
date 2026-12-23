@@ -38,6 +38,7 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),
     regenerateCode: vi.fn(() => Promise.resolve({ success: true, data: { joinCode: 'R4T8W2PL' } })),

@@ -11,6 +11,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { processGolfTeamInvitation } from '@/app/golf/actions/teams';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { getValidTimezone } from '@/lib/calendar/timezone';
 import type { Database } from '@/lib/types/database';
 import { resolveGolfCoachEntry } from '@/lib/golf/coach-entry-path';
 
@@ -29,6 +30,8 @@ const coachOnboardingSchema = z.object({
   teamName: z.string().max(200).optional(),
   season: z.string().max(20).optional(),
   gender: z.enum(['mens', 'womens']).optional().default('mens'),
+  /** The team's timezone. An older app sends none, and the team reads as Eastern until its coach picks one. */
+  timezone: z.string().max(64).optional(),
   // Profile
   fullName: z.string().min(1, 'Full name is required').max(200),
   title: z.string().max(100).optional(),
@@ -381,6 +384,20 @@ async function completeCoachOnboardingImpl(input: CoachOnboardingInput) {
       // pre-existing profile that the write above updated.
       await undoSignUp({ teamId: createdTeamId, coachId: createdCoachId, orgId: createdOrgId });
       return { success: false, error: 'Failed to assign coach to team. Please try again.' };
+    }
+
+    // The zone every event, reminder and "today" of the team is read in. A program that starts in the wrong one shows every
+    // time wrong, so a zone that can't be saved stops the sign-up like any other step.
+    // A name this server doesn't know is left out: a new spelling on the phone must not stop a sign-up.
+    if (validatedData.timezone && getValidTimezone(validatedData.timezone) === validatedData.timezone) {
+      const { error: zoneError } = await admin
+        .from('golf_team_settings')
+        .upsert({ team_id: team.id, timezone: validatedData.timezone }, { onConflict: 'team_id' });
+      if (zoneError) {
+        await logServerError(`[Onboarding] Team timezone save failed: ${describeError(zoneError)}`, { action: 'onboarding.completeCoachOnboarding' });
+        await undoSignUp({ teamId: createdTeamId, coachId: createdCoachId, orgId: createdOrgId });
+        return { success: false, error: 'Couldn’t save your team’s timezone. Please try again.' };
+      }
     }
 
     revalidatePath('/golf/dashboard');

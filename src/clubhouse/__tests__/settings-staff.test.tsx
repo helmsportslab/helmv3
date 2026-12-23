@@ -55,6 +55,7 @@ function makeWrites(staff: ChStaffWrites): ChSettingsWrites {
     setRoutingAll: vi.fn(ok),
     setRoutingQuiet: vi.fn(ok),
     saveScoring: vi.fn(ok),
+    comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(ok),
     saveTeam: vi.fn(ok),
     regenerateCode: vi.fn(() => Promise.resolve({ success: true, data: { joinCode: 'R4T8W2PL' } })),

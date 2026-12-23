@@ -1,7 +1,7 @@
 'use client';
 
 import { CourseLocationCard } from './course-location';
-import { Copy, Link2, RotateCw, Share } from 'lucide-react';
+import { Clock, Copy, Link2, RotateCw, Share } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -20,7 +20,6 @@ import {
   remindersProblem,
   splitProgramCodes,
   teamProblem,
-  TIMEZONE_OPTIONS,
   type ChProgramCode,
   type ChReminders,
   type ChScoring,
@@ -28,7 +27,8 @@ import {
   type ChSettingsWrites,
   type ChTeamInfo,
 } from './model';
-import { SAVE_COPY, useInvite, useTeamCodeActions } from './hooks';
+import { zoneOptions } from '@/lib/golf/team-zone-options';
+import { SAVE_COPY, useInvite, useTeamCodeActions, useZoneChange } from './hooks';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction } from './parts';
 import { StaffCards } from './Staff';
 import { NoTeam } from '../../ui/NoTeam';
@@ -221,12 +221,13 @@ function ScoringCard({ scoring, writes }: { scoring: ChScoring; writes: ChSettin
   const f = useDraft(scoring);
   useReportDirty('scoring', f.dirty);
   const save = useSaveAction('settings.saveScoring', writes.saveScoring, SAVE_COPY.scoring, (_r, saved) => f.commit(saved));
+  const zone = useZoneChange(writes);
   return (
     <Card
       id="set-scoring"
       title="Scoring and format"
       description="Defaults for new rounds and events. The timezone sets when every event and reminder happens."
-      save={{ dirty: f.dirty, pending: save.pending, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      save={{ dirty: f.dirty, pending: save.pending || zone.checking, savedAt: f.savedAt, onReset: f.reset, onSave: () => void zone.start(f.saved.timezone, f.draft.timezone, () => void save.run(f.draft)) }}
     >
       <Row label="Scoring format">
         <Segmented
@@ -247,8 +248,33 @@ function ScoringCard({ scoring, writes }: { scoring: ChScoring; writes: ChSettin
         <Select id="set-hcp" value={f.draft.handicapSystem} options={HANDICAP_OPTIONS} onChange={(v) => f.setDraft((d) => ({ ...d, handicapSystem: v }))} />
       </Row>
       <Row label="Team timezone" htmlFor="set-tz">
-        <Select id="set-tz" value={f.draft.timezone} options={TIMEZONE_OPTIONS} onChange={(v) => f.setDraft((d) => ({ ...d, timezone: v }))} />
+        <Select id="set-tz" value={f.draft.timezone} options={zoneOptions(f.draft.timezone)} onChange={(v) => f.setDraft((d) => ({ ...d, timezone: v }))} />
       </Row>
+      <Modal
+        open={zone.open}
+        code="CH-8513"
+        onClose={zone.keep}
+        icon={Clock}
+        title={zone.words.title}
+        description={zone.words.message}
+        footer={
+          <>
+            <Button
+              data-ctl="CTL-P008-108"
+              variant="secondary"
+              onClick={() => {
+                zone.keep();
+                f.setDraft((d) => ({ ...d, timezone: f.saved.timezone }));
+              }}
+            >
+              {zone.words.keep}
+            </Button>
+            <Button data-ctl="CTL-P008-109" variant="primary" onClick={zone.change}>
+              {zone.words.change}
+            </Button>
+          </>
+        }
+      />
     </Card>
   );
 }

@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1977 controls in 448 files; 20 forward their caller's id.
+1979 controls in 448 files; 20 forward their caller's id.
 
 ## P001 Shell
 
@@ -1101,7 +1101,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-107 controls.
+109 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1177,6 +1177,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P008-040 190 `Button` "Copy code" (button, onClick)
 - CTL-P008-041 193 `Button` "Copy link" (button, onClick)
 - CTL-P008-042 197 `Button` "Share" (button, onClick)
+- CTL-P008-108 262 `Button` "{keep}" (button, onClick) CH-8513
+- CTL-P008-109 272 `Button` "{change}" (button, onClick) CH-8513
 
 ### `src/clubhouse/screens/settings/course-location.tsx`
 
@@ -1257,9 +1259,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P008-087 135 `NavRow` "{Making…|New code}" (onClick)
 - CTL-P008-088 162 `button` "Share" (button, onClick)
 - CTL-P008-089 184 `button` "{Copied|Copy code}" (button, onClick)
-- CTL-P008-090 228 `NavRow` "Team name" (onClick)
-- CTL-P008-091 334 `NavRow` "First reminder" (onClick)
-- CTL-P008-092 335 `NavRow` "Final reminder" (onClick)
+- CTL-P008-090 229 `NavRow` "Team name" (onClick)
+- CTL-P008-091 344 `NavRow` "First reminder" (onClick)
+- CTL-P008-092 345 `NavRow` "Final reminder" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/sheets.tsx`
 
@@ -2695,16 +2697,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/onboard/CoachSteps.tsx`
 
-- CTL-P015-046 65 `button` "{v} {DIVISION_NAME}" (button, onClick)
-- CTL-P015-047 127 `button` "{Men’s|Women’s} Golf team" (button, onClick)
-- CTL-P015-048 260 `button` "{Replace|Add a photo}" (button, onClick)
-- CTL-P015-049 264 `button` "Remove" (button, onClick)
-- CTL-P015-050 279 `a` "{See your request|Go to your das…" (link, href) CH-15035
-- CTL-P015-051 345 `Button` "Copy code" (button, onClick) CH-15950
-- CTL-P015-052 348 `Button` "Copy invite link" (button, onClick) CH-15950
-- CTL-P015-094 352 `Button` "Share invite link" (button, onClick) CH-15950
-- CTL-P015-053 372 `Button` "Invite players" (button, onClick)
-- CTL-P015-054 375 `Button` "Go to your dashboard" (button, onClick)
+- CTL-P015-046 71 `button` "{v} {DIVISION_NAME}" (button, onClick)
+- CTL-P015-047 133 `button` "{Men’s|Women’s} Golf team" (button, onClick)
+- CTL-P015-048 273 `button` "{Replace|Add a photo}" (button, onClick)
+- CTL-P015-049 277 `button` "Remove" (button, onClick)
+- CTL-P015-050 292 `a` "{See your request|Go to your das…" (link, href) CH-15035
+- CTL-P015-051 358 `Button` "Copy code" (button, onClick) CH-15950
+- CTL-P015-052 361 `Button` "Copy invite link" (button, onClick) CH-15950
+- CTL-P015-094 365 `Button` "Share invite link" (button, onClick) CH-15950
+- CTL-P015-053 385 `Button` "Invite players" (button, onClick)
+- CTL-P015-054 388 `Button` "Go to your dashboard" (button, onClick)
 
 ### `src/clubhouse/screens/onboard/Onboard.tsx`
 

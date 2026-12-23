@@ -59,7 +59,7 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
           <span className="ch-set-pair">
             {/* P008-C3: feel what the switch controls, once. */}
             <Button data-ctl="CTL-P008-025" size="sm" disabled={!haptics} onClick={() => haptic('success')}>
-              Feel it
+              Try it
             </Button>
             <SettingSwitch label="Haptics" hideLabel checked={haptics} onChange={setHaptics} />
           </span>

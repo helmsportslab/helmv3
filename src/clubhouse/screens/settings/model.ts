@@ -2,6 +2,8 @@ import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { ChClock } from '../../lib/clock-cookie';
+import { zoneLabel } from '@/lib/golf/team-zone-options';
+import { formatClock } from '../../lib/dates';
 import { formatHcp } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { passwordProblem as newPasswordProblem } from '../onboard/logic';
@@ -217,14 +219,7 @@ export const CLOCK_OPTIONS = [
   { value: '24', label: '24-hour' },
 ] as const satisfies ReadonlyArray<{ value: ChClock; label: string }>;
 
-export const TIMEZONE_OPTIONS = [
-  { value: 'America/New_York', label: 'Eastern (ET)' },
-  { value: 'America/Chicago', label: 'Central (CT)' },
-  { value: 'America/Denver', label: 'Mountain (MT)' },
-  { value: 'America/Los_Angeles', label: 'Pacific (PT)' },
-  { value: 'America/Anchorage', label: 'Alaska (AKT)' },
-  { value: 'Pacific/Honolulu', label: 'Hawaii (HT)' },
-] as const;
+export { TIMEZONE_OPTIONS } from '@/lib/golf/team-zone-options';
 
 /** Reminder ranges mirror the DB CHECKs (migration 20260725150000). */
 export const REMINDER_RANGES = { earlyHours: { min: 2, max: 168, step: 1 }, lateMinutes: { min: 60, max: 720, step: 15 } };
@@ -474,6 +469,29 @@ export function pendingCoachName(c: ChPendingCoach): string {
 /** What declining a request does, said before it is done (CH-8511): the server detaches them, it never deletes the account. */
 export const DECLINE_NOTE = 'Their request comes off the list and they get no access to this team. Their account stays, so they can ask again.';
 
+export interface ChComingEvents {
+  count: number;
+  /** ISO start of the next one; null when there is none. */
+  next: string | null;
+}
+
+/** The question before a new team timezone (CH-8513). `coming` is null when the events could not be counted. */
+export function zoneChangeWords(from: string, to: string, coming: ChComingEvents | null) {
+  const count = coming?.count ?? 0;
+  const was = coming?.next ? formatClock(coming.next, from) : '';
+  const will = coming?.next ? formatClock(coming.next, to) : '';
+  // Two zones can agree today and part when the clocks change, so the example is given only when it shows a difference.
+  const example = was !== will ? ` ${count === 1 ? 'It' : 'The next one'} goes from ${was} to ${will}.` : '';
+  return {
+    title: 'Change the team timezone?',
+    message: coming
+      ? `${plural(count, 'coming event')} will show at a different time.${example} Fix any that need it in Calendar.`
+      : 'Your coming events will show at a different time. Fix any that need it in Calendar.',
+    keep: `Keep ${zoneLabel(from)}`,
+    change: `Change to ${zoneLabel(to)}`,
+  };
+}
+
 export interface ChSettingsWrites {
   saveProfile: (p: ChProfileInput) => Promise<ChResult>;
   uploadAvatar: (file: File) => Promise<ChResult<{ url: string }>>;
@@ -485,6 +503,8 @@ export interface ChSettingsWrites {
   setRoutingAll: (prefs: PrefsByCategory) => Promise<ChResult>;
   setRoutingQuiet: (on: boolean) => Promise<ChResult>;
   saveScoring: (s: ChScoring) => Promise<ChResult>;
+  /** The team's timed events still to come, and when the next one starts: what a new team timezone would move. */
+  comingEvents: () => Promise<ChResult<ChComingEvents>>;
   saveReminders: (r: ChReminders) => Promise<ChResult>;
   saveTeam: (t: ChTeamInfo) => Promise<ChResult>;
   regenerateCode: () => Promise<ChResult<{ joinCode: string }>>;

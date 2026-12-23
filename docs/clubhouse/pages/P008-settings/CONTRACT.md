@@ -364,6 +364,7 @@ count. Unsaved edits have their own confirms (category 12).
 | 81107 | CH-8510 | `PHONE_DELETE_ACCOUNT_AFTER_DELETE_ACCOUNT_IS` | Phone: Delete account, after Delete account is chosen in the CH-8501 action sheet |
 | 81108 | CH-8511 | `DECLINE_AN_ASSISTANT_COACH_REQUEST` | Decline an assistant coach request (Team, head coach) |
 | 81109 | CH-8512 | `DELETE_ACCOUNT_WHEN_THE_PERSON_IS_THE` | Delete account, when the person is the only coach of a team with players |
+| 81110 | CH-8513 | `SAVE_A_NEW_TEAM_TIMEZONE` | Save a new team timezone while events are coming (Team, head coach) |
 
 ## 12 — State preservation
 

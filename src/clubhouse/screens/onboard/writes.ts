@@ -6,7 +6,7 @@ import { completeCoachOnboarding, completePlayerOnboarding } from '@/app/golf/ac
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
-import { REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
+import { deviceTeamZone, REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 /**
@@ -158,6 +158,7 @@ export async function finishCoach(p: ProgramDetails, name: string, title: string
       state: p.state || undefined,
       teamName: p.team.trim() || undefined,
       gender: p.gender,
+      timezone: p.timezone || deviceTeamZone(),
       fullName: name.trim(),
       title: title.trim() || undefined,
       avatarUrl: avatarUrl || undefined,

@@ -13,7 +13,6 @@ import {
   remindersProblem,
   splitProgramCodes,
   teamProblem,
-  TIMEZONE_OPTIONS,
   type ChProblem,
   type ChProgramCode,
   type ChReminders,
@@ -22,7 +21,8 @@ import {
   type ChSettingsWrites,
   type ChTeamInfo,
 } from '../model';
-import { SAVE_COPY, useInvite, useTeamCodeActions } from '../hooks';
+import { zoneOptions } from '@/lib/golf/team-zone-options';
+import { SAVE_COPY, useInvite, useTeamCodeActions, useZoneChange } from '../hooks';
 import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
@@ -221,6 +221,7 @@ type Scoring = ReturnType<typeof useScoring>;
  */
 function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
   const [editing, setEditing] = useState(false);
+  const zone = useZoneChange(writes);
   return (
     <>
       {/* The timezone row is here, so the sentence about it is too (wave-6 #19). */}
@@ -231,8 +232,17 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
         {team?.org && readOnly && <InfoRow label="School" value={team.org.name} />}
         {/* #2865: the season is computed (1 August in the team's zone), as on every other tab; nothing for a coach to keep up to date. */}
         {team && <InfoRow label="Season" value={season} help="Turns over on August 1." />}
-        {scoring.s && <PickerRow label="Team timezone" value={scoring.s.timezone} options={TIMEZONE_OPTIONS} disabled={scoring.busy} onPick={(v) => scoring.pick('timezone', v)} />}
+        {scoring.s && (
+          <PickerRow
+            label="Team timezone"
+            value={scoring.s.timezone}
+            options={zoneOptions(scoring.s.timezone)}
+            disabled={scoring.busy || zone.checking}
+            onPick={(v) => void zone.start(scoring.s!.timezone, v, () => scoring.pick('timezone', v))}
+          />
+        )}
       </Group>
+      <ActionSheet open={zone.open} onClose={zone.keep} code="CH-8513" title={zone.words.title} message={zone.words.message} actions={[{ label: zone.words.change, onClick: zone.change }]} cancelLabel={zone.words.keep} />
       {team && !readOnly && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
     </>
   );

@@ -18,7 +18,7 @@ const MAYA: Partial<Draft> = {
   email: 'maya.reyes@university.edu',
   first: 'Maya',
   last: 'Reyes',
-  prog: { org: 'Pine Needles University', division: 'D2', conference: 'Conference Carolinas', city: 'Southern Pines', state: 'NC', team: '', gender: 'womens' },
+  prog: { org: 'Pine Needles University', division: 'D2', conference: 'Conference Carolinas', city: 'Southern Pines', state: 'NC', team: '', gender: 'womens', timezone: '' },
 };
 const JORDAN: Partial<Draft> = { intent: 'request', req: { who: 'ad', first: 'Jordan', last: 'Ellis', school: 'Oakmont University', coach: '', email: 'j.ellis@oakmont.edu', note: '' } };
 

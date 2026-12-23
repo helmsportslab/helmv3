@@ -79,6 +79,7 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),
     regenerateCode: vi.fn(() => Promise.resolve({ success: true, data: { joinCode: 'R4T8W2PL' } })),
@@ -789,18 +790,18 @@ describe('Settings · motion, haptics, accessibility', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('success');
   });
 
-  it('P008-C3 C1 Feel it plays one success haptic (off with Haptics), and Text size says it follows the iPhone; both only in the app', async () => {
+  it('P008-C3 C1 Try it plays one success haptic (off with Haptics), and Text size says it follows the iPhone; both only in the app', async () => {
     const web = setup({ section: 'preferences', device: { ...makeDevice(), native: false } });
-    expect(screen.queryByRole('button', { name: 'Feel it' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try it' })).toBeNull();
     expect(screen.queryByText(/Follows your iPhone’s text size/)).toBeNull();
     web.unmount();
     const { user } = setup({ section: 'preferences' });
     hapticSpy.mockClear();
-    await user.click(screen.getByRole('button', { name: 'Feel it' }));
+    await user.click(screen.getByRole('button', { name: 'Try it' }));
     expect(hapticSpy.mock.calls).toEqual([['success']]);
     expect(screen.getByText(/Follows your iPhone’s text size/)).toBeTruthy();
     await user.click(screen.getByRole('switch', { name: 'Haptics' }));
-    expect((screen.getByRole('button', { name: 'Feel it' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Try it' }) as HTMLButtonElement).disabled).toBe(true);
     // The switch is saved on the device: put it back for the tests that follow.
     await user.click(screen.getByRole('switch', { name: 'Haptics' }));
   });
@@ -1443,6 +1444,34 @@ describe('Settings · Team · the coaching staff', () => {
 });
 
 describe('Settings · what a saved value does when the person leaves the section', () => {
+  it('CH-8513 desktop asks before a new team timezone; keeping it puts the old one back and leaves the other edits', async () => {
+    const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 1, next: '2026-10-15T19:00:00Z' } }));
+    const { user, writes } = setup({ section: 'team', writes: { comingEvents } });
+    const save = () => user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('region', { name: 'Scoring and format' });
+    await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
+    await user.click(within(card('Scoring and format')).getByRole('radio', { name: 'Match play' }));
+    await save();
+    await expectCode('CH-8513', /1 coming event will show at a different time\. It goes from 3:00 PM to 1:00 PM\./);
+    await user.click(screen.getByRole('button', { name: 'Keep Eastern (ET)' }));
+    expect(writes.saveScoring).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Team timezone')).toHaveValue('America/New_York');
+    expect(within(card('Scoring and format')).getByRole('radio', { name: 'Match play' })).toHaveAttribute('aria-checked', 'true');
+    await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
+    await save();
+    await user.click(await screen.findByRole('button', { name: 'Change to Mountain (MT)' }));
+    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver', scoringFormat: 'match_play' })));
+  });
+
+  it('CH-8513 still asks, without a number, when the coming events could not be counted', async () => {
+    const { user, writes } = setup({ section: 'team', writes: { comingEvents: vi.fn(() => Promise.resolve({ success: false, error: 'offline' })) } });
+    await screen.findByRole('region', { name: 'Scoring and format' });
+    await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
+    await user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
+    await expectCode('CH-8513', /Your coming events will show at a different time\./);
+    expect(writes.saveScoring).not.toHaveBeenCalled();
+  });
+
   it('81204 a value saved in Team is still there when the person leaves the section and comes back', async () => {
     const { user } = setup({ section: 'team' });
     await user.click(screen.getByRole('radio', { name: 'Match play' }));
@@ -2806,6 +2835,25 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
       await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Pacific (PT)' }));
       await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ scoringFormat: 'stroke_play', handicapSystem: 'world', defaultTees: 'blue', timezone: 'America/Los_Angeles' }));
+    });
+
+    it('CH-8513 a new team timezone asks first when events are coming, and says what the next one would read', async () => {
+      const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 14, next: '2026-10-15T19:00:00Z' } }));
+      const { user, writes } = phone({ writes: { comingEvents } });
+      await openRow(user, /^Team/);
+      const details = await screen.findByRole('region', { name: 'Team details' });
+      const pickMountain = async () => {
+        await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
+        await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Mountain (MT)' }));
+        return screen.findByRole('alertdialog', { name: 'Change the team timezone?' });
+      };
+      const asked = await pickMountain();
+      expect(asked).toHaveTextContent('14 coming events will show at a different time. The next one goes from 3:00 PM to 1:00 PM.');
+      await user.click(within(asked).getByRole('button', { name: 'Keep Eastern (ET)' }));
+      expect(writes.saveScoring).not.toHaveBeenCalled();
+      expect(within(details).getByRole('button', { name: /^Team timezone Eastern/ })).toBeTruthy();
+      await user.click(within(await pickMountain()).getByRole('button', { name: 'Change to Mountain (MT)' }));
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver' })));
     });
 
     it('81901 CH-8014 while a scoring choice is saving, the other choices wait, so none is sent on top of one that has not landed', async () => {

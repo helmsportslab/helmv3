@@ -185,7 +185,7 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
   it('130801 holds no coach plan, no track record, no dismissed read, no More menu and no coach control (Assign, Dismiss, Undo)', () => {
     render(<YourWeek load={{ status: 'ready', data: week('default') }} />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Your week');
+    expect(text).toContain('Your reads');
     expect(text).not.toContain(NOTE);
     expect(text).not.toContain('Fairways hit on par 5s');
     expect(screen.queryByRole('button', { name: /More for/ })).toBeNull();
@@ -199,7 +199,7 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     expect(main.getAttribute('data-canopy')).toBe('');
     const head = main.querySelector('header.ch-hl-h') as HTMLElement;
     expect(head.getAttribute('data-canopy-head')).toBe('tight');
-    const title = within(head).getByRole('heading', { level: 1, name: 'Your week' });
+    const title = within(head).getByRole('heading', { level: 1, name: 'Your reads' });
     expect(main.getAttribute('aria-labelledby')).toBe(title.id);
     expect(head.textContent).toMatch(/21 rounds · refreshed/);
     // The views are not drawn in the head any more: the switch is the route's, mounted once above every view in the same place

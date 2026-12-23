@@ -12,6 +12,7 @@ import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
 import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
+import { readTeamTimezone } from '@/lib/golf/team-timezone';
 import { inactiveRefusal } from '@/lib/golf/inactive-team-words';
 import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import {
@@ -1948,11 +1949,12 @@ async function addSecondTeamImpl(
     return { success: false, error: "Couldn't check your existing teams. Please try again." };
   }
 
+  let siblingTeamId: string | null = null;
   if (existingStaffTeams && existingStaffTeams.length > 0) {
     const staffTeamIds = existingStaffTeams.map((s) => s.team_id);
     const { data: existingTeams, error: existingTeamsError } = await supabase
       .from('golf_teams')
-      .select('gender')
+      .select('id, gender')
       .in('id', staffTeamIds)
       .eq('organization_id', coach.organization_id);
 
@@ -1965,6 +1967,7 @@ async function addSecondTeamImpl(
       return { success: false, error: "Couldn't check your existing teams. Please try again." };
     }
 
+    siblingTeamId = existingTeams?.[0]?.id ?? null;
     const genderConflict = (existingTeams ?? []).some((t) => t.gender === gender);
     if (genderConflict) {
       const label = gender === 'mens' ? "Men's" : "Women's";
@@ -1973,6 +1976,21 @@ async function addSecondTeamImpl(
         error: `You already have a ${label} team in this program. Each program can have one Men's and one Women's team.`,
       };
     }
+  }
+
+  // One school, one clock: the new team starts in the zone the program's other team keeps.
+  let programZone: string | null = null;
+  if (siblingTeamId) {
+    const { data: siblingZone, error: siblingZoneError } = await readTeamTimezone(supabase, siblingTeamId);
+    if (siblingZoneError) {
+      await logServerError(
+        `addSecondTeam: timezone read failed for team ${siblingTeamId}: ${describeError(siblingZoneError)}`,
+        { action: 'teams.addSecondTeam', featureArea: 'teams' },
+        'warning',
+      );
+      return { success: false, error: "Couldn't check your existing teams. Please try again." };
+    }
+    programZone = siblingZone?.timezone ?? null;
   }
 
   const joinCode = generateJoinCode();
@@ -2073,6 +2091,17 @@ async function addSecondTeamImpl(
     // Rollback the team we just created
     await undoNewTeam(newTeam.id, 'addSecondTeam');
     return { success: false, error: 'Failed to add team. Please try again.' };
+  }
+
+  if (programZone) {
+    const { error: zoneError } = await admin
+      .from('golf_team_settings')
+      .upsert({ team_id: newTeam.id, timezone: programZone }, { onConflict: 'team_id' });
+    if (zoneError) {
+      await logServerError(`[addSecondTeam] Team timezone save failed: ${describeError(zoneError)}`, { action: 'teams.addSecondTeam' });
+      await undoNewTeam(newTeam.id, 'addSecondTeam');
+      return { success: false, error: 'Failed to add team. Please try again.' };
+    }
   }
 
   revalidatePath('/golf/dashboard');
