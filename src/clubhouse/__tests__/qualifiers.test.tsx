@@ -600,6 +600,17 @@ describe('Qualifiers · the loader', () => {
     expect(asCoach.lateRounds).toBeUndefined();
   });
 
+  it('CH-09912 a card from another course than its round is set for reaches the coach only, and a plan that did not load says nothing', async () => {
+    const planned = { data: [{ round_number: 1, course_id: null, course_name: 'Somewhere Else GC', tee_id: null }] };
+    tables.current = { golf_qualifiers: { data: Q }, golf_qualifier_entries: { data: entries }, golf_rounds: { data: rounds }, golf_qualifier_round_courses: planned, golf_holes: holesFor };
+    const as = (role: 'coach' | 'player') => loadQualifierDetail({ role, teamId: 't1', playerId: role === 'player' ? 'p2' : null, qualifierId: 'q1' });
+    const coach = (await as('coach'))!;
+    expect(coach.otherCourses?.[0]).toMatchObject({ number: 1, set: 'Somewhere Else GC' });
+    expect((await as('player'))!.otherCourses).toBeUndefined();
+    tables.current = { ...tables.current, golf_qualifier_round_courses: { error: { message: 'boom' } } };
+    expect((await as('coach'))!.otherCourses).toBeUndefined();
+  });
+
   it('90805 a qualifier read that fails throws (the route error view retries); another team’s is not found', async () => {
     tables.current = { golf_qualifiers: { error: { message: 'boom' } } };
     await expect(loadQualifierDetail({ role: 'coach', teamId: 't1', playerId: null, qualifierId: 'q1' })).rejects.toThrow();

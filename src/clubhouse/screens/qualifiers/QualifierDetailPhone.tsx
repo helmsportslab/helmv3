@@ -20,7 +20,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { boardCaption, closedNote, dayLabel, plural, positionLabel, sampleNote, SAVED_LABEL, shortRange, viewerSelection, type ChQRound, type ChQRow, type ChQStatus } from './model';
 import { PrintHead } from './PrintHead';
-import { MixedRounds, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
+import { MixedRounds, OtherCourses, Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToParPlate, ViewerLineCard, viewerStandingShare } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import type { LiveFeedView } from './live';
 import type { LiveLane } from '../../live/model';
@@ -485,6 +485,7 @@ function Board({
           {announce}
         </p>
         {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+        {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
         <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
@@ -502,6 +503,7 @@ function Board({
       </p>
       <ViewerLineCard board={b} viewerId={data.viewerPlayerId} numRounds={data.numRounds} selection={viewerSelection(data.selectionState, data.selections)} share={data.rulesError ? null : viewerStandingShare(data.id)} />
       {coach && b.mixed && <MixedRounds mixed={b.mixed} />}
+      {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
       <div className="ch-qfm-lbhead" aria-hidden="true">
         <span>Pos</span>
         <span>Player</span>

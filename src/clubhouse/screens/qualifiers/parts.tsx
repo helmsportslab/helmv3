@@ -5,7 +5,7 @@ import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { InlineNotice } from '../../ui/Notices';
 import { formatToPar } from '../../lib/format';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
-import { endedLabel, findViewer, lineGapText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, STATE_LABEL, STATUS_LABEL, type ChQBoard, type ChQMixedRound, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
+import { endedLabel, findViewer, lineGapText, otherCourseText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, STATE_LABEL, STATUS_LABEL, type ChQBoard, type ChQMixedRound, type ChQOtherCourse, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
 import { firstName } from '../../lib/names';
 import { plural, pluralWord } from '../../lib/plural';
 import { DigitRoll } from '../../ui/DigitRoll';
@@ -182,14 +182,14 @@ export function ViewerLineCard({
   selection,
   share = null,
 }: {
-  board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'> & Partial<Pick<ChQBoard, 'unscored' | 'out' | 'final'>>;
+  board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'> & Partial<Pick<ChQBoard, 'unscored' | 'out' | 'final' | 'countBest'>>;
   viewerId: string | null | undefined;
   numRounds: number;
   selection: ChQViewerSelection;
   /** MO-6: the key the list card's plate carries in on (viewerStandingShare); null when the tie rule didn't load. */
   share?: string | null;
 }) {
-  const v = viewerVsLines(board, viewerId, selection);
+  const v = viewerVsLines(board, viewerId, selection, numRounds);
   if (!v) return <Unplaced row={findViewer(board, viewerId)} numRounds={numRounds} confirmed={selection === 'confirmed'} final={board.final !== false} />;
   const { me, gaps, outcome } = v;
   const said = outcome ? viewerOutcomeText(outcome) : null;
@@ -253,6 +253,14 @@ function Unplaced({ row, numRounds, confirmed, final }: { row: ChQRow | null; nu
       </ul>
     </section>
   );
+}
+
+/** CH-09912: a round number with a card from another course. The board still adds it; whether the card or the plan is wrong is the coach's to settle. */
+export function OtherCourses({ rounds }: { rounds: readonly ChQOtherCourse[] }) {
+  const first = rounds[0]!;
+  const title =
+    rounds.length > 1 ? `${plural(rounds.length, 'round')} have cards from different courses` : first.set ? `Round ${first.number} has a card from another course` : `Round ${first.number} was played at ${plural(first.played.length, 'course')}`;
+  return <InlineNotice code="CH-09912" title={title} body={`${rounds.map(otherCourseText).join(' ')} The standings count ${rounds.length > 1 || first.played.length > 1 ? 'them' : 'it'} as posted, so check the round number and course with your players.`} />;
 }
 
 /** CH-09909: a round whose cards mix 9 and 18 holes. The board still adds them to par; the coach decides whether to fix a card. */

@@ -23,12 +23,14 @@
 
 import { boardOrder, countedRoundIndexes, rankStandings, roundsOwed, slottedRounds, standingsFinal, type QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
 import type { EntryOut } from '@/lib/golf/qualifier-adjustments';
+import { namesMatch } from '@/lib/golf/course-library';
 import { countBestSentence, tieRuleSentence } from '@/lib/golf/qualifier-rules';
 import { plural, pluralWord } from '../../lib/plural';
+import { tidyCourseName } from '../../lib/course-name';
 import { firstName } from '../../lib/names';
 import { zoneFormat } from '../../lib/zone-format';
 import { isoDay } from '../../lib/dates';
-import { formatAvg } from '../../lib/format';
+import { formatAvg, formatToPar } from '../../lib/format';
 
 export type ChQStatus = 'upcoming' | 'in_progress' | 'completed';
 export type ChQSelectionState = 'open' | 'scoring' | 'closed' | 'selected';
@@ -43,6 +45,8 @@ export interface ChQRound {
   toPar: number | null;
   date: string;
   course: string | null;
+  /** The library course it was played at, when the round has one: read for a coach only. */
+  courseId?: string;
   holesPlayed: number | null;
   /**
    * False when the round has no stored qualifier_round_number: it is drawn as round 1 but is never taken for a second
@@ -62,6 +66,7 @@ export interface ChQRoundRow {
   score_to_par: number | null;
   round_date: string;
   course_name: string | null;
+  course_id?: string | null;
   holes_played: number | null;
   /** When read, a round counts only if completed and not a test (the loader also filters on both). */
   status?: string | null;
@@ -85,6 +90,7 @@ export function roundOfRow(r: ChQRoundRow): ChQRound {
     toPar: r.score_to_par,
     date: r.round_date,
     course: r.course_name,
+    ...(r.course_id ? { courseId: r.course_id } : {}),
     holesPlayed: r.holes_played,
     ...(r.qualifier_round_number == null ? { numbered: false } : {}),
     ...(r.corrected_from !== undefined ? { corrected: { from: r.corrected_from } } : {}),
@@ -192,6 +198,52 @@ export function mixedLengthRounds(rounds: ReadonlyArray<Pick<ChQRound, 'number' 
     .filter(([, s]) => s.nine > 0 && s.full > 0)
     .sort(([a], [b]) => a - b)
     .map(([number, s]) => ({ number, ...s }));
+}
+
+/** A course as a round or the plan names it. */
+interface ChQCourseRef {
+  id: string | null;
+  name: string;
+}
+
+/** A round number with a card from a course other than its own. `set` is the planned course, null when the plan names none. */
+export interface ChQOtherCourse {
+  number: number;
+  set: string | null;
+  /** Who played where: with a planned course only the cards from elsewhere, with none every course in the round. */
+  played: Array<{ course: string; names: string[] }>;
+}
+
+/** The same course: by the library id when both have one, else by the name. */
+const sameCourse = (a: ChQCourseRef, b: ChQCourseRef) => (a.id && b.id ? a.id.toLowerCase() === b.id.toLowerCase() : namesMatch(a.name, b.name));
+
+/**
+ * The rounds whose cards come from the wrong course, in round order: a card from anywhere but the course the round is set for, or, with
+ * no course set, cards from more than one course under one round number. A card with no course on it says nothing either way.
+ */
+export function otherCourseRounds(
+  rounds: ReadonlyArray<Pick<ChQRound, 'number' | 'playerId' | 'course' | 'courseId' | 'total' | 'numbered'>>,
+  plan: ReadonlyMap<number, ChQCourseRef>,
+  nameOf: (playerId: string) => string | undefined,
+): ChQOtherCourse[] {
+  const by = new Map<number, Array<{ ref: ChQCourseRef; names: string[] }>>();
+  for (const r of rounds) {
+    const name = nameOf(r.playerId);
+    if (r.total == null || !r.course || r.numbered === false || !name) continue;
+    const ref = { id: r.courseId ?? null, name: r.course };
+    const slot = by.get(r.number) ?? [];
+    const seen = slot.find((x) => sameCourse(x.ref, ref));
+    if (seen) seen.names.push(name);
+    else slot.push({ ref, names: [name] });
+    by.set(r.number, slot);
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([number, slot]) => {
+      const set = plan.get(number) ?? null;
+      const off = set ? slot.filter((x) => !sameCourse(x.ref, set)) : slot.length > 1 ? slot : [];
+      return off.length ? [{ number, set: set?.name ?? null, played: off.map((x) => ({ course: x.ref.name, names: x.names })) }] : [];
+    });
 }
 
 /** The first scheduled round with no score in (the one a player plays next), or null when every round is in. */
@@ -416,7 +468,7 @@ export function buildBoard(input: {
     const held = new Map(input.saved.map((s) => [s.playerId, s.type]));
     for (const row of [...scored, ...unscored]) {
       const type = held.get(row.playerId);
-      if (type === 'coach_pick' || (type && row.state === 'tie')) row.saved = true;
+      if (row.state !== 'qualified' && (type === 'coach_pick' || (type && row.state === 'tie'))) row.saved = true;
     }
   }
 
@@ -469,6 +521,15 @@ export function movesAtClose(now: ChQBoard, then: ChQBoard): ChQClosingMoves {
 
 /** "Ana", "Ana and Bea", "Ana, Bea and Cy". */
 const nameList = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** "Ana and Bea", "Ana, Bea and 3 others". */
+const fewNames = (names: readonly string[]): string => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} others` : nameList(names));
+
+/** Where a round's cards came from, in words: "Round 2 is set for Finley GC. Mia played Hope Valley CC." */
+export function otherCourseText(o: ChQOtherCourse): string {
+  const who = o.played.map((p) => `${fewNames(p.names.map(firstName))} played ${tidyCourseName(p.course)}`);
+  return o.set ? `Round ${o.number} is set for ${tidyCourseName(o.set)}. ${nameList(who)}.` : `Round ${o.number}: ${nameList(who)}.`;
+}
 
 /** What closing does to the places, one sentence a move; empty when every place stays where it is. */
 export function closingMovesText(moves: ChQClosingMoves | null | undefined): string[] {
@@ -533,6 +594,11 @@ export interface ChQLineGap {
    * set against one over three is not a gap anyone can close or keep (the A1 honesty rule), so it is not given.
    */
   strokes: number | null;
+  /**
+   * While play is on, the player across the line is finished and the viewer is not: the score to par over the viewer's rounds left
+   * that ends a stroke ahead of them. Left out when there is no such number to give.
+   */
+  need?: { toPar: number; left: number };
 }
 
 /**
@@ -574,9 +640,10 @@ export function findViewer(b: Pick<ChQBoard, 'rows'> & Partial<Pick<ChQBoard, 'u
  * was confirmed but its selections didn't load, or, before confirm, when the board draws no line.
  */
 export function viewerVsLines(
-  b: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>,
+  b: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'> & Partial<Pick<ChQBoard, 'final' | 'countBest'>>,
   viewerId: string | null | undefined,
   selection: ChQViewerSelection,
+  numRounds?: number,
 ): { me: ChQRow; gaps: ChQLineGap[]; outcome: ChQViewerOutcome | null } | null {
   if (!viewerId || selection === 'unknown') return null;
   const i = b.rows.findIndex((r) => r.playerId === viewerId);
@@ -594,9 +661,27 @@ export function viewerVsLines(
     const against = b.rows[inside ? cut : cut - 1]!;
     const comparable = sameRounds(me, against);
     const picks = line === 'travel' && inside && i >= b.topScore;
-    gaps.push({ line, label, inside: inside && !picks, tie: line === 'score' && me.state === 'tie', picks, against, strokes: comparable ? Math.abs(me.toPar! - against.toPar!) : null });
+    const tie = line === 'score' && me.state === 'tie';
+    const need = b.final === false && !tie && !picks ? scoreNeeded(me, against, numRounds, b.countBest) : null;
+    gaps.push({ line, label, inside: inside && !picks, tie, picks, against, strokes: comparable ? Math.abs(me.toPar! - against.toPar!) : null, ...(need ? { need } : {}) });
   }
   return gaps.length ? { me, gaps, outcome: null } : null;
+}
+
+/**
+ * The score to par over the viewer's rounds left that ends one stroke ahead of a player who is finished (level goes to total strokes,
+ * so it is not promised). Null while that player still has a round to play, or the viewer has none. When only the best rounds count,
+ * the number is exact for one round left, set beside the best of the rounds already in; with more left there is no single number.
+ */
+function scoreNeeded(me: ChQRow, against: ChQRow, numRounds: number | undefined, countBest: number | undefined): ChQLineGap['need'] | null {
+  if (numRounds == null || me.toPar == null || against.toPar == null) return null;
+  const left = numRounds - me.played;
+  if (left <= 0 || against.played < numRounds) return null;
+  if (countBest == null) return { toPar: against.toPar - me.toPar - 1, left };
+  if (left > 1 || me.toPar < against.toPar) return null;
+  const best = me.rounds.flatMap((r) => (r.toPar == null ? [] : [r.toPar])).sort((x, y) => x - y);
+  const kept = best.slice(0, countBest - 1).reduce((sum, n) => sum + n, 0);
+  return { toPar: against.toPar - kept - 1, left };
 }
 
 /** A line gap in words: "Inside by 3 strokes. Eli is first below it." */
@@ -605,6 +690,13 @@ export function lineGapText(g: ChQLineGap, me: Pick<ChQRow, 'played'>, numRounds
   if (g.tie) return `Tie at cut, level with ${who} on to par and total strokes: your coach decides.`;
   if (g.picks) return 'In the coach’s pick places: your coach chooses who fills them.';
   const where = g.inside ? `${who} is first below it` : `${who} holds the last place above it`;
+  if (g.need) {
+    const score = g.need.toPar === 0 ? 'even par' : formatToPar(g.need.toPar);
+    const when = g.need.left === 1 ? 'in your last round' : `over your last ${plural(g.need.left, 'round')}`;
+    return g.inside
+      ? `Inside. ${who} is first below, finished at ${formatToPar(g.against.toPar)}: ${score} or better ${when} keeps you ahead.`
+      : `Outside. Shoot ${score} or better ${when} to pass ${who}, who is finished at ${formatToPar(g.against.toPar)}.`;
+  }
   if (g.strokes == null) {
     return `${g.inside ? 'Inside' : 'Outside'}. ${who} has played ${g.against.played} of ${plural(numRounds, 'round')} to your ${me.played}, so the gap isn’t comparable yet.`;
   }
