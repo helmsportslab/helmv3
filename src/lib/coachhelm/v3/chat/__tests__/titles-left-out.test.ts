@@ -179,6 +179,36 @@ describe('a title that names a left-out player is not sent', () => {
   it('school terms', () => check((who) => getTeamSeasonSettings(db({ golf_team_terms: { rows: [NAMED, PLAIN].map((label) => ({ label, classes_start: day, ...mine })) } }), who)));
 });
 
+describe('a place that names a left-out player is not sent', () => {
+  const HERS = 'Maya’s house';
+  const CLUB = 'Pinehurst';
+  /** The place that names her is dropped and counted, the other one is sent as typed; with nobody left out both are. */
+  async function places(read: (who: CoachChatContext) => Promise<unknown>, note: string) {
+    const out = (await read(coach)) as Read;
+    const sent = JSON.stringify(out);
+    expect(sent).not.toContain(HERS);
+    expect(sent).toContain(CLUB);
+    expect([out.coverage, out.coverage_note]).toEqual(['partial', expect.stringContaining(note)]);
+    const whole = (await read(base)) as Read;
+    expect(JSON.stringify(whole)).toContain(HERS);
+    expect(whole.coverage_note ?? '').not.toContain('isn’t included');
+  }
+  const events: Tables = { golf_events: { rows: [HERS, CLUB].map((location, i) => ({ id: `e${i}`, title: PLAIN, location, event_type: 'other', start_time: soon, all_day: true, ...mine })) }, golf_event_attendance: { rows: [] } };
+
+  it('where an event is', () => places((who) => getCalendar(db(events), who, { from: lately, to: new Date(Date.now() + 5 * 86_400_000).toISOString() }), NOTE));
+
+  it('where a trip goes, leaves from and stays', () =>
+    places((who) => getTeamTravel(db({ golf_travel_itineraries: { rows: [HERS, CLUB].map((place, i) => ({ id: `v${i}`, event_name: PLAIN, destination: place, departure_location: place, hotel_name: place, departure_date: day, notes: null, ...mine })) } }), who), notes(3)));
+
+  it('where a player is away, on class days: one trip is one piece of writing', () => {
+    const player = (player_id: string, destination: string) => ({ player_id, tracked: true, blocks: [], away: { destination, return_date: null, confirmed: true } });
+    const payload = { on: '2026-11-17', team_time_zone: 'America/New_York', players: [player(ELI, HERS), player(NOAH, HERS), player(MAYA, CLUB)], term: null, next_term: null };
+    return places((who) => getClassTimes({ rpc: async () => ({ data: payload, error: null }) } as never, who, { date: '2026-11-17' }), NOTE);
+  });
+
+  it('a location asked of a table', () => places((who) => ask(who, 'query_team_data', { table: 'golf_events', columns: ['title', 'location'], filters: [], limit: 10 }, events), NOTE));
+});
+
 describe('a title that names a left-out player, through Ask’s own tools', () => {
   const conversations: Tables = { golf_conversations: { rows: [NAMED, PLAIN].map((title, i) => ({ id: i ? THREAD : THREAD.replace(/1/g, '2'), title, updated_at: lately, golf_conversation_participants: [{ user_id: 'u1' }], 'golf_conversation_participants.user_id': 'u1', ...mine })) } };
   /** An `!inner` embed is filtered on the server; here the caller is on every thread. */

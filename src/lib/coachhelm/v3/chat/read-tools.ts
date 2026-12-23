@@ -616,7 +616,7 @@ export async function getTeamTravel(sb: Sb, ctx: CoachChatContext): Promise<Tool
   if (error) return unavailableEnvelope('Could not read the team’s trips.', 'The travel query failed.');
 
   const writing = freeWriting(ctx);
-  const rows = (data ?? []).map((t) => ({ ...t, event_name: writing.title(t.event_name) }));
+  const rows = (data ?? []).map((t) => ({ ...t, event_name: writing.title(t.event_name), destination: writing.said(t.destination), departure_location: writing.said(t.departure_location), hotel_name: writing.said(t.hotel_name) }));
   if (rows.length === 0) {
     return { summary: 'No upcoming or recent trips are set up.', measurements: [], series: [], detail: { trips: [] }, coverage: 'empty', coverage_note: null, as_of: nowIso() };
   }
