@@ -195,8 +195,7 @@ export function underlayParts(): HTMLElement[] {
   const parts: HTMLElement[] = [];
   const walk = (el: Element) => {
     for (const child of Array.from(el.children)) {
-      // The offline banner's anchor (OfflineBanner.tsx) is zero height: with no banner in it there is nothing to draw back.
-      if (!(child instanceof HTMLElement) || screens.includes(child) || child.matches('dialog, [popover], .ch-offline-anchor:empty')) continue;
+      if (!(child instanceof HTMLElement) || screens.includes(child) || child.matches('dialog, [popover]')) continue;
       if (screens.some((s) => child.contains(s)) || getComputedStyle(child).display === 'contents') walk(child);
       else parts.push(child);
     }

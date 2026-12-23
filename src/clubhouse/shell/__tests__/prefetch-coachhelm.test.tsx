@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+/** A page fetched ahead is there at once; the waiting itself is tested in ahead-line.test.tsx. */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
 
 import { fullPrefetchAllowed } from '../../lib/prefetch-guard';
 import { CH_PHONE_TABS } from '../nav';

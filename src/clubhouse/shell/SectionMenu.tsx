@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { formatFixed } from '../lib/format';
 import { CH_DUR_MS, CH_EASE_OUT, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET, chBezier } from '../lib/motion';
 import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
+import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
@@ -214,8 +215,9 @@ function Panel({
     const slop = CH_SECTION_MENU.dragSlopPx;
     let x0 = 0;
     let y0 = 0;
-    let t0 = 0;
     let dx = 0;
+    /** Time and travel toward closing, for the speed the finger leaves at. */
+    let samples: Array<[number, number]> = [];
     let on = false;
     let decided = false;
     let dragged = false; // the click that ends a drag is not a tap on the ground
@@ -226,8 +228,8 @@ function Panel({
     const down = (e: PointerEvent) => {
       x0 = e.clientX;
       y0 = e.clientY;
-      t0 = e.timeStamp;
       dx = 0;
+      samples = [[e.timeStamp, 0]];
       on = true;
       decided = false;
       dragged = false;
@@ -250,21 +252,29 @@ function Panel({
         }
       }
       dx = mx < 0 ? mx : mx * CH_RUBBER_BAND;
+      samples.push([e.timeStamp, -dx]);
+      if (samples.length > 12) samples.shift();
       if (mode === 'full') set(dx);
     };
-    const up = (e: PointerEvent) => {
-      if (!on || !decided) {
-        on = false;
-        return;
-      }
+    /** The finger is gone: the menu is let go toward its open place. True when there was a drag to let go of. */
+    const letGo = () => {
+      const was = on && decided;
       on = false;
-      const w = el.offsetWidth || 1;
-      const v = -dx / Math.max(1, e.timeStamp - t0);
+      if (!was) return false;
       delete host.dataset.drag;
       if (page) delete page.dataset.smenuDrag;
       set(0);
+      return true;
+    };
+    const up = (e: PointerEvent) => {
+      if (!letGo()) return;
+      const w = el.offsetWidth || 1;
+      // The speed of the last stretch (the sheets' rule): a pause before letting go is not a flick, however fast it began.
+      const v = releaseSpeed(samples, e.timeStamp);
       if (-dx / w >= CH_SHEET.commitFraction || v >= CH_SHEET.commitVelocity) onClose();
     };
+    // The system took the touch (a call, a scroll, the app switcher): nobody let go, so nothing is chosen and the menu stays.
+    const cancel = () => void letGo();
     // A tap on the panel's own ground (between and around the cards, not on one) closes it, as a tap on the dimmed page
     // edge would (SPEC 5). Pointer only: Escape and the button's X are the keyboard's way out.
     const ground = (e: Event) => {
@@ -277,14 +287,14 @@ function Panel({
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointercancel', cancel);
     el.addEventListener('click', ground);
     return () => {
       el.removeEventListener('click', ground);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('pointercancel', cancel);
     };
   }, [open, mode, onClose]);
 

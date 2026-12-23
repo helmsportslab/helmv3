@@ -37,6 +37,7 @@ export function Switch({
   disabled,
   busy,
   busyCode,
+  describedBy,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -47,6 +48,8 @@ export function Switch({
   busy?: boolean;
   /** Catalog number shown while busy (docs/clubhouse/catalog). */
   busyCode?: string;
+  /** The id of the line that explains the switch, read after its name. */
+  describedBy?: string;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement | null>(null);
@@ -120,6 +123,7 @@ export function Switch({
         checked={checked}
         disabled={disabled || busy}
         aria-busy={busy || undefined}
+        aria-describedby={describedBy}
         onChange={(e) => {
           haptic('select');
           onChange(e.target.checked);
