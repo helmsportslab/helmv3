@@ -51,6 +51,7 @@ import {
 import { describeRoundWriteFailure } from '@/lib/golf/round-missing-recovery';
 import { wasRoundDiscarded } from '@/lib/utils/emergency-save';
 import { getSyncSessionPlayer } from './session-player';
+import { isUnansweredSyncError } from './sync-failure';
 
 // Dynamic import to avoid lib/ → app/ circular dependency
 type RoundDraftData = import('@/app/golf/actions/round-drafts').RoundDraftData;
@@ -276,9 +277,27 @@ class SyncEngine {
       this.syncIntervalId = null;
     }
 
+    this.cancelPass();
+  }
+
+  /**
+   * End the pass under way. The timer keeps running, so what is left goes on the next one.
+   */
+  cancelPass(): void {
     if (this.syncAbortController) {
       this.syncAbortController.abort();
       this.syncAbortController = null;
+    }
+  }
+
+  /**
+   * The app came back into view. A phone suspends the page, so the browser's online event can be missed while it is
+   * away: read the connection again and send what is waiting (rounds-06).
+   */
+  wake(): void {
+    this.state.isOnline = navigator.onLine;
+    if (this.state.isOnline && !this.isSyncingFlag) {
+      void this.syncPendingData();
     }
   }
 
@@ -336,7 +355,7 @@ class SyncEngine {
    * IndexedDB permanently. See retry-failed.test.ts.
    *
    * `shouldRetry` is the only gate: it enforces the exponential backoff and
-   * MAX_RETRY_COUNT, so running this on every sync pass cannot re-hammer the
+   * MAX_RETRY_COUNT (server refusals only), so running this on every sync pass cannot re-hammer the
    * server or loop forever.
    */
   private async requeueRetryableFailures(): Promise<number> {
@@ -349,7 +368,11 @@ class SyncEngine {
     let requeued = 0;
 
     for (const round of rounds) {
-      if (shouldRetry(round._retry_count, round._last_retry)) {
+      if (round._retry_count >= MAX_RETRY_COUNT && isUnansweredSyncError(round._error_message)) {
+        // Given up on by an older version for lack of signal: it starts over (rounds-06).
+        await updateOfflineRound(round._offline_id, { _sync_status: 'pending', _retry_count: 0 });
+        requeued++;
+      } else if (shouldRetry(round._retry_count, round._last_retry)) {
         await updateOfflineRound(round._offline_id, { _sync_status: 'pending' });
         requeued++;
       }
@@ -574,7 +597,7 @@ class SyncEngine {
           synced++;
           this.notifyCallbacks('onItemSynced', 'round', round._offline_id, result.data.roundId);
         } else {
-          await markRoundFailed(round._offline_id, result.error);
+          await markRoundFailed(round._offline_id, result.error, !isUnansweredSyncError(result.error));
           failed++;
           // B6: never surface the internal offline id, and never a bare
           // signal key (busy/retry/conflict/round_missing) — this string
@@ -585,7 +608,7 @@ class SyncEngine {
 
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        await markRoundFailed(round._offline_id, errorMessage);
+        await markRoundFailed(round._offline_id, errorMessage, false);
         failed++;
         errors.push(describeRoundWriteFailure(errorMessage));
         this.notifyCallbacks('onItemFailed', 'round', round._offline_id, errorMessage);
@@ -669,7 +692,12 @@ class SyncEngine {
       // Respect exponential backoff between attempts (mirrors the v2 path so a
       // persistently-failing v1 round can't be re-POSTed every sync cycle).
       // shouldRetry takes an ISO string; v1 stores lastSyncAttempt as epoch ms.
-      const attempts = round.syncAttempts ?? 0;
+      let attempts = round.syncAttempts ?? 0;
+      if (attempts >= MAX_RETRY_COUNT && isUnansweredSyncError(round.error)) {
+        // Given up on by an older version for lack of signal: it starts over (rounds-06).
+        await legacy.recordOfflineRoundSyncFailure(round.id, round.error ?? '', MAX_RETRY_COUNT, false);
+        attempts = 0;
+      }
       const lastRetryIso =
         round.lastSyncAttempt != null ? new Date(round.lastSyncAttempt).toISOString() : undefined;
       if (attempts > 0 && !shouldRetry(attempts, lastRetryIso)) {
@@ -745,7 +773,8 @@ class SyncEngine {
         } else {
           // Record the failed attempt non-destructively: bump the counter for
           // backoff, keep it pending for retry (or mark failed once exhausted).
-          await legacy.recordOfflineRoundSyncFailure(round.id, result.error, MAX_RETRY_COUNT);
+          // Only an answer that refused the round counts (rounds-06).
+          await legacy.recordOfflineRoundSyncFailure(round.id, result.error, MAX_RETRY_COUNT, !isUnansweredSyncError(result.error));
           failed++;
           // B6: never surface the internal offline id, and never a bare
           // signal key — this string reaches the player directly via
@@ -758,7 +787,7 @@ class SyncEngine {
         // Best-effort: record the attempt so backoff still applies. A failure
         // to record must not abort the rest of the drain.
         try {
-          await legacy.recordOfflineRoundSyncFailure(round.id, errorMessage, MAX_RETRY_COUNT);
+          await legacy.recordOfflineRoundSyncFailure(round.id, errorMessage, MAX_RETRY_COUNT, false);
         } catch {
           /* swallow — the round stays pending and will be retried next cycle */
         }

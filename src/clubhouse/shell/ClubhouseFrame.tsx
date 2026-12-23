@@ -12,6 +12,7 @@ import { clubhouseFontVariables } from '../lib/fonts';
 import { chTagSession } from '../lib/track';
 import { chLoadMotionFeatures } from '../lib/motion-features';
 import { chKeepFocusThroughDisable } from '../lib/focus-keeper';
+import { isOffline } from '../lib/use-action';
 import { liftHandoffCurtain } from '../lib/handoff';
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { usePresence } from '@/hooks/use-presence';
@@ -21,11 +22,13 @@ import type { ChShellData } from '../data/shell';
 import { useRouter } from 'next/navigation';
 import { useNavOnce } from '../lib/nav-once';
 import { DemoEnterTracker } from '@/components/demo/DemoEnterTracker';
-import { DemoPricingNudge, endDemoTour } from '@/components/demo/DemoPricingNudge';
+import { endDemoTour } from '@/components/demo/DemoPricingNudge';
+import { DemoTour } from './DemoTour';
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { OfflineBanner } from './OfflineBanner';
+import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
@@ -189,7 +192,8 @@ export function ClubhouseFrame({
   // A player's address drops the coach-only parameters it was opened with (F-0066); what the page shows is unchanged.
   const router = useRouter();
   useEffect(() => {
-    if (role !== 'player') return;
+    // Not with no network: a page move the router can't fetch loses the app (this router is above OfflineNav).
+    if (role !== 'player' || isOffline()) return;
     const clean = withoutCoachParams(pathname, search, role);
     if (clean !== search.replace(/^\?/, '')) router.replace(`${pathname}${clean ? `?${clean}` : ''}`, { scroll: false });
   }, [role, pathname, search, router]);
@@ -205,6 +209,8 @@ export function ClubhouseFrame({
             {/* The toast region renders inside .ch-root so it gets the Clubhouse tokens and fonts. */}
             <FrameRoot role={role} motionOff={!showAnimations} fullScreen={fullScreen} homeRoot={rebuilt && pathname.replace(/\/$/, '') === '/golf/dashboard'}>
               <ToastProvider scope={userData.teamId ?? ''}>
+                {/* With no network, a tap that would open another page keeps this one and says why (CH-1914). */}
+                <OfflineNav>
                 <CrumbProvider>
                   {/* CoachHelm's consent gate (App Store 5.1.2(i)): every chat below asks it before anything goes to Anthropic. */}
                   <CoachHelmConsentProvider initial={shell.aiConsent ?? null} viewer={role}>
@@ -245,10 +251,10 @@ export function ClubhouseFrame({
                           <div className="ch-dock-spacer" aria-hidden="true" />
                         </div>
                       </div>
-                      {/* Nudge first: it reads ?demo=1 before the tracker strips it (DemoPricingNudge.tsx). Mounted for
+                      {/* The tour first: it reads ?demo=1 before the tracker strips it (DemoTour.tsx). Mounted for
                           the demo coach's session only: ?demo=1 is a link anyone can open. */}
                       <Suspense fallback={null}>
-                        {demo && <DemoPricingNudge />}
+                        {demo && <DemoTour pathname={pathname} teamName={userData.teamName ?? null} />}
                         <DemoEnterTracker />
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
@@ -271,6 +277,7 @@ export function ClubhouseFrame({
                   </QuickChatProvider>
                   </CoachHelmConsentProvider>
                 </CrumbProvider>
+                </OfflineNav>
               </ToastProvider>
             </FrameRoot>
           </SectionMenuProvider>

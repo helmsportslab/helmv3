@@ -1,3 +1,5 @@
+CREATE INDEX IF NOT EXISTS "idx_account_deletion_requests_waiting" ON "public"."account_deletion_requests" USING "btree" ("due_at") WHERE ("done_at" IS NULL);
+
 CREATE INDEX "billing_invoices_organization_id_idx" ON "public"."billing_invoices" USING "btree" ("organization_id");
 
 CREATE INDEX "billing_invoices_status_idx" ON "public"."billing_invoices" USING "btree" ("status");
@@ -21,6 +23,16 @@ CREATE INDEX "crm_email_templates_created_by_idx" ON "public"."crm_email_templat
 CREATE INDEX "crm_notes_author_id_idx" ON "public"."crm_notes" USING "btree" ("author_id");
 
 CREATE INDEX "crm_replies_contact_log_id_idx" ON "public"."crm_replies" USING "btree" ("contact_log_id");
+
+CREATE INDEX "idx_crm_school_answers_answered_by" ON "public"."crm_school_answers" USING "btree" ("answered_by");
+
+CREATE INDEX "idx_crm_school_answers_coach_id" ON "public"."crm_school_answers" USING "btree" ("coach_id");
+
+CREATE INDEX "idx_crm_school_answers_competitor_id" ON "public"."crm_school_answers" USING "btree" ("competitor_id");
+
+CREATE INDEX "idx_crm_school_evidence_competitor_id" ON "public"."crm_school_evidence" USING "btree" ("competitor_id");
+
+CREATE INDEX "idx_crm_school_evidence_school" ON "public"."crm_school_evidence" USING "btree" ("public"."crm_school_key"("school_name"));
 
 CREATE INDEX "crm_sequence_enrollments_enrolled_by_idx" ON "public"."crm_sequence_enrollments" USING "btree" ("enrolled_by");
 
@@ -135,6 +147,8 @@ CREATE INDEX "idx_crm_contact_log_type" ON "public"."crm_contact_log" USING "btr
 CREATE INDEX "idx_crm_email_events_created_at" ON "public"."email_events" USING "btree" ("created_at");
 
 CREATE INDEX "idx_crm_booking_opens_coach_id" ON "public"."crm_booking_opens" USING "btree" ("coach_id");
+
+CREATE INDEX "idx_crm_demo_opens_coach_id" ON "public"."crm_demo_opens" USING "btree" ("coach_id");
 
 CREATE INDEX "idx_crm_events_coach_id" ON "public"."crm_events" USING "btree" ("coach_id") WHERE ("coach_id" IS NOT NULL);
 

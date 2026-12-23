@@ -499,12 +499,14 @@
 }
 
 /* MSG-505: the Votes sheet. One card per choice (radius 16, hairline), a 3 px accent bar along its foot at the share. */
+/* Its height goes through the dialog's own limit, in dvh: a dialog has no set height, so Safari's engine reads a
+   percentage here as zero and the sheet never showed. */
 .ch-msd-votes .ch-modal__panel {
-  max-height: 78%;
+  --ch-modal-max-h: 78dvh;
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-msd-votes .ch-modal__panel {
-    max-height: 82%;
+    --ch-modal-max-h: 82dvh;
   }
 }
 .ch-msd-vgs {

@@ -117,6 +117,9 @@ function fakeDb(preexisting: Partial<Record<DemoTable, DemoRow[]>> = {}) {
       }
       return removed;
     },
+    async clearUsRows() {
+      return 0;
+    },
     async finishRounds(_teamId, rounds, version) {
       calls.push(`finish ${rounds.length} v${version}`);
       for (const r of rounds) (ledger[FINISHED_ROUNDS] ??= {})[r.id] = r.hash;
@@ -223,6 +226,7 @@ describe('applyDemoWrite', () => {
       begin: vi.fn(),
       apply: async (_t, table, items) => (calls.push(`apply ${table}`), { written: items.length, skipped: [] }),
       remove: async (_t, table, keys) => (calls.push(`remove ${table}`), keys.length),
+      clearUsRows: async () => 0,
       finishRounds: async (_t, rounds) => (calls.push(`finish ${rounds.map((r) => r.id).join(',')}`), rounds.length),
     };
     const result = await applyDemoWrite(port, planDemoWrite(changed, ledger));
@@ -247,6 +251,7 @@ describe('applyDemoWrite', () => {
         return { written: items.length, skipped: [] };
       },
       remove: async () => 0,
+      clearUsRows: async () => 0,
       finishRounds: async (_t, rounds) => rounds.length,
     };
     await applyDemoWrite(port, planDemoWrite(d, {}));
@@ -267,6 +272,7 @@ describe('applyDemoWrite', () => {
       begin: vi.fn(),
       apply: async (_t, _table, items) => ({ written: items.length, skipped: [] }),
       remove: async () => 0,
+      clearUsRows: async () => 0,
       finishRounds: async (_t, rounds, version) => (sent.push({ rounds, version }), rounds.length),
     };
     const result = await applyDemoWrite(port, planDemoWrite(d, {}));
@@ -284,10 +290,72 @@ describe('applyDemoWrite', () => {
       begin: vi.fn(),
       apply: async (_t, _table, items) => ({ written: items.length, skipped: [] }),
       remove: async () => 0,
+      clearUsRows: async () => 0,
       finishRounds: async (_t, rounds) => rounds.length,
     };
     await applyDemoWrite(port, planDemoWrite(d, ledger), (l) => lines.push(l));
     expect(lines).toContain('removed 0 golf_rounds (1 were kept by the database and stay in the ledger)');
+  });
+});
+
+describe('writing the scores of a finished tournament', () => {
+  /** `tiny` plus one official tournament whose final round holds the golf round r1. */
+  function withTournament(): DemoDataset {
+    const d = tiny();
+    d.tables.golf_tournaments.push({ id: 't1', team_id: DEMO_TEAM_ID, official_at: '2026-09-16T16:00:00.000Z' });
+    d.tables.golf_tournament_rounds.push({ round_event_id: 'e1', tournament_id: 't1', team_id: DEMO_TEAM_ID, status: 'final' });
+    d.tables.golf_tournament_player_rounds.push({ round_event_id: 'e1', player_id: 'p1', team_id: DEMO_TEAM_ID, round_id: 'r1' });
+    return d;
+  }
+
+  async function sent(d: DemoDataset, ledger: DemoLedger) {
+    const calls: string[] = [];
+    const port: DemoWritePort = {
+      begin: vi.fn(),
+      apply: async (_t, table, items) => {
+        for (const { row } of items) {
+          if (table === 'golf_tournaments') calls.push(row.official_at ? 'official' : 'unofficial');
+          else if (table === 'golf_tournament_rounds') calls.push(`round ${String(row.status)}`);
+          else if (table === 'golf_tournament_player_rounds' || table === 'golf_holes') calls.push(table);
+        }
+        return { written: items.length, skipped: [] };
+      },
+      remove: async (_t, table, keys) => (calls.push(`remove ${table}`), keys.length),
+      clearUsRows: async () => 0,
+      finishRounds: async (_t, rounds) => (calls.push('finish'), rounds.length),
+    };
+    const result = await applyDemoWrite(port, planDemoWrite(d, ledger));
+    return { calls, result };
+  }
+
+  it('writes them while the tournament is open, then closes it', async () => {
+    const { calls, result } = await sent(withTournament(), {});
+    expect(calls).toEqual([
+      'unofficial',
+      'round upcoming',
+      'golf_holes',
+      'golf_holes',
+      'golf_tournament_player_rounds',
+      'finish',
+      'official',
+      'round final',
+    ]);
+    expect(result.tables.find((t) => t.table === 'golf_tournaments')!.upserted).toBe(1);
+  });
+
+  it('opens one the database already has before it touches a score, and leaves the rest alone', async () => {
+    const d = withTournament();
+    const ledger = ledgerAfter(d);
+    expect((await sent(d, ledger)).calls).toEqual([]);
+    ledger.golf_holes!.h1 = 'stale';
+    expect((await sent(d, ledger)).calls).toEqual(['unofficial', 'round upcoming', 'golf_holes', 'official', 'round final']);
+  });
+
+  it('removes a tournament before its scores, so the cascade frees them', async () => {
+    const d = withTournament();
+    const ledger = ledgerAfter(d);
+    for (const t of ['golf_tournaments', 'golf_tournament_rounds', 'golf_tournament_player_rounds'] as const) d.tables[t] = [];
+    expect((await sent(d, ledger)).calls).toEqual(['remove golf_tournaments', 'remove golf_tournament_player_rounds', 'remove golf_tournament_rounds']);
   });
 });
 
@@ -360,7 +428,24 @@ describe('supabaseDemoPort', () => {
             : 3,
       error: null,
     }));
-    const port = supabaseDemoPort({ rpc });
+    const filters: unknown[][] = [];
+    const chain = {
+      eq: (...a: unknown[]) => (filters.push(['eq', ...a]), chain),
+      in: (...a: unknown[]) => (filters.push(['in', ...a]), chain),
+      not: (...a: unknown[]) => (filters.push(['not', ...a]), chain),
+      select: async () => ({ data: [{ id: 'auto' }], error: null }),
+    };
+    const from = () => ({ delete: () => chain });
+    const port = supabaseDemoPort({ rpc, from });
+    expect(await port.clearUsRows(DEMO_TEAM_ID, [{ tournamentId: 't1', id: 'us1' }])).toBe(1);
+    // the demo team's own-team rows of those tournaments, keeping the generated one
+    expect(filters).toEqual([
+      ['eq', 'team_id', DEMO_TEAM_ID],
+      ['eq', 'is_us', true],
+      ['in', 'tournament_id', ['t1']],
+      ['not', 'id', 'in', '(us1)'],
+    ]);
+    await expect(port.clearUsRows(OTHER_TEAM, [{ tournamentId: 't1', id: 'us1' }])).rejects.toThrow(DemoTeamRefusedError);
     expect(await port.begin(DEMO_TEAM_ID, { prune: false })).toEqual({ pruned: 2, ledger: { golf_events: { e1: 'h' } } });
     expect(await port.apply(DEMO_TEAM_ID, 'golf_events', [{ hash: 'h', row: { id: 'e1' } }], 4)).toEqual({ written: 1, skipped: ['k'] });
     expect(await port.remove(DEMO_TEAM_ID, 'golf_events', [{ id: 'e1' } as Record<string, Json>])).toBe(3);
@@ -374,12 +459,12 @@ describe('supabaseDemoPort', () => {
   });
 
   it('says the migration is missing when the functions are not there', async () => {
-    const port = supabaseDemoPort({ rpc: async () => ({ data: null, error: { message: 'Could not find the function public.golf_demo_begin', code: 'PGRST202' } }) });
+    const port = supabaseDemoPort({ from: vi.fn(), rpc: async () => ({ data: null, error: { message: 'Could not find the function public.golf_demo_begin', code: 'PGRST202' } }) });
     await expect(port.begin(DEMO_TEAM_ID)).rejects.toThrow(DemoPlumbingMissingError);
   });
 
   it('passes other database errors through with their code', async () => {
-    const port = supabaseDemoPort({ rpc: async () => ({ data: null, error: { message: 'golf_demo_apply: refused', code: 'P0001' } }) });
+    const port = supabaseDemoPort({ from: vi.fn(), rpc: async () => ({ data: null, error: { message: 'golf_demo_apply: refused', code: 'P0001' } }) });
     await expect(port.apply(DEMO_TEAM_ID, 'golf_events', [], 1)).rejects.toThrow('golf_demo_apply failed: golf_demo_apply: refused (P0001)');
   });
 });

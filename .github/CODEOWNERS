@@ -2,7 +2,6 @@
 
 .coderabbit.yaml @njrini99-code
 .github/ @njrini99-code
-.circleci/ @njrini99-code
 supabase/ @njrini99-code
 src/lib/supabase/ @njrini99-code
 src/app/**/actions/ @njrini99-code

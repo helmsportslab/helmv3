@@ -48,9 +48,9 @@ export function useUndoManager({
     dispatch({ type: 'UNDO_START' });
 
     try {
-      // One Penalty tap can write two rows (the un-entered errant stroke and
-      // its stroke-and-distance penalty); one Undo lifts both. Newest first,
-      // so a failure part-way leaves a card that still parses.
+      // One Penalty tap can write two rows (the un-entered stroke and its
+      // penalty); one Undo lifts both. Newest first, so a failure part-way
+      // leaves a card that still parses.
       const rows = endsWithErrantStrokePair(shotHistory) ? 2 : 1;
       const doomed = shotHistory.slice(-rows).reverse();
 

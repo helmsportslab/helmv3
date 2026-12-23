@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { PLAYER_HELM_VIEWS } from '../../data/coachhelm-views-shape';
 import { useBusy } from '../../lib/use-busy';
 import { useHelmViews } from '../../shell/context';
+import { AskBackTo } from './chat/AskBack';
 import { AskSkeleton } from './chat/AskSkeleton';
 import { COACHHELM_HREF, type CoachHelmView } from './chat/SubTabs';
 import { YourWeekSkeleton } from './file/YourWeekSkeleton';
@@ -58,7 +59,9 @@ export function CoachHelmSwitchFrame(props: CoachHelmSwitchFrameProps) {
   return (
     <CoachHelmSwitchOff.Provider value={setOff}>
       {!off && strip}
-      {switching || phase === 'skeleton' ? switchSkeleton(props.who, sw.shown as CoachHelmView | PlayerHelmTab) : props.children}
+      <AskBackTo.Provider value={() => sw.go('board')}>
+        {switching || phase === 'skeleton' ? switchSkeleton(props.who, sw.shown as CoachHelmView | PlayerHelmTab) : props.children}
+      </AskBackTo.Provider>
     </CoachHelmSwitchOff.Provider>
   );
 }

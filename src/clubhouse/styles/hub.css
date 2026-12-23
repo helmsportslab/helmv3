@@ -1170,7 +1170,7 @@
     height: 44px;
   }
   /* The route skeleton on a phone: its own shape (HubSkeleton's .ch-hb-skelm), the desktop's bars out of the way. */
-  .ch-hb--skel > :not(.ch-hb-skelm) {
+  .ch-hb--skel > :not(.ch-hb-skelm):not(.ch-sl-page) {
     display: none;
   }
   .ch-hb-skelm {
@@ -1670,10 +1670,6 @@
 .ch-hb-steps li.is-on {
   background: var(--ch-selected-strong);
   color: var(--ch-on-fill-100);
-}
-/* Travelers, with no calendar event to choose them from. */
-.ch-hb-steps li.is-skip {
-  text-decoration: line-through;
 }
 .ch-hb-evpick {
   display: flex;

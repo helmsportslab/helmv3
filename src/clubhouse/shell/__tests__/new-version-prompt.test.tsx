@@ -16,7 +16,7 @@ vi.mock('@/hooks/golf/use-service-worker', () => ({
     return { registration: sw.registration };
   },
 }));
-vi.mock('@/lib/offline/sync-engine', () => ({ getSyncEngine: () => ({ setCallbacks: vi.fn(), initialize: vi.fn(async () => {}), syncAll: vi.fn(), stopAutoSync: vi.fn() }) }));
+vi.mock('@/lib/offline/sync-engine', () => ({ getSyncEngine: () => ({ setCallbacks: vi.fn(), initialize: vi.fn(async () => {}), syncAll: vi.fn(), stopAutoSync: vi.fn(), wake: vi.fn() }) }));
 vi.mock('@/stores/offline-sync-store', () => ({ useOfflineSyncStore: { getState: () => ({ setReady: vi.fn(), refreshPendingCounts: vi.fn(async () => {}) }) } }));
 vi.mock('../../lib/track', () => ({ chReport: vi.fn() }));
 

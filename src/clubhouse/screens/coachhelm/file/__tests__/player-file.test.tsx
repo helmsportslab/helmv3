@@ -210,6 +210,41 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
+  it('a read still learning sits in a closed line with its number and no title, badge or way in (coachhelm-02)', () => {
+    const base = week('default');
+    const d = base.cards.feat!;
+    const held = { ...d, base: { ...d.base, id: 'learning-1', learning: true, title: 'You leave it short' } };
+    render(<YourWeek load={{ status: 'ready', data: { ...base, cards: { ...base.cards, learning: [held] } } }} />, { wrapper: Wrap });
+    const group = document.querySelector('details[data-ch-hf-learning]') as HTMLDetailsElement;
+    expect(group.open).toBe(false);
+    expect(group.querySelector('summary')!.textContent).toBe('Not enough yet (1)');
+    expect(group.textContent).toContain(d.base.value);
+    expect(group.textContent).not.toContain('You leave it short');
+    expect(group.querySelector('button, .ch-badge')).toBeNull();
+  });
+
+  it('on the coach’s file it leaves the open list for that line, and still opens', () => {
+    const base = previewPlayerFile('default');
+    const [first, ...rest] = base.cards.reads;
+    const held = { ...first!, base: { ...first!.base, learning: true } };
+    render(<PlayerFile load={{ status: 'ready', data: { ...base, cards: { ...base.cards, reads: [held, ...rest] } } }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-anchor="reads"]')!;
+    const inGroup = card.querySelectorAll(`details [data-ch-hf-read="${held.base.id}"]`);
+    expect(inGroup).toHaveLength(1);
+    expect(card.querySelectorAll(`[data-ch-hf-read="${held.base.id}"]`)).toHaveLength(1);
+    expect(inGroup[0]!.tagName).toBe('BUTTON');
+  });
+
+  it('with only reads still learning, the coach sees that line and no empty box above it', () => {
+    const base = previewPlayerFile('default');
+    const reads = base.cards.reads.map((d) => ({ ...d, base: { ...d.base, learning: true } }));
+    render(<PlayerFile load={{ status: 'ready', data: { ...base, cards: { ...base.cards, reads, dismissed: [] } } }} roster={null} />, { wrapper: Wrap });
+    const card = document.querySelector('[data-ch-anchor="reads"]')!;
+    expect(card.querySelector('details[data-ch-hf-learning]')).not.toBeNull();
+    expect([...card.querySelectorAll('.rows')].filter((r) => r.childElementCount === 0)).toHaveLength(0);
+    expect(card.textContent).not.toContain('No reads yet');
+  });
+
   it('What’s working says its figure once: the title carries it, and the line under it is the area and how firm the read is', () => {
     render(<YourWeek load={{ status: 'ready', data: week('default') }} />, { wrapper: Wrap });
     const row = within(screen.getByRole('region', { name: 'What’s working' })).getByRole('button');

@@ -24,12 +24,15 @@ Rules: transform and opacity only, except the ring (stroke-dashoffset) and the s
 | Stop | Steps freeze, Stop morphs back to Send | quick 180 | 0 | ios |
 | Thinking → answer | Steps collapse into the work line | base 260 | 0 | ios |
 | Words | Fade in by phrase, ≤ 40 words/s | `REVEAL_CLEAR` 200 per phrase | streaming pace | out |
-| Block | Holds its height as a skeleton, then content fades + 10 px rise | reveal 520 | after the headline | ios |
+| Block | Waits for the last word, then fades in with an 8 px rise, complete, into a place it keeps | reveal 520 | after the words | ios |
 | Bars, marks | Grow from zero / from the axis | marks 360 | 70 ms apart | out |
 | Big figure | Count up | 900 **new** | with the block | io |
 | Trend line, plan timeline | Draws left to right (stroke) | reveal 520 | with the block | io |
+| Sources and keys | Fade in | base 260 | 240 after the block | out |
 | Follow-ups | Fade + 6 px rise | base 260 | 120 ms apart, after the block | ios |
 | Thumb rated | Fills, small pop to 1.15 and back, "Thanks" fades | quick 180 | 0 | ios |
+
+Order (Nick, 22 Dec 2026): the work, the words, the block, the sources, the follow-ups. Each arrives under what is already on the page and nothing is ever added above it, so nothing a coach is looking at moves. A visual the model made before its words waits for them; a read's card never stands in for it meanwhile. A coach at the live edge is taken to the top of a tall block, not past it.
 
 ## Tasks
 

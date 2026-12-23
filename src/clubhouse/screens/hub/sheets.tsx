@@ -7,6 +7,7 @@ import { tripWindow } from '../../data/hub-shape';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { ActionSheet } from '../../ui/FormSheet';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -17,7 +18,7 @@ import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { normalise, useAction } from '../../lib/use-action';
 import { ClassClashes, useClassCheck } from './TravelerClasses';
-import type { ChHubWrites, ChTripInput } from './writes';
+import { TRAVELERS_NOT_YET, type ChHubWrites, type ChTripInput } from './writes';
 import { radioKeys, rovingRadios } from './radio';
 import { Segmented } from '../../ui/Segmented';
 import { isoDay } from '../../lib/dates';
@@ -76,7 +77,7 @@ export function Field({
  * (CH-10208: the page's refresh notice, with Try again re-reading the page; never an empty picker), or the team has
  * nobody on it yet (CH-10310).
  */
-function PlayerPicks({
+export function PlayerPicks({
   players,
   error,
   picked,
@@ -126,7 +127,7 @@ function PlayerPicks({
  * Clear all / Select all for a list that starts with everyone chosen (Assign a task, an event's travelers). A chosen id
  * not on the list (an invitee who has left the roster) can't be seen or toggled, so neither press changes it.
  */
-function PickAll({ players, picked, onChange }: { players: ChTeamHub['players']; picked: string[]; onChange: (ids: string[]) => void }) {
+export function PickAll({ players, picked, onChange }: { players: ChTeamHub['players']; picked: string[]; onChange: (ids: string[]) => void }) {
   if (players.length < 2) return null;
   const listed = new Set(players.map((p) => p.id));
   const all = players.every((p) => picked.includes(p.id));
@@ -142,6 +143,58 @@ function PickAll({ players, picked, onChange }: { players: ChTeamHub['players'];
     >
       {all ? 'Clear all' : 'Select all'}
     </button>
+  );
+}
+
+/** A list of travelers is asked for and nobody is on it. */
+export const NO_TRAVELERS = 'Choose at least one player, or pick Whole team.';
+
+/**
+ * Who is on a trip that keeps its own list: the whole team, or the players chosen. The list stays while Whole team is on,
+ * so switching back loses nothing. `tried` shows the refusal of an empty list (CH-10111).
+ */
+export function TravelerChoice({
+  id,
+  whole,
+  onWhole,
+  players,
+  error,
+  picked,
+  onChange,
+  tried,
+}: {
+  id: string;
+  whole: boolean;
+  onWhole: (whole: boolean) => void;
+  players: ChTeamHub['players'];
+  /** The roster didn't load. */
+  error: boolean;
+  picked: string[];
+  onChange: (ids: string[]) => void;
+  tried: boolean;
+}) {
+  const listed = players.filter((p) => picked.includes(p.id)).length;
+  return (
+    <>
+      <div className="ch-field">
+        <span className="ch-field__label">Who’s traveling</span>
+        <Segmented label="Who’s traveling" block value={whole ? 'team' : 'players'} onChange={(k) => onWhole(k === 'team')} options={[{ value: 'team', label: 'Whole team' }, { value: 'players', label: 'Choose players' }]} />
+      </div>
+      {!whole && (
+        <div className="ch-field">
+          <div className="ch-hb-fhead">
+            <span className="ch-field__label">{players.length > 0 ? `Players · ${listed} of ${players.length}` : 'Players'}</span>
+            <PickAll players={players} picked={picked} onChange={onChange} />
+          </div>
+          <PlayerPicks players={players} error={error} picked={picked} onChange={onChange} label="Players traveling" id={`${id}-players`} />
+          {tried && listed === 0 && (
+            <span className="ch-field__help is-error" role="alert" data-ch-code="CH-10111">
+              {NO_TRAVELERS}
+            </span>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -289,6 +342,7 @@ export function ComposeSheet({
   const [picked, setPicked] = useState<string[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [ack, setAck] = useState(true);
+  const [again, setAgain] = useState<'fix' | 'ask'>('fix');
   const [tried, setTried] = useState(false);
   const target = edit?.announcement ?? null;
   const [seeded, setSeeded] = useState<ChHubAnnouncement | null>(null);
@@ -298,9 +352,12 @@ export function ComposeSheet({
       setTitle(target.title);
       setBody(target.body);
       setAck(target.needAck);
+      setAgain('fix');
       setTried(false);
     }
   }
+  // Only a post that already asked for sign offs, and still does, has any to ask for again (HUB-C09).
+  const canAskAgain = !!edit && !!target?.needAck && ack;
   const titleErr = tried && title.trim().length < 3 ? 'Give it a headline, at least three characters.' : null;
   // The server refuses an announcement without a message (announcements.ts, body.min(1)), so it is required here too.
   const bodyErr = tried && !body.trim() ? 'Add a message.' : null;
@@ -362,7 +419,7 @@ export function ComposeSheet({
       }
       return res;
     },
-    (_announcementId, i) => ({ done: `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
+    (_announcementId, i) => ({ done: i.askAgain ? `Saved “${i.title.trim()}” and asked again` : `Saved “${i.title.trim()}”`, failed: 'Couldn’t save the announcement', hint: 'Your changes are still here. Try again.', code: 'CH-10010' }),
   );
   const pending = edit ? save.pending : create.pending;
   const submit = (e?: FormEvent) => {
@@ -376,15 +433,20 @@ export function ComposeSheet({
       return;
     }
     if (edit) {
-      if (target) void save.run(target.id, { title, body, urgency: target.urgency, requiresAck: ack });
+      if (target) void save.run(target.id, { title, body, urgency: target.urgency, requiresAck: ack, ...(canAskAgain && again === 'ask' ? { askAgain: true } : {}) });
       return;
     }
     void create.run({ title, body, requiresAck: ack, playerIds: aud === 'all' ? null : aud === 'travel' && travel ? travel.ids : picked, documentIds: attached });
   };
+  // An edit is dropped on close (the next opening starts from the post), so it asks first. A new post's draft is kept.
+  const dirty = !!edit && !!target && (title !== target.title || body !== target.body || ack !== target.needAck || (canAskAgain && again === 'ask'));
+  const guard = useDiscardGuard({ open, dirty, busy: !!edit && save.pending, onClose });
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={!!edit && save.pending}
       icon={edit ? Pencil : Megaphone}
       title={edit ? 'Edit announcement' : 'New announcement'}
       // A new post starts on its headline on desktop; an edit, and the phone (whose keyboard would rise over the sheet), keep the heading first.
@@ -392,7 +454,7 @@ export function ComposeSheet({
       description={edit ? 'Players see the new wording in Team Hub. Who it went to and its attachments stay as posted.' : 'Players see it in Team Hub and the bell.'}
       footer={
         <>
-          <Button data-ctl="CTL-P010-031" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P010-031" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P010-032" variant="primary" busy={pending} feel={null} onClick={() => void submit()}>
@@ -462,8 +524,26 @@ export function ComposeSheet({
         <div className="ch-hb-opts">
           <Switch checked={ack} onChange={setAck} label="Ask players to acknowledge" />
         </div>
+        {canAskAgain && (
+          <div className="ch-field">
+            <span className="ch-field__label">Players who already acknowledged</span>
+            <Segmented
+              label="Players who already acknowledged"
+              block
+              value={again}
+              onChange={setAgain}
+              options={[
+                { value: 'fix' as const, label: 'Just fix it' },
+                { value: 'ask' as const, label: 'Ask again' },
+              ]}
+            />
+            <span className="ch-field__help">{again === 'ask' ? 'Clears the acknowledgements so far and tells everyone it went to.' : 'Keeps the acknowledgements so far. Nobody is told.'}</span>
+          </div>
+        )}
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 
@@ -477,9 +557,10 @@ export const TRANSPORTS: Array<[ChTripInput['transport'], string]> = [
 const TRIP_STEPS = ['Event', 'Travelers', 'Logistics', 'Itinerary'] as const;
 
 /**
- * Plan a trip, in the board's four steps: the calendar event it's for (optional), who travels (that event's invitees),
- * logistics, then the itinerary notes. Back and Next move between steps; a trip with no event skips Travelers, which has
- * nothing to choose then. Enter is Next until the last step. Publish saves the trip, then the travelers.
+ * Plan a trip, in the board's four steps: the calendar event it's for (optional; it starts on the next tournament that has
+ * no trip), who travels (that event's invitees to start from, or the whole team or chosen players without one), logistics,
+ * then the itinerary notes. Back and Next move between steps. Enter is Next until the last step. Publish saves the trip,
+ * then the travelers: the event's invitees, and the trip's own list, which it keeps if the event is deleted later.
  * The trip is saved once: a travelers write that fails is retried on its own (the saved trip's id is kept), so a
  * Retry never makes a second trip.
  */
@@ -490,8 +571,10 @@ export function TripSheet({
   events,
   players,
   playersError,
+  startEvent = null,
   write,
   writeTravelers,
+  writeTripTravelers,
   readClasses,
   onDone,
 }: {
@@ -501,8 +584,12 @@ export function TripSheet({
   events: ChTeamHub['tripEvents'];
   players: ChTeamHub['players'];
   playersError: boolean;
+  /** The event an untouched form opens on: the next tournament with no trip yet. */
+  startEvent?: string | null;
   write: ChHubWrites['planTrip'];
   writeTravelers: ChHubWrites['setTravelers'];
+  /** The trip's own list, kept beside the event's. */
+  writeTripTravelers: ChHubWrites['setTripTravelers'];
   /** Which chosen travelers have a class during the trip (Q-84); a read that never stops a trip. */
   readClasses: ChHubWrites['travelerClasses'];
   /** After a trip is saved: the page reads again. */
@@ -515,7 +602,10 @@ export function TripSheet({
   const [v, setV] = useState<ChTripInput>(empty);
   const [step, setStep] = useState(0);
   const [travelers, setTravelers] = useState<string[]>([]);
+  // A trip with no event is the whole team's until players are chosen.
+  const [whole, setWhole] = useState(true);
   const [tried, setTried] = useState(false);
+  const [triedWho, setTriedWho] = useState(false);
   // The trip this sheet already saved, when only its travelers are left to write.
   const [savedId, setSavedId] = useState<string | null>(null);
   // The same, read by the action: a toast's Retry runs the action as it was first made, so state would still say none.
@@ -523,8 +613,9 @@ export function TripSheet({
   const set = (k: keyof ChTripInput) => (e: { target: { value: string } }) => { const value = e.target.value; setV((cur) => ({ ...cur, [k]: value })); };
   const event = events.rows.find((e) => e.id === v.eventId) ?? null;
   // The travelers' classes are asked for where the coach chooses them, and again on the last step, where the dates typed in
-  // Logistics are known. Only a trip for an event has travelers to ask about.
-  const span = open && (step === 1 || step === 3) && event && event.invited !== null ? tripWindow(v, event) : null;
+  // Logistics are known. The whole team, or an event whose invitees didn't load, gives nobody to ask about.
+  const chosen = event ? event.invited !== null : !whole;
+  const span = open && (step === 1 || step === 3) && chosen ? tripWindow(v, event) : null;
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players]);
   // An invitee who has left the roster can't be asked about: the server answers only for the team's active players.
   const onRoster = useMemo(() => travelers.filter((id) => names.has(id)), [travelers, names]);
@@ -539,26 +630,41 @@ export function TripSheet({
     setV(empty);
     setStep(0);
     setTravelers([]);
+    setWhole(true);
     setTried(false);
+    setTriedWho(false);
     setSavedId(null);
     savedRef.current = null;
   };
-  const pickEvent = (eventId: string | null) => {
-    haptic('select');
+  const fillFrom = (eventId: string | null) => {
     const e = events.rows.find((x) => x.id === eventId) ?? null;
-    // The event fills what it knows; anything typed already stays.
-    setV((cur) => ({
-      ...cur,
-      eventId,
-      name: cur.name || (e?.title ?? ''),
-      destination: cur.destination || (e?.location ?? ''),
-      departDate: cur.departDate || (e?.date ?? ''),
-    }));
+    // The event fills what it knows. What the coach typed stays; what the last event filled goes with it.
+    setV((cur) => {
+      const before = events.rows.find((x) => x.id === cur.eventId);
+      const fill = (now: string, was: string | null | undefined, to: string | null | undefined) => (now === '' || now === was ? (to ?? '') : now);
+      return {
+        ...cur,
+        eventId,
+        name: fill(cur.name, before?.title, e?.title),
+        destination: fill(cur.destination, before?.location, e?.location),
+        departDate: fill(cur.departDate, before?.date, e?.date),
+      };
+    });
     setTravelers(e?.invited ?? []);
   };
+  const pickEvent = (eventId: string | null) => {
+    haptic('select');
+    fillFrom(eventId);
+  };
+  // Opening an untouched form starts it on the tournament most likely meant; a form with something in it opens as it was left.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open && startEvent && step === 0 && !savedId && !v.eventId && !v.name && !v.destination && !v.departDate) fillFrom(startEvent);
+  }
   const plan = useAction(
     'hub.planTrip',
-    async (i: { trip: ChTripInput; travelers: string[] }) => {
+    async (i: { trip: ChTripInput; travelers: string[]; whole: boolean }) => {
       let tripId = savedRef.current;
       if (!tripId) {
         const res = await write(i.trip);
@@ -577,6 +683,15 @@ export function TripSheet({
           if (!res.success) return { success: false, error: `The trip is saved; its travelers didn’t update.${'error' in res && res.error ? ` ${res.error}` : ''}` };
         }
       }
+      // The trip's own list. For an event with nobody chosen, or whose invitees or roster didn't load, there is none to
+      // keep yet: the trip goes on following the event.
+      const listed = i.travelers.filter((p) => names.has(p));
+      const who = ev ? (ev.invited && listed.length > 0 ? { wholeTeam: false, playerIds: listed } : null) : i.whole ? { wholeTeam: true, playerIds: [] } : { wholeTeam: false, playerIds: listed };
+      if (who && writeTripTravelers && tripId !== 'saved') {
+        const res = normalise(await writeTripTravelers(tripId, who));
+        if (!res.success) return { success: false, error: `The trip is saved; its travelers didn’t update.${'error' in res && res.error ? ` ${res.error}` : ''}` };
+        if (!ev && !who.wholeTeam && res.data?.kept === false) return { success: false, error: `The trip is saved, and the whole team sees it. ${TRAVELERS_NOT_YET}` };
+      }
       reset();
       onClose();
       onDone();
@@ -589,10 +704,14 @@ export function TripSheet({
   // The first Logistics field a save refuses, in the order they are shown.
   const firstBad = () =>
     v.name.trim().length < 3 ? 'name' : !v.destination.trim() ? 'destination' : !v.departDate ? 'departDate' : v.returnDate && v.returnDate < v.departDate ? 'returnDate' : null;
-  // Without an event there is no one to choose: Travelers is skipped both ways.
-  const skipTravelers = !event;
-  const after = (n: number) => (n === 0 && skipTravelers ? 2 : Math.min(TRIP_STEPS.length - 1, n + 1));
+  // A trip with its own list needs somebody on it.
+  const nobody = !event && !whole && onRoster.length === 0;
+  const refuseNobody = () => {
+    setTriedWho(true);
+    document.querySelector<HTMLElement>(`[id="${id}-players"] button`)?.focus();
+  };
   const next = () => {
+    if (step === 1 && nobody) return refuseNobody();
     // Logistics holds the required fields; they are checked leaving it, and again on Publish.
     if (step === 2 && logisticsBad) {
       setTried(true);
@@ -600,11 +719,11 @@ export function TripSheet({
       return;
     }
     haptic('select');
-    setStep(after(step));
+    setStep(Math.min(TRIP_STEPS.length - 1, step + 1));
   };
   const back = () => {
     haptic('select');
-    setStep((n) => (n === 2 && skipTravelers ? 0 : Math.max(0, n - 1)));
+    setStep((n) => Math.max(0, n - 1));
   };
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -619,7 +738,12 @@ export function TripSheet({
       focusAfter(`${id}-${firstBad()}`);
       return;
     }
-    void plan.run({ trip: { ...v, teamId }, travelers });
+    if (nobody) {
+      setStep(1);
+      setTriedWho(true);
+      return;
+    }
+    void plan.run({ trip: { ...v, teamId }, travelers, whole });
   };
   // A date or a time opens its picker (the type wins); the text ones take the text keyboard. Return submits the step
   // (Next on the early steps, Publish on the last), so the key reads Go rather than moving field to field.
@@ -665,7 +789,7 @@ export function TripSheet({
             </Button>
           ) : (
             <Button data-ctl="CTL-P010-037" variant="primary" rightIcon={ArrowRight} onClick={next}>
-              Next: {TRIP_STEPS[after(step)]}
+              Next: {TRIP_STEPS[step + 1]}
             </Button>
           )}
         </>
@@ -673,15 +797,11 @@ export function TripSheet({
     >
       <form className="ch-hb-form" onSubmit={submit} noValidate>
         <ol className="ch-hb-steps" aria-label="Steps">
-          {TRIP_STEPS.map((l, i) => {
-            const skipped = i === 1 && skipTravelers;
-            return (
-              <li key={l} className={skipped ? 'is-skip' : i < step ? 'is-done' : i === step ? 'is-on' : undefined} aria-current={i === step ? 'step' : undefined}>
-                {l}
-                {skipped && <span className="ch-sr-only">, skipped: no calendar event</span>}
-              </li>
-            );
-          })}
+          {TRIP_STEPS.map((l, i) => (
+            <li key={l} className={i < step ? 'is-done' : i === step ? 'is-on' : undefined} aria-current={i === step ? 'step' : undefined}>
+              {l}
+            </li>
+          ))}
         </ol>
         {step === 0 && (
           <div className="ch-field">
@@ -700,7 +820,7 @@ export function TripSheet({
               ))}
               <button data-ctl="CTL-P010-039" type="button" role="radio" aria-checked={v.eventId === null} onClick={() => pickEvent(null)}>
                 <b>No calendar event</b>
-                <span>A trip on its own; the whole team sees it</span>
+                <span>A trip on its own, for the whole team or players you choose</span>
               </button>
             </div>
             {!events.error && events.total != null && events.total > events.rows.length && (
@@ -711,7 +831,7 @@ export function TripSheet({
             )}
             {!events.error && events.rows.length === 0 && (
               <span className="ch-field__help" data-ch-code="CH-10312">
-                {EMPTY_COPY.noEvents('in the next four months')}. Add the tournament in Calendar to choose its travelers here.
+                {EMPTY_COPY.noEvents('in the next four months')}. Add the tournament in Calendar to start from its invitees, or plan the trip without one.
               </span>
             )}
           </div>
@@ -731,14 +851,20 @@ export function TripSheet({
                   <PickAll players={players} picked={travelers} onChange={setTravelers} />
                 </div>
                 <PlayerPicks players={players} error={playersError} picked={travelers} onChange={setTravelers} label="Who’s traveling" />
-                <span className="ch-field__help">They are invited to {event.title} in Calendar, and are this trip’s travelers.</span>
+                <span className="ch-field__help">They are this trip’s travelers, and are invited to {event.title} in Calendar.</span>
                 <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />
               </div>
             )
           ) : (
-            <span className="ch-field__help" data-ch-code="CH-10313">
-              Travelers come from the trip’s calendar event. Without one, the whole team sees the trip. Go Back to choose an event.
-            </span>
+            <>
+              {v.eventId && (
+                <span className="ch-field__help" data-ch-code="CH-10313">
+                  The trip’s calendar event is no longer on the list. Go Back to choose another, or No calendar event, and say who travels here.
+                </span>
+              )}
+              <TravelerChoice id={id} whole={whole} onWhole={setWhole} players={players} error={playersError} picked={travelers} onChange={setTravelers} tried={triedWho} />
+              {!whole && <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />}
+            </>
           ))}
         {step === 2 && (
           <>
@@ -776,7 +902,7 @@ export function TripSheet({
               </div>
               <div>
                 <dt>Travelers</dt>
-                <dd>{event ? (event.invited === null ? 'As invited in Calendar' : `${travelers.length} from ${event.title}`) : 'The whole team sees it'}</dd>
+                <dd>{event ? (event.invited === null ? 'As invited in Calendar' : `${travelers.length} from ${event.title}`) : whole ? 'Whole team' : plural(onRoster.length, 'player')}</dd>
               </div>
             </dl>
             {span && <ClassClashes check={classCheck.check} names={names} onRetry={classCheck.retry} />}
@@ -934,6 +1060,7 @@ export function ConfirmDelete({
   body,
   code,
   pending,
+  checking,
   onCancel,
   onConfirm,
 }: {
@@ -945,6 +1072,8 @@ export function ConfirmDelete({
   body: string;
   code: string;
   pending: boolean;
+  /** Still reading what the delete touches: the question stands, and its yes waits for the answer. */
+  checking?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -955,7 +1084,7 @@ export function ConfirmDelete({
   // on a desk an alert dialog whose focus starts on Cancel, so Enter never deletes. The tap that opened it warned
   // already (CH-10702), so the action sheet doesn't tick again.
   if (phone)
-    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm }]} busy={pending} code={code} />;
+    return <ActionSheet open={open} onClose={onCancel} title={title} message={body} actions={[{ label: pending ? 'Deleting…' : action, onClick: onConfirm, disabled: checking }]} busy={pending} code={code} />;
   return (
     <Modal
       open={open}
@@ -972,7 +1101,7 @@ export function ConfirmDelete({
             Cancel
           </Button>
           {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-          <Button data-ctl="CTL-P010-046" variant="danger" busy={pending} feel={null} onClick={onConfirm}>
+          <Button data-ctl="CTL-P010-046" variant="danger" busy={pending} disabled={checking} feel={null} onClick={onConfirm}>
             {pending ? 'Deleting…' : action}
           </Button>
         </>

@@ -1,3 +1,18 @@
+CREATE TABLE IF NOT EXISTS "public"."account_deletion_requests" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "company" "text" NOT NULL,
+    "user_id" "uuid",
+    "email" "text",
+    "requested_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "due_at" timestamp with time zone DEFAULT ("now"() + '30 days'::interval) NOT NULL,
+    "done_at" timestamp with time zone,
+    "answer" "text",
+    CONSTRAINT "account_deletion_requests_company_check" CHECK (("company" = ANY (ARRAY['sentry'::"text", 'datadog'::"text", 'posthog'::"text", 'resend'::"text", 'own_logs'::"text"]))),
+    CONSTRAINT "account_deletion_requests_done_forgets_person" CHECK ((("done_at" IS NULL) OR (("user_id" IS NULL) AND ("email" IS NULL))))
+);
+
+ALTER TABLE "public"."account_deletion_requests" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."admin_allowlist" (
     "user_id" "uuid" NOT NULL,
     "email" "text" NOT NULL,
@@ -389,6 +404,18 @@ CREATE TABLE IF NOT EXISTS "public"."crm_booking_opens" (
 
 ALTER TABLE "public"."crm_booking_opens" OWNER TO "postgres";
 
+CREATE TABLE IF NOT EXISTS "public"."crm_demo_opens" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "coach_id" "uuid" NOT NULL,
+    "source" "text" DEFAULT ''::"text" NOT NULL,
+    "traffic_quality" "text" DEFAULT 'unknown'::"text" NOT NULL,
+    "opened_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_demo_opens_source_check" CHECK (("char_length"("source") <= 40)),
+    CONSTRAINT "crm_demo_opens_traffic_quality_check" CHECK (("traffic_quality" = ANY (ARRAY['automated'::"text", 'likely_human'::"text", 'unknown'::"text"])))
+);
+
+ALTER TABLE "public"."crm_demo_opens" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."crm_events" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "title" "text" NOT NULL,
@@ -456,6 +483,83 @@ CREATE TABLE IF NOT EXISTS "public"."crm_notes" (
 );
 
 ALTER TABLE "public"."crm_notes" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_competitors" (
+    "id" "text" NOT NULL,
+    "name" "text" NOT NULL,
+    "short_name" "text" NOT NULL,
+    "company" "text",
+    "kind" "text" NOT NULL,
+    "closeness" bigint DEFAULT 0 NOT NULL,
+    "price_line" "text",
+    "profile" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "source" "text" DEFAULT 'research'::"text" NOT NULL,
+    "in_latest" boolean DEFAULT true NOT NULL,
+    "first_seen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "last_seen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_competitors_closeness_check" CHECK ((("closeness" >= 0) AND ("closeness" <= 5))),
+    CONSTRAINT "crm_competitors_kind_check" CHECK (("kind" = ANY (ARRAY['app'::"text", 'office'::"text", 'gear'::"text", 'board'::"text"]))),
+    CONSTRAINT "crm_competitors_source_check" CHECK (("source" = ANY (ARRAY['research'::"text", 'you'::"text"])))
+);
+
+ALTER TABLE "public"."crm_competitors" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_school_evidence" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "natural_key" "text" NOT NULL,
+    "competitor_id" "text" NOT NULL,
+    "school_name" "text" NOT NULL,
+    "division" "text",
+    "program" "text" NOT NULL,
+    "summary" "text" NOT NULL,
+    "evidence_type" "text",
+    "evidence_on" "date",
+    "evidence_exact" "text",
+    "evidence_date_text" "text",
+    "status" "text" NOT NULL,
+    "confidence" "text" NOT NULL,
+    "source_url" "text" NOT NULL,
+    "page_opened" boolean NOT NULL,
+    "in_latest" boolean DEFAULT true NOT NULL,
+    "first_seen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "last_seen_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_school_evidence_confidence_check" CHECK (("confidence" = ANY (ARRAY['high'::"text", 'medium'::"text", 'low'::"text"]))),
+    CONSTRAINT "crm_school_evidence_evidence_exact_check" CHECK (("evidence_exact" = ANY (ARRAY['day'::"text", 'month'::"text", 'year'::"text"]))),
+    CONSTRAINT "crm_school_evidence_status_check" CHECK (("status" = ANY (ARRAY['current'::"text", 'unclear'::"text", 'past'::"text"])))
+);
+
+ALTER TABLE "public"."crm_school_evidence" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_school_answers" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "school_key" "text" NOT NULL,
+    "school_name" "text" NOT NULL,
+    "competitor_id" "text" NOT NULL,
+    "answer" "text" NOT NULL,
+    "program" "text",
+    "said" "text",
+    "came_from" "text" NOT NULL,
+    "coach_id" "uuid",
+    "answered_by" "uuid",
+    "answered_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_school_answers_answer_check" CHECK (("answer" = ANY (ARRAY['uses'::"text", 'stopped'::"text", 'never'::"text"]))),
+    CONSTRAINT "crm_school_answers_came_from_check" CHECK (("came_from" = ANY (ARRAY['coach'::"text", 'check'::"text", 'deal'::"text"]))),
+    CONSTRAINT "crm_school_answers_program_check" CHECK (("program" = ANY (ARRAY['mens'::"text", 'womens'::"text", 'both'::"text"]))),
+    CONSTRAINT "crm_school_answers_said_check" CHECK (("char_length"("said") <= 2000)),
+    CONSTRAINT "crm_school_answers_school_key_check" CHECK (("school_key" = "public"."crm_school_key"("school_name")))
+);
+
+ALTER TABLE "public"."crm_school_answers" OWNER TO "postgres";
+
+CREATE TABLE IF NOT EXISTS "public"."crm_school_names" (
+    "found_key" "text" NOT NULL,
+    "found_name" "text" NOT NULL,
+    "school_name" "text",
+    "decided_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "crm_school_names_found_key_check" CHECK (("found_key" = "public"."crm_school_key"("found_name")))
+);
+
+ALTER TABLE "public"."crm_school_names" OWNER TO "postgres";
 
 CREATE TABLE IF NOT EXISTS "public"."crm_school_pages" (
     "school_key" "text" NOT NULL,

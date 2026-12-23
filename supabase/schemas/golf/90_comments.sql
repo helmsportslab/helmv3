@@ -58,6 +58,10 @@ COMMENT ON COLUMN "public"."golf_coachhelm_settings"."llm_narrative_enabled" IS 
 
 COMMENT ON COLUMN "public"."golf_coachhelm_settings"."llm_budget_usd_per_day" IS 'v3 LLM spend cap (USD/day) for this coach''s players combined. NULL = use platform default. Enforced in v3/llm/budget.ts before every compose() call. Exhaustion triggers priority fallback: round_review > coach_chat > hero_narrative -> template.';
 
+COMMENT ON COLUMN "public"."golf_calendar_notifications"."message_id" IS 'The golf message a bell row is about. Null for other kinds of row and for message rows written before 20261223036000.';
+
+COMMENT ON COLUMN "public"."golf_conversation_participants"."sees_from" IS 'This person reads the conversation from here on. NULL reads all of it. Set when the seat is made (golf_participants_seat_start), never by a member afterwards.';
+
 COMMENT ON COLUMN "public"."golf_conversation_participants"."notification_level" IS 'YOUR delivery preference for this conversation: all | mentions | muted. Per-participant, never per-conversation. With muted_until set, the level lapses back to all once that timestamp passes — evaluated on read, so a stalled job can never leave somebody permanently silent.';
 
 COMMENT ON TABLE "public"."golf_conversation_read_marks" IS 'One row per time a participant''s last_read_at advanced past at least one new message from someone else (golf_record_read_mark), plus one baseline row per participant from when the log started. The first mark at or after a message''s created_at is when that person first saw it (Clubhouse Seen by, P-1). Kept 120 days. Written only by triggers; members read through RLS.';
@@ -362,3 +366,11 @@ COMMENT ON COLUMN "public"."golf_coachhelm_llm_calls"."stop_reason" IS 'Chat tur
 COMMENT ON TABLE "public"."golf_content_reports" IS 'Reports of objectionable team messages (App Store 1.2). Written by golf_report_message() only; the reporter reads their own, a platform admin reads and resolves all.';
 
 COMMENT ON TABLE "public"."golf_user_blocks" IS 'Who a person blocked in GolfHelm messages (App Store 1.2). Private to the blocker; golf_blocked_between() answers either direction.';
+
+COMMENT ON COLUMN "public"."golf_announcements"."removed_attachments" IS 'Files deleted from Documents while this post carried them.';
+
+COMMENT ON COLUMN "public"."golf_announcements"."edited_at" IS 'When the title or body last changed after the post was published.';
+
+COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the whole team travels. False: the players in golf_trip_travelers. Null: never chosen.';
+
+COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';

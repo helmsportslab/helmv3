@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react';
-import { DeskSlot, PhoneChromeProvider } from '../../../shell/phone-chrome';
+import { DeskSlot, PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
 import type { CoachHelmView } from '../chat/SubTabs';
 import { CoachHelmSwitchFrame } from '../SwitchFrame';
 import type { PlayerHelmTab } from '../views/PlayerHelmTabs';
+
+/** The phone bar's slot (shell/TopBar.tsx), where a page's own back arrow and title are drawn. */
+function PhoneSlot() {
+  const { setSlot } = usePhoneChromeState();
+  return <div className="ch-topbar__pslot" ref={setSlot} />;
+}
 
 /**
  * A CoachHelm view as the route composes it (N13C-67, N13P-18): under the one switch the route mounts above it, with the desk's
@@ -14,6 +20,7 @@ export function underSwitch(active: string, view: ReactNode, who: 'player' | 'co
   return (
     <PhoneChromeProvider>
       <DeskSlot />
+      <PhoneSlot />
       {who === 'coach' ? (
         <CoachHelmSwitchFrame who="coach" active={active as CoachHelmView}>
           {view}

@@ -60,6 +60,29 @@ describe('tournament round actions · refusals', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('CH-8509 I-79 closing the reason sheet with a reason written asks first; an empty one just closes', async () => {
+    render(<OfficialKey event={{ ...done, trust: 'official' }} phone={false} />);
+    const openIt = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Reopen results' }));
+      return within(await screen.findByRole('dialog', { name: 'Reopen the results' }));
+    };
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    let d = await openIt();
+    fireEvent.click(d.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    d = await openIt();
+    fireEvent.change(d.getByLabelText('Reason'), { target: { value: 'A score was keyed wrong' } });
+    fireEvent.click(d.getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+    d = within(await screen.findByRole('dialog', { name: 'Reopen the results' }));
+    expect((d.getByLabelText('Reason') as HTMLTextAreaElement).value).toBe('A score was keyed wrong');
+    fireEvent.click(d.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mark).not.toHaveBeenCalled();
+  });
+
   it('a refused reopen keeps the reason sheet open (CH-16074)', async () => {
     mark.mockResolvedValueOnce({ success: false, error: 'Say why the results are reopened.' });
     render(<OfficialKey event={{ ...done, trust: 'official' }} phone={false} />);
