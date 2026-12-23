@@ -32,7 +32,7 @@ describe('Home loading: the cards stand where the loaded ones will', () => {
     expect(css).toMatch(/\.ch-h-live:empty \{\n {2}display: none;/);
     for (const page of ['CoachHome', 'PlayerHome']) {
       const tsx = readFileSync(join(process.cwd(), `src/clubhouse/screens/home/${page}.tsx`), 'utf8');
-      expect(tsx).toMatch(/className=\{phone \? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'\}>\s*<LiveNowCard/);
+      expect(tsx).toMatch(/className=\{phone \? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'\}>\s*<(?:LiveNowCard|OwnLiveCard) /);
     }
   });
 
