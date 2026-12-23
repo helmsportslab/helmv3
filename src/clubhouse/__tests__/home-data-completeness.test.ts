@@ -253,7 +253,7 @@ describe('Coach Home · 20104 what’s waiting on the coach (spec B §2)', () =>
   it('counts each part with the read and rule of the screen that holds it', async () => {
     tables.current = answered();
     announcements.current = async () => ({ success: true, data: [{ id: 'n1', requires_acknowledgement: true }, { id: 'n2', requires_acknowledgement: false }] });
-    expect(await queue()).toEqual({ joinRequests: 2, replies: { missing: 1, events: [{ id: 'e1', date: '2026-10-02', missing: 1 }] }, overdueTasks: 1, unackedPosts: 1 });
+    expect(await queue()).toEqual({ joinRequests: 2, replies: { missing: 1, events: [{ id: 'e1', date: '2026-10-02', missing: 1, allDay: false, startLabel: '2:00 PM', awaiting: [{ id: 'p1', name: 'Ada Lin', label: 'Ada' }] }] }, overdueTasks: 1, unackedPosts: 1 });
   });
 
   it('DD-14: a QA run’s task and post wait on no one (both are hidden on every screen)', async () => {

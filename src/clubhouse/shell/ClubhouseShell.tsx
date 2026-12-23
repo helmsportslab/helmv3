@@ -17,6 +17,7 @@ import { useWarmStyles } from "./use-warm-styles";
 import { useLastKnownShell } from "./shell-memory";
 import { OfflineSync } from "./OfflineSync";
 import { DeepLinks } from "./DeepLinks";
+import { ReopenWhereLeft } from "./ReopenWhereLeft";
 import { StatusTapToTop } from "./status-tap";
 import { ChPhoneHintProvider } from "../lib/use-phone";
 import { ChClockProvider } from "../lib/use-clock";
@@ -59,6 +60,8 @@ export function ClubhouseShell({
           <ThemeApplier />
           <OfflineSync />
           <DeepLinks />
+          {/* home-47: a cold start of the app goes on to the round in progress, or the page left under 30 minutes ago. */}
+          <ReopenWhereLeft userData={userData} round={shell.roundInProgress} />
           <GolfUserProvider userData={userData}>
             <NotificationBadgeProvider>
               <ChMotionFeatures>

@@ -4702,11 +4702,16 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-h-board.is-phone {
   grid-template-columns: repeat(auto-fit, minmax(calc(168 * var(--ch-type-k)), 1fr));
 }
-.ch-h-board.is-phone > :is([data-slot='upnext'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
+.ch-h-board.is-phone > :is([data-slot='upnext'], [data-slot='acts'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
   grid-column: 1 / -1;
 }
 .ch-h-board > * {
   min-width: 0;
+}
+/* A coach's two keys under Up next on the phone: equal halves, and the board's own gap around them. */
+.ch-h-board > [data-slot='acts'] > .ch-ph-acts {
+  display: grid;
+  margin-block-start: 0;
 }
 .ch-h-slot {
   display: flex;
@@ -5301,6 +5306,21 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
 .ch-h-qsheet__t small {
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
+}
+/* An event players haven't accepted: its words, then its Nudge, one hairline under both. */
+.ch-h-qsheet__ask {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  border-block-end: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-h-qsheet__ask > .ch-h-qsheet__row {
+  flex: 1;
+  min-width: 0;
+  border-block-end: 0;
+}
+.ch-h-qsheet__who {
+  display: block;
 }
 
 /* Half tiles that stack at large text keep their own width; the phone player's head keys sit under the greeting. */

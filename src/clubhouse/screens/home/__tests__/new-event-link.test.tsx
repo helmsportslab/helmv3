@@ -18,7 +18,7 @@ vi.mock('../../../data/event-editor-inputs', () => ({ getEventEditorInputs: () =
 vi.mock('../HomeEventEditor', () => ({ HomeEventEditor: () => null }));
 vi.mock('../../../lib/track', () => ({ chTrail: vi.fn(), chReport: vi.fn() }));
 
-import { InvitePlayersButton, NewEventButton } from '../HomeBoard';
+import { InvitePlayersButton } from '../HomeBoard';
 import { HomeActions } from '../HomeActions';
 import { NewEventHost } from '../NewEventHost';
 
@@ -27,7 +27,7 @@ const HREF = '/golf/dashboard/calendar?new=1';
 /** What next/link itself pushes to when nobody stops it: a plain link leaving Home. Without a router it ignores a press. */
 const left = vi.fn();
 const linkRouter = { push: left, replace: left, prefetch: async () => {} } as unknown as ContextType<typeof RouterContext>;
-const home = (children = <NewEventButton />) => (
+const home = (children = <HomeActions teamChatId={null} phone />) => (
   <RouterContext.Provider value={linkRouter}>
     <NewEventHost>
       <h1>Good morning</h1>
@@ -48,7 +48,7 @@ afterEach(cleanup);
 
 describe('Home: New event opens its form over Home (EAR-C88)', () => {
   it.each([
-    ['an empty card', <NewEventButton key="card" />],
+    ['the row on the phone', <HomeActions key="row" teamChatId={null} phone />],
     ['the head on a computer', <HomeActions key="head" teamChatId={null} />],
   ])('from %s: the form shows with Home still behind it', async (_, from) => {
     render(home(from));
@@ -109,7 +109,7 @@ describe('Home: New event opens its form over Home (EAR-C88)', () => {
     fireEvent.click(a, { metaKey: true });
     expect(inputs).not.toHaveBeenCalled();
     cleanup();
-    render(<NewEventButton />);
+    render(<HomeActions teamChatId={null} phone />);
     expect(screen.getByRole('link', { name: 'New event' }).getAttribute('href')).toBe(HREF);
   });
 

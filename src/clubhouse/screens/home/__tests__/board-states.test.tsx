@@ -158,16 +158,18 @@ describe('Coach Home board: empty cards', () => {
     expect(adds[0]!.closest('header')).not.toBeNull();
   });
 
-  it('on the phone the actions come once each, in reading order: Up next New event, Today’s plan, Scoring Invite players', () => {
+  it('on the phone the actions come once each, in reading order: Today’s plan, Scoring Invite players; New event is the row’s, never a card’s', () => {
     phone.on = true;
     draw(NOTHING, { practice: previewHomePractice('none') });
     expect(tile('plan').getAttribute('data-ch-mode')).toBe('empty');
     const hrefs = [...document.querySelectorAll('.ch-h-tile__empty a')].map((a) => [a.closest('[data-tile]')!.getAttribute('data-tile'), a.getAttribute('href')]);
     expect(hrefs).toEqual([
-      ['upnext', '/golf/dashboard/calendar?new=1'],
       ['plan', '/golf/dashboard/practice?new=1'],
       ['scoring', '/golf/dashboard/roster?invite=1'],
     ]);
+    const adds = screen.getAllByRole('link', { name: /^New event/ });
+    expect(adds).toHaveLength(1);
+    expect(adds[0]!.closest('[data-slot="acts"]')).not.toBeNull();
     // This week and Recent rounds are outlines with no button of their own: the page already offers each action.
     expect(within(tile('week')).queryByRole('link')).toBeNull();
     expect(within(tile('rounds')).queryByRole('link')).toBeNull();
@@ -184,15 +186,19 @@ describe('Coach Home board: empty cards', () => {
     expect(tile('rounds').contains(invites[0]!)).toBe(true);
   });
 
-  it('This week offers New event on the phone when Up next has an event and so does not carry it', () => {
+  it('home-42: on the phone Message team and New event sit right under Up next, week empty or not', () => {
     phone.on = true;
     draw(QUIET_WEEK);
     expect(slot()).toBe('ready');
     expect(mode('week')).toBe('empty');
     const adds = screen.getAllByRole('link', { name: /^New event/ });
     expect(adds).toHaveLength(1);
-    expect(tile('week').contains(adds[0]!)).toBe(true);
     expect(adds[0]!.getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
+    const row = adds[0]!.closest('[data-slot="acts"]')!;
+    expect(row.previousElementSibling!.getAttribute('data-slot')).toBe('upnext');
+    expect(within(row as HTMLElement).getAllByRole('link').map((a) => a.textContent)).toEqual(['Message team', 'New event']);
+    expect(within(row as HTMLElement).getByRole('link', { name: 'Message team' }).getAttribute('href')).toMatch(/^\/golf\/dashboard\/messages/);
+    expect(within(tile('week')).queryByRole('link')).toBeNull();
   });
 
   it('a roster that did not load is not an empty roster: no Invite players', () => {

@@ -10,6 +10,7 @@ import { chTrail } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
 import { rebuiltHref } from '../../shell/nav';
 import { CoachAsks } from './CoachAsks';
+import { QueueReplies } from './QueueReplies';
 import { HomeTile } from './HomeTile';
 import { TILE_FAILED, type QueueTileModel } from './board-model';
 import type { Fail } from './board-fail';
@@ -42,7 +43,8 @@ function OutlineZero() {
 /**
  * Waiting on you (coach) / From your coach (player): the total, the dot bar and one line for the largest kind;
  * the player's names the ask to answer first instead. A tap opens a
- * sheet with every kind as a 44 pt row (C-5): the coach's rows are the links CoachQueue lists today; the player's is the list of
+ * sheet with every kind as a 44 pt row (C-5): the coach's rows are the links CoachQueue lists today, and each event players
+ * haven't accepted names them beside a Nudge (QueueReplies); the player's is the list of
  * what their coach is waiting on, answered in place. Part of the read missing: the total counts the rest and the tile says so.
  */
 export function QueueTile({
@@ -114,7 +116,10 @@ export function QueueTile({
       <ListSheet open={open} onClose={() => setOpen(false)} title={title}>
         {who === 'coach' ? (
           <ul className="ch-h-qsheet">
-            {model.kinds.map((k) => (
+            {model.kinds.map((k) =>
+              k.events ? (
+                <QueueReplies key={k.key} events={k.events} today={today ?? null} />
+              ) : (
               <li key={k.key}>
                 {k.href ? (
                   <Link data-ctl="CTL-P002-097" prefetch={false} href={k.href} className="ch-h-qsheet__row" title={k.title} onClick={() => chTrail('home open waiting kind')}>
@@ -124,7 +129,8 @@ export function QueueTile({
                   </Link>
                 ) : null}
               </li>
-            ))}
+              ),
+            )}
           </ul>
         ) : (
           <CoachAsks asks={asks} today={today ?? null} />

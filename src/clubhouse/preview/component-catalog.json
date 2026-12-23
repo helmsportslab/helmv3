@@ -5572,9 +5572,8 @@
       "exports": [
         "BoardPage",
         "ChPracticeLoad",
-        "InvitePlayersButton",
-        "NEW_EVENT_HREF",
-        "NewEventButton"
+        "FirstRoundButton",
+        "InvitePlayersButton"
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
@@ -5585,10 +5584,43 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/home/HomeEventEditor.tsx",
+      "group": "screens",
+      "exports": [
+        "HomeEventEditor"
+      ],
+      "styles": [
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/tournament-fields.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/home/HomeFirst.tsx",
+      "group": "screens",
+      "exports": [
+        "HomeFirst"
+      ],
+      "styles": [
+        "src/clubhouse/styles/home.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/home/HomeSkeleton.tsx",
       "group": "screens",
       "exports": [
-        "HomeSkeleton"
+        "ActsSkel",
+        "HomeSkeleton",
+        "PlanSkel",
+        "QueueSkel",
+        "RoundsSkel",
+        "ScoringSkel",
+        "UpNextSkel",
+        "WeekSkel"
       ],
       "styles": [
         "src/clubhouse/styles/home.css",
@@ -5698,6 +5730,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/screens/home/NewEventHost.tsx",
+      "group": "screens",
+      "exports": [
+        "NewEventHost"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/screens/home/OwnLiveCard.tsx",
       "group": "screens",
       "exports": [
@@ -5735,6 +5777,45 @@
         "src/clubhouse/styles/home.css",
         "src/clubhouse/styles/live.css",
         "src/clubhouse/styles/shell.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/home/PlayerPills.tsx",
+      "group": "screens",
+      "exports": [
+        "PlayerPills"
+      ],
+      "styles": [
+        "src/clubhouse/styles/home.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/screens/home/QueueReplies.tsx",
+      "group": "screens",
+      "exports": [
+        "QueueReplies"
+      ],
+      "styles": [
+        "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/home.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
+        "src/clubhouse/styles/practice.css",
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -15111,6 +15192,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/shell/ReopenWhereLeft.tsx",
+      "group": "shell",
+      "exports": [
+        "ReopenWhereLeft"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/shell/ReportProblem.tsx",
       "group": "shell",
       "exports": [
@@ -23346,6 +23437,7 @@
         "ch-h-plan__ends",
         "ch-h-plan__head",
         "ch-h-plan__label",
+        "ch-h-plan__names",
         "ch-h-plan__seg",
         "ch-h-plan__strip",
         "ch-h-plan__time",
@@ -23360,9 +23452,11 @@
         "ch-h-qc__v",
         "ch-h-qline",
         "ch-h-qsheet",
+        "ch-h-qsheet__ask",
         "ch-h-qsheet__n",
         "ch-h-qsheet__row",
         "ch-h-qsheet__t",
+        "ch-h-qsheet__who",
         "ch-h-queue",
         "ch-h-rd",
         "ch-h-rd__b",
@@ -23409,6 +23503,7 @@
         "ch-h-up__f",
         "ch-h-up__going",
         "ch-h-up__k",
+        "ch-h-up__more",
         "ch-h-up__open",
         "ch-h-up__pill",
         "ch-h-up__place",
@@ -23419,6 +23514,7 @@
         "ch-h-wk",
         "ch-h-wk__dot",
         "ch-h-wk__dots",
+        "ch-h-wk__go",
         "ch-h-wk__line",
         "ch-h-zero",
         "ch-hm",

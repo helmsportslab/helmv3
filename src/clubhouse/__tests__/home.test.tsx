@@ -93,6 +93,8 @@ import { crashReported } from './_crash-report';
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 /** A board card by its `data-tile` (RD-002), and Up next's slot, whose mode says what is on it (the green card has none of its own). */
 const tile = (name: string) => document.querySelector(`[data-tile="${name}"]`) as HTMLElement;
+/** The coach's two keys under Up next on the phone (home-42). */
+const acts = () => within(document.querySelector('[data-slot="upnext"] + [data-slot="acts"]') as HTMLElement);
 const slotMode = () => document.querySelector('[data-slot="upnext"]')!.getAttribute('data-ch-mode');
 async function expectCode(c: string, text?: RegExp) {
   await waitFor(() => expect(code(c)).not.toBeNull());
@@ -420,7 +422,7 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(within(sec).queryByRole('button', { name: 'Next round' })).toBeNull();
   });
 
-  it('CH-2309 20103 nothing ahead: Up next says so, and the one New event is on that card (finding 24)', () => {
+  it('CH-2309 20103 nothing ahead: Up next says so, and the one New event is right under it (finding 24, home-42)', () => {
     const base = PREVIEW_HOME;
     wrap(
       <CoachHome
@@ -434,7 +436,9 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     expect(screen.queryByRole('link', { name: 'Qualifier' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Add event' })).toBeNull();
     expect(screen.getAllByRole('link', { name: /^New event/ })).toHaveLength(1);
-    expect(within(tile('upnext')).getByRole('link', { name: 'New event' }).getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
+    // home-42: it sits in the row right under Up next, whatever the card says.
+    expect(within(tile('upnext')).queryByRole('link')).toBeNull();
+    expect(acts().getByRole('link', { name: 'New event' }).getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
     // With nothing ahead, the week strip steps aside for its own empty card, which carries no second button.
     expect(tile('week').getAttribute('data-ch-mode')).toBe('empty');
     expect(within(tile('week')).queryByRole('link')).toBeNull();
@@ -497,12 +501,12 @@ describe('Home · a team with nothing yet (D-71; RD-002: no first-run page, ever
     expect(adds[0]!.closest('header')).not.toBeNull();
   });
 
-  it('CH-2308 on the phone the one New event sits on Up next, and Invite players on Team scoring', () => {
+  it('CH-2308 on the phone the one New event sits right under Up next, and Invite players on Team scoring', () => {
     asPhone(true);
     wrap(<CoachHome data={nothing} now={PREVIEW_HOME_NOW} />);
     const adds = screen.getAllByRole('link', { name: /^New event/ });
     expect(adds).toHaveLength(1);
-    expect(tile('upnext').contains(adds[0]!)).toBe(true);
+    expect(acts().getByRole('link', { name: 'New event' })).toBe(adds[0]);
     expect(adds[0]!.getAttribute('href')).toBe('/golf/dashboard/calendar?new=1');
     expect(tile('scoring').contains(screen.getByRole('link', { name: 'Invite players' }))).toBe(true);
   });
@@ -1044,11 +1048,11 @@ describe('Home · the phone, the page’s own contracts', () => {
     expect(timer()).toBeNull();
   });
 
-  it('21703 on the phone the empty Up next card’s New event is the page’s one way in, and a link taps once (no haptic)', async () => {
+  it('21703 on the phone New event under an empty Up next is the page’s one way in, and a link taps once (no haptic)', async () => {
     const user = userEvent.setup();
     wrap(<CoachHome data={PREVIEW_HOME_NO_EVENTS} now={PREVIEW_HOME_NOW} />);
-    // Finding 24 (10 Dec 2026): the typed adds (silent links) are gone; New event on Up next is the empty week's one way in.
-    await user.click(within(tile('upnext')).getByRole('link', { name: /^New event/ }));
+    // Finding 24 (10 Dec 2026): the typed adds (silent links) are gone; New event under Up next is the empty week's one way in.
+    await user.click(acts().getByRole('link', { name: /^New event/ }));
     expect(hapticSpy.mock.calls).toEqual([]);
   });
 
