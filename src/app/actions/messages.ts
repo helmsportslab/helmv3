@@ -1583,6 +1583,7 @@ async function searchGolfMessagesImpl(
         .select('conversation_id, created_at')
         .in('conversation_id', hiddenRows.map((r) => r.conversation_id))
         .eq('is_deleted', false)
+        .eq('is_test', false)
         .gt('created_at', earliestHide)
         .limit(1000);
       if (newerError) return { results: [], error: 'Search failed' };
@@ -1628,6 +1629,7 @@ async function searchGolfMessagesImpl(
       .select('id, conversation_id, sender_id, content, created_at', { count: 'exact' })
       .in('conversation_id', searchIn)
       .eq('is_deleted', false)
+      .eq('is_test', false)
       .ilike('content', searchPattern)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })

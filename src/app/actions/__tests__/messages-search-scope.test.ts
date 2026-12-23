@@ -47,7 +47,7 @@ vi.mock('@/lib/supabase/server', () => ({
           data = f.eqUser ? state.participants.filter((p) => p.user_id === VIEWER) : state.participants.filter((p) => f.in?.includes(p.conversation_id as string));
         } else if (table === 'golf_messages') {
           if (f.gt) data = state.newer;
-          else { state.searchedIn.push(f.in ?? []); 
+          else { state.searchedIn.push(f.in ?? []);
             const all = state.messages.filter((m) => f.in?.includes(m.conversation_id as string)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
             count = all.length;
             data = f.range ? all.slice(f.range[0], f.range[1]! + 1) : all;

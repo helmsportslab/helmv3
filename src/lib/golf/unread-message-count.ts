@@ -84,6 +84,7 @@ async function backInInbox(supabase: Sb, conversationId: string, hiddenAt: strin
       .select('id', { count: 'exact', head: true })
       .eq('conversation_id', conversationId)
       .eq('is_deleted', false)
+      .eq('is_test', false)
       .gt('created_at', hiddenAt);
     return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
   });
@@ -118,6 +119,7 @@ export async function countUnreadMessages(
           .eq('conversation_id', p.conversation_id)
           .neq('sender_id', viewerId)
           .eq('is_deleted', false)
+          .eq('is_test', false)
           .gt('created_at', p.last_read_at || '1970-01-01');
         return hide ? q.eq(HIDDEN_FROM_ME as never, false as never) : q;
       });

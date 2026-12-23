@@ -27,3 +27,9 @@ Held items:     none
 - Ordinary swearing is still allowed.
 - Repeating events, travel, tournaments and the names people give themselves are
   handed to the lanes that hold those files.
+
+## Messages marked as tests (EAR-C64)
+
+A message with `is_test` set stays out of the open conversation, of what arrives live, of search, of a group chat's last
+line and of every unread count. Still open: a direct chat's last line in the inbox comes from the database's inbox
+function, which does not ask for the mark. Changing it needs a database change, so it is not in this draft.
