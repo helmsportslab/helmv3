@@ -537,7 +537,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 40407 | CH-4307 | 04 Empty | `NO_SEASON_BESTS_YET` | implemented | No season bests yet |
 | 40408 | CH-4308 | 04 Empty | `A_PLAYER_HAS_TOO_FEW_ROUNDS_FOR` | implemented | A player has too few rounds for strokes gained |
 | 40409 | CH-4309 | 04 Empty | `A_COACH_OR_PLAYER_WITH_NO_TEAM` | implemented | A coach or player with no team |
-| 40410 | CH-4310 | 04 Empty | `NO_COUNTABLE_ROUND_ALL_SEASON` | implemented | No countable round all season, of either length (D-71) |
+| 40410 | CH-4310 | 04 Empty | `NO_COUNTABLE_ROUND_ALL_SEASON` | implemented | No counted round all season, of either length (D-71) |
 | 40411 | CH-4311 | 04 Empty | `THE_WINDOW_HAS_NO_ROUND_POSTED_WITH` | implemented | The window has no round posted with shots, so the team has no strokes gained |
 | 40412 | CH-4312 | 04 Empty | `THE_LAST_10_WINDOW_HAS_NO_EARLIER` | implemented | The last-10 window has no earlier rounds to set strokes gained against (none, or fewer than three with shots) |
 | 40413 | CH-4313 | 04 Empty | `THE_ROUND_FILTER_LEAVES_NO_ROUND` | implemented | The round filter leaves no round (a type, course, range or pick that matches nothing) |

@@ -1,9 +1,7 @@
 import { ChartColumn, Medal } from 'lucide-react';
-import Link from 'next/link';
 import type { ChTeamStats } from '../../data/stats-team';
 import { HowStatsCountLink } from '../../ui/StatTerm';
-import { isFiltered, previousWords, type ChFilter } from '../../data/stats-filter';
-import { Avatar } from '../../ui/Avatar';
+import { isFiltered, previousWords } from '../../data/stats-filter';
 import { EmptyState } from '../../ui/States';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { StatsTeamFirstRun } from './StatsTeamFirstRun';
@@ -15,12 +13,11 @@ import { formatSigned, NO_DATA } from '../../lib/format';
 import { PuttingRings, YardagePage } from './charts';
 import { PrintHead } from './PrintHead';
 import { TAPE_MIN_SPAN, TeamTape } from './TeamTape';
-import { teamPlayerHref } from './links';
 import { puttingNote } from './notes';
-import { LinkPending } from '../../shell/LinkPending';
 import { StatsTeamPhoneShs } from './StatsTeamPhoneShs';
 import { RetryNotice, ShowSeason, StatsTeamFrame, TeamCharts, TeamFilter, TeamFilterEmpty, TeamHeadActions } from './StatsTeamIslands';
 import { pluralWord } from '../../lib/plural';
+import { SeasonBests } from './SeasonBests';
 import { TeamInsight } from './StatsInsight';
 
 /**
@@ -75,10 +72,10 @@ export function StatsTeam({
                 <div className="ch-shs-dhead__id">
                   {/* L-052 (owner, 18 Nov 2026): the team and season over the title, as Roster and Tournaments set them; the line
                       under it says what the figures count. The team is named once, here. */}
-                  <span className="ch-shs-dhead__k">{[data.teamName, data.season].filter(Boolean).join('\u00a0· ')}</span>
+                  <span className="ch-shs-dhead__k">{[data.teamName, data.season, data.windowLabel].filter(Boolean).join('\u00a0· ')}</span>
                   <h1 className="ch-display">Team stats</h1>
                   {/* A roster that did not load is not "0 active players"; no figure sits in the head. */}
-                  <p>{[data.roundsError ? null : `${data.activeCount} active ${pluralWord(data.activeCount, 'player')}`, 'countable rounds only'].filter(Boolean).join('\u00a0· ')}</p>
+                  <p>{[data.roundsError ? null : `${data.activeCount} active ${pluralWord(data.activeCount, 'player')}`, 'counted rounds only'].filter(Boolean).join('\u00a0· ')}</p>
                 </div>
                 <div className="ch-shs-dhead__act">
                   {/* Never export a half-loaded window. */}
@@ -98,7 +95,7 @@ export function StatsTeam({
                     <SectionBoundary surface="stats.team.putting" label="Team putting" code="CH-4207">
                       <TeamPutting putting={data.putting} failed={data.puttsError} covered={covered} />
                     </SectionBoundary>
-                    <div id="ch-stl-bests">
+                    <div>
                       <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
                         <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
                       </SectionBoundary>
@@ -116,10 +113,10 @@ export function StatsTeam({
       }
     >
       <SectionGroup>
-        <PrintHead subject={[data.teamName, data.season, 'Team stats'].filter(Boolean).join(' · ')} />
+        <PrintHead subject={[data.teamName, data.season, data.windowLabel, 'Team stats'].filter(Boolean).join(' · ')} />
         <PageHero
           tight
-          eyebrow={[data.teamName, data.season].filter(Boolean).join(' · ')}
+          eyebrow={[data.teamName, data.season, data.windowLabel].filter(Boolean).join(' · ')}
           title="Team stats"
           figures={
             data.roundsError
@@ -136,9 +133,9 @@ export function StatsTeam({
           }
         >
           {/* The team is the eyebrow. A roster that did not load is not "0 active players". */}
-          {data.roundsError ? 'Countable rounds only' : (
+          {data.roundsError ? 'Counted rounds only' : (
             <>
-              <span className="ch-num">{data.activeCount}</span> active {pluralWord(data.activeCount, 'player')} &middot; countable rounds only &middot;{' '}
+              <span className="ch-num">{data.activeCount}</span> active {pluralWord(data.activeCount, 'player')} &middot; counted rounds only &middot;{' '}
               <HowStatsCountLink data-ctl="CTL-P004-016" />
             </>
           )}
@@ -174,7 +171,7 @@ export function StatsTeam({
             code={data.window === 'qualifiers' ? 'CH-4302' : 'CH-4301'}
             icon={data.window === 'qualifiers' ? Medal : ChartColumn}
             title={data.window === 'qualifiers' ? 'No qualifier rounds this season yet' : 'No 18-hole rounds in this window yet'}
-            body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post countable rounds.'}
+            body={data.window === 'qualifiers' ? 'Qualifier rounds appear here once they are posted as qualifying.' : 'Team stats fill in as players post counted rounds.'}
             action={data.window !== 'season' ? <ShowSeason /> : undefined}
           />
         ) : (
@@ -302,40 +299,5 @@ function TeamPutting({ putting, failed, covered }: { putting: ChTeamStats['putti
     <YardagePage title="Team putting" meta={`Make rate by distance · ${drawn} putts`} note={puttingNote(putting.bands)}>
       <PuttingRings bands={putting.bands} />
     </YardagePage>
-  );
-}
-
-function SeasonBests({ bests, filter, longestError, covered }: { bests: ChTeamStats['bests']; filter: ChFilter; longestError: boolean; covered: boolean }) {
-  const filtered = isFiltered(filter);
-  return (
-    <section className="ch-st-card">
-      <div className="ch-st-card__head">
-        <div>
-          <h2>Season bests</h2>
-          {/* CH-4317: the bests are the whole season's; they do not follow the filter. */}
-          <span data-ch-code={filtered ? 'CH-4317' : undefined}>{filtered ? 'Countable rounds since August · the filter does not apply here' : 'Countable rounds since August'}</span>
-        </div>
-      </div>
-      {bests.length === 0 && !longestError ? (
-        <EmptyState code="CH-4307" compact title="No season bests yet." body="Low round, most birdies and the rest appear once rounds are posted." />
-      ) : (
-        bests.map((b) => (
-          <div key={b.label} className="ch-best__r">
-            <span className="ch-best__k">{b.label}</span>
-            <Link data-ctl="CTL-P004-017" href={teamPlayerHref(b.playerId, filter)} className="ch-who" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <Avatar name={b.name} id={b.playerId} size={26} />
-              <span>
-                <b>{b.name}</b>
-                <span className="ch-who__m">{b.meta}</span>
-              </span>
-              <LinkPending />
-            </Link>
-            <span className={'ch-num ch-best__v' + (b.under ? ' is-under' : '')}>{b.value}</span>
-          </div>
-        ))
-      )}
-      {/* A best that could not be read is said so, not left out: the line would read as "nobody holed a long putt" (CH-4211). */}
-      {longestError && <RetryNotice code="CH-4211" title="The longest putt didn’t load" body="The other bests are right. Try again." covered={covered} />}
-    </section>
   );
 }

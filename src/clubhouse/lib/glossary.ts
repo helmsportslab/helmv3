@@ -13,5 +13,7 @@ export const TERMS = {
   /** One label for the handicap everywhere (L-044, L-103): "Handicap" in full, never "HCP" beside it. */
   handicap: { long: 'Handicap', short: 'Handicap' },
   gir: { long: 'Greens in regulation', short: 'GIR' },
+  /** A round the figures count: finished, a whole 9 or 18, practice out. One word for it on every page. */
+  countedRound: { long: 'Counted round', short: 'Counted' },
   fir: { long: 'Fairways hit', short: 'FIR' },
 } as const;

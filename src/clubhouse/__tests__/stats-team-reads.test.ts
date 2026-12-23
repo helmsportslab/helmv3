@@ -63,6 +63,15 @@ describe('Team stats reads', () => {
     expect(result.sgMix).toEqual({ measured: 20, estimated: 0, estimatedCounted: true });
   });
 
+  it('the ledger’s tournaments and calendar start with the round figures, as soon as the rounds are in: no fourth step', async () => {
+    const waves = readWaves();
+    tables.gate = waves.gate;
+    tables.current = base();
+    const { waves: depth } = await waves.run(loadTeamStats({ teamId: 't1', window: 'last10', filter: filterFor('last10'), ledger: true }));
+    expect(depth).toHaveLength(3);
+    expect(depth[2]).toEqual(expect.arrayContaining(['golf_round_stats_cache', 'golf_shots', 'golf_tournaments', 'golf_events']));
+  });
+
   it('which rounds were shot-tracked: the first shot of every hole of the window’s rounds, then only the rounds that did not reach the coverage floor', async () => {
     const asked: Array<{ ids: string[]; narrowed: boolean }> = [];
     const isMeasured = (f: Filters) => f.some(([k, a]) => k === 'select' && String(a[0]).includes('distance_to_hole_after'));
