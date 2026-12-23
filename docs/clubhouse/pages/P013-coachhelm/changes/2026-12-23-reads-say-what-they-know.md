@@ -26,8 +26,8 @@ Eight fixes to a read's date, its place on the page, and the player file.
   only to the coach who set it.
 - **The player's plan (CH-C36)** shows the goal, the drill and the practice
   sessions the coach's file shows. The goal is the one made from the plan's own
-  read, or none; a goal about something else no longer fills the place. The coach's private notes are never read
-  for it. A failed read says the plan didn't load.
+  read, or none; a goal about something else no longer fills the place. The coach's
+  private notes are never read for it. A failed read says the plan didn't load.
 - **The Monday brief (CH-C23)** opens the read its row names, and Back returns
   to the brief.
 - **Team board rows (CH-C39)** no longer fly in after the page has scrolled.
