@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { namesLeftOut } from '../ai-left-out';
+import { isLeftOutPlayer, namesLeftOut } from '../ai-left-out';
 import type { CoachChatContext } from '../context';
 
 /** One player who said no to AI, on the roster by the name given. Every name here is made up. */
@@ -48,6 +48,9 @@ describe('whether writing names a player who said no to AI', () => {
     ['Jon', 'Weiß', 'WEIẞ: 82'],
     ['mark', 'olin', 'mark shot 82'],
     ['Lee', 'van Dam', 'van dam shot 82'],
+    ['Anna', 'Smith-Lee', 'Lee shot 82'],
+    ['Ji-Won', 'Olin', 'Won’s 82 was rough'],
+    ['Mary-Jo', 'Olin', 'JO: 82'],
   ])('%s %s: “%s” does', (first, last, text) => {
     expect(said(first, last, text)).toBe(true);
   });
@@ -70,5 +73,20 @@ describe('whether writing names a player who said no to AI', () => {
     ['Unnamed', 'player', 'Every player brings water'],
   ])('%s %s: “%s” doesn’t', (first, last, text) => {
     expect(said(first, last, text)).toBe(false);
+  });
+});
+
+describe('whether a recruit is a player who said no to AI', () => {
+  it.each([
+    ['Sean O’Brien', 'Sean OBrien'],
+    ['Sean OBrien', "Sean O'Brien"],
+    ['J.T. Olin', 'JT Olin'],
+    ['José Olin', 'Jose Olin'],
+  ])('%s is %s', (player, recruit) => {
+    expect(isLeftOutPlayer({ roster: [], ai_left_out: [{ id: 'p1', name: player }] } as never, recruit)).toBe(true);
+  });
+
+  it('a different name isn’t', () => {
+    expect(isLeftOutPlayer({ roster: [], ai_left_out: [{ id: 'p1', name: 'Sean O’Brien' }] } as never, 'Sean Olin')).toBe(false);
   });
 });

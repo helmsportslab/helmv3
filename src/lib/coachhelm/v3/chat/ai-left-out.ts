@@ -93,7 +93,7 @@ const spellings = (s: string): string[] => [
     s
       .replace(CONTRACTION, ' ')
       .replace(APOSTROPHE, '')
-      .replace(/(?<!\p{L})\p{L}(?:\.\p{L})+(?!\p{L})\.?/gu, (initials) => initials.replace(/\./g, '')),
+      .replace(/(^|[^\p{L}])(\p{L}(?:\.\p{L})+)(?!\p{L})\.?/gu, (_, before: string, initials: string) => before + initials.replace(/\./g, '')),
   ),
 ];
 
@@ -108,9 +108,9 @@ const NO_NAME = 'Unnamed player';
  */
 export function namesLeftOut(who: CoachChatContext, text: string): boolean {
   const sentences = spellings(text);
-  const saidWord = (word: string, asWritten: boolean) => {
+  const saidWord = (word: string, asWritten: boolean, half: boolean) => {
     if (word.length < 2) return false;
-    const ordinary = ORDINARY_WORDS.has(word.toLowerCase());
+    const ordinary = ORDINARY_WORDS.has(word.toLowerCase()) || (half && word.length < 4);
     const forms = ordinary
       ? [`${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`, word.toUpperCase(), ...(asWritten ? [word] : [])]
       : [word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
@@ -119,14 +119,14 @@ export function namesLeftOut(who: CoachChatContext, text: string): boolean {
     const named = new RegExp(`(^|[^\\p{L}])(?:${forms.join('|')})${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu');
     return sentences.some((sentence) => named.test(sentence));
   };
-  const said = (name: string, asWritten: boolean) => spellings(name).some((word) => saidWord(word, asWritten));
+  const said = (name: string, asWritten: boolean, half = false) => spellings(name).some((word) => saidWord(word, asWritten, half));
   return (who.ai_left_out ?? []).some((p) => {
     const player = who.roster.find((r) => r.id === p.id);
     if (p.name === NO_NAME) return false;
     const whole = [player?.name, player?.first_name, player?.last_name, p.name].filter((n): n is string => !!n);
-    // Half of a hyphenated name counts when it is long enough not to be an everyday word (Ji-Won, "we won").
-    const halves = whole.flatMap((n) => n.split(/[\s\p{Pd}]+/u)).filter((half) => half.length > 3);
-    return whole.some((n) => said(n, true)) || [...p.name.split(/\s+/), ...halves].some((part) => said(part, false));
+    // Half of a hyphenated name counts too. A short one is often an everyday word (Ji-Won, "we won"), so only its capitalised forms do.
+    const halves = whole.flatMap((n) => n.split(/[\s\p{Pd}]+/u));
+    return whole.some((n) => said(n, true)) || p.name.split(/\s+/).some((part) => said(part, false)) || halves.some((half) => said(half, false, true));
   });
 }
 
@@ -152,7 +152,10 @@ export function freeWriting(who: CoachChatContext) {
 }
 
 /** Whether this is a left-out player's own full name: a recruit who has since joined the team. */
-export const isLeftOutPlayer = (who: CoachChatContext, name: string): boolean => (who.ai_left_out ?? []).some((p) => plain(p.name).toLowerCase() === plain(name).toLowerCase());
+export const isLeftOutPlayer = (who: CoachChatContext, name: string): boolean => {
+  const same = new Set(spellings(name.toLowerCase()));
+  return (who.ai_left_out ?? []).some((p) => spellings(p.name.toLowerCase()).some((s) => same.has(s)));
+};
 
 /** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
 function withNote(result: ToolResult, note: string): ToolResult {

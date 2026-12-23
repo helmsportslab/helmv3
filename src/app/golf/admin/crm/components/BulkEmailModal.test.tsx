@@ -206,6 +206,8 @@ describe('BulkEmailModal, one email each', () => {
 
   it('sends from Gmail to each coach by themselves once the CRM can, and leaves out whoever the server refuses', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 });
+    // The pause between two emails is a random two to six seconds; the longest would outlast the wait below.
+    const chance = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
       sending.one.mockResolvedValueOnce({ status: 'skipped', reason: 'Contacted 2 days ago' }).mockResolvedValue({ status: 'sent' });
       const { user } = open({ start: 'ready:first-email', sorted: true }, { configured: true, sentToday: 0, dailyCap: 50 });
@@ -215,6 +217,7 @@ describe('BulkEmailModal, one email each', () => {
       expect(sending.one.mock.calls.map(([sent]) => (sent as { coachId: string; cold: boolean }))).toMatchObject([{ coachId: 'a', cold: true }, { coachId: 'b', cold: true }]);
       expect(screen.getByText('Contacted 2 days ago')).toBeInTheDocument();
     } finally {
+      chance.mockRestore();
       vi.useRealTimers();
     }
   });
