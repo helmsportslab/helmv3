@@ -34,9 +34,15 @@ function keyframes(css: string, name: string): string {
 const names = (css: string) => [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]!);
 
 describe('ambient loops (production audit 2026-11-15)', () => {
-  it('Ask runs one infinite loop: the running step’s turning ring', () => {
+  // RD-010 (Nick's pick, 23 Dec 2026) adds the thinking line's highlight and its dot's ping: transform and opacity only.
+  it('Ask’s infinite loops: the running step’s turning ring, and the thinking line’s highlight and ping', () => {
     const loops = rules(ask).filter((r) => /\binfinite\b/.test(r.body));
-    expect(loops.map((r) => r.sel)).toEqual([':is(.ch-isl, .ch-ak-isl) .mk .arc']);
+    expect(loops.map((r) => r.sel)).toEqual([
+      ':is(.ch-isl, .ch-ak-isl) .mk .arc',
+      '.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl',
+      '.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before',
+      '.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after',
+    ]);
     expect(loops[0]!.body).toMatch(/animation: ch-spinner-turn /);
     // A finished or stopped step's ring stands still.
     expect(rules(ask).some((r) => r.sel.includes('.mk.is-rest .arc') && r.sel.includes('.mk.is-stopped .arc') && /animation: none/.test(r.body))).toBe(true);

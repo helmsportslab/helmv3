@@ -92,15 +92,25 @@
   }
 }
 
-/* Ask's thinking words (RD-010, Nick's pick, 23 Dec 2026): a soft light passes over them while the turn works. The one keyframe
-   that moves a background, and only there (styles/coachhelm-ask-a.css). A two-layer transform version drew the words twice in
-   WebKit, whose two animations drift apart, so it stays one element. */
-@keyframes ch-ask-shimmer {
+/* Ask's thinking line (RD-010): the highlight's window and its copy run this one, the copy in reverse, so only the light
+   moves; the dot's ping is the second. Their loops are set where they are used (coachhelm-ask-v2.css). */
+@keyframes ch-ask-think {
   from {
-    background-position: 100% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 0 0;
+    transform: translateX(100%);
+  }
+}
+@keyframes ch-ask-ping {
+  from {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.75);
   }
 }
 

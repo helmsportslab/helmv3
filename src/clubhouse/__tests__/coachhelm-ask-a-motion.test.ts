@@ -8,27 +8,11 @@ const ask = readFileSync(join(styles, 'coachhelm-ask-a.css'), 'utf8').replace(/\
 const tokens = readFileSync(join(styles, 'tokens.css'), 'utf8');
 
 describe('option A motion', () => {
-  // RD-010 (Nick's pick, 23 Dec 2026) adds one thing to "everything is ch-arrive": the thinking words shimmer.
-  it('adds no keyframes of its own: every animation is motion.css’s ch-arrive, plus the thinking words’ one shimmer', () => {
+  it('adds no keyframes of its own: every animation is motion.css’s ch-arrive', () => {
     expect(ask).not.toMatch(/@keyframes/);
     const names = [...ask.matchAll(/(?<![\w-])animation:\s*([a-z-]+)/g)].map((m) => m[1]).filter((n) => n !== 'none');
     expect(names.length).toBeGreaterThanOrEqual(9);
-    expect(new Set(names)).toEqual(new Set(['ch-arrive', 'ch-ask-shimmer']));
-    expect([...ask.matchAll(/ch-ask-shimmer/g)]).toHaveLength(1);
-    expect([...ask.matchAll(/\binfinite\b/g)]).toHaveLength(1);
-  });
-
-  it('the shimmer moves only the background, on a token, and stands still under Reduce Motion, Animations off and forced colours', () => {
-    const motion = readFileSync(join(styles, 'motion.css'), 'utf8');
-    expect(motion).toMatch(/@keyframes ch-ask-shimmer \{\s*from \{\s*background-position: 100% 0;\s*\}\s*to \{\s*background-position: 0 0;\s*\}\s*\}/);
-    expect(tokens).toContain('--ch-ask-dur-shimmer: 1.8s');
-    expect(tokens).toContain('--ch-ask-dur-shimmer: 0s');
-    const still = [...ask.matchAll(/([^{}]*\.hd\[data-working\] > \.t)\s*\{([^{}]*)\}/g)].filter((m) => /background-image: none;/.test(m[2]!));
-    expect(still.some((m) => m[1]!.includes("[data-motion='off']"))).toBe(true);
-    for (const query of ['prefers-reduced-motion: reduce', 'forced-colors: active']) {
-      const block = ask.slice(ask.lastIndexOf(`@media (${query})`));
-      expect(block, query).toMatch(/\.hd\[data-working\] > \.t \{\s*background-image: none;/);
-    }
+    expect(new Set(names)).toEqual(new Set(['ch-arrive']));
   });
 
   it('names its three new beats as tokens, and Animations off zeroes them', () => {

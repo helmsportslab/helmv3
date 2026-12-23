@@ -174,7 +174,7 @@ const DEFAULT_W = 318;
 const LEFT = 40;
 const TOP = 30;
 /** The rules' own depth, and the room under them for the dates. Paper across a desktop card is deeper, or the same rounds would read as a flat line. */
-const plotDepth = (W: number) => (W >= 520 ? 136 : 96);
+const plotDepth = (W: number) => (W >= 520 ? 176 : 154);
 const FOOT = 38;
 
 /** The finest round step that rules the span in seven lines or fewer, and the rules the span runs between. */
@@ -323,7 +323,7 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
           {block.points.map((p, i) =>
             // A long run keeps its line and its newest round; a point for every round would be a second, dotted line.
             n > 24 && i !== last && i !== at ? null : (
-              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (p.few ? ' is-few' : '') + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === last || i === at ? 4.5 : p.few ? 3.5 : 4}>
+              <circle key={`${p.label}-${i}`} className={'ch-aks-ruled__pt' + (p.few ? ' is-few' : '') + (i === last ? ' is-last' : '') + (i === at ? ' is-on' : '')} cx={x(i)} cy={y(p.value)} r={i === at ? 4.5 : 4}>
                 <title>{`${p.label}: ${fmt(p.value)}${p.few ? `, ${countOf(i)}` : ''}`}</title>
               </circle>
             ),

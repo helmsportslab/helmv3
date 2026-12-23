@@ -265,15 +265,16 @@
 
 /* The coach's message: right aligned, at most 82%, the bub fill, radius 22 22 6 22, 17 / 1.4. */
 .ch-ask.ch-ask-a .ch-ak-th .ch-th-user {
-  max-width: 82%;
+  max-width: min(300px, 100%);
   font: var(--ch-type-ask-message);
+  font-size: calc(16.5 * var(--ch-type-k-read));
   letter-spacing: 0;
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-th-user p {
-  padding: var(--ch-space-2) var(--ch-space-4);
-  border-radius: var(--ch-radius-xl) var(--ch-radius-xl) var(--ch-radius-tail) var(--ch-radius-xl);
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-panel) var(--ch-radius-panel) var(--ch-radius-tail) var(--ch-radius-panel);
   background: var(--ch-ask-a-bub);
-  box-shadow: none;
+  box-shadow: var(--ch-ask-a-bub-ring);
   color: var(--ch-ask-a-ink);
 }
 
@@ -1235,7 +1236,7 @@
 .ch-ask.ch-ask-a .ch-aka-work .hd,
 .ch-ask.ch-ask-a .ch-aka-work.is-open .hd {
   inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: var(--ch-space-6);
   gap: var(--ch-space-2);
   padding: 0;
   color: inherit;
@@ -1276,13 +1277,18 @@
 /* The line's key lies over the whole line, so the line itself is one element for the turn's life. */
 .ch-ask.ch-ask-a .ch-aka-work .hd .tg {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * (var(--ch-space-2) + var(--ch-space-0_5))) 0;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-md);
   background: none;
   cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-aka-work .hd .mk,
+.ch-ask.ch-ask-a .ch-aka-work .hd .mk svg {
+  inline-size: calc(var(--ch-space-4) - var(--ch-space-px));
+  block-size: calc(var(--ch-space-4) - var(--ch-space-px));
 }
 .ch-ask.ch-ask-a .ch-aka-work .tg:focus-visible,
 .ch-ask.ch-ask-a .ch-aka-work .op:focus-visible {
@@ -1302,28 +1308,45 @@
 .ch-ask.ch-ask-a .ch-aka-work .hd .mk.is-stopped .arc {
   stroke: var(--ch-ask-a-ink3);
 }
-/* RD-010, "Thinking": while it works the line leads with a still 8 pt green dot, not a ring, and a soft light passes over its
-   words (ink-3, ink, ink-3: the Build Doc's 260% background). One element, so the words can never draw twice.
-   Reduce Motion and Animations off: the words stand still in ink-2 (the motion block below). */
+/* RD-010, "Thinking": while it works the line leads with a green dot that pings, not a ring, and a darker highlight sweeps
+   its words. The words stay ink-3; over them a second copy in ink shows through a soft window. The window slides while its
+   copy slides back by as much, so the letters hold still (their loops: coachhelm-ask-v2.css). */
 .ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk svg {
   display: none;
 }
-.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::before {
+.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::before,
+.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
   content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
   inline-size: var(--ch-space-2);
   block-size: var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-gr);
 }
+.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk {
+  position: relative;
+}
+.ch-ask.ch-ask-a .ch-aka-work .hd[data-working] > .mk::after {
+  opacity: 0;
+}
 .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
-  background-image: linear-gradient(90deg, var(--ch-ask-a-ink3) 38%, var(--ch-ask-a-ink) 50%, var(--ch-ask-a-ink3) 62%);
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation:
-    ch-ask-shimmer var(--ch-ask-dur-shimmer) linear infinite,
-    ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards;
+  position: relative;
+  color: var(--ch-ask-a-ink3);
+}
+.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ch-ask-a-ink);
+  -webkit-mask-image: linear-gradient(90deg, transparent 10%, currentColor 50%, transparent 90%);
+  mask-image: linear-gradient(90deg, transparent 10%, currentColor 50%, transparent 90%);
+}
+.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before {
+  content: attr(data-words);
+  display: block;
 }
 
 /* The steps on their rail. The marks become dots: done, a green dot; running, a ring around a dot; later, a dim ring. */
@@ -1480,14 +1503,21 @@
   color: var(--ch-ask-a-ink);
   font-weight: var(--ch-fw-600);
 }
-.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child {
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-prose {
   color: var(--ch-ask-a-ink);
-  font: var(--ch-type-ask-headline);
-  letter-spacing: var(--ch-track-ask-headline);
+  font-size: calc(17 * var(--ch-type-k-read));
+  line-height: 1.55;
+  letter-spacing: -0.008em;
 }
-.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong,
-.ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child .ch-th-mention {
-  font-weight: inherit;
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-prose strong {
+  font-size: inherit;
+  font-weight: var(--ch-fw-600);
+}
+.ch-ask.ch-ask-a .ch-ak-say .ch-th-prose a {
+  text-decoration-line: underline;
+  text-decoration-color: var(--ch-ask-a-underline);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 .ch-ask.ch-ask-a .ch-aka-lead .ch-th-prose > .ch-th-p:first-child strong[data-ch-tone='gain'] {
   color: var(--ch-ask-a-gr);
@@ -1525,6 +1555,12 @@
   min-width: 0;
   padding: var(--ch-space-2) 0 0;
 }
+/* A chart stands open between two hairlines, with no box (RD-010). */
+.ch-ask.ch-ask-a .ch-aka-blk:has(.ch-aks-ruled) {
+  margin-block-start: calc(var(--ch-space-4) + var(--ch-space-0_5));
+  padding: var(--ch-space-4) 0 var(--ch-space-1_5);
+  border-block: var(--ch-hairline-w) solid var(--ch-ask-a-line);
+}
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > span {
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-block-title);
@@ -1532,6 +1568,7 @@
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-title > small {
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-ask-fact-label);
+  font-size: calc(13 * var(--ch-type-k-read));
 }
 .ch-ask.ch-ask-a .ch-aka-blk .ch-aks-src {
   color: var(--ch-ask-a-ink3);
@@ -1576,7 +1613,7 @@
 /* Trend: the line and its rounds in green, the reference it names a gold dashed rule. */
 .ch-ask.ch-ask-a .ch-aks-ruled__path {
   stroke: var(--ch-ask-a-grf);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__pt {
   fill: var(--ch-ask-a-grf);
@@ -1601,6 +1638,30 @@
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__rule {
   stroke: var(--ch-ask-a-line);
+}
+
+.ch-ask.ch-ask-a .ch-aks-ruled__rule {
+  stroke: var(--ch-ask-a-line2);
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__rule.is-minor {
+  stroke-dasharray: 2 4;
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__mean {
+  stroke-dasharray: none;
+}
+.ch-ask.ch-ask-a .ch-aks-ruled__axis {
+  fill: var(--ch-ask-a-ink3);
+  font-size: calc(12 * var(--ch-type-k-read));
+}
+.ch-ask.ch-ask-a .ch-aks-few {
+  color: var(--ch-ask-a-ink3);
+  font-size: calc(12.5 * var(--ch-type-k-read));
+}
+.ch-ask.ch-ask-a .ch-aka-blk .ch-aks-ask {
+  margin-block-start: var(--ch-space-3);
+  color: var(--ch-ask-a-gr);
+  font-size: calc(14 * var(--ch-type-k-read));
+  font-weight: var(--ch-fw-600);
 }
 
 /* A chart designed for the question (studio/Chart.tsx), in the grammar of the cards around it: a row is its name, its sample in
@@ -1766,6 +1827,7 @@
   margin: 0 0 var(--ch-space-1);
   color: var(--ch-ask-a-ink3);
   font: var(--ch-type-footnote);
+  font-size: calc(13 * var(--ch-type-k-read));
 }
 .ch-ask.ch-ask-a .ch-aka-src ul {
   margin: 0;
@@ -1784,11 +1846,12 @@
   inline-size: 100%;
   min-block-size: 44px;
   margin: 0;
-  padding: var(--ch-space-1_5) 0;
+  padding: calc(var(--ch-space-3) - var(--ch-space-px)) 0;
   border: 0;
   background: none;
   color: var(--ch-ask-a-ink);
   font: var(--ch-type-ask-work);
+  font-size: calc(14.5 * var(--ch-type-k-read));
   text-align: start;
 }
 .ch-ask.ch-ask-a button.ch-aka-src__open {
@@ -1799,6 +1862,7 @@
   min-inline-size: var(--ch-space-5);
   color: var(--ch-ask-a-gr);
   font-weight: var(--ch-fw-600);
+  font-size: calc(13 * var(--ch-type-k-read));
 }
 .ch-ask.ch-ask-a .ch-aka-src__open .t {
   flex: 1;
@@ -1864,7 +1928,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ch-space-2);
-  margin: var(--ch-space-4) 0 0;
+  margin: var(--ch-space-2) 0 0;
 }
 .ch-ask.ch-ask-a .ch-ak-turn > .chips li + li {
   border-top: 0;
@@ -2829,8 +2893,8 @@
 }
 
 /* Step 11, motion (MOTION.md). Every arrival below rides the existing ch-arrive keyframe (motion.css): it plays from the value
-   a rule names in --ch-arrive-o / --ch-arrive-t to the element's own, transform and opacity only. The one other keyframe is the
-   thinking words' shimmer (RD-010), also motion.css's, above with the status line.
+   a rule names in --ch-arrive-o / --ch-arrive-t to the element's own, transform and opacity only. The thinking line's two
+   loops (RD-010) are coachhelm-ask-v2.css's.
    Reduce Motion is base.css's one rule (a 180 ms opacity fade, nothing travels); a rule here that is only a fade opts in to
    --ch-rm-animation so its fade stays, and the last block drops the travel from each. */
 
@@ -2994,27 +3058,11 @@
     transform: none;
     transition: none;
   }
-  /* The shimmer is off: the words stand in ink-2. */
-  .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
-    background-image: none;
-    color: var(--ch-ask-a-ink2);
-    -webkit-text-fill-color: currentColor;
-    animation: none;
-  }
   .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-ev {
     --ch-arrive-o: 0;
     --ch-arrive-t: none;
     --ch-rm-animation: var(--ch-dur-quick);
   }
-}
-
-/* Animations off: the same still words (the durations are already 0). */
-.ch-ask.ch-ask-a:where([data-motion='off']) .ch-aka-work.is-live .hd[data-working] > .t,
-.ch-ask.ch-ask-a:where([data-motion='off'] *) .ch-aka-work.is-live .hd[data-working] > .t {
-  background-image: none;
-  color: var(--ch-ask-a-ink2);
-  -webkit-text-fill-color: currentColor;
-  animation: none;
 }
 
 /* ── Answer block (design "Stat answer"): the figure and the bands it is made of, one card ─────────────────────────── */
@@ -3329,6 +3377,24 @@
 }
 
 /* A draft handed to Messages: who it reaches, in a quiet line, then the words as the message will read. */
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed {
+  margin-top: calc(var(--ch-space-5) + var(--ch-space-0_5));
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .t {
+  font-size: calc(16 * var(--ch-type-k-read));
+  line-height: 1.45;
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .s {
+  color: var(--ch-ask-a-ink3);
+  font-size: calc(12.5 * var(--ch-type-k-read));
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .keys {
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed .keys .ch-btn svg {
+  inline-size: var(--ch-space-4);
+  block-size: var(--ch-space-4);
+}
 .ch-ask.ch-ask-a .ch-ak-handoff .ch-ak-reach {
   display: flex;
   align-items: baseline;
@@ -3360,10 +3426,5 @@
   .ch-ask.ch-ask-a .ch-ak-out,
   .ch-ask.ch-ask-a .ch-aka-stat {
     border: 1px solid CanvasText;
-  }
-  .ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t {
-    background-image: none;
-    color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
   }
 }
