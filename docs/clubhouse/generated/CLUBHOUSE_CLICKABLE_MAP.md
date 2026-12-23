@@ -2876,9 +2876,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-174 72 `Button` "Link {plural}" (button, onClick)
 - CTL-P016-068 98 `Button` "Enter a score" (button, href)
 - CTL-P016-069 254 `Button` "Link round" (button, onClick)
-- CTL-P016-070 286 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
-- CTL-P016-071 297 `summary` "Link to an event…" (button)
-- CTL-P016-072 322 `Button` "Not a tournament round" (button, onClick)
+- CTL-P016-070 287 `summary` "Links to {eventName} {· {roundOption}|{…" (button)
+- CTL-P016-071 298 `summary` "Link to an event…" (button)
+- CTL-P016-072 323 `Button` "Not a tournament round" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/LiveRound.tsx`
 
@@ -2894,16 +2894,16 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P016-079 252 `Button` "Open the lineup" (button, href) CH-16370
 - CTL-P016-080 354 `Button` "Keep playing" (button, onClick) CH-16570
 - CTL-P016-081 357 `Button` "Finish round" (button, onClick) CH-16570
-- CTL-P016-082 475 `button` "{body} , {edit score|enter scor…" (button, onClick)
-- CTL-P016-083 489 `Button` "Score {name} by hole" (button, onClick)
-- CTL-P016-084 493 `Button` "{Edit|Enter} score for {name}" (button, onClick)
-- CTL-P016-158 766 `Button` "{keep}" (button, onClick)
-- CTL-P016-159 769 `Button` "{use}" (button, onClick)
-- CTL-P016-085 776 `Button` "{Unlink round|Clear score}" (button, onClick)
-- CTL-P016-086 780 `Button` "Cancel" (button, onClick)
-- CTL-P016-087 783 `Button` "Save score" (button, onClick)
-- CTL-P016-088 818 `Button` "Score hole by hole instead" (button, onClick)
-- CTL-P016-089 881 `button` "Save (Enter) (ledger)" (button)
+- CTL-P016-082 476 `button` "{body} , {edit score|enter scor…" (button, onClick)
+- CTL-P016-083 490 `Button` "Score {name} by hole" (button, onClick)
+- CTL-P016-084 494 `Button` "{Edit|Enter} score for {name}" (button, onClick)
+- CTL-P016-158 767 `Button` "{keep}" (button, onClick)
+- CTL-P016-159 770 `Button` "{use}" (button, onClick)
+- CTL-P016-085 777 `Button` "{Unlink round|Clear score}" (button, onClick)
+- CTL-P016-086 781 `Button` "Cancel" (button, onClick)
+- CTL-P016-087 784 `Button` "Save score" (button, onClick)
+- CTL-P016-088 819 `Button` "Score hole by hole instead" (button, onClick)
+- CTL-P016-089 882 `button` "Save (Enter) (ledger)" (button)
 
 ### `src/clubhouse/screens/tournaments/PlayerEvent.tsx`
 
@@ -2959,7 +2959,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/tournaments/WhoCounted.tsx`
 
-- CTL-P016-120 101 `button` "{name} round {number}: {scoreWo…" (button, onClick)
+- CTL-P016-120 102 `button` "{name} round {number}: {scoreWo…" (button, onClick)
 
 ### `src/clubhouse/screens/tournaments/compare/CompareGrid.tsx`
 

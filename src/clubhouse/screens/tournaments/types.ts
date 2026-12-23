@@ -203,6 +203,8 @@ export interface ChTourPlayerRound {
    * changed, D-82); left out for an entered score.
    */
   cardOpen?: boolean;
+  /** The linked round's holes when they aren't the event's (a nine in an eighteen-hole event): it has no total here. */
+  wrongHoles?: number;
   /** Hole-by-hole scores exist (a totals-only round counts in team scores, never in hole figures). */
   holesKnown: boolean;
   /** Strokes-gained data exists for this round (the design's shot dot). */
@@ -671,6 +673,8 @@ export interface ChTourLinkCandidate {
   courseName: string | null;
   score: number;
   toPar: number | null;
+  /** Its holes, when it isn't an eighteen. */
+  holes?: number;
   /** `ambiguous`: two event rounds fit it as well, or two of the player's rounds fit this one, so the coach picks. */
   suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low'; ambiguous?: boolean } | null;
 }
@@ -907,6 +911,8 @@ export interface ChTourLivePlayer {
   count: ChTourCount;
   lastPostAt: string | null;
   projection: { total: number; lo: number; hi: number; countOdds: number | null } | null;
+  /** The linked round's holes when they aren't the event's: no live score, and the lane says so. */
+  wrongHoles?: number;
 }
 
 /** What the live screen starts from (the snapshot RPC, 5L.8.2); `live-model.ts` derives the view from it. */

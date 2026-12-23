@@ -84,6 +84,22 @@ describe('linkTournamentRound', () => {
     await expect(linkTournamentRound(ID, P2, R3)).resolves.toEqual({ success: true, data: null });
     expect(state.calls).toEqual(['insert golf_tournament_player_rounds']);
   });
+
+  it('refuses a nine for an eighteen-hole event, and an eighteen for a nine-hole one, and writes nothing', async () => {
+    state.rows.golf_tournaments = { holes_per_round: 18 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 9 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toMatchObject({ success: false, code: 'wrong_holes' });
+    state.rows.golf_tournaments = { holes_per_round: 9 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 18 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toMatchObject({ success: false, code: 'wrong_holes' });
+    expect(state.calls).toEqual([]);
+  });
+
+  it('links a nine to a nine-hole event', async () => {
+    state.rows.golf_tournaments = { holes_per_round: 9 };
+    state.rows.golf_rounds = { player_id: P2, holes_played: 9 };
+    await expect(linkTournamentRound(ID, P2, R3)).resolves.toEqual({ success: true, data: null });
+  });
 });
 
 describe('publishTournamentLineup', () => {

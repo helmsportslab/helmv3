@@ -397,8 +397,8 @@ async function linkTournamentRoundImpl(roundEventId: string, playerId: string, r
     const length = await roundLength(c, roundEventId);
     if (length === 'failed') return refuse('failed');
     // Only a card of plainly the other length: a withdrawal's 12 holes still belong to an 18-hole round.
-    const holes = owner.data.holes_played ?? 18;
-    if (length === 9 ? holes > 9 : holes === 9) return refuse('holes_differ');
+    const holes = owner.data.holes_played;
+    if (holes != null && (length === 9 ? holes > 9 : holes === 9)) return refuse('wrong_holes');
     const now = await scoreNow(c, roundEventId, playerId);
     if ('error' in now) return refused('linkTournamentRound', now.error);
     const other = now.row && now.row.roundId !== roundId && (now.row.roundId != null || now.row.total != null);

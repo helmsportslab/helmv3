@@ -196,7 +196,7 @@ describe('a link never replaces a saved score unasked (tournaments-16)', () => {
   });
 
   it('a nine-hole round can’t fill an 18-hole round', async () => {
-    await expect(linkTournamentRound(RE, P, OTHER)).resolves.toMatchObject({ success: false, code: 'holes_differ' });
+    await expect(linkTournamentRound(RE, P, OTHER)).resolves.toMatchObject({ success: false, code: 'wrong_holes' });
     expect(score()).toBeUndefined();
   });
 

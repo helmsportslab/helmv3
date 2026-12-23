@@ -215,4 +215,35 @@ describe('linkedRoundOf (a tournament scored hole by hole)', () => {
   it('a completed round keeps its own total, whatever the holes add to', () => {
     expect(linkedRoundOf(r({ status: 'completed', total_score: 71 }), { n: 18, sum: 99 }, true)).toMatchObject({ total: 71, completed: true });
   });
+
+  it('a posted nine never counts in an eighteen-hole event, and says how many holes it has', () => {
+    const nine = r({ status: 'completed', total_score: 38, holes_played: 9 });
+    expect(linkedRoundOf(nine, { n: 9, sum: 38 }, true, 18)).toEqual({ total: null, completed: false, submitted: true, holes: true, shots: false, wrongHoles: 9 });
+    expect(linkedRoundOf(nine, { n: 9, sum: 38 }, true, 9)).toMatchObject({ total: 38, completed: true });
+  });
+
+  it('a posted eighteen never counts in a nine-hole event', () => {
+    expect(linkedRoundOf(r({ status: 'completed', total_score: 74 }), { n: 18, sum: 74 }, true, 9)).toMatchObject({ total: null, completed: false, wrongHoles: 18 });
+  });
+
+  it('an open card is finished at the event’s holes, not at the round’s own', () => {
+    expect(linkedRoundOf(r({ holes_played: 9 }), { n: 9, sum: 38 }, true, 18)).toMatchObject({ total: null, completed: false });
+    expect(linkedRoundOf(r({ holes_played: 9 }), { n: 18, sum: 76 }, true, 18)).toMatchObject({ total: 76, completed: true });
+  });
+
+  it('a round that doesn’t say how many holes it has keeps its total', () => {
+    expect(linkedRoundOf(r({ status: 'completed', total_score: 71, holes_played: null }), undefined, false, 18)).toMatchObject({ total: 71, completed: true });
+  });
+});
+
+describe('shapeEvent: a nine linked to an eighteen-hole round', () => {
+  it('leaves the nine out of the team score and says why, rather than counting 38 as a round', () => {
+    const raw = rowsOf(ready.desks.e33!.event);
+    const theo = raw.playerRounds.find((p) => p.player_id === 'theo' && p.round_event_id === 'e33-r1')!;
+    raw.linked = { ...raw.linked, [theo.round_id!]: linkedRoundOf({ status: 'completed', total_score: 38, strokes_gained_total: null, holes_played: 9 }, { n: 9, sum: 38 }, true, 18) };
+    const shaped = shapeEvent(raw, NOW);
+    // As a disqualified 70 does: the next score counts instead.
+    expect(shaped.team.rounds[0]!.total).toBe(292);
+    expect(shaped.playerRounds.find((p) => p.playerId === 'theo' && p.roundNumber === 1)).toMatchObject({ total: null, toPar: null, wrongHoles: 9 });
+  });
 });

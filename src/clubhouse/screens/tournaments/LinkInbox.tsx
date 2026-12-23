@@ -265,6 +265,7 @@ function LinkRow({
           <div className="ch-tour-links-muted">
             {tourDay(c.date)}
             {c.courseName ? ` · ${c.courseName}` : ''} · <span className="ch-num">{c.score}</span> (<span className="ch-num">{formatToPar(c.toPar)}</span>)
+            {c.holes != null ? ` · ${plural(c.holes, 'hole')}` : ''}
           </div>
         </div>
       </div>

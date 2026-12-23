@@ -20,6 +20,7 @@ export function countWords(pr: ChTourPlayerRound | null, cancelled = false, open
   if (pr.status === 'dq') return 'Disqualified';
   // Out of the team score as a confirmed DQ is (scoring.ts); the words keep it provisional, since it can still change.
   if (pr.status === 'dq_pending') return 'Disqualification pending, not counted';
+  if (pr.wrongHoles != null) return `${plural(pr.wrongHoles, 'hole')}, not counted`;
   switch (pr.count) {
     case 'counted':
       return open ? 'Counting so far' : 'Counted';

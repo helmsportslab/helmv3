@@ -433,6 +433,7 @@ function Lanes({ lanes, nameOf, phone, onEnter, onHoles, editable, holes }: { la
 function thruWords(l: ChTourLivePlayer, holes: number): string {
   if (l.status === 'wd') return 'WD';
   if (l.status === 'dq' || l.status === 'dq_pending') return 'DQ';
+  if (l.wrongHoles != null) return `${plural(l.wrongHoles, 'hole')}, not counted`;
   if (l.thru == null) return 'Not started';
   return l.thru >= holes ? 'F' : `Thru ${l.thru}`;
 }

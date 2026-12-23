@@ -78,9 +78,10 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
 
   const progress = field.map((f) => {
     const p = f.row;
-    // A linked round's holes are drawn whether or not it is finished; it is "live" only while it has no total.
+    // A linked round's holes are drawn whether or not it is finished; it is "live" only while it has no total. A round of
+    // another length (`wrongHoles`) has no total either, but it is over and can't count here.
     const prog = p?.roundId ? progressOf(holes.get(p.roundId) ?? []) : null;
-    const live = prog && p?.total == null && prog.thru > 0 && prog.toPar != null ? { thru: prog.thru, toPar: prog.toPar } : null;
+    const live = prog && p?.total == null && p?.wrongHoles == null && prog.thru > 0 && prog.toPar != null ? { thru: prog.thru, toPar: prog.toPar } : null;
     return { f, prog, live };
   });
 
@@ -104,6 +105,7 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
       count: countOf(f.role, f.playerId, result),
       lastPostAt: null,
       projection: null,
+      ...(p?.wrongHoles != null ? { wrongHoles: p.wrongHoles } : {}),
     };
   });
   // The lineup in spot order, then individuals by name order of arrival.

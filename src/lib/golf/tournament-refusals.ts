@@ -44,14 +44,14 @@ export const TOUR_REFUSAL_CODES = [
   'reopen_first',
   /** The GolfHelm round to link is not that player's. */
   'not_their_round',
-  /** The GolfHelm round is nine holes and the tournament round 18, or the other way round. */
-  'holes_differ',
   /** The score is not what the coach's screen showed: another save landed first (the answer carries it). */
   'score_changed',
   /** The score is a linked GolfHelm round: a typed total takes its place only on the coach's yes. */
   'score_linked',
   /** The player already has a score for the round: a link takes its place only on the coach's yes. */
   'score_exists',
+  /** The GolfHelm round to link isn't as long as the event's rounds (a nine for an eighteen-hole event). */
+  'wrong_holes',
   /** Anything else: the error is reported, the copy is generic. */
   'failed',
 ] as const;
@@ -109,10 +109,10 @@ export const TOUR_REFUSAL_COPY: Record<TourRefusalCode, string> = {
   round_closed: 'This round is finished. Reopen it to change its scores.',
   official: 'The results are official, so scores can’t change. Reopen a round first.',
   not_their_round: 'That GolfHelm round isn’t this player’s.',
-  holes_differ: 'That round isn’t the same length as this tournament round, so it can’t be linked to it.',
   score_changed: 'This score changed while you had it open. Check the saved score, then save again.',
   score_linked: 'This score comes from a logged round. Say yes to replace it with a typed total.',
   score_exists: 'This player already has a score for that round. Say yes to replace it.',
+  wrong_holes: 'That round doesn’t have the same number of holes as this event, so its score can’t count here.',
   event_taken: 'That calendar event is already a round of another tournament.',
   failed: 'It didn’t save. Try again.',
 };

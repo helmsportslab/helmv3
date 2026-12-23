@@ -14,6 +14,7 @@
  *   - a round's par: the tee's total par, else the course's, else 72 (36 for nine holes) — the one stand-in, because a
  *     round's par is not nullable in the view and a round with no course still has to read to par.
  */
+import { wrongHoles } from '@/lib/golf/tournaments/round-holes';
 import { formatOf, teamEvent, teamRound, type ChTourPlayerScore, type ChTourTeamRound as EngineTeamRound } from '../screens/tournaments/scoring';
 import { placeField, recordFromFinish, type ChTourRecord as EngineRecord, type ChTourTiebreak } from '../screens/tournaments/standings';
 import type {
@@ -202,20 +203,26 @@ export interface TourLinkedRound {
   submitted?: boolean;
   holes: boolean;
   shots: boolean;
+  /** The round's holes, when they aren't the event's: its total can't count here, so there is none. */
+  wrongHoles?: number;
 }
 
 /**
  * What a linked golf_rounds row brings to the tournament. A round still in progress whose every hole is scored is a
  * finished card: its total is the holes' sum, so a tournament scored hole by hole (the round the coach or player keeps in
  * golf_rounds and golf_holes) reaches the desk without a second score store. The round stays Fairway's: submitting it
- * there later completes it with the same holes. A completed round's total is its own.
+ * there later completes it with the same holes. A completed round's total is its own. `eventHoles` is what the event plays: an open
+ * card is finished at that many, and a round of another length (a nine in an eighteen-hole event) brings no total.
  */
 export function linkedRoundOf(
   r: { status: string | null; total_score: number | null; strokes_gained_total: number | null; holes_played: number | null },
   card: { n: number; sum: number } | undefined,
   hasHoles: boolean,
+  eventHoles?: number | null,
 ): TourLinkedRound {
-  const full = r.status !== 'completed' && card != null && card.n >= (r.holes_played ?? 18);
+  const full = r.status !== 'completed' && card != null && card.n >= Math.max(eventHoles ?? 0, r.holes_played ?? 18);
+  const played = r.status === 'completed' ? r.holes_played : full ? card.n : null;
+  if (played != null && wrongHoles(played, eventHoles)) return { total: null, completed: false, submitted: r.status === 'completed', holes: hasHoles, shots: r.strokes_gained_total != null, wrongHoles: played };
   return { total: full ? card.sum : r.total_score, completed: r.status === 'completed' || full, submitted: r.status === 'completed', holes: hasHoles, shots: r.strokes_gained_total != null };
 }
 
@@ -412,6 +419,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
         trust: TRUST_OF_ROUND[view.status],
         roundId: row?.round_id ?? null,
         ...(row?.round_id && linked ? { cardOpen: !linked.submitted } : {}),
+        ...(linked?.wrongHoles != null && row?.entered_total == null ? { wrongHoles: linked.wrongHoles } : {}),
         holesKnown: !!linked?.holes && row?.entered_total == null,
         shotData: !!linked?.shots && row?.entered_total == null,
         count: countOf(s.role, s.playerId, result),

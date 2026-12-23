@@ -348,7 +348,10 @@ async function readEvents(ctx: TourCtx, tz: string, opts: { ids?: string[]; own?
     scored.set(h.round_id, { n: c.n + 1, sum: c.sum + (h.score ?? 0) });
   }
   const linked: Record<string, TourLinkedRound> = {};
-  for (const r of linkedRows) linked[r.id] = linkedRoundOf(r, scored.get(r.id), withHoles.has(r.id));
+  const tourHoles = new Map(ts.map((t) => [t.id, t.holes_per_round]));
+  const eventHoles = new Map(rounds.map((r) => [r.round_event_id, tourHoles.get(r.tournament_id)]));
+  const holesOf = new Map(playerRounds.map((p) => [p.round_id, eventHoles.get(p.round_event_id)]));
+  for (const r of linkedRows) linked[r.id] = linkedRoundOf(r, scored.get(r.id), withHoles.has(r.id), holesOf.get(r.id));
 
   const courseIds = [...new Set([...ts.map((t) => t.course_id), ...rounds.map((r) => r.course_id)].filter((x): x is string => !!x))];
   const teeIds = [...new Set(rounds.map((r) => r.tee_id).filter((x): x is string => !!x))];
@@ -421,10 +424,10 @@ async function linkTeaser(ctx: TourCtx, events: ChTourEvent[]): Promise<{ candid
   };
 }
 
-const candidateOf = (r: TourLinkCandidateRow, startedAt: string | null = null): LinkCandidateRound => ({ id: r.round_id, playerId: r.player_id, date: r.round_date, courseId: r.course_id, courseName: r.course_name, score: r.total_score, roundType: r.round_type, startedAt });
+const candidateOf = (r: TourLinkCandidateRow, startedAt: string | null = null): LinkCandidateRound => ({ id: r.round_id, playerId: r.player_id, date: r.round_date, courseId: r.course_id, courseName: r.course_name, score: r.total_score, roundType: r.round_type, holes: r.holes_played, startedAt });
 
 function eventRoundsOf(events: readonly ChTourEvent[]): LinkEventRound[] {
-  return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null })));
+  return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null, holes: e.format.holes })));
 }
 
 /**
@@ -1055,6 +1058,7 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
             courseName: row.course_name,
             score: row.total_score ?? 0,
             toPar: row.score_to_par,
+            ...(row.holes_played != null && row.holes_played !== 18 ? { holes: row.holes_played } : {}),
             suggestion: s.match ? { eventId: eventOf.get(s.match.eventRound.roundEventId) ?? s.match.eventRound.tournamentId, roundEventId: s.match.eventRound.roundEventId, roundNumber: s.match.eventRound.roundNumber, confidence: s.match.confidence, ...(s.ambiguous ? { ambiguous: true } : {}) } : null,
           };
         }),

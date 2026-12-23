@@ -75,6 +75,24 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(team.kind).toBe('complete');
   });
 
+  it('leaves a linked round of another length out of the live score, and says how many holes it has', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga', wrongHoles: 9 }), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 74), pr('e', 'lineup', 5, 73)]);
+    const holes = new Map([['ga', Array.from({ length: 9 }, (_, i) => hole('ga', i + 1, 4, 4))]]);
+    const { lanes, team } = buildLive(e, round, holes);
+    // Nobody is on the course: the other four make the team's score, as on the desk.
+    expect(team).toMatchObject({ kind: 'complete', total: 292, toPar: 4 });
+    expect(team.counting).not.toContain('a');
+    expect(lanes.find((l) => l.playerId === 'a')).toMatchObject({ thru: null, toPar: null, count: 'dropped', wrongHoles: 9 });
+    expect(lanes.find((l) => l.playerId === 'b')!.wrongHoles).toBeUndefined();
+  });
+
+  it('counts the players still out without a round of another length', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga', wrongHoles: 9 }), pr('b', 'lineup', 2, null, { roundId: 'gb' }), pr('c', 'lineup', 3, 73)]);
+    const holes = new Map([['ga', [hole('ga', 1, 4, 2)]], ['gb', [hole('gb', 1, 4, 5)]]]);
+    const { team } = buildLive(e, round, holes);
+    expect(team).toMatchObject({ kind: 'live', toPar: 2, counting: ['b', 'c'] });
+  });
+
   it('keeps a withdrawn or disqualified player out of the count and says so', () => {
     const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 74), pr('e', 'lineup', 5, 76, { status: 'dq' })]);
     const { lanes, team } = buildLive(e, round);
