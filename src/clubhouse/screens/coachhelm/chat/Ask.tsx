@@ -11,8 +11,6 @@ import type { AskArtifact } from './parts/artifacts';
 import { ChevronDown, MessagesSquare, PanelLeftOpen, Settings2, SquarePen } from 'lucide-react';
 import { Modal } from '../../../ui/Modal';
 import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
-import { useRouter } from 'next/navigation';
-import { announceLanding } from '../../../shell/quick-chat/landing';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { stillBeingAnswered, useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../../data/coachhelm-chat-error';
@@ -22,18 +20,16 @@ import { answerNeverCame, pendingApproval, type EvidenceFocus } from '../../../d
 import { useChPhone } from '../../../lib/use-phone';
 import { useOnline } from '../../../lib/use-online';
 import { noteSendSource } from './send-source';
-import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Icon } from '../../../ui/Icon';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { useToast } from '../../../ui/Toast';
 import { Tooltip } from '../../../ui/Tooltip';
-import { DeskTop, PhoneTop, usePhoneTabsHidden } from '../../../shell/phone-chrome';
+import { PhoneTop, usePhoneTabsHidden } from '../../../shell/phone-chrome';
 import { AskComposer, useRefuseOffline } from './Composer';
 import { askDraftKey, useAskKept, useSeedOnce } from './drafts';
 import { AskEvidencePanel } from './EvidencePanel';
 import { conversationHref, HistoryDrawer, HistoryPanel } from './History';
 import { cleanChatTitle, deleteChat, readChatTitle, renameChat, restoreChat } from '../../../data/coachhelm-chat-manage';
-import { AskHomeV2 } from './Home';
 import { AskHomeA } from './HomeA';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
 import { useViewSwitch } from '../use-view-switch';
@@ -46,11 +42,9 @@ import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
 import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
 
-import { AskLook, type ChAskLook } from './look';
 import { useJoinedRun } from './joined-run';
 import { useKeepChat, useOpenedChat } from './left-chats';
 import { AskOfflineQueue, useOfflineQueue } from './offline-queue';
-export type { ChAskLook } from './look';
 
 /** The chat implementation: the production hook, or a stand-in for the preview and the tests (nothing goes over the network). */
 export type ChAskChat = typeof useCoachHelmChat;
@@ -69,31 +63,16 @@ const NEW_CHAT = 'new';
 /** A desktop window too narrow for the chats, the conversation and the evidence together (the `has-panel.has-evidence` grid). */
 const narrowDesktop = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1440px)').matches === true;
 
-/** The team's name beside the sub-tab strip: a label, not a switcher (the shell owns the active team). */
-function TeamLabel({ name }: { name: string }) {
-  return (
-    <span className="ch-ask-team">
-      <i aria-hidden="true" />
-      {name}
-    </span>
-  );
-}
-
 /**
  * The frame the states without a chat share. The switch (so the Team page is one tap away) is the route's, above this view
- * (SwitchFrame, N13C-67); on a desk the team's name follows it in the top bar.
+ * (SwitchFrame, N13C-67).
  */
-function AskFrame({ team, look, children }: { team?: string; look?: ChAskLook; children: ReactNode }) {
+function AskFrame({ children }: { children: ReactNode }) {
   const phone = useChPhone();
   const back = useAskBack();
   return (
-    <main className={'ch-ask is-plain' + (phone ? ' is-phone' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" data-ask-look={look} data-ch-code="CH-13820">
+    <main className={'ch-ask is-plain ch-ask-a' + (phone ? ' is-phone' : '')} aria-label="Ask CoachHelm" data-ch-code="CH-13820">
       {phone && <PhoneTop back={back} title="CoachHelm" />}
-      {!phone && team && look !== 'a' && (
-        <DeskTop>
-          <TeamLabel name={team} />
-        </DeskTop>
-      )}
       <div className="ch-ask-plain">{children}</div>
     </main>
   );
@@ -117,28 +96,27 @@ export function askScope(question: string, team: string, names: readonly string[
 }
 
 /** `rate`: how a thumb on an answer is saved. The server action in production; the preview hands in a stand-in. */
-export function Ask({ load, chat = useCoachHelmChat, initial, slashFlags, rate = rateAnswer, look }: { slashFlags?: { plans: boolean; lineup: boolean }; load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer; /** Said by every page. When it could be left out, players kept the old look while coaches moved on (17 Dec 2026). */ look: ChAskLook | undefined }) {
+export function Ask({ load, chat = useCoachHelmChat, initial, rate = rateAnswer }: { load: ChAskLoad; chat?: ChAskChat; initial?: ChAskInitial; rate?: RateAnswer;}) {
   if (load.status === 'noRoster') {
     return (
-      <AskFrame team={load.teamName} look={look}>
+      <AskFrame>
         <AskNoRoster />
       </AskFrame>
     );
   }
   if (load.status === 'failed') {
     return (
-      <AskFrame look={look}>
+      <AskFrame>
         <AskInputsFailed />
       </AskFrame>
     );
   }
   // A different conversation is a different chat: the hook reads its starting messages once.
-  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} slashFlags={slashFlags} rate={rate} look={look} />;
+  return <AskChat key={load.data.notFound ? 'gone' : (load.data.thread?.id ?? 'new')} data={load.data} useChatImpl={chat} initial={initial} rate={rate} />;
 }
 
-function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; slashFlags?: { plans: boolean; lineup: boolean }; rate: RateAnswer; look?: ChAskLook }) {
+function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useChatImpl: ChAskChat; initial?: ChAskInitial; rate: RateAnswer }) {
   const phone = useChPhone();
-  const router = useRouter();
   // The switch to the Team page (a player's: Board, Standing, Deep dive) is the route's, mounted once above this view in the same
   // place as on every other view (SwitchFrame, N13C-67, N13P-18). A tap there draws the next view's skeleton in place of the chat.
   const online = useOnline();
@@ -231,13 +209,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   // It ran out on this visit, in front of the player, rather than before the page opened.
   const ranOutLive = data.allowance !== 'out';
   const pending = pendingApproval(chat.messages);
-  const showHome = chat.messages.length === 0 && !gone && !threadFailed;
-  // A thread that ends on a question nobody is answering (a crash, a timeout) is not an idle thread: it says the answer didn't finish and
-  // offers Try again, which asks the same question again. A turn the coach stopped says so itself (the thread reads it off the turn).
-  const noAnswer = !chat.busy && !chat.error && !showHome && !gone && !threadFailed && !out && answerNeverCame(chat.messages);
-  const notice = chat.error ? describeChatError(chat.error) : noAnswer ? CHAT_ERROR_DID_NOT_FINISH : null;
-  // A thread covers the page, so the phone tab bar steps aside; the new-chat home keeps it.
-  usePhoneTabsHidden(phone && !showHome);
 
   // Where a question came from on screen (a start, a follow-up): the thread raises the bubble out of it (MOTION MO-3-4).
   useEffect(() => {
@@ -261,6 +232,14 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   };
   // Option A only: a question asked offline waits in the thread and goes out when the connection is back.
   const queue = useOfflineQueue(send, online, chat.busy);
+  // A first question held for the connection opens the thread: on the home it left the box and was drawn nowhere.
+  const showHome = chat.messages.length === 0 && queue.queued.length === 0 && !gone && !threadFailed;
+  // A thread that ends on a question nobody is answering (a crash, a timeout) is not an idle thread: it says the answer didn't finish and
+  // offers Try again, which asks the same question again. A turn the coach stopped says so itself (the thread reads it off the turn).
+  const noAnswer = !chat.busy && !chat.error && !showHome && !gone && !threadFailed && !out && answerNeverCame(chat.messages);
+  const notice = chat.error ? describeChatError(chat.error) : noAnswer ? CHAT_ERROR_DID_NOT_FINISH : null;
+  // A thread covers the page, so the phone tab bar steps aside; the new-chat home keeps it.
+  usePhoneTabsHidden(phone && !showHome);
   /** False when it wasn't sent, so a card that sends through this can stay open. `chip`: a follow-up chip, by its position. */
   const ask = (text: string, options?: { chip?: number }): boolean => {
     // A card that waits does not block the next question: the server sets the card aside first (chat v3, SPEC ST-3.card-waiting).
@@ -424,14 +403,10 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     // Desktop: at the foot of the rail. Phone: the settings sheet (S-ASK.settings.sheet).
     // Look A keeps it one key at the foot of the rail, so the rail is the chats; the same sheet opens from the phone's scope chip.
     footer:
-      !data.knows || player || phone ? undefined : look === 'a' ? (
-        <button data-ctl="CTL-P013-345" type="button" className="ch-aka-setkey" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+      !data.knows || player || phone ? undefined : <button data-ctl="CTL-P013-345" type="button" className="ch-aka-setkey" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
           <Icon icon={Settings2} size={18} />
           Chat settings
-        </button>
-      ) : (
-        <AskKnowsPanel knows={data.knows} conversationId={openId} />
-      ),
+        </button>,
     conversations,
     openId: chatSw.shown === NEW_CHAT ? null : chatSw.shown,
     nowIso: data.nowIso,
@@ -465,7 +440,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         followHint={player ? 'Ask another question' : undefined}
         waiting={Boolean(pending)}
         scopeOf={(text) => (text.trim() ? askScope(text, player ? 'My rounds' : data.teamName, player ? [] : (data.players ?? []).map((p) => p.name)) : scopeLine).split(' · ')}
-        slash={askSlashCommands({ player, plans: !!slashFlags?.plans, lineup: !!slashFlags?.lineup })}
+        slash={askSlashCommands({ player })}
         variant={variant}
         phone={phone}
         players={data.players}
@@ -494,11 +469,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     <AskUnavailable onNew={newChat} phone={phone} />
   ) : threadFailed ? (
     <AskThreadFailed onNew={newChat} />
-  ) : showHome && look === 'a' ? (
+  ) : showHome ? (
     // Option A's home: the phone's, and the desk's with the composer in the page (step 10). A player's reads only their own data.
     <AskHomeA data={data} onAsk={ask} heroComposer={phone ? undefined : composer('hero')} recent={conversations.list} onOpenChat={player ? undefined : chatSw.go} paused={player && out ? outCard : undefined} />
-  ) : showHome ? (
-    <AskHomeV2 data={data} phone={phone} heroComposer={composer('hero')} onAsk={ask} focus={data.focus} />
   ) : (
     <SectionBoundary surface="coachhelm.ask.thread" label="The conversation" code="CH-13225">
       {/* R8: the loader names where the newest page began when the chat has more before it (`earlier.before`). */}
@@ -525,7 +498,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         openAt={opened.top}
         error={notice}
         offline={!online}
-        queued={look === 'a' ? queue.queued : undefined}
+        queued={queue.queued}
         phone={phone}
         players={data.players}
         onApprove={chat.approve}
@@ -543,11 +516,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
         // app's own push (never a page load), so the page it lands on still knows the row is new.
         onEditCard={chat.revise}
         onApproveAll={chat.approveAll}
-        onOpenReceipt={(view, receipt, href) => {
-          const made = receipt.created.find((c) => c.href) ?? receipt.created[0];
-          announceLanding({ key: view.key, tool: view.tool, lands: view.proposal.lands ?? null, label: made?.label ?? view.proposal.summary, id: made?.id ?? null, subject: view.proposal.affects.find((x) => x.kind === 'player')?.id ?? null });
-          router.push(href);
-        }}
       />
     </SectionBoundary>
   );
@@ -584,36 +552,17 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
 
   return (
     <MissCompassGate.Provider value={compass}>
-    <AskLook.Provider value={look}>
-    <AskOfflineQueue.Provider value={look === 'a' ? queue.hold : undefined}>
-    <main ref={askRoot} data-fw-keyboard-aware="" className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
+    <AskOfflineQueue.Provider value={queue.hold}>
+    <main ref={askRoot} data-fw-keyboard-aware="" className={'ch-ask ch-ask-a ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ch-code="CH-13820">
       {phone && (
         <>
           <PhoneTop
             back={back}
-            lead={look !== 'a'}
             title={
-              look === 'a' ? (
-                <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
-              ) : (
-                <>
-                  {/* A player's Ask keeps no history until HM3 (02 §AK10a), so there is no Chats list to open, as on desktop. */}
-                  {!player && (
-                    <Tooltip>
-                      <button data-ctl="CTL-P013-012" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
-                        <Icon icon={MessagesSquare} size={20} />
-                      </button>
-                    </Tooltip>
-                  )}
-                  <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
-                </>
-              )
+              <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
             }
             action={
-              look === 'a' ? (
-                // Look A: the design's right capsule, Chats and New chat as two slices of one pill (the left capsule, the
-                // menu and the brass wheel, is the shell's own tab-root bar). Chat settings lives in the thread's menu.
-                <span className="ch-aka-pill">
+              <span className="ch-aka-pill">
                   {!player && (
                     <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
                       <Icon icon={MessagesSquare} size={20} />
@@ -623,38 +572,22 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
                     <Icon icon={SquarePen} size={20} />
                   </button>
                 </span>
-              ) : (
-                <>
-                  {data.knows && !player && <PhoneIconAction data-ctl="CTL-P013-013" icon={Settings2} label="Chat settings" onClick={() => setSettingsOpen(true)} />}
-                  <PhoneIconAction data-ctl="CTL-P013-334" icon={SquarePen} label="New chat" disabled={chat.busy} onClick={newChat} />
-                </>
-              )
             }
           />
           <h1 className="ch-sr-only">Ask CoachHelm</h1>
         </>
       )}
-      {data.knows && !player && (phone || look === 'a') && (
+      {data.knows && !player && (
         <Modal open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
           <AskKnowsPanel knows={data.knows} conversationId={openId} />
         </Modal>
-      )}
-      {/* Desktop keeps the meter beside the switch in a thread, and the team's name after it, in the top bar where the route's
-          switch is (SwitchFrame). On the phone the meter sat off screen in the tab row and its height opened an empty band above
-          and below the tabs; the phone shows it on Ask's home only. */}
-      {!phone && (
-        <DeskTop>
-          {player && data.allowance && !showHome && look !== 'a' && <AllowanceMeter bucket={data.allowance} />}
-          {/* Look A leaves the team to the sidebar and the line under the box: in the top bar the label ran into the search field. */}
-          {look !== 'a' && <TeamLabel name={data.teamName} />}
-        </DeskTop>
       )}
       {/* A player's Ask keeps no chats list (HM3), so on a desk its body has no chats column (`is-solo`). The coach's first
           column, with nothing in it, held a player's whole conversation in 280px (owner's preview, 11 Nov 2026). */}
       <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && evidenceOpen ? ' has-evidence' : '')}>
         {!phone && !player && (
           <SectionBoundary surface="coachhelm.ask.history" label="Your chats" code="CH-13225">
-            <HistoryPanel {...histProps} heading={look === 'a' ? 'Chats' : 'CoachHelm'} open={chatsShown} onHide={() => setPanelOpen(false)} />
+            <HistoryPanel {...histProps} heading="Chats" open={chatsShown} onHide={() => setPanelOpen(false)} />
           </SectionBoundary>
         )}
         <section className="ch-ask-main" aria-label="Conversation">
@@ -679,13 +612,13 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
               )}
               <h1 className="ch-ask-head__t">{heading}</h1>
               {/* Look A keeps the week's word in the page's own head: in the top bar its card ran under the search field. */}
-              {look === 'a' && player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
+              {player && data.allowance && !showHome && <AllowanceMeter bucket={data.allowance} />}
             </header>
           )}
           {phone && showHome && !gone && (
             // The new chat says what the first answer will read. In a thread every answer names its own subject on its leaf.
             <div className="ch-ak-islhost is-home">
-              {look === 'a' && data.knows && !player ? (
+              {data.knows && !player ? (
                 // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
                 <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
                   <span>
@@ -703,7 +636,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
           )}
           <div ref={scroller} className={'ch-ask-scroll' + (showHome ? ' is-home' : !gone && !threadFailed ? ' is-thread' : '')}>
             {body}
-            {player && out && !(look === 'a' && showHome) && outCard}
+            {player && out && !showHome && outCard}
             {/* On the new chat the line follows the question box in the page, so it is always a gap under it. Pinned under the
                 scrolling page, it sat on the box's edge, and a short window ran the box beneath it (G7, preview grading 12 Nov). */}
             {showHome && !phone && <p className="ch-ask-foot is-home">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>}
@@ -737,7 +670,6 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
       )}
     </main>
     </AskOfflineQueue.Provider>
-    </AskLook.Provider>
     </MissCompassGate.Provider>
   );
 }

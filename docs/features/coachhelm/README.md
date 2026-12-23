@@ -204,8 +204,8 @@ Older plans and audits stay where they are; link them here when they matter.
   replay, and any live evaluation of the wording. Cells already come only from
   shot-tracked holes, so a measured-only recompute would change nothing.
 - 2026-12-17: the coach's Ask is option A (light and airy, one green), on iPhone
-  and desktop, with no feature flag: it replaces the old page on the route
-  (`src/clubhouse/routes/coachhelm.tsx` passes `look="a"`). A player's Ask has
+  and desktop, with no feature flag. It is the only design Ask has: the old one was deleted
+  on 2026-12-22, so no preview can show it. A player's Ask has
   the same look since 2026-12-21, with only their own data on it: no finding,
   digest, roster or saved chat, and no live thinking title. It opens with
   questions about their own golf (`buildPlayerSuggestions`): the last round
