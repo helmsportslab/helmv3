@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
   deletes: [] as Array<Array<[string, unknown]>>,
   told: [] as Array<Record<string, unknown>>,
   staffError: null as { message: string } | null,
+  /** The places the service role finds when nothing was removed. */
+  places: [] as Array<Record<string, unknown>>,
+  placesError: null as { message: string } | null,
   log: vi.fn(),
 }));
 const STAFF: Row[] = [
@@ -54,6 +57,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       if (table === 'golf_team_coach_staff') return chain(STAFF, state.staffError);
+      if (table === 'golf_team_members') return chain(state.places, state.placesError);
       const c = chain([]);
       c.insert = (rows: Row[]) => {
         state.told.push(...rows);
@@ -78,6 +82,8 @@ beforeEach(() => {
   state.deletes.length = 0;
   state.told.length = 0;
   state.staffError = null;
+  state.places = [];
+  state.placesError = null;
   state.log.mockReset();
 });
 
@@ -86,7 +92,7 @@ describe('a player leaves their team', () => {
     expect(await leaveGolfTeam('team-w')).toEqual({ success: true });
     expect(state.deletes).toEqual([[['player_id', 'player-1'], ['team_id', 'team-w']]]);
     expect(state.told.map((n) => n.user_id)).toEqual(['user-w-head', 'user-w-assistant']);
-    expect(state.told[0]).toMatchObject({ body: 'Made Up left Made Up Women’s Golf. Their rounds are kept.', read: false });
+    expect(state.told[0]).toMatchObject({ body: 'Made Up left Made Up Women’s Golf. Their rounds no longer show in Rounds.', read: false });
   });
 
   it('an open round is said first, with its id, and nothing is removed', async () => {
@@ -103,9 +109,20 @@ describe('a player leaves their team', () => {
     expect(state.told).toEqual([]);
   });
 
-  it('nothing removed, or no session, is a failure and tells nobody', async () => {
+  it('a player who already left hears that they have, and the coaches aren’t told twice', async () => {
     state.removed = { error: null, count: 0 };
-    expect(await leaveGolfTeam('team-w')).toEqual({ success: false, error: 'You are not on that team.' });
+    expect(await leaveGolfTeam('team-w')).toEqual({ success: true });
+    expect(state.told).toEqual([]);
+  });
+
+  it('a place the database kept, one that can’t be read, or no session, is a failure and tells nobody', async () => {
+    const still = { success: false, error: 'You’re still on the team. Try again.' };
+    state.removed = { error: null, count: 0 };
+    state.places = [{ id: 'place-1', player_id: 'player-1', team_id: 'team-w' }];
+    expect(await leaveGolfTeam('team-w')).toEqual(still);
+    state.places = [];
+    state.placesError = { message: 'down' };
+    expect(await leaveGolfTeam('team-w')).toEqual(still);
     state.user = null;
     expect((await leaveGolfTeam('team-w')).success).toBe(false);
     expect(state.told).toEqual([]);

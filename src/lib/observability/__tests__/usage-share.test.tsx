@@ -54,6 +54,36 @@ describe('readUsageShare', () => {
     expect(lib.isSharingUsage()).toBe(false);
   });
 
+  describe('when the sign-in cookie changes without a sign-out', () => {
+    const signInOf = (person: string, renewed: number) =>
+      `base64-${btoa(JSON.stringify({ access_token: `h.${btoa(JSON.stringify({ sub: person, iat: renewed }))}.s` }))}`;
+
+    it('somebody else’s sign-in stops the last person’s yes at once', async () => {
+      cookie(signInOf('ann', 1));
+      signedIn(YES);
+      await lib.readUsageShare();
+      expect(lib.isSharingUsage()).toBe(true);
+      cookie(signInOf('ben', 1));
+      signedIn({});
+      const reading = lib.readUsageShare();
+      expect(lib.isSharingUsage()).toBe(false);
+      await reading;
+      expect(lib.isSharingUsage()).toBe(false);
+    });
+
+    it('the same person’s renewed sign-in doesn’t stop and start the tools', async () => {
+      cookie(signInOf('ann', 1));
+      signedIn(YES);
+      await lib.readUsageShare();
+      const told = vi.fn();
+      lib.onUsageShare(told);
+      cookie(signInOf('ann', 2));
+      await lib.readUsageShare();
+      expect(lib.isSharingUsage()).toBe(true);
+      expect(told).not.toHaveBeenCalled();
+    });
+  });
+
   it('looks once per sign-in, not once per page', async () => {
     signedIn(YES);
     await Promise.all([lib.readUsageShare(), lib.readUsageShare()]);

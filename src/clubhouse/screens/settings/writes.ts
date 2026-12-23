@@ -83,6 +83,18 @@ export function createLiveWrites(ctx: {
   refresh: () => void;
 }): ChSettingsWrites {
   const sb = createClient();
+  /**
+   * Whether the player's place is gone. It is read through their own profile, so a session that has ended (which would
+   * also find no place) or a read that failed is never taken for having left.
+   */
+  const offTheTeam = async (): Promise<boolean> => {
+    try {
+      const { data, error } = await sb.from('golf_players').select('id, golf_team_members(team_id)').eq('id', ctx.playerId!).maybeSingle();
+      return !error && !!data && !data.golf_team_members.some((place) => place.team_id === ctx.teamId);
+    } catch {
+      return false;
+    }
+  };
   return {
     refresh: ctx.refresh,
     staff: staffWrites(ctx),
@@ -228,8 +240,14 @@ export function createLiveWrites(ctx: {
     },
 
     async leaveTeam() {
-      const r = await leaveGolfTeam(ctx.teamId!);
-      return { success: r.success, error: r.error, openRoundId: r.data?.roundId ?? undefined };
+      try {
+        const r = await leaveGolfTeam(ctx.teamId!);
+        return { success: r.success, error: r.error, openRoundId: r.data?.roundId ?? undefined };
+      } catch (lost) {
+        // The answer never arrived, which says nothing about whether they left. The team does.
+        if (await offTheTeam()) return { success: true };
+        throw lost;
+      }
     },
 
     requestJoin: (code, message) => createTeamJoinRequest(code.trim().toUpperCase(), ctx.playerId!, message.trim() || undefined),

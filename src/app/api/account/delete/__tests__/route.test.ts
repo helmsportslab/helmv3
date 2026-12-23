@@ -118,6 +118,8 @@ function makeGolfChain(table: string) {
 const GOLF_READS = new Set(['golf_coaches', 'golf_team_coach_staff', 'golf_teams', 'golf_team_members']);
 /** Which removal the error above starts at: 0 is the first batch. */
 let chatFileRemoveFailsFrom = 0;
+/** Paths the "who else names it" read leaves out, as when a row goes between the two reads. */
+let pathsTheSecondReadMisses: string[] = [];
 
 function makeSelectChain(table: string, column?: string, value?: unknown) {
   const chain = {
@@ -142,7 +144,7 @@ function makeSelectChain(table: string, column?: string, value?: unknown) {
             storage_path,
             golf_messages: { sender_id, conversation_id: storage_path.split('/')[1]! },
           }));
-          return { data: [...mine, ...others].filter((row) => (value as string[]).includes(row.storage_path)), error: null };
+          return { data: [...mine, ...others].filter((row) => (value as string[]).includes(row.storage_path) && !pathsTheSecondReadMisses.includes(row.storage_path)), error: null };
         }
         if (chatFileReadError) return { data: null, error: chatFileReadError };
         return { data: column === 'golf_messages.sender_id' && value === USER_ID ? mine : [], error: null };
@@ -245,6 +247,7 @@ describe('/api/account/delete', () => {
     otherSendersFiles = [];
     chatFileOwnerReadError = null;
     chatFileRemoveFailsFrom = 0;
+    pathsTheSecondReadMisses = [];
     chatFileReadError = null;
     chatFileRemoveError = null;
     golfTeams = [];
@@ -502,6 +505,16 @@ describe('/api/account/delete', () => {
         { storage_path: 'messages/conv-1/b.jpg', sender_id: 'user-2' },
         { storage_path: 'messages/conv-1/c.jpg', sender_id: null },
       ];
+
+      const res = await DELETE();
+
+      expect(res.status).toBe(200);
+      expect(removed('golf-attachments').map((c) => c.values)).toEqual([['messages/conv-1/a.jpg']]);
+    });
+
+    it('leaves a file the second look did not come back with: nothing says it is only theirs', async () => {
+      chatFilePaths = ['messages/conv-1/a.jpg', 'messages/conv-1/b.jpg'];
+      pathsTheSecondReadMisses = ['messages/conv-1/b.jpg'];
 
       const res = await DELETE();
 

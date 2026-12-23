@@ -13,6 +13,7 @@ import { enforceLogAttributeAllowlist } from '@/lib/observability/structured-log
 import { createRepeatErrorSampler } from '@/lib/observability/repeat-error-sampler';
 import { uiSurfaceForPath } from '@/lib/observability/ui-surface';
 import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
+import { followTheChoice, sendOnlyWithAYes } from '@/lib/observability/sentry-usage-gate';
 
 /**
  * MAC-12 (production audit 2026-11-15): the same error sent on every render or retry rate limited the Sentry tunnel
@@ -90,8 +91,14 @@ const clientOptions = buildClientSentryOptions(
   { nativeApp: nativeAppShell },
 );
 
+// "Share how I use the app" is off until a yes. The recorder starts by keeping only the last minute, for a crash, and
+// timings are held back as they leave (lib/observability/sentry-usage-gate.ts).
+const recordings = followTheChoice(() => Sentry.getReplay(), clientOptions.replaysSessionSampleRate);
+
 Sentry.init({
   ...clientOptions,
+  replaysSessionSampleRate: 0,
+  transport: (options: Parameters<typeof Sentry.makeFetchTransport>[0]) => sendOnlyWithAYes(Sentry.makeFetchTransport(options), recordings.held),
 
   // Second, independent line of defence beyond metrics.ts's/
   // structured-log.ts's own sanitization at the call site — see

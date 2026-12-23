@@ -149,7 +149,7 @@ are the "Settings · phone" group in `settings.test.tsx`.
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-8501 | Delete account | "Delete your account?" + "This permanently deletes your account and the data tied to it. This can't be undone." Delete stays disabled until "delete" is typed | `Modal`, warning haptic; on the phone an action sheet with Delete account in red and Cancel, then CH-8510 | settings.test › CH-8501 |
-| CH-8502 | Leave team (player) | "Leave Varsity?" + "You come off the roster right away. To come back, you'll need the team code or an invite link from your coach." | `Modal`; on the phone an action sheet with Leave team in red and Cancel | settings.test › CH-8502 |
+| CH-8502 | Leave team (player) | "Leave Varsity?" + "You come off the roster and the team chat right away. To come back, you'll need the team code or an invite link from your coach." | `Modal`; on the phone an action sheet with Leave team in red and Cancel | settings.test › CH-8502 |
 | CH-8503 | Make a new team code | "Replace your team code?" + "K7M2Q9XA stops working as soon as the new code is made…" | `Modal`; on the phone an action sheet with Replace code in red and Cancel | settings.test › CH-8503 |
 | CH-8504 | Reset CoachHelm updates (player) | "Reset CoachHelm updates?" + "Every update goes back to in app only, with push and email off." | `Modal` (desktop only) | settings.test › CH-8504 |
 | CH-8505 | Turn off CoachHelm on your dashboards | "Turn off CoachHelm on your dashboards?" + what stops appearing | `Modal`; on the phone an action sheet with Turn off CoachHelm in red and Cancel | settings.test › CH-8505 |

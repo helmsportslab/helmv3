@@ -93,7 +93,8 @@ type ChatFiles = { paths: string[]; kept: number; error: unknown };
  * The files this person sent in GolfHelm chats, and only the ones that are safe to remove.
  *
  * The sender's own browser writes a file's path on the row, so the row proves who sent the message, not whose file it
- * is. A path outside the message's own chat folder, or one that somebody else's message also names, is left alone.
+ * is. A path outside the message's own chat folder, or one that somebody else's message also names, is left alone. So is
+ * one the second read doesn't come back with: nothing then says it is only theirs.
  * `kept` counts those; the account still goes.
  */
 async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, userId: string): Promise<ChatFiles> {
@@ -112,15 +113,17 @@ async function chatFilesSentBy(admin: ReturnType<typeof createAdminClient>, user
       .map((row) => row.storage_path),
   );
 
-  const paths = new Set(own);
+  const paths = new Set<string>();
   for (const batch of chunkIds([...own], PATHS_PER_LOOKUP)) {
     const naming = await fetchAllRowsResult<ChatFileRow>((from, to) =>
       rows().in('storage_path', batch).order('id', { ascending: true }).range(from, to),
     );
     if (naming.error) return { paths: [], kept: 0, error: naming.error };
     // Compared here, not with `.neq`: a message whose sender has left holds no sender, and `.neq` would skip it.
-    for (const row of naming.data ?? []) {
-      if (row.golf_messages.sender_id !== userId) paths.delete(row.storage_path);
+    const rowsBack = naming.data ?? [];
+    const alsoNamedBySomebodyElse = new Set(rowsBack.filter((row) => row.golf_messages.sender_id !== userId).map((row) => row.storage_path));
+    for (const row of rowsBack) {
+      if (!alsoNamedBySomebodyElse.has(row.storage_path)) paths.add(row.storage_path);
     }
   }
   return { paths: [...paths], kept: named.size - paths.size, error: null };

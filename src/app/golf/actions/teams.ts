@@ -1238,6 +1238,13 @@ export async function createTeamJoinRequest(
   return observedCreateTeamJoinRequest(joinCode, playerId, message);
 }
 
+/** Whether a player's place on a team is gone. Read past the player's own rules, which hide an inactive place; a read that failed is a no. */
+async function hasLeft(playerId: string, teamId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().from('golf_team_members').select('id').eq('player_id', playerId).eq('team_id', teamId).limit(1);
+  if (error) await logServerError(`place unread after nothing was removed: ${describeError(error)}`, { action: 'teams.leaveGolfTeam', featureArea: 'teams' }, 'warning');
+  return !error && data?.length === 0;
+}
+
 /**
  * A player leaves their team. The place comes off with the player's own access ("Players can leave teams"), and each
  * coach on that team's staff gets one line in the bell. A round still open keeps the player on the team: the answer
@@ -1279,7 +1286,9 @@ async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ rou
     maybeCaptureRlsDenial(error, { table: 'golf_team_members', verb: 'delete', action: 'leaveGolfTeam', feature: 'join_team_flow', sport: 'golf' });
     return { success: false, error: 'You’re still on the team. Try again.' };
   }
-  if (count === 0) return { success: false, error: 'You are not on that team.' };
+  // Nothing to take off: they left earlier (a second tap, or a first one whose answer never arrived), and the coaches were
+  // told then. A place that is still there is one the database kept, so that is a failure.
+  if (count === 0) return (await hasLeft(player.id, teamId)) ? { success: true } : { success: false, error: 'You’re still on the team. Try again.' };
 
   // The player has left whatever happens here: a notice that can't be sent is written down, never a failed leave.
   try {
@@ -1295,7 +1304,8 @@ async function leaveGolfTeamImpl(teamId: string): Promise<TeamActionResult<{ rou
           user_id: userId,
           type: 'team_join' as const,
           title: 'Player left the team',
-          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds are kept.`,
+          // Clubhouse shows a coach the rounds of players on the team now, so this never says they can still open them.
+          body: `${playerName} left ${team?.name ?? 'your team'}. Their rounds no longer show in Rounds.`,
           action_url: '/golf/dashboard/roster',
           data: { player_id: player.id, player_name: playerName, team_id: teamId, team_name: team?.name ?? null, left: true },
           read: false,

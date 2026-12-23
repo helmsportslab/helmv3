@@ -6,8 +6,8 @@ import { isDemoMetadataUser } from '@/lib/demo/gate-probe';
 
 /**
  * "Share how I use the app": one choice per person, off until they turn it on in Settings (settings-11, picked by the
- * owner: ask, off until yes). PostHog, Datadog and Vercel's page counts run only while it is on. Crash reports (Sentry)
- * are not part of it.
+ * owner: ask, off until yes). PostHog, Datadog and Vercel's page counts run only while it is on. Sentry's crash
+ * reports always go; its page timings and recordings of ordinary visits wait for the yes too (sentry-usage-gate.ts).
  *
  * Kept like CoachHelm's permission (lib/coachhelm/ai-consent.ts), in the person's own auth metadata, so it follows them
  * to every device and needs no table. It is read from the session already in this browser, with no request. With nobody
@@ -33,6 +33,8 @@ export function hasSharedUsage(metadata: unknown): boolean {
 let current: UsageShare = 'reading';
 /** The sign-in cookie the last read went by. The same cookie means the same answer. */
 let readFrom: string | null = null;
+/** Whose answer `current` is. */
+let answerOf: string | null = null;
 /** Counts reads and saves, so a slow read never undoes a choice made after it began. */
 let turn = 0;
 const listeners = new Set<() => void>();
@@ -50,13 +52,35 @@ const signInCookie = () =>
     .filter((part) => /^sb-[^=]*-auth-token(\.\d+)?=/.test(part))
     .join('; ');
 
+/** Who the cookie signs in, or null when it can't be read. Only compared with the last person, never trusted. */
+function personIn(cookie: string): string | null {
+  try {
+    const raw = cookie
+      .split('; ')
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .map((part) => decodeURIComponent(part.slice(part.indexOf('=') + 1)))
+      .join('');
+    const readable = (part: string) => atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    const session = JSON.parse(raw.startsWith('base64-') ? readable(raw.slice('base64-'.length)) : raw) as { access_token: string };
+    const { sub } = JSON.parse(readable(session.access_token.split('.')[1] ?? '')) as { sub?: unknown };
+    return typeof sub === 'string' && sub ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the signed-in person's choice. Cheap to call on every page: it only looks again when the sign-in changed. */
 export async function readUsageShare(): Promise<void> {
   const cookie = signInCookie();
   if (cookie === readFrom) return;
   readFrom = cookie;
   const mine = ++turn;
+  const person = personIn(cookie);
+  const samePerson = person !== null && person === answerOf;
+  answerOf = person;
   if (!cookie) return settle('off');
+  // Somebody else signed in without a sign-out first: the last person's yes stops here, not once theirs is read.
+  if (!samePerson) settle('reading');
   let next: UsageShare = 'off';
   try {
     const { createClient } = await import('@/lib/supabase/client');
@@ -82,6 +106,12 @@ export async function saveUsageShare(share: boolean): Promise<{ success: boolean
 }
 
 export const isSharingUsage = () => current === 'on';
+export const usageShareNow = (): UsageShare => current;
+
+/** Tells `tell` each time the choice changes. Returns the way to stop. */
+export function onUsageShare(tell: (choice: UsageShare) => void): () => void {
+  return subscribe(() => tell(current));
+}
 
 function subscribe(tell: () => void) {
   listeners.add(tell);

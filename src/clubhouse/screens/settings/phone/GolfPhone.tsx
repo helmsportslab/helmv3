@@ -126,7 +126,7 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
           onClose={() => setLeaving(false)}
           code="CH-8502"
           title={`Leave ${m.team.name}?`}
-          message="You come off the roster right away. To come back, you’ll need the team code or an invite link from your coach."
+          message="You come off the roster and the team chat right away. To come back, you’ll need the team code or an invite link from your coach."
           actions={[
             {
               label: 'Leave team',

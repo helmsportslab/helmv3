@@ -691,6 +691,23 @@ describe('Settings · the live writes', () => {
     expect(actions.leaveGolfTeam).toHaveBeenCalledWith('t1');
   });
 
+  it('80806 when the answer to leaving is lost, the player’s own profile says whether they left', async () => {
+    const lost = new TypeError('Failed to fetch');
+    actions.leaveGolfTeam.mockRejectedValue(lost);
+    const places = (answer: object) => {
+      clientTables.current = { golf_players: record('golf_players', answer) };
+    };
+    places({ data: { id: 'p1', golf_team_members: [] } });
+    expect(await playerWrites().leaveTeam()).toEqual({ success: true });
+    places({ data: { id: 'p1', golf_team_members: [{ team_id: 't-other' }] } });
+    expect(await playerWrites().leaveTeam()).toEqual({ success: true });
+    // Still there, no profile to read (the session ended), or a read that failed: the failure stands.
+    for (const answer of [{ data: { id: 'p1', golf_team_members: [{ team_id: 't1' }] } }, { data: null }, { error: { message: 'down' } }]) {
+      places(answer);
+      await expect(playerWrites().leaveTeam()).rejects.toBe(lost);
+    }
+  });
+
   it('80806 the server actions get the caller’s own ids: the player for a join request, the team for a new code and the team switch, the coach for the weekly email', async () => {
     actions.createTeamJoinRequest.mockResolvedValue({ success: true });
     actions.cancelJoinRequest.mockResolvedValue({ success: true });

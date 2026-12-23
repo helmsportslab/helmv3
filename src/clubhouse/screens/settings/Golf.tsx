@@ -92,7 +92,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           onClose={() => !leave.pending && setLeaving(false)}
           icon={LogOut}
           title={`Leave ${m.team.name}?`}
-          description="You come off the roster right away. To come back, you’ll need the team code or an invite link from your coach."
+          description="You come off the roster and the team chat right away. To come back, you’ll need the team code or an invite link from your coach."
           footer={
             <>
               <Button data-ctl="CTL-P008-015" variant="secondary" disabled={leave.pending} onClick={() => setLeaving(false)}>
