@@ -2,7 +2,7 @@
 name: perf
 description: Reads Instruments hitch traces and the Xcode Organizer data for Helm iOS and explains where frames are dropped and why (main-thread work, layout, WebView, bridge chatter). Use after helm-ios perf or when scrolling or transitions feel off. Read-only.
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 

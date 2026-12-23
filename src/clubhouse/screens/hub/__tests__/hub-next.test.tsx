@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * Team Hub "Next up" (docs/clubhouse/team-hub, behind clubhouse_team_hub_next) on the preview fixtures: each tab's body,
- * the badges, the player's queue and ticks, and a failed read that never reads as "nothing". Off, the page is today's.
+ * Team Hub on the preview fixtures (docs/clubhouse/team-hub): the board's tiles (RD-003), each workspace's body, the
+ * tiles' figures, a player's ticks and Got its, and a failed read that never reads as "nothing". A tile opens its
+ * workspace; the tab well and Home (Waiting on, Your queue, the next 7 days, the latest post) are gone.
  */
 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -54,6 +55,7 @@ import { ToastProvider } from '../../../ui/Toast';
 import { TeamHub, type ChHubTab } from '../TeamHub';
 import type { ChHubWrites } from '../writes';
 import '../../../__tests__/dialog-polyfill';
+import { openWorkspace, workspace } from '../../../__tests__/hub-board-helpers';
 
 const ok = () => Promise.resolve({ success: true });
 const writes = (): ChHubWrites =>
@@ -91,50 +93,66 @@ function show(data: ChTeamHub, tab: ChHubTab = 'home', w = writes()) {
   return { user, w };
 }
 
-const tab = (name: RegExp) => screen.getByRole('tab', { name });
+/** The open workspace's body (the board stays drawn, inert, behind it). */
+const body = () => document.querySelector<HTMLElement>('.ch-hn')!;
+const tile = (id: string) => document.querySelector<HTMLElement>(`[data-slips-tab="${id}"]`)!;
+/** What a reader hears: a counting figure (HubFigure) says its final value by name while its digits count up. */
+const said = (el: Element) => {
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll('[role="img"]').forEach((i) => i.replaceWith(i.getAttribute('aria-label') ?? ''));
+  return c.textContent;
+};
 
-describe('Team Hub "Next up"', () => {
-  it('is the Team Hub: "Next up" draws every tab, and the old strip under the title is gone', () => {
+describe('Team Hub board', () => {
+  it('is the Team Hub: the board draws six tiles, no tab well, and the old strip under the title is gone', () => {
     show(PREVIEW_HUB_COACH);
     expect(document.querySelector('.ch-hb-strip')).toBeNull();
-    expect(document.querySelector('.ch-hn')).not.toBeNull();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect([...document.querySelectorAll<HTMLElement>('.ch-sl-board > [data-slips-tab]')].map((t) => t.dataset.slipsTab)).toEqual([
+      'rounds',
+      'travel',
+      'week',
+      'tasks',
+      'ann',
+      'docs',
+    ]);
+    expect(workspace()).toBeNull();
   });
 
-  it('a coach’s Home: the next trip with its countdown, Waiting on, the next 7 days, the latest post; no strip', () => {
+  it('a coach’s board: the next trip with its countdown, the week’s next event, the tasks, the latest post; no strip', () => {
     show(PREVIEW_HUB_COACH);
     expect(document.querySelector('.ch-hb-strip')).toBeNull();
-    expect(screen.getByText('Next trip')).toBeTruthy();
-    expect(screen.getAllByRole('img', { name: /^\d+$/ }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('heading', { name: 'Waiting on' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Next 7 days' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Latest post' })).toBeTruthy();
+    const pass = tile('travel');
+    expect(within(pass).getByRole('button', { name: 'Carolina Fall Invitational, open Travel' })).toBeTruthy();
+    expect(within(pass).getByRole('img', { name: '20' })).toBeTruthy();
+    expect(within(pass).getByText('days to go')).toBeTruthy();
+    expect(within(tile('week')).getByText('Short-game block')).toBeTruthy();
+    expect(within(tile('tasks')).getByText('Submit eligibility form')).toBeTruthy();
+    expect(within(tile('ann')).getByText('Pairings and tee times for Thursday')).toBeTruthy();
   });
 
-  it('a tab with a badge says its figure', () => {
+  // The tab well drew a figure on a tab; the tile says it in its own header (Tasks), and the post's acknowledged count.
+  it('a tile with a figure says it: a coach’s late tasks, a player’s open tasks, the post’s acknowledged count', () => {
     show(PREVIEW_HUB_COACH);
-    expect(tab(/^Announcements \d+$/)).toBeTruthy();
-    expect(tab(/^Tasks \d+$/)).toBeTruthy();
-    expect(tab(/^Travel$/)).toBeTruthy();
+    expect(within(tile('tasks')).getByText('1 late').className).toContain('ch-sl-late');
+    expect(said(tile('ann').querySelector('.ch-sl-notice__n')!)).toBe('5 of 6 acknowledged');
+    expect(tile('travel').querySelector('.ch-sl-aside')?.textContent).toMatch(/^1 of 2$/);
+    cleanupAll();
+    show(PREVIEW_HUB_PLAYER);
+    expect(within(tile('tasks')).getByText('3 open')).toBeTruthy();
+    expect(within(tile('tasks')).queryByText(/late/)).toBeNull();
   });
 
-  it('a coach’s Waiting on row opens to what that player owes', async () => {
-    const { user } = show(PREVIEW_HUB_COACH);
-    const card = screen.getByRole('heading', { name: 'Waiting on' }).closest('section')!;
-    const row = within(card).getAllByRole('button', { expanded: false })[0]!;
-    await user.click(row);
-    expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(card.querySelector('.ch-hn-owed li')).not.toBeNull();
-  });
-
-  it('a player ticks a task in Tasks: it moves to Done and the badge drops', async () => {
+  it('a player ticks a task in Tasks: it moves to Done and the tile’s open count drops', async () => {
     const { user, w } = show(PREVIEW_HUB_PLAYER, 'tasks');
-    const before = Number(tab(/^Tasks \d+$/).querySelector('.ch-hb-seg__n')!.textContent);
-    const todo = screen.getByRole('heading', { name: 'To do' }).closest('section')!;
-    const box = within(todo).getAllByRole('button', { pressed: false })[0]!;
+    expect(within(tile('tasks')).getByText('3 open')).toBeTruthy();
+    const todo = () => within(body()).getByRole('heading', { name: 'To do' }).closest('section')!;
+    const box = within(todo()).getAllByRole('button', { pressed: false })[0]!;
     await user.click(box);
     expect(w.completeTask).toHaveBeenCalled();
-    const after = screen.queryByRole('tab', { name: /^Tasks \d+$/ });
-    expect(after ? Number(after.querySelector('.ch-hb-seg__n')!.textContent) : 0).toBe(before - 1);
+    expect(within(tile('tasks')).getByText('2 open')).toBeTruthy();
+    expect(within(todo()).getAllByRole('button', { pressed: false })).toHaveLength(2);
+    expect(within(body()).getByRole('heading', { name: 'Done' })).toBeTruthy();
   });
 
   it('the coach’s Announcements: Post to the team…, the lead post and its read margin', () => {
@@ -174,48 +192,70 @@ describe('Team Hub "Next up"', () => {
       tasks: { rows: [], error: true },
     });
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Your queue' })).toBeTruthy();
+    // Three reads failed, so the page says so once (events too) and each tile keeps its title and says it did not load.
+    expect(screen.getByText('Some of this page didn’t load')).toBeTruthy();
+    expect(within(tile('ann')).getByText(/^Announcements didn’t load/)).toBeTruthy();
+    expect(tile('ann').querySelector('[data-ch-code="CH-10206"]')).not.toBeNull();
+    expect(within(tile('tasks')).getByText(/^Your tasks didn’t load/)).toBeTruthy();
+    expect(tile('tasks').querySelector('[data-ch-code="CH-10203"]')).not.toBeNull();
+    for (const empty of ['Nothing posted yet', 'Nothing to do']) expect(screen.queryByText(empty)).toBeNull();
   });
 
-  // Player audit 13 Dec 2026: Your queue leaves out the post Latest post features (queueOf's shownPost), so Home must offer
-  // that one's Got it there. Every post the player owes has exactly one Got it on Home: the featured one in Latest post,
-  // the rest in Your queue, and nothing says "Nothing is asked of you".
-  it('a player’s Home offers a Got it for every post they owe, once each', () => {
+  // Player audit 13 Dec 2026, on the board: the Announcements tile offers the Got it of the one post it features (the first
+  // the player owes), and the Announcements workspace offers one Got it for every post they owe, once each.
+  it('a player’s board offers a Got it for the featured post, and Announcements for every post they owe, once each', async () => {
     const base = PREVIEW_HUB_PLAYER.announcements.rows[0]!;
     const post = (id: string, over: Partial<typeof base> = {}) => ({ ...base, id, title: `Post ${id}`, needAck: true, acked: false, ...over });
-    show({
+    const { user } = show({
       ...PREVIEW_HUB_PLAYER,
       announcements: { rows: [post('new', { needAck: false }), post('owed1'), post('owed2'), post('done', { acked: true }), post('july')], error: false },
     });
-    const gotIt = screen.getAllByRole('button', { name: 'Got it' });
-    const owedTitles = gotIt.map((b) => b.closest('li, .ch-hn-lp')?.textContent ?? '');
+    const featured = tile('ann');
+    expect(within(featured).getByText('Post owed1')).toBeTruthy();
+    expect(within(featured).getAllByRole('button', { name: 'Got it' })).toHaveLength(1);
+    await openWorkspace(user, 'Announcements');
+    const gotIt = within(body()).getAllByRole('button', { name: 'Got it' });
+    const owedTitles = gotIt.map((b) => b.closest('article, .ch-hn-op')?.textContent ?? '');
     expect(gotIt).toHaveLength(3);
     for (const id of ['owed1', 'owed2', 'july']) expect(owedTitles.filter((t) => t.includes(`Post ${id}`))).toHaveLength(1);
-    const latest = screen.getByRole('heading', { name: 'Latest post' }).closest('section')!;
-    expect(within(latest).getByText('Post owed1')).toBeTruthy();
-    expect(within(latest).getByRole('button', { name: 'Got it' })).toBeTruthy();
     expect(screen.queryByText('Nothing is asked of you')).toBeNull();
   });
 
-  // Codex on #2986 (P1): the tab the page opens on draws in place; only a tab change plays the rise (src/clubhouse/AGENTS.md:
-  // content is visible on the first frame, no first-paint stagger).
-  it('the opening tab draws in place; a tab chosen after it rises', async () => {
-    const user = userEvent.setup();
-    render(
-      <LazyMotion features={domAnimation}>
-        <ToastProvider>
-          <div className="ch-root" data-ui="clubhouse">
-            <TeamHub data={PREVIEW_HUB_COACH} writes={writes()} initialTab="home" viewerName="Maya Reyes" />
-          </div>
-        </ToastProvider>
-      </LazyMotion>,
-    );
+  // The featured post's Got it acts in place on the tile: it reads "Acknowledged" and its count takes the player's tick.
+  it('a player’s Got it on the Announcements tile acknowledges in place', async () => {
+    const { user, w } = show(PREVIEW_HUB_PLAYER);
+    const ann = tile('ann');
+    const before = Number(/^(\d+) of/.exec(said(ann.querySelector('.ch-sl-notice__n')!)!)![1]);
+    await user.click(within(ann).getByRole('button', { name: 'Got it' }));
+    expect(w.acknowledge).toHaveBeenCalled();
+    expect(within(ann).getByRole('button', { name: 'Acknowledged' })).toBeDisabled();
+    expect(said(ann.querySelector('.ch-sl-notice__n')!)).toMatch(new RegExp(`^${before + 1} of`));
+    expect(workspace()).toBeNull();
+  });
+
+  // Codex on #2986 (P1): the page opens drawn in place; content is visible on the first frame, no first-paint stagger
+  // (src/clubhouse/AGENTS.md). A workspace a tile opens rises by its own motion (board/__tests__/motion.test.tsx, "the title
+  // and rows rise 10 px from +120 ms"), which jsdom has no animations for, so only the opening views are drawn here.
+  it('the board and a deep-linked workspace draw in place: nothing starts hidden', () => {
     // A rise starts hidden: Motion 15 mounts `opacity: 0` as 0.001 (painted, not yet seen); Motion 14 wrote 0.
-    const hidden = () => [...document.querySelectorAll<HTMLElement>('.ch-hn *')].filter((el) => el.style.opacity === '0' || el.style.opacity === '0.001');
+    const hidden = () => [...document.querySelectorAll<HTMLElement>('.ch-sl-board *, .ch-hn *')].filter((el) => el.style.opacity === '0' || el.style.opacity === '0.001');
+    const motionOn = (data: ChTeamHub, initialTab: ChHubTab) =>
+      render(
+        <LazyMotion features={domAnimation}>
+          <ToastProvider>
+            <div className="ch-root" data-ui="clubhouse">
+              <TeamHub data={data} writes={writes()} initialTab={initialTab} viewerName="Maya Reyes" />
+            </div>
+          </ToastProvider>
+        </LazyMotion>,
+      );
+    motionOn(PREVIEW_HUB_COACH, 'home');
+    expect(document.querySelector('.ch-sl-board')).not.toBeNull();
     expect(hidden()).toHaveLength(0);
-    await user.click(tab(/^Tasks \d+$/));
-    await screen.findByRole('heading', { name: /Tasks|Player assignments|To do/ });
-    expect(hidden().length).toBeGreaterThan(0);
+    cleanupAll();
+    motionOn(PREVIEW_HUB_COACH, 'tasks');
+    expect(body()).not.toBeNull();
+    expect(hidden()).toHaveLength(0);
   });
 
   // Codex on #2986 (P2): a trip that departed in the last 60 days is loaded, so a link naming it opens it, even while
@@ -242,26 +282,71 @@ describe('Team Hub "Next up"', () => {
     expect(screen.queryByText('That trip isn’t here')).toBeNull();
   });
 
-  // Codex on #2986 (P2): Home's Itinerary opens the trip its card is showing.
-  it('Home’s Itinerary opens the trip the card shows', async () => {
+  // Codex on #2986 (P2): the trip the card is showing is the trip Travel opens. On the board the pass tile is the card: page
+  // it to the second trip and press it.
+  it('the pass tile opens Travel on the trip the card shows', async () => {
     const rows = PREVIEW_HUB_COACH.trips.rows;
     const second = { ...rows[0]!, id: 'second-trip', name: 'Second Invitational', upcoming: true };
     const { user } = show({ ...PREVIEW_HUB_COACH, trips: { rows: [rows[0]!, second], error: false } });
-    await user.click(screen.getByRole('button', { name: 'Next trip' }));
-    await user.click(screen.getByRole('button', { name: 'Itinerary' }));
-    expect(tab(/^Travel/).getAttribute('aria-selected')).toBe('true');
+    await user.click(within(tile('travel')).getByRole('button', { name: 'Next trip' }));
+    await user.click(within(tile('travel')).getByRole('button', { name: 'Second Invitational, open Travel' }));
+    expect(workspace()).not.toBeNull();
     expect(document.querySelector('.ch-hn-focal b')?.textContent).toBe('Second Invitational');
   });
+});
 
-  // Codex on #2986 (P2): a ledger group that didn't load is unknown, never "Everyone is square".
-  it('a coach whose ledger reads failed is told so, never "Everyone is square"', () => {
-    show({
-      ...PREVIEW_HUB_COACH,
-      ledger: PREVIEW_HUB_COACH.ledger!.map((r) => ({ ...r, replies: null, posts: null, tasks: null })),
-    });
-    const card = screen.getByRole('heading', { name: 'Waiting on' }).closest('section')!;
-    expect(within(card).queryByText(/Everyone is square/)).toBeNull();
-    expect(within(card).queryByText(/Everyone else is square|all square/)).toBeNull();
-    expect(within(card).getByText(/^Replies didn’t load/)).toBeTruthy();
+// HUB-C05: a deleted file used to leave its posts without a word, for the coach asking and for the players reading.
+describe('Team Hub · a file that posts use', () => {
+  const askToDelete = async (user: ReturnType<typeof userEvent.setup>, file: string) => {
+    await user.click(screen.getByRole('button', { name: `More for ${file}` }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete file' }));
+    return screen.findByRole('alertdialog', { name: `Delete “${file}”?` });
+  };
+  const posts = (...titles: string[]) => vi.fn(() => Promise.resolve({ success: true, data: { posts: titles.map((title, i) => ({ id: `a${i}`, title })) } }));
+
+  it('the delete question names the post the file is attached to', async () => {
+    const w = { ...writes(), documentPosts: posts('Pairings are up') };
+    const { user } = show(PREVIEW_HUB_COACH, 'docs', w);
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(await within(ask).findByText(/It’s attached to “Pairings are up”\. Players can no longer open it there or in Documents\. This can’t be undone\./)).toBeTruthy();
+    expect(w.documentPosts).toHaveBeenCalledWith('d7');
+  });
+
+  it('names two posts and counts the rest', async () => {
+    const { user } = show(PREVIEW_HUB_COACH, 'docs', { ...writes(), documentPosts: posts('One', 'Two', 'Three', 'Four') });
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(await within(ask).findByText(/It’s attached to “One”, “Two” and 2 more posts\./)).toBeTruthy();
+  });
+
+  it('holds Delete until the posts are known, and says so when they can’t be read', async () => {
+    let answer: (v: { success: boolean }) => void = () => {};
+    const { user, w } = show(PREVIEW_HUB_COACH, 'docs', { ...writes(), documentPosts: vi.fn(() => new Promise<{ success: boolean }>((r) => (answer = r))) });
+    const ask = await askToDelete(user, 'NCAA hours log');
+    expect(within(ask).getByText(/Checking which posts use it/)).toBeTruthy();
+    const del = within(ask).getByRole('button', { name: 'Delete file' }) as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    answer({ success: false });
+    expect(await within(ask).findByText(/We couldn’t check which posts use it\./)).toBeTruthy();
+    expect(del.disabled).toBe(false);
+    await user.click(del);
+    expect(w.deleteDocument).toHaveBeenCalledWith('d7');
+  });
+
+  const withPost = (data: ChTeamHub, change: Partial<ChTeamHub['announcements']['rows'][number]>): ChTeamHub => ({
+    ...data,
+    announcements: { error: false, rows: data.announcements.rows.map((a, i) => (i === 0 ? { ...a, documentCount: 0, ...change } : a)) },
+  });
+
+  it('the post says an attachment was removed, for the player and the coach', () => {
+    show(withPost(PREVIEW_HUB_PLAYER, { removedFiles: 1 }), 'ann');
+    expect(screen.getByText('1 attachment was removed')).toBeTruthy();
+    cleanupAll();
+    show(withPost(PREVIEW_HUB_COACH, { removedFiles: 2 }), 'ann');
+    expect(screen.getByText('2 attachments were removed')).toBeTruthy();
+  });
+
+  it('an edited post says when', () => {
+    show(withPost(PREVIEW_HUB_PLAYER, { edited: 'Today 3:10 PM' }), 'ann');
+    expect(screen.getByText(/· Edited Today 3:10 PM/)).toBeTruthy();
   });
 });

@@ -12,17 +12,23 @@ import { COMPOSER_MAX_LINES, fieldHeight, growField } from '../composer-grow';
 const LINE = 24;
 const PAD = 16;
 
+// The motion tokens are defined on `[data-ui='clubhouse']`, not on <html>, as in the real shell: the field must read them from there.
+let clubhouse: HTMLElement;
+
 function field(lines: number) {
   const el = document.createElement('textarea');
-  document.body.appendChild(el);
+  clubhouse.appendChild(el);
   Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => lines * LINE + PAD });
   Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => parseFloat(el.style.height) || LINE + PAD });
   return el;
 }
 
 beforeEach(() => {
-  document.documentElement.style.setProperty('--ch-dur-keyboard-ios', '250ms');
-  document.documentElement.style.setProperty('--ch-ease-keyboard', 'cubic-bezier(0.2, 0, 0, 1)');
+  clubhouse = document.createElement('div');
+  clubhouse.setAttribute('data-ui', 'clubhouse');
+  clubhouse.style.setProperty('--ch-dur-keyboard-ios', '250ms');
+  clubhouse.style.setProperty('--ch-ease-keyboard', 'cubic-bezier(0.2, 0, 0, 1)');
+  document.body.appendChild(clubhouse);
   const real = window.getComputedStyle.bind(window);
   vi.spyOn(window, 'getComputedStyle').mockImplementation(((el: Element, pseudo?: string | null) => {
     const cs = real(el, pseudo);
@@ -37,7 +43,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.innerHTML = '';
-  document.documentElement.removeAttribute('style');
   vi.restoreAllMocks();
 });
 
@@ -106,7 +111,7 @@ describe('composer growth', () => {
     growField(el, true);
     expect(animate).not.toHaveBeenCalled();
     expect(el.style.height).toBe(`${4 * LINE + PAD}px`);
-    document.documentElement.style.setProperty('--ch-dur-keyboard-ios', '0ms');
+    clubhouse.style.setProperty('--ch-dur-keyboard-ios', '0ms');
     Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 2 * LINE + PAD });
     growField(el, false);
     expect(animate).not.toHaveBeenCalled();
