@@ -1431,7 +1431,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/tiles/DocsTile.tsx`
 
-- CTL-P010-104 37 `button` "Add files" (button, onClick)
+- CTL-P010-104 38 `button` "Add files" (button, onClick)
 
 ### `src/clubhouse/screens/hub/board/tiles/NoticeTile.tsx`
 
@@ -1446,7 +1446,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/tiles/RoundsTile.tsx`
 
-- CTL-P010-110 118 `Link` "Post a round" (link, href)
+- CTL-P010-110 113 `Link` "Post a round" (link, href)
 
 ### `src/clubhouse/screens/hub/board/tiles/TasksTile.tsx`
 
@@ -1459,8 +1459,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/board/workspaces.tsx`
 
-- CTL-P010-114 46 `Link` "{inner}" (link, href)
-- CTL-P010-115 58 `Link` "Open Team rounds" (link, href)
+- CTL-P010-114 47 `Link` "{inner}" (link, href)
+- CTL-P010-115 59 `Link` "Open Team rounds" (link, href)
 
 ### `src/clubhouse/screens/hub/next/docs.tsx`
 
