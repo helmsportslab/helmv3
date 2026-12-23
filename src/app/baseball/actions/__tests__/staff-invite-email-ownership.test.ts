@@ -131,4 +131,22 @@ describe('acceptStaffInvite (app layer) — the second line, not the only one', 
     expect(src).toContain('wrong_email');
     expect(src).toMatch(/Sign in with the invited account/);
   });
+
+  it('says the same when the database refuses the accept itself', () => {
+    // 20261223235000 checks the address again on the invitation row, whichever
+    // version of the function runs. Its refusal arrives as an error, not as a
+    // reason.
+    const src = readFileSync(
+      join(process.cwd(), 'src', 'app', 'baseball', 'actions', 'staff.ts'),
+      'utf8',
+    );
+    const sql = readFileSync(
+      join(MIGRATIONS, '20261223235000_three_missing_checks.sql'),
+      'utf8',
+    );
+    expect(sql).toContain("RAISE EXCEPTION 'staff_invite_wrong_email'");
+    expect(src).toMatch(
+      /includes\('staff_invite_wrong_email'\)[\s\S]{0,200}Sign in with the invited account/,
+    );
+  });
 });

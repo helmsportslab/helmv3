@@ -38,6 +38,7 @@ import { measuredFacts, storedInsightText } from './stored-text';
 import { getMetricSpec, statsCacheColumns } from './metrics-catalog';
 import { type Measurement, type ToolEnvelope, coverageFor, nowIso, unavailableEnvelope } from './provenance';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { hubEventsSince } from '@/lib/golf/player-hub-events';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import type { StatsScope } from './screen-loaders';
 
@@ -534,8 +535,9 @@ export async function readUpcomingEventRows(sb: Sb, ctx: CoachChatContext, days:
     // LIMIT fills with one player's semester and CoachHelm tells the coach their
     // week is classes (2026-08-05).
     .neq('event_type', CLASS_EVENT_TYPE)
-    // A day back: an all-day event is stored at UTC midnight, so today's is already "past" by the clock.
-    .gte('start_time', new Date(now.getTime() - 86400_000).toISOString())
+    // Two days back (`hubEventsSince`): an all-day event is stored at UTC midnight, so one day back loses today's at 7 PM Eastern.
+    // The filter below drops the days that are over.
+    .gte('start_time', hubEventsSince(now.getTime()))
     .lte('start_time', until.toISOString())
     .order('start_time', { ascending: true })
     .limit(EVENTS_CAP);

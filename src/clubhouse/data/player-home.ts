@@ -13,14 +13,14 @@ import type { ChUnfinishedRound } from './rounds-shape';
 import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, type ChRound } from './season';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
-import { parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
 import { formatFixed } from '../lib/format';
 import { formatClock, isoDay, weekdayShortUtc } from '../lib/dates';
 import { dayMonth } from './home-trips';
-import { firstAsk } from '../screens/home/asks-parts';
+import { firstAsk, keepInView } from '../screens/home/asks-parts';
 
 export { legRows } from './leg-rows';
 export type { ChLegKey, ChPlayerLeg } from './leg-rows';
@@ -121,8 +121,8 @@ export interface ChPlayerAsks {
   tasksDue: number;
   /**
    * HOME-6 (owner pick A, 3 Dec 2026): the asks themselves, by the rules the counts use, so the player answers them on Home:
-   * replies soonest first, then posts to acknowledge (newest first), then tasks (soonest due). At most `ASK_ITEMS_READ`; the
-   * page draws three. Absent (fixtures): the row of counts.
+   * replies soonest first, then posts to acknowledge (newest first), then tasks (soonest due); `first` moves
+   * to the top when it would not be drawn. At most `ASK_ITEMS_READ`; the page draws three. Absent (fixtures): the row of counts.
    */
   items?: ChAskItem[];
   /** The ask to answer first (asks-parts.ts `firstAsk`), chosen from all of them, not only the `items` sent. */
@@ -328,13 +328,12 @@ type Client = Awaited<ReturnType<typeof createClient>>;
  * (logged): never an undercount; Home's row says it didn't load (`asksError`, CH-2225).
  */
 export async function loadPlayerAsks(supabase: Client, input: { teamId: string; playerId: string; now: Date; today: string | Promise<string>; /** HOME-6: the team's zone, for a reply's day and time. */ tz?: string | Promise<string> }): Promise<ChPlayerAsks | null> {
-  const since = new Date(input.now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   // Started beside the first wave and awaited after the second: its two reads run while the events' rules are read.
   // On Home's own client: RLS shows the player only their own posts and acknowledgements (owed-acks.ts).
   // A throw is a failed read like any other (and never an unhandled rejection when an earlier read returns first).
   const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId: input.playerId }).catch((error: unknown) => ({ ok: false as const, error }));
   const [eventsRes, assignRes] = await Promise.all([
-    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: since }),
+    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: hubEventsSince(input.now.getTime()) }),
     // Open rows only: finished ones pile up over the years and would use up the cap.
     supabase.from('golf_task_assignments').select('task_id, status').eq('player_id', input.playerId).neq('status', 'completed').limit(1000),
   ]);
@@ -387,7 +386,8 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));
   const all = [...replies, ...posts, ...todo];
-  return { rsvps, acks, tasksDue, items: all.slice(0, ASK_ITEMS_READ), first: firstAsk(all, await input.today) };
+  const first = firstAsk(all, await input.today);
+  return { rsvps, acks, tasksDue, items: keepInView(all, first, ASK_ITEMS_READ - 1).slice(0, ASK_ITEMS_READ), first };
 }
 
 /** A post's first line, cut to a phone row ("Bus leaves the lot Sunday at 7:00 AM"); null with no body. */

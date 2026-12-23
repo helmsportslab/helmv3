@@ -39,7 +39,7 @@ setting, light or dark: the dark theme ("Clubhouse at night", owner
 | Piece | Where | State |
 | --- | --- | --- |
 | Haptics, one grammar (select, press, commit, threshold, lift, snap, settle, success, warning, error; signatures holed and posted behind a tester switch), honouring the user's setting: silent by default, outcomes only for the person's own writes, a destructive warning on its confirm, one haptic per moment (coalesced in `haptic()`, touch kinds at once); haptics v2 plays them on prepared native generators, an older binary on @capacitor/haptics | `src/clubhouse/lib/haptics.ts`, `ios/App/App/HelmHapticsPlugin.swift` | done (feel needs the owner's iPhone pass) |
-| Safe areas: top bar, tab bar and toasts pad by `env(safe-area-inset-*)` | `src/clubhouse/styles/shell.css`, `ui.css` | done |
+| Safe areas: top bar, section menu and toasts pad by `env(safe-area-inset-*)` | `src/clubhouse/styles/shell.css`, `ui.css` | done |
 | Swipe-back guard: no edge swipe while a sheet or dialog is open | `NativeSwipeBackBridge` in `ClubhouseShell`; an overlay is `<dialog open>`, or `role="dialog"` with `data-state="open"` | done |
 | Edge swipe back on a pushed screen: the in-page gesture, not WKWebView's whole-app snapshot | `claimWebSwipe` in `shell/edge-swipe.ts` posts `{ webSwipe }` to `helmNav` while a `PhoneScreen` with a chevron Back is up; the shell turns its own swipe off and sets `window.__helmNativeSwipe` ([phone/shell-gestures.md](phone/shell-gestures.md), section 1). Old builds ignore it and keep their own swipe | web done; native in `GolfBridgeViewController.swift`, needs a Simulator check and an App Store build |
 | Sign-out stops this phone getting the old account's pushes | `teardownDeviceTokenOnSignOut()` first in `writes.signOut` | done |
@@ -80,10 +80,10 @@ rows. Add to it when a row lands.
        home indicator.
      - Wide content scrolls inside its own container (`ScrollRegion`),
        never the page.
-     - Nothing sits under the tab bar or the keyboard.
+     - Nothing sits under the home indicator or the keyboard.
 3. **States.** Every catalog number still holds on the phone. A phone-only
    state (a sheet, a gesture) gets a new number in the page's block, and a
-   test like any other. Toasts sit above the tab bar.
+   test like any other. Toasts sit above the home indicator and any thumb dock.
 4. **Motion and haptics.** Same doctrine:
    - Screens push over 520ms and pop over 312ms on the iOS curve, and sheets
      rise over 520ms and follow the finger (`--ch-motion-page`,
@@ -95,7 +95,7 @@ rows. Add to it when a row lands.
 
 | Where | How | Good for |
 | --- | --- | --- |
-| Browser | `/clubhouse-preview/<slug>` at 390px wide, every `?state=` | layout, states, screenshots against the design |
+| Browser | `/clubhouse-preview/<slug>` at 402px wide, every `?state=` | layout, states, screenshots against the design |
 | a11y scan | `npm run clubhouse:a11y` runs every preview at 390px as well as 1280px | contrast, names, targets |
 | Simulator or a real iPhone | `npm run dev -- -H 0.0.0.0`, then `npm run ios:dev` (needs Xcode; for a phone, the same network as the Mac) | safe areas, keyboard, swipe-back, real haptics (device only) |
 
@@ -109,9 +109,8 @@ in.
 
 ## Done for a page's phone gate
 
-- [ ] Matches the mobile design at 390 × 844 side by side (and 430 where it was
-  drawn)
-- [ ] Every catalog state checked at 390px in the preview; phone-only states
+- [ ] Matches the mobile design at 402 px side by side
+- [ ] Every catalog state checked at 402px in the preview; phone-only states
   numbered and tested
 - [ ] `clubhouse:a11y` clean at 390px
 - [ ] On a real iPhone through `ios:dev`:
@@ -124,5 +123,5 @@ in.
 
 Shipping follows the desktop rules. Clubhouse is on for every team and has no
 flag; rollback is in [STATUS.md](STATUS.md), and deploys follow AGENTS.md
-"Production". A native change (a new plugin, anything in `ios/`) also needs a
+"Invariants". A native change (a new plugin, anything in `ios/`) also needs a
 new App Store build, which is the owner's call too (`ios/appstore/`).

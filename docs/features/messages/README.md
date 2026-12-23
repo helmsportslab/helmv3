@@ -24,7 +24,10 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   reports within 24 hours." and offers to block the sender. Ops gets an email
   with the report id, reason and team only (never the text); the queue is
   `/admin/reports` (super admins: the snapshot and any attachment through a
-  five-minute signed link; Remove message or Dismiss).
+  five-minute signed link; Remove message or Dismiss). Opening it leaves one
+  `audit_log` row (who, when, which reports, never the text); if that can't be
+  written, no message is shown. Held `20261223235000` also stops an admin
+  reading other conversations directly.
 - **Block**: from the same menu, after a confirm, and only for someone the
   blocker shares a conversation with (`golf_block_user`). The blocker stops
   seeing the blocked person's messages in every conversation (read path,
@@ -42,6 +45,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   removed what. A coach of another team who is in the conversation cannot. A
   removed message stays removed: the database refuses a client un-deleting or
   rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
+- **Seen by**: a member whose reading starts after a message (`sees_from`, from
+  `20261223050000_golf_message_seats.sql`, HELD) is in neither number of "Seen by
+  4 of 11" and not in its list (`src/lib/golf/message-receipts.ts`).
 - **Report limit**: 20 reports per person per hour (each emails ops); the 21st
   gets a friendly refusal.
 - **Where a report can reach**: once `20261223050000_golf_message_seats.sql` and
