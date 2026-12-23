@@ -1626,6 +1626,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-one-look-any-sheet-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-rd009-dark-up-next.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-22-round-not-posted.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-all-day-replies.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-class-line-with-the-page.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/changes/2026-12-23-close-ended-qualifier.md` | current | - | - | - | - |
@@ -2477,6 +2478,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trip-details-and-uploads.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-22-trips-posts-files.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P010-hub/changes/2026-12-23-all-day-evening.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-badge-posts-not-seen.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-rd-003-pr2-tile-board.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P010-hub/changes/2026-12-23-tiles-first-frame.md` | current | - | - | - | - |
@@ -2879,6 +2881,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-older-chats.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-reply-order.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-all-day-reply.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-23-team-day-and-plain-cause.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
