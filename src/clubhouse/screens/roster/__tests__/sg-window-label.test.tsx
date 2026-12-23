@@ -85,3 +85,16 @@ describe('F-0005 a roster strokes gained figure names its window', () => {
     expect(container.textContent).not.toContain('Last ');
   });
 });
+
+describe('REC-C25 a handicap a player typed is not called an index', () => {
+  const figure = (p: ChRosterPlayer) => {
+    const { container } = render(wrap(<RosterProfileCrh p={p} notesLocked={false} statsError={false} onNoteSaved={vi.fn()} availability={availability} helm={{ status: 'off' }} clock={CLOCK} sgVs="vs Tour" onNoteDirty={vi.fn()} />));
+    return [...container.querySelectorAll('.ch-rsx-figs > div')].find((d) => d.querySelector('dt')?.textContent === 'Handicap')!.textContent;
+  };
+
+  it('says it is self-reported, and says nothing more when there is none', () => {
+    expect(figure({ ...cole, handicap: 2.4 })).toBe('Handicap2.4Self-reported');
+    cleanup();
+    expect(figure({ ...cole, handicap: null })).not.toContain('Self-reported');
+  });
+});

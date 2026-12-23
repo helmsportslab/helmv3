@@ -103,7 +103,8 @@ export function RosterProfileCrh({
             <div>
               <dt>Handicap</dt>
               <dd className="ch-num">{formatHcp(p.handicap)}</dd>
-              <dd className="ch-rsx-figs__f">Index</dd>
+              {/* REC-C25: players type both handicap fields in Settings and nothing checks either, so neither reads as an official index. */}
+              {p.handicap != null && <dd className="ch-rsx-figs__f">Self-reported</dd>}
             </div>
             <div>
               <dt>Strokes gained</dt>

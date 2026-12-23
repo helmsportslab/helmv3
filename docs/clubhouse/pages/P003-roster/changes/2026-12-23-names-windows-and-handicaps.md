@@ -22,3 +22,5 @@ Held items:     the player page half of the strokes gained window (handed to Sta
   says Season once.
 - Home names two quiet players in one sentence.
 - A player's desktop roster fills the page, and Role stands over Class.
+- On a player's profile the handicap says "Self-reported". It said "Index", but
+  the player types the number and nothing checks it.

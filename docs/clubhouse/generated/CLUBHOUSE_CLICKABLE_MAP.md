@@ -380,7 +380,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P003-043 80 `Button` "Message" (button, href)
 - CTL-P003-044 85 `Button` "Plan 1:1" (button, href)
-- CTL-P003-045 151 `Link` "All {roundsAll} rounds this season" (link, href)
+- CTL-P003-045 152 `Link` "All {roundsAll} rounds this season" (link, href)
 
 ### `src/clubhouse/screens/roster/RosterRequests.tsx`
 

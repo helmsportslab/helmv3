@@ -33,3 +33,8 @@ Held items:     none
 A message with `is_test` set stays out of the open conversation, of what arrives live, of search, of a group chat's last
 line and of every unread count. Still open: a direct chat's last line in the inbox comes from the database's inbox
 function, which does not ask for the mark. Changing it needs a database change, so it is not in this draft.
+
+## Old CoachHelm notices and the bell (SET-C7)
+
+A CoachHelm notice older than 30 days no longer counts in the bell's unread number. A message or any other notice counts
+for as long as it is unread. Reading the list is unchanged.

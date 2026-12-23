@@ -454,11 +454,13 @@ export function insightIdOfReceipt(data: Json | null): string | null {
 
 /**
  * Which receipts point at an insight the reader can no longer see. `rows` may
- * repeat an id (page rows + unread scan); each id counts once.
+ * repeat an id (page rows + unread scan); each id counts once. A CoachHelm row older than `unreadSinceIso` is already
+ * out of the unread count (SET-C7), so it expires without being taken off that count a second time.
  */
 export function partitionExpiredReceipts(
-  rows: ReadonlyArray<{ id: string; read_at: string | null; data: Json | null }>,
+  rows: ReadonlyArray<{ id: string; read_at: string | null; created_at?: string | null; data: Json | null }>,
   visibleInsightIds: ReadonlySet<string>,
+  unreadSinceIso?: string,
 ): { expired: Set<string>; expiredUnread: number } {
   const expired = new Set<string>();
   let expiredUnread = 0;
@@ -467,7 +469,9 @@ export function partitionExpiredReceipts(
     const insightId = insightIdOfReceipt(r.data);
     if (!insightId || visibleInsightIds.has(insightId)) continue;
     expired.add(r.id);
-    if (r.read_at == null) expiredUnread++;
+    const alreadyOut =
+      !!unreadSinceIso && !!r.created_at && Date.parse(r.created_at) < Date.parse(unreadSinceIso) && !!readJsonObject(r.data).coachhelm_category;
+    if (r.read_at == null && !alreadyOut) expiredUnread++;
   }
   return { expired, expiredUnread };
 }
