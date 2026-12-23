@@ -138,8 +138,6 @@ Scheduled publish (RULES F6, 2 Dec 2026; migration `20261201100000`, held):
 | 170610 | CH-17020 | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | A scheduled publish didn't go out (RULES F6) |
 | 170612 | CH-17010 | `MARKING_OWN_WORK_OR_A_MAKE_UP` | Marking own work or a make-up done fails |
-| 170613 | CH-17215 | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) |
-| 170614 | CH-17216 | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) |
 | 170615 | CH-17021 | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | Moving a practice's start from Run fails (PRAC-2) |
 
 ## 07 — Network / offline
@@ -184,8 +182,11 @@ Scored drills (RULES.md F5, 1 Dec 2026, kept simple by the owner; held migration
 - Refusals use the existing codes: a value out of range or a refused entry is CH-17112, a failed save CH-17006. With the
   migration not applied, scoring reads answer nothing and every page draws without it.
 
-Rules F3 and F4 (`RULES.md`, 1 Dec 2026), own-work completion and make-ups
-(`practice-makeups.ts`, migration `20261201100500`):
+Rule F3 (`RULES.md`, 1 Dec 2026), own-work completion (`practice-own-work.ts`,
+migration `20261201100500`). Make-ups (F4) were taken out of the app on
+23 Dec 2026 (owner: "No practice makeup's"); the database objects and any rows
+already made are left as they are, and nothing in the app reads them as cards
+or counts.
 
 - A player marks only their own Own work lines, only in the plan's live
   version, only while its practice stands (not cancelled, not taken down).
@@ -194,16 +195,6 @@ Rules F3 and F4 (`RULES.md`, 1 Dec 2026), own-work completion and make-ups
   cannot mark a player's work.
 - Coaches of the team read every mark; a player reads only their own. Nobody
   reads another player's lines or marks.
-- A make-up is made by a coach of the source plan's team, from its live
-  version, for one player on that plan, due from today to 60 days out in the
-  team's zone. Its body names that player only (`buildMakeupBody`): their
-  team blocks, their group's stations, a Course block they were in, and their
-  own Own work line. It is published at once and that player alone is told,
-  through the publish fan-out, linking to their Practice.
-- A player reads their make-ups through `golf_practice_my_makeups` and its
-  blocks through `golf_practice_plan_player_view` (PR #2710), never the
-  versions table. They, or a coach, mark it done
-  (`golf_practice_makeup_complete`).
 - Every action refuses with nobody signed in, before any read.
 
 From the shell (P001): 10801 CLUBHOUSE_GATE, 10802 ROLE_SCOPED_NAV,
@@ -282,10 +273,9 @@ R2), so a failed Create leaves no empty practice. Proposed rows for the catalog:
 Status: DEFINED
 
 - 170612 (CH-17010): a player's Own work check (`OwnWorkCheck`) ticks at
-  once; if the save fails, it goes back and says so. Mark done on a make-up
-  says so the same way.
+  once; if the save fails, it goes back and says so.
 
-Rules F3 and F4, what each side sees:
+Rule F3, what each side sees:
 
 - Player plan page: "Your own work", each own-work line with a check and
   "1 of 2 done".
@@ -295,19 +285,6 @@ Rules F3 and F4, what each side sees:
   day in the team's zone (`golf_team_settings.timezone`), the next local
   midnight, so a day the clocks change is 23 or 25 hours long. A player may
   still mark it after.
-- Coach plan page: "Make-up", or "Make-ups 1 of 3 done", opens the make-ups
-  made from this plan (Done, Not done, Overdue) and a player and due date to
-  send a new one. Nobody is picked to begin with, and Send stays off until
-  someone is. Players marked absent from this practice come first, as "Name ·
-  absent". A player who already has one from this plan can't be sent a second
-  from the sheet, which says so. When the make-ups' read fails, the button
-  reads "Make-ups" and the sheet says they didn't load, with Try again
-  (CH-17216); a new one can still be sent. It never reads as none.
-- Player Practice home: a card per make-up, "Make-up · due Fri", with its
-  blocks and Mark done; a done one stays until its due day passes. A make-up
-  has no page of its own. When the read fails, "Make-ups" says they
-  didn't load, with Try again (CH-17215), never no section as if there were
-  none. Missing Practice tables still draw no section.
 
 ## 14 — Retry / recovery
 
@@ -355,7 +332,7 @@ Rules from `RULES.md` and the audit of 1 Dec 2026:
   Review (`?step=review`); Home never publishes. The lead is filled on the phone and the desk (owner, 3 Dec 2026), so a desk has
   two filled keys, New plan and the lead.
 - Plan rows (PRAC-8): a coach row has one quiet line, `data-ch="row-follow"`: "Seen by N of M" on a coming published plan, and
-  own work done and open make-ups on the newest 20 past plans (`practice-home-follow.ts`, four batched reads for the team). A
+  own work done on the newest 20 past plans (`practice-home-follow.ts`, three batched reads for the team). A
   count whose read failed is left off, never shown as zero, and Home never fails for it. Champagne marks what still needs
   someone. A player's rows never carry it (R20). The scored count is not on the row yet.
 - The player's Practice tab works out Now and Next on the phone every 30 seconds and when the page is back in view (`useNow`

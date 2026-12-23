@@ -81,7 +81,7 @@ catalog row covers it yet.
 | CH-17004 | take down failed | practice-publish.ts, practice-errors.ts | no row | The take-down toast has no catalog row |
 | CH-17006 | drill save failed | practice-library.ts | no row | CH-13083 is the success, "Saved to your drill bank" (the design's CH-17016, not used in src) |
 | CH-17008 | delete plan failed | practice-plans.ts | CH-13082 | Same copy ("Couldn't delete the plan") |
-| CH-17009 | make-up create failed | practice-errors.ts | no row | |
+| CH-17009 | make-up create failed (make-ups removed 23 Dec 2026; the database token remains) | practice-errors.ts | no row | |
 | CH-17014 | chat card failed after publish | practice-errors.ts | no row | |
 | CH-17101 | a group at two stations in one turn | model.ts | no row | |
 | CH-17102 | a coach in two places | model.ts | no row | |

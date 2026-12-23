@@ -26,9 +26,6 @@ Every row is marked `existing`: the code is written by server code outside
 `src/clubhouse`, which `clubhouse:check` holds through the registry's code index
 (every code written anywhere in `src` must be a row here or in another catalog).
 Tests that name a code are listed in How; the other 22 codes have none yet.
-CH-17215 and CH-17216 are the exception: screen codes for a make-up read that
-failed, written and tested in `src/clubhouse` (the design reserves CH-17201 to
-CH-17214).
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
@@ -66,6 +63,6 @@ CH-17214).
 | CH-17201 | A plan cannot be read | "This plan was saved in a newer form."; missing Practice tables read as not set up | `practice-publish.ts` | existing |
 | CH-17205 | Home's plan line or the players' notification fan-out fails | Nothing on screen; a warning in the server log (`practice.fanout`) | `practice-fanout.ts` | existing |
 | CH-17206 | A scheduled publish didn't go out (RULES F6) | Nothing on the plan page; the coach who set the time gets "Wednesday's plan didn't publish" with the reason by push and bell, and a warning is logged as `practice.scheduledPublish` (also when a failure will be retried) | `practice-scheduled-publish.ts`, the cron route (tests: practice-scheduled-publish.test) | existing |
-| CH-17215 | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) | Under "Make-ups": "Your make-ups didn’t load" + "Any make-up your coach sent is still there. Try again." + Try again ("Trying again…" while it runs). Before, a failed read drew no make-up section, as if there were none | `MakeupCard.tsx#MakeupCards` (`items` null), `practice-followup.ts#loadMyMakeups` (logged `practice.makeups`) | practice-followup.test › CH-17215 |
-| CH-17216 | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) | The button reads "Make-ups", never "Make-up" or a count; in its sheet: "The make-ups from this plan didn’t load" + "You can still send one. Try again to see the others." + Try again. Send make-up still works | `PlanFollowUp.tsx` (`makeupsError`), `practice-followup.ts#loadPlanFollowUp` (logged `practice.followup`) | practice-followup.test › CH-17216 |
 | CH-17505 | Another coach saved the plan first | "This plan changed somewhere else. Load the latest." with Load latest (CH-13580) | `practice-errors.ts` | existing |
+| CH-17215 | A player's make-ups don't load on Practice home | Retired 23 Dec 2026 with practice make-ups. | none | retired |
+| CH-17216 | A plan's make-ups don't load on the coach's plan page | Retired 23 Dec 2026 with practice make-ups. | none | retired |

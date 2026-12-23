@@ -42,7 +42,7 @@ vi.mock('../../../data/practice-plan', () => ({
 }));
 vi.mock('../../../data/practice-home', () => ({ loadCoachPracticeHome: vi.fn(), loadPlanForBuilder: vi.fn(), loadPlayerPracticeHome: async () => ({ status: 'ready', data: { next: { planId: PLAN, startsAt: null } } }) }));
 vi.mock('../../coachhelm/plan/player/PlayerPractice', () => ({ PlayerPractice: ({ ownWork, scores }: { ownWork: ReactNode; scores: ReactNode }) => <main>{ownWork}{scores}</main> }));
-vi.mock('../PlayerPracticeHome', () => ({ PlayerPracticeHome: ({ makeups, ownWork }: { makeups: ReactNode; ownWork: ReactNode }) => <main>{ownWork}{makeups}</main> }));
+vi.mock('../PlayerPracticeHome', () => ({ PlayerPracticeHome: ({ below, ownWork }: { below: ReactNode; ownWork: ReactNode }) => <main>{ownWork}{below}</main> }));
 vi.mock('../CoachPlanPage', () => ({ CoachPlanPage: ({ notice, beside }: { notice: ReactNode; beside: ReactNode }) => <main>{notice}{beside}</main> }));
 vi.mock('../PlanFollowUp', async (orig) => ({ ...(await orig<object>()), PlanFollowUp: () => <p>Follow-up</p> }));
 
@@ -59,7 +59,7 @@ const page = async (route: 'plan' | 'home') => render((route === 'plan' ? await 
 beforeEach(() => {
   who.role = 'player';
   db.tables = {};
-  db.rpc = { golf_practice_plan_scored_drills: DRILLS, golf_practice_my_makeups: { data: [], error: null } };
+  db.rpc = { golf_practice_plan_scored_drills: DRILLS };
 });
 afterEach(cleanup);
 
@@ -96,7 +96,7 @@ describe('a part that failed to read says so; one that isn’t there says nothin
     cleanup();
     db.tables = { golf_practice_plans: { error: BOOM } };
     await page('plan');
-    expect(said()?.textContent).toContain('Own work and make-ups didn’t load');
+    expect(said()?.textContent).toContain('Own work didn’t load');
   });
 });
 

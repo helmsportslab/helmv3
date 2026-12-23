@@ -2446,8 +2446,8 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170610 | CH-17020 | 06 Server / system error | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | implemented | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | 06 Server / system error | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | implemented | A scheduled publish didn't go out (RULES F6) |
 | 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work or a make-up done fails |
-| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | implemented | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) |
-| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | implemented | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) |
+| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A player's make-ups don't load on Practice home |
+| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A plan's make-ups don't load on the coach's plan page |
 | 170615 | CH-17021 | 06 Server / system error | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | implemented | Moving a practice's start from Run fails (PRAC-2) |
 | 171001 | CH-17105 | 10 Warning | `A_PLAYER_IS_IN_NO_GROUP` | implemented | A player is in no group |
 | 171002 | CH-17106 | 10 Warning | `THE_PLAN_RUNS_PAST_THE_END_OF` | implemented | The plan runs past the end of practice |
