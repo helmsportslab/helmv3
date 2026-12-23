@@ -111,7 +111,7 @@ export function Ask({ load, chat = useCoachHelmChat, initial, rate = rateAnswer 
   if (load.status === 'failed') {
     return (
       <AskFrame>
-        <AskInputsFailed />
+        <AskInputsFailed player={load.player} />
       </AskFrame>
     );
   }
@@ -426,6 +426,8 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     deleteWaits: chat.busy ? openId : null,
   };
 
+  // The phone's box says what the words typed so far will read on the page's line, not in a row of its own (it jumped taller).
+  const [typedScope, setTypedScope] = useState<string | null>(null);
   // S-ASK.scope: what the last question is about, in the same words the question used; it changes when a question is sent.
   const lastAsked = [...chat.messages].reverse().find((m) => m.role === 'user')?.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' ') ?? '';
   const scopeLine = showHome ? `${player ? 'My rounds' : data.teamName} · this season` : lastTurnIsGeneral(chat.messages) ? 'Golf reference' : askScope(lastAsked, player ? 'My rounds' : data.teamName, player ? [] : (data.players ?? []).map((p) => p.name), lastTurnWindow(chat.messages));
@@ -447,6 +449,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
         followHint={player ? 'Ask another question' : undefined}
         waiting={Boolean(pending)}
         scopeOf={(text) => (text.trim() ? askScope(text, player ? 'My rounds' : data.teamName, player ? [] : (data.players ?? []).map((p) => p.name)) : scopeLine).split(' · ')}
+        onScope={setTypedScope}
         slash={askSlashCommands({ player })}
         variant={variant}
         phone={phone}
@@ -631,14 +634,14 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
                 // Look A: the chip is the way into Chat settings (the design's chevron), since the bar has no sliders key.
                 <button data-ctl="CTL-P013-335" type="button" className="ch-ak-scope is-key" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
                   <span>
-                    Reading <b>{scopeLine}</b>
+                    Reading <b>{typedScope ?? scopeLine}</b>
                   </span>
                   <span className="ch-sr-only">. Chat settings</span>
                   <Icon icon={ChevronDown} size={14} />
                 </button>
               ) : (
                 <p className="ch-ak-scope">
-                  Reading <b>{scopeLine}</b>
+                  Reading <b>{typedScope ?? scopeLine}</b>
                 </p>
               )}
             </div>

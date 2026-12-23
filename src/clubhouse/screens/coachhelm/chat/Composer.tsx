@@ -5,7 +5,6 @@ import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import {
   ASK_RANGES,
-  ASK_STARTERS,
   insertMention,
   matchPlayers,
   mentionQuery,
@@ -19,6 +18,7 @@ import { markTall } from '../../../lib/field-lines';
 import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
 import { AskOfflineQueue } from './offline-queue';
+import { AskPlusMenu } from './PlusMenu';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
@@ -80,6 +80,8 @@ export function useRefuseOffline(): () => boolean {
 export interface AskComposerProps {
   /** Ask v2's scope chips (E-COMP): what the next answer will read, from the words so far. None: no chips. */
   scopeOf?: (text: string) => string[];
+  /** On a phone, the same words for the page's "Reading" line as they change; null while the box is empty. */
+  onScope?: (scope: string | null) => void;
   /** Ask v2's `/` list (ask 05). A pick fills the box. */
   slash?: readonly ChAskSlash[];
   /** `hero`: the new chat's big box with its Players and date chips. `dock`: the one-line box at the foot of a thread. */
@@ -188,7 +190,7 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
  *  - Offline, Send is refused before anything is sent: an error toast (CH-1903) and the text stays.
  *  - A send that failed puts its text back (once, into an empty box); a card awaiting a decision disables Send.
  */
-export function AskComposer({ seed, scopeOf, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
+export function AskComposer({ seed, scopeOf, onScope, variant, phone, players, busy, failed, blocked, paused, onSend, onStop, autoFocus, fresh = false, draftKey = null, roster = true, hint, followHint = 'Ask a follow-up', waiting = false, slash = [] }: AskComposerProps) {
   const refuseOffline = useRefuseOffline();
   // Option A: offline, a question waits in the thread instead of being refused (offline-queue.tsx).
   const hold = useContext(AskOfflineQueue);
@@ -385,30 +387,25 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   // The key's return motion (the square leaving, the arrow coming back) belongs to a turn that ran in this visit, never to first paint.
   const [hasRun, setHasRun] = useState(false);
   if (busy && !hasRun) setHasRun(true);
-  // The phone's scope line already says it until the coach types; a chip only earns its row there once the words change the scope.
-  const scopeChips = scopeOf && (!phone || value.trim()) ? scopeOf(value) : [];
+  // A phone's box holds the words and its keys only: a row of chips inside it made the box jump taller at the first letter. What the
+  // typed words will read goes up to the page's own "Reading" line instead.
+  const scopeChips = scopeOf && !phone ? scopeOf(value) : [];
+  const typedScope = scopeOf && phone && value.trim() ? scopeOf(value).join(' · ') : null;
+  useEffect(() => onScope?.(typedScope), [onScope, typedScope]);
   const first = hero || fresh;
   const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : followHint;
 
   const plus = (
-    <Menu
-      label="Add to your question"
-      align="start"
-      keepFocus
-      items={ASK_STARTERS.map((s) => ({
-        label: s.label,
-        onSelect: () => {
-          if (s.id === 'add-player') {
-            openPlayers();
-            return;
-          }
-          setValue((v) => (v ? `${v.trimEnd()} ${s.seed}` : s.seed));
-          focusEnd();
-        },
-      }))}
+    <AskPlusMenu
+      datesOnly={!roster}
+      onPlayer={() => openPlayers()}
+      onSeed={(seed) => {
+        setValue((v) => (v ? `${v.trimEnd()} ${seed}` : seed));
+        focusEnd();
+      }}
       trigger={(t) => (
         <Tooltip>
-          <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label="Add to your question" data-ch-press="" {...t}>
+          <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label={roster ? 'Add to your question' : 'Choose dates'} data-ch-press="" {...t}>
             <Icon icon={Plus} size={18} />
           </button>
         </Tooltip>

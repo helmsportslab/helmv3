@@ -12,7 +12,8 @@ export async function resolvePlayerChatContext(sb: Sb): Promise<CoachChatContext
   const { data: player, error: playerError } = await sb.from('golf_players').select('id, first_name, last_name').eq('user_id', auth.user.id).maybeSingle();
   if (playerError) throw new Error('Could not read the player context');
   if (!player) throw new CoachContextError('This surface is for players', 403);
-  const { data: member, error: memberError } = await sb.from('golf_team_members').select('team_id').eq('player_id', player.id).eq('status', 'active').limit(1).maybeSingle();
+  // On two teams the newest membership is theirs, as on every page (getActivePlayerTeamMembership).
+  const { data: member, error: memberError } = await sb.from('golf_team_members').select('team_id').eq('player_id', player.id).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (memberError) throw new Error('Could not read the player context');
   if (!member) throw new CoachContextError('No active team for this player', 404);
   const { data: team, error: teamError } = await sb.from('golf_teams').select('id, name, timezone, gender').eq('id', member.team_id).maybeSingle();

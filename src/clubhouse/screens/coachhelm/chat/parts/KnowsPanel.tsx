@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../../ui/Button';
 import { deleteCoachFact, saveCoachFact, setChatTone } from '@/app/golf/actions/coachhelm-ask';
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
 import { Modal } from '../../../../ui/Modal';
 import { Segmented } from '../../../../ui/Segmented';
 import { haptic } from '../../../../lib/haptics';
+import { isOffline } from '../../../../lib/use-action';
 import { Input } from '../../../../ui/Input';
+import { useToast } from '../../../../ui/Toast';
 
 const TONES = [
   { id: 'straight', label: 'Straight' },
@@ -44,22 +46,125 @@ function AskCanSee() {
   );
 }
 
-/** Tone and "CoachHelm knows". Facts come only from this panel, so nothing the model infers is ever saved (AK8). */
+type Fact = NonNullable<ChAskData['knows']>['facts'][number];
+type Removal = { fact: Fact; at: number; write: () => void };
+
+/** Tone and "CoachHelm knows". Facts come only from this panel, so nothing the model infers is ever saved (AK8).
+ *
+ * A fact is changed by tapping it. Remove is held while its toast offers Undo, as a declined proposal is (Proposals.tsx): there is no
+ * way to bring a deleted fact back, so Undo is the delete never sent. It is sent when Undo stops being offered, or at once when the
+ * panel closes; one that fails puts the fact back where it was.
+ */
 export function AskKnowsPanel({ knows, conversationId }: { knows: NonNullable<ChAskData['knows']>; conversationId: string | null }) {
   const [tone, setTone] = useState(knows.tone);
   const [facts, setFacts] = useState(knows.facts);
-  const [adding, setAdding] = useState(false);
+  /** The line being written: a new one, the fact being changed, or none. */
+  const [editing, setEditing] = useState<'new' | string | null>(null);
   const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [seeing, setSeeing] = useState(false);
-  const add = async () => {
-    const res = await saveCoachFact({ teamId: knows.teamId, text });
-    if (!res.success || !res.id) return setError(res.error ?? 'That wasn’t saved.');
-    setFacts((f) => [...f, { id: res.id!, text: text.trim() }]);
-    setText('');
-    setAdding(false);
+  const toast = useToast();
+  const held = useRef(new Set<Removal>());
+  useEffect(() => {
+    const waiting = held.current;
+    const flush = () => waiting.forEach((r) => r.write());
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  const start = (id: 'new' | string, words = '') => {
+    setEditing(id);
+    setText(words);
     setError(null);
   };
+  const stop = () => {
+    setEditing(null);
+    setText('');
+  };
+  /** The words stay in the box until they are saved, so a save that fails loses nothing. */
+  const save = async () => {
+    const words = text.trim();
+    if (!words || saving || editing === null) return;
+    const id = editing === 'new' ? undefined : editing;
+    setSaving(true);
+    const res = await saveCoachFact({ teamId: knows.teamId, text: words, ...(id ? { id } : {}) }).catch((): Awaited<ReturnType<typeof saveCoachFact>> => ({ success: false }));
+    setSaving(false);
+    if (!res.success || !(id ?? res.id)) {
+      haptic('error');
+      return setError(res.error ?? 'That wasn’t saved. Try again.');
+    }
+    setFacts((f) => (id ? f.map((x) => (x.id === id ? { ...x, text: words } : x)) : [...f, { id: res.id!, text: words }]));
+    stop();
+    setError(null);
+  };
+
+  const putBack = ({ fact, at }: Removal) => setFacts((list) => (list.some((x) => x.id === fact.id) ? list : [...list.slice(0, at), fact, ...list.slice(at)]));
+  const remove = (fact: Fact) => {
+    if (isOffline()) return setError('You’re offline, so nothing was removed.');
+    setError(null);
+    haptic('warning');
+    // Sent early (the panel closed), the toast goes with it: an Undo that could no longer undo is never left up.
+    const notice = new AbortController();
+    const removal: Removal = {
+      fact,
+      at: facts.findIndex((x) => x.id === fact.id),
+      write: () => {
+        held.current.delete(removal);
+        notice.abort();
+        const failed = (msg?: string) => {
+          putBack(removal);
+          setError(msg ?? 'That wasn’t removed. Try again.');
+          haptic('error');
+        };
+        void deleteCoachFact(fact.id).then(
+          (r) => (r.success ? undefined : failed(r.error)),
+          () => failed(),
+        );
+      },
+    };
+    held.current.add(removal);
+    setFacts((list) => list.filter((x) => x.id !== fact.id));
+    toast({
+      title: 'CoachHelm will forget that',
+      code: 'CH-13954',
+      signal: notice.signal,
+      action: {
+        label: 'Undo',
+        run: () => {
+          if (!held.current.delete(removal)) return;
+          putBack(removal);
+          haptic('select');
+        },
+      },
+      onExpire: () => {
+        if (held.current.has(removal)) removal.write();
+      },
+    });
+  };
+
+  const form = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the coach just pressed to write this line */}
+      <Input kind="text" enterKeyHint="done" autoFocus className="ch-input" aria-label="What CoachHelm should know" placeholder="We practice on Tuesdays" maxLength={280} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && stop()} />
+      <span className="acts">
+        <Button data-ctl="CTL-P013-088" type="submit" variant="primary" size="sm" disabled={!text.trim() || saving}>
+          Save
+        </Button>
+        <Button data-ctl="CTL-P013-089" variant="ghost" size="sm" onClick={stop}>
+          Cancel
+        </Button>
+      </span>
+    </form>
+  );
   return (
     <div className="ch-ak-knows">
       {/* The tone is a chat's own: with no chat open there was nothing to save it to, and the pill moved as if it had saved (prod
@@ -91,44 +196,26 @@ export function AskKnowsPanel({ knows, conversationId }: { knows: NonNullable<Ch
       <ul hidden={facts.length === 0}>
         {facts.map((f) => (
           <li key={f.id}>
-            <span>{f.text}</span>
-            <Button data-ctl="CTL-P013-087"
-              variant="ghost"
-              size="sm"
-              aria-label={`Remove: ${f.text}`}
-              onClick={() =>
-                void deleteCoachFact(f.id).then((r) => {
-                  if (r.success) setFacts((list) => list.filter((x) => x.id !== f.id));
-                  else setError(r.error ?? 'That wasn’t removed.');
-                })
-              }
-            >
-              Remove
-            </Button>
+            {editing === f.id ? (
+              form
+            ) : (
+              <>
+                <button data-ctl="CTL-P013-352" type="button" className="ch-ak-knows__f" aria-label={`Change: ${f.text}`} onClick={() => start(f.id, f.text)}>
+                  {f.text}
+                </button>
+                <Button data-ctl="CTL-P013-087" variant="ghost" size="sm" aria={{ label: `Remove: ${f.text}` }} onClick={() => remove(f)}>
+                  Remove
+                </Button>
+              </>
+            )}
           </li>
         ))}
       </ul>
-      {adding ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the coach just pressed to add a line */}
-          <Input kind="text" enterKeyHint="done" autoFocus className="ch-input" aria-label="What CoachHelm should know" placeholder="We practice on Tuesdays" maxLength={280} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setAdding(false)} />
-          <span className="acts">
-            <Button data-ctl="CTL-P013-088" type="submit" variant="primary" size="sm" disabled={!text.trim()}>
-              Save
-            </Button>
-            <Button data-ctl="CTL-P013-089" variant="ghost" size="sm" onClick={() => setAdding(false)}>
-              Cancel
-            </Button>
-          </span>
-        </form>
+      {editing === 'new' ? (
+        form
       ) : (
-        <button data-ctl="CTL-P013-090" type="button" className="ed" onClick={() => setAdding(true)}>
-          Edit what it knows
+        <button data-ctl="CTL-P013-090" type="button" className="ed" onClick={() => start('new')}>
+          Tell it something
         </button>
       )}
       <button data-ctl="CTL-P013-091" type="button" className="ed is-quiet" onClick={() => setSeeing(true)}>

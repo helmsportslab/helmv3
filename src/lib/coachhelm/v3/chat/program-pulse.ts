@@ -25,6 +25,7 @@ import type { Database } from '@/lib/types/database';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import type { CoachChatContext } from './context';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { formatDateOnlyShort } from '@/lib/golf/date-only';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
@@ -217,6 +218,37 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
   const now = Date.now();
   const items: PulseItem[] = [];
 
+  // Replies are read for the events shown, not for the players: a team's replies since it began pass one page of 1,000, and the week's
+  // own fell off the end, so players who had replied were called out as not having.
+  const eventsQuery = safeRows(
+    sb
+      .from('golf_events')
+      .select('id, title, start_time, event_type, requires_rsvp, status')
+      .eq('team_id', ctx.team_id)
+      // Team events only — a player's class schedule is not the program's
+      // next two weeks (see read-tools.ts).
+      .neq('event_type', CLASS_EVENT_TYPE)
+      .gte('start_time', new Date(now).toISOString())
+      .lte('start_time', new Date(now + 14 * DAY).toISOString())
+      .order('start_time', { ascending: true })
+      .limit(30),
+  );
+  const repliesQuery = eventsQuery.then(({ rows }) => {
+    const asked = rows.filter((e) => e.status !== 'cancelled' && e.requires_rsvp).map((e) => e.id);
+    if (asked.length === 0) return { rows: [], failed: false };
+    return safeRows(
+      fetchAllRowsResult((from, to) =>
+        sb
+          .from('golf_event_attendance')
+          .select('event_id, player_id, status')
+          .in('event_id', asked)
+          .in('player_id', playerIds)
+          .order('id', { ascending: true })
+          .range(from, to),
+      ),
+    );
+  });
+
   const [completedRoundsRead, eventsRead, attendanceRead, tasksRead, focusRead, signalsRead, signalCountRead] = await Promise.all([
     safeRows(
       sb
@@ -228,26 +260,8 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
         .order('round_date', { ascending: false })
         .limit(400),
     ),
-    safeRows(
-      sb
-        .from('golf_events')
-        .select('id, title, start_time, event_type, requires_rsvp, status')
-        .eq('team_id', ctx.team_id)
-        // Team events only — a player's class schedule is not the program's
-        // next two weeks (see read-tools.ts).
-        .neq('event_type', CLASS_EVENT_TYPE)
-        .gte('start_time', new Date(now).toISOString())
-        .lte('start_time', new Date(now + 14 * DAY).toISOString())
-        .order('start_time', { ascending: true })
-        .limit(30),
-    ),
-    safeRows(
-      sb
-        .from('golf_event_attendance')
-        .select('event_id, player_id, status')
-        .in('player_id', playerIds)
-        .limit(1000),
-    ),
+    eventsQuery,
+    repliesQuery,
     safeRows(
       sb
         .from('golf_tasks')

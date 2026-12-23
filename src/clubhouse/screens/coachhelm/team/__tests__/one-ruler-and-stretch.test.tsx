@@ -19,7 +19,7 @@ const player = (id: string, first: string, approach: number, over: Partial<ChTea
 
 /** A drawn bar's length in percent of the whole track. */
 function lengths(container: HTMLElement): number[] {
-  const zero = Number((container.querySelector('.spl-l') as HTMLElement).style.getPropertyValue('--spot-zero')) * 100;
+  const zero = Number((container.querySelector('.spl-l') as HTMLElement).style.getPropertyValue('--ch-spot-zero')) * 100;
   return [...container.querySelectorAll<HTMLElement>('.bars .bf')].map((b) => {
     const share = Number(/scaleX\(([\d.]+)\)/.exec(b.style.transform)?.[1]);
     return share * (b.classList.contains('l') ? zero : 100 - zero);

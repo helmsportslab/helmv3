@@ -16,7 +16,7 @@ import { Icon } from '../../../../ui/Icon';
 import { HoleStrip, MissPattern, SeasonCompare } from '../visual/blocks';
 import { AskKey, OpenKey, type AskTarget } from './ask';
 import { FEW_ATTEMPTS } from '../../../../lib/few-sample';
-import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, onTheHole, trendReference } from './drawings';
+import { FewKey, HolePlan, RuledTrend, ValueBar, barAxis, dotAxis, legQuestion, onTheHole, trendReference } from './drawings';
 import type { StudioEvent, StudioHole, StudioLeg, StudioMatrix, StudioMatrixCell, StudioProps, StudioRunSheet } from './types';
 import type { MissPatternBlock } from '@/lib/coachhelm/v3/chat/visuals/composition';
 import { useMissCompassGate } from './compass-gate';
@@ -382,7 +382,7 @@ function SgRows({ legs, target, highlight }: { legs: readonly StudioLeg[]; targe
           const { from, to } = axis.span(tone ? l.value : 0);
           return (
             <li key={l.key} className="ch-aks-row" data-total={isTotal(l) && parts.length > 0 ? '' : undefined} data-on={highlight === l.key ? '' : undefined}>
-              <AskKey target={target} id={l.key} className="ch-aks-sg__row" words={`Ask about this: strokes gained ${l.label.toLowerCase()}, ${l.display}`}>
+              <AskKey target={target} id={l.key} className="ch-aks-sg__row" words={legQuestion(l)}>
                 <span className="ch-aks-sg__label">{l.label}</span>
                 {l.sample && !shared && <small className="ch-aks-rank__of ch-num">{l.sample}</small>}
                 <b className="ch-aks-sg__val ch-num" data-tone={tone ?? undefined}>

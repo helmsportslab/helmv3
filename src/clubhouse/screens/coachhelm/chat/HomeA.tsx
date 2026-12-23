@@ -64,7 +64,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
               </span>
               {(desk || !leads) && !paused && <span> What should we look at?</span>}
             </h2>
-            {player && <p>I read your rounds and shots. Only you and your coaches see this.</p>}
+            {player && <p>I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.</p>}
             {!player && !leads && <NothingFound data={data} />}
           </>
         )}

@@ -101,7 +101,7 @@ export function SpotCard({
         </span>
       </div>
       <div className="spl">
-        <div className="spl-l" style={{ '--spot-zero': zeroAt(scales) / 100 } as CSSProperties}>
+        <div className="spl-l" style={{ '--ch-spot-zero': zeroAt(scales) / 100 } as CSSProperties}>
           {!rows.length && <p className="nordss">No player has enough rounds here yet.</p>}
           <div className="bars">
             {rows.map((p) => (

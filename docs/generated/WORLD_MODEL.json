@@ -22989,6 +22989,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/program-pulse.ts",
+          "anchor": "src/lib/supabase/fetch-all-rows"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
           "anchor": "src/lib/supabase/fetch-all-rows"
         },
@@ -23814,6 +23819,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/message-reads.ts",
           "anchor": "src/lib/coachhelm/ai-consent-admin"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/chat/player-reads.ts",
+          "anchor": "src/app/golf/actions/insight-delivery"
         },
         {
           "kind": "import_graph",

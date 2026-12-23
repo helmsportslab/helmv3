@@ -295,13 +295,22 @@ describe('the composer', () => {
     const { chat } = show();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
     const items = within(screen.getByRole('menu', { name: 'Add to your question' })).getAllByRole('menuitem');
-    expect(items.map((i) => i.textContent)).toEqual(['Add player', 'Compare players', 'Add date range', 'Create practice', 'Create focus area', 'Assign task', 'Draft team update']);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Create focus area' }));
+    expect(items.map((i) => i.textContent)).toEqual(['Ask about a player', 'Compare players', 'Choose dates', 'Ask for a weekly practice', 'Ask for a focus area', 'Ask for a task', 'Ask for a team update']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask for a focus area' }));
     expect(box().value).toBe('Create a focus area for ');
     expect(chat.calls.send).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Assign task' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask for a task' }));
     expect(box().value).toBe('Create a focus area for Assign a task to ');
+    expect(chat.calls.send).not.toHaveBeenCalled();
+  });
+
+  it('Choose dates opens the dates in the same place, and the pick is typed into the question', async () => {
+    const { chat } = show();
+    await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Choose dates' }));
+    await userEvent.click(within(await screen.findByRole('menu', { name: 'Dates for your question' })).getByRole('menuitem', { name: 'Last 7 days' }));
+    expect(box().value).toBe('Over the last 7 days, ');
     expect(chat.calls.send).not.toHaveBeenCalled();
   });
 
@@ -325,10 +334,10 @@ describe('the composer', () => {
     expect(box().value).toBe('Compare @Jonah Okafor and @Sofia Alvarez ');
   });
 
-  it('Escape closes the roster popover without sending, and the Add player starter opens it with an @', async () => {
+  it('Escape closes the roster popover without sending, and the Ask about a player starter opens it with an @', async () => {
     const { chat } = show();
     await userEvent.click(screen.getByRole('button', { name: 'Add to your question' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Add player' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask about a player' }));
     expect(box().value).toBe('@');
     expect(picker()).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
@@ -959,6 +968,12 @@ describe('the states that stand in for the thread', () => {
     expect(router.refresh).toHaveBeenCalled();
   });
 
+  it('CH-13221 a player’s says it is their golf that did not load, never a program', () => {
+    show({ status: 'failed', player: true });
+    expect(code('CH-13221')?.textContent).toMatch(/couldn’t load your golf.*Your rounds and stats are safe/);
+    expect(code('CH-13221')?.textContent).not.toMatch(/program/);
+  });
+
   it('CH-13320 a conversation that will not open is an alert with Start a new chat, and the composer still works', async () => {
     const { chat } = show(ready({ notFound: true }));
     const alert = code('CH-13320') as HTMLElement;
@@ -1235,11 +1250,23 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     phoneState.on = true;
     const { container } = render(homeTree(ready({ role: 'player', firstName: 'Jonah' }), fakeChat()));
     const page = document.querySelector('.ch-aka-home')!;
-    expect(page.textContent).toContain('Only you and your coaches see this.');
+    expect(page.textContent).toContain('This chat isn’t saved: once you leave the page, it’s gone.');
+    expect(page.textContent).not.toContain('your coaches see this');
     expect(screen.queryByRole('region', { name: /worth a look/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Chats|Chat settings/ })).toBeNull();
     for (const p of PREVIEW_ASK_DATA.players) if (!p.name.startsWith('Jonah')) expect(container.textContent).not.toContain(p.name);
+  });
+
+  it('on the phone, typing says what will be read in the page’s own line and adds nothing to the box', async () => {
+    phoneState.on = true;
+    render(homeTree(ready(), fakeChat()));
+    const line = () => document.querySelector('.ch-ak-scope, .ch-aka-scope')?.textContent ?? [...document.querySelectorAll('b')].find((b) => /Reading/.test(b.parentElement?.textContent ?? ''))?.parentElement?.textContent;
+    const before = line();
+    expect(before).toMatch(/^Reading /);
+    await userEvent.type(box(), 'How is Jonah doing');
+    expect(document.querySelector('.ch-ak-cscope')).toBeNull();
+    expect(line()).toMatch(/Jonah/);
   });
 });
 

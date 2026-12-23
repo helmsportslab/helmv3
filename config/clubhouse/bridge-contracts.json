@@ -19906,6 +19906,17 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130770,
+    "page": "P013",
+    "category": 7,
+    "item": 70,
+    "name": "ASK_A_FACT_IS_REMOVED_FROM_COACHHELM",
+    "chCode": "CH-13954",
+    "meaning": "Ask: A fact is removed from CoachHelm knows",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130780,
     "page": "P013",
     "category": 7,
