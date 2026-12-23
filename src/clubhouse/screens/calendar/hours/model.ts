@@ -105,7 +105,7 @@ export interface ChHoursRow {
 
 /** One event on one day, as the list under the week shows it: whether it counted, how much, and why. */
 /** Why an event's own times give no hours: none on it, a run over the whole day, or an end that isn't after its start. */
-export type ChHoursGap = 'none' | 'long' | 'backwards';
+export type ChHoursGap = 'none' | 'open' | 'long' | 'backwards';
 
 export interface ChHoursLine {
   key: string;
@@ -162,7 +162,8 @@ const sameText = (a: string | null | undefined, b: string | null | undefined) =>
  * practice), so a team can set the hours an untimed practice or meeting counts (`untimedHours`).
  */
 function length(e: ChHoursEventIn): { hours: number; gap: null } | { hours: null; gap: ChHoursGap } {
-  if (e.allDay || e.start == null || e.end == null) return { hours: null, gap: 'none' };
+  if (e.allDay || e.start == null) return { hours: null, gap: 'none' };
+  if (e.end == null) return { hours: null, gap: 'open' };
   const h = e.end - e.start;
   if (h <= 0) return { hours: null, gap: 'backwards' };
   return h < 12 ? { hours: h, gap: null } : { hours: null, gap: 'long' };
@@ -171,6 +172,7 @@ function length(e: ChHoursEventIn): { hours: number; gap: null } | { hours: null
 /** What a gap says after the event's name, and on its line in What counted (PRAC-C29: a 12-hour event has times, so say what's wrong). */
 export const GAP_WORDS: Record<ChHoursGap, { event: string; line: string }> = {
   none: { event: 'has no times', line: 'No times on the calendar' },
+  open: { event: 'has no end time', line: 'No end time on the calendar' },
   long: { event: 'runs 12 hours or more', line: 'Runs 12 hours or more on the calendar' },
   backwards: { event: 'ends before it starts', line: 'Ends before it starts on the calendar' },
 };

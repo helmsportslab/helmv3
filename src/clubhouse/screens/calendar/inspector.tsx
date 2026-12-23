@@ -1388,7 +1388,7 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
         {mine
           ? `You blocked this time${w.title ? ` (${w.title})` : ''} until ${fmtHour(w.end!, true, clock)}. The event overlaps it by ${Math.round((o.to - o.from) * 60)} minutes.`
           : <>
-              {who} {w.type === 'class' ? `has ${w.title} until ${fmtHour(w.end!, true, clock)}` : `is invited to ${w.title}, which runs until ${fmtHour(w.end!, true, clock)}`}.{' '}
+              {who} {w.type === 'class' ? `has ${w.title} until ${fmtHour(w.end!, true, clock)}` : w.noEnd ? `is invited to ${w.title}, which starts at ${fmtHour(w.start!, true, clock)}` : `is invited to ${w.title}, which runs until ${fmtHour(w.end!, true, clock)}`}.{' '}
               {who} would miss {Math.round((o.to - o.from) * 60)} minutes.
             </>}
       </p>

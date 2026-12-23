@@ -584,7 +584,7 @@ export async function loadCalendar(input: {
     }
     const end = b.date === a.date ? Math.max(b.hour, a.hour + 0.25) : 24;
     if (a.date < range.from || a.date > range.to) continue;
-    events.push({ ...base, date: a.date, start: a.hour, end, allDay: false, span: null });
+    events.push({ ...base, date: a.date, start: a.hour, end, ...(r.end_time ? {} : { noEnd: true as const }), allDay: false, span: null });
   }
 
   // Trips with no event on the calendar, and the travel days outside a trip's event, as all-day Travel rows (N13P-24). Not while the events failed: a trip alone would read as

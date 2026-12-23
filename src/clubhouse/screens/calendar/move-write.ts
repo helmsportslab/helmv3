@@ -69,6 +69,10 @@ export function movePayload(m: HeldMove, timeZone: string) {
     };
   }
   const startTime = toHHMM(to.start);
+  // An event with no end keeps none when it moves; dragging its edge gives it one.
+  if (e.noEnd && m.kind !== 'resize') {
+    return { startDate: to.date, startTime, allDay: false, timezoneOffset: offsetMinutesFor(to.date, startTime, timeZone) ?? undefined };
+  }
   // 24:00 is the next day's midnight.
   const endDate = to.end >= 24 ? addDay(to.date) : to.date;
   const endTime = toHHMM(to.end);
@@ -99,7 +103,7 @@ async function writeRoundMove(m: HeldMove, timeZone: string): Promise<WriteMoveR
     ? { startAt: roundStartAt({ date: to.from, tee: null }, timeZone), endAt: null, allDay: true }
     : {
         startAt: roundStartAt({ date: to.date, tee: toHHMM(to.start) }, timeZone),
-        endAt: roundStartAt({ date: to.end >= 24 ? addDay(to.date) : to.date, tee: toHHMM(to.end) }, timeZone),
+        endAt: m.e.noEnd && m.kind !== 'resize' ? null : roundStartAt({ date: to.end >= 24 ? addDay(to.date) : to.date, tee: toHHMM(to.end) }, timeZone),
         allDay: false,
       };
   const res = await updateTournamentRound(m.e.id, { ...patch, ...(r.teeSheet ? { shiftTeeSheet: true } : {}) }, version);

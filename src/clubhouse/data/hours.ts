@@ -233,7 +233,8 @@ export async function loadHours(input: {
     title: e.title,
     date: e.date,
     start: e.start,
-    end: e.end,
+    // No stored end: the calendar draws an hour, and that hour is no one's practice time.
+    end: e.noEnd ? null : e.end,
     allDay: e.allDay,
     location: e.location,
     people: e.people,

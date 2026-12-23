@@ -739,7 +739,7 @@ function CalendarBody({
     for (const e of withMade) {
       const to = over.get(e.id);
       if (!to) out.push(e);
-      else if (!('from' in to)) out.push({ ...e, ...to });
+      else if (!('from' in to)) out.push({ ...e, ...to, noEnd: e.noEnd && to.end - to.start === e.end! - e.start! ? true : undefined });
       else if (!spanned.has(e.id)) {
         // A bar's day entries are laid out again for its new days, as the loader would.
         spanned.add(e.id);

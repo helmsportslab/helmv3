@@ -168,8 +168,8 @@ export function seriesScopes(e: Pick<ChCalEvent, 'seriesId'>, from: { date: stri
 }
 
 /** The pill's first line for a move: "4:00 – 6:00 PM", or with the day when it changed, "Wed 15 · 4:00 – 6:00 PM". */
-export function movePill(from: { date: string }, to: ChMoveTarget, clock: ChClock): string {
-  const range = rangeLabel({ allDay: false, start: to.start, end: to.end }, clock);
+export function movePill(from: Pick<ChCalEvent, 'date' | 'noEnd'>, to: ChMoveTarget, clock: ChClock): string {
+  const range = rangeLabel({ allDay: false, start: to.start, end: to.end, noEnd: from.noEnd }, clock);
   return to.date === from.date ? range : `${dowOf(to.date)} ${dayNum(to.date)} · ${range}`;
 }
 /** The pill's first line for a resize: "Ends 6:30 PM · 3 hr" or "Starts 3:00 PM · 2 hr 30 min". */

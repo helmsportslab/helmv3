@@ -374,6 +374,7 @@ export function EventEditor({
   // A multi-day all-day event keeps its length through an edit, a move or a Duplicate (CAL-06).
   const [extraDays, setExtraDays] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [endPicked, setEndPicked] = useState(false);
   // What the editor opened with, to tell edits from a look (CH-6503).
   const [baseline, setBaseline] = useState('');
   const [discarding, setDiscarding] = useState(false);
@@ -454,6 +455,7 @@ export function EventEditor({
     setScope('this');
     setExtraDays(run?.extra ?? spanDays(e ?? c));
     setTouched(false);
+    setEndPicked(false);
     const first = run?.date ?? (e ?? c)?.span?.from ?? init.date;
     const nextTour = initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
     setTour(nextTour);
@@ -473,6 +475,8 @@ export function EventEditor({
   const overnight = !!base && !isRun && !base.allDay && (base.end ?? 0) >= 24 && !allDay && win[1] >= 24;
   const keepEnd = overnight && date === base!.date;
   const needsEnd = overnight && !keepEnd;
+  /** The event has no end (CAL-C56): `win` holds the hour it is drawn as, which is saved only once the coach picks an end. */
+  const noEnd = !!(base ?? seed?.copyOf)?.noEnd && !endPicked && !allDay && !extraDays;
   /** Timed, over several days: its end is a time on a later day, so it may read earlier than the start. */
   const multiTimed = isRun && !allDay;
   const endDate = (allDay || multiTimed) && extraDays ? addDays(date, extraDays) : date;
@@ -521,7 +525,7 @@ export function EventEditor({
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
     ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -577,7 +581,7 @@ export function EventEditor({
         startDate: date,
         endDate: end.date !== date ? end.date : undefined,
         startTime,
-        endTime: end.time,
+        endTime: noEnd ? undefined : end.time,
         allDay,
         location: loc.trim() || undefined,
         description: notes.trim() || undefined,
@@ -613,7 +617,7 @@ export function EventEditor({
           ...(add.length ? { addAttendeeIds: add } : {}),
           ...(remove.length ? { removeAttendeeIds: remove } : {}),
           startDate: date,
-          ...(keepEnd || runKept ? {} : { endDate: end.date, endTime: end.time }),
+          ...(keepEnd || runKept || noEnd ? {} : { endDate: end.date, endTime: end.time }),
           startTime,
         },
       });
@@ -622,7 +626,7 @@ export function EventEditor({
       title: title.trim(),
       eventType: type as never,
       startDate: date,
-      ...(keepEnd || runKept ? {} : { endDate: end.date, endTime: end.time }),
+      ...(keepEnd || runKept || noEnd ? {} : { endDate: end.date, endTime: end.time }),
       startTime,
       allDay,
       location: loc.trim(),
@@ -1033,7 +1037,11 @@ export function EventEditor({
               {/* A new start keeps the event's length, but never past the day's last minute (F4); an overnight event's end is
                   its own (see `overnight`) and is left as it was. */}
               <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), multiTimed ? win[1] : overnight ? fromHHMM(v) + (win[1] - win[0]) : Math.min(fromHHMM(v) + (win[1] - win[0]), DAY_END)])} />
-              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => v && setWin([win[0], multiTimed ? fromHHMM(v) : Math.min(fromHHMM(v), DAY_END)])} />
+              <TimeField label="End time" disabled={allDay} min={!multiTimed && !needsEnd ? toHHMM(Math.min(win[0] + 0.25, DAY_END)) : undefined} value={toHHMM(win[1])} aria-invalid={timeError} onChange={(v) => {
+                if (!v) return;
+                setWin([win[0], multiTimed ? fromHHMM(v) : Math.min(fromHHMM(v), DAY_END)]);
+                setEndPicked(true);
+              }} />
             </div>
             {/* The clash line sits right under the time it checks ("Jonah is busy at this time"). */}
             <div className={`ch-verify is-${verify.tone}`} role="status">
@@ -1055,7 +1063,7 @@ export function EventEditor({
             )}
             {!allDay && (
               <p className={'ch-field__help' + (timeError ? ' is-error' : '')} data-ch-code={timeError ? 'CH-6102' : undefined}>
-                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : `${minutes} min`}
+                {needsEnd ? 'This event ran past midnight. Pick an end time for the new day.' : pastDayEnd ? restyleClock('Ends after midnight. Pick an end time by 11:59 PM.', clock) : invalidTime ? 'End has to be after the start.' : multiTimed ? `Ends ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : noEnd ? 'No end time yet. Pick one if you know it.' : `${minutes} min`}
               </p>
             )}
             {allDay && (type === 'practice' || type === 'qualifier' || type === 'meeting') && (

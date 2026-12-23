@@ -152,3 +152,28 @@ describe('What the calendar link promises (CAL-C61)', () => {
     expect(words).toMatch(/check here/i);
   });
 });
+
+describe('An event with no end time keeps none until the coach picks one (CAL-C56)', () => {
+  const open = event({ start: 15, end: 16, noEnd: true });
+  it('a new title sends no end', async () => {
+    const u = userEvent.setup();
+    const form = show({ event: open });
+    expect(form.getByText('No end time yet. Pick one if you know it.')).toBeTruthy();
+    await u.type(form.getByLabelText('Event title'), ' 2');
+    await u.click(form.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.update).toHaveBeenCalledTimes(1));
+    const sent = a.update.mock.calls[0]![1] as Record<string, unknown>;
+    expect(sent.startTime).toBe('15:00');
+    expect(sent.endTime).toBeUndefined();
+    expect(sent.endDate).toBeUndefined();
+  });
+  it('a picked end is sent, also when it is the hour it was drawn as', async () => {
+    const u = userEvent.setup();
+    const form = show({ event: open });
+    fireEvent.change(form.getByLabelText('End time'), { target: { value: '17:00' } });
+    fireEvent.change(form.getByLabelText('End time'), { target: { value: '16:00' } });
+    await u.click(form.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(a.update).toHaveBeenCalledTimes(1));
+    expect(a.update.mock.calls[0]![1]).toMatchObject({ endTime: '16:00' });
+  });
+});

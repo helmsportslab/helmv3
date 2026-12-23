@@ -219,7 +219,7 @@ export function EventBlock({
   // of a run over several days keeps rangeLabel's one phrase ("From 8:00 AM").
   const timed = !e.allDay && !(e.span?.start != null && e.span.end != null && e.date);
   // On the 24-hour clock there is no half to carry: "08:00" and "08:00 – 09:30".
-  const when = e.cancelled ? ['Cancelled'] : timed ? [fmtHour(e.start!, false, clock), meridiemOfHour(e.start!, clock), ...(short ? [] : [` – ${fmtHour(e.end!, true, clock)}`])].filter(Boolean) : [rangeLabel(e, clock)];
+  const when = e.cancelled ? ['Cancelled'] : timed ? [fmtHour(e.start!, false, clock), meridiemOfHour(e.start!, clock), ...(short || e.noEnd ? [] : [` – ${fmtHour(e.end!, true, clock)}`])].filter(Boolean) : [rangeLabel(e, clock)];
   const where = !shared && h > 70 && e.location && !e.busyOnly ? ` · ${e.location}` : null;
   // P-14: a changed block that is tall enough carries the old value in its time line, struck, as the last part (the fit hides
   // a part with every part after it, so it goes first); a short or cascaded one carries a glyph instead. A cancelled one is struck.

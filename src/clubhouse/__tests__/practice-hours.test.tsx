@@ -423,7 +423,7 @@ describe('Practice hours · states', () => {
   });
 });
 
-describe('Practice hours · no season dates (CAL-C53)', () => {
+describe('Practice hours · no season dates (CAL-C53, CH-6384)', () => {
   const DEC = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'];
   const quiet: Data = { ...PREVIEW_HOURS, today: '2026-12-23', days: DEC, events: [{ ...PREVIEW_HOURS.events[0]!, id: 'dec', date: DEC[0]!, start: 14, end: 17 }], marks: {} };
 

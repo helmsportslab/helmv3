@@ -470,3 +470,11 @@ describe('season dates suggested from the tournaments (CAL-C53)', () => {
   it('suggests nothing with no tournaments', () => expect(suggestSeasons([], 1)).toBeNull());
   it('leaves out a season with none', () => expect(suggestSeasons([{ from: '2026-09-12', to: '2026-09-13' }], 1)).toEqual({ fall: { from: '2026-09-07', to: '2026-09-13' }, spring: null }));
 });
+
+describe('an event with no end time (CAL-C56)', () => {
+  it('counts no hours, and says it has no end rather than no times', () => {
+    const wk = draftHours({ days: WEEK, events: [ev({ id: 'open', date: WEEK[1]!, title: 'Range work', start: 14, end: null })], people: PEOPLE, limits: D1 });
+    expect(wk.rows[0]!.days[1]!.items[0]!.hours).toBeNull();
+    expect(wk.lines[0]!.why).toBe('No end time on the calendar, so no hours counted');
+  });
+});

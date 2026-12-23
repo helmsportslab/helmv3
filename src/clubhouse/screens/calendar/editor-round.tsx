@@ -43,7 +43,7 @@ interface Draft {
 const draftOf = (e: ChCalEvent): Draft => ({
   date: e.date,
   tee: e.allDay || e.start == null ? null : toHHMM(e.start),
-  end: e.allDay || e.end == null ? null : toHHMM(e.end),
+  end: e.allDay || e.noEnd || e.end == null ? null : toHHMM(e.end),
   startType: e.round?.startType ?? 'tee_times',
   notes: e.notes ?? '',
   invited: [...e.people].sort(),

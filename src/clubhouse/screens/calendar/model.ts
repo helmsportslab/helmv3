@@ -44,6 +44,8 @@ export interface ChCalEvent {
   /** Decimal hours in the team timezone; null when all day. */
   start: number | null;
   end: number | null;
+  /** The stored event has no end: `end` is only the hour it is drawn as, never printed or counted (CAL-C56). */
+  noEnd?: true;
   allDay: boolean;
   location: string | null;
   notes: string | null;
@@ -320,7 +322,7 @@ export function fmtHour(h: number, meridiem = true, clock: ChClock = '12'): stri
   return clockFromHour(h, clock, meridiem || h >= 24);
 }
 
-export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end'> & { date?: string; span?: ChCalEvent['span'] }, clock: ChClock = '12'): string {
+export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'noEnd'> & { date?: string; span?: ChCalEvent['span'] }, clock: ChClock = '12'): string {
   // One day of a timed run over several days says which part of it this day holds.
   const s = e.span;
   if (!e.allDay && s?.start != null && s.end != null && e.date) {
@@ -328,7 +330,8 @@ export function rangeLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end'> & { d
     if (e.date === s.to) return `Until ${fmtHour(s.end, true, clock)}`;
     return 'All day';
   }
-  if (e.allDay || e.start == null || e.end == null) return 'All day';
+  if (e.allDay || e.start == null) return 'All day';
+  if (e.noEnd || e.end == null) return fmtHour(e.start, true, clock);
   // An end at midnight (24) is the next day's 12 AM, so it never shares a half with the start: both are said.
   const sameHalf = e.end < 24 && e.start < 12 === e.end < 12;
   return `${fmtHour(e.start, !sameHalf, clock)} – ${fmtHour(e.end, true, clock)}`;
@@ -347,8 +350,8 @@ export function startLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'dat
  * ends at midnight, "12:00 AM", or "12 AM" among the phone's bare times (Calendar tab scout, 2026-12-03: it read "12:00 PM"
  * or "12:00", and a later day repeated its end).
  */
-export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span'>, meridiem = true, clock: ChClock = '12'): string | null {
-  if (e.allDay || e.end == null) return null;
+export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span' | 'noEnd'>, meridiem = true, clock: ChClock = '12'): string | null {
+  if (e.allDay || e.end == null || e.noEnd) return null;
   if (e.span?.start != null && e.date !== e.span.from) return null;
   // The phone's bare times: midnight still says its half, kept short for the row's time column ("12 AM").
   if (!meridiem && e.end >= 24) return clockHourLabel(e.end, clock);
@@ -362,7 +365,7 @@ export function endLabel(e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date'
  * "2:00 AM", and a middle day "All day" on one line. All-day events read "All day". In the team's zone and the device's clock.
  */
 export function rowTimes(
-  e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span'>,
+  e: Pick<ChCalEvent, 'allDay' | 'start' | 'end' | 'date' | 'span' | 'noEnd'>,
   meridiem = true,
   clock: ChClock = '12',
 ): { top: string; end: string | null; through: boolean } {
@@ -373,7 +376,9 @@ export function rowTimes(
     if (e.date === s.to) return { top: 'Until', end: fmtHour(s.end, true, clock), through: false };
     return { top: 'All day', end: null, through: false };
   }
-  return { top: fmtHour(e.start, meridiem, clock), end: e.end == null ? null : fmtHour(e.end, true, clock), through: false };
+  // With no end under it to say the half, the start says its own.
+  if (e.noEnd || e.end == null) return { top: fmtHour(e.start, true, clock), end: null, through: false };
+  return { top: fmtHour(e.start, meridiem, clock), end: fmtHour(e.end, true, clock), through: false };
 }
 
 /** Minutes `timeZone` is ahead of UTC at the instant `at` (DST included). */
