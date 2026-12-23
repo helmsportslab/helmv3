@@ -69,7 +69,7 @@ import '../styles/coachhelm-plan.css';
  */
 
 async function PlayerAskView() {
-  return <Ask load={await loadAskPlayer()} look="a" />;
+  return <Ask load={await loadAskPlayer()} />;
 }
 
 /**
@@ -89,8 +89,8 @@ async function CoachHelmView({ coachId, teamId, ask, conversationId, initialPlay
   const gate = await loadCoachHelmGate(coachId, teamId);
   if (gate.status === 'off') return <CoachHelmOff off={gate.off} />;
   // Option A (docs/clubhouse/coachhelm-ask) is the coach's Ask, and since 21 Dec 2026 the player's above.
-  if (gate.status === 'failed') return <Ask look="a" load={{ status: 'failed' }} />;
-  return <Ask look="a" slashFlags={{ plans: true, lineup: true }} load={await loadAskCoachHelm({ conversationId })} />;
+  if (gate.status === 'failed') return <Ask load={{ status: 'failed' }} />;
+  return <Ask load={await loadAskCoachHelm({ conversationId })} />;
 }
 
 /** One read for a coach: state by state as `CoachPlayerPage` (coachhelm-read 02-PLAN 3.3). */

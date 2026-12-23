@@ -11,7 +11,7 @@ import { CoachMark } from './CoachMark';
 import { AskDigestCard } from './DigestCard';
 import { chatToResume, findingFigure, findingTone, homeStarters, setupRows, stepsLeft, worthLabel } from './home-a';
 import { whenLabel } from './HistoryA';
-import { zoneHour } from './Home';
+import { zoneHour } from './zone-hour';
 import { AllowanceMeter } from './parts/Allowance';
 import { useChClock, useChClockText } from '../../../lib/use-clock';
 import { getGreeting, timeOfDayForHour } from '@/lib/utils/time-of-day';
@@ -133,7 +133,7 @@ export function AskHomeA({ data, onAsk, heroComposer, recent, onOpenChat, paused
       )}
 
       {rows.length > 0 && (
-        <section className="ch-aka-setup" aria-label="Get CoachHelm ready">
+        <section className="ch-aka-setup" aria-label="Get CoachHelm ready" data-ch-code="CH-13322">
           <div
             className="ch-aka-setup__meter"
             role="progressbar"

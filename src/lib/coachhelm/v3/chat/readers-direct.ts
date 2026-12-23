@@ -354,7 +354,9 @@ async function runReference(ctx: ToolContext, input: ReferenceInput): Promise<To
       return input.player_id ? readWithout(ctx, [input.player_id], standards) : standards(ctx);
     }
     case 'course':
-      return me || !input.course_id ? failed('the course', 'Give a course id (from a round or the team\'s records).') : plain(await getCourse(ctx.sb, who, { course_id: input.course_id }), wordsFor(ctx));
+      if (me || !input.course_id) return failed('the course', 'Give a course id (from a round or the team\'s records).');
+      // The hole-by-hole scoring is worked out from the team's rounds, so it leaves out a player who said no and says so.
+      return readWithout(ctx, [], async (c) => plain(await getCourse(c.sb, teamOf(c), { course_id: input.course_id as string }), wordsFor(c)));
     case 'documents':
       return me ? failed('Documents', 'This part is the coach\'s.') : plain(await getDocuments(ctx.sb, who, { folder: input.folder, limit: 30 }), wordsFor(ctx));
     case 'team_settings':

@@ -6,6 +6,7 @@ import { fromUntyped } from '@/lib/supabase/untyped';
 import { logServerError } from '@/lib/server-error-logger';
 import { composeEmail } from '@/lib/crm/compose-email';
 import { lacksCompetitor, NO_COMPETITOR, withCompetitor } from '@/lib/crm/competitor-tag';
+import { startOfCrmDay } from '@/lib/crm/crm-day';
 import type { Recipient } from '@/lib/crm/merge-tags';
 import { readCrmSettings } from '@/lib/crm/settings';
 import { buildUnsubUrl, canSignUnsubLinks, NO_UNSUB_KEY } from '@/lib/crm/unsubscribe-token';
@@ -22,6 +23,9 @@ interface SendEmailRequest {
    *  Each is built in src/lib/crm/compose-email.ts. */
   format?: 'plain' | 'html' | 'text';
 }
+
+/** Emails Helm sends in a day. */
+const DAILY_LIMIT = 500;
 
 export async function POST(request: Request) {
   let userId: string | null = null;
@@ -147,8 +151,7 @@ export async function POST(request: Request) {
     if (!canSignUnsubLinks()) return NextResponse.json({ error: NO_UNSUB_KEY }, { status: 503 });
 
     // ── Daily limit check ──
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = startOfCrmDay();
     const cannotCheck = async (what: string, message: string) => {
       await logServerError(`CRM send-email could not read the ${what}: ${message}`, {
         action: 'crmSendEmailApi.cannotCheck',
@@ -168,8 +171,9 @@ export async function POST(request: Request) {
       .gte('contact_date', today.toISOString());
 
     if (dailyError) return await cannotCheck('day’s email count', dailyError.message);
-    if ((dailyCount ?? 0) >= 500) {
-      return NextResponse.json({ error: 'Daily email limit reached (500). Try again tomorrow.' }, { status: 429 });
+    const room = DAILY_LIMIT - (dailyCount ?? 0);
+    if (recipients.length > room) {
+      return NextResponse.json({ error: room > 0 ? `Helm sends ${DAILY_LIMIT} emails a day, and it has ${room} left. Send to ${room} or fewer, or wait until tomorrow.` : `Helm has sent its ${DAILY_LIMIT} emails for the day. Try again tomorrow.` }, { status: 429 });
     }
 
     const apiKey = process.env.RESEND_API_KEY;

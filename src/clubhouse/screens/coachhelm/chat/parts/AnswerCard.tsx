@@ -13,7 +13,6 @@ import { chReport } from '../../../../lib/track';
 import { useToast } from '../../../../ui/Toast';
 import { AskEvidenceView } from '../Evidence';
 import { AskProse, afterSentence } from '../Prose';
-import { windowOf } from '../ask-scope-window';
 import { StatBlock, statShapeOf } from './StatBlock';
 import { elapsedWords, islandModel } from '../island/model';
 import { TurnIsland } from '../island/TurnIsland';
@@ -24,14 +23,12 @@ import { FollowUps } from './FollowUps';
 import { RatingKeys, RatingReasons, useAnswerRating } from './Rating';
 import type { AnswerRatingValue, RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import { ReadChip } from './ReadChip';
-import { Sources } from './Sources';
 import { AnswerFootA } from './AnswerFootA';
 import { figuresOf, useSteadyFigures } from './answer-figures';
 import { ArtifactCard } from './Artifact';
 import type { AskArtifact } from './artifacts';
 import { TurnNotice, type TurnEnd } from './TurnNotice';
 import { revealMode, useReveal, REVEAL_CEIL_CPS_A } from '../reveal';
-import { useAskLook } from '../look';
 import { couldNot, pastOf } from '../work-tense';
 import { LiveDot, useRejoinWords, useWork, useWorkListId, WorkLine } from './Work';
 
@@ -130,8 +127,6 @@ export interface AnswerCardProps {
    * Left out, the turn draws its own island in the flow, under the question (direction A).
    */
   island?: { showing: boolean; open: boolean; onOpen: () => void };
-  /** Who the answer is about, in the question's own words: the leaf's running head. */
-  subject?: string | null;
 }
 
 type BodyBlock = Extract<AskBlock, { kind: 'text' | 'evidence' | 'visual' | 'composition' }>;
@@ -139,24 +134,20 @@ type BodyRun = { kind: 'body'; key: string; blocks: BodyBlock[] };
 /** A run of the answer's own words and figures, or one card that stands by itself between two runs. */
 type Segment = BodyRun | { kind: 'card'; key: string; node: ReactNode };
 const isFigure = (b: AskBlock) => b.kind === 'visual' || b.kind === 'composition' || b.kind === 'evidence';
-/** A later run is a leaf only when it is figures and nothing else; words after a card stay plain words. */
-const figuresOnly = (run: BodyRun) => run.blocks.every(isFigure);
 
 /**
  * One assistant turn (chat v3, SPEC Moments 4, 5 and 10; the look is direction A, "the yardage book").
  *
  * No mark and no name stand beside an answer. Under the question sits the activity island (the steps while it works, one
- * line once it has), then the words. An answer that read the team's data is a leaf: paper under a running head, its figures
- * ruled sections of the same leaf, its sources numbered at the foot. One that read nothing is plain words on the page. A
- * card (a draft, a brief, a handoff) never sits inside a leaf: it stands alone between two runs of the answer.
+ * line once it has), then the words, then the figures they rest on, each a card of its own, then the sources. A card (a draft,
+ * a brief, a handoff) stands alone between two runs of the answer.
  * Nothing in it moves once drawn.
  */
 const NO_RATE: RateAnswer = async () => 'failed';
 
-export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players, onSend, rating = null, actions, onArtifact, sentAt = null, started = true, rejoining = false, end = null, offline = false, changed = { changedNothing: false, unconfirmedWrite: false }, onRetry, onNewChat, onOpenRead, openRef = null, island, subject = null }: AnswerCardProps) {
+export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players, onSend, rating = null, actions, onArtifact, sentAt = null, started = true, rejoining = false, end = null, offline = false, changed = { changedNothing: false, unconfirmedWrite: false }, onRetry, onNewChat, onOpenRead, openRef = null, island }: AnswerCardProps) {
   const flow = !island;
   const live = turn.active;
-  const lookA = useAskLook() === 'a';
   // How long it worked: the server's figure, which is what the same turn says when the thread is opened again; this browser's own
   // count for a turn it watched that never got one (stopped, or the connection lost); else unknown.
   const ran = useRan(live);
@@ -194,7 +185,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const waiting = turn.blocks.some((b) => b.kind === 'proposal' && (b.view.status === 'live' || b.view.status === 'preparing'));
   // The answer has begun once there is something under the name that is not a card and not a held-back read: from then the read list is folded.
   // In option A a visual is a figure, not words: one that lands first waits for them, and the work goes on saying what is happening.
-  const hasBody = turn.blocks.some((b) => b.kind !== 'proposal' && b.kind !== 'receipt' && !(b.kind === 'evidence' && b.ref) && !(lookA && (b.kind === 'visual' || b.kind === 'composition'))) || !!turn.note;
+  const hasBody = turn.blocks.some((b) => b.kind !== 'proposal' && b.kind !== 'receipt' && !(b.kind === 'evidence' && b.ref) && !(b.kind === 'visual' || b.kind === 'composition')) || !!turn.note;
   // In the flow the island speaks for the turn, so the work line and the read list are never drawn; the hook still times the turn's arrival.
   const work = useWork({ steps: turn.steps, live, sentAt, started, hasText: hasBody, waitingForCoach: waiting && !live, seconds, island: island ? { showing: island.showing } : flow ? { showing: false } : null });
   // The island in the flow: open by itself only while nothing is under it; the coach's own tap outranks that.
@@ -204,7 +195,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   const islandOpen = chosen ?? (live && !hasBody && turn.steps.length > 0);
   const oneStep = turn.steps.length === 1 ? turn.steps[0] : null;
   // One step is named by what it did, or what it could not do; "Worked through 1 step" says nothing the coach can use.
-  const summary = oneStep && (lookA || !turn.work) && !/^Read /.test(turn.work ?? '') ? (oneStep.state === 'failed' ? couldNot(oneStep.label) : pastOf(oneStep.done ?? oneStep.label)) : (turn.work ?? 'Done');
+  const summary = oneStep && !/^Read /.test(turn.work ?? '') ? (oneStep.state === 'failed' ? couldNot(oneStep.label) : pastOf(oneStep.done ?? oneStep.label)) : (turn.work ?? 'Done');
   // "3 steps · 4s" beside it; a summary that already counts its steps keeps only the time.
   const meta = /\bsteps?\b/.test(summary) ? (seconds === null ? '' : elapsedWords(seconds)) : stepsReceipt(turn.steps, seconds);
   // A live turn with no step yet is one line, and it leaves as the first words take its place (nothing is under it to move).
@@ -222,7 +213,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   // The block being written is released by the frame clock when the surface chose the smoothed reveal; every other block, and
   // every block once the turn is not live, is whole. A turn that ended early does not run its last lines out: it stops where it is, in
   // one frame, with the notice under everything that had arrived.
-  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null, lookA ? REVEAL_CEIL_CPS_A : null, lookA && !ended);
+  const revealed = useReveal(lastBlock?.kind === 'text' ? lastBlock.text : '', live && revealMode() === 'smooth', lastText ?? null, REVEAL_CEIL_CPS_A, !ended);
   // The stream is over and its last lines are still running out: the foot waits for them, so nothing under the words is pushed.
   const writing = live || (lastBlock?.kind === 'text' && revealed.length < lastBlock.text.length);
   const copy = async () => {
@@ -254,19 +245,17 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   // "Block"), so nothing already on the page is pushed; ones that were there stay when a Confirm runs the turn on. The other
   // reads wait one tap away in the answer's sources.
   const drew = useRef<{ arriving: boolean } | null>(null);
-  const figures = lookA ? figuresOf(turn, { writing: writing && !drew.current, onBoard: !!boardTiles }) : [];
+  const figures = figuresOf(turn, { writing: writing && !drew.current, onBoard: !!boardTiles });
   if (figures.length > 0) drew.current ??= { arriving: watched.current && !ended };
   const placed = new Set(figures.map((b) => b.key));
   if (work.textReady)
     for (const b of turn.blocks) {
       if (placed.has(b.key)) continue;
       // Option A's visuals are its figures: one still waiting for the last word is not drawn among the words either.
-      if (lookA && (b.kind === 'visual' || b.kind === 'composition')) continue;
-      // A board holds the turn's charts: they're drawn once, on it, and what's on it is what the player gets.
-      if (boardTiles && (b.kind === 'visual' || b.kind === 'composition')) continue;
+      if (b.kind === 'visual' || b.kind === 'composition') continue;
       // A plan and its intake sit on the thread, beside this answer (PP-2).
       if (b.kind === 'plan' || (b.kind === 'brief' && b.brief.intake)) continue;
-      if (b.kind === 'text' || b.kind === 'visual' || b.kind === 'composition') push(b);
+      if (b.kind === 'text') push(b);
       else if (b.kind === 'evidence') {
         // An older stored read, with no ref, stays where it was; a named one is drawn once the turn has finished (below).
         if (!b.ref) push(b);
@@ -284,26 +273,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         if (node) segments.push({ kind: 'card', key: b.key, node });
       }
     }
-  const bodyRuns = () => segments.filter((x): x is BodyRun => x.kind === 'body');
-  if (!live && !lookA) {
-    const named = turn.blocks.filter((b): b is Extract<AskBlock, { kind: 'evidence' }> => b.kind === 'evidence' && !!b.ref);
-    const tail = bodyRuns().pop();
-    if (tail) tail.blocks.push(...named);
-    else if (named.length) segments.push({ kind: 'body', key: named[0]!.key, blocks: named });
-  }
-  const bodies = bodyRuns();
-  const lastBody = bodies[bodies.length - 1];
-  // A leaf is chosen once, when the answer's first words are drawn, from what the turn had read by then (its reads come before
-  // its words): a run that began as plain words never gains a frame around text the coach is already reading. Only the run
-  // that opens the turn can be the leaf; words that follow a card ("Here it is. Nothing is created until you confirm.") are
-  // plain words, and a later run is a leaf only when it is a figure by itself.
-  const opens = segments[0]?.kind === 'body' ? segments[0] : null;
-  const leafy = reads.length > 0 || turn.envelopes.length > 0;
-  const firstLeaf = useRef<boolean | null>(null);
-  if (opens && firstLeaf.current === null) firstLeaf.current = leafy || opens.blocks.some(isFigure);
-  // Option A has no leaf: the answer is words on the page, and each figure is a card of its own (SPEC "Blocks").
-  const isLeaf = (run: BodyRun) => !lookA && (run === opens ? firstLeaf.current === true : figuresOnly(run));
-  const windowLine = windowOf(turn.envelopes);
+  // The answer is words on the page, and each figure is a card of its own (SPEC "Blocks").
   // A verified answer (the read's envelope carries the mark): the same figures as the page it names, for the window it names.
   // Only when it is the turn's only read: an answer that also read something else is not the saved answer alone.
   const verified = turn.envelopes.length > 0 && turn.envelopes.every((e) => e.verified) ? (turn.envelopes[0]!.verified ?? null) : null;
@@ -322,29 +292,29 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     </>
   );
   const firstFigure = (figures[0] ?? segments.flatMap((x) => (x.kind === 'body' ? x.blocks : [])).find(isFigure))?.key;
-  const figuresRef = useSteadyFigures(lookA && writing);
-  const drawBlock = (b: BodyBlock, inLeaf: boolean) => {
+  const figuresRef = useSteadyFigures(writing);
+  const drawBlock = (b: BodyBlock) => {
     if (b.kind === 'text')
       return (
-        <div className={'prose' + (lookA && b.lead ? ' ch-aka-lead' : '')} key={b.key}>
-          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} leadSentences={lookA && afterSentence(b.text, 2) !== null ? 1 : 2} playersByName={playersByName} streaming={live || (writing && b.key === lastText)} pending={pending && !rejoining && b.key === lastText} chip={chip} />
+        <div className={'prose' + (b.lead ? ' ch-aka-lead' : '')} key={b.key}>
+          <AskProse text={b.key === lastText ? revealed : b.text} lead={b.lead} leadSentences={afterSentence(b.text, 2) !== null ? 1 : 2} playersByName={playersByName} streaming={live || (writing && b.key === lastText)} pending={pending && !rejoining && b.key === lastText} chip={chip} />
         </div>
       );
     // Visuals are complete at first paint (owner decision Q-153): no skeleton before them, nothing grows inside them.
     // Option A draws a figure and the bands it is made of as one block, the Verified mark inside it.
-    const stat = lookA && b.kind === 'evidence' ? statShapeOf(b.envelope) : null;
+    const stat = b.kind === 'evidence' ? statShapeOf(b.envelope) : null;
     if (stat && b.kind === 'evidence')
       return (
         <div key={b.key} className="ch-ak-vis ch-aka-blk is-stat">
-          <StatBlock shape={stat} envelope={b.envelope} verified={verified && b.key === firstFigure ? verified.id : null} grow={live} />
+          <StatBlock shape={stat} envelope={b.envelope} verified={verified && b.key === firstFigure ? verified : null} grow={live} />
         </div>
       );
-    const figure = b.kind === 'evidence' ? <AskEvidenceView envelope={b.envelope} roster={players} /> : b.kind === 'visual' ? <CoachVisualArtifact artifact={b.artifact} /> : <CoachComposition composition={b.composition} live={false} lede={!lookA || (!live && !turn.answerText)} />;
+    const figure = b.kind === 'evidence' ? <AskEvidenceView envelope={b.envelope} roster={players} /> : b.kind === 'visual' ? <CoachVisualArtifact artifact={b.artifact} /> : <CoachComposition composition={b.composition} live={false} lede={!live && !turn.answerText} />;
     // In a leaf a figure is one more ruled section; among plain words it is a leaf of its own.
     return (
-      <div key={b.key} className={'ch-ak-vis' + (lookA ? ' ch-aka-blk' : inLeaf ? '' : ' ch-ak-leaf is-figure')}>
+      <div key={b.key} className="ch-ak-vis ch-aka-blk">
         {/* Option A has no leaf head: a verified answer's mark is a tag on its first card (SPEC "Blocks", the title row's tag). */}
-        {lookA && verified && b.key === firstFigure && (
+        {verified && b.key === firstFigure && (
           <span className="ch-aka-verified" data-ch-verified={verified.id}>
             <Icon icon={BadgeCheck} size={13} />
             Verified
@@ -377,40 +347,20 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         {turn.note && !turn.stopped && noteLine}
         {segments.map((seg) => {
           if (seg.kind === 'card') return seg.node;
-          const leaf = isLeaf(seg);
-          const last = seg === lastBody;
           return (
-            <div key={seg.key} className={leaf ? 'ch-ak-leaf' : 'ch-ak-say'}>
-              {leaf && seg === opens && (subject || verified) && (
-                <header className="ch-ak-leaf__head">
-                  <span>{subject ?? verified?.question}</span>
-                  {verified ? (
-                    <span className="ch-ak-leaf__meta">
-                      <span className="ch-ak-verified" data-ch-verified={verified.id}>
-                        <Icon icon={BadgeCheck} size={13} />
-                        Verified
-                        <span className="ch-sr-only">: the same figures as the {verified.basis}</span>
-                      </span>
-                      {windowLine && <span className="ch-num">{windowLine}</span>}
-                    </span>
-                  ) : (
-                    windowLine && <span className="ch-num">{windowLine}</span>
-                  )}
-                </header>
-              )}
-              {seg.blocks.map((b) => drawBlock(b, leaf))}
-              {last && leaf && foot && <Sources reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} />}
+            <div key={seg.key} className="ch-ak-say">
+              {seg.blocks.map((b) => drawBlock(b))}
             </div>
           );
         })}
         {figures.length > 0 && (
           <div ref={figuresRef} className={'ch-ak-say ch-aka-figs' + (drew.current?.arriving ? ' is-arriving' : '')}>
-            {figures.map((b) => drawBlock(b, false))}
+            {figures.map((b) => drawBlock(b))}
           </div>
         )}
         {papers}
         {/* Plain words keep their sources and the copy key on one quiet row under them. */}
-        {foot && !(lastBody && isLeaf(lastBody)) && (lookA ? <AnswerFootA reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} /> : <Sources reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} plain />)}
+        {foot && <AnswerFootA reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} />}
         {rateable && rated.asking && rated.value && <RatingReasons rating={rated.value.rating} onReason={rated.because} />}
         {catching && (
           <p className="ch-ak-rejoin" aria-hidden="true">

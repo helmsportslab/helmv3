@@ -696,6 +696,7 @@ src/lib/coachhelm/
 - `src/app/golf/actions/crm-unmatched.ts`
 - `src/app/golf/actions/dashboard-data.ts`
 - `src/app/golf/actions/demo-access.ts`
+- `src/app/golf/actions/demo-door.ts`
 - `src/app/golf/actions/demo-tracking.ts`
 - `src/app/golf/actions/development.ts`
 - `src/app/golf/actions/documents.ts`

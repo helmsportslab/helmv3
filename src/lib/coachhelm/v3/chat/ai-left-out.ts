@@ -16,8 +16,8 @@ import { notice } from './reader-kit';
 import { screenLoaders, type ScreenLoaders } from './screen-loaders';
 
 /**
- * The reads made of players' rounds, shots or figures. `get_practice` and `get_reference` hold one such part each and call
- * `readWithout` there; `get_verified_answer` runs one of these.
+ * The reads made of players' rounds, shots or figures. `get_practice` (drill outcomes) and `get_reference` (a player's standards, a
+ * course's scoring by hole) hold such parts too and call `readWithout` there; `get_verified_answer` runs one of these.
  */
 export const FIGURE_READS: ReadonlySet<string> = new Set([
   'get_player_stats',
@@ -64,27 +64,95 @@ export function leftOutCount(out: readonly AiLeftOutPlayer[]): string | null {
   );
 }
 
-/** First and last names that are also ordinary words: only the capitalised form is taken as the name. */
+/** First and last names that are also ordinary words: only the capitalised forms (Will, WILL) are taken as the name. */
 const ORDINARY_WORDS: ReadonlySet<string> = new Set(
-  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes'.split(' '),
+  'will may mark drew chase grace hope faith joy rose grant hunter case art bill rich frank miles pace price long short young green brown white black gray king hill wood woods field fields park parks banks rivers stone love best sharp hand day week read reading ball bunker holes do an in on so no my he to van von der den del la le de the be me we us am at as by if is it or up go new all can page'.split(' '),
 );
 
+/** Letters that have a plain spelling but don't come apart into it. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = { ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', đ: 'd', Đ: 'D', ß: 'ss', ẞ: 'SS', æ: 'ae', Æ: 'Ae', œ: 'oe', Œ: 'Oe' };
+
+const APOSTROPHES = "['’‘ʼʻʽ`´′＇]";
+/** 's, 'll, 'd, 've, 're and 'm: the word before them stands on its own. */
+const CONTRACTION = new RegExp(`${APOSTROPHES}(?=(?:s|ll|d|ve|re|m)(?!\\p{L}))`, 'giu');
+const APOSTROPHE = new RegExp(APOSTROPHES, 'gu');
+
+/** No accents, and one space for a hyphen. */
+const plain = (s: string): string =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[øØłŁđĐßẞæÆœŒ]/g, (c) => PLAIN_LETTERS[c] ?? c)
+    .replace(/[\s\p{Pd}]+/gu, ' ')
+    .trim();
+
+/** A name or a sentence both ways people type it: apart at apostrophes and dots (O Brien, J T), and together (OBrien, JT). */
+const spellings = (s: string): string[] => [
+  plain(s.replace(APOSTROPHE, ' ').replace(/\./g, ' ')),
+  plain(
+    s
+      .replace(CONTRACTION, ' ')
+      .replace(APOSTROPHE, '')
+      .replace(/(?<!\p{L})\p{L}(?:\.\p{L})+(?!\p{L})\.?/gu, (initials) => initials.replace(/\./g, '')),
+  ),
+];
+
+/** What a player with no name on their profile is called. It names nobody. */
+const NO_NAME = 'Unnamed player';
+
 /**
- * Whether a sentence names a left-out player: their full name, first name or last name as a word of its own, however it is written.
- * It would rather leave out a sentence about a teammate with the same name than send one about them.
+ * Whether a sentence names a left-out player: their full name, first name or last name (or half of a hyphenated one) as a word of its
+ * own, however it is written (accents, apostrophes, capitals, a possessive with or without its apostrophe). It would rather leave out a
+ * sentence about a teammate with the same name than send one about them. A nickname or a misspelling that isn't on the roster can't be
+ * recognised.
  */
 export function namesLeftOut(who: CoachChatContext, text: string): boolean {
-  const said = (name: string) => {
-    const word = name.trim();
+  const sentences = spellings(text);
+  const saidWord = (word: string, asWritten: boolean) => {
     if (word.length < 2) return false;
-    const flags = ORDINARY_WORDS.has(word.toLowerCase()) ? 'u' : 'iu';
-    return new RegExp(`(^|[^\\p{L}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, flags).test(text);
+    const ordinary = ORDINARY_WORDS.has(word.toLowerCase());
+    const forms = ordinary
+      ? [`${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`, word.toUpperCase(), ...(asWritten ? [word] : [])]
+      : [word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
+    // "Blairs 82": a possessive typed without its apostrophe. Not for a name where it makes another word (Thi, this; Les, less; Green, greens).
+    const s = !ordinary && word.length > 3 ? '[sS]?' : '';
+    const named = new RegExp(`(^|[^\\p{L}])(?:${forms.join('|')})${s}($|[^\\p{L}])`, ordinary ? 'u' : 'iu');
+    return sentences.some((sentence) => named.test(sentence));
   };
+  const said = (name: string, asWritten: boolean) => spellings(name).some((word) => saidWord(word, asWritten));
   return (who.ai_left_out ?? []).some((p) => {
     const player = who.roster.find((r) => r.id === p.id);
-    return [player?.name, player?.first_name, player?.last_name, p.name, ...p.name.split(/\s+/)].some((n) => typeof n === 'string' && said(n));
+    if (p.name === NO_NAME) return false;
+    const whole = [player?.name, player?.first_name, player?.last_name, p.name].filter((n): n is string => !!n);
+    // Half of a hyphenated name counts when it is long enough not to be an everyday word (Ji-Won, "we won").
+    const halves = whole.flatMap((n) => n.split(/[\s\p{Pd}]+/u)).filter((half) => half.length > 3);
+    return whole.some((n) => said(n, true)) || [...p.name.split(/\s+/), ...halves].some((part) => said(part, false));
   });
 }
+
+/**
+ * Free writing read for one answer (a message, a note, a review): it can name anyone, so what names a left-out player is left out
+ * whole, whoever wrote it. `said` gives the text back or null, and `note` says how many pieces were left out, or null for none.
+ */
+export function freeWriting(who: CoachChatContext) {
+  let unsaid = 0;
+  return {
+    /** `aboutThem`: the writing is about a left-out player whether or not it names them. */
+    said(text: string | null | undefined, aboutThem = false): string | null {
+      if (!text) return null;
+      if (!aboutThem && !namesLeftOut(who, text)) return text;
+      unsaid += 1;
+      return null;
+    },
+    note(): string | null {
+      if (unsaid === 0) return null;
+      return `${unsaid === 1 ? '1 piece of writing isn’t included: it names' : `${unsaid} pieces of writing aren’t included: they name`} a player whose data CoachHelm’s AI doesn’t use.`;
+    },
+  };
+}
+
+/** Whether this is a left-out player's own full name: a recruit who has since joined the team. */
+export const isLeftOutPlayer = (who: CoachChatContext, name: string): boolean => (who.ai_left_out ?? []).some((p) => plain(p.name).toLowerCase() === plain(name).toLowerCase());
 
 /** A result with one more thing said about what it covers, on the envelope and in the lines the model is given. */
 function withNote(result: ToolResult, note: string): ToolResult {

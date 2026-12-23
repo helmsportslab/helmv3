@@ -12,7 +12,6 @@ import { Body, Change, Delivery, Notice, People, Thing, WasLine, Warning, Who, t
 import { isSaved, type CardBodyProps, type CardPerson } from './types';
 import { WeekDraft } from '../parts/DraftVisual';
 import { useChClock } from '../../../../lib/use-clock';
-import { useAskLook } from '../look';
 
 /** The bodies of the tasks that put something on the calendar or act on an event (CAPABILITIES.md A1 to A7, A19 to A22). */
 export type BodyProps = CardBodyProps & { copy: CardCopy };
@@ -34,7 +33,6 @@ export function EventBody(props: BodyProps) {
   const clock = useChClock();
   const { proposal: p, copy, phase, density, roster } = props;
   const cal = p.visual?.kind === 'cal' ? p.visual : null;
-  const lookA = useAskLook() === 'a';
   const invited = peopleOf(p, roster, valueOf(p, 'Invited'));
   const n = copy.told || invited.length;
   const allDay = !cal?.start;
@@ -56,9 +54,9 @@ export function EventBody(props: BodyProps) {
         lines={cal ? [<span className="ch-num">{[dayWords(cal.date, true), allDay ? 'All day' : clockRange(cal.start, cal.end, clock)].join(' · ')}</span>, cal.where ?? <span data-unset="">No place set</span>] : []}
         meta={[valueOf(p, 'Type') && titleCase(valueOf(p, 'Type')!), replies && 'Replies asked']}
       />
-      {lookA && <WasLine />}
+      <WasLine />
       {/* Option A: the week the event lands in, the day's other events beside it, the new one a dashed block until it is saved. */}
-      {lookA && cal && !allDay && <WeekDraft visual={cal} state={phase === 'undone' || phase === 'cancelled' || phase === 'superseded' || phase === 'failed' ? 'gone' : isSaved(phase) ? 'landed' : phase === 'held' ? 'landing' : 'draft'} />}
+      {cal && !allDay && <WeekDraft visual={cal} state={phase === 'undone' || phase === 'cancelled' || phase === 'superseded' || phase === 'failed' ? 'gone' : isSaved(phase) ? 'landed' : phase === 'held' ? 'landing' : 'draft'} />}
       <Delivery proposal={p} phase={phase} density={density} />
     </Body>
   );

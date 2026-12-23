@@ -125,9 +125,22 @@ export function SignInForm({
     if (refParam) sessionStorage.setItem('golf_login_ref', refParam);
   }, [refParam]);
 
-  const messageKey = useQueryParam('message');
-  const errorKey = useQueryParam('error');
-  // A link that could not finish (`?error=auth_failed`) says so here; it used to land on a plain sign-in page.
+  // Said once: the notice is kept here and its key leaves the address, or a refresh, a restored tab or a bookmark says
+  // "Your session ended" again long after it did (owner, 2026-12-23). returnTo and ref stay in the address.
+  // A link that could not finish (`?error=auth_failed`) says so here too; it used to land on a plain sign-in page.
+  const messageParam = useQueryParam('message');
+  const errorParam = useQueryParam('error');
+  const [messageKey, setMessageKey] = useState(messageParam);
+  const [errorKey, setErrorKey] = useState(errorParam);
+  if (messageParam && messageParam !== messageKey) setMessageKey(messageParam);
+  if (errorParam && errorParam !== errorKey) setErrorKey(errorParam);
+  useEffect(() => {
+    if (!messageParam && !errorParam) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('message');
+    url.searchParams.delete('error');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, [messageParam, errorParam]);
   const linkError = errorKey ? SIGN_IN_LINK_ERRORS[errorKey] ?? null : null;
   const notice = linkError ?? (messageKey ? SIGN_IN_NOTICES[messageKey] ?? null : null);
   const noticeRef = useRef<HTMLDivElement>(null);
