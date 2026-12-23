@@ -13,7 +13,7 @@
 // The term windows live in ONE place. detectSemester() used to carry its own
 // month buckets, which drifted from the windows parseSemesterDates() generates
 // and produced already-ended terms on 15 May and 15 August.
-import { inferTermForImport } from '@/lib/golf/semester';
+import { inferTermForImport, parseSemesterDates } from '@/lib/golf/semester';
 
 export interface ParsedClass {
   id: string;
@@ -987,6 +987,34 @@ function fillDefaults(partial: Partial<ParsedClass>): ParsedClass {
 // SEMESTER DETECTION
 // ============================================================================
 
+/** A season as a word of its own ("Offspring" is not one), with a year on either side of it and "Semester" or "Term" between. */
+const SEASON = /(?:\b(20\d{2})\s+)?(?<![a-z])(spring|summer|fall|autumn|winter)(?![a-z])(\s+(?:semester|term|quarter|session|schedule|classes))?[\s,:-]*(20\d{2})?(?!\d)/gi;
+
+/**
+ * The term the schedule names, or null when it names none. A season with a year beside it wins; then one that reads as a heading ("Fall Semester", or
+ * alone on its line); a season in other words comes last, and one in a line with numbers (a course, a date) never counts. Equals go to the first. With no year it is the term that is on, or the next one to come.
+ */
+function termNamedIn(text: string, todayIso: string): string | null {
+  let best: { rank: number; season: 'Spring' | 'Summer' | 'Fall' | 'Winter'; year: string | null } | null = null;
+  for (const line of text.split('\n')) {
+    for (const m of line.matchAll(SEASON)) {
+      const year = m[4] ?? m[1] ?? null;
+      const rank = year ? 0 : m[3] || line.trim().length === m[0].trim().length ? 1 : 2;
+      // A row of the schedule, or a dated notice: its season is part of a name, not the schedule's own term.
+      if (rank === 2 && /\d/.test(line)) continue;
+      if (best && best.rank <= rank) continue;
+      const word = m[2]!.toLowerCase();
+      best = { rank, season: word === 'spring' ? 'Spring' : word === 'summer' ? 'Summer' : word === 'winter' ? 'Winter' : 'Fall', year };
+    }
+  }
+  if (!best) return null;
+  if (best.year) return `${best.season} ${best.year}`;
+  const thisYear = Number(todayIso.slice(0, 4));
+  // From last year, because a winter term begins in one year and ends in the next.
+  const next = [thisYear - 1, thisYear, thisYear + 1].map((y) => `${best!.season} ${y}`).find((label) => (parseSemesterDates(label)?.end ?? '') >= todayIso);
+  return next ?? `${best.season} ${thisYear}`;
+}
+
 export function detectSemester(text: string): string {
   // UTC, deliberately, and it is the ONLY zone that keeps this function's
   // answer consistent with the windows it feeds. `inferTermForImport` compares
@@ -1000,15 +1028,9 @@ export function detectSemester(text: string): string {
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth();
 
-  const springMatch = text.match(/spring\s*(\d{4})?/i);
-  const fallMatch = text.match(/fall\s*(\d{4})?/i);
-  const summerMatch = text.match(/summer\s*(\d{4})?/i);
-  const winterMatch = text.match(/winter\s*(\d{4})?/i);
-
-  if (springMatch) return `Spring ${springMatch[1] || year}`;
-  if (fallMatch) return `Fall ${fallMatch[1] || year}`;
-  if (summerMatch) return `Summer ${summerMatch[1] || year}`;
-  if (winterMatch) return `Winter ${winterMatch[1] || year}`;
+  const todayIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+  const named = termNamedIn(text, todayIso);
+  if (named) return named;
 
   // ACADEMIC terms, not calendar months — and derived from the SAME windows
   // parseSemesterDates() generates, rather than a parallel set of month buckets.
@@ -1023,7 +1045,6 @@ export function detectSemester(text: string): string {
   // inferTermForImport() answers "the soonest main term with at least 21 days
   // left", which is the term a student importing today is enrolling in, and is
   // the same rule the contradicted-label overrule uses.
-  const todayIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
   return inferTermForImport(todayIso) ?? `Fall ${year}`;
 }
 
