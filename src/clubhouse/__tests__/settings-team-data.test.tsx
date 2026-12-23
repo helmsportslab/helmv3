@@ -52,6 +52,16 @@ function makeWrites(): ChSettingsWrites {
     setCoachHelmCoach: vi.fn(ok),
     setCoachHelmTeam: vi.fn(ok),
     savePhilosophy: vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } })),
+    staff: {
+      list: vi.fn(() => Promise.resolve({ success: true, data: PREVIEW_STAFF.slice(0, 1) })),
+      pending: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+      invite: vi.fn(() => Promise.resolve({ success: true, data: { token: 't', code: 'STAFF7QX', role: 'coach' as const, hours: 72 } })),
+      approve: vi.fn(okw),
+      decline: vi.fn(okw),
+      change: vi.fn(okw),
+      openInvites: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+      cancelInvite: vi.fn(okw),
+    },
     deleteAccount: vi.fn(ok),
     signOut: vi.fn(() => Promise.resolve()),
     cleanupAfterDelete: vi.fn(() => Promise.resolve()),
@@ -118,7 +128,7 @@ describe('Your team’s data', () => {
   });
 
   it('a player has no team downloads to offer', async () => {
-    const { user } = show('account', playerData());
+    const { user } = show('account', playerData(true));
     await user.click(screen.getByRole('button', { name: 'Delete account' }));
     expect(await screen.findByLabelText('Type delete to confirm')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Download your team/ })).toBeNull();

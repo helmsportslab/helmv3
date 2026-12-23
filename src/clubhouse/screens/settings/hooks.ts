@@ -72,7 +72,7 @@ export const SAVE_COPY = {
 /** The new email still waiting on its link: the one just sent, or the account's own record of it; and Send again. */
 export function useWaitingEmail(data: Pick<ChSettingsData, 'email' | 'newEmail'>, writes: ChSettingsWrites, justSent: string | null) {
   const to = justSent ?? data.newEmail ?? null;
-  const again = useSaveAction('settings.changeEmail', writes.changeEmail, SAVE_COPY.email);
+  const again = useSaveAction('settings.changeEmail', writes.changeEmail, SAVE_COPY.email, () => {});
   return { waiting: to && to.toLowerCase() !== data.email?.toLowerCase() ? to : null, sending: again.pending, sendAgain: () => void (to && again.run(to)) };
 }
 
