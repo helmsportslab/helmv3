@@ -114,13 +114,15 @@ describe('the strokes gained baseline', () => {
   it('names the Tour for a men’s team, the women’s Tour baseline for a women’s team, and claims none when the tour is unknown', () => {
     // `mark` and `zero` name the gauge's zero mark and the trend's zero line (A8.3).
     expect(sgBaseline('pga')).toEqual({ vs: 'vs Tour', noun: 'the Tour baseline', mark: 'Tour', name: 'the Tour', zero: 'Zero is the Tour', why: 'Measured against PGA Tour pros, so below zero is normal for nearly everyone else.', whyNamed: 'Strokes gained is measured against PGA Tour pros, so below zero is normal for nearly everyone else.' });
-    expect(sgBaseline('lpga')).toEqual({ vs: "vs the women's Tour baseline", noun: "the women's Tour baseline", mark: "Women's Tour", name: "the women's Tour", zero: "Zero is the women's Tour", why: 'Measured against LPGA Tour pros, so below zero is normal for nearly everyone else.', whyNamed: 'Strokes gained is measured against LPGA Tour pros, so below zero is normal for nearly everyone else.' });
+    expect(sgBaseline('lpga')).toEqual({ vs: "vs the women's Tour baseline", noun: "the women's Tour baseline", mark: "Women's Tour", name: "the women's Tour", zero: "Zero is the women's Tour", why: "Measured against the Tour, adjusted for the women’s game, so below zero is normal for nearly everyone else.", whyNamed: "Strokes gained is measured against the Tour, adjusted for the women’s game, so below zero is normal for nearly everyone else." });
     expect(sgBaseline(null)).toEqual({ vs: 'vs the baseline', noun: 'the baseline', mark: 'Baseline', name: 'the baseline', zero: 'Zero is the baseline', why: 'Measured against Tour pros, so below zero is normal for nearly everyone else.', whyNamed: 'Strokes gained is measured against Tour pros, so below zero is normal for nearly everyone else.' });
+    // The women's figure is the men's Tour table with a fixed adjustment, not measured LPGA rounds, so no word of it says LPGA.
+    expect(Object.values(sgBaseline('lpga')).join(' ')).not.toMatch(/LPGA/);
   });
 
   it('the player profile says vs Tour (never vs D1) on the hero, on the phone figure and in the comparison table; a women’s team says so', () => {
     showPlayer(player());
-    const hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'SG / round')!;
+    const hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'Strokes gained')!;
     expect(hero.querySelector('.ch-pf-hero__sub')!.textContent).toBe('Per round vs Tour');
     expect(document.querySelector('.ch-zn__def')!.textContent).toContain('Zero is the Tour baseline');
   });
@@ -622,7 +624,7 @@ describe('player profile · desktop', () => {
   it('the hero’s SG figure carries its change chip against the previous 10, amber only when the fall clears its standard error', () => {
     // −1.3 against a standard error of 1.7: no clear change (stats visuals Q4), the number kept in neutral ink.
     showPlayer(player());
-    let hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'SG / round')!;
+    let hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'Strokes gained')!;
     let chip = hero.querySelector('.ch-delta')!;
     expect(chip.textContent).toBe('−1.3');
     expect(chip.className).toContain('is-flat');
@@ -630,7 +632,7 @@ describe('player profile · desktop', () => {
     // Against 0.6 the same fall clears two standard errors (SIGNAL_Z, CH-05): amber, and it says so.
     cleanup();
     showPlayer(player({ sgChange: { ...PREVIEW_PLAYER.sgChange, se: 0.6 } }));
-    hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'SG / round')!;
+    hero = [...document.querySelectorAll('.ch-pf-hero__figs > div')].find((d) => d.querySelector('dt')!.textContent === 'Strokes gained')!;
     chip = hero.querySelector('.ch-delta')!;
     expect(chip.className).toContain('is-loss');
     expect(hero.querySelector('.ch-sgchg')!.lastElementChild!.textContent).toBe('Worse than previous 10');

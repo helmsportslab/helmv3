@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1982 controls in 450 files; 21 forward their caller's id.
+1982 controls in 451 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -421,6 +421,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 - CTL-P004-003 180 `div` "Scores for {n} {pluralWord}, from {r…" (onPointerDown)
 
+### `src/clubhouse/screens/stats/SeasonBests.tsx`
+
+- CTL-P004-017 28 `Link` "{name} {meta}" (link, href)
+
 ### `src/clubhouse/screens/stats/ShsBlocks.tsx`
 
 - CTL-P004-004 28 `button` "How this is measured" (button, onClick)
@@ -441,8 +445,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsTeam.tsx`
 
-- CTL-P004-016 142 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P004-017 325 `Link` "{name} {meta}" (link, href)
+- CTL-P004-016 139 `HowStatsCountLink` "How stats are counted (ledger)" (link)
 
 ### `src/clubhouse/screens/stats/StatsTeamFirstRun.tsx`
 
@@ -464,8 +467,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/stats/StatsTeamPhoneShs.tsx`
 
-- CTL-P004-028 524 `HowStatsCountLink` "How stats are counted (ledger)" (link)
-- CTL-P004-029 630 `button` "{label}: {formatSigned} a round" (button, onClick)
+- CTL-P004-028 525 `HowStatsCountLink` "How stats are counted (ledger)" (link)
+- CTL-P004-029 639 `button` "{label}: {formatSigned} a round" (button, onClick)
 
 ### `src/clubhouse/screens/stats/SummaryCard.tsx`
 
@@ -480,13 +483,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 ### `src/clubhouse/screens/stats/ledger/LedgerTiles.tsx`
 
 - CTL-P004-034 77 `Link` "{name}, {leg}, {better|worse} by {forma…" (link, href)
-- CTL-P004-035 103 `a` "Best round this season: {name}, {value}, …" (link, href)
-- CTL-P004-036 132 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
+- CTL-P004-035 103 `Link` "Best round this season: {name}, {value…" (link, href)
+- CTL-P004-036 133 `Link` "Up next: {name}, {shortDay}{, in {days…" (link, href)
 
 ### `src/clubhouse/screens/stats/ledger/PillarWidget.tsx`
 
 - CTL-P004-037 35 `button` "{name}" (button, onClick)
-- CTL-P004-038 49 `button` "{name}" (button, onClick)
+- CTL-P004-038 50 `button` "{name}" (button, onClick)
 
 ### `src/clubhouse/screens/stats/ledger/PlayerHeat.tsx`
 
