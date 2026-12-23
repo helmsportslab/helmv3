@@ -170,7 +170,7 @@ let db: FakeDb;
 let log: ToolLog;
 let turn = 0;
 
-function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean } = {}) {
+function setup(opts: { modelColumns?: boolean; holdColumn?: boolean; surfaceColumn?: boolean; teamColumn?: boolean } = {}) {
   resetSurfaceColumnCheck();
   resetLedgerTasks();
   resetLedgerMeasureColumns();
@@ -3701,6 +3701,27 @@ describe('the surface a conversation was started on', () => {
     script({ content: [text('74.2.')] });
     expect(done((await ask('Again?', null, { surface: 'quick_chat' })).events)?.status).toBe('complete');
     expect(db.tables.golf_coachhelm_chat_conversations).toHaveLength(2);
+  });
+});
+
+describe('the team a conversation was started for', () => {
+  it('is stored with a new conversation', async () => {
+    script({ content: [text('74.2.')] });
+    await ask('Team?');
+    expect(db.tables.golf_coachhelm_chat_conversations?.[0]).toMatchObject({ team_id: 'team-1', surface: 'ask' });
+  });
+
+  it.each([
+    ['without the team column the surface is still kept', { teamColumn: false }, { surface: 'ask' }],
+    ['without the surface column the team is still kept', { surfaceColumn: false }, { team_id: 'team-1' }],
+    ['without either, the chat is still created', { teamColumn: false, surfaceColumn: false }, {}],
+  ])('%s', async (_name, columns, kept) => {
+    setup(columns);
+    script({ content: [text('74.2.')] });
+    expect(done((await ask('Team?')).events)?.status).toBe('complete');
+    const [row] = db.tables.golf_coachhelm_chat_conversations ?? [];
+    expect(row).toMatchObject(kept);
+    for (const label of ['team_id', 'surface']) if (!(label in kept)) expect(row).not.toHaveProperty(label);
   });
 });
 

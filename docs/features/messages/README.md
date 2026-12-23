@@ -42,6 +42,9 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
   removed what. A coach of another team who is in the conversation cannot. A
   removed message stays removed: the database refuses a client un-deleting or
   rewriting it (`golf_messages_removed_guard`), and Edit refuses it too.
+- **CoachHelm answers** come to the same queue when someone rates one
+  "Offensive or harmful" (`golf_report_coachhelm_answer`, held). The row says
+  Sent by CoachHelm and has no sender to block or message to remove.
 - **Report limit**: 20 reports per person per hour (each emails ops); the 21st
   gets a friendly refusal.
 - **Word filter**: `src/lib/moderation/word-filter.ts` (server only) refuses

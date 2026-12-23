@@ -369,6 +369,8 @@ its own.
 | 130768 | CH-13948 | `PLAYER_FILE_THE_DISMISSED_READS_DID_NOT` | Player file: the dismissed reads did not load (S8) |
 | 130769 | CH-13949 | `ONE_READ_THE_TREND_CACHE_OR_THE` | One read: the trend cache or the hole scores did not load (S8) |
 | 130770 | CH-13954 | `ASK_A_FACT_IS_REMOVED_FROM_COACHHELM` | Ask: A fact is removed from CoachHelm knows |
+| 130771 | CH-13974 | `ASK_AN_ANSWER_RATED_DOWN_AS_OFFENSIVE` | Ask: an answer rated down as offensive or harmful |
+| 130772 | CH-13975 | `ASK_THAT_REPORT_DID_NOT_GO` | Ask: that report did not go |
 | 130781 | CH-13984 | `BRIEF_THIS_WEEKS_OPEN_READS` | Brief: this week's open reads |
 | 130782 | CH-13985 | `BRIEF_WHAT_PLAYERS_ARE_WORKING_ON` | Brief: what players are working on |
 | 130783 | CH-13986 | `BRIEF_HOW_THE_READS_HAVE_HELD` | Brief: how the reads have held |

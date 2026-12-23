@@ -67,9 +67,21 @@ const askForSurface = (): boolean => Date.now() >= surfaceMissingUntil;
 const noteSurfaceMissing = (): void => {
   surfaceMissingUntil = Date.now() + SURFACE_RECHECK_MS;
 };
-/** For tests: forget what was learned about the column. */
+/** For tests: forget what was learned about the two held columns. */
 export const resetSurfaceColumnCheck = (): void => {
   surfaceMissingUntil = 0;
+  teamMissingUntil = 0;
+};
+
+/**
+ * `team_id`, the team a chat was started for, is the held migration 20261223200000, read and written the same way as `surface`: where
+ * the column is not there yet, the chat is kept without its team and nothing fails.
+ */
+let teamMissingUntil = 0;
+export const chatTeamColumnMissing = surfaceColumnMissing;
+export const askForChatTeam = (): boolean => Date.now() >= teamMissingUntil;
+export const noteChatTeamMissing = (): void => {
+  teamMissingUntil = Date.now() + SURFACE_RECHECK_MS;
 };
 
 /** The most conversations one list returns. A coach's History is read newest first, so the oldest are the ones left off. */
@@ -216,21 +228,28 @@ export const isUniqueViolation = (err: unknown): boolean => typeof err === 'obje
 
 export async function createConversation(
   sb: Sb,
-  args: { id?: string; coach_id: string; title?: string | null; surface?: 'ask' | 'quick_chat' | 'practice_helper' | null },
+  args: { id?: string; coach_id: string; team_id?: string | null; title?: string | null; surface?: 'ask' | 'quick_chat' | 'practice_helper' | null },
 ): Promise<ChatConversation> {
   const base = { ...(args.id ? { id: args.id } : {}), coach_id: args.coach_id, title: args.title ?? null };
   const insert = (values: Record<string, unknown>) => fromUntyped(sb, 'golf_coachhelm_chat_conversations').insert(values as never).select(CONVERSATION_COLUMNS).single();
-  const labelled = Boolean(args.surface) && askForSurface();
-  let { data, error } = labelled ? await insert({ ...base, surface: args.surface }) : await insert(base);
-  // A database without the surface column still gets its conversation: the surface is a label, not a reason to refuse a question.
-  let stored = labelled;
-  if (error && labelled && surfaceColumnMissing(error)) {
-    noteSurfaceMissing();
-    stored = false;
-    ({ data, error } = await insert(base));
+  const labels: { surface?: string; team_id?: string } = {};
+  if (args.surface && askForSurface()) labels.surface = args.surface;
+  if (args.team_id && askForChatTeam()) labels.team_id = args.team_id;
+  let { data, error } = await insert({ ...base, ...labels });
+  // A database without one of the two columns still gets its conversation: each is a label, not a reason to refuse a question. The
+  // answer names the column it does not have; the other label is kept.
+  while (error && surfaceColumnMissing(error) && Object.keys(labels).length > 0) {
+    if (labels.team_id && (!labels.surface || /team_id/.test(error.message))) {
+      noteChatTeamMissing();
+      delete labels.team_id;
+    } else {
+      noteSurfaceMissing();
+      delete labels.surface;
+    }
+    ({ data, error } = await insert({ ...base, ...labels }));
   }
   if (error) throw Object.assign(new Error(`createConversation: ${error.message}`), { code: (error as { code?: string }).code });
-  return { ...(data as unknown as ChatConversation), surface: stored ? (args.surface ?? null) : null };
+  return { ...(data as unknown as ChatConversation), surface: labels.surface ? (args.surface ?? null) : null };
 }
 
 /** What a coach may change about one of their chats. */

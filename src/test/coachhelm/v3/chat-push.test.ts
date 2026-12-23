@@ -87,4 +87,17 @@ describe('pushTravelBriefToChat', () => {
       .select('*');
     expect((msgs![0] as Record<string, unknown>).conversation_id).toBe('conv-42');
   });
+
+  it('keeps one chat for each team, so a brief never lands in the other team’s chat', async () => {
+    const sb = fakeWithConversations([]);
+    await pushTravelBriefToChat(sb, 'coach-1', 'men', 'team-men');
+    await pushTravelBriefToChat(sb, 'coach-1', 'women', 'team-women');
+    await pushTravelBriefToChat(sb, 'coach-1', 'men again', 'team-men');
+    const read = sb as unknown as ReturnType<typeof createFakeSupabase>;
+    const { data: convos } = await read.from('golf_coachhelm_chat_conversations').select('*');
+    expect(convos!.map((c) => (c as Record<string, unknown>).team_id)).toEqual(['team-men', 'team-women']);
+    const { data: msgs } = await read.from('golf_coachhelm_chat_messages').select('*');
+    const men = (convos![0] as Record<string, unknown>).id;
+    expect(msgs!.map((m) => m as Record<string, unknown>).filter((m) => m.conversation_id === men).map((m) => m.content)).toEqual(['men', 'men again']);
+  });
 });

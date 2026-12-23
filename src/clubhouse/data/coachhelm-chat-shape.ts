@@ -133,13 +133,22 @@ export interface ChAskConversation {
   title: string;
   /** ISO instant of the last message. */
   updatedAt: string;
+  /** The team the chat was started for. Absent on a chat from before chats kept their team, or one whose team this coach no longer has. */
+  team?: ChAskTeam | null;
+}
+
+export interface ChAskTeam {
+  id: string;
+  label: string;
 }
 
 export function conversationTitle(title: string | null | undefined): string {
   return title?.trim() || 'Untitled chat';
 }
 
-export type ChAskGroupKey = 'today' | 'week' | 'earlier';
+type ChAskDayKey = 'today' | 'week' | 'earlier';
+/** A day group, or one team's chats (`team:` and its id). */
+export type ChAskGroupKey = ChAskDayKey | `team:${string}`;
 
 export interface ChAskGroup {
   key: ChAskGroupKey;
@@ -147,7 +156,7 @@ export interface ChAskGroup {
   items: ChAskConversation[];
 }
 
-const GROUP_LABEL: Record<ChAskGroupKey, string> = { today: 'Today', week: 'This week', earlier: 'Earlier' };
+const GROUP_LABEL: Record<ChAskDayKey, string> = { today: 'Today', week: 'This week', earlier: 'Earlier' };
 
 /** The calendar day of an instant in a zone, as `YYYY-MM-DD` (en-CA orders it that way). */
 export function localDay(iso: string, timeZone: string): string {
@@ -167,12 +176,34 @@ function daysBetween(from: string, to: string): number {
  */
 export function groupConversations(list: readonly ChAskConversation[], nowIso: string, timeZone: string): ChAskGroup[] {
   const today = localDay(nowIso, timeZone);
-  const groups: Record<ChAskGroupKey, ChAskConversation[]> = { today: [], week: [], earlier: [] };
+  const groups: Record<ChAskDayKey, ChAskConversation[]> = { today: [], week: [], earlier: [] };
   for (const c of list) {
     const age = daysBetween(localDay(c.updatedAt, timeZone), today);
     groups[age <= 0 ? 'today' : age < 7 ? 'week' : 'earlier'].push(c);
   }
   return (['today', 'week', 'earlier'] as const).filter((k) => groups[k].length > 0).map((key) => ({ key, label: GROUP_LABEL[key], items: groups[key] }));
+}
+
+/** Whether these chats belong to more than one team: only then does History group them by team. */
+export const chatsSpanTeams = (list: readonly ChAskConversation[]): boolean => new Set(list.flatMap((c) => (c.team ? [c.team.id] : []))).size > 1;
+
+/**
+ * History for a coach whose chats are about more than one team: one group per team, the team with the newest chat first, then the chats
+ * that carry no team under Earlier. Each group keeps the list's order.
+ */
+export function groupConversationsByTeam(list: readonly ChAskConversation[]): ChAskGroup[] {
+  const teams = new Map<string, ChAskGroup>();
+  const earlier: ChAskConversation[] = [];
+  for (const c of list) {
+    if (!c.team) {
+      earlier.push(c);
+      continue;
+    }
+    const group = teams.get(c.team.id);
+    if (group) group.items.push(c);
+    else teams.set(c.team.id, { key: `team:${c.team.id}`, label: c.team.label, items: [c] });
+  }
+  return [...teams.values(), ...(earlier.length > 0 ? [{ key: 'earlier' as const, label: GROUP_LABEL.earlier, items: earlier }] : [])];
 }
 
 /** Search chats: a case-insensitive substring of the title. A blank query is the whole list. */
@@ -203,6 +234,8 @@ export interface ChAskThread {
   messages: UIMessage[];
   /** Set when the chat has messages older than the ones drawn: `before` is the oldest drawn message's time, the cursor for the next page. Null: nothing older. */
   earlier?: { before: string } | null;
+  /** The team the chat was started for, when it kept one: opening it brings the page to that team. */
+  team?: ChAskTeam | null;
   /** The coach's own thumbs on this chat's answers, by message id. Empty where there are none, or the table is not there yet. */
   ratings?: Readonly<Record<string, AnswerRatingValue>>;
 }
@@ -210,6 +243,8 @@ export interface ChAskThread {
 export interface ChAskData {
   /** The signed-in coach, so an unsent message is kept for this coach alone (`chat/drafts.ts`); absent in a preview, which then keeps none. */
   coachId?: string;
+  /** The team this page was read for (a coach's), so a chat begun here is listed under it. Absent in a preview and for a player. */
+  team?: ChAskTeam;
   teamName: string;
   timezone: string;
   /** The server's clock, so History groups the same on the server and in the browser. */

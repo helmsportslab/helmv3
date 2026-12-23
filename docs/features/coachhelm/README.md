@@ -375,3 +375,16 @@ Older plans and audits stay where they are; link them here when they matter.
   facts, window and scope do not change with the tone (PR 06, first part). Not
   done: the per-cell list of contributing shots (needs a new read), the sections
   protocol, deeper analysis, the action loop, experiments, the SDK upgrade.
+- 2026-12-23: two parts of Ask that need held migration
+  `20261223200000_coachhelm_harmful_answers_and_chat_team.sql` (branch
+  `agent/coachhelm-database`). A saved chat keeps the team it was started for
+  (`team_id`, written once by the stream route). A coach of two or more teams
+  sees the list in one group per team, chats with no team under Earlier, and
+  opening another team's chat switches to that team first (`FollowChatTeam`).
+  A thumbs down for "Offensive or harmful" files a row in
+  `golf_content_reports` through `golf_report_coachhelm_answer` and sends the
+  owners the alert a reported message sends (`src/lib/golf/report-alert.ts`).
+  The rating row stays a plain thumbs down. A coach's words come from the table;
+  a player's answers are not stored, so theirs come from the screen and the
+  report says so. Until the file is applied, chats have no team and the person
+  is told the report wasn't sent.

@@ -44,6 +44,7 @@ import type { RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import '../../../styles/coachhelm-ask-a.css';
 
 import { useJoinedRun } from './joined-run';
+import { FollowChatTeam } from './FollowChatTeam';
 import { useKeepChat, useOpenedChat } from './left-chats';
 import { AskOfflineQueue, useOfflineQueue } from './offline-queue';
 
@@ -195,9 +196,9 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     // not asked for its name.
     if (player) return;
     setOpenId(id);
-    setStarted((s) => (s.some((x) => x.id === id) ? s : [{ id, title: name, updatedAt: new Date().toISOString() }, ...s]));
+    setStarted((s) => (s.some((x) => x.id === id) ? s : [{ id, title: name, updatedAt: new Date().toISOString(), team: data.team }, ...s]));
     window.history.replaceState(window.history.state, '', `${COACHHELM_HREF.ask}&c=${id}`);
-  }, [player]);
+  }, [player, data.team]);
 
   const run = useQuickChatRun();
   const threadId = opened.id;
@@ -567,6 +568,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     <MissCompassGate.Provider value={compass}>
     <AskOfflineQueue.Provider value={queue.hold}>
     <main ref={askRoot} data-fw-keyboard-aware="" className={'ch-ask ch-ask-a ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ch-code="CH-13820">
+      {!player && <FollowChatTeam team={data.thread?.team} />}
       {phone && (
         <>
           <PhoneTop

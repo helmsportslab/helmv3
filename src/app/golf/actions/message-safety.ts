@@ -6,7 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
-import { sendOpsAlert } from '@/lib/admin/digest/transport';
+import { alertOpsOfReport } from '@/lib/golf/report-alert';
 import { BLOCKS_TABLE, GOLF_REPORT_NOTE_MAX, GOLF_REPORT_REASONS, REPORTS_TABLE, isSafetySchemaMissing, loose, type GolfReportReason } from '@/lib/golf/user-blocks';
 
 /**
@@ -134,34 +134,8 @@ async function reportGolfMessageImpl(messageId: string, reason: GolfReportReason
   const reportId = typeof data === 'string' ? data : '';
   // Ops hears at once, after the answer has gone back: the report number, the reason and the team, nothing a person
   // wrote (the security review's rule for ops mail, 2026-11-11). The message itself is read in /admin/reports.
-  if (reportId) after(() => alertOps(reportId, reason));
+  if (reportId) after(() => alertOpsOfReport({ reportId, reason, what: 'message' }));
   return { success: true, reportId };
-}
-
-async function alertOps(reportId: string, reason: GolfReportReason): Promise<void> {
-  try {
-    const admin = createAdminClient();
-    const { data, error: teamError } = await loose(admin).from(REPORTS_TABLE).select('team_id, golf_teams(name)').eq('id', reportId).maybeSingle();
-    // The team name only decorates the alert: a failed read still sends it, as "a team".
-    if (teamError) await logServerError(`[reportGolfMessage] alert team read failed: ${describeError(teamError)}`, { action: 'golf.reportGolfMessage.alert', featureArea: 'messaging' });
-    const team = (data as { golf_teams?: { name?: string | null } | null } | null)?.golf_teams?.name ?? 'a team';
-    const vercelEnv = process.env.VERCEL_ENV ?? null;
-    const prefix = vercelEnv === 'production' ? '' : `[${vercelEnv ?? process.env.NODE_ENV ?? 'development'}] `;
-    const sent = await sendOpsAlert({
-      subject: `${prefix}Message reported (${reason}) · ${team}`,
-      text: [
-        `A message in ${team} was reported for ${reason}.`,
-        `Report ${reportId}.`,
-        '',
-        'Review it within 24 hours (the terms promise it): https://helmsportslabs.com/admin/reports',
-      ].join('\n'),
-    });
-    if (!sent.sent && !sent.skipped) {
-      await logServerError('[reportGolfMessage] ops alert refused', { action: 'golf.reportGolfMessage.alert', featureArea: 'messaging' });
-    }
-  } catch (err) {
-    await logServerError(`[reportGolfMessage] ops alert threw: ${describeError(err)}`, { action: 'golf.reportGolfMessage.alert', featureArea: 'messaging' });
-  }
 }
 
 async function blockGolfUserImpl(userId: string): Promise<{ success: true } | GolfSafetyFailure> {

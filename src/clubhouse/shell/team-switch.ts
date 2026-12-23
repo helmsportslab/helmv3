@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import type { GolfUserData } from '@/contexts/golf-user-context';
-import { normalizeTeamGender, teamGenderLabel } from '@/lib/golf/team-theme';
+import { teamLabelAmong } from '@/lib/golf/team-theme';
 import { useAction, type ActionCopy, type ActionResult } from '../lib/use-action';
 
 export interface ChTeamChoice {
@@ -28,11 +28,7 @@ export function teamSwitchFor(user: GolfUserData): ChTeamSwitch | null {
   if (user.role !== 'coach' || !user.canSwitchTeams || teams.length < 2 || !user.teamId) return null;
   return {
     activeId: user.teamId,
-    choices: teams.map((t) => {
-      const gender = normalizeTeamGender(t.gender);
-      const shared = teams.filter((o) => o.name === t.name).length > 1;
-      return { id: t.id, label: shared && gender ? `${teamGenderLabel(gender)} · ${t.name}` : t.name };
-    }),
+    choices: teams.map((t) => ({ id: t.id, label: teamLabelAmong(t, teams) })),
   };
 }
 

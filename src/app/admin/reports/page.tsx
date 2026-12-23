@@ -17,7 +17,8 @@ export const dynamic = 'force-dynamic';
 /**
  * Reported messages (App Store Guideline 1.2): every open report, oldest first, so the 24-hour promise in the Terms
  * is kept from the top of the list. Each row shows the message as it was when reported (the server's snapshot), who
- * reported it, who sent it, the team, the reason and how long it has waited; Remove message or Dismiss.
+ * reported it, who sent it, the team, the reason and how long it has waited; Remove message or Dismiss. A CoachHelm answer
+ * reported as offensive or harmful is in the same list, named as one: there is no message to remove, only the report to close.
  */
 
 const REASON_LABEL: Record<string, string> = {
@@ -33,14 +34,20 @@ type ReportRow = {
   id: string;
   reporter_id: string | null;
   reported_user_id: string | null;
-  team_id: string;
+  team_id: string | null;
   message_id: string | null;
   reason: string;
   note: string | null;
   content_snapshot: string;
   snapshot_has_attachments: boolean;
   created_at: string;
+  /** Set on a report about a CoachHelm answer (held migration 20261223200000; missing until it is applied). */
+  coachhelm_message_id?: string | null;
+  /** The text came from the reporter's device: a player's CoachHelm answer isn't stored. */
+  snapshot_from_reporter?: boolean;
 };
+
+const COLUMNS = 'id, reporter_id, reported_user_id, team_id, message_id, reason, note, content_snapshot, snapshot_has_attachments, created_at';
 
 function age(createdAt: string): string {
   const hours = Math.floor((Date.now() - new Date(createdAt).getTime()) / 3_600_000);
@@ -52,12 +59,10 @@ function age(createdAt: string): string {
 export default async function ReportsPage() {
   await requireSuperAdmin();
   const supabase = loose(await createClient());
-  const { data, error } = await supabase
-    .from(REPORTS_TABLE)
-    .select('id, reporter_id, reported_user_id, team_id, message_id, reason, note, content_snapshot, snapshot_has_attachments, created_at')
-    .eq('status', 'open')
-    .order('created_at', { ascending: true })
-    .limit(200);
+  const read = (columns: string) => supabase.from(REPORTS_TABLE).select(columns).eq('status', 'open').order('created_at', { ascending: true }).limit(200);
+  let { data, error } = await read(`${COLUMNS}, coachhelm_message_id, snapshot_from_reporter`);
+  // Until 20261223200000 is applied the two CoachHelm columns aren't there: the message reports still load.
+  if (error?.code === '42703') ({ data, error } = await read(COLUMNS));
 
   if (error) {
     return (
@@ -71,9 +76,9 @@ export default async function ReportsPage() {
     );
   }
 
-  const rows = (data ?? []) as ReportRow[];
+  const rows = (data ?? []) as unknown as ReportRow[];
   const userIds = [...new Set(rows.flatMap((r) => [r.reporter_id, r.reported_user_id].filter((x): x is string => !!x)))];
-  const teamIds = [...new Set(rows.map((r) => r.team_id))];
+  const teamIds = [...new Set(rows.map((r) => r.team_id).filter((x): x is string => !!x))];
   const names = new Map<string, string>();
   const teams = new Map<string, string>();
   if (rows.length > 0) {
@@ -124,7 +129,7 @@ export default async function ReportsPage() {
             <li key={r.id}>
               <Surface className="space-y-3 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm font-semibold text-text-primary">{REASON_LABEL[r.reason] ?? r.reason}</p>
+                  <p className="text-sm font-semibold text-text-primary">{r.coachhelm_message_id ? 'Offensive or harmful CoachHelm answer' : (REASON_LABEL[r.reason] ?? r.reason)}</p>
                   <p className="font-fw-mono text-xs tabular-nums text-text-tertiary">
                     waiting {age(r.created_at)} · <LocalTime iso={r.created_at} />
                   </p>
@@ -154,14 +159,15 @@ export default async function ReportsPage() {
                 {r.snapshot_has_attachments && r.message_id && !(attachments.get(r.message_id) ?? []).length && (
                   <p className="text-sm text-text-tertiary">The attachment is no longer stored (its message was deleted).</p>
                 )}
+                {r.snapshot_from_reporter && <p className="text-sm text-text-secondary">This text came from the player’s phone or computer. Players’ CoachHelm answers aren’t stored, so it can’t be checked.</p>}
                 {r.note && <p className="text-sm text-text-secondary">Reporter’s note: {r.note}</p>}
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-text-tertiary">Sent by</dt>
-                  <dd className="text-text-primary">{nameOf(r.reported_user_id)}</dd>
+                  <dd className="text-text-primary">{r.coachhelm_message_id ? 'CoachHelm' : nameOf(r.reported_user_id)}</dd>
                   <dt className="text-text-tertiary">Reported by</dt>
                   <dd className="text-text-primary">{nameOf(r.reporter_id)}</dd>
                   <dt className="text-text-tertiary">Team</dt>
-                  <dd className="text-text-primary">{teams.get(r.team_id) ?? r.team_id}</dd>
+                  <dd className="text-text-primary">{r.team_id ? (teams.get(r.team_id) ?? r.team_id) : 'No team'}</dd>
                 </dl>
                 <ReportActions reportId={r.id} hasMessage={!!r.message_id} />
               </Surface>

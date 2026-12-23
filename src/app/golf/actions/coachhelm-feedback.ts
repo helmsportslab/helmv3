@@ -1,11 +1,14 @@
 'use server';
 
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { withAdminObserved } from '@/lib/admin/observed-action';
-import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, reasonFits, type FeedbackRating, type FeedbackReason, type RateOutcome } from '@/lib/coachhelm/v3/chat/feedback';
+import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, reasonFits, REPORTED_ANSWER_MAX, type FeedbackRating, type FeedbackReason, type RateOutcome } from '@/lib/coachhelm/v3/chat/feedback';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
+import { alertOpsOfReport } from '@/lib/golf/report-alert';
+import { isSafetySchemaMissing, loose } from '@/lib/golf/user-blocks';
 
 // No `export type` here: a type exported from a 'use server' module is registered as a server action and throws at runtime.
 // The shared types live in `src/lib/coachhelm/v3/chat/feedback.ts`.
@@ -26,8 +29,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *
  * Where the table is not there yet (the held migration 20261211120000), nothing fails: the answer is `unavailable`, the thread
  * keeps the choice on screen, and one log line records the rating and reason (no id, no name, no words) so the signal is not lost.
+ *
+ * The reason `harmful` goes down the reported-message path: `golf_report_coachhelm_answer` files it for /admin/reports and ops
+ * is told. The rating is then kept as a plain thumbs down (the report row holds the reason). The report comes first and decides
+ * the outcome: a rating that isn't kept must not hide a report that was sent, or the other way round.
  */
-async function rateAnswerImpl(input: { messageId: string; rating: FeedbackRating | null; reason: FeedbackReason | null }): Promise<RateOutcome> {
+async function rateAnswerImpl(input: { messageId: string; rating: FeedbackRating | null; reason: FeedbackReason | null; answer?: string }): Promise<RateOutcome> {
   const rating = input.rating === null ? null : isFeedbackRating(input.rating) ? input.rating : undefined;
   const reason = input.reason === null || input.reason === undefined ? null : isFeedbackReason(input.reason) ? input.reason : undefined;
   if (typeof input.messageId !== 'string' || !UUID.test(input.messageId) || rating === undefined || reason === undefined) return 'failed';
@@ -40,7 +47,7 @@ async function rateAnswerImpl(input: { messageId: string; rating: FeedbackRating
 
   const coach = await sb.from('golf_coaches').select('id').eq('user_id', user.id).maybeSingle();
   if (coach.error) return 'failed';
-  let owner: { coach_id: string; player_id: null; conversation_id: string } | { coach_id: null; player_id: string; conversation_id: null };
+  let owner: Owner;
   if (coach.data) {
     // The answer must be an assistant row the coach can see (RLS: their own conversations only).
     const message = await fromUntyped(sb, 'golf_coachhelm_chat_messages').select('id, conversation_id, role').eq('id', input.messageId).maybeSingle();
@@ -54,10 +61,35 @@ async function rateAnswerImpl(input: { messageId: string; rating: FeedbackRating
     owner = { coach_id: null, player_id: player.data.id, conversation_id: null };
   }
 
+  if (reason === 'harmful') {
+    const reported = await reportAnswer(sb, input.messageId, typeof input.answer === 'string' ? input.answer : null);
+    await keepRating(sb, user.id, input.messageId, owner, rating, null);
+    return reported ? 'reported' : 'unreported';
+  }
+  return keepRating(sb, user.id, input.messageId, owner, rating, reason);
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+type Owner = { coach_id: string; player_id: null; conversation_id: string } | { coach_id: null; player_id: string; conversation_id: null };
+
+/** Files the report; true once it is in the list. A second report of the same answer is the first one again. */
+async function reportAnswer(sb: Client, messageId: string, answer: string | null): Promise<boolean> {
+  const { data, error } = await loose(sb).rpc('golf_report_coachhelm_answer', { p_message_id: messageId, p_answer: answer?.slice(0, REPORTED_ANSWER_MAX) ?? null });
+  if (error || typeof data !== 'string') {
+    // The function is not there yet (held migration 20261223200000), or the database refused: the person is told either way.
+    const missing = isSafetySchemaMissing(error);
+    await logServerError(`coachhelm ask: report not sent: ${missing ? 'not set up yet' : (error?.message ?? 'no report id')}`, { action: 'coachhelm.ask.report', handled: true }, 'warning');
+    return false;
+  }
+  after(() => alertOpsOfReport({ reportId: data, reason: 'offensive or harmful', what: 'answer' }));
+  return true;
+}
+
+async function keepRating(sb: Client, userId: string, messageId: string, owner: Owner, rating: FeedbackRating | null, reason: FeedbackReason | null): Promise<RateOutcome> {
   const write =
     rating === null
-      ? fromUntyped(sb, TABLE).delete().eq('rater_user_id', user.id).eq('message_id', input.messageId)
-      : fromUntyped(sb, TABLE).upsert({ rater_user_id: user.id, message_id: input.messageId, ...owner, rating, reason, updated_at: new Date().toISOString() }, { onConflict: 'rater_user_id,message_id' });
+      ? fromUntyped(sb, TABLE).delete().eq('rater_user_id', userId).eq('message_id', messageId)
+      : fromUntyped(sb, TABLE).upsert({ rater_user_id: userId, message_id: messageId, ...owner, rating, reason, updated_at: new Date().toISOString() }, { onConflict: 'rater_user_id,message_id' });
   const { error } = await write;
   if (!error) return 'saved';
   if (feedbackTableMissing(error)) {
@@ -70,6 +102,6 @@ async function rateAnswerImpl(input: { messageId: string; rating: FeedbackRating
 
 const observedRateAnswer = withAdminObserved('rateAnswer', { sport: 'golf', feature: 'coachhelm_ai_engine' }, rateAnswerImpl);
 
-export async function rateAnswer(input: { messageId: string; rating: FeedbackRating | null; reason: FeedbackReason | null }): Promise<RateOutcome> {
+export async function rateAnswer(input: { messageId: string; rating: FeedbackRating | null; reason: FeedbackReason | null; answer?: string }): Promise<RateOutcome> {
   return observedRateAnswer(input);
 }

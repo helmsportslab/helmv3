@@ -1982,12 +1982,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 414 `button` "Chat settings" (button, onClick)
-- CTL-P013-333 580 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 584 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-015 614 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 620 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 636 `button` "Reading {typedScope} .…" (button, onClick) CH-13820
+- CTL-P013-345 415 `button` "Chat settings" (button, onClick)
+- CTL-P013-333 582 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 586 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-015 616 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 622 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 638 `button` "Reading {typedScope} .…" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
@@ -2018,13 +2018,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/History.tsx`
 
-- CTL-P013-026 171 `Link` "{whenLabel}" (link, onClick, href)
-- CTL-P013-303 207 `button` "Options for {title}" (button)
-- CTL-P013-027 244 `button` "Hide chats" (button, onClick) CH-13820
-- CTL-P013-028 249 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-029 275 `dialog` "{retainContent}" (onClick) CH-13822
-- CTL-P013-030 293 `aside` "Chats New chat" (onPointerDown) CH-13822
-- CTL-P013-031 299 `button` "New chat" (button, onClick) CH-13822
+- CTL-P013-026 175 `Link` "{whenLabel}" (link, onClick, href)
+- CTL-P013-303 211 `button` "Options for {title}" (button)
+- CTL-P013-027 248 `button` "Hide chats" (button, onClick) CH-13820
+- CTL-P013-028 253 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-029 279 `dialog` "{retainContent}" (onClick) CH-13822
+- CTL-P013-030 297 `aside` "Chats New chat" (onPointerDown) CH-13822
+- CTL-P013-031 303 `button` "New chat" (button, onClick) CH-13822
 
 ### `src/clubhouse/screens/coachhelm/chat/HistoryA.tsx`
 
@@ -2175,9 +2175,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Rating.tsx`
 
-- CTL-P013-312 58 `button` "Good answer" (button, onClick)
-- CTL-P013-313 61 `button` "Bad answer" (button, onClick)
-- CTL-P013-314 74 `button` "{REASON_LABEL}" (button, onClick)
+- CTL-P013-312 71 `button` "Good answer" (button, onClick)
+- CTL-P013-313 74 `button` "Bad answer" (button, onClick)
+- CTL-P013-314 87 `button` "{REASON_LABEL}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/ReadChip.tsx`
 

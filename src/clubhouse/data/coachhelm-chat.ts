@@ -11,6 +11,8 @@ import { getCoachChatContext, getCoachProgramPulse } from '@/lib/coachhelm/v3/ch
 import { coverageLine, generalOpeners } from '@/lib/coachhelm/v3/chat/program-pulse';
 import { restoreUIMessages } from '@/lib/coachhelm/v3/chat/restore';
 import { stampCreated } from './coachhelm-chat-days';
+import { askForChatTeam, chatTeamColumnMissing, noteChatTeamMissing } from '@/lib/coachhelm/v3/chat/persistence';
+import { teamLabelAmong } from '@/lib/golf/team-theme';
 import { feedbackTableMissing, isFeedbackRating, isFeedbackReason, type AnswerRatingValue } from '@/lib/coachhelm/v3/chat/feedback';
 import type { ChatMessage, ChatMessageStatus, ChatRole, ToolCallRecord, ToolResultRecord } from '@/lib/coachhelm/v3/chat/types';
 import { isCountableRound } from '@/lib/golf/round-countable';
@@ -26,10 +28,10 @@ import {
   conversationTitle,
   noRoundsFrom,
   pulseToFindings,
-  type ChAskConversation,
   type ChAskData,
   type ChAskLoad,
   type ChAskPulse,
+  type ChAskTeam,
   type ChAskThread,
 } from './coachhelm-chat-shape';
 
@@ -47,8 +49,8 @@ export type * from './coachhelm-chat-shape';
  * is never drawn as "nothing": the context failing is `failed`, the pulse failing is `pulse: null`, the list failing is
  * `conversations.error`, a thread whose messages did not read is `threadFailed`.
  *
- * A coach on two teams sees both teams' threads in History (a conversation carries no team), while the tools read the
- * active team's data. That is how production behaves; it is not changed here.
+ * A coach on two teams sees both teams' chats in History, grouped by the team each was started for, and opening one brings the page to
+ * its team (`FollowChatTeam`), because the tools read the active team's data. A chat from before chats kept their team has none.
  */
 
 type Supabase = SupabaseClient<Database>;
@@ -61,20 +63,54 @@ const MESSAGE_PAGE = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function readConversations(sb: Supabase): Promise<{ list: ChAskConversation[]; error: boolean }> {
-  const res = await sb
-    .from('golf_coachhelm_chat_conversations')
-    .select('id, title, updated_at')
-    // A deleted chat is archived (soft delete, restorable by Undo): it leaves History at once.
-    .is('archived_at', null)
-    .order('pinned', { ascending: false })
-    .order('updated_at', { ascending: false })
-    .limit(CONVERSATION_LIMIT);
+/** A chat's columns with its team, or without it where the held column (20261223200000) is not there yet. */
+async function withChatTeam<R extends { data: unknown; error: { code: string; message: string } | null }>(columns: string, read: (columns: string) => PromiseLike<R>): Promise<R> {
+  if (askForChatTeam()) {
+    const res = await read(`${columns}, team_id`);
+    if (!chatTeamColumnMissing(res.error)) return res;
+    noteChatTeamMissing();
+  }
+  return read(columns);
+}
+
+interface ConversationRow {
+  id: string;
+  title: string | null;
+  updated_at: string;
+  team_id?: string | null;
+}
+
+/** The chats, each still with its team's id: `chatTeams` puts the names to them. */
+async function readConversations(sb: Supabase): Promise<{ rows: ConversationRow[]; error: boolean }> {
+  const res = await withChatTeam('id, title, updated_at', (columns) =>
+    fromUntyped(sb, 'golf_coachhelm_chat_conversations')
+      .select(columns)
+      // A deleted chat is archived (soft delete, restorable by Undo): it leaves History at once.
+      .is('archived_at', null)
+      .order('pinned', { ascending: false })
+      .order('updated_at', { ascending: false })
+      .limit(CONVERSATION_LIMIT),
+  );
   if (res.error) {
     log('conversations', res.error);
-    return { list: [], error: true };
+    return { rows: [], error: true };
   }
-  return { list: (res.data ?? []).map((r) => ({ id: r.id, title: conversationTitle(r.title), updatedAt: r.updated_at })), error: false };
+  return { rows: (res.data ?? []) as unknown as ConversationRow[], error: false };
+}
+
+/**
+ * The names of the teams these chats belong to. Only a coach with another team's chats costs a read; a team whose name did not read (or
+ * is no longer this coach's to read) is left out, and its chats are listed as chats without a team.
+ */
+async function chatTeams(sb: Supabase, active: { id: string; name: string; gender?: string | null }, ids: ReadonlyArray<string | null | undefined>): Promise<Map<string, ChAskTeam>> {
+  const others = [...new Set(ids.filter((id): id is string => !!id && id !== active.id))];
+  let teams = [active];
+  if (others.length > 0) {
+    const { data, error } = await sb.from('golf_teams').select('id, name, gender').in('id', others);
+    if (error) log('chat teams', error);
+    teams = [active, ...(data ?? [])];
+  }
+  return new Map(teams.map((t) => [t.id, { id: t.id, label: teamLabelAmong(t, teams) }]));
 }
 
 interface MessageRow {
@@ -91,7 +127,7 @@ interface MessageRow {
   ui_parts: Json | null;
 }
 
-type ThreadRead = { kind: 'found'; thread: ChAskThread } | { kind: 'missing' } | { kind: 'failed' };
+type ThreadRead = { kind: 'found'; thread: ChAskThread; teamId: string | null } | { kind: 'missing' } | { kind: 'failed' };
 
 /**
  * The coach's own thumbs on one chat's answers (RLS: a rater reads only their own rows). A read that fails draws the thumbs empty,
@@ -113,12 +149,13 @@ async function readRatings(sb: Supabase, conversationId: string): Promise<Record
 /** One conversation and its messages. A conversation that isn't there (or isn't this coach's: RLS hides it) is `missing`. */
 async function readThread(sb: Supabase, id: string): Promise<ThreadRead> {
   // A deleted chat is gone from here too: its link reads as missing, as a send to it is refused as gone.
-  const conv = await sb.from('golf_coachhelm_chat_conversations').select('id, title').eq('id', id).is('archived_at', null).maybeSingle();
+  const conv = await withChatTeam('id, title', (columns) => fromUntyped(sb, 'golf_coachhelm_chat_conversations').select(columns).eq('id', id).is('archived_at', null).maybeSingle());
   if (conv.error) {
     log('thread', conv.error);
     return { kind: 'failed' };
   }
   if (!conv.data) return { kind: 'missing' };
+  const chat = conv.data as unknown as { id: string; title: string | null; team_id?: string | null };
   const [msgs, ratings] = await Promise.all([
     fromUntyped(sb, 'golf_coachhelm_chat_messages')
       .select('id, conversation_id, role, content, tool_calls, tool_results, cost_usd, created_at, client_turn_id, status, ui_parts')
@@ -155,9 +192,10 @@ async function readThread(sb: Supabase, id: string): Promise<ThreadRead> {
   const oldest = rows[0];
   return {
     kind: 'found',
+    teamId: chat.team_id ?? null,
     thread: {
-      id: conv.data.id,
-      title: conversationTitle(conv.data.title),
+      id: chat.id,
+      title: conversationTitle(chat.title),
       messages: stampCreated(restoreUIMessages(rows, { steps: true }), rows),
       earlier: hasEarlier && oldest ? { before: oldest.created_at } : null,
       // A failed ratings read draws the thumbs empty (display only, logged in readRatings).
@@ -197,6 +235,9 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
     loadAskDigestCard(sb, ctx.coach_id, ctx.team_id, ctx.timezone),
   ]);
 
+  const teams = await chatTeams(sb, { id: ctx.team_id, name: ctx.team_name, gender: ctx.gender }, [...conversations.rows.map((r) => r.team_id), thread?.kind === 'found' ? thread.teamId : null]);
+  const teamOf = (id: string | null | undefined): ChAskTeam | null => (id ? (teams.get(id) ?? null) : null);
+
   // A pulse some of whose reads failed: an item made from a failed read is not drawn (no rounds read is "no player has a round"), the
   // coverage line and the counts behind the openers come from rounds that were not read, and what is left says what is missing.
   const missing = pulseMissing(pulse?.failed);
@@ -215,6 +256,7 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
 
   const data: ChAskData = {
     coachId: ctx.coach_id,
+    team: teams.get(ctx.team_id),
     teamName: ctx.team_name,
     timezone: ctx.timezone,
     nowIso: new Date().toISOString(),
@@ -225,8 +267,8 @@ export async function loadAskCoachHelm({ conversationId }: { conversationId?: st
     pulse: pulseData,
     noRounds: noRoundsFrom(pulse),
     setup: { rosterCount: ctx.roster.length, scheduledThisWeek: pulse && pulse.upcoming_week_events !== undefined ? pulse.upcoming_week_events > 0 : null },
-    conversations,
-    thread: thread?.kind === 'found' ? thread.thread : null,
+    conversations: { list: conversations.rows.map((r) => ({ id: r.id, title: conversationTitle(r.title), updatedAt: r.updated_at, team: teamOf(r.team_id) })), error: conversations.error },
+    thread: thread?.kind === 'found' ? { ...thread.thread, team: teamOf(thread.teamId) } : null,
     notFound: (!!asked && !wanted) || thread?.kind === 'missing',
     threadFailed: thread?.kind === 'failed',
     knows: await askKnows(sb, ctx, wanted),
