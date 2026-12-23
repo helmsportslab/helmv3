@@ -3835,6 +3835,12 @@
         ]
       },
       {
+        "id": "golf_terms_agreements",
+        "definedIn": [
+          "supabase/migrations/20261224000000_golf_terms_agreements.sql"
+        ]
+      },
+      {
         "id": "golf_tournament_advice_givers",
         "definedIn": [
           "supabase/migrations/20261024100000_golf_tournaments.sql"
@@ -10593,6 +10599,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/auth/save-terms-agreement.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/supabase/__tests__/expect-rows.test.ts",
           "anchor": "src/lib/admin/emit-throttle"
         },
@@ -10855,6 +10866,17 @@
           "kind": "rpc_call",
           "path": "src/app/golf/join/[code]/page.tsx",
           "anchor": "golf_team_by_join_code"
+        }
+      ]
+    },
+    {
+      "source": "auth_onboarding_join",
+      "target": "golf_terms_agreements",
+      "kind": "feature_table",
+      "evidence": [
+        {
+          "kind": "migration_schema",
+          "path": "supabase/migrations/20261224000000_golf_terms_agreements.sql"
         }
       ]
     },
