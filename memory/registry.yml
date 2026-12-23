@@ -1507,6 +1507,7 @@ features:
         # settings surface.
         - supabase/migrations/*avatars*.sql
         - supabase/migrations/*account_delete_clears_logs*.sql
+        - supabase/migrations/*account_delete_logs_in_two_steps*.sql
       tests:
         - src/test/coachhelm/v3/notifications.test.ts
         - src/hooks/golf/__tests__/use-appearance-preferences.test.tsx

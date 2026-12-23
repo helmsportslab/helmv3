@@ -130,4 +130,4 @@ COMMENT ON COLUMN "public"."users"."notification_preferences" IS 'User notificat
 
 COMMENT ON TABLE "helm_private"."golf_demo_editors" IS 'Signed-in accounts the demo write guard lets edit the demo team: the owner''s own logins. Read only by helm_private.golf_demo_write_guard().';
 
-COMMENT ON TABLE "public"."account_deletion_requests" IS 'What each outside company still has to delete for an account that is gone. The email and account id go once the company has answered.';
+COMMENT ON TABLE "public"."account_deletion_requests" IS 'What is still to delete for an account that is gone: one row for each outside company, and own_logs for our own logs, which the nightly job clears. The email and account id go once the row is done.';

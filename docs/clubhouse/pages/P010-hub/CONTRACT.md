@@ -1,5 +1,12 @@
 # P010 — Team Hub: page contract
 
+> 2026-12-23 (RD-003, PR 2): the tab well and Home are gone. Team Hub is a
+> board of six tiles that each open a workspace. Where this page says "tab",
+> read "workspace" (opened from its tile; `?tab=` still names it); Home, Waiting
+> on, Your queue, Updates and the latest post card no longer exist. See
+> [changes/2026-12-23-rd-003-pr2-tile-board.md](changes/2026-12-23-rd-003-pr2-tile-board.md)
+> and [team-hub/MOTION.md](../../team-hub/MOTION.md) section 8.
+
 <!-- clubhouse:release-audit:start -->
 ## Current contract audit — 2026-10-06
 
@@ -81,11 +88,8 @@ search or filter, so it has no filtered empty state.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 100401 | CH-10301 | `NO_EVENTS_NEED_A_REPLY` | No events in the next 7 days |
 | 100403 | CH-10303 | `NO_TASKS` | No tasks |
 | 100404 | CH-10304 | `NO_DOCUMENTS` | No documents |
-| 100405 | CH-10305 | `A_COACH_WITH_NOTHING_POSTED` | A coach with nothing posted (v2 first run, gh-states EMPTY.hub.coach) |
-| 100406 | CH-10306 | `A_PLAYER_WITH_NOTHING_FROM_THEIR_COACHES` | A player with nothing from their coaches (EMPTY.hub.player) |
 | 100407 | CH-10307 | `NO_ANNOUNCEMENTS` | No announcements |
 | 100408 | CH-10308 | `NO_TRIPS` | No trips |
 | 100409 | CH-10309 | `NO_TEAM` | No team |
@@ -150,7 +154,6 @@ included (101401).
 | 100608 | CH-10008 | `UPLOADING_A_FILE_FAILS` | Uploading a file fails |
 | 100609 | CH-10009 | `DELETING_A_POST_TASK_OR_FILE_FAILS` | Deleting a post, task, file or trip fails |
 | 100610 | CH-10201 | `RSVPS_DONT_LOAD` | RSVPs don't load |
-| 100611 | CH-10202 | `UPDATES_DONT_LOAD` | Updates don't load |
 | 100612 | CH-10203 | `TASKS_DONT_LOAD` | Tasks don't load |
 | 100613 | CH-10204 | `DOCUMENTS_DONT_LOAD` | Documents don't load |
 | 100614 | CH-10205 | `A_SECTION_CRASHES_WHILE_DRAWING` | A section crashes while drawing |
@@ -166,6 +169,7 @@ included (101401).
 | 100624 | CH-10212 | `PLAN_A_TRIP_THE_TRAVELERS_CLASSES_DIDNT` | Plan a trip: the travelers' classes didn't load |
 | 100625 | CH-10013 | `SAVING_AN_EDIT_TO_A_TRIP_FAILS` | Saving an edit to a trip fails |
 | 100626 | CH-10014 | `SAVING_WHO_IS_ON_A_TRIP_FAILS` | Saving who is on a trip fails (Edit on Travelers) |
+| 100627 | CH-10213 | `RECENT_ROUNDS_DONT_LOAD` | Recent rounds don't load |
 
 ## 07 — Network / offline
 

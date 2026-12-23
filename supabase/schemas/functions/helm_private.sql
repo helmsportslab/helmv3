@@ -22,6 +22,17 @@ $_$;
 
 ALTER FUNCTION "helm_private"."configure_trace_context"("p_round_data" "jsonb") OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."email_pattern"("p_email" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+  select replace(replace(
+    regexp_replace(p_email, '([.\\+*?()\[\]{}|^$])', '\\\1', 'g'),
+    '\+', '(\+|%2B)'), '@', '(@|%40)');
+$_$;
+
+ALTER FUNCTION "helm_private"."email_pattern"("p_email" "text") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_holes_round_live"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -2791,18 +2802,18 @@ CREATE OR REPLACE FUNCTION "helm_private"."users_forget_in_logs"() RETURNS "trig
     AS $_$
 declare
   v_email text := lower(nullif(btrim(old.email), ''));
-  -- The email as a pattern: every sign escaped, and @ and + also as a link
-  -- writes them.
-  v_pattern text := replace(replace(
-    regexp_replace(v_email, '([.\\+*?()\[\]{}|^$])', '\\\1', 'g'),
-    '\+', '(\+|%2B)'), '@', '(@|%40)');
+  v_pattern text := helm_private.email_pattern(v_email);
 begin
   delete from public.login_attempts as a where lower(a.email) = v_email;
 
   insert into public.account_deletion_requests (company, user_id, email)
   select c.company, old.id, v_email
-  from unnest(array['sentry', 'datadog', 'posthog', 'resend']) as c (company);
+  from unnest(
+    array['sentry', 'datadog', 'posthog', 'resend', 'own_logs']
+  ) as c (company);
 
+  -- Only what the index on user_id finds: the person is waiting. The rest is
+  -- clear_deleted_person_from_logs.
   update public.admin_events as e
   set
     user_id = null,
@@ -2814,12 +2825,7 @@ begin
     message = helm_private.without_email(e.message, v_pattern),
     stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
     metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
-  where e.user_id = old.id
-    or lower(e.user_email) = v_email
-    or helm_private.log_details_hold(e.metadata, 'email', v_email)
-    or helm_private.log_details_hold(e.metadata, 'userEmail', v_email)
-    or (e.user_id is null
-      and helm_private.log_details_hold(e.metadata, 'userId', old.id::text));
+  where e.user_id = old.id;
 
   update public.error_logs as l
   set
@@ -2830,11 +2836,7 @@ begin
     message = helm_private.without_email(l.message, v_pattern),
     stack = helm_private.without_email(l.stack, v_pattern),
     context = helm_private.log_details_without_person(l.context, v_pattern)
-  where l.user_id = old.id
-    or helm_private.log_details_hold(l.context, 'email', v_email)
-    or helm_private.log_details_hold(l.context, 'userEmail', v_email)
-    or (l.user_id is null
-      and helm_private.log_details_hold(l.context, 'userId', old.id::text));
+  where l.user_id = old.id;
 
   return old;
 end;

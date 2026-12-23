@@ -25501,6 +25501,10 @@ export type Database = {
           holder_token: string
         }[]
       }
+      clear_deleted_person_from_logs: {
+        Args: { p_request: string }
+        Returns: number
+      }
       clear_dirty_standing_teams: {
         Args: { p_marked_ats: string[]; p_team_ids: string[] }
         Returns: number
