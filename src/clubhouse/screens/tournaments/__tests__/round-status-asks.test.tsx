@@ -108,3 +108,17 @@ describe('Finish round', () => {
     expect(dialog).not.toHaveTextContent(/Still out/);
   });
 });
+
+describe('A round’s reason', () => {
+  it('stays written when the server refuses its words', async () => {
+    setStatus.mockResolvedValueOnce({ success: false, code: 'language', error: 'Those words aren’t allowed.' });
+    draw(at('final'));
+    fireEvent.click(screen.getByRole('button', { name: /^Reopen/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Typed reason' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Reopen/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ body: 'Those words aren’t allowed.' })));
+    expect((within(screen.getByRole('dialog')).getByLabelText('Reason') as HTMLTextAreaElement).value).toBe('Typed reason');
+    expect(nav.refresh).not.toHaveBeenCalled();
+  });
+});

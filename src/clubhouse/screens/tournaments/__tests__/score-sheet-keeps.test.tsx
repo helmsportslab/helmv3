@@ -55,6 +55,19 @@ describe('the score sheet', () => {
     expect(enter).not.toHaveBeenCalled();
   });
 
+  it('a note the server refuses for its words stays in the sheet, with the score', async () => {
+    enter.mockResolvedValueOnce({ success: false, code: 'language', error: 'Those words aren’t allowed.' });
+    const d = open(SAVED);
+    fireEvent.change(d.getByLabelText(/^Round total/), { target: { value: '73' } });
+    fireEvent.change(d.getByLabelText(/Front nine/), { target: { value: '35' } });
+    fireEvent.change(d.getByLabelText(/^Note/), { target: { value: 'Typed note' } });
+    save(d);
+    await waitFor(() => expect(enter).toHaveBeenCalledTimes(1));
+    expect((d.getByLabelText(/^Note/) as HTMLInputElement).value).toBe('Typed note');
+    expect((d.getByLabelText(/^Round total/) as HTMLInputElement).value).toBe('73');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('a newer save is shown, and is kept unless the coach says otherwise', async () => {
     const now = { total: 72, status: 'ok', roundId: null };
     enter.mockResolvedValueOnce({ success: false, code: 'score_changed', error: 'x', now });

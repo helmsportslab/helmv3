@@ -242,11 +242,13 @@ export type TourRoundStatusInput = z.infer<typeof roundStatus>;
 
 async function setTournamentRoundStatusImpl(roundEventId: string, status: TourRoundStatusInput, reason: string | null = null): Promise<ActionResult<null>> {
   if (!uuid.safeParse(roundEventId).success || !roundStatus.safeParse(status).success || (reason != null && reason.length > 280)) return refuse('invalid');
+  if (anyObjectionableLanguage([reason])) return refuse('language');
   return asCoach((c) => rpc(c, 'setTournamentRoundStatus', 'golf_tournament_set_round_status', { p_round_event_id: roundEventId, p_status: status, p_reason: reason }, () => null));
 }
 
 async function markTournamentImpl(id: string, state: 'official' | 'reopened', reason: string | null = null): Promise<ActionResult<null>> {
   if (!uuid.safeParse(id).success || (state !== 'official' && state !== 'reopened') || (reason != null && reason.length > 280)) return refuse('invalid');
+  if (anyObjectionableLanguage([reason])) return refuse('language');
   return asCoach((c) => rpc(c, 'markTournament', 'golf_tournament_mark', { p_id: id, p_state: state, p_reason: reason }, () => null));
 }
 
@@ -450,6 +452,7 @@ async function enterTournamentScoreImpl(roundEventId: string, playerId: string, 
   const opts = scoreOptions.safeParse(options);
   if (![roundEventId, playerId].every((x) => uuid.safeParse(x).success) || !parsed.success || !opts.success) return refuse('invalid');
   const s = parsed.data;
+  if (anyObjectionableLanguage([s.note])) return refuse('language');
   const { seen, replaceLinked, clear } = opts.data;
   return asCoach<null, TourScoreResult>(async (c) => {
     const plays = await playsRound(c, 'enterTournamentScore', roundEventId, playerId);
@@ -573,9 +576,13 @@ async function saveTournamentFieldImpl(id: string, field: TourFieldInput): Promi
     if (!t || t.team_id !== c.teamId) return refuse('not_found');
     if (t.official_at) return refuse('official');
     if (f.teams.some((x) => x.rounds.length > t.rounds_count)) return refuse('invalid');
-    const existing = await tourTable(c.supabase, 'golf_tournament_field_teams').select('id, is_us').eq('tournament_id', id);
+    const existing = await tourTable(c.supabase, 'golf_tournament_field_teams').select('id, name, is_us').eq('tournament_id', id);
     if (existing.error) return refused('saveTournamentField', existing.error);
-    const rows = (existing.data as Array<{ id: string; is_us: boolean }> | null) ?? [];
+    const rows = (existing.data as Array<{ id: string; name: string; is_us: boolean }> | null) ?? [];
+    // Players see these names. The whole field is sent on every save, so only a new or changed name is checked: one that
+    // is already there (from a results file, say) doesn't stop a place or a total from being saved.
+    const named = new Map(rows.map((r) => [r.id, r.name]));
+    if (anyObjectionableLanguage(f.teams.filter((x) => x.id == null || named.get(x.id) !== x.name).map((x) => x.name))) return refuse('language');
     const us = rows.find((r) => r.is_us);
     const theirs = new Set(rows.filter((r) => !r.is_us).map((r) => r.id));
     if (f.teams.some((x) => x.id != null && !theirs.has(x.id))) return refuse('not_found');

@@ -384,6 +384,27 @@ describe('Division III’s day off is the whole team’s (CAL-C21)', () => {
 });
 
 describe('week and export', () => {
+  it('the export says what is wrong with an event it couldn’t count, in the page’s own words', () => {
+    const [d0, d1, d2, d3] = WEEK as [string, string, string, string];
+    const events = [
+      ev({ id: 'n', date: d0, title: 'Fitness', allDay: true, start: null, end: null }),
+      ev({ id: 'l', date: d1, title: 'Retreat', start: 7, end: 20 }),
+      ev({ id: 'b', date: d2, title: 'Range', start: 16, end: 15 }),
+      ev({ id: 'x', date: d3, title: 'Fitness', allDay: true, start: null, end: null }),
+      ev({ id: 'y', date: d3, title: 'Retreat', start: 7, end: 20 }),
+    ];
+    const { rows } = hoursCsv(draftHours({ days: WEEK, events, people: PEOPLE.slice(0, 1), limits: D1 }), null);
+    expect(rows.slice(0, 4).map((r) => [r[6], r[8]])).toEqual([
+      ['Fitness (has no times)', 'Fitness has no times, so its hours aren’t counted'],
+      ['Retreat (runs 12 hours or more)', 'Retreat runs 12 hours or more, so its hours aren’t counted'],
+      ['Range (ends before it starts)', 'Range ends before it starts, so its hours aren’t counted'],
+      [
+        expect.stringMatching(/Fitness \(has no times\)/),
+        expect.stringMatching(/^(?=.*Fitness has no times, so)(?=.*Retreat runs 12 hours or more, so).*$/),
+      ],
+    ]);
+  });
+
   it('builds the team’s week from its first day and titles it', () => {
     expect(hoursWeek('2026-11-15', 1)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
     expect(hoursWeek('2026-11-15', 0)[0]).toBe('2026-11-15');

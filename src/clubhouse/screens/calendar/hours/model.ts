@@ -54,6 +54,8 @@ export interface ChHoursItem {
   practiceRound: boolean;
   /** The earlier event it shares time with, that player's day: the shared time is already in that one's hours. */
   sharedWith?: string;
+  /** Why it has no hours, when its times can't be counted. */
+  gap?: ChHoursGap;
 }
 
 export interface ChHoursDay {
@@ -306,7 +308,7 @@ function draftEntry(
   const lastCompetitionDay = competition && (!e.span || e.span.to === e.date);
   return {
     line: { ...base, date: e.date, counted: true, hours, rule, why, sharedWith: null, players: who.length, adjustment: adj, gap },
-    item: { ...base, rule, hours, practiceRound },
+    item: { ...base, rule, hours, practiceRound, ...(gap && hours == null ? { gap } : {}) },
     who,
     rsvp: e.rsvp,
     lastCompetitionDay,
@@ -538,12 +540,12 @@ export function hoursCsv(week: ChHoursWeek, teamName: string | null): ChCsvFile 
     for (const d of r.days) {
       const what = d.items
         .filter((i) => i.rule !== 'absorbed' || i.type === 'tournament')
-        .map((i) => `${i.title} (${i.rule === 'absorbed' ? 'in the competition day' : i.hours == null ? 'no times' : fmtHours(i.hours)}${i.sharedWith ? `, same time as ${i.sharedWith}` : ''})`)
+        .map((i) => `${i.title} (${i.rule === 'absorbed' ? 'in the competition day' : i.hours == null ? GAP_WORDS[i.gap ?? 'none'].event : fmtHours(i.hours)}${i.sharedWith ? `, same time as ${i.sharedWith}` : ''})`)
         .join('; ');
       const warnings = r.flags
         .filter((f) => f.date === d.date)
         .map((f) => f.text)
-        .concat(d.unknown ? ['An event that day has no times, so its hours aren’t counted'] : [])
+        .concat(d.items.filter((i) => i.hours == null).map((i) => `${i.title} ${GAP_WORDS[i.gap ?? 'none'].event}, so its hours aren’t counted`))
         .join('; ');
       rows.push([first, name, r.year, d.date, dowOf(d.date), csvRound(d.hours, 2), what || null, d.off, warnings || null]);
     }

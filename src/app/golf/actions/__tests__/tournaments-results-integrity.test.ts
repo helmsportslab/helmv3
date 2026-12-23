@@ -54,6 +54,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import { linkTournamentRound, publishTournamentLineup, saveTournamentField } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
@@ -114,6 +115,26 @@ describe('publishTournamentLineup', () => {
 });
 
 describe('saveTournamentField', () => {
+  const rot13 = (x: string) => x.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
+  const BLOCKED = rot13('lbh ner n snttbg');
+  const theirs = { id: R3, rounds: [288, 290], place: 1, tied: false };
+
+  it('refuses a team name with blocked words before anything is written: players see these names', async () => {
+    state.rows.golf_tournaments = { team_id: 'team-1', official_at: null, rounds_count: 2 };
+    state.rows.golf_tournament_field_teams = [{ id: R3, name: 'Duke', is_us: false }, { id: P2, name: 'Us', is_us: true }];
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: BLOCKED }] })).resolves.toEqual(said);
+    await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: 'Duke' }, { ...theirs, id: null, name: BLOCKED }] })).resolves.toEqual(said);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('a name that is already saved doesn’t stop a place or a total from being saved', async () => {
+    state.rows.golf_tournaments = { team_id: 'team-1', official_at: null, rounds_count: 2 };
+    state.rows.golf_tournament_field_teams = [{ id: R3, name: BLOCKED, is_us: false }, { id: P2, name: 'Us', is_us: true }];
+    const res = await saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ ...theirs, name: BLOCKED }] });
+    expect(res).not.toMatchObject({ code: 'language' });
+  });
+
   it('refuses once the results are official, writing nothing', async () => {
     state.rows.golf_tournaments = { team_id: 'team-1', official_at: '2026-11-03T00:00:00.000Z', rounds_count: 2 };
     await expect(saveTournamentField(ID, { us: { place: 3, tied: false }, teams: [{ id: null, name: 'Duke', rounds: [288, 290], place: 1, tied: false }] })).resolves.toMatchObject({ success: false, code: 'official' });

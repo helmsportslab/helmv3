@@ -29,6 +29,7 @@ Held items:     the roster keeps no leave date, so a player who left is marked w
 - **Practice hours never say all clear when they couldn't check.** With no warning but an
   event whose hours can't be read, the line says "Can't check this week". An event of 12
   hours or more says that, not that it has no times (CH-6381, CH-6881).
+  The hours file says the same thing in the same words.
 - **Prospects' dated next steps** show on the coach's calendar as all-day rows that open
   the prospect. Players never see them and their calendar never asks for them.
 - **On the phone** the month follows the finger, and a drag stays with the finger that
@@ -36,7 +37,9 @@ Held items:     the roster keeps no leave date, so a player who left is marked w
 - **The form** gives the date and the two times their own lines, and the round form names
   each time. Titles on a colored plate are light in the phone sheet too.
 - **Words** in a series, a trip and a tournament go through the same check as single
-  events (CH-6063).
+  events (CH-6063). So do another team's name in Add the field, a score's note, and the
+  reason for reopening, suspending or cancelling. A refused word leaves the sheet open
+  with what was typed. A team name that was already saved is not checked again.
 
 ### Why
 

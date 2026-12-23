@@ -55,7 +55,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
-import { saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
+import { saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, markTournament, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
 const ID2 = '00000000-0000-0000-0000-000000000002';
@@ -156,5 +156,19 @@ describe('tournament actions: the words are checked (messages-06)', () => {
     expect(await updateTournament(ID, { name: BLOCKED }, 2)).toEqual(said);
     expect(await saveTournamentReview(ID, { observation: BLOCKED, hypothesis: null })).toEqual(said);
     expect(state.calls).toEqual([]);
+  });
+
+  it('a reason for reopening, suspending or cancelling, and a score’s note, are checked the same way', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await setTournamentRoundStatus(ID, 'live', BLOCKED)).toEqual(said);
+    expect(await setTournamentRoundStatus(ID, 'cancelled', BLOCKED)).toEqual(said);
+    expect(await markTournament(ID, 'reopened', BLOCKED)).toEqual(said);
+    expect(await enterTournamentScore(ID, '00000000-0000-0000-0000-000000000002', { total: 72, note: BLOCKED })).toEqual(said);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('an ordinary reason still goes through', async () => {
+    expect(await markTournament(ID, 'reopened', 'A score was keyed wrong')).toMatchObject({ success: true });
+    expect(state.calls).toEqual([expect.stringContaining('A score was keyed wrong')]);
   });
 });
