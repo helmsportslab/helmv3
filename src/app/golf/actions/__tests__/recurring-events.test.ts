@@ -1356,6 +1356,114 @@ describe('editRecurringEvent — who hears about a series edit (audit F11)', () 
 });
 
 // ===========================================================================
+// CAL-C12: a series edit changes the type and the players of its coming dates
+// ===========================================================================
+describe('editRecurringEvent — type and players for the coming dates (CAL-C12)', () => {
+  const day = (id: string, date: string, extra: Row = {}) =>
+    eventRow({ id, start_time: `${date}T14:00:00+00:00`, end_time: `${date}T15:00:00+00:00`, parent_event_id: 'p1', ...extra });
+  const mark = (id: string, eventId: string, playerId: string, status: string) => ({ id, event_id: eventId, player_id: playerId, status });
+  const member = (playerId: string, extra: Row = {}) => ({ team_id: 'team-1', player_id: playerId, status: 'active', ...extra });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-10T12:00:00Z'));
+    afterCallbacks = [];
+    seed('u-coach', {
+      ...seriesTables(),
+      golf_team_members: [member('pl-1'), member('pl-2'), member('pl-3'), member('pl-left', { status: 'inactive' }), member('pl-other', { team_id: 'team-2' })],
+      golf_events: [
+        day('p1', '2026-06-01', { parent_event_id: null, recurrence_rule: RULE }),
+        day('n1', '2026-06-15'),
+        day('n2', '2026-06-22'),
+      ],
+      golf_event_attendance: [
+        mark('m1', 'p1', 'pl-1', 'attended'),
+        mark('m2', 'n1', 'pl-1', 'accepted'),
+        mark('m3', 'n2', 'pl-1', 'pending'),
+        mark('m4', 'n2', 'pl-2', 'declined'),
+      ],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const edit = (updates: Record<string, unknown>, scope: 'this' | 'thisAndFuture' | 'all' = 'all') =>
+    editRecurringEvent({ eventId: 'n1', originalStartDate: '2026-06-15T14:00:00+00:00', scope, timezoneOffset: 0, updates });
+  const who = () =>
+    (tables.golf_event_attendance ?? []).map((r) => `${String(r.event_id)} ${String(r.player_id)} ${String(r.status)}`).sort();
+
+  it('a new type goes on the coming dates, not the played one, and tells the players', async () => {
+    expect((await edit({ eventType: 'meeting' })).success).toBe(true);
+    expect(events().map((r) => r.event_type)).toEqual(['practice', 'meeting', 'meeting']);
+    expect(afterCallbacks.length).toBeGreaterThan(0);
+  });
+
+  it('refuses a type a coach can’t give a series', async () => {
+    expect((await edit({ eventType: 'class' })).success).toBe(false);
+    expect(events().map((r) => r.event_type)).toEqual(['practice', 'practice', 'practice']);
+  });
+
+  it('adds a player to every coming date and keeps the replies already in', async () => {
+    expect(await edit({ addAttendeeIds: ['pl-2', 'pl-3'] })).toEqual({ success: true });
+    expect(who()).toEqual([
+      'n1 pl-1 accepted',
+      'n1 pl-2 pending',
+      'n1 pl-3 pending',
+      'n2 pl-1 pending',
+      'n2 pl-2 declined',
+      'n2 pl-3 pending',
+      'p1 pl-1 attended',
+    ]);
+  });
+
+  it('takes a player off the coming dates and keeps the played date’s mark', async () => {
+    expect((await edit({ removeAttendeeIds: ['pl-1'] })).success).toBe(true);
+    expect(who()).toEqual(['n2 pl-2 declined', 'p1 pl-1 attended']);
+  });
+
+  it('adds players along with a move', async () => {
+    expect((await edit({ startDate: '2026-06-15', startTime: '16:00', addAttendeeIds: ['pl-3'] })).success).toBe(true);
+    expect(who()).toEqual(expect.arrayContaining(['n1 pl-3 pending', 'n2 pl-3 pending']));
+    expect(who()).not.toContain('p1 pl-3 pending');
+  });
+
+  it('one date alone takes its own players', async () => {
+    expect((await edit({ addAttendeeIds: ['pl-3'] }, 'this')).success).toBe(true);
+    expect(who().filter((r) => r.includes('pl-3'))).toEqual(['n1 pl-3 pending']);
+  });
+
+  it('never invites someone who left or is on another team', async () => {
+    expect((await edit({ addAttendeeIds: ['pl-left', 'pl-other'] })).success).toBe(true);
+    expect(who()).toHaveLength(4);
+  });
+
+  it('says so when the roster can’t be read, and invites no one', async () => {
+    const origFrom = fake.from.bind(fake);
+    fake.from = ((table: string) => {
+      const api = origFrom(table);
+      if (table !== 'golf_team_members') return api;
+      const failed: Record<string, unknown> = { then: (ok: (v: unknown) => void) => ok({ data: null, error: { message: 'timeout' } }) };
+      failed.eq = () => failed;
+      return { ...api, select: () => failed };
+    }) as typeof fake.from;
+    const res = (await edit({ location: 'Back nine', addAttendeeIds: ['pl-3'] })) as { success: boolean; data?: { invitationsError?: string } };
+    expect(res.success).toBe(true);
+    expect(res.data?.invitationsError).toMatch(/invitations didn’t|invitations didn't/);
+    expect(eventById('n2')?.location).toBe('Back nine');
+    expect(who()).toHaveLength(4);
+  });
+
+  it('invites on the Bell only when the series asks for replies', async () => {
+    await edit({ addAttendeeIds: ['pl-3'] });
+    expect(afterCallbacks).toHaveLength(0);
+    for (const row of events()) row.requires_rsvp = true;
+    await edit({ addAttendeeIds: ['pl-2'] });
+    expect(afterCallbacks).toHaveLength(1);
+  });
+});
+
+// ===========================================================================
 // calendar-03 (CAL-C05): the dates already played are the record. "All" is all upcoming.
 // ===========================================================================
 describe('a series edit or cancel leaves the dates that have started alone (calendar-03)', () => {

@@ -84,11 +84,17 @@ function runOf(e: ChCalEvent): { date: string; win: [number, number]; extra: num
 
 type Repeat = 'none' | 'weekly' | 'weekdays';
 /** The rule a repeating event is saved with, and the one its dates are checked with: one definition, so they are the same dates. */
-const repeatRule = (repeat: Exclude<Repeat, 'none'>, date: string, until: string): RecurrenceRule => ({
+const repeatRule = (repeat: Exclude<Repeat, 'none'>, date: string, until: string, moreDays: number[]): RecurrenceRule => ({
   frequency: 'weekly',
-  weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [new Date(`${date}T12:00:00Z`).getUTCDay()],
+  weekdays: repeat === 'weekdays' ? [1, 2, 3, 4, 5] : weeklyDays(date, moreDays),
   until,
 });
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+/** A weekly event's days, Sunday first: the first date's own day, always, and the ones picked beside it. */
+const weeklyDays = (date: string, moreDays: number[]) => [...new Set([weekdayOf(date), ...moreDays])].sort((a, b) => a - b);
+/** "Tue", "Tue and Thu", "Mon, Wed and Fri". */
+const listDays = (days: number[]) => new Intl.ListFormat('en-GB').format(days.map((d) => WEEKDAYS[d]!.slice(0, 3)));
 
 /** P-5: a tournament made from the editor, for the calendar's optimistic blocks (4.2). */
 export interface ChTournamentSaved {
@@ -248,18 +254,18 @@ function FindTime({
   );
 }
 
-type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; loc: string; notes: string; invited: string[]; rsvp: boolean };
+type EditorValues = { title: string; type: ChCalType; date: string; win: [number, number]; allDay: boolean; repeat: Repeat; moreDays: number[]; loc: string; notes: string; invited: string[]; rsvp: boolean };
 /** A new event's draft (KB-4): the editor's values, the repeat's end and the run's length. The tournament details are not kept. */
-type EventDraft = EditorValues & { until: string; extraDays: number };
+type EventDraft = Omit<EditorValues, 'moreDays'> & { until: string; extraDays: number; /** Not on drafts kept before the days could be picked. */ moreDays?: number[] };
 
 /** The editor's values as one comparable string, so edits can be told from a look. */
 function snapshot(v: EditorValues): string {
   // A fixed field order, so the same values always make the same string.
-  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp]);
+  return JSON.stringify([v.title.trim(), v.type, v.date, v.win, v.allDay, v.repeat, v.repeat === 'weekly' ? weeklyDays(v.date, v.moreDays) : [], v.loc.trim(), v.notes.trim(), [...v.invited].sort(), v.rsvp]);
 }
 
 /** An event's own values as the editor shows them (an edit opens on these, and a newer version is compared with them). */
-function valuesOf(e: ChCalEvent): Omit<EditorValues, 'repeat'> & { extra: number } {
+function valuesOf(e: ChCalEvent): Omit<EditorValues, 'repeat' | 'moreDays'> & { extra: number } {
   const run = runOf(e);
   return {
     title: e.title,
@@ -345,6 +351,8 @@ export function EventEditor({
   const [allDay, setAllDay] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [until, setUntil] = useState(addDays(today, 56));
+  /** A weekly event's days beside the first date's own. */
+  const [moreDays, setMoreDays] = useState<number[]>([]);
   const [loc, setLoc] = useState('');
   const [notes, setNotes] = useState('');
   const [invited, setInvited] = useState<string[]>([]);
@@ -427,9 +435,10 @@ export function EventEditor({
     // A drag-to-move proposal is already a change worth keeping.
     // A reopened publish (F-0029) is unsaved work: closing it asks first, as before it was sent.
     // A window drawn for a new event (CAL-8) is only where it goes: closing it untouched asks nothing.
-    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none' }));
+    setBaseline((seed.proposal && e) || seed.resend ? '' : snapshot({ ...init, repeat: 'none', moreDays: [] }));
     setDiscarding(false);
     setRepeat('none');
+    setMoreDays([]);
     setUntil(addDays(init.date, 56));
     setScope('this');
     setExtraDays(run?.extra ?? spanDays(e ?? c));
@@ -464,7 +473,7 @@ export function EventEditor({
   const checked = open && !allDay && !multiTimed && invited.length > 0 && win[1] > win[0];
   const repeating = !base && repeat !== 'none';
   // Every date a repeating event will land on is checked, by the rule it is saved with; the ones not loaded, on the server.
-  const dates = useMemo(() => (repeating ? generateOccurrences(date, repeatRule(repeat, date, until)) : [date]), [repeating, repeat, date, until]);
+  const dates = useMemo(() => (repeating ? generateOccurrences(date, repeatRule(repeat, date, until, moreDays)) : [date]), [repeating, repeat, date, until, moreDays]);
   const { here, later } = useMemo(() => splitDates(dates, range), [dates, range]);
   const asked = useFreeDates(checked ? later : [], invited, win, base?.id, checkDates);
   const checks = [...here.map((d) => freeCheck({ events, terms: classTerms, invited, date: d, win, ignoreId: base?.id })), ...asked.checks];
@@ -542,7 +551,7 @@ export function EventEditor({
           allDay,
           location: loc.trim() || undefined,
           description: notes.trim() || undefined,
-          recurrenceRule: serializeRecurrenceRule(repeatRule(repeat, date, until)),
+          recurrenceRule: serializeRecurrenceRule(repeatRule(repeat, date, until, moreDays)),
           attendeeIds: invited.length ? invited : undefined,
           requiresRsvp: rsvp,
           timezoneOffset: tz,
@@ -567,6 +576,8 @@ export function EventEditor({
       };
       return createGolfEvent({ ...single, requestId: requestIdFor(single) });
     }
+    const add = invited.filter((p) => !base.people.includes(p));
+    const remove = base.people.filter((p) => !invited.includes(p));
     if (series && scope !== 'this') {
       return editRecurringEvent({
         eventId: base.id,
@@ -586,14 +597,16 @@ export function EventEditor({
           ...(loc.trim() !== (base.location ?? '').trim() ? { location: loc.trim() } : {}),
           // Like notes and place, sent only when the coach changed it, so each event keeps its own otherwise.
           ...(rsvp !== base.rsvpRequired ? { requiresRsvp: rsvp } : {}),
+          ...(type !== valuesOf(base).type ? { eventType: type } : {}),
+          // Who was added or taken off here, on every date in scope; each date keeps the rest of its own list.
+          ...(add.length ? { addAttendeeIds: add } : {}),
+          ...(remove.length ? { removeAttendeeIds: remove } : {}),
           startDate: date,
           ...(keepEnd || runKept ? {} : { endDate: end.date, endTime: end.time }),
           startTime,
         },
       });
     }
-    const add = invited.filter((p) => !base.people.includes(p));
-    const remove = base.people.filter((p) => !invited.includes(p));
     return updateGolfEvent(base.id, {
       title: title.trim(),
       eventType: type as never,
@@ -739,7 +752,7 @@ export function EventEditor({
       // The coach's own adds and removals, over the newer list.
       invited: [...next.invited.filter((p) => invited.includes(p) || !was.invited.includes(p)), ...invited.filter((p) => !was.invited.includes(p) && !next.invited.includes(p))],
     });
-    setBaseline(snapshot({ ...next, repeat: 'none' }));
+    setBaseline(snapshot({ ...next, repeat: 'none', moreDays: [] }));
     setCaught({ seed, event: now });
     const said = (label: string, value: string, kept: boolean) => `${label}: ${value}${kept ? ' (yours is kept if you save)' : ''}`;
     const quote = (v: string) => (v.trim() ? v.trim() : 'removed');
@@ -790,7 +803,7 @@ export function EventEditor({
 
   const allOn = invited.length === people.length;
   const tourDirty = tracked && JSON.stringify(tour) !== tourBaseline;
-  const current = snapshot({ title, type, date, win, allDay, repeat, loc, notes, invited, rsvp });
+  const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp });
   const dirty = open && (current !== baseline || tourDirty);
 
   // KB-4: a plain New event keeps what is typed on this device (lib/use-local-draft.ts), one draft per coach and team,
@@ -812,7 +825,7 @@ export function EventEditor({
     }
     // Typing while a draft is offered answers it: this event is the draft now.
     if (draftFound) dismissDraft();
-    keepDraft({ title, type, date, win, allDay, repeat, loc, notes, invited, rsvp, until, extraDays });
+    keepDraft({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, until, extraDays });
     // `current` stands for the values it is made from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, until, extraDays, baseline, draftable, seededFor, seed]);
@@ -826,6 +839,7 @@ export function EventEditor({
     setWin(d.win);
     setAllDay(d.allDay);
     setRepeat(d.repeat);
+    setMoreDays(d.moreDays ?? []);
     setUntil(d.until);
     setLoc(d.loc);
     setNotes(d.notes);
@@ -1056,6 +1070,31 @@ export function EventEditor({
                   ]}
                 />
               )}
+              {!base && repeat === 'weekly' && (
+                <div className="ch-ed__days" role="group" aria-label="Repeats on">
+                  {WEEKDAYS.map((name, d) => {
+                    const own = d === weekdayOf(date);
+                    const on = own || moreDays.includes(d);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        data-ctl="CTL-P006-187"
+                        aria-label={own ? `${name}, the first date’s day` : name}
+                        aria-pressed={on}
+                        aria-disabled={own || undefined}
+                        onClick={() => {
+                          if (own) return;
+                          haptic('select');
+                          setMoreDays(on ? moreDays.filter((x) => x !== d) : [...moreDays, d]);
+                        }}
+                      >
+                        {name.slice(0, 3)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {!base && repeat !== 'none' && (
                 <div className="ch-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <span className="ch-field__label">Until</span>
@@ -1079,7 +1118,7 @@ export function EventEditor({
                     { value: 'all', label: 'All upcoming' },
                   ]}
                 />
-                {scope !== 'this' && <p className="ch-field__help">Series changes cover title, time, place and notes. Dates already played stay as they were. Type, All day and invitees change one event at a time.</p>}
+                {scope !== 'this' && <p className="ch-field__help">Changes go on every date you pick here. Players you add or take off change on each of them. Dates already played stay as they were. All day changes one event at a time.</p>}
               </div>
             )}
           </div>
@@ -1186,7 +1225,7 @@ export function EventEditor({
             <dt>Repeats</dt>
             {/* An occurrence of a series still repeats when it is edited on its own; only the series' first row carries the
                 rule, so the others read "Does not repeat" (calendar audit F23). */}
-            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${dowOf(date)} until ${monthName(until).slice(0, 3)} ${dayNum(until)}` : `Every weekday until ${monthName(until).slice(0, 3)} ${dayNum(until)}`}</dd>
+            <dd>{base ? (series ? `${base.recurring ?? 'Repeats'}${scope === 'this' ? ' (editing this event)' : ''}` : (base.recurring ?? 'Does not repeat')) : repeat === 'none' ? 'Does not repeat' : repeat === 'weekly' ? `Weekly on ${listDays(weeklyDays(date, moreDays))} until ${monthName(until).slice(0, 3)} ${dayNum(until)}` : `Every weekday until ${monthName(until).slice(0, 3)} ${dayNum(until)}`}</dd>
           </dl>
           </>
           )}

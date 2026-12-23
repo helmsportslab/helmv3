@@ -248,6 +248,12 @@ interface EditRecurringEventInput {
     recurrenceRule?: string;
     /** Require RSVP for every event in scope; undefined leaves each event's own setting. */
     requiresRsvp?: boolean;
+    /** A new type for every event in scope (never 'class': class meetings come from a schedule). */
+    eventType?: string;
+    /** Players to invite to every event in scope. Someone already on a date keeps their reply there. */
+    addAttendeeIds?: string[];
+    /** The only way to take players off: each named player leaves every event in scope. */
+    removeAttendeeIds?: string[];
   };
 }
 
@@ -286,7 +292,10 @@ const ID_CHUNK_SIZE = 200;
 const ROW_UPDATE_CONCURRENCY = 20;
 
 /** The columns a series edit writes the same to every row (title, notes, place, reply setting). */
-const EDIT_LITERAL_COLUMNS = ['title', 'description', 'location', 'requires_rsvp'] as const;
+const EDIT_LITERAL_COLUMNS = ['title', 'description', 'location', 'requires_rsvp', 'event_type'] as const;
+
+/** The types a coach can give a series: updateGolfEvent's, less 'class'. */
+const SERIES_EVENT_TYPES: readonly string[] = ['practice', 'tournament', 'qualifier', 'meeting', 'travel', 'other'];
 
 /**
  * The first moment a series edit or cancel reaches (calendar-03). A date that has started is the record: who came, and
@@ -1215,9 +1224,73 @@ export async function createRecurringEvent(
 // EDIT RECURRING EVENT
 // ============================================================================
 
+const SERIES_EDIT_INVITATIONS_FAILED = "The changes were saved, but the new invitations didn't go out.";
+
+/**
+ * Adds players to, and takes players off, every date a series edit reaches (CAL-C12). Only the team's active players are
+ * added, and one already on a date keeps the reply they gave there. The Bell row goes once for the series, and only when
+ * it asks for replies (`notice`).
+ */
+async function syncSeriesPlayers(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  opts: { teamId: string | null; eventIds: string[]; addIds: string[]; removeIds: string[]; notice: { eventId: string; title: string; message: string } | null },
+): Promise<{ invitationsError?: string; removeFailed?: boolean }> {
+  const { teamId, eventIds, addIds, removeIds, notice } = opts;
+  let invitationsError: string | undefined;
+  const inviteFailed = async (error: unknown) => {
+    invitationsError = SERIES_EDIT_INVITATIONS_FAILED;
+    await logServerError(`[editRecurringEvent invitations Error]: ${describeError(error)}`, {
+      action: 'recurring_events.editRecurringEvent.invitations',
+      featureArea: 'calendar_events',
+      extra: { dates: eventIds.length },
+    });
+  };
+
+  if (addIds.length > 0) {
+    // As on create: who is on the team is read here, and a failed read invites no one.
+    const { data: roster, error: rosterError } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId ?? '').eq('status', 'active');
+    if (rosterError) await inviteFailed(rosterError);
+    const onTeam = new Set((roster ?? []).map((row) => row.player_id));
+    const players = rosterError ? [] : addIds.filter((id) => onTeam.has(id));
+    const notifiedAt = new Date().toISOString();
+    const rows = eventIds.flatMap((eventId) => players.map((playerId) => ({ event_id: eventId, player_id: playerId, status: 'pending' as const, notified_at: notifiedAt })));
+    for (const chunk of chunkArray(rows, ID_CHUNK_SIZE)) {
+      const { error } = await supabase.from('golf_event_attendance').upsert(chunk, { onConflict: 'event_id,player_id', ignoreDuplicates: true });
+      if (error) {
+        await inviteFailed(error);
+        break;
+      }
+    }
+    if (notice && players.length > 0 && !invitationsError) {
+      after(async () => {
+        const { data: accounts, error } = await createAdminClient().from('golf_players').select('user_id').in('id', players);
+        const { writeEventInvitationNotices } = await import('@/lib/calendar/rsvp');
+        const userIds = (accounts ?? []).map((p) => p.user_id).filter((id): id is string => Boolean(id));
+        const failed = error ? describeError(error) : (await writeEventInvitationNotices({ ...notice, userIds })).error;
+        if (failed) await logServerError(`editRecurringEvent invitation notices failed: ${failed}`, { action: 'recurring_events.editRecurringEvent.invitations', featureArea: 'calendar_events' });
+      });
+    }
+  }
+
+  if (removeIds.length > 0) {
+    for (const ids of chunkArray(eventIds, ID_CHUNK_SIZE)) {
+      const { error } = await supabase.from('golf_event_attendance').delete().in('event_id', ids).in('player_id', removeIds);
+      if (error) {
+        await logServerError(`editRecurringEvent attendee removal failed: ${describeError(error)}`, {
+          action: 'recurring_events.editRecurringEvent.removeAttendees',
+          featureArea: 'calendar_events',
+          extra: { dates: eventIds.length },
+        });
+        return { invitationsError, removeFailed: true };
+      }
+    }
+  }
+  return { invitationsError };
+}
+
 async function editRecurringEventImpl(
   input: EditRecurringEventInput
-): Promise<ActionResult> {
+): Promise<ActionResult<{ invitationsError?: string }>> {
   try {
     const supabase = await createClient();
 
@@ -1286,6 +1359,13 @@ async function editRecurringEventImpl(
     if (input.updates.description !== undefined) literalUpdates.description = input.updates.description || null;
     if (input.updates.location !== undefined) literalUpdates.location = input.updates.location || null;
     if (input.updates.requiresRsvp !== undefined) literalUpdates.requires_rsvp = input.updates.requiresRsvp === true;
+    if (input.updates.eventType !== undefined) {
+      if (!SERIES_EVENT_TYPES.includes(input.updates.eventType)) return { success: false, error: 'Pick a type for this event.' };
+      literalUpdates.event_type = input.updates.eventType;
+    }
+    const addIds = Array.from(new Set(input.updates.addAttendeeIds ?? []));
+    const removeIds = Array.from(new Set(input.updates.removeAttendeeIds ?? []));
+    const changesPlayers = addIds.length > 0 || removeIds.length > 0;
 
     const targetDate = (targetEvent.start_time ?? '').slice(0, 10);
     const oldStartMs = targetEvent.start_time ? Date.parse(targetEvent.start_time) : NaN;
@@ -1356,9 +1436,12 @@ async function editRecurringEventImpl(
     // notifies) and for no-op edits, so the post-switch fan-out below is a
     // no-op unless there's something worth telling an attendee about.
     let notifiedIds: string[] = [];
+    /** Every date the edit reaches, for the players added to it or taken off it. */
+    let reachedIds: string[] = [];
 
     switch (input.scope) {
       case 'this': {
+        reachedIds = [input.eventId];
         // Edit just this single event — literal semantics are correct here,
         // but unchanged date fields are still omitted.
         const updates: Record<string, unknown> = { ...literalUpdates };
@@ -1439,7 +1522,27 @@ async function editRecurringEventImpl(
         if (!startChanged && !endChanged) {
           // Non-date edit: one batched UPDATE across the series — literal
           // fields apply uniformly, date columns are never touched.
-          if (Object.keys(literalUpdates).length === 0) break; // nothing to change
+          if (Object.keys(literalUpdates).length === 0) {
+            if (!changesPlayers) break; // nothing to change
+            const { data: rows, error: rowsError } = await fetchSeriesRows(supabase, {
+              teamId: targetEvent.team_id,
+              rootId,
+              legacy: rootId ? undefined : { title: targetEvent.title, eventType: targetEvent.event_type },
+              fromStart,
+              alsoId,
+            });
+            if (rowsError) {
+              await logServerError(`[editRecurringEvent fetch Error]: ${describeError(rowsError)}`, {
+                action: 'recurring_events.editRecurringEvent',
+                featureArea: 'calendar_events',
+                extra: { scope: input.scope, eventId: input.eventId, rootId },
+              });
+              return { success: false, error: failMessage };
+            }
+            if (!rows?.length && !extending) return { success: false, error: zeroMessage };
+            reachedIds = (rows ?? []).map((row) => row.id);
+            break;
+          }
 
           // The single-event rule (calendar-events.ts `meaningfulChange`): a title, place, type or time change tells the
           // players; notes or the reply setting alone tell no one. A series notes-only edit used to notify every row
@@ -1447,6 +1550,7 @@ async function editRecurringEventImpl(
           // read before the write.
           const seriesMeaningful =
             (literalUpdates.title !== undefined && literalUpdates.title !== targetEvent.title) ||
+            (literalUpdates.event_type !== undefined && literalUpdates.event_type !== targetEvent.event_type) ||
             (literalUpdates.location !== undefined && literalUpdates.location !== (targetEvent.location ?? null));
 
           let query = fromUntyped(supabase, 'golf_events').update(literalUpdates);
@@ -1493,7 +1597,8 @@ async function editRecurringEventImpl(
             });
             return { success: false, error: zeroMessage };
           }
-          if (seriesMeaningful) notifiedIds = affected.map((row: { id: string }) => row.id);
+          reachedIds = affected.map((row: { id: string }) => row.id);
+          if (seriesMeaningful) notifiedIds = reachedIds;
           break;
         }
 
@@ -1613,9 +1718,26 @@ async function editRecurringEventImpl(
             return { success: false, error: failMessage };
           }
         }
-        notifiedIds = matchedRows.map((row) => row.id);
+        reachedIds = matchedRows.map((row) => row.id);
+        notifiedIds = reachedIds;
         break;
       }
+    }
+
+    let invitationsError: string | undefined;
+    if (changesPlayers && reachedIds.length > 0) {
+      const players = await syncSeriesPlayers(supabase, {
+        teamId: targetEvent.team_id,
+        eventIds: reachedIds,
+        addIds,
+        removeIds,
+        notice:
+          (literalUpdates.requires_rsvp ?? targetEvent.requires_rsvp) === true
+            ? { eventId: input.eventId, title: `You're invited: ${input.updates.title || targetEvent.title}`, message: reachedIds.length > 1 ? 'Reply for each date.' : 'Reply on the calendar.' }
+            : null,
+      });
+      if (players.removeFailed) return { success: false, error: 'Event updated, but removing attendees failed. Please retry.' };
+      invitationsError = players.invitationsError;
     }
 
     // Series-wide notify (2026-07-10 calendar-travel audit, P1):
@@ -1667,7 +1789,7 @@ async function editRecurringEventImpl(
           timezoneOffset: input.timezoneOffset,
           timeZone: input.timeZone,
         });
-        if (!ruleResult.success) return ruleResult;
+        if (!ruleResult.success) return { success: false, error: ruleResult.error, code: ruleResult.code };
       } else {
         await logServerError(
           `editRecurringEvent: recurrenceRule update ignored for legacy rootless series (eventId=${input.eventId})`,
@@ -1677,7 +1799,7 @@ async function editRecurringEventImpl(
     }
 
     revalidatePath('/golf/dashboard/calendar');
-    return { success: true };
+    return invitationsError ? { success: true, data: { invitationsError } } : { success: true };
   } catch (error) {
     await logServerError(`[editRecurringEvent Error]: ${describeError(error)}`, {
       action: 'recurring_events.editRecurringEvent',
@@ -1696,7 +1818,7 @@ const observedEditRecurringEvent = withAdminObserved(
 
 export async function editRecurringEvent(
   input: EditRecurringEventInput
-): Promise<ActionResult> {
+): Promise<ActionResult<{ invitationsError?: string }>> {
   return observedEditRecurringEvent(input);
 }
 
