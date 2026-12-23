@@ -173,12 +173,12 @@ export async function loadGroups(teamId: string): Promise<ChLibraryLoad<{ groups
   };
 }
 
-/** The team's saved groups alone, for the builder's "Use saved groups" (PRAC-C40). Unread, the builder goes on without the button. */
-export async function loadSavedGroups(teamId: string): Promise<ChPracticeGroup[]> {
+/** The team's saved groups alone, for the builder's "Use saved groups" (PRAC-C40). Null when they didn't read. */
+export async function loadSavedGroups(teamId: string): Promise<ChPracticeGroup[] | null> {
   const { data, error } = await practiceTables(await createClient()).from('golf_practice_groups').select('id, name, player_ids').eq('team_id', teamId).order('name');
   if (error) {
     if (!missing(error.code)) log('saved groups', error);
-    return [];
+    return null;
   }
   return ((data ?? []) as Array<{ id: string; name: string; player_ids: string[] | null }>).map((g) => ({ id: g.id, name: g.name, playerIds: g.player_ids ?? [] }));
 }

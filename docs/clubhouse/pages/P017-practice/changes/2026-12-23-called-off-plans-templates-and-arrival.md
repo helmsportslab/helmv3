@@ -1,6 +1,6 @@
 # P017 — Changelog
 
-## 2026-12-23 — Called-off plans stay in reach, plans save as templates, and players see when to arrive
+## 2026-12-23 — Called-off plans stay in reach, plans save as templates
 
 ```text
 Design package: none (Practice major issues)

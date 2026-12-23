@@ -145,12 +145,17 @@ Status: DEFINED
 Offline and slow saves are the shell's; the builder's own offline line is the
 row named under 06.
 
-A score saved in Run with no signal (PRAC-5, owner pick A, 3 Dec 2026) is kept on this phone (`lib/kept-scores.ts`, local
-storage keyed by user and plan) and sent when the signal returns: on the next open of the plan, on `online` and when the page
-is back in view (`useKeptScoreSender`). Its chip carries a champagne dot (", kept on this phone" to a reader) and Run says
-"N scores kept on this phone. They send when you have signal." A score the server refuses once sent is shown in words
-on its row and stays on the phone, unsent, for a week or until it is entered again. Each goes with its writer (`writerId`): the
-server saves it only while the person who entered it is signed in, and otherwise it waits here for them. Kept scores leave when they send, or when anyone signs out on the phone (`clearAllKeptScores`), and so do kept ticks.
+A score saved in Run with no signal (PRAC-5, owner pick A, 3 Dec 2026) is kept
+on this phone (`lib/kept-scores.ts`, local storage keyed by user and plan) and
+sent when the signal returns: on the next open of the plan, on `online` and
+when the page is back in view (`useKeptScoreSender`). Its chip carries a
+champagne dot (", kept on this phone" to a reader) and Run says "N scores kept
+on this phone. They send when you have signal." A score the server refuses once
+sent is shown in words on its row and stays on the phone, unsent, for a week or
+until it is entered again. Each goes with its writer (`writerId`): the server
+saves it only while the person who entered it is signed in, and otherwise it
+waits here for them. Kept scores leave when they send, or when anyone signs out
+on the phone (`clearAllKeptScores`), and so do kept ticks.
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
@@ -251,10 +256,12 @@ Status: DEFINED
 
 Rules from `RULES.md` (1 Dec 2026):
 
-- R16, a published plan is taken down before it is deleted. `deletePracticePlan` refuses a published plan ("This plan is
-  published. Take it down first, then delete it."), deletes only a draft, and fails when no row was removed.
-  A draft with drill scores (one taken down after practice) is refused too, because the scores would go with it. Take down tells
-  players when "Tell players" is on (`takeDownPracticePlan` with `notify`).
+- R16, a published plan is taken down before it is deleted.
+  `deletePracticePlan` refuses a published plan ("This plan is published. Take
+  it down first, then delete it."), deletes only a draft, and fails when no row
+  was removed. A draft with drill scores (one taken down after practice) is
+  refused too, because the scores would go with it. Take down tells players
+  when "Tell players" is on (`takeDownPracticePlan` with `notify`).
 - R13, Discard edits: on a published plan with edits, the plan bar offers Discard edits. `discardPracticePlanEdits` saves the
   live version's body (with its Own work lines) and title over the draft, then republishes it with no changes and
   `p_notified = false`, which is what clears "Edits not published". Nobody is told.

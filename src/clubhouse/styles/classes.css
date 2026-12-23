@@ -575,8 +575,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 4px;
-  padding-right: 8px;
+  gap: 0 var(--ch-space-1);
+  padding-right: var(--ch-space-2);
 }
 /* The row is the button that opens the class form; its edge is the row's, so the ring sits inside. */
 .ch-cl-rv__open {
@@ -585,7 +585,7 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 8px 4px 8px 12px;
+  padding: var(--ch-space-2) var(--ch-space-1) var(--ch-space-2) var(--ch-space-3);
   border: 0;
   background: none;
   color: inherit;
@@ -608,13 +608,13 @@
 }
 /* Under the words of its row, in line with them. */
 .ch-cl-rv__arr {
-  margin: 0 0 12px 76px;
+  margin: 0 0 var(--ch-space-3) 76px;
 }
 .ch-cl-rv__term {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--ch-space-1) var(--ch-space-3);
 }
 .ch-cl-rv__term > span:last-child {
   grid-column: 2;
@@ -624,7 +624,7 @@
 .ch-cl-rv__term em {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ch-space-1);
   font-style: normal;
   color: var(--ch-warning-600);
 }
@@ -1790,13 +1790,13 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 /* The other terms, under this one: a plain row that opens the same cards in place. */
 .ch-cl-terms {
   display: grid;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-cl-terms__h {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ch-space-3);
   min-height: 44px;
   font: var(--ch-type-body);
   font-weight: var(--ch-fw-600);

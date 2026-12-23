@@ -1,6 +1,6 @@
 # P016 — Changelog
 
-## 2026-12-23 — Smaller fixes: slips are caught, clears can be undone, and words say what happened
+## 2026-12-23 — Smaller fixes: slips are caught, clears can be undone
 
 ```text
 Design package: none (root cause fixes, Dec 23 2026)

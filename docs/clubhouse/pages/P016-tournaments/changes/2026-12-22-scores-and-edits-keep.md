@@ -1,6 +1,6 @@
 # P016 — Changelog
 
-## 2026-12-22 — Scores, rounds and lineups survive an edit, a link and a cancelled round
+## 2026-12-22 — Scores, rounds and lineups survive edits and links
 
 ```text
 Design package: none (root cause fixes, Dec 22 2026)

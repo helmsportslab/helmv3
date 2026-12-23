@@ -2521,8 +2521,8 @@ main.ch-prc-planpage > .ch-backlink {
 /* A press inside a line of words ("You already have a group with that name. Open it"): the line's own ink, with a full finger's height around it. */
 .ch-prc-inlinelink {
   margin: 0;
-  margin-block: -12px;
-  padding: 12px 0;
+  margin-block: calc(-1 * var(--ch-space-3));
+  padding: var(--ch-space-3) 0;
   border: 0;
   background: none;
   color: inherit;
@@ -2546,7 +2546,7 @@ main.ch-prc-planpage > .ch-backlink {
 .ch-prc-find__more {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* One line on a Mac: the search at a field's width, the areas beside it, the length and Scored at the end. */

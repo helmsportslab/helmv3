@@ -170,7 +170,7 @@
 .ch-tour-lu-meta .ch-tour-chip.is-warn {
   height: auto;
   min-height: 24px;
-  padding-block: 4px;
+  padding-block: var(--ch-space-1);
   border-radius: var(--ch-radius-lg);
   white-space: normal;
 }

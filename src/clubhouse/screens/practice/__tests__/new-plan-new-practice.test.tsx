@@ -217,6 +217,6 @@ describe('New plan opened from a cancelled practice’s plan (PRAC-C10)', () => 
   });
   it('says so when that plan isn’t one it can copy', () => {
     sheet(open, { copies, initialCopy: 'gone' });
-    expect(screen.getByText('That plan can’t be copied from here')).toBeTruthy();
+    expect(screen.getByText('That plan can’t be copied from here').closest('[data-ch-code]')?.getAttribute('data-ch-code')).toBe('CH-13287');
   });
 });

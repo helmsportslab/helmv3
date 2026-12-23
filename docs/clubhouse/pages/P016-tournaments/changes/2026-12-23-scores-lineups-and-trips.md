@@ -1,6 +1,6 @@
 # P016 — Changelog
 
-## 2026-12-23 — Scores read against the right thing, the right event first, and an event shows its trip
+## 2026-12-23 — Scores, event order and an event's trip read right
 
 ```text
 Design package: none (root cause fixes, Dec 22 2026)

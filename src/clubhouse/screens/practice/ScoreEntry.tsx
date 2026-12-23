@@ -331,7 +331,7 @@ export function StopScoreMark({ scoring, drill }: { scoring: PlayerScoring; dril
   const mine = (k: { blockId: string; drillId: string; playerId: string }) => k.blockId === drill.blockId && k.drillId === drill.drillId && k.playerId === scoring.playerId;
   const refused = useRefusedScores(keptKey).some(mine);
   const kept = useKeptScores(keptKey).some(mine);
-  return <span className={'who' + (refused ? ' is-refused' : '')}>{refused ? 'Score not saved' : kept ? 'Score waiting to send' : 'Scored drill'}</span>;
+  return <span className={'who' + (refused ? ' is-error' : '')}>{refused ? 'Score not saved' : kept ? 'Score waiting to send' : 'Scored drill'}</span>;
 }
 
 /** Said once for a plan's scores: when they open, and who sees them. */

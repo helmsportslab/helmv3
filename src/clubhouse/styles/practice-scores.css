@@ -15,9 +15,6 @@
 .ch-prc-score.is-stop .ch-prc-score__row {
   padding-block: 0;
 }
-.ch-cpv-ply .art > .ch-prc-score__note {
-  padding: var(--ch-space-2) var(--ch-space-4) var(--ch-space-3);
-}
 .ch-prc-score__what {
   margin: 0;
   font: var(--ch-type-callout);

@@ -272,12 +272,13 @@ export async function PracticeBuilderRoute({ planId, fill, step }: { planId: str
   if (!team) return NO_TEAM;
   // R12's drift is its own read beside the builder's: it never fails the builder, and says nothing when it can't see.
   const [load, drift, savedGroups] = await Promise.all([loadPlanForBuilder(planId), loadPlanDrift(planId), loadSavedGroups(team.teamId)]);
+  // Saved groups that didn't read (null) leave the builder without its "Use saved groups" button; the plan still opens.
   if (load.status === 'unavailable') return OFF;
   if (load.status === 'failed') return failed('This plan', 'ch-page ch-prc-planpage');
   if (load.status !== 'ready') notFound();
   // Another team's plan, by its address, is not found here: a coach edits in their active team (audit 1 Dec 2026, P1).
   if (load.data.teamId !== team.teamId) notFound();
-  return <Builder key={`${planId}:${load.data.version}`} data={{ ...load.data, savedGroups }} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
+  return <Builder key={`${planId}:${load.data.version}`} data={{ ...load.data, savedGroups: savedGroups ?? undefined }} autoFill={!!fill} drift={drift} focusPublish={step === 'review'} />;
 }
 
 /**

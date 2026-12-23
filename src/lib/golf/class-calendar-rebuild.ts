@@ -6,9 +6,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { heldTable } from '@/lib/supabase/held-table';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { CLASS_EVENT_TYPE, classIdFromDescription } from '@/lib/calendar/class-events';
+import { CLASS_EVENT_TYPE, classEventText, classIdFromDescription } from '@/lib/calendar/class-events';
 import { DEFAULT_TIMEZONE } from '@/lib/calendar/timezone';
 import { buildDateTimeString, classWindow, meetingDates, NO_TEAM_DATES, normalizeTimeOfDay, offsetMinutesFor, weekdayOf, type TeamClassDates } from './class-calendar';
+import { parseClassName } from './class-name';
 
 type Client = SupabaseClient<Database>;
 
@@ -41,6 +42,7 @@ const dayIn = (timestamp: string | Date, timeZone: string) => new Intl.DateTimeF
 type EventRow = Database['public']['Tables']['golf_events']['Row'];
 type ClassEvent = Pick<EventRow, 'id' | 'title' | 'start_time' | 'end_time' | 'location' | 'description'>;
 type ClassRow = Pick<Database['public']['Tables']['golf_player_classes']['Row'], 'id' | 'semester' | 'days' | 'start_time' | 'end_time'>;
+type ClassEventText = ReturnType<typeof classEventText>;
 
 const BATCH = 100;
 function* batches<T>(list: readonly T[]) {
@@ -48,19 +50,50 @@ function* batches<T>(list: readonly T[]) {
 }
 
 /**
+ * The team's saved classes that have no meeting on its calendar, with what their meetings say. A term or a break can take a class's
+ * last meeting off, and then only its own row says it was ever there. A class whose player has left the team is not one, nor is
+ * one with a meeting of any age or type under its tag.
+ */
+async function classesOffCalendar(admin: Client, teamId: string, onCalendar: ReadonlySet<string>): Promise<Array<{ row: ClassRow; text: ClassEventText }>> {
+  const read = { action: 'rebuildTeamClassMeetings', feature: 'academics_classes', sport: 'golf' } as const;
+  const { data: rows, error } = await fetchAllRowsResult(
+    (from, to) => admin.from('golf_player_classes').select('id, player_id, class_name, semester, days, start_time, end_time, instructor, credits, notes, building, room').eq('team_id', teamId).order('id', { ascending: true }).range(from, to),
+    undefined,
+    { table: 'golf_player_classes', ...read },
+  );
+  if (error) throw new Error(`team classes: ${error.message}`);
+  const off = (rows ?? []).filter((c) => !onCalendar.has(c.id) && c.start_time && c.end_time && c.days?.length);
+  if (off.length === 0) return [];
+  const [members, tagged] = await Promise.all([
+    fetchAllRowsResult((from, to) => admin.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'active').order('player_id', { ascending: true }).range(from, to), undefined, { table: 'golf_team_members', ...read }),
+    fetchAllRowsResult((from, to) => admin.from('golf_events').select('id, description').eq('team_id', teamId).like('description', '%[class:%').order('id', { ascending: true }).range(from, to), undefined, { table: 'golf_events', ...read }),
+  ]);
+  if (members.error) throw new Error(`team members: ${members.error.message}`);
+  if (tagged.error) throw new Error(`class meetings: ${tagged.error.message}`);
+  const here = new Set((members.data ?? []).map((m) => m.player_id));
+  const known = new Set((tagged.data ?? []).map((e) => classIdFromDescription(e.description)));
+  return off.filter((c) => here.has(c.player_id) && !known.has(c.id)).map((c) => ({ row: c, text: classEventText({ ...c, ...parseClassName(c.class_name) }) }));
+}
+
+/**
  * Put a team's classes back in step with its term and breaks, from today on. Run after a coach saves either.
  *
- * Meetings before today are the record and are never touched. Only a class that already has meetings on this team's calendar is
- * rebuilt, and a day put back copies that class's own title, place and description, so nothing a player typed changes. A meeting
- * whose time still holds is left alone. `admin` is the service role: players' class rows are written by it alone, so the caller must
+ * Meetings before today are the record and are never touched. A day put back copies the title, place and description of that
+ * class's own meetings, so nothing a player typed changes; a class with none left is written from its saved row
+ * (`classesOffCalendar`), so correcting a term or removing a break always brings it back. A meeting whose time still holds is left alone. `admin` is the service role: players' class rows are written by it alone, so the caller must
  * have proven that a coach of this team made the change. Adds first and takes off last, as the class sync does. `dryRun` counts
  * the changes and writes nothing.
  */
 export async function rebuildTeamClassMeetings(admin: Client, teamId: string, { now = new Date(), dryRun = false }: { now?: Date; dryRun?: boolean } = {}): Promise<{ added: number; moved: number; removed: number }> {
   const { dates, error } = await readTeamClassDates(admin, [teamId]);
   if (error) throw new Error(`team dates: ${error}`);
-  const { data: settings } = await admin.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
-  const zone = dates.terms.find((t) => t.timeZone)?.timeZone ?? settings?.timezone ?? DEFAULT_TIMEZONE;
+  let zone = dates.terms.find((t) => t.timeZone)?.timeZone;
+  if (!zone) {
+    const { data: settings, error: settingsError } = await admin.from('golf_team_settings').select('timezone').eq('team_id', teamId).maybeSingle();
+    // Guessing a zone here would move every coming meeting to another hour.
+    if (settingsError) throw new Error(`team time zone: ${settingsError.message}`);
+    zone = settings?.timezone ?? DEFAULT_TIMEZONE;
+  }
   const today = dayIn(now, zone);
 
   // Far enough back to find every class of the term, whose coming meetings may all be inside a break.
@@ -77,17 +110,20 @@ export async function rebuildTeamClassMeetings(admin: Client, teamId: string, { 
     if (id) byClass.set(id, [...(byClass.get(id) ?? []), e]);
   }
 
-  const classes: ClassRow[] = [];
+  const classes: Array<{ row: ClassRow; text: ClassEventText }> = await classesOffCalendar(admin, teamId, new Set(byClass.keys()));
   for (const ids of batches([...byClass.keys()])) {
     const { data, error: classesError } = await admin.from('golf_player_classes').select('id, semester, days, start_time, end_time').in('id', ids);
     if (classesError) throw new Error(`classes: ${classesError.message}`);
-    classes.push(...(data ?? []));
+    for (const row of data ?? []) {
+      const { title, location, description } = byClass.get(row.id)!.reduce((a, b) => (b.start_time > a.start_time ? b : a));
+      classes.push({ row, text: { title, location, description: description ?? '' } });
+    }
   }
 
   const add: Database['public']['Tables']['golf_events']['Insert'][] = [];
   const move: Array<Pick<ClassEvent, 'id' | 'start_time' | 'end_time'>> = [];
   const remove: string[] = [];
-  for (const c of classes) {
+  for (const { row: c, text } of classes) {
     const window = classWindow(c.semester, dates);
     const from = normalizeTimeOfDay(c.start_time);
     const until = normalizeTimeOfDay(c.end_time);
@@ -95,8 +131,7 @@ export async function rebuildTeamClassMeetings(admin: Client, teamId: string, { 
     if (!window || !from || !until || !c.days?.length) continue;
     const meetings = meetingDates(new Set(c.days.map(weekdayOf)), window, dates.breaks);
     if (!meetings) continue;
-    const events = byClass.get(c.id)!;
-    const like = events.reduce((a, b) => (b.start_time > a.start_time ? b : a));
+    const events = byClass.get(c.id) ?? [];
     const wanted = new Set(meetings.filter((d) => d >= today));
     for (const e of events) {
       const day = dayIn(e.start_time, zone);
@@ -110,7 +145,7 @@ export async function rebuildTeamClassMeetings(admin: Client, teamId: string, { 
       if (Date.parse(start) !== Date.parse(e.start_time) || Date.parse(end) !== Date.parse(e.end_time ?? '')) move.push({ id: e.id, start_time: start, end_time: end });
     }
     for (const day of wanted) {
-      add.push({ team_id: teamId, title: like.title, event_type: CLASS_EVENT_TYPE, start_time: instant(day, from, zone), end_time: instant(day, until, zone), all_day: false, location: like.location, description: like.description, status: 'confirmed' });
+      add.push({ team_id: teamId, ...text, event_type: CLASS_EVENT_TYPE, start_time: instant(day, from, zone), end_time: instant(day, until, zone), all_day: false, status: 'confirmed' });
     }
   }
 

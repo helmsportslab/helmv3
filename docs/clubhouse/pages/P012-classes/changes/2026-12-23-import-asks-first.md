@@ -1,6 +1,6 @@
 # 2026-12-23 — classes
 
-## 2026-12-23 — The import asks before it saves, and Classes says what isn't on the calendar
+## 2026-12-23 — The import asks before it saves
 
 ```text
 Design package: none (fixes from the December audits)

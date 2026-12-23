@@ -6,10 +6,11 @@ let refused: { code: string; message: string } | null = null;
 /** What a look at the team's items asks for, and what it finds. */
 const looked: Array<[string, unknown[]]> = [];
 let holder: { id: string; kind: string } | null = null;
+let lookFails: { message: string } | null = null;
 const look = () => {
   const chain: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'ilike', 'is', 'limit']) chain[m] = (...args: unknown[]) => (looked.push([m, args]), chain);
-  chain.maybeSingle = async () => ({ data: holder, error: null });
+  chain.maybeSingle = async () => (lookFails ? { data: null, error: lookFails } : { data: holder, error: null });
   return chain;
 };
 vi.mock('@/lib/supabase/server', () => ({
@@ -21,6 +22,7 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_n: string, _o: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn() }));
 
+import { logServerError } from '@/lib/server-error-logger';
 import { parsePlanBody } from '@/lib/coachhelm/v3/practice-plan/model';
 import { renamePracticeTemplate, savePracticeTemplate } from '../practice-library';
 
@@ -33,6 +35,7 @@ beforeEach(() => {
   refused = null;
   looked.length = 0;
   holder = null;
+  lookFails = null;
 });
 
 /** A plan as a coach makes it: players, groups, coaches on blocks and stations, tee times, a qualifier, own work and a rain plan. */
@@ -94,6 +97,13 @@ describe('savePracticeTemplate', () => {
     expect(looked).toContainEqual(['ilike', ['name', '50\\% game']]);
     expect(looked).toContainEqual(['eq', ['kind', 'session']]);
     expect(await renamePracticeTemplate({ teamId: 't1', templateId: 't9', name: 'Short game' })).toMatchObject({ success: false, existingId: 't4' });
+  });
+  it('a rename whose own row can’t be read still says the name is taken, and the failed read is reported', async () => {
+    refused = { code: '23505', message: 'duplicate key value violates unique constraint' };
+    lookFails = { message: 'the kind did not read' };
+    const answer = await renamePracticeTemplate({ teamId: 't1', templateId: 't9', name: 'Short game' });
+    expect(answer).toEqual({ success: false, error: 'You already have a template with that name.', code: 'CH-17112' });
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('the kind did not read'), expect.objectContaining({ action: 'practiceLibrary.rename' }), 'warning');
   });
   it('says how long a template can be, and sends nothing, for a plan with no blocks or one over 6 hours', async () => {
     for (const blocks of [[], [block('a', 200), block('b', 165)]]) {

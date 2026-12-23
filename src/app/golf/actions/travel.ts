@@ -1549,16 +1549,25 @@ async function getItineraryForEventImpl(
   return { success: true, data: { id, event_name, destination, details } };
 }
 
-/** A coach, or a player on the event's list (an attendance row is what lists them, as in Calendar and Team Hub). */
+/**
+ * A coach, or a player on the event's list (an attendance row is what lists them, as in Calendar and Team Hub).
+ * A check that doesn't read is reported and answers no: the trip then shows its name and place only.
+ */
 async function isOnEventTrip(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, eventId: string): Promise<boolean> {
   const [coach, player] = await Promise.all([
     supabase.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle(),
     supabase.from('golf_players').select('id').eq('user_id', userId).maybeSingle(),
   ]);
   if (coach.data) return true;
-  if (!player.data) return false;
-  const { data } = await supabase.from('golf_event_attendance').select('id').eq('event_id', eventId).eq('player_id', player.data.id).limit(1).maybeSingle();
-  return !!data;
+  const failed = async (error: unknown) => {
+    await logServerError(`event trip check didn't read: ${describeError(error)}`, { action: 'getItineraryForEvent', featureArea: 'travel' }, 'warning');
+    return false;
+  };
+  if (player.error) return failed(player.error);
+  if (!player.data) return coach.error ? failed(coach.error) : false;
+  const { data: listed, error } = await supabase.from('golf_event_attendance').select('id').eq('event_id', eventId).eq('player_id', player.data.id).limit(1).maybeSingle();
+  if (error) return failed(error);
+  return !!listed;
 }
 
 const observedGetItineraryForEvent = withAdminObserved(

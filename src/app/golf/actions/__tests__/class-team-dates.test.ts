@@ -69,7 +69,7 @@ const OTHER = '00000000-0000-4000-8000-0000000000b2';
 const NY = 'America/New_York';
 const FALL = { id: 't1', team_id: TEAM, label: 'Fall 2026', classes_start: '2026-08-17', classes_end: '2026-12-04', exams_end: '2026-12-11', time_zone: NY };
 const BREAK = { id: 'b1', team_id: TEAM, player_id: null, class_id: null, kind: 'off', starts_on: '2026-11-23', ends_on: '2026-11-27', label: 'Break' };
-const CLASS = { id: 'c1', player_id: 'p1', class_name: 'BIO 101 - Biology', days: ['M', 'W'], start_time: '09:00:00', end_time: '09:50:00', semester: 'Fall 2026' };
+const CLASS = { id: 'c1', player_id: 'p1', team_id: TEAM, class_name: 'BIO 101 - Biology', days: ['M', 'W'], start_time: '09:00:00', end_time: '09:50:00', semester: 'Fall 2026' };
 
 const form = (over: Row = {}) => ({
   course_code: 'BIO 101', course_name: 'Biology', instructor: '', days: ['M', 'W'], start_time: '09:00', end_time: '09:50', location: '', building: '', room: '',
@@ -87,7 +87,7 @@ beforeEach(() => {
   db.seq = 0;
   db.tables = {
     golf_players: [{ id: 'p1', user_id: 'user-1' }],
-    golf_team_members: [{ player_id: 'p1', team_id: TEAM }],
+    golf_team_members: [{ player_id: 'p1', team_id: TEAM, status: 'active' }],
     golf_player_classes: [{ ...CLASS }],
     golf_team_terms: [{ ...FALL }],
     golf_class_exceptions: [{ ...BREAK }],
@@ -232,6 +232,57 @@ describe('saving a term or a break rebuilds the classes from today on (classes-0
     db.tables.golf_events!.push(theirs, practice);
     await saveTeamTerm(term);
     expect(db.tables.golf_events).toEqual(expect.arrayContaining([theirs, practice]));
+  });
+
+  describe('a class with no meeting left on the calendar', () => {
+    const wrong = { ...term, classesStart: '2026-08-17', classesEnd: '2026-10-05', examsEnd: '2026-10-09' };
+    // Added after the term began, so it has no earlier meeting to be found by.
+    const late = () => sync({ keepBefore: '2026-10-19' });
+
+    it('comes back when a term with the wrong dates is put right', async () => {
+      db.tables.golf_team_terms = [];
+      db.tables.golf_class_exceptions = [];
+      db.tables.golf_player_classes![0] = { ...CLASS, instructor: 'Dr. Ray', credits: 3, notes: 'Lab in week 4', building: 'Coker', room: '201' };
+      await late();
+      expect(days()[0]).toBe('2026-10-19');
+      await saveTeamTerm(wrong);
+      expect(days()).toEqual([]);
+      db.tables.golf_team_terms = [];
+      await saveTeamTerm(term);
+      expect(days()[0]).toBe('2026-10-14');
+      expect(days().at(-1)).toBe('2026-12-02');
+      expect(db.tables.golf_events![0]).toMatchObject({ team_id: TEAM, title: 'BIO 101: Biology', event_type: 'class', location: 'Coker - 201', description: 'Instructor: Dr. Ray\nCredits: 3\nLab in week 4\n[class:c1]', status: 'confirmed' });
+      expect(timeOf(db.tables.golf_events![0]!.start_time)).toBe('09:00');
+    });
+
+    it('is left alone when it has no times, when its player has left the team, or when it is another team’s', async () => {
+      db.tables.golf_player_classes = [
+        { ...CLASS, start_time: null, end_time: null },
+        { ...CLASS, id: 'c2', player_id: 'gone' },
+        { ...CLASS, id: 'c3', team_id: OTHER },
+      ];
+      db.tables.golf_team_members!.push({ player_id: 'gone', team_id: TEAM, status: 'removed' });
+      await saveTeamTerm(term);
+      expect(db.tables.golf_events).toEqual([]);
+    });
+
+    it('is not written twice when its meetings are there without the class type', async () => {
+      const old = { id: 'o1', team_id: TEAM, title: 'BIO 101: Biology', event_type: 'other', description: '[class:c1]', start_time: '2026-10-19T13:00:00Z', end_time: '2026-10-19T13:50:00Z' };
+      db.tables.golf_events = [old];
+      await saveTeamTerm(term);
+      expect(db.tables.golf_events).toEqual([old]);
+    });
+  });
+
+  it('changes nothing when the team’s time zone can’t be read, rather than move meetings to another zone’s hours', async () => {
+    await start();
+    const before = structuredClone(db.tables.golf_events);
+    db.fail = { 'select:golf_team_settings': { code: '57014', message: 'timeout' } };
+    await expect(rebuildTeamClassMeetings(client() as never, TEAM)).rejects.toThrow('team time zone: timeout');
+    expect(db.tables.golf_events).toEqual(before);
+    // A term says its own zone, so the setting isn't needed.
+    db.tables.golf_team_terms = [{ ...FALL }];
+    await expect(rebuildTeamClassMeetings(client() as never, TEAM)).resolves.toMatchObject({ moved: 0 });
   });
 
   it('says so when the dates saved but the calendar did not follow', async () => {

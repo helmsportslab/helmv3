@@ -27,6 +27,9 @@ Held items:     none
 - **Term dates** offered as typical say so, and ask to be checked against the
   college's calendar.
 - **Class status** is one quiet line until the coach sets the term.
+- **Putting a term or a break right** brings back a class that the wrong dates
+  had taken off the calendar completely. If the team's time zone can't be read,
+  no meeting moves.
 
 ### Verification
 

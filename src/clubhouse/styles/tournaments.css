@@ -127,7 +127,7 @@
 .ch-tour-official {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-height: 32px;
   font: var(--ch-type-detail);
   line-height: var(--ch-lead-tight);

@@ -19,7 +19,7 @@ import {
   type TeamClassDates,
 } from '@/lib/golf/class-calendar';
 import { readTeamClassDates } from '@/lib/golf/class-calendar-rebuild';
-import { CLASS_EVENT_TYPE, classTag } from '@/lib/calendar/class-events';
+import { CLASS_EVENT_TYPE, classEventText, classTag } from '@/lib/calendar/class-events';
 
 // ============================================================================
 // TYPES
@@ -316,16 +316,7 @@ async function syncClassCore(
     };
 
     // Build shared event fields
-    const title = classData.course_code
-      ? `${classData.course_code}: ${classData.course_name}`
-      : classData.course_name || 'Class';
-    const location = [classData.building, classData.room].filter(Boolean).join(' - ') || classData.location || null;
-    const description = [
-      classData.instructor && `Instructor: ${classData.instructor}`,
-      classData.credits && `Credits: ${classData.credits}`,
-      classData.notes,
-      tag,
-    ].filter(Boolean).join('\n') || tag;
+    const { title, location, description } = classEventText({ ...classData, id: classId, code: classData.course_code, name: classData.course_name });
 
     // Generate one desired occurrence per weekly meeting, keyed by local date.
     // The calendar UI matches events by comparing start_time to the displayed

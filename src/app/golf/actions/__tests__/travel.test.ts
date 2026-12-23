@@ -92,6 +92,9 @@ vi.mock('@/lib/validation/server-action-validator', () => ({
 // Import after mocks
 // ---------------------------------------------------------------------------
 
+vi.mock('@/lib/server-error-logger', async (original) => ({ ...(await original<typeof import('@/lib/server-error-logger')>()), logServerError: vi.fn(async () => {}) }));
+
+import { logServerError } from '@/lib/server-error-logger';
 import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
 import {
   createGolfTravelItinerary,
@@ -667,9 +670,14 @@ describe('getItineraryForEvent: the event says when its trip leaves, comes back 
     expect((await getItineraryForEvent(EVENT)).data).toEqual({ id: 't1', event_name: 'Fall Invitational', destination: 'Pinehurst', details: null });
   });
 
-  it('a check that fails gives the name and place only', async () => {
+  it('a check that fails gives the name and place only, and is reported', async () => {
     mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null), golf_players: one({ id: 'p1' }), golf_event_attendance: one(null, { message: 'down' }) };
     expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('down'), expect.objectContaining({ action: 'getItineraryForEvent' }), 'warning');
+    vi.mocked(logServerError).mockClear();
+    mockTableOverrides = { golf_travel_itineraries: one(ROW), golf_coaches: one(null, { message: 'no coach read' }), golf_players: one(null) };
+    expect((await getItineraryForEvent(EVENT)).data?.details).toBeNull();
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('no coach read'), expect.objectContaining({ action: 'getItineraryForEvent' }), 'warning');
   });
 });
 

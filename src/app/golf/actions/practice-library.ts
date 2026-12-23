@@ -200,7 +200,8 @@ async function renameTemplateImpl(input: { teamId: string; templateId: string; n
   const { data, error } = await practiceTables(sb).from('golf_practice_templates').update({ name }).eq('id', input.templateId).eq('team_id', input.teamId).select('id');
   if (error?.code === '23505') {
     // A name is taken within its kind, so the one that has it is looked for there.
-    const { data: own } = await practiceTables(sb).from('golf_practice_templates').select('kind').eq('id', input.templateId).eq('team_id', input.teamId).maybeSingle();
+    const { data: own, error: ownError } = await practiceTables(sb).from('golf_practice_templates').select('kind').eq('id', input.templateId).eq('team_id', input.teamId).maybeSingle();
+    if (ownError) await logServerError(`practice library: the renamed template's kind didn't read: ${describeError(ownError)}`, { action: 'practiceLibrary.rename', featureArea: 'practice' }, 'warning');
     return own ? named(TEMPLATE_NAME_TAKEN, sb, 'golf_practice_templates', input.teamId, name, own.kind) : TEMPLATE_NAME_TAKEN;
   }
   if (error) return { success: false, error: 'Couldn’t rename the template.', code: 'CH-17006', unavailable: isPracticeMissing(error.code) };
