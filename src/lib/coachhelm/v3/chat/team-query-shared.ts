@@ -45,12 +45,17 @@ export function defaultOrder(rule: { order: { column: string; ascending: boolean
 }
 
 /** The rows of a read as an envelope: units on every column, and a plain "first N of M" when the cap cut the result. */
-export function rowsEnvelope(a: { label: string; table: string; columns: readonly string[]; rows: Row[]; total: number | null; limit: number; order: { column: string; ascending: boolean }; note?: string | null }): ToolEnvelope {
+export function rowsEnvelope(a: { label: string; table: string; columns: readonly string[]; rows: Row[]; total: number | null; limit: number; order: { column: string; ascending: boolean }; note?: string | null; leftOut?: string | null }): ToolEnvelope {
   const shown = a.rows.length;
   // The exact count when the server gave one; without it a result that fills the cap may be cut.
   const cut = a.total !== null ? a.total > shown : shown >= a.limit;
   const total = a.total ?? null;
   const units: Record<string, Unit> = columnUnits(a.table, a.columns);
+  const cover = cut
+    ? total !== null
+      ? `Showing the first ${shown} of ${total} rows, ordered by ${a.order.column}${a.order.ascending ? '' : ' (newest first)'}. The other ${total - shown} are not shown: say so, and narrow the filters for the rest.`
+      : `Showing the first ${shown} rows in this order; there may be more. Say so, and narrow the filters for the rest.`
+    : (a.note ?? null);
   return {
     summary: `${shown} row${shown === 1 ? '' : 's'} of ${a.label}${cut && total !== null ? `, the first ${shown} of ${total}` : ''}.`,
     measurements: [],
@@ -68,12 +73,8 @@ export function rowsEnvelope(a: { label: string; table: string; columns: readonl
       newest_first: !a.order.ascending,
       units,
     },
-    coverage: cut ? 'partial' : 'complete',
-    coverage_note: cut
-      ? total !== null
-        ? `Showing the first ${shown} of ${total} rows, ordered by ${a.order.column}${a.order.ascending ? '' : ' (newest first)'}. The other ${total - shown} are not shown: say so, and narrow the filters for the rest.`
-        : `Showing the first ${shown} rows in this order; there may be more. Say so, and narrow the filters for the rest.`
-      : (a.note ?? null),
+    coverage: cut || a.leftOut ? 'partial' : 'complete',
+    coverage_note: [cover, a.leftOut].filter(Boolean).join(' ') || null,
     as_of: nowIso(),
   };
 }
