@@ -460,15 +460,16 @@ export function zoneChangeWords(from: string, to: string, coming: ChComingEvents
   const count = coming?.count ?? 0;
   const was = coming?.next ? formatClock(coming.next, from, clock) : '';
   const will = coming?.next ? formatClock(coming.next, to, clock) : '';
+  const one = count === 1;
   // Two zones can agree today and part when the clocks change, so the example is given only when it shows a difference.
-  const example = was !== will ? ` ${count === 1 ? 'It' : 'The next one'} goes from ${was} to ${will}.` : '';
+  const example = was === will ? '.' : one ? ` from ${was} to ${will}.` : `: the next one would go from ${was} to ${will}.`;
   return {
-    title: 'Change the team timezone?',
+    title: `Change to ${zoneLabel(to)}?`,
     message: coming
-      ? `${plural(count, 'coming event')} will show at a different time.${example} Fix any that need it in Calendar.`
-      : 'Your coming events will show at a different time. Fix any that need it in Calendar.',
-    keep: `Keep ${zoneLabel(from)}`,
-    change: `Change to ${zoneLabel(to)}`,
+      ? `${plural(count, 'coming event')} ${one ? 'is' : 'are'} set in ${zoneLabel(from)}. Keep ${one ? 'its clock time, or let it' : 'their clock times, or let them'} change${example}`
+      : `Your coming events are set in ${zoneLabel(from)}. Keep their clock times, or let them change.`,
+    keepTimes: one ? 'Keep the clock time' : 'Keep the clock times',
+    change: one ? 'Let the time change' : 'Let the times change',
   };
 }
 
@@ -484,6 +485,8 @@ export interface ChSettingsWrites {
   setRoutingQuiet: (on: boolean) => Promise<ChResult>;
   /** `was` is what the page showed: only what differs is sent, so two people saving different settings both keep theirs (settings-44). */
   saveScoring: (s: ChScoring, was?: ChScoring) => Promise<ChResult>;
+  /** Saves a new team timezone and moves the coming events with it, so each keeps its clock time: all of it, or nothing. */
+  changeTimezone: (timezone: string) => Promise<ChResult>;
   /** The team's timed events still to come, and when the next one starts: what a new team timezone would move. */
   comingEvents: () => Promise<ChResult<ChComingEvents>>;
   saveReminders: (r: ChReminders, was?: ChReminders) => Promise<ChResult>;

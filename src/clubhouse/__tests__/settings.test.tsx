@@ -82,6 +82,7 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    changeTimezone: vi.fn(okw),
     comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),
@@ -1521,27 +1522,46 @@ describe('Settings · Team defaults asks only for what the app uses (SET-C29)', 
 });
 
 describe('Settings · what a saved value does when the person leaves the section', () => {
-  it('CH-8513 desktop asks as a new team timezone is picked; keeping the old one saves nothing, and there is no Save button', async () => {
+  it('CH-8513 desktop asks as a new team timezone is picked: keep the clock times, let them change, or cancel and save nothing', async () => {
     const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 1, next: '2026-10-15T19:00:00Z' } }));
     const { user, writes } = setup({ section: 'team', writes: { comingEvents } });
     await screen.findByRole('region', { name: 'Team defaults' });
     expect(within(card('Team defaults')).queryByRole('button', { name: 'Save changes' })).toBeNull();
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await expectCode('CH-8513', /1 coming event will show at a different time\. It goes from 3:00 PM to 1:00 PM\./);
-    await user.click(screen.getByRole('button', { name: 'Keep Eastern (ET)' }));
+    await expectCode('CH-8513', /1 coming event is set in Eastern \(ET\)\. Keep its clock time, or let it change from 3:00 PM to 1:00 PM\./);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(writes.saveScoring).not.toHaveBeenCalled();
+    expect(writes.changeTimezone).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Team timezone')).toHaveValue('America/New_York');
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await user.click(await screen.findByRole('button', { name: 'Change to Mountain (MT)' }));
-    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'blue', timezone: 'America/Denver' }, { defaultTees: 'blue', timezone: 'America/New_York' }));
-    await waitFor(() => expect(screen.getByLabelText('Team timezone')).toHaveValue('America/Denver'));
+    await user.click(await screen.findByRole('button', { name: 'Keep the clock time' }));
+    await waitFor(() => expect(writes.changeTimezone).toHaveBeenCalledWith('America/Denver'));
+    expect(writes.saveScoring).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByLabelText('Team timezone')).toBeEnabled());
+    expect(screen.getByLabelText('Team timezone')).toHaveValue('America/Denver');
+    // Letting the times change saves the timezone alone, as before.
+    await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Los_Angeles');
+    await user.click(await screen.findByRole('button', { name: 'Let the time change' }));
+    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'blue', timezone: 'America/Los_Angeles' }, { defaultTees: 'blue', timezone: 'America/Denver' }));
+    expect(writes.changeTimezone).toHaveBeenCalledTimes(1);
+  });
+
+  it('CH-8513 CH-8014 a timezone change that could not keep the clock times goes back, and nothing is saved another way', async () => {
+    const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 2, next: '2026-10-15T19:00:00Z' } }));
+    const { user, writes } = setup({ section: 'team', writes: { comingEvents, changeTimezone: vi.fn(() => fail()) } });
+    await screen.findByRole('region', { name: 'Team defaults' });
+    await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
+    await user.click(await screen.findByRole('button', { name: 'Keep the clock times' }));
+    await expectCode('CH-8014', /team defaults/);
+    await waitFor(() => expect(screen.getByLabelText('Team timezone')).toHaveValue('America/New_York'));
+    expect(writes.saveScoring).not.toHaveBeenCalled();
   });
 
   it('CH-8513 still asks, without a number, when the coming events could not be counted', async () => {
     const { user, writes } = setup({ section: 'team', writes: { comingEvents: vi.fn(() => Promise.resolve({ success: false, error: 'offline' })) } });
     await screen.findByRole('region', { name: 'Team defaults' });
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await expectCode('CH-8513', /Your coming events will show at a different time\./);
+    await expectCode('CH-8513', /Your coming events are set in Eastern \(ET\)\. Keep their clock times, or let them change\./);
     expect(writes.saveScoring).not.toHaveBeenCalled();
   });
 
@@ -2746,15 +2766,19 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const pickMountain = async () => {
         await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
         await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Mountain (MT)' }));
-        return screen.findByRole('alertdialog', { name: 'Change the team timezone?' });
+        return screen.findByRole('alertdialog', { name: 'Change to Mountain (MT)?' });
       };
       const asked = await pickMountain();
-      expect(asked).toHaveTextContent('14 coming events will show at a different time. The next one goes from 3:00 PM to 1:00 PM.');
-      await user.click(within(asked).getByRole('button', { name: 'Keep Eastern (ET)' }));
+      expect(asked).toHaveTextContent('14 coming events are set in Eastern (ET). Keep their clock times, or let them change: the next one would go from 3:00 PM to 1:00 PM.');
+      // Neither choice takes anything away, so neither is red.
+      for (const name of ['Keep the clock times', 'Let the times change']) expect(within(asked).getByRole('button', { name })).not.toHaveClass('is-danger');
+      await user.click(within(asked).getByRole('button', { name: 'Cancel' }));
       expect(writes.saveScoring).not.toHaveBeenCalled();
       expect(within(details).getByRole('button', { name: /^Team timezone Eastern/ })).toBeTruthy();
-      await user.click(within(await pickMountain()).getByRole('button', { name: 'Change to Mountain (MT)' }));
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver' }), expect.objectContaining({ timezone: 'America/New_York' })));
+      await user.click(within(await pickMountain()).getByRole('button', { name: 'Keep the clock times' }));
+      await waitFor(() => expect(writes.changeTimezone).toHaveBeenCalledWith('America/Denver'));
+      expect(writes.saveScoring).not.toHaveBeenCalled();
+      await waitFor(() => expect(within(details).getByRole('button', { name: /^Team timezone Mountain/ })).toBeEnabled());
     });
 
     it('81901 CH-8014 while a scoring choice is saving, the other choices wait, so none is sent on top of one that has not landed', async () => {

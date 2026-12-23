@@ -201,7 +201,7 @@ function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
  */
 function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
   const [editing, setEditing] = useState(false);
-  const zone = useZoneChange(writes);
+  const zone = useZoneChange(scoring, writes);
   return (
     <>
       {/* The timezone row is here, so the sentence about it is too (wave-6 #19). */}
@@ -219,11 +219,21 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
             value={scoring.s.timezone}
             options={zoneOptions(scoring.s.timezone)}
             disabled={scoring.busy || zone.checking}
-            onPick={(v) => void zone.start(scoring.s!.timezone, v, () => scoring.pick('timezone', v))}
+            onPick={(v) => void zone.start(v)}
           />
         )}
       </Group>
-      <ActionSheet open={zone.open} onClose={zone.keep} code="CH-8513" title={zone.words.title} message={zone.words.message} actions={[{ label: zone.words.change, onClick: zone.change }]} cancelLabel={zone.words.keep} />
+      <ActionSheet
+        open={zone.open}
+        onClose={zone.cancel}
+        code="CH-8513"
+        title={zone.words.title}
+        message={zone.words.message}
+        actions={[
+          { label: zone.words.keepTimes, onClick: zone.keepTimes, plain: true },
+          { label: zone.words.change, onClick: zone.change, plain: true },
+        ]}
+      />
       {team && !readOnly && <TeamSheet open={editing} onClose={() => setEditing(false)} team={team} writes={writes} />}
     </>
   );

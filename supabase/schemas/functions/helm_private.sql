@@ -2883,3 +2883,32 @@ END;
 $$;
 
 ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "p_old" "text", "p_new" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_mark jsonb := p_mark;
+  v_key  text;
+BEGIN
+  IF jsonb_typeof(v_mark) IS DISTINCT FROM 'object' OR (v_mark ->> 'v') IS DISTINCT FROM '1' THEN
+    RETURN v_mark;
+  END IF;
+  IF (v_mark -> 'from' ->> 'all_day') IS DISTINCT FROM 'true' THEN
+    FOREACH v_key IN ARRAY ARRAY['start_time', 'end_time'] LOOP
+      IF (v_mark -> 'from' ->> v_key) IS NOT NULL THEN
+        v_mark := jsonb_set(v_mark, ARRAY['from', v_key], to_jsonb(to_char(
+          (((v_mark -> 'from' ->> v_key)::timestamptz AT TIME ZONE p_old) AT TIME ZONE p_new) AT TIME ZONE 'UTC',
+          'YYYY-MM-DD"T"HH24:MI:SS"Z"')));
+      END IF;
+    END LOOP;
+  END IF;
+  IF v_mark ? 'prior' THEN
+    v_mark := jsonb_set(v_mark, '{prior}', helm_private.golf_zone_shift_mark(v_mark -> 'prior', p_old, p_new));
+  END IF;
+  RETURN v_mark;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "p_old" "text", "p_new" "text") OWNER TO "postgres";

@@ -2053,3 +2053,8 @@ GRANT EXECUTE ON FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid"
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_documents_mark_posts"() FROM PUBLIC, "anon", "authenticated";
 REVOKE ALL ON FUNCTION "helm_private"."golf_announcements_mark_edited"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "p_old" "text", "p_new" "text") FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") TO "authenticated", "service_role";

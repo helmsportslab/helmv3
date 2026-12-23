@@ -4994,6 +4994,10 @@
         "definedIn": "supabase/migrations/20260803120200_golf_join_code_requires_proof.sql"
       },
       {
+        "id": "golf_team_change_timezone",
+        "definedIn": "supabase/migrations/20261223200000_golf_team_timezone_keeps_clock_times.sql"
+      },
+      {
         "id": "golf_team_class_day",
         "definedIn": "supabase/migrations/20261025070100_golf_class_blocks_functions.sql"
       },
@@ -27406,6 +27410,18 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/whats-new.ts",
           "anchor": "src/lib/golf/dashboard-request-cache"
+        }
+      ]
+    },
+    {
+      "source": "settings_preferences",
+      "target": "golf_team_change_timezone",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/clubhouse/screens/settings/writes.ts",
+          "anchor": "golf_team_change_timezone"
         }
       ]
     },

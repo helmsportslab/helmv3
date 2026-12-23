@@ -268,7 +268,7 @@ Settings And Preferences · active · criticality medium · owner product
 
 - **Relations:** 0 doc/structurally-evidenced, 5 import-graph-only (weak)
 - **Tables:** `account_deletion_requests`, `baseball_import_sources`, `baseball_integration_configs`, `baseball_program_settings`, `baseball_seasons`, `baseball_settings_audit_log`
-- **RPCs:** none
+- **RPCs:** `golf_team_change_timezone`
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** `settings`, `whats_new`
 

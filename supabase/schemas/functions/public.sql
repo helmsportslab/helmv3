@@ -19594,3 +19594,71 @@ CREATE OR REPLACE FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid
 $$;
 
 ALTER FUNCTION "public"."golf_team_trips_in_brief"("p_team_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_old   text;
+  v_now   timestamptz := pg_catalog.now();
+  v_moved integer;
+BEGIN
+  IF auth.uid() IS NULL OR public.is_golf_team_coach(p_team_id) IS NOT TRUE THEN
+    RAISE EXCEPTION 'team_timezone_forbidden' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_timezone_names AS z WHERE z.name = p_timezone) THEN
+    RAISE EXCEPTION 'team_timezone_unknown' USING ERRCODE = '22023';
+  END IF;
+
+  -- One change at a time for a team: a second one reads the timezone the first saved.
+  PERFORM 1 FROM public.golf_teams AS t WHERE t.id = p_team_id FOR NO KEY UPDATE;
+  v_old := public.golf_team_timezone(p_team_id);
+
+  -- Saved before the events move: a tournament reads its days in the team's timezone.
+  INSERT INTO public.golf_team_settings AS s (team_id, timezone, updated_at)
+  VALUES (p_team_id, p_timezone, v_now)
+  ON CONFLICT (team_id) DO UPDATE SET timezone = excluded.timezone, updated_at = excluded.updated_at;
+
+  IF v_old = p_timezone THEN
+    RETURN 0;
+  END IF;
+
+  -- When a plan is shared moves with its event, so it is read before the event's start is.
+  UPDATE public.golf_practice_plans AS p
+     SET publish_at = (p.publish_at AT TIME ZONE v_old) AT TIME ZONE p_timezone
+    FROM public.golf_events AS e
+   WHERE e.id = p.event_id
+     AND e.team_id = p_team_id
+     AND e.start_time > v_now
+     AND p.publish_at > v_now;
+
+  -- The same clock time is no change to tell players about: no "changed" mark is written.
+  PERFORM pg_catalog.set_config('helm.change_mark_writer', 'on', true);
+  UPDATE public.golf_events AS e
+     SET start_time = CASE WHEN e.all_day IS TRUE THEN e.start_time
+                           ELSE (e.start_time AT TIME ZONE v_old) AT TIME ZONE p_timezone END,
+         -- Never before the start, when the clocks change between the two.
+         end_time = CASE WHEN e.all_day IS TRUE OR e.end_time IS NULL THEN e.end_time
+                         ELSE GREATEST((e.end_time AT TIME ZONE v_old) AT TIME ZONE p_timezone,
+                                       (e.start_time AT TIME ZONE v_old) AT TIME ZONE p_timezone) END,
+         rsvp_deadline = (e.rsvp_deadline AT TIME ZONE v_old) AT TIME ZONE p_timezone,
+         metadata = CASE WHEN jsonb_typeof(e.metadata) = 'object' AND e.metadata ? 'change'
+                         THEN jsonb_set(e.metadata, '{change}', helm_private.golf_zone_shift_mark(e.metadata -> 'change', v_old, p_timezone))
+                         ELSE e.metadata END,
+         -- A subscribed calendar takes the new moment by this.
+         updated_at = v_now
+   WHERE e.team_id = p_team_id
+     AND e.start_time > v_now
+     AND e.event_type IS DISTINCT FROM 'class'
+     AND (e.all_day IS NOT TRUE OR e.rsvp_deadline IS NOT NULL);
+  GET DIAGNOSTICS v_moved = ROW_COUNT;
+  PERFORM pg_catalog.set_config('helm.change_mark_writer', 'off', true);
+
+  RETURN v_moved;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") IS 'A coach changes their team''s timezone and every coming event keeps its clock time. Answers how many events moved.';
