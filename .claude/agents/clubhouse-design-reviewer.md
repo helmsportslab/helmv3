@@ -25,7 +25,7 @@ Do not substitute Fairway or a general component-kit aesthetic.
 
 ## Evidence protocol
 
-Render supported coach/player screens at 390 and 1280 pixels. Add 430/1440,
+Render supported coach/player screens at 402 and 1440 pixels. Add 390/430,
 short sheets and enlarged type where they answer a specific question. Review
 loading, empty, failure, selected, focus, overlay and pending states. Distinguish
 fixture fidelity from real privileges, persistence and live data. Record actual

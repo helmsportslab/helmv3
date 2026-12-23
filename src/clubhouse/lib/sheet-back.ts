@@ -36,7 +36,8 @@ function queue(ms = 0) {
   if (queued !== null) return;
   queued = window.setTimeout(() => {
     queued = null;
-    sync();
+    // A timer still waiting when the page is torn down (a test ending) has no history left to keep.
+    if (typeof window !== 'undefined') sync();
   }, ms);
 }
 
@@ -46,6 +47,7 @@ function step(by: number) {
 }
 
 function landed() {
+  if (typeof window === 'undefined') return;
   if (ownPop !== null) window.clearTimeout(ownPop);
   ownPop = null;
   queue();
