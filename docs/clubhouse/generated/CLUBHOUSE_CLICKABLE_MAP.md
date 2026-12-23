@@ -1977,24 +1977,24 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Ask.tsx`
 
-- CTL-P013-345 425 `button` "Chat settings" (button, onClick)
-- CTL-P013-012 596 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-333 611 `button` "Chats" (button, onClick) CH-13820
-- CTL-P013-014 615 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-013 621 `PhoneIconAction` "Chat settings" (onClick) CH-13820
-- CTL-P013-334 622 `PhoneIconAction` "New chat" (onClick) CH-13820
-- CTL-P013-015 661 `button` "Show chats" (button, onClick) CH-13820
-- CTL-P013-016 667 `button` "New chat" (button, onClick) CH-13820
-- CTL-P013-335 683 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
+- CTL-P013-345 428 `button` "Chat settings" (button, onClick)
+- CTL-P013-012 603 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-333 618 `button` "Chats" (button, onClick) CH-13820
+- CTL-P013-014 622 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-013 628 `PhoneIconAction` "Chat settings" (onClick) CH-13820
+- CTL-P013-334 629 `PhoneIconAction` "New chat" (onClick) CH-13820
+- CTL-P013-015 668 `button` "Show chats" (button, onClick) CH-13820
+- CTL-P013-016 674 `button` "New chat" (button, onClick) CH-13820
+- CTL-P013-335 690 `button` "Reading {scopeLine} . …" (button, onClick) CH-13820
 
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 405 `button` "Add to your question" (button)
-- CTL-P013-018 417 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-019 479 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 493 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 503 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 523 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 406 `button` "Add to your question" (button)
+- CTL-P013-018 418 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-019 481 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 495 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 505 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 525 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 
@@ -2056,7 +2056,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/Thread.tsx`
 
-- CTL-P013-039 584 `button` "{More below. Jump to t…" (button, onClick) CH-13850
+- CTL-P013-039 594 `button` "{More below. Jump to t…" (button, onClick) CH-13850
 
 ### `src/clubhouse/screens/coachhelm/chat/cards/ApproveAll.tsx`
 
@@ -2122,7 +2122,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerCard.tsx`
 
-- CTL-P013-061 314 `button` "Copy" (button, onClick)
+- CTL-P013-061 319 `button` "Copy" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/AnswerFootA.tsx`
 
@@ -2662,10 +2662,10 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/SignInForm.tsx`
 
-- CTL-P015-031 326 `Link` "Forgot password?" (link, onClick, href)
-- CTL-P015-032 332 `form` "Sign in to GolfHelm" (onPointerDown)
-- CTL-P015-033 408 `button` "{Hide password|Show password}" (button, onClick)
-- CTL-P015-034 436 `button` "Sign in (ledger)" (button)
+- CTL-P015-031 336 `Link` "Forgot password?" (link, onClick, href)
+- CTL-P015-032 342 `form` "Sign in to GolfHelm" (onPointerDown)
+- CTL-P015-033 418 `button` "{Hide password|Show password}" (button, onClick)
+- CTL-P015-034 446 `button` "Sign in (ledger)" (button)
 
 ### `src/clubhouse/screens/auth/StaffInvite.tsx`
 

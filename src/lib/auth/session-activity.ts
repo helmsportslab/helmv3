@@ -161,8 +161,9 @@ export function useSessionActivity() {
     // (src/lib/offline/private-caches.ts). Bounded, never throws.
     await clearPrivateServiceWorkerCaches();
     try {
-      // The shared demo account: an idle visitor's timeout must not end every other visitor's demo (global would).
-      await supabase.auth.signOut(isDemo ? { scope: 'local' } : undefined);
+      // This browser only, as the middleware's idle sign-out does. A global sign-out revoked the person's every session,
+      // so a laptop tab left open overnight signed their phone out too; for the shared demo it ended every visitor's.
+      await supabase.auth.signOut({ scope: 'local' });
     } catch {
       /* best-effort — still redirect to the login screen below */
     }
@@ -180,7 +181,10 @@ export function useSessionActivity() {
     }
 
     // replace() so the back button doesn't return to the timed-out page.
-    router.replace(`/${sport ?? 'baseball'}/login?message=session_expired`);
+    // returnTo brings them back to the page they were on, as the middleware's redirect does.
+    const params = new URLSearchParams({ message: 'session_expired' });
+    if (sport) params.set('returnTo', path);
+    router.replace(`/${sport ?? 'baseball'}/login?${params.toString()}`);
   }, [router, supabase]);
 
   const checkSessionTimeout = useCallback(async () => {

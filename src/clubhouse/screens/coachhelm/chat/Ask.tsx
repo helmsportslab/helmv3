@@ -37,7 +37,9 @@ import { AskHomeV2 } from './Home';
 import { AskHomeA } from './HomeA';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
 import { useViewSwitch } from '../use-view-switch';
+import { useAskBack, useAskPageAtRest } from './AskBack';
 import { COACHHELM_HREF } from './SubTabs';
+import { useDockHeight } from './use-dock-height';
 import { AskThread } from './Thread';
 import { MissCompassGate, type MissCompassGateValue } from './studio/compass-gate';
 import { rateAnswer } from '@/app/golf/actions/coachhelm-feedback';
@@ -83,9 +85,10 @@ function TeamLabel({ name }: { name: string }) {
  */
 function AskFrame({ team, look, children }: { team?: string; look?: ChAskLook; children: ReactNode }) {
   const phone = useChPhone();
+  const back = useAskBack();
   return (
     <main className={'ch-ask is-plain' + (phone ? ' is-phone' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" data-ask-look={look} data-ch-code="CH-13820">
-      {phone && <PhoneTop start title="CoachHelm" />}
+      {phone && <PhoneTop back={back} title="CoachHelm" />}
       {!phone && team && look !== 'a' && (
         <DeskTop>
           <TeamLabel name={team} />
@@ -562,6 +565,9 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
   // bar and the box follow what's visible together, so the heading stays under the bar and the dock sits on the keys.
   const askRoot = useRef<HTMLElement>(null);
   useSafariKeyboardFit(askRoot, phone, 'shell');
+  useAskPageAtRest(askRoot);
+  const dock = useDockHeight();
+  const back = useAskBack();
   const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.
   const [sheetEvidence, setSheetEvidence] = useState<EvidenceFocus | null>(null);
@@ -580,11 +586,12 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
     <MissCompassGate.Provider value={compass}>
     <AskLook.Provider value={look}>
     <AskOfflineQueue.Provider value={look === 'a' ? queue.hold : undefined}>
-    <main ref={askRoot} className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
+    <main ref={askRoot} data-fw-keyboard-aware="" className={'ch-ask ch-ak-root' + (phone ? ' is-phone' : '') + (showHome ? ' is-home' : '') + (look === 'a' ? ' ch-ask-a' : '')} aria-label="Ask CoachHelm" aria-busy={chatSw.pending || undefined} data-switch={chatSw.pending ? 'chat' : undefined} data-ch-busy={chatSw.busy} data-ask-look={look} data-ch-code="CH-13820">
       {phone && (
         <>
           <PhoneTop
-            {...(look === 'a' ? { start: true } : { lead: true })}
+            back={back}
+            lead={look !== 'a'}
             title={
               look === 'a' ? (
                 <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
@@ -702,7 +709,7 @@ function AskChat({ data, useChatImpl, initial, slashFlags, rate, look }: { data:
             {showHome && !phone && <p className="ch-ask-foot is-home">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>}
           </div>
           {docked && (
-            <div className="ch-ask-dock">
+            <div ref={dock} className="ch-ask-dock">
               {composer('dock')}
               {!phone && (
                 <p className="ch-ask-foot">CoachHelm reads {data.teamName} data only. Check the numbers before you act on them.</p>
