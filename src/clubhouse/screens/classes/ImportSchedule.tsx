@@ -29,6 +29,7 @@ import {
   type ChWeek,
 } from '../../data/classes-shape';
 import { useChClock } from '../../lib/use-clock';
+import { useChPhone } from '../../lib/use-phone';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chReport } from '../../lib/track';
@@ -117,6 +118,7 @@ export function ImportSchedule({
   week: ChWeek;
 }) {
   const hours = useChClock();
+  const phone = useChPhone();
   const consent = useCoachHelmConsent();
   const [was, setWas] = useState(false);
   const [step, setStep] = useState<Step>('pick');
@@ -417,7 +419,7 @@ export function ImportSchedule({
                     const meta = [when, [r.building, r.room].filter(Boolean).join(' '), semester ? '' : r.semester].filter(Boolean).join(' · ');
                     return (
                       <li key={r.key} className={'ch-cl-rv__r' + (check ? ' is-check' : '')}>
-                        <button data-ctl="CTL-P012-068" type="button" className="ch-cl-rv__open" aria-label={`Edit ${label}, ${meta}${check ? `. ${check.text}` : ''}`} onClick={() => setEditing(rowAsClass(r))}>
+                        <button data-ctl="CTL-P012-068" type="button" className="ch-cl-rv__open" aria-label={`Edit ${label}, ${meta}${check ? `. ${check.text}` : ''}${r.source ? `. From “${r.source}”` : ''}`} onClick={() => setEditing(rowAsClass(r))}>
                           <span className={`ch-cl-rv__tab ch-cl-t-${CH_TONES[i % CH_TONES.length]}`}>
                             {tab.top}
                             <b>{tab.bottom}</b>
@@ -425,6 +427,7 @@ export function ImportSchedule({
                           <span className="ch-cl-rv__b">
                             <b>{r.name || label}</b>
                             <span>{meta}</span>
+                            {r.source && <span className="ch-cl-rv__from">{`From “${r.source}”`}</span>}
                             {check && (
                               <em>
                                 <Icon icon={CircleAlert} size={12} />
@@ -489,8 +492,9 @@ export function ImportSchedule({
                         <Icon icon={Upload} size={20} />
                       </span>
                     </span>
-                    <b>Drop your schedule here</b>
-                    <em>or choose a file · PNG, JPG, WebP, PDF or TXT · up to 12 MB</em>
+                    {/* A phone has nothing to drop. */}
+                    <b>{phone ? 'Add your schedule' : 'Drop your schedule here'}</b>
+                    <em>{phone ? 'Choose a picture or a file' : 'or choose a file'} · PNG, JPG, WebP, PDF or TXT · up to 12 MB</em>
                     <span className="ch-cl-drop__tip">
                       <Icon icon={Lightbulb} size={13} />
                       Tip: a screenshot of the week view in your student portal reads best.

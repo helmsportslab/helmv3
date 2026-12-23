@@ -1619,6 +1619,14 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     expect(names().length).toBe(PREVIEW_CLASSES.classes.list.length);
   });
 
+  it('CAL-C81 on a phone the import sheet asks for the schedule in words a finger can do: nothing to drop', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_CLASSES_EMPTY);
+    await user.click(screen.getByRole('button', { name: 'Import schedule' }));
+    expect(await screen.findByRole('button', { name: /^Add your schedule/ })).toBeTruthy();
+    expect(screen.queryByText(/Drop your/)).toBeNull();
+  });
+
   it('CH-12308 a day with no class says "No classes today", names the next class day, draws that day from 7 to 5 and lists its classes, each opening its class', async () => {
     const user = userEvent.setup();
     // Saturday of the fixture's week: nothing meets, and Monday is the next class day.
@@ -1631,6 +1639,83 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     expect(rows.length).toBeGreaterThan(0);
     await user.click(rows[0]!);
     expect((await screen.findAllByRole('dialog')).some((d) => d.hasAttribute('open'))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// This term and the others (CAL-C73, CAL-C74, CAL-C75)
+// ---------------------------------------------------------------------------
+
+describe('Classes, one term at a time', () => {
+  const at = (n: number, semester: string, over: Partial<ChClass> = {}): ChClass => ({
+    ...PREVIEW_CLASSES.classes.list[0]!,
+    id: `c0000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+    code: `TST ${n}`,
+    name: `Course ${n}`,
+    days: [['M', 'T', 'W', 'Th'][n % 4]!],
+    semester,
+    ...over,
+  });
+  const terms = (list: ChClass[]): ChClassesPage => ({ ...PREVIEW_CLASSES, classes: { list, error: false }, week: { ...PREVIEW_CLASSES.week, events: [] }, offCalendar: [] });
+  const four = (from: number, semester: string) => [0, 1, 2, 3].map((i) => at(from + i, semester));
+  const deckHeading = () => screen.getByRole('heading', { level: 2, name: /^Your classes/ }).textContent;
+
+  it('CAL-C74 four classes this term and four from an earlier one: the heading reads 4, and the others wait under "Past terms, 4 classes"', async () => {
+    const user = userEvent.setup();
+    show(terms([...four(0, 'Fall 2026'), ...four(10, 'Spring 2026')]));
+    expect(deckHeading()).toBe('Your classes4');
+    expect(names()).toEqual(['Course 0', 'Course 1', 'Course 2', 'Course 3']);
+    const past = screen.getByRole('button', { name: 'Past terms, 4 classes' });
+    expect(past.getAttribute('aria-expanded')).toBe('false');
+    await user.click(past);
+    expect(past.getAttribute('aria-expanded')).toBe('true');
+    expect(names()).toHaveLength(8);
+    await user.click(card(/^TST 12/));
+    expect(await screen.findByRole('dialog', { name: /TST 12/ })).toBeTruthy();
+  });
+
+  it('CAL-C74 classes for a term still to come are shown, under "Later terms"', () => {
+    show(terms([...four(0, 'Fall 2026'), at(20, 'Spring 2027')]));
+    expect(deckHeading()).toBe('Your classes4');
+    expect(screen.getByRole('button', { name: 'Later terms, 1 class' }).getAttribute('aria-expanded')).toBe('true');
+    expect(names()).toContain('Course 20');
+  });
+
+  it('CAL-C74 a new term with nothing in it yet says so, and has no Delete all', () => {
+    show(terms(four(10, 'Spring 2026')));
+    expect(deckHeading()).toBe('Your classes0');
+    expect(screen.getByText('No classes for Fall 2026 yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'More for your classes' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Past terms, 4 classes' })).toBeTruthy();
+  });
+
+  it('CAL-C74 CH-12503 Delete all covers this term only, and says the others stay', async () => {
+    const user = userEvent.setup();
+    const w = show(terms([...four(0, 'Fall 2026'), ...four(10, 'Spring 2026')]));
+    await user.click(screen.getByRole('button', { name: 'More for your classes' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete all classes' }));
+    await expectCode('CH-12503', /All 4 Fall 2026 classes come off your schedule and your calendar\. Your classes from other terms stay\. This can’t be undone\./);
+    await user.click(within(screen.getByRole('dialog', { name: 'Delete all classes?' })).getByRole('button', { name: 'Delete all classes' }));
+    await waitFor(() => expect(w.removeAll).toHaveBeenCalledTimes(1));
+    expect(w.removeAll.mock.calls[0]![0]).toEqual(four(0, 'Fall 2026').map((c) => c.id));
+    expect(await screen.findByRole('button', { name: 'Past terms, 4 classes' })).toBeTruthy();
+  });
+
+  it('CAL-C73 two classes under one practice are one overlap in both places, and so are doubled rows of one clash', () => {
+    const day = PREVIEW_CLASSES.week.dates[0]!;
+    const practice = { id: 'e1', title: 'Practice', type: 'practice', startDate: day, startMin: 540, endDate: day, endMin: 720, allDay: false, where: null };
+    const data = terms([at(1, 'Fall 2026', { days: ['M'], start: '09:00', end: '09:50' }), at(2, 'Fall 2026', { days: ['M'], start: '10:00', end: '10:50' })]);
+    show({ ...data, week: { ...data.week, events: [practice] } });
+    expect(screen.getByRole('button', { name: '1 overlap' })).toBeTruthy();
+    expect(document.querySelector('#ch-cl-overlaps .ch-cl-chip')!.textContent).toBe('1 this week');
+  });
+
+  it('CAL-C75 a new class can meet on any day: all seven are offered, the weekend last', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(headerButton('Add class'));
+    const days = within(await screen.findByRole('group', { name: 'Days' })).getAllByRole('button');
+    expect(days.map((d) => d.textContent)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   });
 });
 
@@ -1675,11 +1760,11 @@ describe('Classes, delete all', () => {
     expect(more()).toBeNull();
   });
 
-  it('CH-12503 the question counts the classes from other terms too, and a single class is named', async () => {
+  it('CH-12503 with classes from another term too, the question counts this term’s and says the others stay (CAL-C74)', async () => {
     const user = userEvent.setup();
     show(PREVIEW_CLASSES_MIXED);
     await user.click(deleteAll());
-    await expectCode('CH-12503', /All 7 classes come off your schedule and your calendar, including 1 from another term\. This can’t be undone\./);
+    await expectCode('CH-12503', /All 6 Fall 2026 classes come off your schedule and your calendar\. Your classes from other terms stay\. This can’t be undone\./);
   });
 
   it('CH-12503 with one class the question names it, and the done line says class', async () => {
@@ -1867,6 +1952,18 @@ async function pasteAndRead(user: ReturnType<typeof userEvent.setup>, text = PRE
 const reviewSummary = () => Object.fromEntries([...importSheet().querySelectorAll('.ch-cl-rv__sum > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
 
 describe('Classes, import', () => {
+  it('CAL-C76 the review shows the line each class was read from, and a class read from a picture has none', async () => {
+    const user = userEvent.setup();
+    const from = 'ACCT 201 Financial Accounting MWF 10:00-10:50 Duke 208';
+    show(undefined, { read: vi.fn(async () => ({ ok: true as const, rows: [{ ...PREVIEW_PARSED[0]!, source: from }, PREVIEW_PARSED[1]!].map(toImportRow), warnings: [] })) });
+    await user.click(screen.getByRole('button', { name: 'Import schedule' }));
+    await pasteAndRead(user);
+    const found = await inSheet().findByRole('list', { name: 'Classes found' });
+    await waitFor(() => expect(within(found).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(found).getByText(`From “${from}”`)).toBeTruthy();
+    expect(within(found).getAllByText(/^From “/)).toHaveLength(1);
+  });
+
   it('CH-8509 I-79 closing Import schedule with text pasted in asks first; with nothing pasted it just closes', async () => {
     const user = userEvent.setup();
     show(PREVIEW_CLASSES);

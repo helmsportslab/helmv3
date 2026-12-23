@@ -30,6 +30,8 @@ export interface ParsedClass {
   semester: string;
   semesterStartDate?: string;
   color?: string;
+  /** What was pasted for this class, its lines or cells joined with a dot, so the review can show it beside what was read. */
+  source?: string;
 }
 
 // ============================================================================
@@ -478,6 +480,77 @@ function extractInstructor(line: string): string | null {
 }
 
 // ============================================================================
+// THE PARTS OF ONE LINE
+// ============================================================================
+
+/** Day letters written together ("MWF", "TTh", "TuTh"): seven days at most. */
+const DAY_LETTERS = '(?:M|Tu|Th|T|W|R|F|Sa|Su){1,7}';
+const DAYS = `(${FULL_DAY_RE.source}|${DAY_LETTERS})`;
+const DAYS_BEFORE_TIME_RE = new RegExp(`(?:^|[\\s|,;:(–—-])${DAYS}[\\s|,;:@)–—-]*$`, 'i');
+const DAYS_AFTER_TIME_RE = new RegExp(`^[\\s|,;:@(–—-]*${DAYS}(?=[\\s|,;:)–—-]|$)`, 'i');
+/** On a line with no time to sit beside, only letters written as a code count, or the days a line ends with. */
+const DAY_CODE_RE = /(?:^|[\s|,;:(])((?:M|Tu|Th|T|W|R|F){2,6})(?=[\s|,;:)]|$)/;
+const EDGE_MARKS_RE = /^[\s|,;:–—-]+|[\s|,;:(–—-]+$/g;
+/** Where a name or a place stops: credits, an instructor, a bar, or a dash with space round it. */
+const PART_ENDS_RE = /\s*(?:[|;]|\s[–—-]\s|\(?\b\d(?:\.\d{1,2})?\s*(?:credits?|units?|hrs?|hours?|crs?)\b|\b(?:Prof|Dr|Professor|Instructor|Staff|Faculty)\b[.:\s]).*$/i;
+const NOT_A_PLACE_RE = /^(?:sec|section|crn|credits?|units?|weeks?|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|january|february|march|april|june|july|august|september|sept|october|november|december)\b/i;
+const PLACE_RE = /^([A-Za-z][A-Za-z.'’& ]*?)\s+(?:(?:room|rm)\b\.?\s*|#)?(\d{1,4}[A-Za-z]?)(?=$|[\s,)])/i;
+
+/** The text either side of the days and the time, which sit together on a schedule's line, and the days themselves. Null when the line has no time range. */
+function aroundTheTime(line: string): { before: string; after: string; days: string[] | null } | null {
+  const time = TIME_RANGE_RE.exec(line);
+  if (!time) return null;
+  const before = line.slice(0, time.index);
+  const after = line.slice(time.index + time[0].length);
+  const lead = DAYS_BEFORE_TIME_RE.exec(before);
+  if (lead?.[1]) return { before: before.slice(0, lead.index), after, days: parseDays(lead[1]) };
+  const trail = DAYS_AFTER_TIME_RE.exec(after);
+  if (trail?.[1]) return { before, after: after.slice(trail[0].length), days: parseDays(trail[1]) };
+  return { before, after, days: extractDays(line) };
+}
+
+/** A course's name in the text that follows its code: no section number, credits or instructor. Empty when there is none. */
+function nameIn(text: string): string {
+  const name = text
+    .replace(/^\s*[-–—.]?\s*(?:(?:sec|section)\b\.?\s*)?\d{1,3}[A-Z]?(?=[\s|,;:–—-]|$)/i, '')
+    .replace(EDGE_MARKS_RE, '')
+    .replace(PART_ENDS_RE, '')
+    .replace(LOCATION_RE, '')
+    .replace(EDGE_MARKS_RE, '');
+  return /^[A-Za-z]/.test(name) && name.length > 1 ? name : '';
+}
+
+/** A building and room at the start of a text ("Duke 208", "Olin Center 3"). */
+function placeIn(text: string): { location: string; building: string; room: string } | null {
+  const place = text.replace(/^\s*(?:location|room|where)\s*:/i, '').replace(EDGE_MARKS_RE, '').replace(PART_ENDS_RE, '');
+  const m = NOT_A_PLACE_RE.test(place) ? null : PLACE_RE.exec(place);
+  return m?.[1] && m[2] ? { location: `${m[1]} ${m[2]}`, building: m[1], room: m[2] } : null;
+}
+
+/** The days, the name and the place of a line that opens with a course code. */
+function detailsBesideCode(line: string, text: string, classData: Partial<ParsedClass>): void {
+  const parts = aroundTheTime(text);
+  if (parts) {
+    if (parts.days?.length) classData.days = parts.days;
+    classData.course_name = nameIn(parts.before);
+    const place = placeIn(parts.after);
+    if (place) Object.assign(classData, place);
+    return;
+  }
+  const days = DAY_CODE_RE.exec(text) ?? DAYS_BEFORE_TIME_RE.exec(text);
+  classData.course_name = nameIn(days ? text.slice(0, days.index) : text);
+  if (days?.[1]) classData.days = parseDays(days[1]);
+  // A day named inside the course's own name ("The Sun and Stars") is not when it meets.
+  else if (!classData.course_name) classData.days = extractDays(line) ?? [];
+}
+
+/** The text after the course code that opens a line. */
+const afterCode = (line: string): string => {
+  const m = COURSE_CODE_RE.exec(line);
+  return m ? line.slice(m.index + m[0].length) : '';
+};
+
+// ============================================================================
 // FORMAT DETECTION
 // ============================================================================
 
@@ -658,6 +731,7 @@ function parseTableFormat(lines: string[], semester: string, hints: FormatHints)
       id: generateId(),
       course_code: courseCode,
       semester,
+      source: cols.map((c) => c.trim()).filter(Boolean).join(' · '),
     };
 
     if (hasColumnMap) {
@@ -703,6 +777,9 @@ function parseTableFormat(lines: string[], semester: string, hints: FormatHints)
 
 /** Infer column meanings from the content itself (no header row) */
 function inferColumnsFromContent(cols: string[], courseCodeIdx: number, classData: Partial<ParsedClass>): void {
+  // The code's own cell may carry the name, and more, after it.
+  detailsBesideCode(cols[courseCodeIdx] ?? '', afterCode(cols[courseCodeIdx] ?? ''), classData);
+  extractInlineDetails(afterCode(cols[courseCodeIdx] ?? '').replace(classData.course_name || '', ''), classData);
   for (let j = 0; j < cols.length; j++) {
     if (j === courseCodeIdx) continue;
     const col = cols[j]?.trim();
@@ -713,6 +790,10 @@ function inferColumnsFromContent(cols: string[], courseCodeIdx: number, classDat
       const times = parseTimeRange(col);
       classData.start_time = times.start;
       classData.end_time = times.end;
+      const parts = aroundTheTime(col);
+      if (parts?.days?.length && !classData.days?.length) classData.days = parts.days;
+      const place = parts && !classData.location ? placeIn(parts.after) : null;
+      if (place) Object.assign(classData, place);
       continue;
     }
 
@@ -738,7 +819,7 @@ function inferColumnsFromContent(cols: string[], courseCodeIdx: number, classDat
     }
 
     // Days pattern (short: MWF, TTh)
-    if ((!classData.days || classData.days.length === 0) && /^[MTWRFSauhe]{1,7}$/i.test(col)) {
+    if ((!classData.days || classData.days.length === 0) && (/^[MTWRFSauhe]{1,7}$/i.test(col) || FULL_DAY_RE.exec(col)?.[0] === col)) {
       const days = parseDays(col);
       if (days.length > 0) {
         classData.days = days;
@@ -766,6 +847,15 @@ function inferColumnsFromContent(cols: string[], courseCodeIdx: number, classDat
       }
     }
 
+    // "Duke 208" after the name or the time is a room; before either it may be a name ("Calculus 2").
+    if (!classData.location && (classData.course_name || classData.start_time)) {
+      const place = placeIn(col);
+      if (place) {
+        Object.assign(classData, place);
+        continue;
+      }
+    }
+
     // Instructor (contains Dr., Prof., or looks like a name)
     if (!classData.instructor && INSTRUCTOR_RE.test(col)) {
       classData.instructor = col;
@@ -786,6 +876,8 @@ function inferColumnsFromContent(cols: string[], courseCodeIdx: number, classDat
 function parseMultiLineFormat(lines: string[], semester: string): ParsedClass[] {
   const classes: ParsedClass[] = [];
   let currentClass: Partial<ParsedClass> | null = null;
+  /** The open class's code is written in capitals. */
+  let shouted = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -793,7 +885,9 @@ function parseMultiLineFormat(lines: string[], semester: string): ParsedClass[] 
 
     // Anchored: only a code at the START of the line opens a new class. See
     // parseLeadingCourseCode — an indented "Smith Hall 201" used to open one.
-    const courseCode = parseLeadingCourseCode(line);
+    // Codes in capitals make "Duke 208", under a class whose time is known, its room and not another class.
+    const isRoom = shouted && !!currentClass?.start_time && !currentClass.location && /^[A-Z][a-z]+\s+\d{1,4}[A-Za-z]?$/.test(line);
+    const courseCode = isRoom ? '' : parseLeadingCourseCode(line);
 
     if (courseCode) {
       // Flush previous class
@@ -807,24 +901,24 @@ function parseMultiLineFormat(lines: string[], semester: string): ParsedClass[] 
       // with semester:'' and the caller fell back to detectSemester(''), which
       // is a guess from today's date. A schedule that states its own term was
       // having that term thrown away and replaced with a worse one.
-      currentClass = { course_code: courseCode, semester };
-
-      // Extract course name (text after code, before time/days)
-      const codeEndIdx = line.search(COURSE_CODE_RE);
-      if (codeEndIdx !== -1) {
-        const codeLen = courseCode.replace(/\s/g, '').length;
-        const afterCode = line.substring(codeEndIdx + codeLen).trim();
-        // Take text before any time pattern, day pattern, or credits
-        const nameMatch = afterCode.match(/^[-–—|:,]?\s*([A-Za-z][A-Za-z\s&,()/']+?)(?=\s*[-–—|]|\s+[MTWRF]{1,5}|\s+\d{1,2}:\d{2}|\s+\d\s*(?:cr|unit|hr)|$)/i);
-        if (nameMatch && nameMatch[1] && nameMatch[1].trim().length > 1) {
-          currentClass.course_name = nameMatch[1].trim();
-        }
-      }
+      currentClass = { course_code: courseCode, semester, source: line };
+      shouted = /^[^a-z]*$/.test(line.match(COURSE_CODE_RE)?.[1] ?? '');
+      detailsBesideCode(line, afterCode(line), currentClass);
+      const named = !!currentClass.course_name;
 
       // Extract everything else from same line
-      extractInlineDetails(line, currentClass);
+      extractInlineDetails(named && !currentClass.days?.length ? afterCode(line).replace(currentClass.course_name!, '') : line, currentClass);
     } else if (currentClass) {
+      if (!looksLikeMetadata(line)) currentClass.source = `${currentClass.source} · ${line}`;
       // Continue extracting details for current class from subsequent lines
+      const parts = aroundTheTime(line);
+      if (parts?.days?.length && !currentClass.days?.length) currentClass.days = parts.days;
+      if (!currentClass.location) {
+        // After the time, or a line of its own: one that names a building, or any place once the name and the time are known.
+        const alone = LOCATION_WORD_RE.test(line) || (!!currentClass.course_name && !!currentClass.start_time);
+        const place = parts ? placeIn(parts.after) : alone ? placeIn(line) : null;
+        if (place) Object.assign(currentClass, place);
+      }
       extractInlineDetails(line, currentClass);
 
       // Course name fallback: if still missing, use a descriptive line.
@@ -916,6 +1010,7 @@ function tryParseCompactLine(line: string, semester: string): Partial<ParsedClas
     start_time: time.start,
     end_time: time.end,
     semester,
+    source: line,
   };
 
   const loc = extractLocation(line);
@@ -980,6 +1075,7 @@ function fillDefaults(partial: Partial<ParsedClass>): ParsedClass {
     room: partial.room || '',
     credits: partial.credits ?? null,
     semester: partial.semester || '',
+    ...(partial.source ? { source: partial.source } : {}),
   };
 }
 
@@ -1066,7 +1162,8 @@ export function detectSemester(text: string): string {
 // ============================================================================
 
 export function parseScheduleText(text: string): ParsedClass[] {
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  // No class takes a thousand characters: a longer line is cut, so junk pasted in can't hold the page up.
+  const lines = text.split('\n').map(l => l.trim().slice(0, 1000)).filter(l => l.length > 0);
   const semester = detectSemester(text);
   const hints = detectFormat(lines);
 

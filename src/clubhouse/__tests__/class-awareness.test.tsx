@@ -133,7 +133,7 @@ describe('Term sheet', () => {
     const onClose = vi.fn();
     sheet({}, onClose);
     expect(screen.getByRole('heading', { name: 'Fall 2026 term' })).toBeTruthy();
-    expect(screen.queryByText(/Suggested from your school’s usual calendar/)).toBeNull();
+    expect(screen.queryByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Save dates' }));
     await waitFor(() => expect(actions.saveTerm).toHaveBeenCalledTimes(1));
     expect(actions.saveTerm).toHaveBeenCalledWith({ teamId: 'team-1', id: 't1', label: 'Fall 2026', classesStart: '2026-08-24', classesEnd: '2026-12-11', examsEnd: '2026-12-18', timeZone: 'America/New_York' });
@@ -156,12 +156,12 @@ describe('Term sheet', () => {
     expect(actions.saveTerm.mock.calls[1]![0]).toMatchObject({ id: 't1', classesEnd: '2026-12-11' });
   });
 
-  it('a new term prefills the label’s usual window and says it is a suggestion until a date changes', async () => {
+  it('a new term prefills the label’s usual window and says they are typical dates, not the college’s own, until a date changes (CAL-C71)', async () => {
     sheet({ editing: null, label: 'Fall 2026' });
     expect((screen.getByLabelText('Classes start') as HTMLInputElement).value).toBe('2026-08-20');
-    expect(screen.getByText(/Suggested from your school’s usual calendar/)).toBeTruthy();
+    expect(screen.getByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeTruthy();
     set('Last day of classes', '2026-12-10');
-    expect(screen.queryByText(/Suggested from your school’s usual calendar/)).toBeNull();
+    expect(screen.queryByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeNull();
   });
 
   /** A term the form refuses before anything is sent: the sentence, under its number, and no save. */

@@ -4,7 +4,6 @@ import { useId, useMemo, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import {
   CH_DAYS,
-  CH_WEEKDAYS,
   DAY_SHORT,
   checkDraft,
   conflictsOf,
@@ -98,8 +97,6 @@ export function ClassForm({
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
-  // The days offered are the weekdays, and a weekend day the class already has (an import can save one), so it can be taken off.
-  const offered = CH_DAYS.filter((d) => (CH_WEEKDAYS as readonly string[]).includes(d) || initial.days.includes(d));
 
   const others = useMemo(() => classes.filter((c) => c.id !== editing?.id), [classes, editing]);
   const issues = useMemo(() => checkDraft(v, others, editing?.id ?? null, term.label), [v, others, editing, term.label]);
@@ -245,8 +242,8 @@ export function ClassForm({
             <span className="ch-field__label" id={id('days-l')}>
               Days
             </span>
-            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1} style={{ ['--ch-cl-pick' as string]: offered.length }}>
-              {offered.map((d) => (
+            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1} style={{ ['--ch-cl-pick' as string]: CH_DAYS.length }}>
+              {CH_DAYS.map((d) => (
                 <button data-ctl="CTL-P012-009"
                   key={d}
                   type="button"

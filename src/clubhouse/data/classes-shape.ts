@@ -250,6 +250,17 @@ export function classClashes(classes: readonly ChClass[], currentTerm = ''): ChC
   return out;
 }
 
+/** The clashes as the card reads them, each once: a doubled import makes the same line twice (L-071). Its length is the count, wherever one is shown. */
+export function clashLines(clashes: readonly ChClassClash[]): ChClassClash[] {
+  const seen = new Set<string>();
+  return clashes.filter((x) => {
+    const key = [[x.a.code || x.a.name, x.b.code || x.b.name].sort().join('+'), x.days.join(','), x.start, x.end].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function toChClass(row: ChClassRow, tone: ChTone): ChClass {
   const { code, name } = parseClassName(row.class_name);
   const place = cleanPlace(row.building, row.room);
@@ -359,6 +370,17 @@ export const inTermLabel = (c: Pick<ChClass, 'semester'>, label: string, current
 
 /** In this term, or saved with no term. */
 export const inTerm = (c: Pick<ChClass, 'semester'>, term: Pick<ChTerm, 'label'>) => inTermLabel(c, term.label, term.label);
+
+/** The classes of this term, of terms that are over, and of the rest: a term still to come, or one whose name can't be read. */
+export function splitByTerm<T extends Pick<ChClass, 'semester'>>(classes: readonly T[], term: Pick<ChTerm, 'label' | 'start'>, teamTerms: readonly TeamTermDates[] = []): { now: T[]; past: T[]; later: T[] } {
+  const out = { now: [] as T[], past: [] as T[], later: [] as T[] };
+  for (const c of classes) {
+    if (inTerm(c, term)) out.now.push(c);
+    else if ((termWindow(c.semester ?? '', teamTerms)?.end ?? '9999') < term.start) out.past.push(c);
+    else out.later.push(c);
+  }
+  return out;
+}
 
 /** The last day of a class's own term (the calendar sync's window for it), or the current term's end when its label can't be read. */
 export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'end'>, teamTerms: readonly TeamTermDates[] = []) =>
@@ -704,6 +726,8 @@ export interface ChImportRow extends ChClassInput {
   arranged?: boolean;
   /** The schedule's end read as a morning time before the start, so it was moved twelve hours on (6:00 to 8:45 is 8:45 PM). Cleared once the row is edited. */
   endMoved?: boolean;
+  /** The pasted line or lines it was read from, shown beside what was read. A picture has none. */
+  source?: string;
 }
 
 /** What to check on a row before it is imported. One that `holds` keeps the import back until it is fixed, answered or removed. */
@@ -817,6 +841,7 @@ export function toImportRow(p: ParsedClass): ChImportRow {
     notes: '',
     color: p.color ?? null,
     ...(endMoved ? { endMoved } : {}),
+    ...(p.source ? { source: p.source } : {}),
   };
 }
 

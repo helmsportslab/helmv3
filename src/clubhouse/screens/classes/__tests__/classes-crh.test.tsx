@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChClass, ChTerm, ChWeek } from '../../../data/classes-shape';
-import { meetingsOn, soonItems, TermCard, TodayCard } from '../ClassesCrh';
+import { groupConflicts, conflictsOf, type ChTeamEvent } from '../../../data/classes-shape';
+import { meetingsOn, OverlapsCardCrh, soonItems, TermCard, TodayCard } from '../ClassesCrh';
 
 vi.mock('../../../lib/use-clock', () => ({ useChClock: () => '12' }));
 afterEach(cleanup);
@@ -58,5 +59,33 @@ describe('TodayCard', () => {
     expect(strip.getAttribute('data-ch-code')).toBeNull();
     expect(container.textContent).not.toMatch(/No classes today/);
     expect(container.querySelectorAll('.ch-cl-tr__t b.ch-num')).toHaveLength(1);
+  });
+});
+
+describe('CAL-C73 the day bar and the overlap rows say what is there', () => {
+  const bar = (over: Partial<ChClass>[]) => {
+    const { container } = render(<TodayCard classes={over.map((o, i) => cls(`c${i}`, { code: `C ${i}`, ...o }))} term={TERM} todayIso="2026-11-02" week={WEEK} onOpen={() => {}} />);
+    return { ribbon: screen.getByRole('img', { name: /^Monday from/ }), axis: [...container.querySelectorAll('.ch-cl-ribbon__axis span')].map((x) => x.textContent!.trim()) };
+  };
+  it('a class at 6 PM is on the bar, whole, and the bar says it runs to the end of it', () => {
+    const { ribbon, axis } = bar([{ start: '09:00', end: '10:00' }, { start: '18:00', end: '19:15' }]);
+    expect(ribbon.getAttribute('aria-label')).toBe('Monday from 7 AM to 8 PM');
+    expect(axis[0]).toBe('7 AM');
+    expect(axis.at(-1)).toBe('8 PM');
+    const late = ribbon.querySelectorAll('i')[1] as HTMLElement;
+    expect(parseFloat(late.style.left)).toBeCloseTo((11 / 13) * 100, 3);
+    expect(parseFloat(late.style.width)).toBeCloseTo((1.25 / 13) * 100, 3);
+  });
+  it('a class before 7 AM opens the bar early', () => {
+    expect(bar([{ start: '06:15', end: '07:30' }]).ribbon.getAttribute('aria-label')).toBe('Monday from 6 AM to 5 PM');
+  });
+  it('an ordinary day keeps 7 AM to 5 PM', () => {
+    expect(bar([{ start: '09:00', end: '10:00' }]).axis).toEqual(['7 AM', '10', '1 PM', '5 PM']);
+  });
+  it('an overlap wears its event’s own icon: a practice is a flag, travel is a bus', () => {
+    const ev = (id: string, type: string): ChTeamEvent => ({ id, title: type, type, startDate: '2026-11-02', startMin: 540, endDate: '2026-11-02', endMin: 600, allDay: false, where: null });
+    const classes = [cls('a')];
+    const { container } = render(<OverlapsCardCrh groups={groupConflicts(conflictsOf(classes, [ev('p', 'practice'), ev('t', 'travel')], WEEK.dates), classes)} error={false} onRetry={() => {}} />);
+    expect([...container.querySelectorAll('.ch-cl-ov__ic svg')].map((x) => x.getAttribute('class'))).toEqual([expect.stringContaining('lucide-flag'), expect.stringContaining('lucide-bus')]);
   });
 });

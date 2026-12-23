@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, inTerm, orderClasses, shortDay, syncStartFor, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
+import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, inTerm, orderClasses, shortDay, splitByTerm, syncStartFor, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { Button, IconButton } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -68,6 +69,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const [asking, setAsking] = useState<ChClass | null>(null);
   // "Delete all classes" is asked once for the whole list (CH-12503).
   const [askingAll, setAskingAll] = useState(false);
+  // The two lists under this term's classes (CAL-C74): terms that are over wait closed, terms still to come are open.
+  const [showing, setShowing] = useState({ past: false, later: true });
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<{ classes: ChClass[]; skipped: string[] } | null>(null);
   // The server sent fresh classes (Try again): they win over what this page holds.
@@ -281,19 +284,21 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   });
 
   // ── What the sheets and cards need ─────────────────────────────────────────
+  // The page is about one term: its heading, its list, its overlaps and Delete all count this term's classes. The rest are listed under it.
+  const shelf = useMemo(() => splitByTerm(classes, term, data.teamTerms), [classes, term, data.teamTerms]);
   const conflicts = useMemo(
     () =>
       week.error
         ? []
         : conflictsOf(
-            classes.filter((c) => inTerm(c, term)),
+            shelf.now,
             week.events,
             week.dates,
           ),
-    [classes, week, term],
+    [shelf, week],
   );
   const groups = useMemo(() => groupConflicts(conflicts, classes), [conflicts, classes]);
-  const clashes = useMemo(() => classClashes(classes, term.label), [classes, term.label]);
+  const clashes = useMemo(() => clashLines(classClashes(shelf.now, term.label)), [shelf, term.label]);
   const failedList = classes.filter((c) => failedSync.has(c.id));
   const importedNow = imported && { ...imported, classes: imported.classes.map((c) => classes.find((x) => x.id === c.id) ?? c) };
   const importSync = sync.pending ? 'syncing' : importedNow?.classes.some((c) => failedSync.has(c.id)) ? 'failed' : 'ok';
@@ -319,59 +324,86 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   };
   // One write at a time: a save, an import or a calendar sync running beside a delete of everything would put back what was just taken off.
   const busy = save.pending || remove.pending || doImport.pending || sync.pending || removeAll.pending;
-  const inOtherTerm = classes.filter((c) => !inTerm(c, term)).length;
   const askRemove = (c: ChClass) => {
     setOpenId(null);
     setAsking(c);
   };
-  const days = timetableDays(classes);
+  const days = timetableDays(shelf.now);
   const teamDays = new Set(week.error ? [] : conflicts.filter((x) => week.dates.includes(x.date)).map((x) => dayToken(x.date)));
+  const card = (c: ChClass, on: readonly string[]) => (
+    <ClassCard
+      key={c.id}
+      days={on}
+      teamDays={teamDays}
+      c={c}
+      todayIso={todayIso}
+      term={term}
+      overlaps={conflicts.filter((x) => x.classId === c.id)}
+      unsynced={failedSync.has(c.id)}
+      onOpen={(x) => {
+        chTrail('classes open');
+        setOpenId(x.id);
+      }}
+    />
+  );
+  // One row that opens in place, and the same cards under it.
+  const otherTerms = (which: 'past' | 'later', name: string, list: ChClass[]) =>
+    list.length > 0 && (
+      <div className="ch-cl-terms">
+        <button
+          data-ctl="CTL-P012-070"
+          type="button"
+          className="ch-cl-terms__h"
+          aria-expanded={showing[which]}
+          onClick={() => setShowing((s) => ({ ...s, [which]: !s[which] }))}
+        >
+          <span>{`${name}, ${list.length} ${pluralWord(list.length, 'class', 'classes')}`}</span>
+          <Icon icon={ChevronDown} size={16} className="ch-chev" />
+        </button>
+        {showing[which] && (
+          <div className="ch-cl-deck">
+            <ListPresence>{list.map((c) => card(c, timetableDays(list)))}</ListPresence>
+          </div>
+        )}
+      </div>
+    );
   const deck = (
     <section className="ch-cl-yours" aria-labelledby="ch-cl-deck-h">
       {/* The binders' heading carries the count and the one way out of a whole schedule (CH-12503): a destructive row in the
           More menu, never loose red words on the page. The key is off while any write runs. The warning comes before the question (CH-12704). */}
       <div className="ch-cl-yours__h">
         <h2 id="ch-cl-deck-h">
-          Your classes<span className="ch-num">{classes.length}</span>
+          Your classes<span className="ch-num">{shelf.now.length}</span>
         </h2>
-        <Menu
-          label="More for your classes"
-          items={[
-            {
-              label: 'Delete all classes',
-              icon: Trash2,
-              danger: true,
-              feel: 'warning',
-              onSelect: () => {
-                chTrail('classes delete all');
-                setAskingAll(true);
+        {shelf.now.length > 0 && (
+          <Menu
+            label="More for your classes"
+            items={[
+              {
+                label: 'Delete all classes',
+                icon: Trash2,
+                danger: true,
+                feel: 'warning',
+                onSelect: () => {
+                  chTrail('classes delete all');
+                  setAskingAll(true);
+                },
               },
-            },
-          ]}
-          trigger={(p) => <IconButton data-ctl="CTL-P012-021" icon={Ellipsis} label="More for your classes" menu={p} disabled={busy} />}
-        />
+            ]}
+            trigger={(p) => <IconButton data-ctl="CTL-P012-021" icon={Ellipsis} label="More for your classes" menu={p} disabled={busy} />}
+          />
+        )}
       </div>
       {/* CH-12801: the page is labelled by "Classes"; each binder is one button. */}
-      <div className="ch-cl-deck">
-        <ListPresence>
-        {classes.map((c) => (
-          <ClassCard
-            key={c.id}
-            days={days}
-            teamDays={teamDays}
-            c={c}
-            todayIso={todayIso}
-            term={term}
-            overlaps={conflicts.filter((x) => x.classId === c.id)}
-            unsynced={failedSync.has(c.id)}
-            onOpen={(x) => {
-              chTrail('classes open');
-              setOpenId(x.id);
-            }}
-          />
-        ))}
-        </ListPresence>
-      </div>
+      {shelf.now.length ? (
+        <div className="ch-cl-deck">
+          <ListPresence>{shelf.now.map((c) => card(c, days))}</ListPresence>
+        </div>
+      ) : (
+        <p className="ch-cl-terms__none" data-ch-code="CH-12309">{`No classes for ${term.label} yet.`}</p>
+      )}
+      {otherTerms('later', 'Later terms', shelf.later)}
+      {otherTerms('past', 'Past terms', shelf.past)}
     </section>
   );
 
@@ -483,7 +515,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       ) : (
         <>
           <SectionBoundary surface="classes.term" label="The term overview" code="CH-12203">
-            <TermCard desk={!phone} term={term} classes={classes} week={week} todayIso={todayIso} overlaps={conflicts.length + clashes.length} overlapsError={week.error} onOverlaps={() => chScrollIntoView(document.getElementById('ch-cl-overlaps'), reduced)} />
+            <TermCard desk={!phone} term={term} classes={classes} week={week} todayIso={todayIso} overlaps={groups.length + clashes.length} overlapsError={week.error} onOverlaps={() => chScrollIntoView(document.getElementById('ch-cl-overlaps'), reduced)} />
           </SectionBoundary>
           {phone ? (
             <>
@@ -602,9 +634,10 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         code="CH-12503"
         title="Delete all classes?"
         description={
-          classes.length === 1
-            ? `${classes[0] ? label(classes[0]) : 'This class'} comes off your schedule and your calendar. This can’t be undone.`
-            : `All ${classes.length} classes come off your schedule and your calendar${inOtherTerm ? `, including ${inOtherTerm} from another term` : ''}. This can’t be undone.`
+          (shelf.now.length === 1
+            ? `${shelf.now[0] ? label(shelf.now[0]) : 'This class'} comes off your schedule and your calendar.`
+            : `All ${shelf.now.length} ${shelf.now.length < classes.length ? `${term.label} ` : ''}classes come off your schedule and your calendar.`) +
+          `${shelf.now.length < classes.length ? ' Your classes from other terms stay.' : ''} This can’t be undone.`
         }
         footer={
           <>
@@ -612,7 +645,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
               Keep them
             </Button>
             {/* The warning came with the question (D-70): the yes is silent, and the result answers. */}
-            <Button data-ctl="CTL-P012-031" variant="danger" busy={removeAll.pending} disabled={classes.length === 0} feel={null} onClick={() => void removeAll.run(classes.map((c) => c.id))}>
+            <Button data-ctl="CTL-P012-031" variant="danger" busy={removeAll.pending} disabled={shelf.now.length === 0} feel={null} onClick={() => void removeAll.run(shelf.now.map((c) => c.id))}>
               {removeAll.pending ? 'Deleting…' : 'Delete all classes'}
             </Button>
           </>

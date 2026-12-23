@@ -162,7 +162,7 @@ export function TermSheet({
             {bad.message}
           </span>
         )}
-        {suggested && !bad && <span className="ch-field__help">Suggested from your school’s usual calendar. Check against the academic calendar.</span>}
+        {suggested && !bad && <span className="ch-field__help">These are typical dates. Check them against your college’s calendar.</span>}
       </form>
     </Modal>
   );

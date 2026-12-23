@@ -251,8 +251,8 @@
 }
 .ch-cl-daypick {
   display: grid;
-  /* Five weekdays, and a weekend day too when the class being edited already meets on one. */
-  grid-template-columns: repeat(var(--ch-cl-pick, 5), 1fr);
+  /* All seven days, the weekend last. */
+  grid-template-columns: repeat(var(--ch-cl-pick, 7), 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: var(--ch-radius-lg);
@@ -671,6 +671,13 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
+}
+.ch-cl-rv__b > .ch-cl-rv__from {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .ch-cl-rv__b em {
   display: inline-flex;
@@ -1477,7 +1484,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   background: var(--ch-cl-team-mark);
   box-shadow: none;
 }
-/* Each label at its hour on the 7 to 5 scale, not spread evenly (CRH-15). */
+/* Each label at its hour on the bar's own scale, not spread evenly (CRH-15). */
 [data-ch-crh='on'] .ch-cl-ribbon__axis {
   position: relative;
   display: block;
@@ -1780,6 +1787,27 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
 }
+/* The other terms, under this one: a plain row that opens the same cards in place. */
+.ch-cl-terms {
+  display: grid;
+  gap: 8px;
+}
+.ch-cl-terms__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font: var(--ch-type-body);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-secondary);
+  text-align: start;
+}
+.ch-cl-terms__none {
+  margin: 0;
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+}
 .ch-cl-dgrid__side {
   display: grid;
   gap: 12px;
@@ -1812,7 +1840,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 [data-ch-crh='on'] .ch-cl-ribbon__axis > span.is-at {
   transform: translateX(-50%);
 }
-/* A class wholly outside 7 to 5 still shows at the end it's past, or the ribbon claims a free evening (CRH-27). */
+/* A block wholly outside the bar's hours still shows at the end it's past, or the ribbon claims a free evening (CRH-27). */
 [data-ch-crh='on'] .ch-cl-ribbon i.is-out {
   min-width: 6px;
 }
