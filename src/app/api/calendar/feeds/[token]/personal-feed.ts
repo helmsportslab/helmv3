@@ -1,5 +1,5 @@
 import type { createAdminClient } from '@/lib/supabase/admin';
-import { expandBusyDates } from '@/clubhouse/screens/calendar/model';
+import { expandBusyDates } from '@/lib/calendar/span-dates';
 import { CLASS_EVENT_TYPE, classTag, stripClassTag } from '@/lib/calendar/class-events';
 import { isMeetingEvent } from '@/lib/calendar/meeting-visibility';
 import { getValidTimezone } from '@/lib/calendar/timezone';

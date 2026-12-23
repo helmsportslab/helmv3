@@ -501,7 +501,8 @@ until you publish"; the next New event offers it back (Use draft, Start fresh).
 Publishing, Start fresh and Discard forget it, and sign-out removes it. Edits of
 saved events, Duplicates, moved blocks and seeded plans keep no draft. The
 tournament details are not kept.
-Attendance marks that did not save stay Unsaved and the button offers the rest
+An attendance mark saves as it is tapped. One that did not save stays Unsaved,
+is kept while the app is open, Back included, and the button offers the rest
 (61203). The view and the day live in the address (60102); the open event does
 not, so a reload keeps the week and not the panel. The people filter and the
 jump panel are local to the open page and are not kept. Open, not fixed: the
@@ -514,7 +515,7 @@ form. Read in the code, not reproduced.
 | --- | --- | --- | --- |
 | 61201 | CH-6503 | `CLOSING_THE_EVENT_EDITOR_WITH_CHANGES` | Closing the event editor with changes |
 | 61202 | — | `FORM_KEPT_ON_FAILURE` | A publish, save or busy-time add that fails leaves the editor or sheet open with every field as typed; nothing is cleared until the write lands. |
-| 61203 | — | `ATTENDANCE_MARKS_KEPT_ON_A_PARTIAL_SAVE` | Saving attendance saves each changed mark on its own: the marks that saved show as Saved, the ones that did not stay Unsaved, and the button offers to save what is left ("Save attendance · 1"). |
+| 61203 | — | `ATTENDANCE_MARKS_KEPT_ON_A_PARTIAL_SAVE` | Each attendance mark saves on its own as it is tapped: the marks that saved show as Saved, the ones that did not stay Unsaved, and the button offers to save what is left ("Save attendance · 1"). |
 
 ## 13 — Optimistic UI
 
@@ -524,7 +525,8 @@ A player's reply shows the moment it is tapped and goes back to the last
 confirmed answer if the server refuses (61301). Removing a file takes it off the
 list at once and puts it back if the server refuses (61302). Nothing else is
 optimistic: an event waits for its write and the editor stays open until it
-lands, and attendance marks are local until Save.
+lands. An attendance mark saves as it is tapped, and its row says Saving…, Saved
+or Unsaved (2026-12-22).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
