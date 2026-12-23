@@ -630,6 +630,16 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/preview/PreviewRoundRecover.tsx",
+      "group": "preview",
+      "exports": [
+        "PreviewRoundRecover"
+      ],
+      "styles": [],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/preview/PreviewRounds.tsx",
       "group": "preview",
       "exports": [
@@ -1937,13 +1947,6 @@
         "TournamentSection"
       ],
       "styles": [
-        "src/clubhouse/styles/calendar.css",
-        "src/clubhouse/styles/controls.css",
-        "src/clubhouse/styles/messages-details.css",
-        "src/clubhouse/styles/messages.css",
-        "src/clubhouse/styles/practice-builder-head.css",
-        "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/tournament-fields.css",
         "src/clubhouse/styles/tournaments-lineup.css"
       ],
@@ -2024,6 +2027,7 @@
         "src/clubhouse/styles/stats-ledger.css",
         "src/clubhouse/styles/stats-redesign.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournament-fields.css",
         "src/clubhouse/styles/tournaments-desk.css",
         "src/clubhouse/styles/tournaments-live.css",
         "src/clubhouse/styles/ui.css"
@@ -6974,6 +6978,7 @@
         "src/clubhouse/styles/rounds.css",
         "src/clubhouse/styles/settings.css",
         "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournament-fields.css",
         "src/clubhouse/styles/tournaments-live.css"
       ],
       "examples": [],
@@ -14740,6 +14745,19 @@
       "fixture": "Contextual module"
     },
     {
+      "file": "src/clubhouse/shell/BellPane.tsx",
+      "group": "shell",
+      "exports": [
+        "BellPane"
+      ],
+      "styles": [
+        "src/clubhouse/styles/bell-focus.css",
+        "src/clubhouse/styles/glass.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
       "file": "src/clubhouse/shell/BellSheet.tsx",
       "group": "shell",
       "exports": [
@@ -14748,6 +14766,18 @@
       "styles": [
         "src/clubhouse/styles/bell-focus.css",
         "src/clubhouse/styles/glass.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
+    },
+    {
+      "file": "src/clubhouse/shell/BellSkeleton.tsx",
+      "group": "shell",
+      "exports": [
+        "BellSkeleton"
+      ],
+      "styles": [
+        "src/clubhouse/styles/bell-focus.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -15088,9 +15118,22 @@
       ],
       "styles": [
         "src/clubhouse/styles/base.css",
+        "src/clubhouse/styles/calendar.css",
+        "src/clubhouse/styles/class-awareness.css",
         "src/clubhouse/styles/coachhelm-ask-v2.css",
+        "src/clubhouse/styles/goals.css",
+        "src/clubhouse/styles/hub.css",
+        "src/clubhouse/styles/messages-details.css",
+        "src/clubhouse/styles/messages-inbox.css",
+        "src/clubhouse/styles/messages.css",
         "src/clubhouse/styles/practice.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/qualifiers.css",
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/stats-ledger.css",
+        "src/clubhouse/styles/stats-redesign.css",
+        "src/clubhouse/styles/stats.css",
+        "src/clubhouse/styles/tournaments-desk.css",
+        "src/clubhouse/styles/ui.css"
       ],
       "examples": [],
       "fixture": "Contextual module"
@@ -15954,6 +15997,18 @@
         "Avatar"
       ],
       "fixture": "Shared gallery example"
+    },
+    {
+      "file": "src/clubhouse/ui/AvatarPhoto.tsx",
+      "group": "ui",
+      "exports": [
+        "AvatarPhoto"
+      ],
+      "styles": [
+        "src/clubhouse/styles/ui.css"
+      ],
+      "examples": [],
+      "fixture": "Contextual module"
     },
     {
       "file": "src/clubhouse/ui/Badge.tsx",
@@ -17548,7 +17603,8 @@
         "src/clubhouse/styles/practice-builder-head.css",
         "src/clubhouse/styles/practice.css",
         "src/clubhouse/styles/settings.css",
-        "src/clubhouse/styles/shell.css"
+        "src/clubhouse/styles/shell.css",
+        "src/clubhouse/styles/tournament-fields.css"
       ],
       "examples": [
         "Switch"
@@ -39520,6 +39576,7 @@
       "file": "src/clubhouse/styles/tournament-fields.css",
       "classes": [
         "ch-qf-picker__head",
+        "ch-switch",
         "ch-tfx",
         "ch-tfx-banner__t",
         "ch-tfx-card",
@@ -40100,6 +40157,7 @@
         "ch-ask-cmp__send",
         "ch-avatar",
         "ch-avatar--ring",
+        "ch-avatar__photo",
         "ch-backlink",
         "ch-badge",
         "ch-badge--accent",
@@ -40736,6 +40794,14 @@
     {
       "name": "classes",
       "href": "/clubhouse-preview/classes"
+    },
+    {
+      "name": "course-history",
+      "href": "/clubhouse-preview/course-history"
+    },
+    {
+      "name": "round-recover",
+      "href": "/clubhouse-preview/round-recover"
     },
     {
       "name": "round",
