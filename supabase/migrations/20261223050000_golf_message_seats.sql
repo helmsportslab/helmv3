@@ -82,7 +82,9 @@ ALTER TABLE public.golf_conversation_participants
 ADD COLUMN IF NOT EXISTS sees_from timestamptz;
 
 COMMENT ON COLUMN public.golf_conversation_participants.sees_from IS
-'This person reads the conversation from here on. NULL reads all of it. Set when the seat is made (golf_participants_seat_start), never by a member afterwards.';
+'This person reads the conversation from here on. NULL reads all of it. Set '
+'when the seat is made (golf_participants_seat_start), never by a member '
+'afterwards.';
 
 CREATE OR REPLACE FUNCTION public.golf_participants_seat_start()
 RETURNS trigger
@@ -120,7 +122,9 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.golf_participants_seat_start() IS
-'Before insert on golf_conversation_participants: a seat in a conversation that already has messages starts now, or at the start the person adding chose, never earlier than their own.';
+'Before insert on golf_conversation_participants: a seat in a conversation '
+'that already has messages starts now, or at the start the person adding '
+'chose, never earlier than their own.';
 
 REVOKE ALL ON FUNCTION public.golf_participants_seat_start()
 FROM public, anon, authenticated;
@@ -143,7 +147,8 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.golf_my_seat_starts() IS
-'The signed-in person''s own seat starts by conversation, for the golf_messages read rule. Conversations they read in full are left out.';
+'The signed-in person''s own seat starts by conversation, for the '
+'golf_messages read rule. Conversations they read in full are left out.';
 
 REVOKE ALL ON FUNCTION public.golf_my_seat_starts() FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.golf_my_seat_starts()
@@ -323,6 +328,10 @@ AS $$
   END;
   $$;
 
+-- Plain, not CONCURRENTLY: the apply path runs this file in one transaction,
+-- where CONCURRENTLY is refused. Reads go on while it builds; saving a new
+-- attachment waits until this file commits.
+-- squawk-ignore require-concurrent-index-creation
 CREATE INDEX IF NOT EXISTS idx_golf_message_attachments_storage_path
 ON public.golf_message_attachments (storage_path);
 
@@ -350,7 +359,9 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.golf_message_file_readable(text, uuid) IS
-'Whether the signed-in person may open a file in golf-attachments: they uploaded it, or they can read a message, not deleted, that carries it and was sent by its uploader.';
+'Whether the signed-in person may open a file in golf-attachments: they '
+'uploaded it, or they can read a message, not deleted, that carries it and '
+'was sent by its uploader.';
 
 REVOKE ALL ON FUNCTION public.golf_message_file_readable(text, uuid)
 FROM public, anon;

@@ -44,21 +44,32 @@
 
 SET LOCAL lock_timeout = '3s';
 
+-- The key is on a brand-new column, so every row is null and the check has
+-- nothing to read. The file runs in one transaction, so NOT VALID and VALIDATE
+-- cannot be split across two. lock_timeout above caps the wait for the lock.
 ALTER TABLE public.golf_calendar_notifications
 ADD COLUMN IF NOT EXISTS message_id uuid
+-- squawk-ignore adding-foreign-key-constraint
 CONSTRAINT golf_calendar_notifications_message_id_fkey
 REFERENCES public.golf_messages (id) ON DELETE CASCADE;
 
 COMMENT ON COLUMN public.golf_calendar_notifications.message_id IS
-'The golf message a bell row is about. Null for other kinds of row and for message rows written before 20261223036000.'; -- noqa: LT05
+'The golf message a bell row is about. Null for other kinds of row and for '
+'message rows written before 20261223036000.';
 
 -- Not partial: PostgREST names the columns of an upsert's conflict target and
 -- cannot name a predicate. Null message ids never collide.
+-- Plain, not CONCURRENTLY: the apply path runs this file in one transaction,
+-- where CONCURRENTLY is refused, and ADD COLUMN above already holds this
+-- table's strongest lock until commit. The build reads the whole table once.
+-- squawk-ignore require-concurrent-index-creation
 CREATE UNIQUE INDEX IF NOT EXISTS golf_calendar_notifications_user_message_key
 ON public.golf_calendar_notifications USING btree (user_id, message_id);
 
 -- The unique index leads with the person. The trigger and the foreign key look
--- up by message alone.
+-- up by message alone. Plain for the same reason as above; every message_id is
+-- still null here, so there is nothing to put in it.
+-- squawk-ignore require-concurrent-index-creation
 CREATE INDEX IF NOT EXISTS idx_golf_calendar_notifications_message
 ON public.golf_calendar_notifications USING btree (message_id)
 WHERE message_id IS NOT NULL;
@@ -102,7 +113,8 @@ REVOKE ALL ON FUNCTION helm_private.golf_messages_sync_bell()
 FROM anon, authenticated;
 
 COMMENT ON FUNCTION helm_private.golf_messages_sync_bell() IS
-'Keeps the bell true to its message: a delete removes the message''s bell rows, an edit rewrites their text for people still in the conversation.'; -- noqa: LT05
+'Keeps the bell true to its message: a delete removes the message''s bell '
+'rows, an edit rewrites their text for people still in the conversation.';
 
 DROP TRIGGER IF EXISTS golf_messages_sync_bell ON public.golf_messages;
 CREATE TRIGGER golf_messages_sync_bell

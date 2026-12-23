@@ -97,7 +97,9 @@ AS $$
 $$;
 
 COMMENT ON FUNCTION public.hidden_from_me(public.golf_messages) IS
-'Whether the signed-in caller hid this message: they reported it, or blocked its sender. A coach''s post in their own Team Channel stays (the app covers it). Read as a column of golf_messages.';
+'Whether the signed-in caller hid this message: they reported it, or blocked '
+'its sender. A coach''s post in their own Team Channel stays (the app covers '
+'it). Read as a column of golf_messages.';
 
 REVOKE ALL ON FUNCTION public.hidden_from_me(public.golf_messages)
 FROM public, anon;
