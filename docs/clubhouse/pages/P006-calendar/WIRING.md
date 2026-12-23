@@ -109,9 +109,11 @@ refuses it as well (60806).
 | ACT-P006-NAVIGATE | Previous, Next, Today, the view switch, the title's date panel, a day header, a month cell | `go`, `step`, `goToday` | `loadCalendar` through the page, past the window | golf_events and the other loader tables | address 60102 · window 60302 · follows 60303 · busy 60301 · keys 62001 · fails 60613 |
 | ACT-P006-OPEN-EVENT | An event on the grid, in the agenda, in Summary, or by `?event=` | `open` | — | — | address 60102 · left the range 60405 |
 | ACT-P006-SEED-NEW-EVENT* | `?new=1` (`&with=`, `&type=`) from another page | `initialNew`, `initialWith`, `initialType` | — | — | seeds 60103 |
+| ACT-P006-EDIT-BUSY-TIME* | A busy block's panel › Edit › Save | `edit` (`calendar.editBusy`) | `updateCoachBlockedTime` | golf_coach_blocked_time | name 60503 · time 60504 · fails 60606 |
 | ACT-P006-REVIEW-OVERLAP* | Review (event panel, Summary), then Review new time or Keep as is | `Overlap`, `ctx.onEdit(event, proposal)` | — | — | overlap 61002 |
 | ACT-P006-HOURS-LIMITS* | Practice hours › the limits sheet › Save | `save` (`calendar.hours.saveLimits`) in `hours/sheets.tsx#LimitsSheet` | `saveHoursSettings` (`actions/hours.ts`) | golf_team_hours_settings | validation 60580 · lands 60980 · fails 60680 |
 | ACT-P006-HOURS-STANDARD* | Practice hours › the no times note › hours › Count it / Count them | `calendar.hours.saveStandard` in `hours/UntimedAsk.tsx` | `saveHoursSettings` (`actions/hours.ts`) | golf_team_hours_settings | validation CH-6180 · fails CH-6080 |
+| ACT-P006-HOURS-SEASON* | Practice hours › the season note › Use these dates | `calendar.hours.saveSeason` in `hours/SeasonAsk.tsx` | `saveHoursSettings` (`actions/hours.ts`) | golf_team_hours_settings | fails CH-6080 |
 | ACT-P006-HOURS-ADJUST* | Practice hours › an event › how it counts › Save | `save` (`calendar.hours.saveAdjustment`) in `hours/sheets.tsx#AdjustSheet` | `saveHoursAdjustment` (`actions/hours.ts`) | golf_hours_adjustments | validation 60581 · lands 60981 · fails 60681 |
 | ACT-P006-HOURS-EXPORT | Practice hours › Export | `ExportButton` in `PracticeHours` | `hoursCsv` (`hours/model.ts`) | a CSV file on the device | lands 60982 · fails 60682 |
 

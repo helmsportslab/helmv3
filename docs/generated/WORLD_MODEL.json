@@ -14229,6 +14229,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/calendar/removed-players.ts",
+          "anchor": "src/lib/supabase/admin"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/calendar/rsvp.ts",
           "anchor": "src/lib/supabase/admin"
         }
@@ -14324,6 +14329,11 @@
         {
           "kind": "import_graph",
           "path": "src/lib/calendar/meeting-invites.ts",
+          "anchor": "src/lib/supabase/chunk-ids"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/calendar/removed-players.ts",
           "anchor": "src/lib/supabase/chunk-ids"
         }
       ]

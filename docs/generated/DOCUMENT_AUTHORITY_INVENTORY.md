@@ -2640,6 +2640,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-22-term-dates-and-breaks.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/changes/2026-12-23-import-asks-first.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P012-classes/changes/2026-12-23-terms-and-edits.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/CHANGELOG.md` | current | - | - | yes | 1 |
 | `docs/clubhouse/pages/P013-coachhelm/CONTRACT.md` | current | - | - | yes | - |
 | `docs/clubhouse/pages/P013-coachhelm/DESIGN.md` | current | - | - | - | - |

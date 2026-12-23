@@ -335,6 +335,25 @@
       ]
     },
     {
+      "id": "ACT-P006-EDIT-BUSY-TIME",
+      "label": "Edit busy time (coach)",
+      "component": "src/clubhouse/screens/calendar/extras.tsx#BusySheet",
+      "handler": "edit (useAction calendar.editBusy)",
+      "useAction": "calendar.editBusy",
+      "service": "src/app/golf/actions/calendar-blocked-time.ts#updateCoachBlockedTime",
+      "data": [
+        "golf_coach_blocked_time"
+      ],
+      "bridge": {
+        "validation": 60503,
+        "validationTime": 60504,
+        "failure": 60606
+      },
+      "tests": [
+        "src/clubhouse/__tests__/calendar-audit.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P006-REMOVE-BUSY-TIME",
       "label": "Remove busy time, or the series (coach)",
       "component": "src/clubhouse/screens/calendar/extras.tsx#BusyDetail",
@@ -616,6 +635,24 @@
       "component": "src/clubhouse/screens/calendar/hours/UntimedAsk.tsx#UntimedAsk",
       "handler": "save (useAction calendar.hours.saveStandard)",
       "useAction": "calendar.hours.saveStandard",
+      "service": "src/app/golf/actions/hours.ts#saveHoursSettings",
+      "data": [
+        "golf_team_hours_settings (migration 20261115232000, held)"
+      ],
+      "bridge": {
+        "failure": 60680
+      },
+      "tests": [
+        "src/clubhouse/__tests__/practice-hours.test.tsx",
+        "src/app/golf/actions/__tests__/hours.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P006-HOURS-SEASON",
+      "label": "Set the season dates the practice hour limits use (coach)",
+      "component": "src/clubhouse/screens/calendar/hours/SeasonAsk.tsx#SeasonAsk",
+      "handler": "save (useAction calendar.hours.saveSeason)",
+      "useAction": "calendar.hours.saveSeason",
       "service": "src/app/golf/actions/hours.ts#saveHoursSettings",
       "data": [
         "golf_team_hours_settings (migration 20261115232000, held)"
