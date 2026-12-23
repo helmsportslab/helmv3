@@ -12,4 +12,5 @@ export const SAMPLE_COACH: Recipient = {
   program: 'mens',
   team_size: 10,
   current_software: 'spreadsheets',
+  competitor: 'Clippd',
 };

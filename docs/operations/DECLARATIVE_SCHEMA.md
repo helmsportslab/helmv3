@@ -27,6 +27,9 @@ role referenced by policies/grants that exists in production but was never
 captured by any migration — a local-dev-only fix for a real "applied but
 not recorded" gap.
 
+A function that a table needs to exist (a generated column or a check calls it,
+as `crm_school_key` is) goes in `shared/03_types.sql`, before the tables.
+
 ## Making a schema change
 
 1. Edit the relevant file(s) under `supabase/schemas/**`.

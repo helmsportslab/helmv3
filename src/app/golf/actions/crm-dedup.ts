@@ -84,6 +84,7 @@ const COACH_LINKS = [
   // An admin can read these rows but not change them, so they belong here and
   // not in the list above, where the update moved nothing and said it had.
   { table: 'crm_stage_transitions', column: 'coach_id' },
+  { table: 'crm_school_answers', column: 'coach_id' },
 ] as const;
 
 // Supabase typed client can't always narrow dynamic `.from(table)` calls; cast
