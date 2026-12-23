@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { BackStep } from './BackStep';
 import { SectionHeader } from './Header';
 import { Icon } from './Icon';
 
@@ -55,9 +55,9 @@ export function BackLink({ href, onClick, className, children, 'data-ctl': ctl }
     </>
   );
   return href ? (
-    <Link href={href} className={cls} data-ctl={ctl}>
+    <BackStep href={href} className={cls} data-ctl={ctl}>
       {body}
-    </Link>
+    </BackStep>
   ) : (
     <button type="button" className={cls} data-ctl={ctl} onClick={onClick}>
       {body}

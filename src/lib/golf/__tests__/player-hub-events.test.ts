@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Json } from '@/lib/types/database';
-import { parsePlayerHubEvents } from '../player-hub-events';
+import { hubEventsSince, parsePlayerHubEvents } from '../player-hub-events';
 
 const row = (over: Record<string, Json> = {}): Json => ({
   id: 'e1',
@@ -67,5 +67,13 @@ describe('parsePlayerHubEvents (get_player_hub_events returns Json)', () => {
     expect(parsePlayerHubEvents([42]).ok).toBe(false);
     expect(parsePlayerHubEvents([row({ start_time: null })]).ok).toBe(false);
     expect(parsePlayerHubEvents([row({ going_count: 'four' })]).ok).toBe(false);
+  });
+});
+
+describe('hubEventsSince (how far back the hub reads)', () => {
+  it('still reaches an all-day event at the end of its own day in the zone furthest behind', () => {
+    // 14 October, stored at 00:00 UTC; 11:59 PM that day in Hawaii is 09:59 UTC on the 15th.
+    const since = hubEventsSince(Date.parse('2026-10-15T09:59:00Z'));
+    expect(Date.parse(since)).toBeLessThanOrEqual(Date.parse('2026-10-14T00:00:00Z'));
   });
 });

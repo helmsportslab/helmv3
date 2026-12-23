@@ -271,7 +271,7 @@ Remind (new write) and the player's trip events (widen `tripEvents`).
    as named exceptions.
 2. **Shell**: `TeamHubTabs` (Segmented with badges + Swap slide + scroll
    memory), `HubStep`, `HubCount`, `use-count-up.ts` + a test for `bezierAt`.
-   Behind a flag, old bodies inside.
+   No flag: it replaces the old page.
 3. **States**: `hub-states.tsx` for every tab: loading, one failed, several
    failed (banner), each empty, first run.
 4. **Home** → **Announcements** → **Travel** → **Documents** → **Tasks**, each

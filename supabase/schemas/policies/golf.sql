@@ -192,6 +192,8 @@ CREATE POLICY "Players can view own round stats" ON "public"."golf_round_stats_c
    FROM "public"."golf_players"
   WHERE ("golf_players"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
 
+CREATE POLICY "golf_round_stats_cache_select_readable_rounds" ON "public"."golf_round_stats_cache" AS RESTRICTIVE FOR SELECT TO "authenticated" USING (("round_id" IN ( SELECT "public"."golf_readable_round_ids"() AS "golf_readable_round_ids")));
+
 CREATE POLICY "Players can view own stats" ON "public"."golf_player_stats_cache" FOR SELECT TO "authenticated" USING (("player_id" IN ( SELECT "golf_players"."id"
    FROM "public"."golf_players"
   WHERE ("golf_players"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
@@ -565,6 +567,8 @@ CREATE POLICY "golf_coaches_delete_own" ON "public"."golf_coaches" FOR DELETE US
 
 CREATE POLICY "golf_coaches_select" ON "public"."golf_coaches" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."shares_my_golf_organization"("organization_id")));
 
+CREATE POLICY "golf_coaches_select_current_members" ON "public"."golf_coaches" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."golf_organization_is_current"("organization_id")));
+
 CREATE POLICY "golf_coaches_update_own" ON "public"."golf_coaches" FOR UPDATE TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 
 CREATE POLICY "golf_coachhelm_settings_delete_coach" ON "public"."golf_coachhelm_settings" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
@@ -813,6 +817,9 @@ CREATE POLICY "golf_message_responses_update" ON "public"."golf_message_response
   WHERE (("m"."id" = "golf_message_responses"."message_id") AND "public"."golf_conversation_has_me"("m"."conversation_id")))))) WITH CHECK ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) AND (EXISTS ( SELECT 1
    FROM "public"."golf_messages" "m"
   WHERE (("m"."id" = "golf_message_responses"."message_id") AND "public"."golf_conversation_has_me"("m"."conversation_id"))))));
+
+-- An admin reads only the conversations they are in (HELD 20261223235000): it narrows "admin_read_all"
+CREATE POLICY "golf_messages_admin_in_conversation" ON "public"."golf_messages" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((( SELECT (NOT "public"."is_admin"())) OR ("conversation_id" IN ( SELECT "public"."user_conversation_ids"(( SELECT "auth"."uid"() AS "uid")) AS "user_conversation_ids"))));
 
 CREATE POLICY "golf_messages_delete" ON "public"."golf_messages" FOR DELETE TO "authenticated" USING (("sender_id" = ( SELECT "auth"."uid"() AS "uid")));
 
@@ -1397,7 +1404,7 @@ CREATE POLICY "golf_tournament_round_lineups_select_own" ON "public"."golf_tourn
   WHERE ("gp"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND "public"."is_golf_team_player"("team_id") AND (EXISTS ( SELECT 1
    FROM ("public"."golf_tournament_rounds" "r"
      JOIN "public"."golf_tournaments" "t" ON (("t"."id" = "r"."tournament_id")))
-  WHERE (("r"."round_event_id" = "golf_tournament_round_lineups"."round_event_id") AND ("t"."lineup_published_at" IS NOT NULL) AND ("t"."lineup_published_at" <= "now"())))));
+  WHERE (("r"."round_event_id" = "golf_tournament_round_lineups"."round_event_id") AND ("t"."lineup_published_at" IS NOT NULL) AND ("t"."lineup_published_at" <= "now"()))))));
 
 CREATE POLICY "golf_tournament_rounds_coach_write" ON "public"."golf_tournament_rounds" TO "authenticated" USING ("public"."is_golf_team_coach"("team_id")) WITH CHECK ("public"."is_golf_team_coach"("team_id"));
 

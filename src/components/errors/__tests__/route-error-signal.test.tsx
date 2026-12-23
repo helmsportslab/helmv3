@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/lib/recovery/client', async (orig) => ({ ...(await orig<object>()), requestRecovery: vi.fn(() => 'scheduled') }));
 vi.mock('@/lib/error-logging', async (orig) => ({ ...(await orig<object>()), logError: vi.fn(), logErrorToServer: vi.fn() }));
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => false }));
-vi.mock('@sentry/nextjs', () => ({ getReplay: () => ({ getReplayId: () => 'b'.repeat(32) }), addBreadcrumb: vi.fn(), setTag: vi.fn() }));
+vi.mock('@sentry/nextjs', () => ({ getClient: () => ({ getIntegrationByName: () => ({ getReplayId: () => 'b'.repeat(32) }) }), addBreadcrumb: vi.fn(), setTag: vi.fn() }));
 
 import { logError } from '@/lib/error-logging';
 import { configureSignals, flushSignals, resetSignalsForTests } from '@/clubhouse/lib/signal';

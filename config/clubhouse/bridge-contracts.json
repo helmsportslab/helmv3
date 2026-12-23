@@ -501,6 +501,17 @@
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
+    "id": 10711,
+    "page": "P001",
+    "category": 7,
+    "item": 11,
+    "name": "A_PAGES_LOADING_SCREEN_HAS_STOOD_FOR",
+    "chCode": "CH-1916",
+    "meaning": "A page's loading screen has stood for 4 seconds",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/shell.md"
+  },
+  {
     "id": 10790,
     "page": "P001",
     "category": 7,
@@ -929,7 +940,7 @@
     "name": "THE_CONNECTION_DROPS",
     "chCode": "CH-1706",
     "meaning": "The connection drops",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/shell.md"
   },
   {
@@ -1473,7 +1484,7 @@
     "category": 1,
     "item": 4,
     "name": "COACH_QUEUE_COUNTS_AS_ITS_SCREEN",
-    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
+    "meaning": "Coach Home's \"Waiting on you\" (under the head on desktop, in the phone's hero, and on the first run) counts each part with the read and rule of the screen that holds it, so the two show one number: pending join requests as the sidebar's Roster badge counts them, players who haven't accepted this week's events that still take an answer as Team Hub counts them (rsvpQueue; the words say \"not accepted\", HOME-10), overdue tasks as Team Hub's Tasks (taskStatus, overdueTaskCount) and posts awaiting an acknowledgement as its Announcements (unackedPostCount); then one item for each qualifier still open past its last day in the team's zone, which opens that qualifier (Qualifiers' own endedLive; QUAL-C13). Only parts above zero are drawn, in that order; with nothing waiting the row is not drawn. Each part reads on its own: one that fails is null, logged and left out, never 0 (CH-2220).",
     "status": "implemented",
     "where": "src/clubhouse/data/home-queue.ts#loadCoachQueue; src/clubhouse/data/hub.ts#rsvpQueue, overdueTaskCount, unackedPostCount; src/clubhouse/screens/home/CoachQueue.tsx#CoachQueue, queueParts",
     "tests": [
@@ -7220,7 +7231,7 @@
     "category": 8,
     "item": 7,
     "name": "REPLY_IS_FOR_INVITED_PLAYERS",
-    "meaning": "A player is offered one action, Accept (owner, 2026-12-03: \"RSVP for an event isn't important, just put accept or acknowledge\"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told \"Open to the whole team\"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event 24 hours after its stored UTC midnight, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads \"Accepted\" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads \"Not accepted\". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed).",
+    "meaning": "A player is offered one action, Accept (owner, 2026-12-03: \"RSVP for an event isn't important, just put accept or acknowledge\"; it writes the server's own 'accepted', and the status enum is unchanged), only on an event that requires an RSVP, whose invite list they are on or that invites no one (the team's: any player may reply, as production allows, golf_event_attendance_insert_self; told \"Open to the whole team\"; from the rows, an invite list is the rows the coach's invitation wrote, notified_at, so a teammate's own reply keeps it open; and once migration 20261017102000 is applied the count function's coach_invited says the same, so a teammate's reply still keeps it open), that has not started and is not cancelled, locked when the server locks it (`lib/calendar/rsvp.ts`, as Fairway's drawer reads it): a timed event at its stored start, an all-day event at midnight in the team's time zone after its last day, every day of a run with the run, and any event past its reply deadline (`rsvp_deadline`, which Fairway's editor can set). While it is owed when the event is opened, Accept is the panel's first section, above what changed and the facts, and once accepted it reads \"Accepted\" under the facts (decided as the panel opens, so a re-read never moves it under a finger); once locked and not accepted it reads \"Not accepted\". There is no Going, Maybe or Can't make it, and no line about when replies close (CAL-4, owner pick 2026-12-03, as amended by the owner's accept the same day). An older Maybe or Can't make it still lets the player Accept. An event without RSVP (requires_rsvp off or null, the default) shows no Accept, counts or badges, Needs attention row or Nudge; the coach panel lists it as Invited. The editor's Ask players to accept switch (requires_rsvp) is off for a new event and is sent on create, edit and series edit (series only when changed).",
     "status": "implemented",
     "where": "src/clubhouse/screens/calendar/inspector.tsx#EventDetail, PlayerReply",
     "tests": [

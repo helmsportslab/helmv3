@@ -70,9 +70,10 @@ describe('ledgerSorted', () => {
 describe('untouchedLine', () => {
   it('says it in tasks, one, all or some of them', () => {
     expect(untouchedLine({ overdue: 2, untouched: 0 })).toBeNull();
-    expect(untouchedLine({ overdue: 1, untouched: 1 })).toBe('No player has finished the overdue task.');
-    expect(untouchedLine({ overdue: 9, untouched: 9 })).toBe('No player has finished any of the 9 overdue tasks.');
-    expect(untouchedLine({ overdue: 9, untouched: 4 })).toBe('No player has finished 4 of the 9 overdue tasks.');
+    expect(untouchedLine({ overdue: 1, untouched: 1 })).toBe('The overdue task hasn’t been done by anyone.');
+    expect(untouchedLine({ overdue: 9, untouched: 9 })).toBe('None of the 9 overdue tasks have been done by anyone.');
+    expect(untouchedLine({ overdue: 9, untouched: 4 })).toBe('4 of 9 overdue tasks haven’t been done by anyone.');
+    expect(untouchedLine({ overdue: 9, untouched: 1 })).toBe('1 of 9 overdue tasks hasn’t been done by anyone.');
   });
 });
 
