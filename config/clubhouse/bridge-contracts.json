@@ -21340,6 +21340,17 @@
     "catalog": "docs/clubhouse/catalog/recruiting.md"
   },
   {
+    "id": 140705,
+    "page": "P014",
+    "category": 7,
+    "item": 5,
+    "name": "ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE",
+    "chCode": "CH-14918",
+    "meaning": "Another coach changed the same field while this coach had the edit form open",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/recruiting.md"
+  },
+  {
     "id": 140801,
     "page": "P014",
     "category": 8,
