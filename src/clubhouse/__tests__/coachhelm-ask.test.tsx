@@ -14,6 +14,12 @@ import './dialog-polyfill';
  */
 
 const hapticSpy = vi.hoisted(() => vi.fn());
+vi.mock('../shell/section-menu-state', async (real) => ({
+  ...(await real<typeof import('../shell/section-menu-state')>()),
+  useSectionMenuBack: (label: string) => {
+    menuBack.current = label;
+  },
+}));
 vi.mock('../lib/haptics', () => ({ haptic: hapticSpy }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
@@ -129,6 +135,8 @@ const tree = (load: ChAskLoad, chat: Fake, initial?: Parameters<typeof Ask>[0]['
   </LazyMotion>
 );
 /** Ask as the route composes it: under the coach's one switch, mounted above the view (SwitchFrame; N13C-67, production audit 2026-11-15 P1-7). */
+/** The label Ask registered for the menu's Back row (the menu itself is the shell's, not rendered here). */
+const menuBack = { current: null as string | null };
 const showUnderSwitch = (load: ChAskLoad = ready(), chat: Fake = fakeChat()) =>
   render(
     <LazyMotion features={domAnimation}>
@@ -239,7 +247,7 @@ describe('CH-13923 the sub-tab strip', () => {
     }
   });
 
-  it('is the route’s switch above the chat, and the top bar carries no team label (desktop); the phone has a back arrow (N13C-67)', () => {
+  it('is the route’s switch above the chat, and the top bar carries no team label (desktop); the phone’s way back is the menu’s first row (N13C-67)', () => {
     // The chat no longer draws a switch of its own: the route's one switch stands above every view in the same place.
     show();
     expect(code('CH-13923')).toBeNull();
@@ -250,9 +258,10 @@ describe('CH-13923 the sub-tab strip', () => {
     cleanup();
     phoneState.on = true;
     showUnderSwitch();
-    // On the phone the bar's back arrow is in the switch's place (owner, 22 Dec 2026).
+    // On the phone the bar has no switch and no back arrow: the way back is the menu's first row (RD-010, 23 Dec 2026).
     expect(code('CH-13923')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Back to Team' })).toBeInTheDocument();
+    expect(document.querySelector('.ch-pbar__back')).toBeNull();
+    expect(menuBack.current).toBe('Back to Team');
   });
 });
 

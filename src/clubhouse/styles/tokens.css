@@ -710,6 +710,10 @@
   --ch-radius-tail: 6px;
   /* A third shape outside the steps (#2897): the 2px corner of a drawn sheet's parts and its thumbnail, paper drawn small. */
   --ch-radius-sample: 2px;
+  /* RD-010: CoachHelm Ask's own corners (the sheet, the desk's panel, the open message box). Read only under .ch-ask. */
+  --ch-radius-composer: 26px;
+  --ch-radius-panel: 22px;
+  --ch-radius-sheet: 30px;
   /* CONS-23: the one sheet grab handle's fill (controls.css .ch-grab). */
   --ch-grab-bg: var(--ch-ivory-300);
   /* B4: how far a sideways scroller's clipped edge fades on a phone (ui.css .ch-hscroll), so the edge reads as more. */
@@ -2477,6 +2481,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* Daylight (RD-010, the Build Doc's "Look: Daylight"): a warmer page and a forest bleed that runs down from the top. Light
      values here; the dark block below points each at today's tokens. */
   --ch-ask-a-page: #f8f5ee;
+  /* The phone's bar over the bleed: the drawing's 60px, and the mark's warm gold (the app's --ch-flag is red). */
+  --ch-ask-a-bar-h: 60px;
+  --ch-ask-a-bar-mark: #f6d08f;
+  /* Where the title's words start (the menu button, then the mark), and the space between the menu button's lines. */
+  --ch-ask-a-title-x: 94px;
+  --ch-ask-a-menu-step: 4.6px;
   /* The Chats column keeps the old paper. */
   --ch-ask-a-chats: #fbf9f4;
   --ch-ask-a-bleed-h: calc(250px + env(safe-area-inset-top, 0px));
@@ -2567,6 +2577,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-a-bub: #262c26;
   --ch-shadow-qc-composer: 0 8px 22px -8px rgb(0 0 0 / 0.6);
   --ch-shadow-qc-card: 0 8px 22px -12px rgb(0 0 0 / 0.55);
+  --ch-ask-a-bar-mark: #f6d08f;
 }
 
 /* Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md).

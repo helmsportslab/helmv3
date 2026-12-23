@@ -307,47 +307,87 @@
     background: transparent;
     color: var(--ch-on-green-ink);
     border-bottom: 0;
-    /* The two capsules are the design's: a cream tint and a hairline between slices. */
-    --ch-topbar-group-fill: color-mix(in oklab, var(--ch-on-green-ink) 14%, transparent);
-    --ch-topbar-group-edge: none;
-    --ch-topbar-group-divider: color-mix(in oklab, var(--ch-on-green-ink) 22%, transparent);
-    --ch-topbar-group-press: color-mix(in oklab, var(--ch-on-green-ink) 24%, transparent);
   }
-  /* The right capsule: Chats and New chat as two 44px slices of one pill, as the shell's own trail group. */
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill {
-    display: flex;
+  /* The drawing's bar (RD-010): 60px, the app's menu button, the helm mark, the title on one line, then Chats and New chat on
+     their own. The menu panel hangs from the same height, so bar, page and panel agree. */
+  .ch-root:has(.ch-ask-a:not(.qc)) {
+    --ch-phone-topbar-h: var(--ch-ask-a-bar-h);
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar {
+    gap: var(--ch-space-0_5);
     align-items: center;
-    block-size: 44px;
-    border-radius: var(--ch-radius-full);
-    background: var(--ch-topbar-group-fill);
+    padding: calc(env(safe-area-inset-top, 0px) + var(--ch-space-1_5)) var(--ch-space-2) 0;
   }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill > .ch-pbar__icon {
-    position: relative;
-    border: 0;
-    /* The pill is the one shape: a key inside it draws no ring of its own (in dark two rings crossed). */
-    box-shadow: none;
-    background: transparent;
-    color: var(--ch-on-green-ink);
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-pbar__title {
+    position: static;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--ch-space-0_5);
+    min-inline-size: 0;
+    max-inline-size: none;
+    transform: none;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-ask-ph__mark {
     display: grid;
+    flex: none;
     place-items: center;
-    min-inline-size: 44px;
-    block-size: 44px;
+    inline-size: 34px;
+    color: var(--ch-ask-a-bar-mark);
   }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-pill > * + *::before {
-    position: absolute;
-    inset-block: var(--ch-space-3);
-    inset-inline-start: 0;
-    inline-size: var(--ch-hairline-w);
-    background: var(--ch-topbar-group-divider);
-    content: '';
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-ask-ph__title {
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline-start: var(--ch-space-1);
+    letter-spacing: -0.01em;
+    color: var(--ch-on-green-ink);
   }
-  /* The left is the way back to the CoachHelm page, whose bar has the menu (owner, 22 Dec 2026): one 44px round on the pill's fill. */
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-menubtn {
-    display: none;
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-keys {
+    display: flex;
+    gap: var(--ch-space-0_5);
   }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-pbar__back {
-    border-radius: var(--ch-radius-full);
-    background: var(--ch-topbar-group-fill);
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-keys > .ch-pbar__icon {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* Offline, the line stands under the title, which starts after the button and the mark. */
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-offline-anchor {
+    margin: 0 calc(-1 * var(--ch-space-0_5)) 0 0;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-offline {
+    left: var(--ch-ask-a-title-x);
+    max-width: calc(100% - var(--ch-ask-a-title-x) * 2);
+    translate: none;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar:has(.ch-offline) .ch-topbar__pslot > .ch-pbar__title {
+    translate: none;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar:has(.ch-offline) .ch-ask-ph__title {
+    translate: 0 -8px;
+  }
+  /* The menu button's lines, drawn as the drawing's: 14.7 wide, 1.6 thick, 4.6 apart, the third shorter and left aligned. Open, they
+     are the app's own X. */
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines {
+    inline-size: 14.7px;
+    block-size: 10.8px;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i {
+    block-size: 1.6px;
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i:nth-child(2) {
+    inset-block-start: var(--ch-ask-a-menu-step);
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i:nth-child(3) {
+    inset-block-start: calc(var(--ch-ask-a-menu-step) * 2);
+    transform: translateX(-2.75px) scaleX(0.625);
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn[aria-expanded='true'] .ch-menubtn__lines > i:nth-child(1) {
+    transform: translateY(var(--ch-ask-a-menu-step)) rotate(45deg);
+  }
+  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn[aria-expanded='true'] .ch-menubtn__lines > i:nth-child(3) {
+    transform: translateY(calc(var(--ch-ask-a-menu-step) * -1)) rotate(-45deg);
   }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar [class~='ch-topbar__group--trail'] {

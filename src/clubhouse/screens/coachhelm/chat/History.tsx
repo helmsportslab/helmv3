@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Ellipsis, MessagesSquare, PanelLeftClose, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { AskChats, AskCompose, AskSide } from './ask-icons';
 import Link from 'next/link';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CHAT_TITLE_MAX } from '../../../data/coachhelm-chat-manage';
@@ -123,7 +124,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
     return (
       <div ref={scroll} className="ch-ask-hist__empty" data-ch-code="CH-13323">
         <span className="ch-ask-hist__emptyic" aria-hidden="true">
-          <Icon icon={MessagesSquare} size={22} />
+          <Icon icon={AskChats} size={22} />
         </span>
         <b>No chats yet</b>
         <span>Ask your first question and it will be kept here.</span>
@@ -243,12 +244,12 @@ export function HistoryPanel(props: AskHistoryProps & { open: boolean; onHide: (
         <b>{heading}</b>
         <Tooltip>
           <button data-ctl="CTL-P013-027" type="button" className="ch-ask-hist__iconbtn" aria-label="Hide chats" onClick={onHide}>
-            <Icon icon={PanelLeftClose} size={19} />
+            <Icon icon={AskSide} size={18} />
           </button>
         </Tooltip>
       </div>
       <button data-ctl="CTL-P013-028" type="button" className="ch-ask-hist__new" data-ch-newchat aria-disabled={newWaits || undefined} onClick={onNew}>
-        <Icon icon={SquarePen} size={17} />
+        <Icon icon={AskCompose} size={17} />
         New chat
       </button>
       <HistoryList {...props} />
@@ -309,7 +310,7 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
                   onClose();
                 }}
               >
-                <Icon icon={SquarePen} size={20} />
+                <Icon icon={AskCompose} size={21} />
               </button>
             </Tooltip>
           </div>

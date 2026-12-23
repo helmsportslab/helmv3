@@ -435,6 +435,11 @@
     display: inline-flex;
   }
 
+  /* A page's way back (useSectionMenuBack): a group of one row above the rest. */
+  .ch-smenu-back {
+    margin: 0 0 var(--ch-space-3);
+  }
+
   /* ---------- The menu button: three lines to an X ---------- */
   .ch-menubtn {
     /* The group's own colours follow the bar at once: the base button's ease ran as a page opened, when the bar changes

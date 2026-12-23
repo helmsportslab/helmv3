@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Bus, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
@@ -16,7 +16,7 @@ import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { openCommandPalette } from './command/palette-open';
 import { CH_PHONE_TABS, type ChNavItem } from './nav';
-import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
+import { SECTION_MENU_ID, useSectionMenu, type ChMenuBack } from './section-menu-state';
 import { useSectionSwitch } from './section-switch';
 import { useIdleRowsAhead, usePrefetchTabs } from './use-prefetch-tabs';
 
@@ -114,6 +114,7 @@ export function SectionMenu() {
       items={m.items}
       onAccount={() => sw?.setAccountOpen(true)}
       coach={role === 'coach'}
+      back={menu.back}
     />
   );
 }
@@ -142,8 +143,11 @@ function Panel({
   items,
   onAccount,
   coach,
+  back,
 }: {
   coach: boolean;
+  /** The page's own way back, the first row (useSectionMenuBack). */
+  back: ChMenuBack | null;
   open: boolean;
   onClose: () => void;
   /** Opens the account sheet (AccountSheet.tsx) once the menu is closing. */
@@ -166,7 +170,8 @@ function Panel({
   // Focus to the first tile on open, back to the menu button on close; Escape closes (SPEC 5).
   useEffect(() => {
     if (!open) return;
-    const first = panel.current?.querySelector<HTMLElement>('.ch-smenu-tile') ?? panel.current?.querySelector<HTMLElement>('a, button');
+    const el = panel.current;
+    const first = el?.querySelector<HTMLElement>('.ch-smenu-back button') ?? el?.querySelector<HTMLElement>('.ch-smenu-tile') ?? el?.querySelector<HTMLElement>('a, button');
     first?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -318,6 +323,25 @@ function Panel({
     >
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
+          {back && (
+            <div className="ch-smenu-list ch-smenu-back ch-smenu-step" style={step(0)}>
+              <button data-ctl="CTL-P001-100"
+                type="button"
+                className="ch-smenu-row"
+                onClick={() => {
+                  // The menu shuts first and the page leaves a frame later, so the close is on the compositor before the commit.
+                  const leave = back.onBack;
+                  onClose();
+                  requestAnimationFrame(() => leave());
+                }}
+              >
+                <span className="ch-smenu-row__well">
+                  <Icon icon={ChevronLeft} size={17} />
+                </span>
+                <span className="ch-smenu-row__label">{back.label}</span>
+              </button>
+            </div>
+          )}
           {/* Every screen's way to the search, also where a page's own action has the bar's room (SET-C32). */}
           {coach && (
             <button data-ctl="CTL-P001-096"

@@ -8,7 +8,7 @@ import { AllowanceMeter, PlayerOut, useAskMore } from './parts/Allowance';
 import { ArtifactBody, ArtifactView } from './parts/Artifact';
 import { askSlashCommands } from '../../../data/coachhelm-slash';
 import type { AskArtifact } from './parts/artifacts';
-import { MessagesSquare, PanelLeftOpen, Settings2, SquarePen } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Modal } from '../../../ui/Modal';
 import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -34,7 +34,8 @@ import { AskHomeA } from './HomeA';
 import { AskQuestions } from './AskQuestions';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
 import { useViewSwitch } from '../use-view-switch';
-import { useAskBack, useAskPageAtRest } from './AskBack';
+import { AskBarTitle, useAskMenuBack, useAskPageAtRest } from './AskBack';
+import { AskChats, AskCompose, AskSide } from './ask-icons';
 import { COACHHELM_HREF } from './SubTabs';
 import { useDockHeight } from './use-dock-height';
 import { AskThread } from './Thread';
@@ -70,10 +71,10 @@ const narrowDesktop = () => typeof window !== 'undefined' && window.matchMedia?.
  */
 function AskFrame({ children }: { children: ReactNode }) {
   const phone = useChPhone();
-  const back = useAskBack();
+  useAskMenuBack();
   return (
     <main className={'ch-ask is-plain ch-ask-a' + (phone ? ' is-phone' : '')} aria-label="Ask CoachHelm" data-ch-code="CH-13820">
-      {phone && <PhoneTop back={back} title="CoachHelm" />}
+      {phone && <PhoneTop title={<AskBarTitle>CoachHelm</AskBarTitle>} />}
       <div className="ch-ask-plain">{children}</div>
     </main>
   );
@@ -409,7 +410,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
     // Look A keeps it one key at the foot of the rail, so the rail is the chats; the same sheet opens from the phone's scope chip.
     footer:
       !data.knows || player || phone ? undefined : <button data-ctl="CTL-P013-345" type="button" className="ch-aka-setkey" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-          <Icon icon={Settings2} size={18} />
+          <Icon icon={SlidersHorizontal} size={18} />
           Chat settings
         </button>,
     conversations,
@@ -545,7 +546,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   useSafariKeyboardFit(askRoot, phone, 'shell');
   useAskPageAtRest(askRoot);
   const dock = useDockHeight();
-  const back = useAskBack();
+  useAskMenuBack();
   const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.
   const [sheetEvidence, setSheetEvidence] = useState<EvidenceFocus | null>(null);
@@ -567,21 +568,18 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
       {phone && (
         <>
           <PhoneTop
-            back={back}
-            title={
-              <span className="ch-ask-ph__title">{showHome && !gone ? 'CoachHelm' : heading}</span>
-            }
+            title={<AskBarTitle>{showHome && !gone ? 'CoachHelm' : heading}</AskBarTitle>}
             action={
-              <span className="ch-aka-pill">
-                  {!player && (
-                    <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
-                      <Icon icon={MessagesSquare} size={20} />
-                    </button>
-                  )}
-                  <button data-ctl="CTL-P013-014" type="button" className="ch-pbar__icon" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={() => !chat.busy && newChat()}>
-                    <Icon icon={SquarePen} size={20} />
+              <span className="ch-aka-keys">
+                {!player && (
+                  <button data-ctl="CTL-P013-333" type="button" className="ch-pbar__icon" aria-label="Chats" onClick={() => setDrawer(true)}>
+                    <Icon icon={AskChats} size={22} />
                   </button>
-                </span>
+                )}
+                <button data-ctl="CTL-P013-014" type="button" className="ch-pbar__icon" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={() => !chat.busy && newChat()}>
+                  <Icon icon={AskCompose} size={21} />
+                </button>
+              </span>
             }
           />
           <h1 className="ch-sr-only">Ask CoachHelm</h1>
@@ -609,13 +607,13 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
                   {!player && (
                     <Tooltip>
                       <button data-ctl="CTL-P013-015" type="button" className="ch-ask-head__btn" aria-label="Show chats" onClick={showChats}>
-                        <Icon icon={PanelLeftOpen} size={19} />
+                        <Icon icon={AskSide} size={18} />
                       </button>
                     </Tooltip>
                   )}
                   <Tooltip>
                     <button data-ctl="CTL-P013-016" type="button" className="ch-ask-head__btn is-accent" aria-label="New chat" aria-disabled={chat.busy || undefined} onClick={newChat}>
-                      <Icon icon={SquarePen} size={19} />
+                      <Icon icon={AskCompose} size={19} />
                     </button>
                   </Tooltip>
                 </>
