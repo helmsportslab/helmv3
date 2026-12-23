@@ -2591,6 +2591,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-lost-work-and-missing-penalty.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-open-round-on-home.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-chart-hover.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-correct-a-posted-hole.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-every-open-qualifier-offered.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-finish-as-nine.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-no-signal-and-forgotten-shot.md` | current | - | - | - | - |

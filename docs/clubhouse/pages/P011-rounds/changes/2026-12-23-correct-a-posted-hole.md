@@ -24,6 +24,10 @@ Held items:     20261223170000_golf_round_corrections.sql
   tournament waits for the coach, and its score stays as it is until the yes.
   That holds for a round with no team on it, and for a practice round linked to
   a tournament: the qualifier's or the tournament's coach is asked.
+- Notes written on the hole's shots stay on those shots. If the correction
+  takes a shot away, its note moves to the last shot of the hole.
+- When a player deletes their account, their corrections are deleted with it.
+  The rounds they corrected keep the corrected score, like every other round.
 - A round that no team counts changes at once whatever its type. No team's
   results use it, and there is no coach to ask.
 - The round keeps a mark, Corrected after posting, with what each hole was.

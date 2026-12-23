@@ -58,11 +58,14 @@ const shots = [
 const change = (over: Partial<RoundCorrection> = {}): RoundCorrection => ({ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6, askedAt: '2026-12-20T10:00:00Z', decidedAt: null, ...over });
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
+const coded = (code: string) => document.querySelector(`[data-ch-code="${code}"]`);
 /** Open the sheet and put a missed water penalty on the approach: a 4 becomes a 5. */
 async function addWater() {
   fireEvent.click(button('Correct this hole'));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Add a missed penalty' })).toBeTruthy());
+  expect(coded('CH-11525')).not.toBeNull();
   fireEvent.click(button('Add a missed penalty'));
+  expect(coded('CH-11526')).not.toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: /Water hazard/ }));
   fireEvent.click(screen.getByRole('radio', { name: /Shot 2/ }));
   fireEvent.click(button('Add penalty'));
@@ -105,7 +108,10 @@ describe('Correct this hole', () => {
   it('has nothing to save until something changed, and puts it back as posted', async () => {
     show();
     fireEvent.click(button('Correct this hole'));
-    await waitFor(() => expect(button('Save correction').disabled).toBe(true));
+    const [asked] = act.load.mock.calls[0]! as [{ holeNumber: number }];
+    expect(coded('CH-11415')?.getAttribute('aria-label')).toBe(`Loading hole ${asked.holeNumber}`);
+    await waitFor(() => expect(coded('CH-11415')).toBeNull());
+    expect(button('Save correction').disabled).toBe(true);
     fireEvent.click(button('Cancel'));
     await addWater();
     expect(button('Save correction').disabled).toBe(false);
@@ -147,6 +153,7 @@ describe('Correct this hole', () => {
     fireEvent.click(button('Save correction'));
     await waitFor(() => expect(screen.getByText('Couldn’t correct the hole')).toBeTruthy());
     expect(screen.getByText(/not available yet/)).toBeTruthy();
+    expect(coded('CH-11024')).not.toBeNull();
     expect(button('Save correction').disabled).toBe(false);
     expect(router.refresh).not.toHaveBeenCalled();
   });
@@ -184,6 +191,16 @@ describe('the mark on the round', () => {
     expect(screen.queryByRole('button', { name: /^Change to 6/ })).toBeNull();
     fireEvent.click(button('Take back the change to hole 7'));
     await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: false }));
+  });
+
+  it('says why an answer didn’t save', async () => {
+    act.decide.mockResolvedValue({ success: false, error: 'The player took this correction back' });
+    show({ corrections: [change()] }, 'coach');
+    fireEvent.click(button('Change to 6 on hole 7'));
+    await waitFor(() => expect(coded('CH-11025')).not.toBeNull());
+    expect(screen.getByText('Couldn’t save your answer')).toBeTruthy();
+    expect(screen.getByText(/took this correction back/)).toBeTruthy();
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it('drops a withdrawn one, and an old no once the hole was asked about again', () => {
