@@ -59,9 +59,6 @@ export const weekIsEmpty = (days: readonly ChHomeDay[]): boolean => days.every((
 /** The tile's one line: the next notable event ("Fri Qualifier"), or null. */
 export const weekLine = (note: { weekday: string; title: string } | null | undefined): string | null => (note ? `${note.weekday.slice(0, 3)} ${note.title}` : null);
 
-/** Longer than the two lines a half-width phone tile holds: the tile then takes the full width, so the event's name is never cut or stacked. */
-export const weekLineIsLong = (line: string | null): boolean => (line?.length ?? 0) > 32;
-
 /* ── Waiting on you / From your coach ── */
 
 export interface QueueKind {

@@ -7,7 +7,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { HomeTile } from './HomeTile';
 import { EMPTY_COPY } from '../../ui/empty-copy';
 import { plural } from '../../lib/plural';
-import { TILE_FAILED, weekDots, weekIsEmpty, weekLine, weekLineIsLong } from './board-model';
+import { TILE_FAILED, weekDots, weekIsEmpty, weekLine } from './board-model';
 import type { Fail } from './board-fail';
 import { agendaDetail, agendaTime } from './agenda-clock';
 import { CALENDAR } from './event-links';
@@ -90,7 +90,7 @@ export function WeekTile({
   const line = weekLine(note);
   const today = agenda?.filter((r) => r.when === 'today') ?? [];
   return (
-    <HomeTile data-ctl="CTL-P002-105" {...base} className={weekLineIsLong(line) ? [className, 'is-long'].filter(Boolean).join(' ') : className} href={rebuiltHref(CALENDAR, who)} linkLabel="Open the calendar" ctl="CTL-P002-082">
+    <HomeTile data-ctl="CTL-P002-105" {...base} href={rebuiltHref(CALENDAR, who)} linkLabel="Open the calendar" ctl="CTL-P002-082">
       <ol className="ch-h-wk">
         {dots.map((d) => (
           <li key={d.date} className={d.today ? 'is-today' : undefined} aria-current={d.today ? 'date' : undefined}>
