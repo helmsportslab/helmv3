@@ -4734,8 +4734,12 @@
         "definedIn": "supabase/migrations/20261025070000_golf_class_awareness_tables.sql"
       },
       {
+        "id": "golf_practice_drill_result_dates",
+        "definedIn": "supabase/migrations/20261223070200_golf_practice_scores_published_format.sql"
+      },
+      {
         "id": "golf_practice_drill_result_record",
-        "definedIn": "supabase/migrations/20261203090100_golf_practice_score_coach_guard.sql"
+        "definedIn": "supabase/migrations/20261223070200_golf_practice_scores_published_format.sql"
       },
       {
         "id": "golf_practice_line_done_set",
@@ -4811,7 +4815,7 @@
       },
       {
         "id": "golf_practice_plan_scored_drills",
-        "definedIn": "supabase/migrations/20261201140000_golf_practice_drill_results.sql"
+        "definedIn": "supabase/migrations/20261223070200_golf_practice_scores_published_format.sql"
       },
       {
         "id": "golf_practice_plan_set_chat_message",
@@ -4840,6 +4844,10 @@
       {
         "id": "golf_practice_plan_versions_own_time",
         "definedIn": "supabase/migrations/20261217200000_golf_practice_plan_own_time.sql"
+      },
+      {
+        "id": "golf_practice_plan_versions_score_format",
+        "definedIn": "supabase/migrations/20261223070200_golf_practice_scores_published_format.sql"
       },
       {
         "id": "golf_practice_plan_windows",
