@@ -20,6 +20,8 @@ CREATE OR REPLACE TRIGGER "golf_message_responses_touch" BEFORE INSERT OR UPDATE
 
 CREATE OR REPLACE TRIGGER "golf_messages_poll_freeze" BEFORE INSERT OR UPDATE ON "public"."golf_messages" FOR EACH ROW EXECUTE FUNCTION "public"."golf_messages_poll_freeze"();
 
+CREATE OR REPLACE TRIGGER "golf_players_forget_on_unlink" AFTER UPDATE OF "user_id" ON "public"."golf_players" FOR EACH ROW WHEN ((("old"."user_id" IS NOT NULL) AND ("new"."user_id" IS NULL))) EXECUTE FUNCTION "helm_private"."golf_player_forget_on_unlink"();
+
 CREATE OR REPLACE TRIGGER "golf_players_anonymize_on_unlink" BEFORE UPDATE OF "user_id" ON "public"."golf_players" FOR EACH ROW EXECUTE FUNCTION "public"."golf_player_anonymize_on_unlink"();
 
 CREATE OR REPLACE TRIGGER "golf_qualifier_entries_prevent_active_round_stranding" BEFORE DELETE ON "public"."golf_qualifier_entries" FOR EACH ROW EXECUTE FUNCTION "helm_private"."prevent_qualifier_entry_active_round_stranding"();
