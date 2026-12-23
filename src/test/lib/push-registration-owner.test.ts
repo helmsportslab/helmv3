@@ -186,4 +186,18 @@ describe('setPushOwner', () => {
     await Promise.all([toBen, toCam]);
     expect(m.registerDeviceToken).toHaveBeenCalledTimes(3);
   });
+
+  it('does not call the phone connected for the next person until its address is saved for them', async () => {
+    const mod = await launch();
+    await mod.initPushListeners();
+    await mod.setPushOwner('ana');
+    expect(mod.pushConnection()).toBe('connected');
+    await mod.setPushOwner(null);
+    expect(mod.pushConnection()).toBe('connecting');
+    m.answers = false;
+    await mod.setPushOwner('ben');
+    expect(mod.pushConnection()).toBe('connecting');
+    await m.onToken?.({ value: 'phone' });
+    expect(mod.pushConnection()).toBe('connected');
+  });
 });

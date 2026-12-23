@@ -308,6 +308,8 @@ async function applyPushOwner(userId: string | null): Promise<void> {
       askPhoneAgain = true;
       // Asking again gives an address; on Android the old one is gone.
       pendingDeviceToken = null;
+      // Settings must not say "On" for the next person before this phone is saved for them.
+      setPushConnection('connecting');
     }
     return;
   }
