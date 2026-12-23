@@ -650,7 +650,8 @@ export function TeamHub({
         <HubBoard p={{ ...next, tab: 'home' }} open={openWorkspace} onPlanTrip={coach && !data.trips.error ? planTrip : undefined} onAddFiles={createActions?.files} onFocusTrip={setTripToFocus} />
       </div>
       <HubWorkspace tab={tab === 'home' ? null : (tab as WorkspaceTab)} tileRef={tileRef} phone={phone} coach={coach} onClose={closeWorkspace} action={workspaceAction}>
-        {(t) => <HubNext {...next} tab={t} />}
+        {/* The page's one Try again lives on the board, which is inert while a workspace is open: a failed read in here keeps its own. */}
+        {(t) => <HubNext {...next} covered={false} tab={t} />}
       </HubWorkspace>
       {coach && (
         <input

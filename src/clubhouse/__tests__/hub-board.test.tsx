@@ -220,6 +220,11 @@ describe('a workspace opens from its tile and closes back to it', () => {
     expect(within(workspace()!).queryByRole('button', { name: 'Assign a task' })).toBeNull();
   });
 
+  it('with two reads failed, a failed workspace keeps its own Try again: the page’s notice is on the inert board', () => {
+    show({ ...PREVIEW_HUB_COACH, tasks: { ...PREVIEW_HUB_COACH.tasks, error: true }, documents: { ...PREVIEW_HUB_COACH.documents, error: true } }, 'tasks');
+    expect(within(workspace()!).getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
   it('CH-10201 the week loaded but the replies did not: the events show, and the workspace says the replies did not load', () => {
     show({ ...PREVIEW_HUB_PLAYER, rsvps: { rows: [], error: true } }, 'week');
     expect(code('CH-10201')).not.toBeNull();
