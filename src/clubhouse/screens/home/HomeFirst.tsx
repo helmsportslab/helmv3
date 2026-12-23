@@ -42,6 +42,11 @@ export function HomeFirst({ first, who, at }: { first: ChHomeFirst; who: 'coach'
       board={
         <>
           {upReady ? <UpNextSlot who={who} e={e} now={now} serverNow={at} fail={false} /> : <UpNextSkel {...card} />}
+          {phone && !player && (
+            <div data-slot="acts">
+              <HomeActions teamChatId={first.messageTo} phone />
+            </div>
+          )}
           <PlanSkel phone={phone} />
           <ScoringSkel {...card} />
           <RoundsSkel {...card} />

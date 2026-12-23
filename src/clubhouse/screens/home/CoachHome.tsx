@@ -10,7 +10,7 @@ import { NoTeam } from '../../ui/NoTeam';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Brief } from './Brief';
-import { BoardPage, InvitePlayersButton, NewEventButton, emptyActions, useBoardNow } from './HomeBoard';
+import { BoardPage, InvitePlayersButton, emptyActions, useBoardNow } from './HomeBoard';
 import { ClassHomeLine } from './ClassHomeLine';
 import { SinceYouLooked } from './DayCard';
 import { HomeActions } from './HomeActions';
@@ -92,7 +92,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
   const fail = (failed: boolean) => failMode(failed, count);
 
   const rosterEmpty = !data.leaderboard.error && data.leaderboard.rosterSize === 0;
-  const acts = emptyActions({ who: 'coach', phone, upNextEmpty: !upFailed && !upE, scoringEmpty: !scoringFailed && !form?.line.length, rosterEmpty });
+  const acts = emptyActions({ who: 'coach', scoringEmpty: !scoringFailed && !form?.line.length, rosterEmpty });
   const win = form?.window ?? 'last10';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
@@ -130,8 +130,14 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
           <>
             {/* A card that crashes is contained to its own slot and reported under its own surface; the rest of Home stays. */}
             <SectionBoundary surface="home.upNext" label="Up next" code="CH-2213">
-              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} action={acts.upNext ? <NewEventButton data-ctl="CTL-P002-093" /> : undefined} />
+              <UpNextSlot who="coach" e={upE} now={now} serverNow={practiceAt} frozen={frozen} unaccepted={unaccepted} fail={fail(upFailed)} />
             </SectionBoundary>
+            {phone && (
+              // home-42 (Nick's pick, Dec 2026): both keys are a coach's on the phone too, right under Up next.
+              <div data-slot="acts">
+                <HomeActions teamChatId={data.teamChatId} phone />
+              </div>
+            )}
             {practiceOn && (
               <SectionBoundary surface="home.today" label="Today’s plan" code="CH-2214">
                 <TodaysPlan who="coach" practice={practice} serverNow={serverNow} quiet={count > 1} />
@@ -152,10 +158,10 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
               />
             </SectionBoundary>
             <SectionBoundary surface="home.week" label="This week" code="CH-2205">
-              <WeekTile days={data.week.days} note={ph.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} action={acts.week ? <NewEventButton data-ctl="CTL-P002-096" /> : undefined} />
+              <WeekTile days={data.week.days} note={ph.weekNote} agenda={data.week.agenda} fail={fail(data.week.error)} desk={!phone} />
             </SectionBoundary>
             <SectionBoundary surface="home.queue" label="Waiting on you">
-              <QueueTile who="coach" model={queue} fail={fail(queue.failed)} />
+              <QueueTile who="coach" model={queue} fail={fail(queue.failed)} today={data.clock?.day ?? null} />
             </SectionBoundary>
           </>
         }

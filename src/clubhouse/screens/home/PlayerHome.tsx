@@ -78,7 +78,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const welcome = !!data.newHere && isPlayerFirstRun(data);
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
-  const acts = emptyActions({ who: 'player', phone, upNextEmpty: false, scoringEmpty: !data.scoring.error, rosterEmpty: false, noRounds: noRoundsYet(data) });
+  const acts = emptyActions({ who: 'player', scoringEmpty: !data.scoring.error, rosterEmpty: false, noRounds: noRoundsYet(data) });
   const stamp = frozen !== undefined ? Date.parse(frozen) : undefined;
   const own =
     live && playerId ? (

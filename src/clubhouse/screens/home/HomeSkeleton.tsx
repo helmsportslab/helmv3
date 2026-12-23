@@ -33,6 +33,15 @@ export function UpNextSkel({ phone, player }: { phone: boolean; player: boolean 
   );
 }
 
+/** A coach's two keys under Up next on the phone, in waiting. */
+export function ActsSkel() {
+  return (
+    <div data-slot="acts">
+      <Skeleton width="100%" height={50} radius={12} />
+    </div>
+  );
+}
+
 type CardSkelProps = { phone: boolean; player: boolean; /** Empty while who is looking is unknown. */ title?: string };
 
 export function PlanSkel({ phone }: { phone: boolean }) {
@@ -94,6 +103,7 @@ function BoardSkel({ phone }: { phone: boolean }) {
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
       <UpNextSkel {...at} />
+      {phone && role === 'coach' && <ActsSkel />}
       <PlanSkel phone={phone} />
       <ScoringSkel {...card} />
       <RoundsSkel {...card} />

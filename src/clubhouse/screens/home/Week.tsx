@@ -10,16 +10,13 @@ import { Icon } from '../../ui/Icon';
 import { EmptyState } from '../../ui/States';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { TYPE_ICON } from '../calendar/type-icon';
-import { messagesPrefillHref } from '../messages/prefill';
-import { rebuiltHref } from '../../shell/nav';
 import { useChClock } from '../../lib/use-clock';
 import { restyleClock } from '../../lib/clock-format';
 import { useMarkReader } from '../../lib/use-change-marks';
 import { WasValue } from '../../ui/WasValue';
 import { agendaDetail, agendaTime } from './agenda-clock';
-import { nudgeDraft } from './nudge-draft';
+import { nudgeLink, waitingName } from './nudge-draft';
 import { eventHref } from './event-links';
-import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 import { EMPTY_COPY } from '../../ui/Notices';
 
@@ -41,13 +38,9 @@ export function nextReplies(e: ChHomeEvent | null | undefined, today: string | n
   const people = e.invitees ?? [];
   // Owner, 3 Dec 2026: an event is accepted or not; Home never says "reply" or "RSVP".
   const going = e.going != null && people.length ? `${e.going} of ${people.length} accepted` : people.length ? `${people.length} invited` : null;
-  // HOME-12: the loader's label tells two players with one first name apart ("Sam M."); a fixture without one says the first name.
-  const first = awaiting[0]!.label ?? firstName(awaiting[0]!.name);
+  const first = waitingName(awaiting[0]!);
   const who = awaiting.length === 1 ? `${first} hasn’t accepted` : awaiting.length === 2 ? `${first} and 1 other haven’t accepted` : `${first} and ${awaiting.length - 1} others haven’t accepted`;
-  const href = rebuiltHref(messagesPrefillHref({ players: awaiting.map((p) => p.id), draft: nudgeDraft(e, today), title: e.title }) ?? '', 'coach');
-  const label = awaiting.length === 1 ? `Nudge ${first}` : `Nudge ${awaiting.length}`;
-  const aria = awaiting.length === 1 ? `Nudge ${first} about ${e.title}` : `Nudge ${awaiting.length} players about ${e.title}`;
-  return { line: [going, who].filter(Boolean).join(' · '), nudge: href ? { href, label, aria } : null };
+  return { line: [going, who].filter(Boolean).join(' · '), nudge: nudgeLink(e, awaiting, today) };
 }
 
 /**

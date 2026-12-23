@@ -1,4 +1,5 @@
 import type { ChCoachQueue, ChHomeDay, ChLatestRound, ChNewestDay } from '../../data/home';
+import type { ChQueueEvent } from '../../data/home-queue';
 import type { ChPlayerAsks } from '../../data/player-home';
 import type { ChPlayerHome } from '../../data/player-home';
 import { weekdayMonthDay } from '../../lib/dates';
@@ -70,6 +71,8 @@ export interface QueueKind {
   href: string | null;
   title?: string;
   sub?: string;
+  /** Not accepted, event by event, when the read says who: each gets its own row with a Nudge (QueueReplies). */
+  events?: ChQueueEvent[];
 }
 
 export interface QueueTileModel {
@@ -110,12 +113,15 @@ export function queueDots(kinds: ReadonlyArray<{ key: string; count: number }>):
 
 const sortKinds = (kinds: QueueKind[]): QueueKind[] => [...kinds].sort((a, b) => b.count - a.count);
 
+/** Every event says who hasn't answered, or none is listed: a row missing its names would read as nobody. */
+const named = (events: ChQueueEvent[] | undefined) => (events?.length && events.every((e) => e.awaiting?.length && e.startLabel) ? { events } : {});
+
 /** The coach's Waiting on you, from `queueParts`: the total, the kinds, the dots and the one line. */
 export function coachQueueTile(queue: ChCoachQueue | null | undefined): QueueTileModel {
   if (!queue) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const { parts, failed } = queueParts(queue);
   const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null;
-  const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub })));
+  const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub, ...(p.key === 'replies' ? named(queue.replies?.events) : {}) })));
   return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: failed && !allNull, failed: allNull };
 }
 
