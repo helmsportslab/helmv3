@@ -5,6 +5,8 @@
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg__b.is-on){color:#fefdf9;}
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-shs-ctl .ch-sf__open){color:#1c1b18;}
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg__pill){background:#1c1b18;box-shadow:none;}
+@media (min-width:901px){:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-topbar){background:rgb(236 231 218 / .76);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);}
+}:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-topbar__search,.ch-topbar .hkey){background:#fefdf9;box-shadow:inset 0 0 0 1px #1c1b18;color:#2b2925;}
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--primary){background:#1c1b18;color:#fefdf9;text-shadow:none;box-shadow:none;}
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--primary .ch-btn__kbd){color:inherit;background:transparent;}
 :root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--secondary){box-shadow:inset 0 0 0 1.5px #1c1b18;color:#1c1b18;background:#fefdf9;}
@@ -19,6 +21,8 @@
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg__b.is-on){color:#141412;}
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-shs-ctl .ch-sf__open){color:#e2dccd;}
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg__pill){background:#f1ecdf;box-shadow:none;}
+@media (min-width:901px){:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-topbar){background:rgb(24 29 25 / .8);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);}
+}:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-topbar__search,.ch-topbar .hkey){background:#181d19;box-shadow:inset 0 0 0 1px #d0c9b8;color:#e2dccd;}
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--primary){background:#f1ecdf;color:#141412;text-shadow:none;box-shadow:none;}
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--primary .ch-btn__kbd){color:inherit;background:transparent;}
 :root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--secondary){box-shadow:inset 0 0 0 1.5px #f1ecdf;color:#f1ecdf;background:transparent;}

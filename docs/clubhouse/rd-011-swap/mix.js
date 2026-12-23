@@ -1,16 +1,16 @@
 /* The swap layer. Each option is only values and shared classes: no screen, no order, no content. */
 (function(){
-var CARD='.ch-h-tile,.ch-sl-tile:not(.ch-sl-pass),.ch-shs-card:not(.ch-shs-feature),.ch-surface:not(.ch-surface--flat),.ch-rs-ldr,.ch-rsx-req,.ch-rcard,.ch-notice,.ch-es--page,.ch-h-head--card,.ch-zn__read,.ch-cl-card,.ch-msv-card,.ch-ms-sec,.ch-setm-id,.ch-setm-group,.ch-qf-card,.ch-qv2-card,.ch-qv2-race,.ch-qv2-ins-card,.ch-lv-card,.ch-rec-cal,.ch-rec-pipe,.ch-recm-list,.ch-rt-card,.ch-trb-board:not(.is-flat),.ch-prc-card,.ch-prc-list,.ch-prc-sec:has(.ch-prc-rows),.ch-prb-card,.ch-prb-rain-row,.ch-htb .card,.ch-hf .card,.ch-rs-list.ch-dt,.ch-rs-peek';
-var FEAT='.ch-h-up,.ch-shs-feature,.ch-sl-pass,.ch-rs-tcard,.is-phone .ch-rv-hero,.ch-rzstage,.ch-qf-hero,.ch-rd-unf,.ch-cl-term,.ch-htb .feat,.ch-hf .feat';
-var HEAD='.ch-shs-card:not(.ch-shs-feature):not(.ch-shs-empty) > .ch-shs-ah,.ch-rv-card__h';
+var CARD='.ch-h-tile,.ch-sl-tile:not(.ch-sl-pass),.ch-shs-card:not(.ch-shs-feature),.ch-surface:not(.ch-surface--flat),.ch-rs-ldr,.ch-rsx-req,.ch-rcard,.ch-notice,.ch-es--page,.ch-h-head--card,.ch-rv-hero:not(.is-phone *),.ch-zn,.ch-cl-card,.ch-msv-card,.ch-ms-sec,.ch-setm-id,.ch-setm-group,.ch-qf-card,.ch-qv2-card,.ch-qv2-race,.ch-qv2-ins-card,.ch-lv-card,.ch-rec-cal,.ch-rec-pipe,.ch-recm-list,.ch-rt-card,.ch-trb-board:not(.is-flat),.ch-prc-card,.ch-prc-list,.ch-prc-sec:has(.ch-prc-rows),.ch-prb-card,.ch-prb-rain-row,.ch-htb .card,.ch-hf .card,.ch-rs-list.ch-dt,.ch-rs-peek,.ch-wk.ch-cal-surface,.ch-in-wrap.ch-cal-surface,.ch-hd-grp,.ch-prc-tile:not(.is-today),.ch-prc-dpane,.ch-lv-panel,.ch-qf-fs,.ch-rec-body,.ch-hscroll.ch-rs-list,.ch-set-rail,.ch-rsu-cols .ch-rsu-card,.ch-trb-prac,.ch-trb-ev,.ch-fgr,.ch-wn .ch-sec';
+var FEAT='.ch-h-up,.ch-shs-feature,.ch-sl-pass,.ch-rs-tcard,.is-phone .ch-rv-hero,.ch-rzstage,.ch-trb-feat,.ch-cl-term,.ch-htb .feat,.ch-hf .feat';
+var HEAD='.ch-shs-card:not(.ch-shs-feature):not(.ch-shs-empty) > .ch-shs-ah,.ch-rv-card__h:not(.ch-zn *)';
 var SLIP='.ch-sl-slip,.ch-sl-peek,.ch-sl-paper';
 var WELL='.ch-h-strip,.ch-inset,.ch-sl-days,.ch-rcpt';
 var B=":root:root [data-ui='clubhouse'] ",P=B,TS=":root:root [data-ui='clubhouse']";
 function R(sel,css){return P+':is('+sel+')'+'{'+css+'}\n'}
 function X(sel,css){return P.replace(':root:root',':root:root:root')+':is('+sel+')'+'{'+css+'}\n'}
 function T(css){return TS+'{'+css+'}\n'}
-var OPEN='.ch-hm,.ch-zn{background:transparent}';
-function page(base,paint){return T('--ch-bg-page:'+base+';--ch-workspace:'+base+';--ch-grouped-bg:'+base+';--ch-ivory-25:'+base+';--ch-topbar-paper:'+base+';--ch-light-canvas:'+paint+';')+R('.ch-hm,.ch-zn','background:transparent')+R('.ch-sl-pass__perf::before,.ch-sl-pass__perf::after','background:'+base+';')}
+var OPEN='.ch-hm{background:transparent}';
+function page(base,paint){return T('--ch-bg-page:'+base+';--ch-workspace:'+base+';--ch-grouped-bg:'+base+';--ch-ivory-25:'+base+';--ch-topbar-paper:'+base+';--ch-light-canvas:'+paint+';')+R('.ch-hm','background:transparent')+R('.ch-sl-pass__perf::before,.ch-sl-pass__perf::after','background:'+base+';')}
 function lin(){return 'linear-gradient(180deg,'+[].join.call(arguments,',')+')'}
 
 function LEAD(){return R('.ch-trb-board:not(.is-flat) .ch-trb-r.is-lead .ch-trb-pos','color:#4f4426;')}
@@ -32,7 +32,28 @@ var G=[
  L:INK()+page('#b5d3bf',lin('#9fc6ad 0px','rgb(159 198 173 / .75) 80px','rgb(181 211 191 / 0) 260px')+',repeating-radial-gradient(520px 430px at 88% 170px,#b5d3bf 0 57px,#a3c6af 58px 60px,#bdd9c6 61px 118px,#a3c6af 119px 121px)'),
  D:R('.ch-rd-rib__t:not(.is-avg):not(.ch-rd-stage *)','fill:#fefdf9;opacity:1;')+page('#12301f',lin('#1d613f 0px','rgb(24 77 50 / .6) 90px','rgb(18 48 31 / 0) 300px')+',repeating-radial-gradient(520px 430px at 88% 170px,#12301f 0 57px,#1d452f 58px 60px,#153724 61px 118px,#1d452f 119px 121px)')}
 ];
-function card(o){return R(CARD,'--lk-card:'+(o.fl||o.bg)+';background:'+o.bg+';box-shadow:'+o.sh+';border-radius:'+o.r+'px;')+R(FEAT,'--lk-card:'+(o.ffl||o.fbg)+';background:'+o.fbg+';box-shadow:'+o.fsh+';border-radius:'+o.r+'px;')+R('.ch-rzstage','--ch-stage-ink-soft:rgb(244 238 221 / .84);--ch-stage-gold:#f0c77e;')+R(HEAD,o.h)+R(SLIP,'box-shadow:'+(o.slip||o.sh)+';background:'+(o.sbg||o.bg)+';')+R(WELL,'border-radius:'+Math.max(4,o.r-6)+'px;'+(o.well||''))+X('.ch-h-head.ch-h-head--card[data-canopy-head]','background:'+o.bg+';')+(o.x||'')}
+/* A section is one card (Dec 23: loose content on the page reads as low contrast). The reading, facts, lists and charts inside it are flat, split by a rule. */
+function ZN(o){var r=Math.max(6,o.r-4);return X('main.ch-h-main[data-canopy] > .ch-h-head.ch-h-head--card[data-canopy-head]','box-shadow:'+o.sh+';border-radius:'+o.r+'px;background:'+o.bg+';')+X('.ch-menubtn','color:#f4eedd;')+X('.ch-rv-hero:not(.is-phone *)','padding:24px 32px;margin-top:12px;border-bottom:0;')+X('.ch-zns','gap:20px;margin-top:20px;')+X('.ch-zn','border-top:0;gap:28px;padding:20px;')+X('.ch-app:not(.is-phone) .ch-zn','gap:48px;padding:28px 32px 32px;')
++X('.ch-zn__read','background:none;box-shadow:none;border-radius:0;padding:0;margin-top:0;gap:6px;')
++X('.ch-zn__id','gap:12px;')
++X('.ch-zn__vis','gap:0;')+X('.ch-zn__vis > *','padding-block:22px;border-top:1px solid var(--lk-rule,rgb(28 25 18 / .16));')+X('.ch-zn__vis > *:last-child','padding-bottom:0;')
++X('.ch-app:not(.is-phone) .ch-zn__vis > *:first-child','border-top:0;padding-top:0;')
++X('.ch-zn .ch-rv-sg__bar > *','height:100%;top:0;')+X('.ch-zn .ch-rv-card,.ch-zn .ch-rv-recap','margin-inline:0;background:none;box-shadow:none;border-radius:0;')
++X('.ch-zn .ch-rv-card__h','background:none;box-shadow:none;border:0;border-radius:0;padding:0 0 12px;color:var(--ch-text-primary);')+X('.ch-zn .ch-rv-card__h *','color:inherit;')
++X('.ch-zn .ch-says','background:none;box-shadow:none;border-radius:0;')
++X('.ch-zn .ch-rzstage','box-shadow:none;border-radius:'+r+'px;')
++X('.ch-rzkey.is-na,.ch-rzhit__c.is-na > i','background:linear-gradient(currentColor,currentColor) center/9px 2px no-repeat;border:0;box-shadow:none;opacity:.6;color:var(--ch-text-secondary);')
++X('.ch-rv-lie','display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding-block:0;line-height:1;')}
+/* Some blocks are green on the phone and plain on the desk, so they join the card or the feature by width. */
+var DCARD='.ch-qf-facts,.ch-qf-panel,.ch-qf-side,.ch-qf-hero,.ch-rt-hero,.ch-rt-panel,.ch-rd-hero',PCARD='.ch-rd-season,.ch-rsu-qual,.ch-prb-hd-rows',PFEAT='.ch-qf-hero,.ch-rd-unf',DFEAT='.ch-rsu-band';
+var PH='@media (max-width:820px){',DK='@media (min-width:821px){';
+/* The app's own surface tokens take the card too, so anything not named in CARD still comes out on the right plate. */
+function SURF(o){var f=o.fl||o.bg;return T('--ch-bg-surface:'+f+';--ch-card-bg:'+f+';--ch-sheet-bg:'+f+';--ch-elevation-card:'+o.sh+';--ch-elevation-reading:'+o.sh+';--ch-card-shadow:'+o.sh+';--ch-card-shadow-flat:'+o.sh+';--ch-ledger-rule-double:1px solid var(--ch-ledger-rule);')
++X('.ch-ask,.ch-qf,.ch-hl,.ch-rs','--ch-ledger-rule-double:1px solid var(--ch-ledger-rule);')
++X('main.ch-hl','background:transparent;box-shadow:none;')
++X('.ch-qf--form .ch-qf-fs,.ch-qf--form[data-canopy] .ch-qf-fs','padding:20px;')+X('.ch-qf--form .ch-qf-fs__h','border-top:0;padding-top:0;')
++DK+X('.ch-rd-hero','padding:24px 28px;')+X('.ch-fgr','padding:14px 20px;')+'}'+PH+X('.ch-rd-season','padding:20px;')+X('.ch-prb-hd-rows','padding:16px 18px;margin-bottom:4px;')+X('.ch-rsu-qual','padding:14px 16px;')+'}'+X('.ch-cl-card__cr','color:var(--ch-text-primary);background:'+o.bg+';')+X('.ch-rsu-cols .ch-rsu-card','padding:20px;border-top:0;')+X('.ch-trb-ev','padding:20px;border-top:0;')}
+function card(o){var c='--lk-card:'+(o.fl||o.bg)+';background:'+o.bg+';box-shadow:'+o.sh+';border-radius:'+o.r+'px;',f='--lk-card:'+(o.ffl||o.fbg)+';background:'+o.fbg+';box-shadow:'+o.fsh+';border-radius:'+o.r+'px;';return SURF(o)+PH+R(PCARD,c)+R(PFEAT,f)+'}'+DK+R(DCARD,c)+R(DFEAT,f)+'}\n'+R(CARD,'--lk-card:'+(o.fl||o.bg)+';background:'+o.bg+';box-shadow:'+o.sh+';border-radius:'+o.r+'px;')+R(FEAT,'--lk-card:'+(o.ffl||o.fbg)+';background:'+o.fbg+';box-shadow:'+o.fsh+';border-radius:'+o.r+'px;')+R('.ch-rzstage','--ch-stage-ink-soft:rgb(244 238 221 / .84);--ch-stage-gold:#f0c77e;')+R(HEAD,o.h)+R(SLIP,'box-shadow:'+(o.slip||o.sh)+';background:'+(o.sbg||o.bg)+';')+R(WELL,'border-radius:'+Math.max(4,o.r-6)+'px;'+(o.well||''))+X('.ch-h-head.ch-h-head--card[data-canopy-head]','background:'+o.bg+';')+(o.x||'')+ZN(o)}
 var C=[
 {n:'Today',w:'Near-white cards with a hairline and a soft shadow.'},
 {n:'Scorecard',w:'Printed card stock: a green frame, a fine inner rule, square corners.',
@@ -104,6 +125,8 @@ function acc(o){return function(d){var g=function(k){return d&&o['d'+k]!==undefi
  +R('.ch-seg__b.is-on','color:'+g('si')+';')
  +X('.ch-shs-ctl .ch-sf__open','color:'+(d?'#e2dccd':g('ti'))+';')
  +R('.ch-seg__pill','background:'+g('s')+';box-shadow:'+(g('ring')?'inset 0 0 0 2px '+g('ring'):'none')+';')
+ +'@media (min-width:901px){'+X('.ch-topbar','background:'+(d?'rgb(24 29 25 / .8)':'rgb(236 231 218 / .76)')+';-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);')+'}'
+ +X('.ch-topbar__search,.ch-topbar .hkey','background:'+g('in')+';box-shadow:inset 0 0 0 1px '+g('ir')+';color:'+(d?'#e2dccd':'#2b2925')+';')
  +R('.ch-btn--primary','background:'+g('p')+';color:'+g('pi')+';text-shadow:none;box-shadow:none;'+rr)
  +R('.ch-btn--primary .ch-btn__kbd','color:inherit;background:transparent;')
  +R('.ch-btn--secondary',rr+'box-shadow:inset 0 0 0 1.5px '+g('lk')+';color:'+g('lk')+';background:'+(d?'transparent':'#fefdf9')+';')
@@ -113,7 +136,7 @@ function acc(o){return function(d){var g=function(k){return d&&o['d'+k]!==undefi
  +(o.live?X('.ch-sl-days li.is-today','background:#7bc79a;color:#082b1c;')+R('.ch-h-wk .is-today > span:first-child','background:#7bc79a;color:#082b1c;'):'')
 }}
 function build(code,dark){var m=/G(\d)-C(\d)-V(\d)-A(\d)/.exec(code||'')||[0,0,0,0,0],c4=+m[2]===4;
- return [T('--lk-card:var(--ch-card-bg);'),part('G',+m[1],dark),part('A',+m[4],dark),part('C',+m[2],dark),part('V',+m[3],dark),ENTER[+m[3]]?ENTER[+m[3]]():'',c4&&!dark?inside(+m[3],+m[4]):''].join('\n').replace(/@@C4;/g,(window.C4TOK||'')+';')}
+ return [T('--lk-card:var(--ch-card-bg);'),part('G',+m[1],dark),part('A',+m[4],dark),part('C',+m[2],dark),part('V',+m[3],dark),ENTER[+m[3]]?ENTER[+m[3]]():'',+m[3]===2?(window.CHARTS||''):'',c4&&!dark?inside(+m[3],+m[4]):''].join('\n').replace(/@@C4;/g,(window.C4TOK||'')+';')}
 /* on the dark green cards, the controls and charts use their dark values */
 function inside(v,a){var s=':is('+CARD+')',o=B,t=TS;P=":root:root:root [data-ui='clubhouse'] "+s+' ';TS=":root:root:root [data-ui='clubhouse'] "+s;var r=(a?A[a].A(true):'')+(v?V[v].A(true):'');P=o;TS=t;return r}
 var S={G:G,C:C,V:V,A:A};
