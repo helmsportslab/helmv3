@@ -1455,6 +1455,14 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
 }
 .ch-prc-dsheet__video {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: var(--ch-type-callout);
+  color: var(--ch-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The bank. */

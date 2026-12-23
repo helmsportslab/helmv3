@@ -18,8 +18,8 @@ function DrillBody({ drill, more }: { drill: PlayerDrill; more: NonNullable<Play
       <DrillDiagram kind={more.diagram} />
       {hasFacts(facts) && <DrillFacts drill={facts} />}
       {more.mediaUrl && (
-        <a data-ctl="CTL-P017-269" className="ch-btn ch-btn--secondary ch-prc-dsheet__video" href={more.mediaUrl} target="_blank" rel="noopener noreferrer" onClick={openInAppBrowser}>
-          <span>Watch the video</span>
+        <a data-ctl="CTL-P017-269" className="ch-prc-dsheet__video" href={more.mediaUrl} target="_blank" rel="noopener noreferrer" onClick={openInAppBrowser}>
+          Watch the video
           <Icon icon={ArrowUpRight} size={16} />
         </a>
       )}
