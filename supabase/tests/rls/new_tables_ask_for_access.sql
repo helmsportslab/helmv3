@@ -1,4 +1,4 @@
--- Contract for 20261223210000_new_tables_ask_for_access.sql (held).
+-- Contract for 20261223233000_new_tables_ask_for_access.sql (held).
 --
 -- A table or view made after it gives signed-in users nothing until a
 -- migration says so. The server keeps its rights, and every table that was

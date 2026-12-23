@@ -1,5 +1,5 @@
 -- STATUS: WRITTEN, NOT APPLIED (held). Applied to a local stack only.
--- Rollback: supabase/rollbacks/20261223210000_new_tables_ask_for_access.rollback.sql
+-- Rollback: supabase/rollbacks/20261223233000_new_tables_ask_for_access.rollback.sql
 --
 -- WHY
 --   Tables and views that a migration creates in `public` come up with every

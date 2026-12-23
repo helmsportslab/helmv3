@@ -1,6 +1,6 @@
 // Every public table or view that a migration creates must say who may use it.
 //
-// Held migration 20261223210000 takes signed-in users out of the default for
+// Held migration 20261223233000 takes signed-in users out of the default for
 // new tables. After it, a table whose migration names no access is refused to
 // every signed-in user, and the app sees an error. Before it, the same table
 // is open to them for everything that row level security doesn't stop. A GRANT
@@ -14,7 +14,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase/migrations');
-const FIRST_CHECKED = '20261223210000';
+const FIRST_CHECKED = '20261223233000';
 
 /** SQL without comments and function bodies, which may hold words like CREATE. */
 function statementsOnly(sql: string): string {
@@ -46,7 +46,7 @@ function relationsWithoutAccess(rawSql: string, earlierSql: readonly string[] = 
 }
 
 describe('new public tables and views name their access', () => {
-  it('holds for every migration from 20261223210000 on', () => {
+  it('holds for every migration from 20261223233000 on', () => {
     const files = readdirSync(MIGRATIONS_DIR)
       .filter((file) => file.endsWith('.sql'))
       .sort()
