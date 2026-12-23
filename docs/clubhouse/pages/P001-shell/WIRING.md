@@ -115,7 +115,7 @@ the whole list is in `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md`.
 | `shell/quick-chat/` | Quick chat: a coach's CoachHelm Ask popover from the bar | — |
 | `shell/PushAsk.tsx`, `shell/OfflineSync.tsx` | The push-permission ask; the service worker's Background Sync pass (taken over from Fairway, 2026-11-14), and its update check (a new worker announces a new version) | — |
 | `shell/NewVersionPrompt.tsx`, `lib/new-version.ts` | "A new version of GolfHelm is ready" with Reload, once a page: from a new service worker, or from the boot coordinator's `helm:new-version` when it would not reload (`lib/recovery/boot-recovery-source.ts`) | — |
-| `shell/OfflineBanner.tsx` | The offline banner | 10701, 11605, 11706 |
+| `shell/OfflineBanner.tsx` | The offline line in the top bar | 10701, 11605, 11706 |
 | `shell/RouteFrame.tsx` | The route crossfade and the press; keyed by pathname and team, so a new team remounts the page | 10101, 10103, 11601, 11606 |
 | `shell/NotRebuilt.tsx` | A route not rebuilt for the role | 10401 |
 | `shell/PhoneScreen.tsx`, `shell/phone-chrome.tsx`, `ui/PhoneBar.tsx` | Pushed screens, the page top, the phone back | 11610, 11809, 12001 |

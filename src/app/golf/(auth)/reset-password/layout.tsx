@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Reset Password',
+  title: 'Choose a new password',
   description: 'Set a new password for your GolfHelm account.',
 };
 

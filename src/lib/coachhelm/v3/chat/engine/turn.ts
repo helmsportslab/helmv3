@@ -596,7 +596,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
       await finish('complete', 'none', null, { grounded: true, unmatched: [] }, before);
       return;
     }
-    state.messages = [...buildHistory(shown, { before: open.row }), ...open.appended, answer];
+    state.messages = [...buildHistory(shown, { before: open.row, who: deps.toolContext.who }), ...open.appended, answer];
     state.appended = [...open.appended, answer];
     state.steps = pending.steps;
     state.container = pending.container ?? null;
@@ -693,7 +693,7 @@ async function runTurn(deps: TurnDeps, input: TurnInput, signal: AbortSignal, se
   const missing = loaded.rows.some((r) => r.client_turn_id !== deps.clientTurnId && !shown.rows.includes(r));
   const note = [deps.turnNote?.trim(), tapped?.line, missing ? LEFT_OUT_TURNS_NOTE : null].filter(Boolean).join('\n');
   const userMessage: ModelMessage = note ? { role: 'user', content: [...declined, { type: 'text', text: appNote(note) }, words] } : bareQuestion;
-  const history = buildHistory(shown, { withoutTurn: deps.clientTurnId });
+  const history = buildHistory(shown, { withoutTurn: deps.clientTurnId, who: deps.toolContext.who });
   // A why question runs deeper for this turn only: the effort is an empty system message after the question, and the turn after one carries
   // the profile's own level back. Decided from the coach's words alone; stored with the turn and replayed as sent.
   sentEffort = turnEffortFor({ why: isWhyQuestion(input.text), profile, features: state.features, history });

@@ -60,6 +60,20 @@ describe('the receipt (P-1 slice 3)', () => {
     expect(screen.getByText('Seen by 1 of 3 people')).toBeTruthy();
   });
 
+  it('a player added after the message is in neither number, in the receipt or in the list', () => {
+    const added = api(half, {});
+    added.receipts!.starts = new Map([['eli', '2026-10-24T19:00:00.000Z']]);
+    const { container } = render(<SeenByReceipt api={added} m={msg()} onOpen={() => {}} />);
+    expect(container.textContent).toBe(' · Seen by 1 of 2');
+    cleanup();
+    render(<SeenBySheet api={added} m={msg()} onClose={() => {}} />);
+    expect(screen.getByText('Ava Lindqvist')).toBeTruthy();
+    expect(screen.queryByText('Eli Brandt')).toBeNull();
+    cleanup();
+    render(<SeenByReceipt api={added} m={msg({ at: '2026-10-24T19:00:00.000Z' })} onOpen={() => {}} />);
+    expect(screen.getByRole('button', { name: /Sent/ })).toBeTruthy();
+  });
+
   it('Sent, then Seen by everyone with the double check; the fading copies are hidden from VoiceOver', () => {
     const { container, rerender } = render(<SeenByReceipt api={api({ coach: SENT, ava: null })} m={msg()} onOpen={() => {}} />);
     expect(container.textContent).toBe(' · Sent');
