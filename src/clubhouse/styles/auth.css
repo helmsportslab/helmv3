@@ -633,20 +633,6 @@
 .ch-au-input input::placeholder {
   color: var(--ch-text-placeholder);
 }
-/* Keychain AutoFill: WebKit paints a filled field its own light fill and dark ink (an !important user-agent style), a
-   white bar in the dark field (owner, 2026-10-16). The fill is covered by an inset shadow of the field's own surface,
-   the ink is ours again, and the fill's colour change is held off for good where the shadow can't reach. */
-.ch-au-input input:-webkit-autofill,
-.ch-au-input input:-webkit-autofill:hover,
-.ch-au-input input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--ch-text-primary);
-  caret-color: var(--ch-text-primary);
-  box-shadow: 0 0 0 100px var(--ch-bg-surface) inset;
-  transition: background-color 600000s 0s, color 600000s 0s;
-}
-.ch-au-input:has(input:-webkit-autofill) {
-  background: var(--ch-bg-surface);
-}
 .ch-au-pw {
   position: relative;
 }
@@ -2387,9 +2373,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   }
   .ch-au[data-sheet='hug'] .ch-au-input input {
     min-height: 52px;
-  }
-  .ch-au[data-sheet='hug'] .ch-au-input input:-webkit-autofill {
-    box-shadow: var(--ch-au-autofill);
   }
   .ch-au[data-sheet='hug'] .ch-au-eye {
     width: 44px;

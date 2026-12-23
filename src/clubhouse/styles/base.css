@@ -395,6 +395,35 @@ html[data-ch-motion-failed] .ch-root [style*='opacity'] {
   transform: none !important;
 }
 
+/* Autofill (a saved email, a password manager): the browser paints a filled field its own pale fill and dark ink (an
+   !important user-agent style), a white bar in the dark box (owner, 2026-10-16). An inset shadow of the box's own green
+   covers the fill, the ink is ours again, and the fill's colour change is held off for good where the shadow can't
+   reach. The rules in globals.css are Fairway's; these outrank them, hover and focus included. */
+:is(.ch-input, .ch-setm-field__i, .ch-ox-big input, .ch-au-input input, .ch-ox-input input):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+  -webkit-text-fill-color: var(--ch-text-primary);
+  caret-color: var(--ch-text-primary);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+/* The edge is drawn inside the box (--ch-input-ring). Where the box wraps the input, the input is clipped short of the
+   edge: painted out to it, the cover wiped the outline off and left only its corners (owner, 2026-12-23). */
+:is(.ch-au-input, .ch-ox-input) input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+  box-shadow: var(--ch-input-autofill);
+  clip-path: inset(var(--ch-space-1) round var(--ch-radius-md));
+}
+/* Here the box holds the padding, so the text starts at the input's own edge: only the top and bottom are clipped. */
+.ch-au-input input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+  clip-path: inset(var(--ch-space-1) 0);
+}
+/* Where the input is the box, its edge is drawn over the cover, in each state. */
+:is(.ch-input, .ch-setm-field__i, .ch-ox-big input):is(:-webkit-autofill, :-webkit-autofill:hover) {
+  box-shadow: var(--ch-input-ring), var(--ch-input-autofill);
+}
+:is(.ch-input, .ch-setm-field__i, .ch-ox-big input):-webkit-autofill:focus {
+  box-shadow: var(--ch-input-ring-focus), var(--ch-input-autofill);
+}
+:is(.ch-input[aria-invalid='true'], .ch-ox-big[data-invalid] input):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+  box-shadow: inset 0 0 0 1.5px var(--ch-danger-600), var(--ch-input-autofill);
+}
 /* One floor for every Clubhouse field: an input that sets no ::placeholder of its own reads in the placeholder ink, not the
    browser's grey (RC-2: Search courses was 1.8:1). :where() keeps it below every field's own rule. */
 :where([data-ui='clubhouse']) :is(input, textarea)::placeholder {

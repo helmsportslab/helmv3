@@ -59,7 +59,6 @@
   --ch-au-sheet-foot: 0 45vh 0 0 var(--ch-bg-page);
   --ch-au-fields-ring: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
   --ch-au-input-focus: inset 0 0 0 2px var(--ch-border-focus);
-  --ch-au-autofill: 0 0 0 100px var(--ch-bg-surface) inset;
   /* The camera: a slow push to the pin, and the pine and bough moving out of frame. */
   --ch-au-t-cam: 5200ms;
   --ch-au-t-phone-cam: 2600ms;
