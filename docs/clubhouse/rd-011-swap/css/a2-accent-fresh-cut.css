@@ -1,0 +1,27 @@
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse']{--ch-text-secondary:#2b2925;--ch-text-tertiary:#3a3833;--ch-primary-bg:#1f6b45;--ch-primary-bg-hover:#1f6b45;--ch-primary-bg-press:#1f6b45;--ch-seg-on-bg:#1f6b45;--ch-seg-on-ink:#ffffff;--ch-seg-on-shadow:none;--ch-well-bg:#d3e3d7;--ch-well-shadow:none;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg:not(.ch-topbar *)){background:#d3e3d7;box-shadow:none;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg__b:not(.is-on)){color:#0f4a2f;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-prc-tabs .ch-seg__b:not(.is-on)){color:#0f4a2f;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg__b.is-on){color:#ffffff;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-shs-ctl .ch-sf__open){color:#0f4a2f;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-seg__pill){background:#1f6b45;box-shadow:none;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--primary){background:#1f6b45;color:#ffffff;text-shadow:none;box-shadow:none;border-radius:999px;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--primary .ch-btn__kbd){color:inherit;background:transparent;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--secondary){border-radius:999px;box-shadow:inset 0 0 0 1.5px #0f4a2f;color:#0f4a2f;background:#fefdf9;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-btn--ghost:not(.ch-btn--on-green):not(:where(.ch-topbar *,.ch-feat *))){color:#0f4a2f;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-input:not([aria-invalid=true]),.ch-textarea,.ch-ed__title,.ch-search,.ch-select > select){background:#f8f5ed;box-shadow:inset 0 0 0 1.5px #7d7972;border-color:transparent;}
+:root:not([data-fw-theme='dark']):root [data-ui='clubhouse'] :is(.ch-h-avg .ch-num,.ch-h-plan__time,.ch-shs-figline > :first-child:not(.ch-shs-feature *),.ch-sl-week__time,.ch-rs-ldr .ch-num){color:#155a39;}
+
+:root[data-fw-theme='dark']:root [data-ui='clubhouse']{--ch-text-secondary:#e2dccd;--ch-text-tertiary:#d0c9b8;--ch-primary-bg:#6db488;--ch-primary-bg-hover:#6db488;--ch-primary-bg-press:#6db488;--ch-seg-on-bg:#6db488;--ch-seg-on-ink:#082b1c;--ch-seg-on-shadow:none;--ch-well-bg:#1a3024;--ch-well-shadow:none;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg:not(.ch-topbar *)){background:#1a3024;box-shadow:none;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg__b:not(.is-on)){color:#0f4a2f;color:#e2dccd;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-prc-tabs .ch-seg__b:not(.is-on)){color:#e2dccd;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg__b.is-on){color:#082b1c;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-shs-ctl .ch-sf__open){color:#e2dccd;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-seg__pill){background:#6db488;box-shadow:none;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--primary){background:#6db488;color:#082b1c;text-shadow:none;box-shadow:none;border-radius:999px;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--primary .ch-btn__kbd){color:inherit;background:transparent;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--secondary){border-radius:999px;box-shadow:inset 0 0 0 1.5px #84c9a0;color:#84c9a0;background:transparent;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-btn--ghost:not(.ch-btn--on-green):not(:where(.ch-topbar *,.ch-feat *))){color:#84c9a0;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-input:not([aria-invalid=true]),.ch-textarea,.ch-ed__title,.ch-search,.ch-select > select){background:#181d19;box-shadow:inset 0 0 0 1.5px #807b6e;border-color:transparent;}
+:root[data-fw-theme='dark']:root [data-ui='clubhouse'] :is(.ch-h-avg .ch-num,.ch-h-plan__time,.ch-shs-figline > :first-child:not(.ch-shs-feature *),.ch-sl-week__time,.ch-rs-ldr .ch-num){color:#84c9a0;}

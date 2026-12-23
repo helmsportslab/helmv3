@@ -1,0 +1,21 @@
+# Clubhouse swap looks (RD-011)
+
+Design reference for a restyle, not app code. Nothing here is imported anywhere.
+
+Each option is a stylesheet that goes on top of the current Clubhouse styles. Layout, markup,
+content and components stay as they are.
+
+| Layer | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| G gradient | Morning fairway | Low sun | Mown stripes | On the green |
+| C cards | Scorecard | Name plate | First light | Scoreboard |
+| V charts | Bold ink | Yardage book | Contour | Pegs |
+| A contrast and accent | Ink | Fresh cut | Fine line | Mint on pine |
+
+`css/<option>.css` holds one option in light and dark. `css/mix-*.css` holds the four ready mixes.
+For any other mix: `node docs/clubhouse/rd-011-swap/generate.cjs G2-C3-V1-A4`.
+
+When a mix is picked, turn its values into Clubhouse tokens and shared styles, and delete this folder.
+These parts draw their own look and need a small edit each: calendar event rows and day panel,
+qualifier leaderboard sheet and lifted tiles, the team rounds number block, practice day tiles, the player
+drill card, and the desktop team bars in Pegs. CoachHelm Ask is left alone.
