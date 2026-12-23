@@ -105,6 +105,8 @@ const rule: CompositeRule = {
     const onGreen = Number(match.signals.on_green ?? 0);
     const missed = Number(match.signals.missed_green ?? 0);
     const avgProximity = Number(match.signals.avg_proximity ?? 0);
+    // 15.2 must not print as the 15 ft it is said to be longer than.
+    const leaveDisplay = avgProximity.toFixed(avgProximity < TARGET_LEAVE_FT + 1 ? 1 : 0);
     const roughPct = Math.round(Number(match.signals.rough_pct ?? 0));
     const bunkerPct = Math.round(Number(match.signals.bunker_pct ?? 0));
     const dominant =
@@ -124,8 +126,8 @@ const rule: CompositeRule = {
         title: 'Rough and sand recoveries are leaving long putts',
         content:
           `${v.Player} hit ${attempts} short-game shots from rough or bunker (${dominant}). ` +
-          `${onGreen} finished on the green and left ${avgProximity.toFixed(0)} ft on average, ` +
-          `outside make-able range. ${missedClause} ` +
+          `${onGreen} finished on the green and left ${leaveDisplay} ft on average, ` +
+          `longer than the ${TARGET_LEAVE_FT} ft target. ${missedClause} ` +
           `Whether these were short-sided misses is not recorded: check pin position and ` +
           `miss side on the next few rounds before treating this as a short-side pattern. ` +
           `Recommended: recovery reps from rough and sand to a 10-ft circle. The ` +
@@ -137,7 +139,7 @@ const rule: CompositeRule = {
         metric_label: 'Rough/sand recovery leave',
         unit: 'feet',
         your_value: avgProximity,
-        your_value_display: `${avgProximity.toFixed(0)} ft avg`,
+        your_value_display: `${leaveDisplay} ft avg`,
         comparison_value: TARGET_LEAVE_FT,
         comparison_label: `Practice target: ${TARGET_LEAVE_FT} ft or closer`,
         comparison_source: 'absolute_target',

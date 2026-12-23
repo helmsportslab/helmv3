@@ -9,46 +9,63 @@
 -- in ROLLBACK, so a run only prints the counts; change that line to COMMIT to
 -- keep the change.
 --
--- Which reads:
---   own notes     any read whose words name our own research notes
+-- Which reads: the current engine's own (v3), picked by the old sentence, so
+-- a read already rewritten in the new words is left alone.
+--   own notes     words that name our own research notes
 --   recovery      leaves after rough and sand that averaged missed greens in
---   sand          the split between the bunker shot and the putt
---   downhill      downhill putts, all of them: the new rule needs 30 putts and
---                 8 misses, and a read that meets it comes back by itself
+--   sand          bunker reads that blame the bunker shot or the putt after it
+--                 (one that names no cause stays)
+--   downhill      downhill putts said to show no gap past 6 feet
+--
+-- Left alone, like the engine's own sweep: a read a coach acknowledged or
+-- addressed, a resolved read, a dismissed one. The first list counts those that
+-- still hold an old sentence, so they are not skipped in silence.
 
 BEGIN;
 
 CREATE TEMP TABLE overstated ON COMMIT DROP AS
-SELECT
-  id,
-  player_id,
-  lifecycle_state,
-  CASE
-    WHEN title ILIKE '%research doc%' OR content ILIKE '%research doc%'
-      THEN 'own notes'
-    WHEN evidence->>'metric' IN
-      ('recovery_proximity_rough_sand', 'short_side_proximity')
-      THEN 'recovery'
-    WHEN evidence->>'metric' = 'scrambling_pct_sand' THEN 'sand'
-    ELSE 'downhill'
-  END AS why
-FROM public.golf_coach_insights
-WHERE engine_version IS NOT NULL
-  AND lifecycle_state <> 'archived'
-  AND status <> 'dismissed'
-  AND (
-    title ILIKE '%research doc%'
-    OR content ILIKE '%research doc%'
-    OR evidence->>'metric' IN (
-      'recovery_proximity_rough_sand',
-      'short_side_proximity',
-      'scrambling_pct_sand',
-      'putt_slope_downhill_penalty_pct'
-    )
-  );
+WITH old_words AS (
+  SELECT
+    i.id,
+    i.player_id,
+    i.lifecycle_state,
+    CASE
+      WHEN i.title ILIKE '%research doc%' OR i.content ILIKE '%research doc%'
+        THEN 'own notes'
+      WHEN i.evidence->>'metric' = 'recovery_proximity_rough_sand'
+        AND i.content ILIKE '%the average leave was%'
+        THEN 'recovery'
+      WHEN i.signature LIKE 'v3:scrambling:%'
+        AND (
+          i.content ILIKE '%the bunker fine%'
+          OR i.content ILIKE '%leaving balls in the bunker%'
+        )
+        THEN 'sand'
+      WHEN i.evidence->>'metric' = 'putt_slope_downhill_penalty_pct'
+        AND i.content ILIKE '%inside 6 ft and not beyond it%'
+        THEN 'downhill'
+    END AS why,
+    -- The same test as the engine's sweep. A row with no status is an open
+    -- read to the app, so it counts as one here.
+    coalesce(i.status, 'active') = 'active'
+      AND i.lifecycle_state
+        IN ('tentative', 'detected', 'matured')
+      AND i.acknowledged_at IS NULL
+      AND i.addressed_at IS NULL AS open_read
+  FROM public.golf_coach_insights i
+  WHERE i.engine_version = 'v3'
+    AND i.lifecycle_state <> 'archived'
+)
+SELECT id, player_id, lifecycle_state, why, open_read
+FROM old_words
+WHERE why IS NOT NULL;
 
--- What it would archive, by reason, and how many players it touches.
-SELECT why, count(*) AS reads, count(DISTINCT player_id) AS players
+-- By reason: how many it archives, for how many players, how many it leaves.
+SELECT
+  why,
+  count(*) FILTER (WHERE open_read) AS archives,
+  count(DISTINCT player_id) FILTER (WHERE open_read) AS players,
+  count(*) FILTER (WHERE NOT open_read) AS left_alone
 FROM overstated
 GROUP BY why
 ORDER BY why;
@@ -64,12 +81,28 @@ SET lifecycle_state = 'archived',
     )
 FROM overstated o
 WHERE i.id = o.id
+  AND o.open_read
   AND i.lifecycle_state = o.lifecycle_state;
 
--- Must be 0: no open read still names our own notes.
+-- Asked of the whole table again, not of the rows picked above. Must be 0.
 SELECT count(*) AS still_open
 FROM public.golf_coach_insights i
-JOIN overstated o ON o.id = i.id
-WHERE i.lifecycle_state <> 'archived';
+WHERE i.engine_version = 'v3'
+  AND coalesce(i.status, 'active') = 'active'
+  AND i.lifecycle_state
+    IN ('tentative', 'detected', 'matured')
+  AND i.acknowledged_at IS NULL
+  AND i.addressed_at IS NULL
+  AND (
+    i.title ILIKE '%research doc%'
+    OR i.content ILIKE '%research doc%'
+    OR (i.evidence->>'metric' = 'recovery_proximity_rough_sand'
+      AND i.content ILIKE '%the average leave was%')
+    OR (i.signature LIKE 'v3:scrambling:%'
+      AND (i.content ILIKE '%the bunker fine%'
+        OR i.content ILIKE '%leaving balls in the bunker%'))
+    OR (i.evidence->>'metric' = 'putt_slope_downhill_penalty_pct'
+      AND i.content ILIKE '%inside 6 ft and not beyond it%')
+  );
 
 ROLLBACK;

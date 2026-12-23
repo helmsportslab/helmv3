@@ -66,15 +66,15 @@ describe('ScramblingGenerator', () => {
     expect(g.metricId).toBe('scrambling_pct_sand');
   });
 
-  it('LAG branch: escape is fine, names distance-out-of-sand + lag as the driver (Nick Rini)', () => {
+  it('LAG branch: prints the reach rate, names distance-out-of-sand + lag as the driver (Nick Rini)', () => {
     const g = new ScramblingGenerator(PLAYER_ID, 'sand');
     const c = g.composeContent(makeAgg({
       playerValue: 8, attempts: 32, reached_green_n: 24, failed_escape_n: 8,
       avg_leave_feet: 13.7, two_putt_after_reach_n: 22, failure_mode: 'lag',
     }));
     // Headline-inversion contract: must NOT blame escape; must name the lag driver + a leave number.
-    expect(c.content.toLowerCase()).toContain('escape');     // it explicitly says escape is fine
-    expect(c.content).toMatch(/75%/);                         // 24/32 reached the green
+    expect(c.content).toContain('You get 75% of your 32 sand shots onto the green'); // 24 of 32
+    expect(c.content).not.toMatch(/\bfine\b/);
     expect(c.content).toMatch(/14 ft|13\.7 ft|13 ft/);       // the avg leave
     expect(c.content.toLowerCase()).toContain('distance control');
     expect(c.content.toLowerCase()).not.toContain('leaving balls in the bunker');
@@ -88,7 +88,9 @@ describe('ScramblingGenerator', () => {
       playerValue: 20, attempts: 20, reached_green_n: 9, failed_escape_n: 11,
       avg_leave_feet: 18, two_putt_after_reach_n: 6, failure_mode: 'escape',
     }));
-    expect(c.content.toLowerCase()).toContain('leaving balls in the bunker');
+    expect(c.content.toLowerCase()).toContain('only 45% of your 20 sand shots reached the green');
+    // A shot that missed the green in rough or fringe did leave the bunker.
+    expect(c.content.toLowerCase()).not.toContain('leaving balls in the bunker');
     expect(c.content.toLowerCase()).toContain('splash');
     expect(c.title.toLowerCase()).toContain('escape');
   });
@@ -262,8 +264,29 @@ describe('audit row 28 — bunker play recomputed from raw shots', () => {
     expect(mode(20, 9, 9)).toBe('mixed');
     // Both halves clearly worse: no single one is the cause.
     expect(mode(60, 15, 14)).toBe('mixed');
+    // Getting 43 to 50% on the green is not clearly worse, and not good either: no half is let off.
+    expect(mode(20, 10, 10)).toBe('mixed');
+    expect(mode(30, 13, 11)).toBe('mixed');
+    expect(mode(24, 10, 9)).toBe('mixed');
+    expect(mode(40, 36, 20)).toBe('mixed');
+    expect(mode(40, 36, 26)).toBe('lag');
     // The bar is the player's own Tour.
     expect(mode(30, 20, 14)).toBe('mixed');
+  });
+
+  it('13 of 30 on the green never reads as a good escape', async () => {
+    mockLoadSandShots.mockReset();
+    mockLoadSandShots.mockResolvedValue(
+      Array.from({ length: 30 }, (_, i) =>
+        sandShot({ hole_number: i + 1, reached_green: i < 13, leave_distance_feet: i < 13 ? 14 : null, putts_after: i < 2 ? 1 : 2 }),
+      ),
+    );
+    const g = new ScramblingGenerator(PLAYER_ID, 'sand');
+    const agg = await g.aggregate();
+    expect(agg!.failure_mode).toBe('mixed');
+    const c = g.composeContent(agg!);
+    expect(c.content).toContain('13 reached the green, and 2 of those 13 needed one putt or none.');
+    expect(`${c.title} ${c.content}`).not.toMatch(/fine|not the escape|not your splash/i);
   });
 
   it('twelve sand shots print the two numbers and no cause (CH-C56)', () => {
