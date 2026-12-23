@@ -13,6 +13,7 @@ import { useOverlayScrollLock } from '../../lib/overlay-scroll';
 import { CoachMark } from '../../screens/coachhelm/chat/CoachMark';
 import { conversationHref } from '../../screens/coachhelm/chat/History';
 import { Button, IconButton } from '../../ui/Button';
+import { publishedKeyboard } from '../../lib/published-keyboard';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useQcCtx } from './qc-context';
 import { useQcSeam } from './qc-seam';
@@ -26,16 +27,6 @@ import { dragCloses, useQcMotion } from './useQcMotion';
 const ASK_HOME = '/golf/dashboard/coachhelm?view=ask';
 /** The keyboard's height once it has been seen this session, so the next open arrives with the composer already in place (MO-1-3). */
 let knownKeyboard = 0;
-
-/**
- * The keyboard's height as the app publishes it (RD-006 I-1): CapacitorProvider writes `--keyboard-height` from the native
- * `keyboardWillShow`. The app keeps the web view at full height (Keyboard resize `ionic`), so `visualViewport` never moves there;
- * on a web page with no keyboard the property is absent or 0.
- */
-export function publishedKeyboard(): number {
-  const px = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-height'));
-  return Number.isFinite(px) && px > 0 ? px : 0;
-}
 
 /** How far the composer's drawn bottom stands above the keyboard's top edge. */
 const KEYBOARD_GAP_PX = 8;
