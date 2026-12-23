@@ -1875,8 +1875,8 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     await openRow(user, /^Notifications/);
     const updates = await screen.findByRole('region', { name: 'CoachHelm updates' });
     const kinds = within(updates).getAllByRole('button');
-    // Round reviews and goals your coach assigned are on for push; the rest of each kind isn't: "(some)".
-    expect(kinds.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['In app, push (some)', 'In app, push (some), email (some)', 'In app']);
+    // Kinds with nothing saved show the sender's own default: team standing starts off, a coach's note starts with a push.
+    expect(kinds.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['In app (some), push (some)', 'In app, push (some), email (some)', 'In app, push (some)']);
     await user.click(within(updates).getByRole('button', { name: /^Insights/ }));
     const sheet = dialog('Insights');
     expect(within(sheet).getByRole('switch', { name: 'In app' })).toBeChecked();

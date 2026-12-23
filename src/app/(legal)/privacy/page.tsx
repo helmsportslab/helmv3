@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
 
 export const metadata: Metadata = {
@@ -16,13 +15,7 @@ export default function PrivacyPage() {
         {/* The back link gets its own row above the title. Side by side, the
             title ran into it on a phone. Kept identical to terms/page.tsx. */}
         <div className="mb-10">
-          <Link
-            href="/"
-            className="-ml-2 mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm text-warm-600 hover:text-warm-900 transition-colors"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to home
-          </Link>
+          <BackHome />
           <p className="text-xs uppercase tracking-[0.2em] text-warm-500">Legal</p>
           <h1 className="text-4xl md:text-5xl font-semibold text-warm-900 mt-2">Privacy Policy</h1>
         </div>

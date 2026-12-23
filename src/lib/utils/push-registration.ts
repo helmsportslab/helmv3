@@ -7,24 +7,18 @@ import { isSafeInternalPath, toSameOriginPath } from './safe-redirect';
 import { fwHaptic } from '@/lib/native-haptics';
 
 /**
- * Push events are surfaced to React as DOM CustomEvents rather than via a
+ * A tapped push is surfaced to React as a DOM CustomEvent rather than via a
  * store, because the Capacitor listeners are registered once at app boot from
  * a plain module that has no access to the router or to React context.
  *
- * Both are `cancelable`. A listener that has actually handled the event calls
+ * It is `cancelable`. A listener that has actually handled the event calls
  * `preventDefault()`, which makes `dispatchEvent` return false — that is how
  * the emitter distinguishes "a component took care of this" from "nothing was
  * mounted to hear it" and decides whether it still needs the hard fallback.
  */
 export const PUSH_NAVIGATE_EVENT = 'helm:push-navigate';
-export const PUSH_RECEIVED_EVENT = 'helm:push-received';
 
 export interface PushNavigateDetail { url: string }
-export interface PushReceivedDetail {
-  title: string;
-  body: string;
-  data: Record<string, unknown>;
-}
 
 /** Returns true when a listener claimed the event via preventDefault(). */
 function dispatchPushEvent(name: string, detail: unknown): boolean {
@@ -247,15 +241,8 @@ export async function initPushListeners(): Promise<void> {
     // implemented on android" incident.
     if (!Capacitor.isPluginAvailable('PushNotifications')) return;
 
-    // If permission was previously granted, silently re-register with APNs
-    // so the token stays fresh.
-    const permStatus = await PushNotifications.checkPermissions();
-    if (permStatus.receive === 'granted') {
-      await PushNotifications.register();
-    }
-
     // Listen for the registration event (fires once per session with APNs token)
-    PushNotifications.addListener('registration', async (token) => {
+    const tokenListener = PushNotifications.addListener('registration', async (token) => {
       // Was hardcoded 'ios'. On Android this listener fires with an **FCM**
       // token, and storing it as 'ios' sends it to `send-apns-push`, where
       // Apple rejects it — silently, since a rejected token just increments
@@ -278,19 +265,10 @@ export async function initPushListeners(): Promise<void> {
       console.error('[Push] Registration failed:', describeError(error));
     }).catch(() => {});
 
-    // Foreground notifications are displayed by the system based on
-    // capacitor.config.ts presentationOptions: ["badge", "sound", "alert"].
-    // We additionally surface them in-app: previously this only console.log'd,
-    // so a notification arriving while the user was looking at the app updated
-    // nothing on screen.
-    PushNotifications.addListener('pushNotificationReceived', (notification) => {
-      fwHaptic('light');
-      dispatchPushEvent(PUSH_RECEIVED_EVENT, {
-        title: notification.title ?? '',
-        body: notification.body ?? '',
-        data: (notification.data ?? {}) as Record<string, unknown>,
-      });
-    }).catch(() => {});
+    // A push that arrives with the app open is the phone's to show: a banner,
+    // with its sound (capacitor.config.ts presentationOptions). The page drew a
+    // second notice of the same words until APP-C22, so nothing listens for
+    // `pushNotificationReceived`.
 
     // Tap handler — deep-link via the URL in the notification payload.
     PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
@@ -317,6 +295,16 @@ export async function initPushListeners(): Promise<void> {
       const handled = dispatchPushEvent(PUSH_NAVIGATE_EVENT, { url: rawUrl });
       if (!handled) window.location.href = rawUrl;
     }).catch(() => {});
+
+    // Ask for the token LAST, once the listener above is attached: it is handed
+    // over once per launch, and one that arrived first was lost until the app
+    // was next opened. Only when permission was already granted, so this never
+    // prompts.
+    await tokenListener;
+    const permStatus = await PushNotifications.checkPermissions();
+    if (permStatus.receive === 'granted') {
+      await PushNotifications.register();
+    }
   } catch (err) {
     console.error('[Push] Listener setup failed:', describeError(err));
   }

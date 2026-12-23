@@ -11,14 +11,27 @@ import {
 } from 'lucide-react';
 import { SupportHeader } from './SupportHeader';
 import { Card } from '@/components/ui/card';
+import { QUESTION_REPLY_PROMISE, SAFETY_REPLY_PROMISE, SUPPORT_EMAIL } from '@/lib/legal/reply-times';
 
 export const metadata: Metadata = {
   title: 'Support',
   description:
-    'Get help with Helm Sports Labs — GolfHelm and BaseballHelm. Contact support, browse FAQs, and find resources for players, coaches, and teams.',
+    'Get help with GolfHelm and BaseballHelm from Helm Sports Labs. Contact support, browse FAQs, and find resources for players, coaches, and teams.',
 };
 
 const faqs = [
+  {
+    q: 'How do I report a message or block someone?',
+    a: `In a conversation, press and hold the message and choose Report, or choose Block in the same menu to stop seeing that person’s messages. Reports go to the Helm team, not to your coach or the person who wrote it. The people you have blocked are in Settings, Account, Blocked people. You can also email ${SUPPORT_EMAIL}. ${SAFETY_REPLY_PROMISE}`,
+  },
+  {
+    q: 'What can my coach see?',
+    a: 'Your team’s coaches see your profile, your rounds and shots, your stats, your class schedule, your answers to events and tasks, and the goals you share with them. A coach can read a conversation only if they are in it.',
+  },
+  {
+    q: 'How do I stop CoachHelm from using AI with my information?',
+    a: 'In GolfHelm, open Settings, then Account. Under Privacy, find “CoachHelm and Anthropic” and choose Withdraw. CoachHelm then sends nothing of yours to Anthropic, the company whose AI it uses. If you’re a player, your rounds, stats and direct messages are also left out of your coach’s CoachHelm. You can allow it again in the same place.',
+  },
   {
     q: 'I forgot my password. How do I reset it?',
     a: 'On the login screen, tap "Forgot Password" and enter the email associated with your account. We\'ll send you a secure reset link. If it doesn\'t arrive within a few minutes, check your spam folder or email us at admin@helmsportslabs.com.',
@@ -28,8 +41,12 @@ const faqs = [
     a: 'In the app, open Settings, then Account, and tap "Delete account". This permanently removes your profile, stats, and personal data. You can also email admin@helmsportslabs.com and we\'ll process the deletion within 7 days.',
   },
   {
+    q: 'What if my school isn’t on GolfHelm?',
+    a: `GolfHelm accounts come from a team, so your program has to be on it first. Ask your coach, or email ${SUPPORT_EMAIL} and tell us which school you’re with.`,
+  },
+  {
     q: 'Which devices are supported?',
-    a: 'The Helm Sports Labs app runs on iPhone with iOS 16 or later. The web version works in any modern browser at helmsportslabs.com.',
+    a: 'The GolfHelm app runs on iPhone with iOS 16 or later. The web version works in any modern browser at helmsportslabs.com.',
   },
   {
     q: 'How is my data protected?',
@@ -37,7 +54,7 @@ const faqs = [
   },
   {
     q: 'I\'m experiencing a bug or crash. What should I do?',
-    a: 'Please email admin@helmsportslabs.com with a description of the issue, the device and iOS version you\'re using, and any screenshots. We typically respond within 1 business day.',
+    a: 'Please email admin@helmsportslabs.com with a description of the issue, the device and iOS version you\'re using, and any screenshots.',
   },
   {
     q: 'Can I use the app without an internet connection?',
@@ -98,15 +115,10 @@ export default function SupportPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-semibold text-warm-900 mb-1">
-                  Response Time
+                  How fast we reply
                 </h2>
-                <p className="text-sm text-warm-600">
-                  We typically respond within{' '}
-                  <span className="font-medium text-warm-900">
-                    1 business day
-                  </span>
-                  , Monday through Friday.
-                </p>
+                <p className="text-sm text-warm-600">{SAFETY_REPLY_PROMISE}</p>
+                <p className="mt-1 text-sm text-warm-600">{QUESTION_REPLY_PROMISE}</p>
               </div>
             </div>
           </Card>

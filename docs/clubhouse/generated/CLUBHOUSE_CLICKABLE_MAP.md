@@ -1183,12 +1183,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/settings/course-location.tsx`
 
-- CTL-P008-043 203 `Button` "Clear" (button, onClick) CH-8320
-- CTL-P008-044 207 `Button` "Save" (button, onClick) CH-8320
-- CTL-P008-045 218 `Button` "{Finding you…|Use this …" (button, onClick) CH-8320
-- CTL-P008-046 264 `button` "{Finding you…|Use this …" (button, onClick) CH-8320
-- CTL-P008-047 278 `button` "{Saved|Save}" (button, onClick) CH-8320
-- CTL-P008-048 283 `button` "Clear" (button, onClick) CH-8320
+- CTL-P008-043 224 `Button` "Clear" (button, onClick) CH-8320
+- CTL-P008-044 228 `Button` "Save" (button, onClick) CH-8320
+- CTL-P008-045 240 `Button` "{Finding you…|Use this …" (button, onClick) CH-8320
+- CTL-P008-046 299 `button` "{Finding you…|Use this …" (button, onClick) CH-8320
+- CTL-P008-047 316 `button` "{Saved|Save}" (button, onClick) CH-8320
+- CTL-P008-048 321 `button` "Clear" (button, onClick) CH-8320
 
 ### `src/clubhouse/screens/settings/parts.tsx`
 
