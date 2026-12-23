@@ -1197,6 +1197,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-17-zone-day-start.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-21-few-sample.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-22-leave-sheet.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-ledger-ring-motion.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-liquid-glass.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
@@ -1206,6 +1207,7 @@ them would bury everything above.
 | `docs/clubhouse/changes/2026-12-22-rd009-discard-question.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-rd009-hub-large-text.md` | current | - | - | - | - |
 | `docs/clubhouse/changes/2026-12-22-top-bar-coach-switch.md` | current | - | - | - | - |
+| `docs/clubhouse/changes/2026-12-23-autofill-keeps-the-outline.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/BUILD.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/DATA-CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/coachhelm-ask/MOTION.md` | current | - | - | - | - |
@@ -1467,10 +1469,12 @@ them would bury everything above.
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-quick-chat-option-a-look.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-17-transition-flashes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-19-team-zone-once.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-22-demo-welcome.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-offline-sender.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-offline-taps-keep-the-page.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P001-shell/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P001-shell/changes/2026-12-22-search-beside-the-switch.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P002-home/CONTRACT.md` | current | - | - | yes | - |
@@ -2572,6 +2576,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-lost-work-and-missing-penalty.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-22-open-round-on-home.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-no-signal-and-forgotten-shot.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/changes/2026-12-23-rounds-read-true.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P011-rounds/rd-004-shots/PICTURE-WINS.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P012-classes/CHANGELOG.md` | current | - | - | - | - |
@@ -2820,6 +2825,7 @@ them would bury everything above.
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-laptop-top-bar.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-older-chats.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-one-ask-design.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P013-coachhelm/changes/2026-12-22-reply-order.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P014-recruiting/CONTRACT.md` | current | - | - | yes | - |
@@ -2927,8 +2933,11 @@ them would bury everything above.
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-no-team-code-in-app.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-16-premium-feel.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-17-ivory-paper-no-grain.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-22-demo-door-signed-in.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-green-text-boxes.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P015-auth/changes/2026-12-22-month-first-dates.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-autofill-outline-and-session-notice.md` | current | - | - | - | - |
+| `docs/clubhouse/pages/P015-auth/changes/2026-12-23-sign-in-glass.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CHANGELOG.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/CONTRACT.md` | current | - | - | - | - |
 | `docs/clubhouse/pages/P016-tournaments/DESIGN.md` | current | - | - | - | - |
@@ -3230,7 +3239,7 @@ them would bury everything above.
 | `src/lib/coachhelm/v3/chat/knowledge/SOURCES.md` | current | - | - | - | - |
 | `src/lib/coachhelm/v3/chat/tasks/INVENTORY.md` | current | - | - | - | - |
 | `src/test/SKIPPED.md` | current | - | - | yes | 9 |
-| `supabase/migrations/HELD.md` | current | - | - | yes | 10 |
+| `supabase/migrations/HELD.md` | current | - | - | yes | 11 |
 | `tools/ios/claude/CLAUDE.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/app-reviewer.md` | current | - | - | - | - |
 | `tools/ios/claude/agents/hig-critic.md` | current | - | - | - | - |

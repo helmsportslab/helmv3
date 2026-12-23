@@ -15970,10 +15970,10 @@
     "name": "MAKE_THE_EVENT_WORKED",
     "chCode": "CH-11939",
     "meaning": "Make the event worked",
-      "status": "implemented",
-      "catalog": "docs/clubhouse/catalog/rounds.md"
-    },
-    {
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/rounds.md"
+  },
+  {
     "id": 110735,
     "page": "P011",
     "category": 7,
