@@ -8,6 +8,7 @@ import { ListSheet } from '../../ui/FormSheet';
 import { Icon } from '../../ui/Icon';
 import { chTrail } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
+import { rebuiltHref } from '../../shell/nav';
 import { CoachAsks } from './CoachAsks';
 import { HomeTile } from './HomeTile';
 import { TILE_FAILED, type QueueTileModel } from './board-model';
@@ -69,6 +70,14 @@ export function QueueTile({
     // A coach with nothing loaded is a failed read; the board counts it with the page's others.
     return <HomeTile {...base} mode="failed" what={what} reassure={TILE_FAILED.waiting.reassure} quiet={fail === 'quiet'} />;
   }
+  const hub = who === 'player' && model.post ? rebuiltHref('/golf/dashboard/team-hub', 'player') : null;
+  if (model.total === 0 && !model.partial && model.post && hub)
+    return (
+      <HomeTile data-ctl="CTL-P002-109" {...base} href={hub} linkLabel={`${title}: ${model.post.title}. Open Team Hub`} ctl="CTL-P002-109">
+        <p className="ch-h-qline">{model.post.title}</p>
+        <p className="ch-h-qline is-quiet ch-num">{model.post.note}</p>
+      </HomeTile>
+    );
   if (model.total === 0 && !model.partial)
     return (
       <HomeTile

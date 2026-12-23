@@ -127,6 +127,11 @@ export interface ChPlayerAsks {
   items?: ChAskItem[];
   /** The ask to answer first (asks-parts.ts `firstAsk`), chosen from all of them, not only the `items` sent. */
   first?: ChAskItem | null;
+  /**
+   * Read only when nothing is waiting on the player (HOME-C12): the coach's newest post of the last two weeks and the team's day it
+   * went out, so a post that asks for no answer isn't "Nothing from your coach". Null with none; absent when an ask came first.
+   */
+  newestPost?: { title: string; day: string } | null;
 }
 
 /** One thing the coach asked of the player (HOME-6), with what its row says and does. */
@@ -387,8 +392,30 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     .sort((a, b) => a.due_date!.localeCompare(b.due_date!))
     .map((t) => ({ kind: 'task', id: t.id, title: t.title?.trim() || 'Task', due: t.due_date!.slice(0, 10) }));
   const all = [...replies, ...posts, ...todo];
+  if (rsvps + acks + tasksDue === 0) {
+    // The same rows RLS shows this player anywhere: published, addressed to them, never a test post.
+    const res = await supabase
+      .from('golf_announcements')
+      .select('title, published_at')
+      .eq('team_id', input.teamId)
+      .eq('is_test', false)
+      .gte('published_at', new Date(nowMs - NEWEST_POST_DAYS * 24 * 60 * 60 * 1000).toISOString())
+      .lte('published_at', input.now.toISOString())
+      .order('published_at', { ascending: false })
+      .limit(1);
+    if (res.error) {
+      log('asksNewestPost', res.error);
+      return null;
+    }
+    const post = res.data?.[0];
+    const newestPost = post?.published_at ? { title: post.title?.trim() || 'Post from your coach', day: isoDay(post.published_at, tz) } : null;
+    return { rsvps, acks, tasksDue, items: [], first: null, newestPost };
+  }
   return { rsvps, acks, tasksDue, items: all.slice(0, ASK_ITEMS_READ), first: firstAsk(all, await input.today) };
 }
+
+/** How long a post that asks for nothing stays on Home. */
+const NEWEST_POST_DAYS = 14;
 
 /** A post's first line, cut to a phone row ("Bus leaves the lot Sunday at 7:00 AM"); null with no body. */
 function firstLine(body: unknown): string | null {

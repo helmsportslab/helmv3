@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { BoardPage, useBoardNow } from './HomeBoard';
+import { BoardPage, FirstRoundButton, emptyActions, useBoardNow } from './HomeBoard';
 import { asksParts } from './asks-parts';
 import { SinceYouLooked } from './DayCard';
 import { OwnLiveCard } from './OwnLiveCard';
@@ -30,7 +30,7 @@ import { HOME_STALE_AFTER_MS, useHomeDayRollover, useHomeNextEnded } from './use
 
 /**
  * Player Home on the Tile board (RD-002): the coach's six tiles read for the player. Up next, Today's plan, Scoring, Your rounds,
- * This week and From your coach. A player's empty cards say who fills them and carry no button; the head keeps Message coach and
+ * This week and From your coach. A player's empty cards say who fills them; only a player with no round posted gets a button, on Scoring (HOME-C12). The head keeps Message coach and
  * New round (call C-14). A player with nothing yet is greeted "Welcome to the team" over every empty card (call C-11).
  */
 export function PlayerHome(props: {
@@ -81,6 +81,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const practiceOn = practice !== undefined && practice.status !== 'unavailable';
   const serverNow = practiceAt ?? (frozen ? Date.parse(frozen) : 0);
   const post = postRoundHref();
+  const acts = emptyActions({ who: 'player', phone, upNextEmpty: false, scoringEmpty: !data.scoring.error, rosterEmpty: false, noRounds: noRoundsYet(data) });
   const stamp = frozen !== undefined ? Date.parse(frozen) : undefined;
   const pills = (
     <div className={phone ? 'ch-ph-acts' : 'ch-h-head__actions'}>
@@ -132,7 +133,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
             </SectionBoundary>
           )}
           <SectionBoundary surface="home.form" label="Scoring" code="CH-2212">
-            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} />
+            <PlayerScoringTile data={data} fail={fail(!!data.scoring.error)} phone={phone} action={acts.scoring ? <FirstRoundButton data-ctl="CTL-P002-108" /> : undefined} />
           </SectionBoundary>
           <SectionBoundary surface="home.latestRound" label="Your rounds" code="CH-2206">
             <RoundsTile who="player" rounds={data.latest.error ? [] : data.latest.rounds} newestDay={data.latest.newestDay} fail={fail(data.latest.error)} holesError={data.latest.holesError} />

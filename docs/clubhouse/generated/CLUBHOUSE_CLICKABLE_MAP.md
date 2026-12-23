@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1972 controls in 447 files; 21 forward their caller's id.
+1975 controls in 447 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -172,7 +172,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P002 Home
 
-65 controls.
+68 controls.
 
 ### `src/clubhouse/screens/home/Brief.tsx`
 
@@ -221,8 +221,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/HomeBoard.tsx`
 
-- CTL-P002-091 27 `Button` "New event" (button, href)
-- CTL-P002-092 38 `Button` "Invite players" (button, href)
+- CTL-P002-091 28 `Button` "New event" (button, href)
+- CTL-P002-092 39 `Button` "Invite players" (button, href)
+- CTL-P002-107 50 `Button` "Start your first round" (button, href)
 
 ### `src/clubhouse/screens/home/HomeTile.tsx`
 
@@ -249,12 +250,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/home/PlayerHome.tsx`
 
-- CTL-P002-063 87 `Button` "Message coach" (button, href)
-- CTL-P002-064 91 `Button` "New round" (button, href)
+- CTL-P002-063 88 `Button` "Message coach" (button, href)
+- CTL-P002-064 92 `Button` "New round" (button, href)
+- CTL-P002-108 136 `FirstRoundButton` "(no label)" (button) CH-2212
 
 ### `src/clubhouse/screens/home/QueueTile.tsx`
 
-- CTL-P002-097 111 `Link` "{count} {replace}{· {sub}|{…}}" (link, onClick, href)
+- CTL-P002-109 76 `HomeTile` "{title} {note}" (href)
+- CTL-P002-097 120 `Link` "{count} {replace}{· {sub}|{…}}" (link, onClick, href)
 
 ### `src/clubhouse/screens/home/RoundSheet.tsx`
 

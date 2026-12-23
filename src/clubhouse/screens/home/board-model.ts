@@ -82,6 +82,8 @@ export interface QueueTileModel {
   line: string | null;
   /** The player's card names the ask to answer first, what it wants and by when, and how many more there are, in place of `line`. */
   first?: { title: string; note: string; more: number };
+  /** The player's card with nothing to answer: the coach's newest post and when it went out (HOME-C12). */
+  post?: { title: string; note: string };
   /** Part of the read didn't load: the total counts the rest, and the tile says "Some items didn’t load". */
   partial: boolean;
   /** Nothing loaded at all: the card failed (the caller draws the failed body, never a 0). */
@@ -132,6 +134,7 @@ export function playerAsksTile(asks: ChPlayerAsks | null | undefined, error: boo
     kinds,
     dots: queueDots(kinds),
     line: kinds[0]?.text ?? null,
+    ...(total === 0 && asks.newestPost ? { post: { title: asks.newestPost.title, note: `Posted ${weekdayMonthDay(asks.newestPost.day)}` } } : {}),
     ...(lead ? { first: { title: lead.title, note: askNote(lead, today), more: total - 1 } } : {}),
     partial: false,
     failed: false,

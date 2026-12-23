@@ -77,7 +77,7 @@ export function PlayerScoringTile({ data, ...c }: Common & { data: Pick<ChPlayer
   const base = { tile: 'scoring', title: 'Scoring', className: c.className } as const;
   if (c.fail) return <HomeTile {...base} mode="failed" what={TILE_FAILED.scoring.what} reassure={TILE_FAILED.scoring.reassure} quiet={c.fail === 'quiet'} />;
   const m = playerScoring(data.scoring.points);
-  if (!m.points.length) return <HomeTile {...base} mode="empty" visual={<OutlineLine />} line="No scoring line yet" sentence="Your average and scoring line start with your first 18-hole round." />;
+  if (!m.points.length) return <HomeTile {...base} mode="empty" visual={<OutlineLine />} line="No scoring line yet" sentence="Your average and scoring line start with your first 18-hole round." action={c.action} />;
   const avg = data.scoringLast10?.avg ?? m.avg;
   const stats = rebuiltHref('/golf/dashboard/stats', 'player');
   const label = m.points.length === 1 ? `Your scoring, one round of ${formatFixed(m.points[0]!.value)}.` : `Your scoring over your last ${m.points.length} rounds, from ${formatFixed(m.points[0]?.value)} to ${formatFixed(m.points[m.points.length - 1]?.value)}.`;

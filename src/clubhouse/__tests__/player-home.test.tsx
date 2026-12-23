@@ -176,11 +176,12 @@ describe('Player Home · desktop (the Tile board)', () => {
     expect(isPlayerFirstRun(PREVIEW_PLAYER_HOME_FAILED)).toBe(false);
     show(PREVIEW_PLAYER_HOME_EMPTY);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome to the team');
-    // Not a page of its own: the same board, each card saying what it will hold, none with a button or a chevron to press.
+    // Not a page of its own: the same board, each card saying what it will hold, and one button on the whole board, on Scoring (HOME-C12).
     expect(document.querySelector('.ch-h-main--first')).toBeNull();
     expect(document.querySelector('.ch-h-board')).not.toBeNull();
     for (const name of ['upnext', 'scoring', 'rounds', 'week', 'queue']) expect(mode(name), name).toBe('empty');
-    expect(document.querySelectorAll('.ch-h-tile.is-empty button, .ch-h-tile.is-empty a')).toHaveLength(0);
+    const pressable = [...document.querySelectorAll('.ch-h-tile.is-empty button, .ch-h-tile.is-empty a')];
+    expect(pressable.map((el) => el.textContent)).toEqual(['Start your first round']);
     cleanup();
     // Every read failing is not "new": the loaded greeting, and each card says it didn't load.
     show(PREVIEW_PLAYER_HOME_FAILED);

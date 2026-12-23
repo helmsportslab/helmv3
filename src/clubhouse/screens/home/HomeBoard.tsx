@@ -12,6 +12,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { usePhoneHero } from '../../shell/phone-chrome';
 import { OFFLINE_LINE } from '../../ui/Retry';
 import { CALENDAR } from './event-links';
+import { postRoundHref } from './player-links';
 import '../../styles/home.css';
 
 /** What Home's board draws, and in which role: the coach's and the player's share one board (RD-002, the Tile board). */
@@ -41,6 +42,17 @@ export function InvitePlayersButton() {
   );
 }
 
+/** "Start your first round": a new player's one card action, where New round goes; nothing until round entry is rebuilt. */
+export function FirstRoundButton() {
+  const href = postRoundHref();
+  if (!href) return null;
+  return (
+    <Button data-ctl="CTL-P002-107" variant="primary" size="md" leftIcon={Plus} href={href}>
+      Start your first round
+    </Button>
+  );
+}
+
 /**
  * The page's clock: frozen for the preview and the tests, otherwise the one shared minute-ticking `useNow`. `serverNow` (ms): when
  * the server built the page, the clock until the device's own takes over, so "Today" and "Now" are in the first drawing.
@@ -53,7 +65,7 @@ export function useBoardNow(frozen?: string, serverNow?: number): Date | null {
 /**
  * Which cards carry an empty state's action, once a page, on the first card in reading order that needs it (Empty states). The
  * phone reads Up next, Today's plan, Scoring, Recent rounds, This week; the desk has New event in its header, so no card shows it.
- * Players never get a card button.
+ * A player gets one, on the Scoring card, and only with no round posted at all: "Start your first round" (HOME-C12).
  */
 export function emptyActions({
   who,
@@ -61,14 +73,17 @@ export function emptyActions({
   upNextEmpty,
   scoringEmpty,
   rosterEmpty,
+  noRounds = false,
 }: {
   who: BoardWho;
   phone: boolean;
   upNextEmpty: boolean;
   scoringEmpty: boolean;
   rosterEmpty: boolean;
+  /** A player with no round posted, both reads answered (model.ts `noRoundsYet`). */
+  noRounds?: boolean;
 }): { upNext: boolean; week: boolean; scoring: boolean; rounds: boolean } {
-  if (who === 'player') return { upNext: false, week: false, scoring: false, rounds: false };
+  if (who === 'player') return { upNext: false, week: false, scoring: noRounds && scoringEmpty, rounds: false };
   const upNext = phone && upNextEmpty;
   return { upNext, week: phone && !upNext, scoring: rosterEmpty && scoringEmpty, rounds: rosterEmpty && !scoringEmpty };
 }
