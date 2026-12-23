@@ -16,6 +16,7 @@ export const BRIDGE_VERSION = 1 as const;
 export type Capability =
   | 'coreHapticsV1'
   | 'hapticsV2'
+  | 'liquidGlassV1'
   | 'badgeV1'
   | 'liveActivityV1'
   | 'notificationActionsV1'

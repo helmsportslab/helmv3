@@ -507,8 +507,8 @@
 .ch-shs-cmp-ends {
   display: flex;
   justify-content: space-between;
-  margin-top: -4px;
-  padding-inline: calc(78 * var(--ch-type-k) + 8px) calc(36 * var(--ch-type-k) + 8px);
+  margin-top: calc(var(--ch-space-1) * -1);
+  padding-inline: calc(78 * var(--ch-type-k) + var(--ch-space-2)) calc(36 * var(--ch-type-k) + var(--ch-space-2));
   font: var(--ch-type-footnote);
   color: var(--ch-shs-s-ink-2);
 }

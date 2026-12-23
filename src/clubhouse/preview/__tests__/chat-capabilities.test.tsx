@@ -74,7 +74,7 @@ describe('the capabilities gallery · the plates', () => {
     render(<PreviewChatCapabilities task="batch" />);
     fireEvent.click(screen.getByRole('button', { name: 'Approve these 3' }));
     step(700);
-    expect(screen.getByText('Not saved yet. All 3 save in 8 seconds.')).toBeTruthy();
+    expect(screen.getByText('All 3 save in 8 seconds')).toBeTruthy();
     expect([...document.querySelectorAll('.ch-akg-card')].map((c) => c.getAttribute('data-phase'))).toEqual(['held', 'held', 'held', 'proposed']);
     step(8100);
     expect(screen.getByText('All 3 saved')).toBeTruthy();
@@ -100,7 +100,7 @@ describe('the capabilities gallery · the plates', () => {
 
   it('edit mode: Confirm is held while the form is open, and the re-planned card closes it', () => {
     render(<PreviewChatCapabilities task="create_event" />);
-    const edit = screen.queryByRole('button', { name: /^Edit/ });
+    const edit = screen.queryByRole('button', { name: 'Edit' });
     if (!edit) throw new Error('create_event has no editable field in its fixture');
     fireEvent.click(edit);
     expect(screen.getByText('Update or discard your changes first.')).toBeTruthy();

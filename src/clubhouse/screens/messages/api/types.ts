@@ -1,9 +1,10 @@
 import type { ChConvFilter, ChConv, ChMsg, ChReaction, ChReactionKey, ChAttachment, ChMember, ChFile, ChPerson, ChSearchHit, ChMute, ChAnnouncement, ChAnnouncementDetail, ChReceipts } from '../model';
+import type { OlderMessages } from '@/hooks/golf/use-older-messages';
 import type { ChPins } from '../pinned';
 import type { ChClock } from '../../../lib/clock-cookie';
 import type { ChThreadClassDay } from '../class-thread';
 import type { ChPollsApi } from '../polls';
-import type { ChReportReason } from '../safety';
+import type { ChReportReason, ChVisibility } from '../safety';
 
 export interface ChPendingAttachmentSend {
   id: string;
@@ -19,6 +20,12 @@ export interface ChAttachmentRecovery {
   queuedText: string;
   queuedFiles: File[];
   resumed?: ChPendingAttachmentSend | null;
+}
+
+/** Who can be added to the open group, and whether the coach may share the last 25 messages with them. */
+export interface ChAddCandidates {
+  people: ChMember[];
+  mayShareLast: boolean;
 }
 
 export interface ChMessagesApi {
@@ -65,6 +72,10 @@ export interface ChMessagesApi {
   /** The thread's refresh failed while an earlier copy is shown (CH-7216). */
   msgsStale?: boolean;
   refetchMsgs: () => void;
+  /** What is above the messages loaded (messages-01): pages of older ones as the reader scrolls up. */
+  older?: OlderMessages;
+  /** Go to a message of the open conversation, reading back to it when it isn't loaded. */
+  goToMessage?: (id: string) => void;
   typing: boolean;
   onTyping: (on: boolean) => void;
   /**
@@ -94,8 +105,9 @@ export interface ChMessagesApi {
    */
   deleteConversation: ((conversationId: string) => Promise<boolean>) | null;
   /** The open group's creator only: who on the team isn't in it yet, and adding one (D-47). */
-  addCandidates: () => Promise<ChMember[] | null>;
-  addMember: (userId: string, name: string) => Promise<boolean>;
+  addCandidates: () => Promise<ChAddCandidates | null>;
+  /** `shareLast`: they can read the last 25 messages too. Without it they start from now. */
+  addMember: (userId: string, name: string, shareLast: boolean) => Promise<boolean>;
   /**
    * The open group's creator only, never on their own row (removeGolfGroupMember, as Fairway's group details allow):
    * after a confirm (CH-7504) the row leaves at once and comes back if the server refuses (CH-7024). Absent in the
@@ -185,9 +197,15 @@ export interface ChMessagesApi {
 
 export interface ChSafetyApi {
   available: boolean;
+  /** Whether the viewer's own list is known: until it is `ready`, nobody else's words show outside the thread either. */
+  status: 'loading' | 'ready' | 'failed';
   /** The viewer is a coach: they may remove a message in their team's conversations (the database checks again). */
   canRemove: boolean;
   isBlocked: (userId: string) => boolean;
+  /** What the viewer sees of a message (safety.ts): a blocked coach's post in the Team Channel is covered, not hidden. */
+  visibility: (m: { id: string; senderId: string; mine: boolean }, conv: { channel?: boolean }) => ChVisibility;
+  /** Shows one covered message, for this visit. */
+  showCovered: (messageId: string) => void;
   /** Sends the report and hides the message for the viewer at once. */
   report: (messageId: string, reason: ChReportReason, note: string) => Promise<boolean>;
   block: (userId: string, name: string) => Promise<boolean>;

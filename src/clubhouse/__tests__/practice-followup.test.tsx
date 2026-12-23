@@ -315,6 +315,25 @@ describe('with no signal, a player’s own entries are kept on this phone (PRAC-
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('a score saved before a refusal no longer reads as the saved one, and the page is read again for the newer score', async () => {
+    record.mockResolvedValue({ success: true, id: 'r1' });
+    render(<><KeptSender userId="u1" planId="pl" />{scores}</>);
+    fireEvent.change(field(), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: /^(Save|Update)$/ }));
+    await screen.findByText('Saved');
+    record.mockReset().mockImplementation(noSignal);
+    fireEvent.change(field(), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: /^(Save|Update)$/ }));
+    await screen.findByText(KEPT);
+    refresh.mockReset();
+    record.mockReset().mockResolvedValue({ success: false, error: 'A newer score was saved for this player.', code: 'CH-17112' });
+    fireEvent(window, new Event('online'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Your 7/10 wasn’t saved. A newer score was saved for this player.');
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(field().value).toBe('');
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
   it('a refused score stays said until it is entered again and saved', async () => {
     record.mockImplementation(noSignal);
     const first = render(<><KeptSender userId="u1" planId="pl" />{scores}</>);

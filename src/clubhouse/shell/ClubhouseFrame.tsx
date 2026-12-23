@@ -22,7 +22,8 @@ import type { ChShellData } from '../data/shell';
 import { useRouter } from 'next/navigation';
 import { useNavOnce } from '../lib/nav-once';
 import { DemoEnterTracker } from '@/components/demo/DemoEnterTracker';
-import { DemoPricingNudge, endDemoTour } from '@/components/demo/DemoPricingNudge';
+import { endDemoTour } from '@/components/demo/DemoPricingNudge';
+import { DemoTour } from './DemoTour';
 import { activeNavItem, isAliased, isKnownDashboardPath, isPlayerRoundFlow, isRebuilt, isRebuiltDynamicChild, phoneFullScreen, phonePushedTop, routeLabel, withoutCoachParams } from './nav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -31,6 +32,7 @@ import { OfflineNav } from './offline-nav';
 import { AccountSheet } from './AccountSheet';
 import { ReportProblemHost } from './ReportProblem';
 import { SendSuggestionHost } from './SendSuggestion';
+import { UnsentWork } from './UnsentWork';
 import { CommandLayer } from './command/CommandLayer';
 import { SectionMenu } from './SectionMenu';
 import { SectionMenuProvider } from './section-menu-state';
@@ -250,10 +252,10 @@ export function ClubhouseFrame({
                           <div className="ch-dock-spacer" aria-hidden="true" />
                         </div>
                       </div>
-                      {/* Nudge first: it reads ?demo=1 before the tracker strips it (DemoPricingNudge.tsx). Mounted for
+                      {/* The tour first: it reads ?demo=1 before the tracker strips it (DemoTour.tsx). Mounted for
                           the demo coach's session only: ?demo=1 is a link anyone can open. */}
                       <Suspense fallback={null}>
-                        {demo && <DemoPricingNudge />}
+                        {demo && <DemoTour pathname={pathname} teamName={userData.teamName ?? null} />}
                         <DemoEnterTracker />
                       </Suspense>
                       <PhoneDock round={shell.roundInProgress ?? null} pathname={pathname} />
@@ -262,6 +264,8 @@ export function ClubhouseFrame({
                       {/* Desktop only: Cmd K's palette, G-then-letter jumps, / and ? (shell/command). */}
                       <CommandLayer role={role} pathname={pathname} userId={userData.userId} teamId={userData.teamId ?? null} />
                       <AccountSheet pathname={pathname} role={role} user={{ name: userData.name, teamName: userData.teamName ?? null, headCoach: shell.viewerIsHeadCoach ?? false }} teamSwitch={teamSwitch} />
+                      {/* Sends waiting messages from any page, and asks before a sign-out that would lose something (CH-7036). */}
+                      {userData.userId && <UnsentWork userId={userData.userId} />}
                       {/* Report a problem (CH-1912): the one sheet the account menu, the account sheet and the palette open. */}
                       <ReportProblemHost role={role} pathname={pathname} search={search} />
                       {/* Send a suggestion (CH-1913): emailed to the owners with who sent it, opened from the same three places. */}

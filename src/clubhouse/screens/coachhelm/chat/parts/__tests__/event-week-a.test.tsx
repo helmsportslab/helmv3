@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AskProposalView } from '../../../../../data/coachhelm-chat-thread';
 import { QcSeam } from '../../../../../shell/quick-chat/qc-seam';
-import { AskLook } from '../../look';
 import { TaskCard } from '../TaskCard';
 
 vi.mock('../../../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
@@ -32,12 +31,10 @@ const view = (receipt: AskProposalView['receipt'] = null): AskProposalView => ({
   status: 'live',
   receipt,
 });
-const show = (look?: 'a', receipt: AskProposalView['receipt'] = null) =>
+const show = (receipt: AskProposalView['receipt'] = null) =>
   render(
     <QcSeam.Provider value={{ week: WEEK }}>
-      <AskLook.Provider value={look}>
         <TaskCard view={view(receipt)} onApprove={vi.fn()} onDeny={vi.fn()} />
-      </AskLook.Provider>
     </QcSeam.Provider>,
   );
 
@@ -45,7 +42,7 @@ afterEach(cleanup);
 
 describe('the calendar card in option A (BUILD step 8)', () => {
   it('draws the whole week with the day marked, the day’s events in words, and the new one as an open dashed block', () => {
-    show('a');
+    show();
     // The card waits as four facts; the week sits behind Details.
     expect(document.querySelector('.ch-ak-wk')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Details/ }));
@@ -57,15 +54,10 @@ describe('the calendar card in option A (BUILD step 8)', () => {
   });
 
   it('fills the block while the save is held', () => {
-    show('a', { status: 'held', held_until: new Date(Date.now() + 8000).toISOString(), action: 'Add', summary: 'Added', created: [], notifications: [], partial_failures: [], idempotency_key: 'k' } as unknown as AskProposalView['receipt']);
+    show({ status: 'held', held_until: new Date(Date.now() + 8000).toISOString(), action: 'Add', summary: 'Added', created: [], notifications: [], partial_failures: [], idempotency_key: 'k' } as unknown as AskProposalView['receipt']);
     // The held card is the four facts and the hold band; the week is behind Details.
     fireEvent.click(screen.getByRole('button', { name: /Details/ }));
     expect(document.querySelector('.ch-ak-wk .slot.is-ev.is-landing')).not.toBeNull();
     expect(document.querySelector('.ch-ak-wk .slot.is-open')).toBeNull();
-  });
-
-  it('draws no week on the card with the flag off', () => {
-    show(undefined);
-    expect(document.querySelector('.ch-ak-wk')).toBeNull();
   });
 });

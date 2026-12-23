@@ -12,7 +12,10 @@ Held items: none
 ```
 
 ### Changed
-- On a phone, the tournament head makes its own buttons full width. The rule also reached the Close key of any pop-up
-  opened from the head, which stretched to the sheet's width and left the title one letter per line. It now stops at the
-  pop-up, so "Reopen the results" and "Cancel tournament" show their title and explanation
+
+- On a phone, the tournament head makes its own buttons full width. The rule
+  also reached the Close key of any pop-up opened from the head, which stretched
+  to the sheet's width and left the title one letter per line. It now stops at
+  the pop-up, so "Reopen the results" and "Cancel tournament" show their title
+  and explanation
   (`src/clubhouse/__tests__/tournaments-head-modal-css.test.tsx`).

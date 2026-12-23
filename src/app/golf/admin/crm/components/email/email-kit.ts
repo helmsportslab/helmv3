@@ -37,6 +37,8 @@ export interface EmailKit {
   setFirst: (id: string | null) => void;
   /** Opens the writing window. Several people are written to one after another. */
   write: (requests: WriteRequest | WriteRequest[]) => void;
+  /** Asks which coaches, then opens the mass email window on this choice. */
+  writeMany?: (start?: string) => void;
   /** Opens Templates on this one, or Settings for your own details when there is none. */
   fix: (templateId: string | null) => void;
 }
@@ -52,7 +54,7 @@ export const useEmailKit = () => useContext(EmailKitContext);
 /** Remembered on this device. It used to hold the whole template, so an old value still opens. */
 const FIRST_KEY = 'crm_manual_gmail_template';
 
-export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['write'], fix: EmailKit['fix']): EmailKit {
+export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['write'], fix: EmailKit['fix'], writeMany?: EmailKit['writeMany']): EmailKit {
   const every = useLoad(listTemplates);
   const [templates, putAway] = useMemo(
     () => [{ ...every, data: every.data?.filter((t) => !t.archived_at) }, (every.data ?? []).filter((t) => t.archived_at)] as const,
@@ -87,8 +89,9 @@ export function useEmailKitState(coaches: readonly Coach[], write: EmailKit['wri
         }
       },
       write,
+      writeMany,
       fix,
     }),
-    [coaches, templates, putAway, details, gmail, first, write, fix],
+    [coaches, templates, putAway, details, gmail, first, write, writeMany, fix],
   );
 }

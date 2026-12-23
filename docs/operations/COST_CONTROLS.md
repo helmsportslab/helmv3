@@ -108,15 +108,6 @@ If the org uses GitHub Actions metered billing, set budget alerts in **Organizat
 
 ---
 
-## CircleCI (no Lighthouse job)
-
-`.circleci/config.yml` has never defined a `lighthouse-preview` job — see
-`.circleci/README.md` and `.claude/rules/integrations.md` for the same
-correction. Lighthouse only runs manually (`npm run lighthouse`); there is
-no CI cost from it to control.
-
----
-
 ## Quick reference — what runs where
 
 ```
