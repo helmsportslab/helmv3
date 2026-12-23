@@ -1842,5 +1842,5 @@ API. No live model call has been made with any of it.
   its parts are said; the 130-word limit is gone. A team average is one a read
   returned for the same window. A card is approved, not "Confirmed or
   Cancelled", and its buttons are not named. The list of tasks to search for is
-  the one the app has. A player is told that each question stands alone, because
-  a player's Ask is not stored.
+  the one the app has. A player's Ask is not stored: the page sends the last six
+  messages with each question as untrusted text (`earlier-words.ts`, CH-C10).

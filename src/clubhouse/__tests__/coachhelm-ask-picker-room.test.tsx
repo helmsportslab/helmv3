@@ -1,5 +1,7 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -113,5 +115,35 @@ describe('CH-13821 the picker never runs past the edge that would clip it', () =
     show({ players: ASK_PLAYERS });
     await userEvent.type(box(), '@');
     expect(pickPanel().style.getPropertyValue('--ch-ask-pick-room')).toBe('484px');
+  });
+
+  it('EAR-C19: measures again when the page makes room for the app’s keyboard, which no window event reports', async () => {
+    const watched = new Map<Element, () => void>();
+    const gone = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { constructor(private cb: () => void) {} observe(el: Element) { watched.set(el, this.cb); } unobserve() {} disconnect() { gone(); } });
+    try {
+      // The box as it stands while the keyboard is still on its way, high on the page; then where the page has settled.
+      const boxAt = { top: 167, bottom: 220 };
+      layout({ '.host-panel': { top: 100, bottom: 420 }, '.ch-ask-cmp__box': boxAt });
+      const { unmount } = show({ variant: 'dock', phone: true, players: ASK_PLAYERS }, true);
+      await userEvent.type(box(), '@');
+      expect(pickPanel().style.getPropertyValue('--ch-ask-pick-room')).toBe('51px');
+      boxAt.top = 344;
+      boxAt.bottom = 397;
+      const host = document.querySelector('.host-panel')!;
+      act(() => watched.get(host)!());
+      expect(pickPanel().style.getPropertyValue('--ch-ask-pick-room')).toBe('228px');
+      unmount();
+      expect(gone).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('EAR-C19: on the phone the list keeps room for its heading and three names, however little the keyboard leaves', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm-ask.css'), 'utf8');
+    const rule = css.match(/\.ch-ask-cmp\.is-phone \.ch-ask-pick__list \{([^}]*)\}/)![1]!;
+    expect(rule).toMatch(/--ch-ask-pick-three: calc\(3 \* 44px \+/);
+    expect(rule).toMatch(/max-height: min\(212px, max\(var\(--ch-ask-pick-three\), .*\), var\(--ch-ask-pick-room, 212px\)\);/);
   });
 });

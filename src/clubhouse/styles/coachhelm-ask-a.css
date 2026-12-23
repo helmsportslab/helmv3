@@ -2477,6 +2477,23 @@
   --ch-arrive-t: translateX(var(--ch-space-6));
   animation: ch-arrive var(--ch-ask-dur-panel) var(--ch-ease-ios) backwards;
 }
+/* On its way out (pane-exit.ts): its column has gone back to the conversation, and it slides away over it at its own width. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving {
+  position: relative;
+  overflow-x: clip;
+}
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  inline-size: min(340px, 92%);
+}
+@container (max-width: 780px) {
+  .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-body.is-ev-leaving > .ch-ask-ev {
+    inline-size: min(380px, 92%);
+  }
+}
 
 /* Reduce Motion: a plain fade, nothing travels. The fades above that only fade keep their 180 ms (--ch-rm-animation); the rest
    lose the rise, drop, scale and slide, and the card, block and panel simply appear. */
