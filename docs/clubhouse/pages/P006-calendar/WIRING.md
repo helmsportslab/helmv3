@@ -82,8 +82,8 @@ refuses it as well (60806).
 
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
-| ACT-P006-PUBLISH-EVENT* | New event › Add event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
-| ACT-P006-EDIT-EVENT* | Edit event / Review new time › Save changes or Move event | `submit` › `save` | `updateGolfEvent`, or `editRecurringEvent` for a series scope | golf_events, golf_event_attendance | as above · discard 61201 · overlap 61002 |
+| ACT-P006-PUBLISH-EVENT* | New event › Add event (Enter in the form) | `submit` › `save` (`calendar.saveEvent`) | `createGolfEvent`, or `createRecurringEvent` when it repeats (weekly on one or more days) | golf_events, golf_event_attendance | no title 60501 · time 60502 · clash 61001 · fails 60601 · lands 60901 · retry 61401 · kept 61202 |
+| ACT-P006-EDIT-EVENT* | Edit event / Review new time › Save changes or Move event | `submit` › `save` | `updateGolfEvent`, or `editRecurringEvent` for a series scope (type and players on coming dates; replies stay) | golf_events, golf_event_attendance | as above · discard 61201 · overlap 61002 |
 | ACT-P006-CANCEL-EVENT* | Event actions › Cancel event › Cancel event | `cancel` (`calendar.cancelEvent`) | `deleteGolfEvent` (a soft cancel), or `deleteRecurringEvent` for a series scope (it deletes the events; the question says so) | golf_events | confirm 61101 · fails 60602 · lands 60901 · retry 61401 |
 | ACT-P006-RESTORE-EVENT* | Event actions › Restore event (a cancelled event) | `restore` (`calendar.restoreEvent`) in `Calendar` | `updateGolfEvent` with `status: 'confirmed'` (clears the cancellation, notifies no one) | golf_events | fails 60629 · lands 60901 · retry 61401 |
 | ACT-P006-DELETE-EVENT* | Event actions › Delete permanently (a cancelled event) › Delete permanently | `remove` (`calendar.deleteEvent`) in `DeleteEvent` | `deleteGolfEventPermanently` (the server allows it only for a cancelled event or one with no attendance rows) | golf_events, golf_event_attendance (cascade) | confirm 61105 · fails 60630 · lands 60901 · retry 61401 |
@@ -198,6 +198,14 @@ Tables:   golf_travel_itineraries (id, event_name, destination, leave and return
 Read path:  getItineraryForEvent, when an event opens, for every viewer (RLS scopes it to the team). The times and the hotel
             go to a coach and the players on the event's list only (golf_event_attendance), as on Team Hub's Travel
 Write path: updateGolfTravelItinerary, event_id only, on the coach's yes (Travel owns everything else about a trip)
+```
+
+### DATA-PROSPECT-DATES
+
+```text
+Tables:   golf_recruits (id, name, next step and its date)
+Read path:  loadCalendar, for a coach only; a player's calendar never asks
+Write path: none; the row opens the prospect in Recruiting (ProspectDetail, CTL-P006-188 and CTL-P006-189)
 ```
 
 ### DATA-EVENT-FILES
