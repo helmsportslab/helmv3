@@ -14,6 +14,8 @@ paths:
   pgTAP checks on staging in one transaction ending in ROLLBACK, then run
   `node scripts/db/apply.mjs <file> --apply` from a clean main
   (`docs/operations/APPLY_PATH.md`).
+- A migration that creates a `public` table or view names who may use it, with a `GRANT` or `REVOKE` in the same
+  file (`src/test/schema/new-tables-name-their-access.test.ts` checks it).
 - `supabase/migrations/HELD.md` lists migrations deliberately not applied: read its row before touching one.
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.
 - Supabase: the claude.ai connector with all its current tools (SQL, migrations, branches, logs, advisors, edge
