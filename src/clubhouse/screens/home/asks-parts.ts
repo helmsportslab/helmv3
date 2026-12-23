@@ -25,6 +25,11 @@ export function firstAsk(items: readonly ChAskItem[], today: string | null): ChA
   return items.find((x) => x.kind === 'task' && !!today && x.due < today) ?? kind('event') ?? kind('task') ?? kind('ack') ?? null;
 }
 
+/** The asks in the page's order; the one its card names (`first`) moves to the top when it would fall past the `shown` rows. */
+export function keepInView(items: readonly ChAskItem[], first: ChAskItem | null, shown: number): ChAskItem[] {
+  return first && items.indexOf(first) >= shown ? [first, ...items.filter((x) => x !== first)] : [...items];
+}
+
 /** What the first ask wants and by when: "To accept · Fri · 8:42 AM", "Task · due Fri, Oct 16", "To acknowledge". */
 export function askNote(x: ChAskItem, today: string | null): string {
   if (x.kind === 'event') return `To accept · ${x.when}`;
