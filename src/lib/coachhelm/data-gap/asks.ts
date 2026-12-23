@@ -43,7 +43,7 @@ export const PUTT_MISS_LABEL: Record<PuttMissTag, string> = {
 
 /** The shot filter Slice 2 writes for a putt family read
  *  (`shotFilterFor`, `root-cause.ts`): missed first putts from
- *  `[min, max)` feet; `max` null means open-ended. */
+ *  `(min, max]` feet, with 0 in a range that starts at 0; `max` null means open-ended. */
 export interface PuttGapFilter {
   shot_type: 'putting';
   first_putt: true;
@@ -167,7 +167,8 @@ export function matchesGap(shot: GapShotFacts, filter: Record<string, unknown> |
         const range = parseRange(want);
         const d = shot.distance_feet;
         if (!range || d === null) return false;
-        if (d < range[0] || (range[1] !== null && d >= range[1])) return false;
+        // Same edges as `holeOccurrences` in root-cause.ts, so a question is only asked for a putt its read counts.
+        if ((range[0] > 0 && d <= range[0]) || (range[1] !== null && d > range[1])) return false;
         break;
       }
       default:
