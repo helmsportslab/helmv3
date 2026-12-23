@@ -45,6 +45,7 @@ import { HubSkeleton } from '../screens/hub/HubSkeleton';
 import { parseHubTab, TeamHub, type ChHubTab } from '../screens/hub/TeamHub';
 import { createEnrichedAnnouncement, updateAnnouncement } from '@/app/golf/actions/announcements';
 import { getTravelerClassConflicts } from '@/app/golf/actions/travel';
+import { ANNOUNCEMENT_CHANGED, announcementVersion } from '@/lib/golf/announcement-version';
 import { CLASH_LINES, checkKey, clashSummary, tripWindow } from '../data/hub-shape';
 import { LIVE_HUB_WRITES, type ChHubWrites } from '../screens/hub/writes';
 import { ClubhouseMarker } from '../shell/context';
@@ -314,6 +315,23 @@ describe('Team Hub · player', () => {
     expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
   });
 
+  it('CH-10002 a tap on words the coach has since changed says to read the post again, and brings the new words', async () => {
+    const user = userEvent.setup();
+    const acknowledge = vi.fn(async () => ({ success: false, error: ANNOUNCEMENT_CHANGED }));
+    show(PREVIEW_HUB_PLAYER, writes({ acknowledge }));
+    const post = PREVIEW_HUB_PLAYER.announcements.rows.find((a) => a.needAck && !a.acked)!;
+    await user.click(screen.getByRole('button', { name: 'Got it' }));
+    // The tap says which words were on screen, so the server can tell.
+    expect(acknowledge).toHaveBeenCalledExactlyOnceWith(post.id, announcementVersion(post));
+    await expectCode('CH-10002', /This post changed/);
+    expect(code('CH-10002')!.textContent).toContain('Read it again, then tap Got it.');
+    // Trying again would send the same old words.
+    expect(within(code('CH-10002')!).queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(liveText('Acknowledged')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
+  });
+
   it('CH-10408 an old toast Retry cannot bypass a remounted event lock or emit a false failure', async () => {
     const user = userEvent.setup();
     let settle!: (result: { success: boolean }) => void;
@@ -402,7 +420,7 @@ describe('Team Hub · player', () => {
     const user = userEvent.setup();
     const w = show(PREVIEW_HUB_PLAYER, writes({ acknowledge: refuse() }));
     await user.click(screen.getByRole('button', { name: 'Got it' }));
-    expect(w.acknowledge).toHaveBeenCalledWith('a1');
+    expect(w.acknowledge).toHaveBeenCalledWith('a1', expect.any(String));
     await expectCode('CH-10002', /Couldn’t acknowledge/);
     expect(await screen.findByRole('button', { name: 'Got it' })).toBeTruthy();
   });

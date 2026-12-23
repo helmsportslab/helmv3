@@ -15,6 +15,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
+import { ANNOUNCEMENT_CHANGED, announcementVersion } from '@/lib/golf/announcement-version';
 
 // ============================================================================
 // TYPES
@@ -44,9 +45,14 @@ interface AcknowledgementRecord {
 /**
  * Acknowledge an announcement as a player
  * Creates a record in golf_announcement_acknowledgements
+ *
+ * `seenVersion` (announcementVersion of the words on screen): a tap counts only for the words the player saw. When the
+ * post has changed since, nothing is saved and the answer is ANNOUNCEMENT_CHANGED. A caller that doesn't say is taken
+ * as before.
  */
 async function acknowledgeAnnouncementImpl(
-  announcementId: string
+  announcementId: string,
+  seenVersion?: string
 ): Promise<ActionResult> {
   try {
     const supabase = await createClient();
@@ -71,7 +77,7 @@ async function acknowledgeAnnouncementImpl(
     // Verify announcement exists
     const { data: announcement, error: announcementError } = await supabase
       .from('golf_announcements')
-      .select('id, team_id')
+      .select('id, team_id, title, body')
       .eq('id', announcementId)
       .single();
 
@@ -90,6 +96,10 @@ async function acknowledgeAnnouncementImpl(
 
     if (!membership) {
       return { success: false, error: 'You are not authorized to acknowledge this announcement' };
+    }
+
+    if (seenVersion !== undefined && seenVersion !== announcementVersion(announcement)) {
+      return { success: false, error: ANNOUNCEMENT_CHANGED };
     }
 
     // Insert into golf_announcement_acknowledgements
@@ -141,9 +151,10 @@ const observedAcknowledgeAnnouncement = withAdminObserved(
 );
 
 export async function acknowledgeAnnouncement(
-  announcementId: string
+  announcementId: string,
+  seenVersion?: string
 ): Promise<ActionResult> {
-  return observedAcknowledgeAnnouncement(announcementId);
+  return observedAcknowledgeAnnouncement(announcementId, seenVersion);
 }
 
 // ============================================================================

@@ -1414,8 +1414,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-001 577 `PhoneIconAction` "{label}" (onClick)
-- CTL-P010-002 587 `Button` "{label}" (button, onClick)
+- CTL-P010-001 579 `PhoneIconAction` "{label}" (onClick)
+- CTL-P010-002 589 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1464,11 +1464,11 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/parts.tsx`
 
-- CTL-P010-007 54 `Button` "Accept {title}" (button, onClick)
-- CTL-P010-008 72 `Button` "Got it" (button, onClick)
-- CTL-P010-012 127 `button` "{attachmentCount}" (button, onClick)
-- CTL-P010-013 154 `button` "Try again" (button, onClick)
-- CTL-P010-014 164 `button` "Open {title}, {type}" (button, onClick)
+- CTL-P010-007 61 `Button` "Accept {title}" (button, onClick)
+- CTL-P010-008 79 `Button` "Got it" (button, onClick)
+- CTL-P010-012 134 `button` "{attachmentCount}" (button, onClick)
+- CTL-P010-013 161 `button` "Try again" (button, onClick)
+- CTL-P010-014 171 `button` "Open {title}, {type}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/sheets.tsx`
 

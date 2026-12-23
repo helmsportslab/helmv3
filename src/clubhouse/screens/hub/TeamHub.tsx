@@ -28,6 +28,7 @@ import { TripEditSheet } from './trip-edit';
 import { TripTravelersSheet } from './trip-travelers';
 import { HubNext } from './next/HubNext';
 import { hubTabBadges, hubTabDir } from '../../lib/hub-tab-logic';
+import { ANNOUNCEMENT_CHANGED, announcementVersion } from '@/lib/golf/announcement-version';
 import { uploadRefusal } from './upload-rules';
 import { LIVE_HUB_WRITES, type ChHubWrites } from './writes';
 import { useToast } from '../../ui/Toast';
@@ -216,11 +217,12 @@ export function TeamHub({
     () => setAcked(withId(a.id)),
     () => setAcked(confirmedAck.current.has(a.id) ? withId(a.id) : withoutId(a.id)),
     async () => {
-      const res = await writes.acknowledge(a.id);
-      if (normalise(res).success) {
+      const res = await writes.acknowledge(a.id, announcementVersion(a));
+      const saved = normalise(res);
+      if (saved.success) {
         confirmedAck.current.add(a.id);
         recount();
-      }
+      } else if (saved.error === ANNOUNCEMENT_CHANGED) refresh(); // brings the new words, to read before the next tap
       return res;
     },
   ));
