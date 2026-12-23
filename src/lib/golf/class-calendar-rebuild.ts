@@ -80,7 +80,7 @@ async function classesOffCalendar(admin: Client, teamId: string, onCalendar: Rea
  *
  * Meetings before today are the record and are never touched. A day put back copies the title, place and description of that
  * class's own meetings, so nothing a player typed changes; a class with none left is written from its saved row
- * (`classesOffCalendar`), so correcting a term or removing a break always brings it back. A meeting whose time still holds is left alone. `admin` is the service role: players' class rows are written by it alone, so the caller must
+ * (`classesOffCalendar`), so correcting a term or removing a break brings it back when it names its term, its team and times in order. A meeting whose time still holds is left alone. `admin` is the service role: players' class rows are written by it alone, so the caller must
  * have proven that a coach of this team made the change. Adds first and takes off last, as the class sync does. `dryRun` counts
  * the changes and writes nothing.
  */
@@ -128,7 +128,7 @@ export async function rebuildTeamClassMeetings(admin: Client, teamId: string, { 
     const from = normalizeTimeOfDay(c.start_time);
     const until = normalizeTimeOfDay(c.end_time);
     // A class with no readable term or time is left as it is: there is nothing to rebuild it from.
-    if (!window || !from || !until || !c.days?.length) continue;
+    if (!window || !from || !until || until < from || !c.days?.length) continue;
     const meetings = meetingDates(new Set(c.days.map(weekdayOf)), window, dates.breaks);
     if (!meetings) continue;
     const events = byClass.get(c.id) ?? [];

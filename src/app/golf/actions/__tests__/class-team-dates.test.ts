@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * nothing. A small in-memory database stands in for both clients, so the rows left on the calendar are the assertion.
  */
 type Row = Record<string, unknown>;
-const { db } = vi.hoisted(() => ({ db: { tables: {} as Record<string, Row[]>, fail: {} as Record<string, { code?: string; message: string }>, seq: 0 } }));
+const { db } = vi.hoisted(() => ({ db: { tables: {} as Record<string, Row[]>, fail: {} as Record<string, { code?: string; message: string }>, seq: 0, refuseBackwards: false } }));
 
 function client() {
   const from = (table: string) => {
@@ -19,6 +19,7 @@ function client() {
       const refused = db.fail[`${verb}:${table}`];
       if (refused) return { data: null, error: refused };
       if (verb === 'insert') {
+        if (db.refuseBackwards && payload.some((r) => Date.parse(String(r.end_time)) < Date.parse(String(r.start_time)))) return { data: null, error: { code: '23514', message: 'violates check constraint golf_events_end_after_start' } };
         const made = payload.map((r) => ({ id: `new-${++db.seq}`, ...r }));
         rows().push(...made);
         return { data: made, error: null };
@@ -85,6 +86,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-10-14T15:00:00Z'));
   db.fail = {};
   db.seq = 0;
+  db.refuseBackwards = false;
   db.tables = {
     golf_players: [{ id: 'p1', user_id: 'user-1' }],
     golf_team_members: [{ player_id: 'p1', team_id: TEAM, status: 'active' }],
@@ -253,6 +255,15 @@ describe('saving a term or a break rebuilds the classes from today on (classes-0
       expect(days().at(-1)).toBe('2026-12-02');
       expect(db.tables.golf_events![0]).toMatchObject({ team_id: TEAM, title: 'BIO 101: Biology', event_type: 'class', location: 'Coker - 201', description: 'Instructor: Dr. Ray\nCredits: 3\nLab in week 4\n[class:c1]', status: 'confirmed' });
       expect(timeOf(db.tables.golf_events![0]!.start_time)).toBe('09:00');
+    });
+
+    it('is still put back when another saved class ends before it starts', async () => {
+      await sync();
+      db.tables.golf_player_classes!.push({ ...CLASS, id: 'bad', start_time: '13:00:00', end_time: '01:50:00' });
+      db.refuseBackwards = true;
+      db.tables.golf_class_exceptions = [];
+      const out = await rebuildTeamClassMeetings(client() as never, TEAM).catch((e) => String(e));
+      expect({ out, back: days().filter((d) => d >= '2026-11-23' && d <= '2026-11-27') }).toEqual({ out: expect.objectContaining({ added: 2 }), back: ['2026-11-23', '2026-11-25'] });
     });
 
     it('is left alone when it has no times, when its player has left the team, or when it is another team’s', async () => {

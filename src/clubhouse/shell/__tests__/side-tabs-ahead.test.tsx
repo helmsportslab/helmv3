@@ -5,6 +5,8 @@ import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-
 import type { ContextType } from 'react';
 
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+/** A page fetched ahead is there at once; that they come one at a time is tested in ahead-line.test.tsx (ALL-C24). */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
 import { PracticeTabs } from '../../screens/practice/PracticeTabs';
 import { resetPrefetchTabsForTests } from '../use-prefetch-tabs';
 
