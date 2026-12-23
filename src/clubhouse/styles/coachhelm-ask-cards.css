@@ -205,15 +205,6 @@
 .ch-akc-poll li > i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ch-border-strong); }
 .ch-akc-poll[data-multi] li > i { border-radius: var(--ch-radius-sm); }
 .ch-akc-poll li > span:last-child { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
-.ch-akc-plan { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ch-akc-plan > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; }
-.ch-akc-plan > li + li { border-top: var(--ch-hairline-w) solid var(--ch-separator); }
-.ch-akc-plan time { font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-text-secondary); }
-.ch-akc-plan li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ch-akc-plan b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; }
-.ch-akc-plan small { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); overflow-wrap: anywhere; }
-.ch-akc-plan em { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); font-style: normal; color: var(--ch-text-tertiary); white-space: nowrap; }
-.ch-akc-plan__why { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
 .ch-akc-brief { display: flex; flex-direction: column; gap: 12px; }
 .ch-akc-brief > section { display: flex; flex-direction: column; gap: 6px; }
 .ch-akc-brief h4 { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-600); }

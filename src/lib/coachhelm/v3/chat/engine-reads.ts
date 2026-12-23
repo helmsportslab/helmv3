@@ -56,13 +56,13 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
   return { summary: `${rows.length} events on the team calendar.`, measurements: [], series: [], detail: { zone, events, from: input.from, to: input.to }, coverage: notes.length ? 'partial' : 'complete', coverage_note: notes.length ? notes.join(' ') : null, as_of: nowIso() };
 }
 
-/** Par, yardage and handicap by hole, and this team's scoring to par by hole from its rounds. */
+/** Par, yardage and handicap by hole, and this team's scoring to par by hole from the rounds of the players on `ctx.roster`. */
 export async function getCourse(sb: Sb, ctx: CoachChatContext, input: { course_id: string }): Promise<ToolEnvelope> {
   const tee = await sb.from('golf_course_tees').select('id').eq('course_id', input.course_id).limit(1).maybeSingle();
   if (tee.error) return unavailableEnvelope('Could not read that course.', 'The course query failed.');
   const holes = tee.data ? await sb.from('golf_course_tee_holes').select('hole_number, par, yardage, handicap_index').eq('tee_id', tee.data.id).order('hole_number') : { data: [], error: null };
   if (holes.error) return unavailableEnvelope('Could not read that course.', 'The holes query failed.');
-  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).order('round_date', { ascending: false }).order('id', { ascending: true }).limit(200);
+  const rounds = await sb.from('golf_rounds').select('id').eq('team_id', ctx.team_id).in('player_id', ctx.roster.map((p) => p.id)).eq('course_id', input.course_id).eq('status', 'completed').eq('is_test', false).order('round_date', { ascending: false }).order('id', { ascending: true }).limit(200);
   if (rounds.error) return unavailableEnvelope('Could not read that course.', 'The rounds query failed.');
   const ids = (rounds.data ?? []).map((r) => r.id);
   // Up to 200 rounds of 18 holes is 3,600 rows, past PostgREST's 1,000 a request: page it, on the primary key so pages

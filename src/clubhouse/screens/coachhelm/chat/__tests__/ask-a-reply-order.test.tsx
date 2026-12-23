@@ -14,7 +14,6 @@ vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), c
 
 import { ASK_COMPOSITION, ASK_EV_JONAH_TREND, ASK_PLAYERS } from '../../../../preview/fixtures-ask-thread';
 import { ToastProvider } from '../../../../ui/Toast';
-import { AskLook } from '../look';
 import { setRevealMode } from '../reveal';
 import { AskThread } from '../Thread';
 
@@ -27,9 +26,7 @@ const reply = (...parts: object[]) => [asked, { id: 'a1', role: 'assistant', par
 const thread = (messages: UIMessage[], busy: boolean) => (
   <LazyMotion features={domAnimation}>
     <ToastProvider>
-      <AskLook.Provider value="a">
         <AskThread messages={messages} busy={busy} error={null} offline={false} phone players={ASK_PLAYERS} onApprove={vi.fn()} onDeny={vi.fn()} onSend={vi.fn()} onStop={vi.fn()} onRetry={vi.fn()} onNewChat={vi.fn()} evidenceFocus={null} onOpenEvidence={vi.fn()} />
-      </AskLook.Provider>
     </ToastProvider>
   </LazyMotion>
 );

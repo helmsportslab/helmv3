@@ -7,6 +7,8 @@ export interface CoachSigns {
   opened_at: string | null;
   /** Opened the page to book a time, from our own link. */
   times_at?: string | null;
+  /** Opened their own link to the live demo. Going in is `toured_at`. */
+  demo_at?: string | null;
   /** Has, or had, a demo or a meeting with us. */
   booked_at?: string | null;
   /** When the meeting or call that isn't finished yet starts, or started. */
@@ -22,6 +24,7 @@ const SIGNS = [
   { key: 'replied_at', label: 'Wrote back', short: 'Wrote back', strong: true },
   { key: 'toured_at', label: 'Toured the demo', short: 'Toured', strong: true },
   { key: 'times_at', label: 'Looked at your times', short: 'Your times', strong: true },
+  { key: 'demo_at', label: 'Opened the demo link', short: 'Demo link', strong: true },
   { key: 'opened_at', label: 'Opened an email', short: 'Opened', strong: false },
 ] as const satisfies ReadonlyArray<{ key: keyof CoachSigns; label: string; short: string; strong: boolean }>;
 

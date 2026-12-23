@@ -81,6 +81,7 @@ describe('mergeCoaches re-parents every coach-keyed child table', () => {
       'crm_stage_transitions',
       'crm_events',
       'crm_booking_opens',
+      'crm_demo_opens',
     ]) {
       expect(enrolled, `${table} must be re-pointed on merge`).toContain(table);
     }
