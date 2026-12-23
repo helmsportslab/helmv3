@@ -4,7 +4,7 @@ import type { Json } from '@/lib/types/database';
  * How far back `get_player_hub_events` is asked to look (`p_since`, matched against the stored start). An all-day event is
  * stored at 00:00 UTC on its date and takes replies until midnight in the team's zone after it, which is 34 hours later in
  * Hawaii: 24 hours dropped it at 7 PM Eastern on the day itself. The callers leave out what no longer takes a reply. One
- * that runs for several days still leaves once its start is older than this.
+ * that runs for several days still leaves once its start is older than this. CoachHelm's schedule read looks back as far.
  */
 const HUB_EVENTS_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 
