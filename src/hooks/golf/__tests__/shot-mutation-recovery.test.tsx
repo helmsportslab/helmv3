@@ -600,10 +600,9 @@ describe('the kind of shot is saved with a changed start', () => {
   ];
 
   /** Opens `shotNumber` in the edit sheet with `change` typed in, saves it, and returns what was sent and kept. */
-  async function save(shotNumber: number, change: Record<string, unknown>) {
+  async function save(shotNumber: number, change: Record<string, unknown>, shotHistory = hole()) {
     actionMocks.updateShot.mockReset();
     actionMocks.updateShot.mockResolvedValue({ success: true, data: undefined });
-    const shotHistory = hole();
     const shot = shotHistory[shotNumber - 1]!;
     const state = {
       shotHistory,
@@ -646,6 +645,20 @@ describe('the kind of shot is saved with a changed start', () => {
     const { sent } = await save(3, { distanceToHoleAfter: '8' });
     expect(sent[NEXT_ID]).toMatchObject({ shot_type: 'approach' });
     expect(sent[PUTT_ID]).toMatchObject({ shot_type: 'putting', putt_distance_feet: 8 });
+  });
+
+  it('sends a replayed tee shot as a tee shot when the hole now starts with its penalty', async () => {
+    const [tee, , next, putt] = hole();
+    const afterDelete: ShotRecord[] = [
+      { ...tee!, id: SHOT_ID.replace(/1/g, '5'), shotNumber: 1, shotType: 'penalty', isPenalty: true, penaltyType: 'ob', result: 'penalty', distanceToHoleAfter: 400, shotDistance: 0 },
+      { ...tee!, shotNumber: 2, distanceToHoleAfter: 60, shotDistance: 340 },
+      next!, putt!,
+    ];
+
+    const { sent, kept } = await save(2, { distanceToHoleBefore: '390' }, afterDelete);
+
+    expect(sent[SHOT_ID]).toMatchObject({ shot_type: 'tee', distance_to_hole_before: 390 });
+    expect(kept.filter((s) => s.shotType === 'penalty')).toHaveLength(1);
   });
 });
 

@@ -185,12 +185,21 @@ function typedByStart(row: ShotRecord, before: ShotRecord, teeType: ShotRecord['
   return shotType === row.shotType ? row : { ...row, shotType };
 }
 
+/**
+ * The kind a shot from this hole's tee is recorded as: what a stroke already recorded there is, else what the par calls
+ * for. Never read off a penalty: once an out of bounds tee shot is deleted, its penalty row is the hole's first.
+ */
+export function teeShotType(recorded: ReadonlyArray<ShotRecord | undefined>, par: number | undefined): ShotRecord['shotType'] {
+  const stroke = recorded.find((s) => s !== undefined && !isPenaltyRow(s) && s.lieBefore === 'tee');
+  return stroke?.shotType ?? (par === 3 ? 'approach' : 'tee');
+}
+
 /** Types every relinked row that moved. `beforeAt` finds the row as it was before the relink. */
-function retypeMoved(history: ShotRecord[], changed: ReadonlySet<number>, beforeAt: (index: number) => ShotRecord): void {
-  const teeType = history[0]?.shotType ?? 'tee';
+function retypeMoved(history: ShotRecord[], changed: ReadonlySet<number>, par: number | undefined, beforeAt: (index: number) => ShotRecord | undefined): void {
+  const teeType = teeShotType(history.map((_, i) => beforeAt(i)), par);
   for (const i of changed) {
     // The hole's first shot is its tee shot, whatever its distance.
-    if (i > 0) history[i] = typedByStart(history[i]!, beforeAt(i), teeType);
+    if (i > 0) history[i] = typedByStart(history[i]!, beforeAt(i)!, teeType);
   }
 }
 
@@ -290,14 +299,14 @@ function relinkBackward(history: ShotRecord[], from: number, changed: Set<number
  * `original` is the shot as it was before the edit, so a start the player did
  * not touch is not pushed back onto the previous shot.
  */
-export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: number, original: ShotRecord): RelinkResult {
+export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: number, original: ShotRecord, par?: number): RelinkResult {
   const next = [...history];
   const changed = new Set<number>();
   const edited = next[editedIndex];
   if (!edited) return { history: next, changed: [] };
   if (!sameSpot(startOf(edited), startOf(original))) relinkBackward(next, editedIndex, changed);
   if (edited.result !== 'hole') relinkForward(next, editedIndex, changed, original.result === 'other' && edited.result === 'other');
-  retypeMoved(next, changed, (i) => history[i]!);
+  retypeMoved(next, changed, par, (i) => history[i]);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
 
@@ -310,7 +319,7 @@ export function relinkAfterEdit(history: readonly ShotRecord[], editedIndex: num
  * the shot before it ended, and replaying them from an earlier shot's start
  * is not what removing the stroke means.
  */
-export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: number): RelinkResult {
+export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: number, par?: number): RelinkResult {
   const next = [...history];
   const changed = new Set<number>();
   const after = next[removedIndex];
@@ -319,7 +328,7 @@ export function relinkAfterDelete(history: readonly ShotRecord[], removedIndex: 
   if (before >= 0 && before < next.length - 1 && next[before]!.result !== 'hole') {
     relinkForward(next, before, changed);
   }
-  retypeMoved(next, changed, (i) => history[i]!);
+  retypeMoved(next, changed, par, (i) => history[i]);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }
 
@@ -335,10 +344,10 @@ export function canInsertBefore(shot: ShotRecord): boolean {
  * Put a forgotten shot in at `index` (RND-C13): every later shot's number goes up by one, and the shot that follows now
  * starts where the new one ended. The new shot starts where the one before it ended, so nothing before it moves.
  */
-export function relinkAfterInsert(history: readonly ShotRecord[], index: number, inserted: ShotRecord): RelinkResult {
+export function relinkAfterInsert(history: readonly ShotRecord[], index: number, inserted: ShotRecord, par?: number): RelinkResult {
   const next = [...history.slice(0, index), inserted, ...history.slice(index)].map((s, i) => ({ ...s, shotNumber: i + 1 }));
   const changed = new Set<number>();
   if (inserted.result !== 'hole') relinkForward(next, index, changed);
-  retypeMoved(next, changed, (i) => history[i - 1]!);
+  retypeMoved(next, changed, par, (i) => history[i < index ? i : i - 1]);
   return { history: next, changed: [...changed].sort((a, b) => a - b) };
 }

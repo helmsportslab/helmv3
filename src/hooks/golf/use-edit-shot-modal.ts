@@ -4,7 +4,7 @@ import { updateShot, deleteShot, type ShotUpdateData } from '@/app/golf/actions/
 import { deriveLieAfter, calculateShotDistanceWithDirection } from '@/lib/utils/shot-helpers';
 import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
 import { AROUND_GREEN_THRESHOLD_YARDS } from '@/lib/utils/golf-stats-calculator-shots';
-import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
+import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, teeShotType, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { recordHelmBreadcrumb } from '@/lib/observability/client-breadcrumbs';
 import type { ShotTrackingState, ShotAction, EditFormData } from './use-shot-state-machine';
 
@@ -239,7 +239,7 @@ export function useEditShotModal({
       };
 
       // A start moved across 50 yards, or on or off the green, is a different kind of shot (strokes gained and putts follow).
-      const updatedShot = typeAfterEdit(editedShot, editingShot, stateRef.current.shotHistory[0]?.shotType);
+      const updatedShot = typeAfterEdit(editedShot, editingShot, teeShotType(stateRef.current.shotHistory, currentHoleRef.current.par));
 
       if (insertingShot) {
         // The miss is filed on the shot the way live entry files it (handleNextShot).
@@ -250,7 +250,7 @@ export function useEditShotModal({
           shotDistance: Math.round(calculateShotDistanceWithDirection(beforeInYards, afterInYards, isPuttingShot ? null : missDirection ?? null)),
         };
         // No row on the server yet, and every later number moves: the full save below writes the hole as it now stands.
-        const { history } = relinkAfterInsert(stateRef.current.shotHistory, editingShot.shotNumber - 1, added);
+        const { history } = relinkAfterInsert(stateRef.current.shotHistory, editingShot.shotNumber - 1, added, currentHoleRef.current.par);
         dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: history } });
         recordHelmBreadcrumb('golf.shot', 'shot-insert', { action: 'insert', result: 'success' });
         await carryHole(history);
@@ -318,7 +318,7 @@ export function useEditShotModal({
         editingShot.id ? s.id === editingShot.id : s.shotNumber === editingShot.shotNumber
       );
       const relinked = editedIdx >= 0
-        ? relinkAfterEdit(editedHistory, editedIdx, editingShot)
+        ? relinkAfterEdit(editedHistory, editedIdx, editingShot, currentHoleRef.current.par)
         : { history: editedHistory, changed: [] };
       const updatedHistory = relinked.history;
 
@@ -380,7 +380,7 @@ export function useEditShotModal({
       // The shot after the deleted one now starts where the shot before it
       // ended. Best effort: the snapshot save below carries the relinked rows
       // even when a point update cannot find its row.
-      const relinked = removedIdx >= 0 ? relinkAfterDelete(remaining, removedIdx) : { history: remaining, changed: [] };
+      const relinked = removedIdx >= 0 ? relinkAfterDelete(remaining, removedIdx, currentHoleRef.current.par) : { history: remaining, changed: [] };
       const newHistory = relinked.history;
       await persistRelinkedShots(newHistory, relinked.changed);
 

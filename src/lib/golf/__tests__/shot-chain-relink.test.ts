@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ShotRecord } from '@/lib/types/golf';
-import { canInsertBefore, relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
+import { canInsertBefore, relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, teeShotType, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { findShotChainDiscontinuities } from '@/lib/golf/shot-ledger-continuity';
 import { deriveLieAfter } from '@/lib/utils/shot-helpers';
 import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
@@ -529,6 +529,51 @@ describe('strokes gained after a shot is changed or deleted', () => {
 
     expect(swap('ob', 'water')).toMatchObject({ shotType: 'around_green', distanceToHoleBefore: 40 });
     expect(swap('water', 'ob')).toMatchObject({ shotType: par3 ? 'approach' : 'tee', lieBefore: 'tee', distanceToHoleBefore: 180 });
+  });
+
+  describe('the replayed tee shot, once the one that went out of bounds is deleted', () => {
+    /** Out of bounds from the tee, the replay to `left` yards, on to the green, one putt. */
+    const outFromTheTee = (par: 3 | 4): ShotRecord[] => {
+      const teeType = par === 3 ? 'approach' : 'tee';
+      const from = par === 3 ? 180 : 400;
+      const tee = { shotType: teeType, lieBefore: 'tee', distanceToHoleBefore: from } as const;
+      return [
+        shot(1, { ...tee, result: 'other', distanceToHoleAfter: from, distanceUnitAfter: 'yards' }),
+        penalty(2, 'ob', { lieBefore: 'tee', distanceToHoleBefore: from, distanceToHoleAfter: from, distanceUnitAfter: 'yards' }),
+        shot(3, { ...tee, result: 'fairway', distanceToHoleAfter: 60, distanceUnitAfter: 'yards' }),
+        shot(4, { lieBefore: 'fairway', distanceToHoleBefore: 60, distanceToHoleAfter: 6 }),
+        shot(5, { shotType: 'putting', clubType: 'putter', lieBefore: 'green', distanceToHoleBefore: 6, distanceUnitBefore: 'feet', result: 'hole', distanceToHoleAfter: 0, puttDistanceFeet: 6 }),
+      ];
+    };
+    /** The first shot is deleted, so its penalty row is now the hole's first. */
+    const afterDelete = (par: 3 | 4) => relinkAfterDelete(outFromTheTee(par).slice(1).map((s, i) => ({ ...s, shotNumber: i + 1 })), 0, par).history;
+
+    it.each([
+      { par: 3, kind: 'approach' },
+      { par: 4, kind: 'tee' },
+    ] as const)('stays a tee shot when its start is corrected (par $par)', ({ par, kind }) => {
+      const history = afterDelete(par);
+      expect(history[0]!.shotType).toBe('penalty');
+      const replay = history[1]!;
+
+      const edited = typeAfterEdit({ ...replay, distanceToHoleBefore: replay.distanceToHoleBefore - 10 }, replay, teeShotType(history, par));
+
+      expect(edited.shotType).toBe(kind);
+      const saved = relinkAfterEdit([history[0]!, edited, ...history.slice(2)], 1, replay, par).history;
+      expect(saved.filter((s) => s.shotType === 'penalty')).toHaveLength(1);
+    });
+
+    it.each([
+      { par: 3, kind: 'approach' },
+      { par: 5, kind: 'tee' },
+    ] as const)('is filed by the par when no other stroke was played from the tee (par $par)', ({ par, kind }) => {
+      const drop = penalty(1, 'water', { lieBefore: 'rough', distanceToHoleBefore: 40, distanceToHoleAfter: 40, distanceUnitAfter: 'yards' });
+      const next = shot(2, { shotType: 'around_green', lieBefore: 'rough', distanceToHoleBefore: 40 });
+
+      expect(teeShotType([drop, next], par)).toBe(kind);
+      const toTee = relinkAfterEdit([{ ...drop, lieBefore: 'tee', distanceToHoleBefore: 170, distanceToHoleAfter: 170 }, next], 0, drop, par);
+      expect(toTee.history[1]).toMatchObject({ shotType: kind, lieBefore: 'tee', distanceToHoleBefore: 170 });
+    });
   });
 
   describe('the changed shot itself', () => {

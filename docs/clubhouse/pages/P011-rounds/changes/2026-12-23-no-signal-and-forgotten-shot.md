@@ -31,6 +31,8 @@ Held items:     RND-C16 (not asking the miss on a lay-up) changes what shot trac
   missed in sand saves. The right figures are worked out by hand from the
   strokes gained tables in `shot-chain-relink`. The one recorded value in
   `shot-entry-parity` that held the old count is corrected there, with why.
+- A tee shot replayed after a penalty stays a tee shot when it is corrected,
+  even once the first shot is deleted and the penalty is the hole's first row.
 - Rounds already saved keep the count they were saved with.
 - Saves lost to a dropped signal are counted and sent with the next one that
   lands, so they can be seen instead of guessed.
