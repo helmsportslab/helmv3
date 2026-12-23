@@ -1435,30 +1435,28 @@ button.ch-ak-src__row[data-ch-pressed] {
   color: color-mix(in oklab, var(--ch-warning-600) 55%, var(--ch-text-primary));
 }
 
-/* RD-010, "Thinking": the two loops Nick picked for Ask's thinking line, both on transform and opacity. The highlight's
-   window and its copy run one keyframe, the copy backwards, so the letters hold still. Gone under Reduce Motion, Animations
-   off and forced colours: the words stand still. */
-.ch-ak-isl .hd .t .hl {
+/* RD-010, "Thinking": the two loops Nick picked for Ask's thinking line, both on transform and opacity. The highlight is one
+   veil over the words whose gap travels across them (drawn in coachhelm-ask-a.css). Under Reduce Motion and Animations off
+   it rests with the gap off the words; under forced colours it is gone. */
+.ch-ak-isl .hd .t .hl .cp {
   animation: ch-ask-think var(--ch-ask-dur-think) linear infinite;
-}
-.ch-ak-isl .hd .t .hl::before {
-  animation: ch-ask-think var(--ch-ask-dur-think) linear infinite reverse;
 }
 .ch-ak-isl .hd[data-working] > .mk::after {
   animation: ch-ask-ping var(--ch-ask-dur-ping) var(--ch-ease-out) infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch-ak-isl .hd .t .hl,
-  .ch-ak-isl .hd .t .hl::before,
+  .ch-ak-isl .hd .t .hl .cp {
+    animation: none;
+  }
   .ch-ak-isl .hd[data-working] > .mk::after {
     display: none;
     animation: none;
   }
 }
-[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl,
-[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl,
-[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl::before,
-[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl::before,
+[data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd .t .hl .cp,
+[data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd .t .hl .cp {
+  animation: none;
+}
 [data-ui='clubhouse'][data-motion='off'] .ch-ak-isl .hd[data-working] > .mk::after,
 [data-motion='off'] [data-ui='clubhouse'] .ch-ak-isl .hd[data-working] > .mk::after {
   display: none;

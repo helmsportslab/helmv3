@@ -35,9 +35,10 @@ describe('Ask option A, step 3: asking (STATES `thinking` and `stream`)', () => 
     expect(screen.queryByRole('button')).toBeNull();
     expect(container.querySelector('.steps')).toBeNull();
     expect(container.textContent).not.toContain('earlier steps');
-    // The highlight is a copy drawn by CSS: the words are in the document once.
+    // The highlight is an empty veil over the words: the words are in the document once.
     expect(container.textContent!.split('Comparing 3 distance bands')).toHaveLength(2);
-    expect(container.querySelector('.hd .t .hl')?.getAttribute('data-words')).toBe('Comparing 3 distance bands');
+    expect(container.querySelector('.hd .t .hl')?.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.hd .t .hl')?.textContent).toBe('');
   });
 
   it('a live title is the line while it is the newest thing said, and the step that starts after it takes the line back', () => {

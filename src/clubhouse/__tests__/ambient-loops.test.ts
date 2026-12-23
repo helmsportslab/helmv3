@@ -39,8 +39,7 @@ describe('ambient loops (production audit 2026-11-15)', () => {
     const loops = rules(ask).filter((r) => /\binfinite\b/.test(r.body));
     expect(loops.map((r) => r.sel)).toEqual([
       ':is(.ch-isl, .ch-ak-isl) .mk .arc',
-      '.ch-ak-isl .hd .t .hl',
-      '.ch-ak-isl .hd .t .hl::before',
+      '.ch-ak-isl .hd .t .hl .cp',
       '.ch-ak-isl .hd[data-working] > .mk::after',
     ]);
     expect(loops[0]!.body).toMatch(/animation: ch-spinner-turn /);

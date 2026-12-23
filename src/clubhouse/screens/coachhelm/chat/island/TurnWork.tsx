@@ -53,8 +53,12 @@ export function TurnWork({ model, summary, meta, words, instead = null, open, on
         {title && (
           <span key={title} className="t" aria-hidden={lines || undefined}>
             {title}
-            {/* The highlight: a second copy of the words, drawn by CSS so nothing reads or copies it twice. */}
-            {!over && <span className="hl" aria-hidden="true" data-words={title} />}
+            {/* The highlight: an empty veil over the words with one gap in it that travels (coachhelm-ask-a.css). */}
+            {!over && (
+              <span className="hl" aria-hidden="true">
+                <span className="cp" />
+              </span>
+            )}
             {/* What it came to keeps to the last word: a title on two lines never leaves it alone at the far edge. */}
             {over && !model.live && meta && (
               <span className="m is-meta ch-num" aria-hidden="true">

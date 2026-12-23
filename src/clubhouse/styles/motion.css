@@ -92,14 +92,15 @@
   }
 }
 
-/* Ask's thinking line (RD-010): the highlight's window and its copy run this one, the copy in reverse, so only the light
-   moves; the dot's ping is the second. Their loops are set where they are used (coachhelm-ask-v2.css). */
+/* Ask's thinking line (RD-010): this one carries the gap in the highlight's veil across the words (the veil is three words
+   wide, so two thirds of it is two widths of the line); the dot's ping is the second. Their loops are set where they are
+   used (coachhelm-ask-v2.css). */
 @keyframes ch-ask-think {
   from {
-    transform: translateX(-100%);
+    transform: translateX(0);
   }
   to {
-    transform: translateX(100%);
+    transform: translateX(66.667%);
   }
 }
 @keyframes ch-ask-ping {

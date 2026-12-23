@@ -172,7 +172,8 @@ first run) is the page's empty state, centred on the parchment like the Board's;
 an empty part of a view stays a line. Ask has its own look since 2026-12-23
 (Daylight, RD-010; `changes/2026-12-23-ask-daylight.md`): a centered first screen
 of mark, greeting and one line over the bar, the questions on tapping the box,
-and, while it works, a green dot with a shimmer over the current step.
+and, while it works, one status line: a green dot that pings and the current step's words with a darker ink passing
+across them (no step list until the turn is over).
 Streamed text settles in, each new paragraph or list fading in on the base beat
 while the answer streams, and a finished or reloaded answer draws still
 (visual pass, 2026-10-28). Kept as material: the view switch, the chips, the

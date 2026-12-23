@@ -12,9 +12,19 @@ tasks, data, actions, prompts and answers are as they were.
   (`AskQuestions`). The scope pill left the open home.
 - **Look.** Green daylight bleed under the header, cream page, Liquid Glass bar,
   open rows, the blur-only pop-up backdrop on every Ask dialog.
-- **Thinking and streaming.** A green dot and a shimmer over the status words
-  (the one owner exception to the single loop, `docs/clubhouse/DESIGN_RULES.md`),
-  each streamed word fading in, then charts, sources and follow-ups.
+- **Header and sheets.** On the phone the menu button takes the back arrow's
+  place and the menu's first row is the way back (`useSectionMenuBack`). Chats is
+  a bottom sheet on the phone; the composer's menus are popovers on a desk.
+- **Thinking and streaming.** While a turn works there is one status line: an
+  8px green dot that pings and the step's words, with a darker ink passing across
+  them. No list, chevron, tally or clock until the turn is over, when the steps
+  open as before (CTL-P013-338, the "earlier steps" row, is retired). The
+  highlight is a veil of the page colour over the words with one gap that moves,
+  so the words never move and are never drawn twice; a window with a
+  counter-moving copy ghosted in WebKit. Each streamed word fades in, then charts,
+  sources and follow-ups.
+- **Blocked and loading.** A blocked button is ink-3 and keeps its place; the
+  thread skeleton is a question, three lines, a chart and the dock.
 
 This replaces what `DESIGN.md` said about Ask sitting on the Ledger parchment,
 with hairline chips for suggestions and a still wheel while it works.

@@ -1335,18 +1335,29 @@
   position: relative;
   color: var(--ch-ask-a-ink3);
 }
+/* The highlight. The words are drawn in full ink and a veil of the page colour holds them at ink-3; one gap in the veil
+   travels across them. The words never move and are never drawn twice, so no engine can double them. (A window with a
+   counter-moving copy ghosts in WebKit: its two animations run out of step.) At rest the gap is off the words. */
+.ch-ask.ch-ask-a .ch-aka-work.is-live .hd[data-working] > .t:has(> .hl) {
+  color: var(--ch-ask-a-ink);
+}
 .ch-ask.ch-ask-a .ch-aka-work .hd .t .hl {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  color: var(--ch-ask-a-ink);
-  -webkit-mask-image: linear-gradient(90deg, transparent 10%, currentColor 50%, transparent 90%);
-  mask-image: linear-gradient(90deg, transparent 10%, currentColor 50%, transparent 90%);
 }
-.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl::before {
-  content: attr(data-words);
-  display: block;
+.ch-ask.ch-ask-a .ch-aka-work .hd .t .hl .cp {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -200%;
+  inline-size: 300%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ch-ask-a-page) 36%, transparent) 36.667%,
+    transparent 50%,
+    color-mix(in srgb, var(--ch-ask-a-page) 36%, transparent) 63.333%
+  );
 }
 
 /* The steps on their rail. The marks become dots: done, a green dot; running, a ring around a dot; later, a dim ring. */

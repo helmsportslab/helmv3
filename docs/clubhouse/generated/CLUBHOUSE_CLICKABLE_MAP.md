@@ -2191,8 +2191,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/island/TurnWork.tsx`
 
-- CTL-P013-340 68 `button` "{join}" (button, onClick) CH-13860
-- CTL-P013-339 98 `button` "{label}{, {detail}|}. Open what …" (button, onClick)
+- CTL-P013-340 72 `button` "{join}" (button, onClick) CH-13860
+- CTL-P013-339 102 `button` "{label}{, {detail}|}. Open what…" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/parts/Allowance.tsx`
 
