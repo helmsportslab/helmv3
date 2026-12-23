@@ -1,4 +1,5 @@
--- STATUS: WRITTEN, NOT APPLIED. Apply after it is merged and reviewed.
+-- STATUS: WRITTEN, NOT APPLIED (HOLD, see HELD.md). Applying it lets the app
+-- remove a deleted message's files for good, so it waits for Nick's yes.
 -- Apply: npm run db:apply -- supabase/migrations/20261223223000_golf_deleted_message_files.sql -- noqa: LT05
 --
 -- Why: when a GolfHelm message is deleted, the app takes its files out of
