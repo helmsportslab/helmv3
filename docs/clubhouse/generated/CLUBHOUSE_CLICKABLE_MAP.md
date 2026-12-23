@@ -1453,7 +1453,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/TeamHub.tsx`
 
-- CTL-P010-002 635 `Button` "{label}" (button, onClick)
+- CTL-P010-002 654 `Button` "{label}" (button, onClick)
 
 ### `src/clubhouse/screens/hub/TravelerClasses.tsx`
 
@@ -1573,8 +1573,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/trip-travelers.tsx`
 
-- CTL-P010-102 95 `Button` "Cancel" (button, onClick)
-- CTL-P010-103 98 `Button` "{Saving…|Save travelers}" (button, onClick)
+- CTL-P010-102 103 `Button` "Cancel" (button, onClick)
+- CTL-P010-103 106 `Button` "{Saving…|Save travelers}" (button, onClick)
 
 ## P011 Rounds
 

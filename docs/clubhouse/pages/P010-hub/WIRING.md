@@ -142,6 +142,7 @@ There are no realtime hooks: the page is read once on the server.
 | getUnifiedNotifications, markNotificationRead | actions/unified-notifications.ts | Existing (the bell's feed and its open) | Updates, and opening one |
 | getAnnouncementDetail | actions/announcements.ts | Existing (production's announcement card) | a post's attachments, listed on request |
 | markTravelSeen | actions/player-notifications.ts | Existing (production's Travel page) | a player's Travel tab clears the travel part of the badge |
+| markAnnouncementsSeen | actions/player-notifications.ts | Existing | a player's Announcements tab clears the posts it showed from the badge |
 
 ## Data resources
 
