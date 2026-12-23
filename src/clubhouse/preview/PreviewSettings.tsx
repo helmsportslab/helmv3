@@ -58,6 +58,7 @@ export function PreviewSettings({ state, section }: { state?: string; section?: 
       setRoutingAll: r,
       setRoutingQuiet: r,
       saveScoring: r,
+      changeTimezone: r,
       comingEvents: () => wait({ success: true, data: { count: 14, next: '2026-10-15T19:00:00Z' } }),
       saveReminders: r,
       saveTeam: r,

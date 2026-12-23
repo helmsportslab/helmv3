@@ -247,28 +247,31 @@ function ScoringCard({ scoring }: { scoring: Scoring }) {
 
 /** The team timezone in Team details, as on the phone: it asks first when coming events would move (CH-8513), then saves. */
 function ZoneRow({ scoring, writes }: { scoring: Scoring; writes: ChSettingsWrites }) {
-  const zone = useZoneChange(writes);
+  const zone = useZoneChange(scoring, writes);
   const now = scoring.s?.timezone;
   if (!now) return null;
   return (
     <>
       <Row label="Team timezone" htmlFor="set-tz" help="Sets when every event and reminder happens." saved={scoring.saved.has('timezone')}>
-        <Select id="set-tz" value={now} options={zoneOptions(now)} disabled={scoring.busy || zone.checking} onChange={(v) => void zone.start(now, v, () => scoring.pick('timezone', v))} />
+        <Select id="set-tz" value={now} options={zoneOptions(now)} disabled={scoring.busy || zone.checking} onChange={(v) => void zone.start(v)} />
       </Row>
       <Modal
         open={zone.open}
         code="CH-8513"
-        onClose={zone.keep}
+        onClose={zone.cancel}
         icon={Clock}
         title={zone.words.title}
         description={zone.words.message}
         footer={
           <>
-            <Button data-ctl="CTL-P008-108" variant="secondary" onClick={zone.keep}>
-              {zone.words.keep}
+            <Button data-ctl="CTL-P008-108" variant="ghost" onClick={zone.cancel}>
+              Cancel
             </Button>
-            <Button data-ctl="CTL-P008-109" variant="primary" onClick={zone.change}>
+            <Button data-ctl="CTL-P008-109" variant="secondary" onClick={zone.change}>
               {zone.words.change}
+            </Button>
+            <Button data-ctl="CTL-P008-132" variant="primary" onClick={zone.keepTimes}>
+              {zone.words.keepTimes}
             </Button>
           </>
         }

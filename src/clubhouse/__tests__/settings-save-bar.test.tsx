@@ -38,6 +38,7 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    changeTimezone: vi.fn(okw),
     comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),

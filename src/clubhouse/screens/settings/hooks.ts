@@ -229,26 +229,28 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
 }
 
 /**
- * Asks before a new team timezone, because every saved event keeps its moment and so reads at another time (CH-8513). Straight
- * through when nothing would read differently: no events to come, or two zones on the same clock.
+ * Asks before a new team timezone, because every saved event keeps its moment and so reads at another time (CH-8513): keep the
+ * coming events at their clock times (the first choice), let them move, or leave the timezone as it is. Straight through when nothing would read differently: no events to come, or two zones on the same clock.
  */
-export function useZoneChange(writes: ChSettingsWrites) {
+export function useZoneChange(scoring: Scoring, writes: ChSettingsWrites) {
   const [open, setOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const clock = useChClock();
   const [words, setWords] = useState(() => zoneChangeWords('', '', null));
-  const go = useRef<() => void>(() => {});
-  const start = async (from: string, to: string, then: () => void) => {
-    if (sameClock(from, to)) return then();
+  const to = useRef('');
+  const start = async (next: string) => {
+    const from = scoring.s?.timezone;
+    if (!from) return;
+    if (sameClock(from, next)) return scoring.pick('timezone', next);
     setChecking(true);
     const coming = await writes.comingEvents().then(
       (r) => (r.success ? (r.data ?? null) : null),
       () => null,
     );
     setChecking(false);
-    if (coming?.count === 0) return then();
-    go.current = then;
-    setWords(zoneChangeWords(from, to, coming, clock));
+    if (coming?.count === 0) return scoring.pick('timezone', next);
+    to.current = next;
+    setWords(zoneChangeWords(from, next, coming, clock));
     setOpen(true);
   };
   return {
@@ -256,10 +258,14 @@ export function useZoneChange(writes: ChSettingsWrites) {
     checking,
     words,
     start,
-    keep: () => setOpen(false),
+    cancel: () => setOpen(false),
+    keepTimes: () => {
+      setOpen(false);
+      scoring.pick('timezone', to.current, () => writes.changeTimezone(to.current));
+    },
     change: () => {
       setOpen(false);
-      go.current();
+      scoring.pick('timezone', to.current);
     },
   };
 }
@@ -704,7 +710,8 @@ export function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) 
     setSeen(initial);
     setS(initial);
   }
-  const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K]) => {
+  /** `write` stands in for the plain save where picking does more than save the choice (a timezone that moves the events with it). */
+  const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K], write?: () => Promise<ChResult>) => {
     const now = latest.current;
     if (!now) return;
     const before = now[key];
@@ -713,7 +720,7 @@ export function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) 
       key,
       apply: () => setS((x) => (x ? { ...x, [key]: v } : x)),
       rollback: () => setS((x) => (x ? { ...x, [key]: before } : x)),
-      write: () => writes.saveScoring(next, now),
+      write: write ?? (() => writes.saveScoring(next, now)),
       failed: SAVE_COPY.scoring.failed,
       code: SAVE_COPY.scoring.code,
     });

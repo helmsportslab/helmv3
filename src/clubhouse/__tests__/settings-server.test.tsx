@@ -29,6 +29,7 @@ const client = vi.hoisted(() => ({
   signOut: vi.fn(),
   upload: vi.fn(),
   getPublicUrl: vi.fn(),
+  rpc: vi.fn(),
 }));
 // The service-role read of a player's own inactive place (login-04) answers from the same tables.
 vi.mock('@/lib/supabase/admin', async () => {
@@ -41,6 +42,7 @@ vi.mock('@/lib/supabase/client', async () => {
   return {
     createClient: () => ({
       from: fake.from,
+      rpc: client.rpc,
       auth: { updateUser: client.updateUser, signInWithPassword: client.signInWithPassword, signOut: client.signOut },
       storage: { from: () => ({ upload: client.upload, getPublicUrl: client.getPublicUrl }) },
     }),
@@ -591,6 +593,31 @@ describe('Settings · the live writes', () => {
     expect(row).toMatchObject({ team_id: 't1', default_tees: 'gold', timezone: 'America/Denver' });
     expect(row).not.toHaveProperty('scoring_format');
     expect(row).not.toHaveProperty('handicap_system');
+  });
+
+  it('SET-C28 keeping the clock times saves the timezone and moves the events in one call, and says so when it can’t', async () => {
+    client.rpc.mockResolvedValue({ data: 14, error: null });
+    expect(await coachWrites().changeTimezone('America/Denver')).toEqual({ success: true });
+    expect(client.rpc).toHaveBeenCalledWith('golf_team_change_timezone', { p_team_id: 't1', p_timezone: 'America/Denver' });
+    client.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function in the schema cache' } });
+    expect(await coachWrites().changeTimezone('America/Denver')).toEqual({ success: false, error: 'Keeping the clock times isn’t ready yet. Nothing was changed.' });
+    client.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'team_timezone_forbidden' } });
+    expect(await coachWrites().changeTimezone('America/Denver')).toEqual({ success: false, error: 'Only this team’s coaches can change its timezone.' });
+    // Never saved another way: the coach asked for the events to stay put.
+    expect(called('golf_team_settings')).toHaveLength(0);
+  });
+
+  it('SET-C28 the events a timezone would move leave out classes, all-day events and cancelled ones', async () => {
+    clientTables.current = { golf_events: record('golf_events', { data: [{ start_time: '2026-10-15T19:00:00Z' }], count: 3 }) };
+    expect(await coachWrites().comingEvents()).toEqual({ success: true, data: { count: 3, next: '2026-10-15T19:00:00Z' } });
+    expect(called('golf_events')[0]).toEqual(
+      expect.arrayContaining([
+        ['eq', ['team_id', 't1']],
+        ['is', ['cancelled_at', null]],
+        ['neq', ['event_type', 'class']],
+        ['or', ['all_day.is.null,all_day.eq.false']],
+      ]),
+    );
   });
 
   it('80806 a coach saves their own profile row, a player their own, by the signed-in user', async () => {

@@ -231,7 +231,8 @@ export function ActionSheet({
   onClose: () => void;
   title: string;
   message?: string;
-  actions: ReadonlyArray<{ label: string; onClick: () => void; disabled?: boolean }>;
+  /** `plain`: a choice that takes nothing away, so it isn't drawn in red. */
+  actions: ReadonlyArray<{ label: string; onClick: () => void; disabled?: boolean; plain?: boolean }>;
   cancelLabel?: string;
   busy?: boolean;
   code?: string;
@@ -276,7 +277,7 @@ export function ActionSheet({
                 data-ctl="CTL-P000-018"
                 key={a.label}
                 type="button"
-                className="ch-fsheet-act__btn is-danger"
+                className={a.plain ? 'ch-fsheet-act__btn' : 'ch-fsheet-act__btn is-danger'}
                 // While its action runs the pressed choice keeps the focus: aria-disabled, and a second press does nothing (B1).
                 disabled={a.disabled && !busy}
                 aria-disabled={busy || undefined}

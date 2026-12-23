@@ -47,6 +47,7 @@ export function keepSaved(writes: ChSettingsWrites, set: SetData): ChSettingsWri
     setRoutingAll: keep(writes.setRoutingAll, (d, _r, prefs) => withRouting(d, (r) => ({ ...r, prefs }))),
     setRoutingQuiet: keep(writes.setRoutingQuiet, (d, _r, on) => withRouting(d, (r) => ({ ...r, quiet: on }))),
     saveScoring: keep(writes.saveScoring, (d, _r, s) => ({ ...d, scoring: ok(s) })),
+    changeTimezone: keep(writes.changeTimezone, (d, _r, timezone) => (d.scoring && !d.scoring.error ? { ...d, scoring: ok({ ...d.scoring.value, timezone }) } : d)),
     saveReminders: keep(writes.saveReminders, (d, _r, r) => ({ ...d, reminders: ok(r) })),
     saveTeam: keep(writes.saveTeam, (d, _r, t) => ({ ...d, team: ok(t), teamName: t.name.trim() })),
     regenerateCode: keep(writes.regenerateCode, (d, r) => (r.data?.joinCode ? { ...d, joinCode: ok(r.data.joinCode) } : d)),

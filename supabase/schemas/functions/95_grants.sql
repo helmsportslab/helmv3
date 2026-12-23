@@ -2084,3 +2084,8 @@ REVOKE ALL ON FUNCTION "helm_private"."golf_messages_sync_bell"() FROM PUBLIC, "
 REVOKE ALL ON FUNCTION "helm_private"."golf_content_reports_seat_start"() FROM PUBLIC, "anon", "authenticated";
 
 REVOKE ALL ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "helm_private"."golf_zone_shift_mark"("p_mark" "jsonb", "p_old" "text", "p_new" "text") FROM PUBLIC, "anon", "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."golf_team_change_timezone"("p_team_id" "uuid", "p_timezone" "text") TO "authenticated", "service_role";

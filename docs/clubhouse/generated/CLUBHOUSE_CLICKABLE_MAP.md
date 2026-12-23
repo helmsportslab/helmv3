@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2019 controls in 463 files; 22 forward their caller's id.
+2020 controls in 463 files; 22 forward their caller's id.
 
 ## P001 Shell
 
@@ -1122,7 +1122,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P008 Settings
 
-126 controls.
+127 controls.
 
 ### `src/clubhouse/screens/settings/Account.tsx`
 
@@ -1206,8 +1206,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P008-040 206 `Button` "Copy code" (button, onClick)
 - CTL-P008-041 209 `Button` "Copy link" (button, onClick)
 - CTL-P008-042 213 `Button` "Share" (button, onClick)
-- CTL-P008-108 267 `Button` "{keep}" (button, onClick) CH-8513
+- CTL-P008-108 267 `Button` "Cancel" (button, onClick) CH-8513
 - CTL-P008-109 270 `Button` "{change}" (button, onClick) CH-8513
+- CTL-P008-132 273 `Button` "{keepTimes}" (button, onClick) CH-8513
 
 ### `src/clubhouse/screens/settings/course-location.tsx`
 
@@ -1292,8 +1293,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P008-125 190 `button` "{Copied|Copy link}" (button, onClick)
 - CTL-P008-090 209 `NavRow` "Team name" (onClick)
 - CTL-P008-124 212 `NavRow` "School" (onClick)
-- CTL-P008-091 319 `NavRow` "First reminder" (onClick)
-- CTL-P008-092 320 `NavRow` "Final reminder" (onClick)
+- CTL-P008-091 329 `NavRow` "First reminder" (onClick)
+- CTL-P008-092 330 `NavRow` "Final reminder" (onClick)
 
 ### `src/clubhouse/screens/settings/phone/sheets.tsx`
 
@@ -3389,9 +3390,9 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P000-014 196 `div` "Form sheet drag handle (ledger)" (onPointerDown)
 - CTL-P000-015 197 `header` "{title} {{subtitle}|} Done" (onPointerDown)
 - CTL-P000-016 202 `button` "Done" (button, onClick)
-- CTL-P000-017 253 `dialog` "{retainContent}" (onClick, onPointerDown)
-- CTL-P000-018 275 `button` "{label}" (button, onClick)
-- CTL-P000-019 292 `button` "{cancelLabel}" (button, onClick)
+- CTL-P000-017 254 `dialog` "{retainContent}" (onClick, onPointerDown)
+- CTL-P000-018 276 `button` "{label}" (button, onClick)
+- CTL-P000-019 293 `button` "{cancelLabel}" (button, onClick)
 
 ### `src/clubhouse/ui/HeaderToolbar.tsx`
 
