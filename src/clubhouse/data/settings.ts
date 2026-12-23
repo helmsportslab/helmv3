@@ -104,7 +104,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
                   .eq('id', teamId)
                   .maybeSingle()
               : Promise.resolve({ data: null, error: null }),
-            supabase.from('golf_coachhelm_settings').select('enabled, auto_insights, weekly_summary, trend_alerts').eq('coach_id', coachId!).maybeSingle(),
+            supabase.from('golf_coachhelm_settings').select('enabled').eq('coach_id', coachId!).maybeSingle(),
             supabase.from('golf_coach_philosophy').select('*').eq('coach_id', coachId!).maybeSingle(),
             // Every team this coach is staffed on, with its code: a men's and women's coach sees both codes, each named.
             supabase.from('golf_team_coach_staff').select('team:golf_teams(id, name, gender, join_code)').eq('coach_id', coachId!),
@@ -281,7 +281,7 @@ export function programCodesFrom(rows: unknown): ChProgramCode[] | null {
 async function loadCoachHelm(
   _supabase: Supabase,
   teamId: string | null,
-  chCoachRes: { data: { enabled: boolean | null; auto_insights: boolean | null; weekly_summary: boolean | null; trend_alerts: boolean | null } | null; error: unknown },
+  chCoachRes: { data: { enabled: boolean | null } | null; error: unknown },
   philosophyRes: { data: unknown; error: unknown },
   coachId: string,
 ): Promise<ChSettingsData['coachhelm']> {
@@ -342,12 +342,7 @@ async function loadCoachHelm(
         updatedAt: now,
       }) as CoachPhilosophy & { id: string | null };
   return ok({
-    coach: {
-      enabled: c?.enabled ?? true,
-      showInsights: c?.auto_insights ?? true,
-      showPredictions: c?.weekly_summary ?? true,
-      showPatterns: c?.trend_alerts ?? true,
-    },
+    coach: { enabled: c?.enabled ?? true },
     team,
     teamFailed,
     philosophy,

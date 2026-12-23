@@ -144,7 +144,7 @@ function coachTables(over: ChFakeTables = {}): ChFakeTables {
           },
     golf_coach_philosophy: (f) => (selects(f, 'email_digest_enabled') ? { data: { email_digest_enabled: true } } : { data: null }),
     golf_team_settings: { data: { scoring_format: 'match_play', handicap_system: 'world', default_tees: 'gold', timezone: 'America/Chicago', event_reminders_enabled: true, event_reminder_early_hours: 48, event_reminder_late_minutes: 120 } },
-    golf_coachhelm_settings: { data: { enabled: true, auto_insights: true, weekly_summary: false, trend_alerts: true } },
+    golf_coachhelm_settings: { data: { enabled: true } },
     golf_team_coachhelm_settings: { data: { enabled: false, disabled_at: '2026-10-01T00:00:00Z' } },
     ...over,
   };
@@ -194,7 +194,7 @@ describe('Settings · the server loader', () => {
     expect(data.joinCode).toEqual({ value: 'K7M2Q9XA', error: false });
     expect(data.digest).toEqual({ value: true, error: false });
     expect(data.team).toMatchObject({ error: false, value: { id: 't1', name: 'Varsity', season: '2026–27', org: { name: 'UNC', state: 'NC' } } });
-    expect(data.coachhelm).toMatchObject({ error: false, value: { coach: { enabled: true, showPredictions: false }, team: { enabled: true, isHeadCoach: true }, teamFailed: false } });
+    expect(data.coachhelm).toMatchObject({ error: false, value: { coach: { enabled: true }, team: { enabled: true, isHeadCoach: true }, teamFailed: false } });
     expect(logServer).not.toHaveBeenCalled();
   });
 
@@ -599,15 +599,15 @@ describe('Settings · the live writes', () => {
 
   it('80806 the coaching settings are updated on the row the screen holds, and the first save creates that coach’s row', async () => {
     clientTables.current = { golf_coach_philosophy: record('golf_coach_philosophy', { data: { id: 'ph-new' } }) };
-    expect(await coachWrites().savePhilosophy('ph1', { declineThreshold: 3 })).toEqual({ success: true, data: { id: 'ph1' } });
+    expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph1' } });
     expect(called('golf_coach_philosophy')[0]).toEqual([
-      ['update', [{ decline_threshold: 3 }, { count: 'exact' }]],
+      ['update', [{ min_insight_confidence: 0.8 }, { count: 'exact' }]],
       ['eq', ['id', 'ph1']],
     ]);
-    expect(await coachWrites().savePhilosophy(null, { declineThreshold: 3 })).toEqual({ success: true, data: { id: 'ph-new' } });
+    expect(await coachWrites().savePhilosophy(null, { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph-new' } });
     const [insert] = called('golf_coach_philosophy')[1]!;
     expect(insert![0]).toBe('insert');
-    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', decline_threshold: 3 });
+    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', min_insight_confidence: 0.8 });
   });
 
   it('80808 an update the database hides the row from is a failure that says so, not a save', async () => {
@@ -628,7 +628,7 @@ describe('Settings · the live writes', () => {
     expect(friendlyReason(headOnly.error)).toBe(headOnly.error);
 
     clientTables.current = { golf_coach_philosophy: { count: 0 } };
-    expect(await coachWrites().savePhilosophy('ph1', { declineThreshold: 3 })).toEqual(none('Your coaching settings'));
+    expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual(none('Your coaching settings'));
 
     // The toast turns that into a sentence about access, not the connection hint a policy message gets.
     expect(friendlyReason(none('Your profile').error)).toBe('Your account doesn’t have access to do this.');
@@ -692,14 +692,14 @@ describe('Settings · the live writes', () => {
         return filters.some(([k]) => k === 'insert') ? {} : { data: [] };
       },
     };
-    expect(await w.setCoachHelmCoach({ showInsights: false })).toEqual({ success: true });
+    expect(await w.setCoachHelmCoach({ enabled: false })).toEqual({ success: true });
     const [update, insert] = called('golf_coachhelm_settings');
     expect(update).toEqual([
-      ['update', [{ auto_insights: false }]],
+      ['update', [{ enabled: false }]],
       ['eq', ['coach_id', 'c1']],
       ['select', ['id']],
     ]);
-    expect(insert).toEqual([['insert', [{ coach_id: 'c1', enabled: true, auto_insights: false, weekly_summary: true, trend_alerts: true }]]]);
+    expect(insert).toEqual([['insert', [{ coach_id: 'c1', enabled: false, auto_insights: true, weekly_summary: true, trend_alerts: true }]]]);
   });
 
   it('80807 a new password is set only after the current one signs in, and a wrong current password changes nothing', async () => {

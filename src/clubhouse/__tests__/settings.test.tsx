@@ -41,7 +41,7 @@ import { ClubhouseMarker } from '../shell/context';
 import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 import { SettingsView } from '../screens/settings/SettingsView';
 import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
-import { parseSection, zoneChangeWords, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
+import { parseSection, zoneChangeWords, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
 import { formatHcp } from '../lib/format';
 import { displayHandicap } from '../data/season';
@@ -319,9 +319,10 @@ describe('Settings · 80xx error toasts', () => {
 
   it('CH-8020 81302 a CoachHelm dashboard switch fails', async () => {
     const { user } = setup({ section: 'coachhelm', writes: { setCoachHelmCoach: vi.fn(() => fail()) } });
-    await user.click(screen.getByRole('switch', { name: 'Insights' }));
-    await expectCode('CH-8020', /insights/);
-    expect(screen.getByRole('switch', { name: 'Insights' })).toBeChecked();
+    await user.click(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' }));
+    await user.click(within(code('CH-8505') as HTMLElement).getByRole('button', { name: 'Turn off' }));
+    await expectCode('CH-8020', /turn CoachHelm off/);
+    expect(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' })).toBeChecked();
   });
 
   it('CH-8021 the team CoachHelm switch fails (head coach)', async () => {
@@ -330,28 +331,13 @@ describe('Settings · 80xx error toasts', () => {
     await expectCode('CH-8021', /for the team/);
   });
 
-  // MOTION-AND-VISUAL 3.12: the moved row's green glow (a paint keyframe that cleared itself on animationend) is gone; the
-  // row takes its new place at once with the select haptic, and nothing waits for an animation to end.
-  it('CH-8606 moving a priority puts the row in its new place at once, with the select haptic and no glow', async () => {
-    const { user } = setup({ section: 'coachhelm' });
-    const list = screen.getByRole('list', { name: 'Priorities, most important first' });
-    const names = () => [...list.querySelectorAll('.ch-set-rank__i b')].map((b) => b.textContent);
-    const [first, second] = names();
-    hapticSpy.mockClear();
-    await user.click(within(list).getByRole('button', { name: `Move ${second} up` }));
-    expect(names().slice(0, 2)).toEqual([second, first]);
-    expect(hapticSpy).toHaveBeenCalledWith('select');
-    expect(list.querySelector('.is-moved')).toBeNull();
-    expect([...list.querySelectorAll('.ch-set-rank__i')].every((li) => li.className === 'ch-set-rank__i')).toBe(true);
-  });
-
   it('CH-8022 81302 a CoachHelm setting fails and reverts', async () => {
     const { user } = setup({ section: 'coachhelm', writes: { savePhilosophy: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) } });
-    const sw = screen.getByRole('switch', { name: 'Performance plateau' });
-    expect(sw).not.toBeChecked();
-    await user.click(sw);
+    const more = screen.getByRole('radio', { name: 'More alerts' });
+    expect(more).not.toBeChecked();
+    await user.click(more);
     await expectCode('CH-8022', /CoachHelm setting/);
-    expect(screen.getByRole('switch', { name: 'Performance plateau' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'More alerts' })).not.toBeChecked();
     // The failed row never says Saved: it went back, and the toast said why.
     expect(code('CH-8405')).toBeNull();
   });
@@ -638,9 +624,9 @@ describe('Settings · 84xx loading', () => {
     // No line over the title: a setting says Saved by its own row, once it has saved.
     expect(document.querySelector('.ch-set-autosave')).toBeNull();
     expect(code('CH-8405')).toBeNull();
-    await user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+    await user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await waitFor(() => expect(code('CH-8405')!.textContent).toMatch(/Saved/));
-    expect(code('CH-8405')!.closest('.ch-set-row')?.textContent).toMatch(/Performance plateau/);
+    expect(code('CH-8405')!.closest('.ch-set-row')?.textContent).toMatch(/Alert sensitivity/);
   });
 });
 
@@ -1066,7 +1052,7 @@ describe('Settings · saving', () => {
 
   it('80902 a CoachHelm autosave that lands is silent too: no toast, no success haptic, and its row says Saved', async () => {
     const { user } = setup({ section: 'coachhelm' });
-    await user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+    await user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await waitFor(() => expect(code('CH-8405')!.textContent).toMatch(/Saved/));
     expect(document.querySelector('.ch-toast')).toBeNull();
     expect(hapticSpy).toHaveBeenCalledWith('select');
@@ -1158,15 +1144,16 @@ describe('Settings · saving', () => {
 
   it('81302 a switch that fails goes back on its own, without undoing another one flipped meanwhile', async () => {
     let failFirst: (v: ChResult) => void = () => {};
-    const setCoachHelmCoach = vi.fn().mockImplementationOnce(() => new Promise<ChResult>((r) => (failFirst = r))).mockImplementation(okw);
-    const { user } = setup({ section: 'coachhelm', writes: { setCoachHelmCoach } });
-    await user.click(screen.getByRole('switch', { name: 'Insights' }));
-    await user.click(screen.getByRole('switch', { name: 'Predictions' }));
-    await waitFor(() => expect(setCoachHelmCoach).toHaveBeenCalledTimes(2));
+    const setCoachHelmTeam = vi.fn(() => new Promise<ChResult>((r) => (failFirst = r)));
+    const { user, writes } = setup({ section: 'coachhelm', writes: { setCoachHelmTeam } });
+    await user.click(screen.getByRole('switch', { name: 'CoachHelm for the whole team' }));
+    await user.click(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' }));
+    await user.click(within(code('CH-8505') as HTMLElement).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(writes.setCoachHelmCoach).toHaveBeenCalledTimes(1));
     await act(async () => failFirst({ success: false, error: 'nope' }));
-    await expectCode('CH-8020', /insights/);
-    expect(screen.getByRole('switch', { name: 'Insights' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Predictions' })).not.toBeChecked();
+    await expectCode('CH-8021', /for the team/);
+    expect(screen.getByRole('switch', { name: 'CoachHelm for the whole team' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' })).not.toBeChecked();
   });
 
   it('81501 a save that changes what the server renders asks for a fresh read, and a failed one does not', async () => {
@@ -1343,16 +1330,16 @@ describe('Settings · Account › Profile · the coach’s title (P008)', () => 
 
 describe('Settings · what the person is told about standing conditions', () => {
   it.each([
-    ['notifications', 'Tasks by push', 'setDelivery'],
-    ['coachhelm', 'Performance plateau', 'savePhilosophy'],
-  ] as const)('CH-1902 %s progress notice ends when its independent save finishes', async (section, label, write) => {
+    ['notifications', 'switch', 'Tasks by push', 'setDelivery'],
+    ['coachhelm', 'radio', 'More alerts', 'savePhilosophy'],
+  ] as const)('CH-1902 %s progress notice ends when its independent save finishes', async (section, role, label, write) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       let finish!: (result: ChResult<{ id: string }>) => void;
       const request = vi.fn(() => new Promise<ChResult<{ id: string }>>((resolve) => { finish = resolve; }));
       setup({ section, writes: { [write]: request } });
-      await user.click(screen.getByRole('switch', { name: label }));
+      await user.click(screen.getByRole(role, { name: label }));
       expect(request).toHaveBeenCalledTimes(1);
       act(() => vi.advanceTimersByTime(5001));
       await expectCode('CH-1902', /Still saving/);
@@ -1381,10 +1368,10 @@ describe('Settings · what the person is told about standing conditions', () => 
 
       const savePhilosophy = vi.fn();
       const coachhelm = setup({ section: 'coachhelm', writes: { savePhilosophy } });
-      await coachhelm.user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+      await coachhelm.user.click(screen.getByRole('radio', { name: 'More alerts' }));
       await expectCode('CH-1903', /offline/);
       expect(savePhilosophy).not.toHaveBeenCalled();
-      expect(screen.getByRole('switch', { name: 'Performance plateau' })).not.toBeChecked();
+      expect(screen.getByRole('radio', { name: 'More alerts' })).not.toBeChecked();
     } finally {
       online();
     }
@@ -1570,17 +1557,18 @@ describe('Settings · what a saved value does when the person leaves the section
     const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph9' } }));
     const setCoachHelmCoach = vi.fn(okw);
     const { user } = setup({ data, section: 'coachhelm', writes: { savePhilosophy, setCoachHelmCoach } });
-    await user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+    await user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await waitFor(() => expect(code('CH-8405')!.textContent).toMatch(/Saved/));
-    await user.click(screen.getByRole('switch', { name: 'Insights' }));
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Insights' })).toBeEnabled());
+    await user.click(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' }));
+    await user.click(within(code('CH-8505') as HTMLElement).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(setCoachHelmCoach).toHaveBeenCalledWith({ enabled: false }));
     await openSection(user, /^Account/);
     await screen.findByLabelText('Full name');
     await openSection(user, /^CoachHelm/);
-    await screen.findByRole('switch', { name: 'Closing hole problems' });
-    expect(screen.getByRole('switch', { name: 'Performance plateau' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Insights' })).not.toBeChecked();
-    await user.click(screen.getByRole('switch', { name: 'Closing hole problems' }));
+    await screen.findByRole('radio', { name: 'Detailed' });
+    expect(screen.getByRole('radio', { name: 'More alerts' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'CoachHelm on your dashboards' })).not.toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Fewer alerts' }));
     await waitFor(() => expect(savePhilosophy).toHaveBeenCalledTimes(2));
     expect(savePhilosophy.mock.calls[0]![0]).toBeNull();
     expect(savePhilosophy.mock.calls[1]![0]).toBe('ph9');
@@ -1599,10 +1587,10 @@ describe('Settings · what a saved value does when the person leaves the section
 
   it('81206 a CoachHelm slider moved just before the person leaves the section is still saved', async () => {
     const { user, writes } = setup({ section: 'coachhelm' });
-    fireEvent.change(screen.getByRole('slider', { name: 'Decline threshold' }), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('slider', { name: 'Minimum rounds' }), { target: { value: '7' } });
     expect(writes.savePhilosophy).not.toHaveBeenCalled();
     await openSection(user, /^Account/);
-    await waitFor(() => expect(writes.savePhilosophy).toHaveBeenCalledWith('ph1', { declineThreshold: 3 }));
+    await waitFor(() => expect(writes.savePhilosophy).toHaveBeenCalledWith('ph1', { minRoundsForSignal: 7 }));
     expect(writes.savePhilosophy).toHaveBeenCalledTimes(1);
   });
 
@@ -1794,11 +1782,11 @@ describe('Settings · a refused save says why; a save that got no answer guesses
 
   it('CH-8022 a CoachHelm autosave the database refuses says so; one that threw goes back and says to try again, no cause guessed', async () => {
     const first = setup({ section: 'coachhelm', writes: { savePhilosophy: vi.fn(() => Promise.resolve({ success: false, error: RLS })) } });
-    await first.user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+    await first.user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await expectCode('CH-8022', /It’s back where it was\. Your account doesn’t have access to do this\./);
     first.unmount();
     const second = setup({ section: 'coachhelm', writes: { savePhilosophy: vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))) } });
-    await second.user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
+    await second.user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await expectCode('CH-8022');
     expect(toastBody('CH-8022')).toBe('It’s back where it was. Try again.');
   });
@@ -1931,7 +1919,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(screen.getByRole('button', { name: 'Maya Reyes Head coach · Varsity' })).toBeTruthy();
     const rows = within(list()).getAllByRole('button');
     expect(rows.map((b) => b.querySelector('.ch-setm-row__l')?.textContent)).toEqual(['Account', 'Notifications', 'Team', 'CoachHelm', 'Preferences']);
-    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Profile, email', 'Email, push', 'Scoring, invites', 'Priorities, alerts', 'Motion, units']);
+    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Profile, email', 'Email, push', 'Tees, invites', 'On or off, confidence', 'Motion, units']);
     expect(screen.getByRole('button', { name: 'Report a problem' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy');
     expect(screen.getByRole('link', { name: 'Terms of service' }).getAttribute('href')).toBe('/terms');
@@ -1972,7 +1960,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     // The route reads ?section=coachhelm on the server and passes it as opened (no window read, so hydration matches).
     window.history.replaceState(null, '', '/golf/dashboard/settings?section=coachhelm');
     const { user } = phone({ initialSection: 'coachhelm', opened: true });
-    expect(await screen.findByRole('list', { name: 'Priorities, most important first' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'How sure CoachHelm must be' })).toBeTruthy();
     await user.click(top().getByRole('button', { name: 'Back to Settings' }));
     await screen.findByRole('navigation', { name: 'Settings sections' });
   });
@@ -2127,220 +2115,6 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     const sheet = dialog('Insights');
     expect(within(sheet).getByRole('switch', { name: 'Push' })).toBeDisabled();
     expect(within(sheet).getByText(/Paused by quiet mode/)).toBeTruthy();
-  });
-
-  describe('the priority ranker', () => {
-    const list = () => screen.getByRole('list', { name: 'Priorities, most important first' });
-    const labels = () => within(list()).getAllByRole('listitem').map((li) => li.querySelector('.ch-setm-rank__txt > span')?.textContent);
-    /** The order the rows read in while one is held: the rows keep their place in the DOM and slide (dnd-kit), each showing the rank it would take. */
-    const visual = () =>
-      within(list())
-        .getAllByRole('listitem')
-        .map((li) => [Number(li.querySelector('.ch-setm-rank__n')!.textContent), li.querySelector('.ch-setm-rank__txt > span')!.textContent] as const)
-        .sort((x, y) => x[0] - y[0])
-        .map(([, label]) => label);
-    const keyOf = (label: string) => Object.entries(PRIORITY_LABEL).find(([, v]) => v.label === label)![0];
-    const savedOrder = (fn: ReturnType<typeof vi.fn>, n: number) => {
-      const patch = fn.mock.calls[n]![1] as Record<string, number>;
-      return Object.keys(patch).sort((a, b) => patch[a]! - patch[b]!);
-    };
-    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const spoken = () => document.querySelector('.ch-setm-rank ~ .ch-sr-only[aria-live]')!.textContent;
-    /** A mouse (or pen): dnd-kit's pointer sensor starts on the row and follows the document. */
-    const pointer = (type: string, target: EventTarget, y: number) =>
-      act(() => {
-        target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, button: 0, pointerType: 'mouse', clientX: 60, clientY: y }));
-      });
-    /** A finger: dnd-kit's touch sensor starts on the row and follows the touch on its target. */
-    const touch = (type: 'touchstart' | 'touchmove' | 'touchend', target: EventTarget, y: number) =>
-      act(() => {
-        const e = new TouchEvent(type, { bubbles: true, cancelable: true });
-        const at = [{ clientX: 60, clientY: y }];
-        Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : at });
-        Object.defineProperty(e, 'changedTouches', { value: at });
-        target.dispatchEvent(e);
-      });
-
-    // jsdom has no layout: each row is 56px with a 1px seam (57px a step) from y = 100, and the drag overlay sits where
-    // dnd-kit fixed it. WAAPI is missing too; the drop animation finishes at once.
-    const PITCH = 57;
-    const box = (x: number, y: number, w: number, h: number) => ({ x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON: () => ({}) }) as DOMRect;
-    beforeEach(() => {
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        const el = this as HTMLElement;
-        if (el.matches('ol.ch-setm-rank > li')) return box(20, 100 + [...el.parentElement!.children].indexOf(el) * PITCH, 350, 56);
-        // dnd-kit measures the overlay's only child, inside the box it fixed at the held row's place.
-        const fixed = [el, el.parentElement].find((n) => n?.style.position === 'fixed');
-        if (fixed) return box(parseFloat(fixed.style.left) || 0, parseFloat(fixed.style.top) || 0, parseFloat(fixed.style.width) || 0, parseFloat(fixed.style.height) || 0);
-        return box(0, 0, 0, 0);
-      });
-      Object.defineProperty(HTMLElement.prototype, 'animate', {
-        configurable: true,
-        value: () => ({
-          cancel: () => {},
-          set onfinish(fn: () => void) {
-            queueMicrotask(fn);
-          },
-        }),
-      });
-    });
-    afterEach(async () => {
-      vi.restoreAllMocks();
-      delete (HTMLElement.prototype as { animate?: unknown }).animate;
-      // After a drop, dnd-kit's pointer sensor keeps a capturing click guard on the document for 50 ms (so the drop is not
-      // also a click on the row) and takes it off on a timer. The document outlives the test, so the next test's first
-      // click could land inside that window and be swallowed: the Settings row never opens. Let the guard lapse here.
-      await new Promise((r) => setTimeout(r, 60));
-    });
-
-    it('81901 CH-8701 holding a row and dragging it moves it a step at a time with a tick each, and saves once, on drop', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const [a, b, c, d, e] = labels() as string[];
-      const first = within(list()).getAllByRole('listitem')[0]!;
-      hapticSpy.mockClear();
-      pointer('pointerdown', first, 100);
-      // Touch and hold: nothing lifts until the hold is over.
-      await pause(120);
-      expect(first.className).not.toContain('is-held');
-      await waitFor(() => expect(first.className).toContain('is-held'));
-      pointer('pointermove', document, 100 + PITCH);
-      await waitFor(() => expect(visual()).toEqual([b, a, c, d, e]));
-      pointer('pointermove', document, 100 + PITCH * 2);
-      await waitFor(() => expect(visual()).toEqual([b, c, a, d, e]));
-      expect(hapticSpy.mock.calls.filter((c) => c[0] === 'select')).toHaveLength(2);
-      // Still in the hand: nothing is saved yet, and the rows keep their DOM order while they slide.
-      expect(savePhilosophy).not.toHaveBeenCalled();
-      expect(labels()).toEqual([a, b, c, d, e]);
-      pointer('pointerup', document, 100 + PITCH * 2);
-      await waitFor(() => expect(savePhilosophy).toHaveBeenCalledTimes(1));
-      expect(savedOrder(savePhilosophy, 0)).toEqual([b, c, a, d, e].map((l) => keyOf(l!)));
-      expect(labels()).toEqual([b, c, a, d, e]);
-      expect(within(list()).getAllByRole('listitem')[2]!.className).not.toContain('is-held');
-      expect(spoken()).toBe(`${a}, number 3 of 5`);
-    });
-
-    it('81901 a finger held on a row lifts it and drags it the same way; the lifted copy is a picture, not a second control', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const [a, b, c, d, e] = labels() as string[];
-      const second = within(list()).getAllByRole('listitem')[1]!;
-      hapticSpy.mockClear();
-      touch('touchstart', second, 160);
-      await waitFor(() => expect(second.className).toContain('is-held'));
-      // The overlay carries the row's look, hidden from assistive tech: still one Reorder button per priority.
-      const lifted = document.querySelector('.ch-setm-rank-lift .ch-setm-rank__i.is-lifted');
-      expect(lifted?.getAttribute('aria-hidden')).toBe('true');
-      expect(lifted?.textContent).toContain(b);
-      expect(screen.getAllByRole('button', { name: `Reorder ${b}` })).toHaveLength(1);
-      touch('touchmove', second, 160 + PITCH * 3);
-      await waitFor(() => expect(visual()).toEqual([a, c, d, e, b]));
-      touch('touchend', second, 160 + PITCH * 3);
-      await waitFor(() => expect(savePhilosophy).toHaveBeenCalledTimes(1));
-      expect(savedOrder(savePhilosophy, 0)).toEqual([a, c, d, e, b].map((l) => keyOf(l!)));
-      expect(labels()).toEqual([a, c, d, e, b]);
-    });
-
-    it('81901 a finger that moves before the hold is over is scrolling: the row does not lift', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const before = labels();
-      const first = within(list()).getAllByRole('listitem')[0]!;
-      touch('touchstart', first, 100);
-      touch('touchmove', first, 130);
-      await pause(320);
-      touch('touchmove', first, 260);
-      touch('touchend', first, 260);
-      expect(first.className).not.toContain('is-held');
-      expect(labels()).toEqual(before);
-      expect(savePhilosophy).not.toHaveBeenCalled();
-    });
-
-    it('81901 space picks the row up, the arrows carry it a step at a time with a tick and a spoken place each, and space puts it down: saved once', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const [a, b, c, d, e] = labels() as string[];
-      hapticSpy.mockClear();
-      screen.getByRole('button', { name: `Reorder ${a}` }).focus();
-      await user.keyboard('[Space]');
-      await waitFor(() => expect(within(list()).getAllByRole('listitem')[0]!.className).toContain('is-held'));
-      expect(spoken()).toBe(`Picked up ${a}, number 1 of 5`);
-      await pause(10);
-      await user.keyboard('[ArrowDown]');
-      await waitFor(() => expect(visual()).toEqual([b, a, c, d, e]));
-      expect(spoken()).toBe(`${a}, number 2 of 5`);
-      await user.keyboard('[ArrowDown]');
-      await waitFor(() => expect(visual()).toEqual([b, c, a, d, e]));
-      expect(hapticSpy.mock.calls.filter((x) => x[0] === 'select')).toHaveLength(2);
-      // The arrows carried the held row only: no one-step save on the way.
-      expect(savePhilosophy).not.toHaveBeenCalled();
-      await user.keyboard('[Space]');
-      await waitFor(() => expect(savePhilosophy).toHaveBeenCalledTimes(1));
-      expect(savedOrder(savePhilosophy, 0)).toEqual([b, c, a, d, e].map((l) => keyOf(l!)));
-      expect(labels()).toEqual([b, c, a, d, e]);
-      expect(spoken()).toBe(`${a}, number 3 of 5`);
-    });
-
-    it('81901 Escape puts a row picked up with the keyboard back where it was, and nothing is saved', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const before = labels() as string[];
-      screen.getByRole('button', { name: `Reorder ${before[1]}` }).focus();
-      await user.keyboard('[Space]');
-      await waitFor(() => expect(within(list()).getAllByRole('listitem')[1]!.className).toContain('is-held'));
-      await pause(10);
-      await user.keyboard('[ArrowDown]');
-      await waitFor(() => expect(visual()).not.toEqual(before));
-      await user.keyboard('{Escape}');
-      await waitFor(() => expect(within(list()).getAllByRole('listitem')[1]!.className).not.toContain('is-held'));
-      expect(visual()).toEqual(before);
-      expect(labels()).toEqual(before);
-      expect(spoken()).toBe(`Put back, ${before[1]}, number 2 of 5`);
-      await pause(50);
-      expect(savePhilosophy).not.toHaveBeenCalled();
-    });
-    it('81901 the handle takes the arrow keys, and each move saves and ticks (with a keyboard or VoiceOver)', async () => {
-      const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
-      const { user } = phone({ writes: { savePhilosophy } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const [a, b, c, d, e] = labels() as string[];
-      hapticSpy.mockClear();
-      screen.getByRole('button', { name: `Reorder ${b}` }).focus();
-      await user.keyboard('{ArrowUp}');
-      expect(labels()).toEqual([b, a, c, d, e]);
-      await waitFor(() => expect(savePhilosophy).toHaveBeenCalledTimes(1));
-      expect(savedOrder(savePhilosophy, 0)).toEqual([b, a, c, d, e].map((l) => keyOf(l!)));
-      expect(hapticSpy).toHaveBeenCalledWith('select');
-      // The top row can't go higher: no write.
-      screen.getByRole('button', { name: `Reorder ${b}` }).focus();
-      await user.keyboard('{ArrowUp}');
-      expect(savePhilosophy).toHaveBeenCalledTimes(1);
-      await user.click(screen.getByRole('button', { name: `Move ${c} down` }));
-      expect(labels()).toEqual([b, a, d, c, e]);
-    });
-
-    it('81901 CH-8022 CH-8405 a reorder that fails to save goes back, and the status line says so', async () => {
-      const { user } = phone({ writes: { savePhilosophy: vi.fn(() => Promise.resolve({ success: false, error: 'nope' })) } });
-      await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
-      const before = labels();
-      screen.getByRole('button', { name: `Reorder ${before[1]}` }).focus();
-      await user.keyboard('{ArrowUp}');
-      await expectCode('CH-8022', /Couldn’t save that CoachHelm setting/);
-      expect(labels()).toEqual(before);
-      expect(code('CH-8405')!.textContent).toMatch(/didn’t save/);
-    });
   });
 
   describe('edit sheets and the discard question', () => {
@@ -3072,23 +2846,22 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const savePhilosophy = vi.fn((id: string | null) => Promise.resolve({ success: true, data: { id: id ?? 'ph1' } }));
       const { user } = phone({ writes: { savePhilosophy } });
       await openRow(user, /^CoachHelm/);
-      await screen.findByRole('list', { name: 'Priorities, most important first' });
+      await screen.findByRole('region', { name: 'How sure CoachHelm must be' });
       expect(code('CH-8405')!.textContent).toBe('Changes save as you make them');
       // Sensitivity is a picker row.
       await user.click(screen.getByRole('button', { name: /^Alert sensitivity/ }));
       await user.click(within(dialog('Alert sensitivity')).getByRole('radio', { name: 'More alerts' }));
       await waitFor(() => expect(savePhilosophy).toHaveBeenCalledWith('ph1', { alertSensitivity: 'aggressive' }));
       await waitFor(() => expect(code('CH-8405')!.textContent).toBe('All changes saved'));
-      // An alert is a switch row; a slider row holds its label, value and slider.
-      await user.click(screen.getByRole('switch', { name: 'Performance plateau' }));
-      await waitFor(() => expect(savePhilosophy).toHaveBeenCalledWith('ph1', { alertPlateau: true }));
+      // A slider row holds its label, value and slider.
       const rounds = screen.getByRole('slider', { name: 'Minimum rounds' });
       expect(rounds.closest('.ch-setm-row')?.className).toContain('is-slider');
       expect(screen.getByText('Rounds a player needs before CoachHelm says anything about them.')).toBeTruthy();
-      // Alerts, thresholds, windows and display are all here.
-      for (const name of ['Decline threshold', 'Pressure gap', 'Bubble zone', 'Minimum confidence', 'Hole ranking', 'Pattern lookback']) expect(screen.getByRole('slider', { name })).toBeTruthy();
-      for (const name of [/^Alert delivery/, /^Stats comparison/, /^Insight detail/]) expect(screen.getByRole('button', { name })).toBeTruthy();
-      for (const name of ['Insights', 'Predictions', 'Patterns']) expect(screen.getByRole('switch', { name })).toBeTruthy();
+      // Evidence, windows and display are all here.
+      for (const name of ['Minimum confidence', 'Minimum rounds', 'Hole ranking', 'Pattern lookback']) expect(screen.getByRole('slider', { name })).toBeTruthy();
+      for (const name of [/^Stats comparison/, /^Insight detail/]) expect(screen.getByRole('button', { name })).toBeTruthy();
+      expect(screen.getAllByRole('switch')).toHaveLength(2);
+      for (const name of ['CoachHelm for the whole team', 'CoachHelm on your dashboards']) expect(screen.getByRole('switch', { name })).toBeTruthy();
       // DF-C-11: two switches no screen or CoachHelm read are not offered.
       for (const name of ['Show strokes gained', 'Show advanced statistics']) expect(screen.queryByRole('switch', { name })).toBeNull();
     });
@@ -3113,7 +2886,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const { user, writes } = phone({ data: { ...coachData(), coachhelm: failedRead } });
       await openRow(user, /^CoachHelm/);
       await expectCode('CH-8211', /CoachHelm settings didn’t load/);
-      expect(screen.queryByRole('list', { name: 'Priorities, most important first' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'How sure CoachHelm must be' })).toBeNull();
       await user.click(within(code('CH-8211') as HTMLElement).getByRole('button', { name: 'Try again' }));
       expect(writes.refresh).toHaveBeenCalledTimes(1);
     });

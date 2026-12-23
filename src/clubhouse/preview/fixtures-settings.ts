@@ -74,7 +74,7 @@ export function coachData(): ChSettingsData {
     joinCode: ok('K7M2Q9XA'),
     golf: null,
     membership: null,
-    coachhelm: ok({ coach: { enabled: true, showInsights: true, showPredictions: true, showPatterns: true }, team: { enabled: true, disabledAt: null, isHeadCoach: true }, philosophy: phil }),
+    coachhelm: ok({ coach: { enabled: true }, team: { enabled: true, disabledAt: null, isHeadCoach: true }, philosophy: phil }),
   };
 }
 

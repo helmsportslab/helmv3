@@ -21,8 +21,8 @@ export const SECTIONS: Record<'coach' | 'player', ReadonlyArray<{ id: ChSettings
   coach: [
     { id: 'account', label: 'Account', hint: 'Profile, email, password' },
     { id: 'notifications', label: 'Notifications', hint: 'Email, push' },
-    { id: 'team', label: 'Team', hint: 'Scoring, reminders, invites' },
-    { id: 'coachhelm', label: 'CoachHelm', hint: 'Priorities, alerts' },
+    { id: 'team', label: 'Team', hint: 'Default tees, reminders, invites' },
+    { id: 'coachhelm', label: 'CoachHelm', hint: 'On or off, confidence' },
     { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
   ],
   player: [
@@ -75,7 +75,7 @@ export interface ChJoinRequest {
 
 export interface ChCoachHelmSettings {
   /** golf_coachhelm_settings: this coach's own dashboards. */
-  coach: { enabled: boolean; showInsights: boolean; showPredictions: boolean; showPatterns: boolean };
+  coach: { enabled: boolean };
   /** golf_team_coachhelm_settings: the team master switch (head coach only). Null with no team, or when it didn't load. */
   team: { enabled: boolean; disabledAt: string | null; isHeadCoach: boolean } | null;
   /**
@@ -329,36 +329,6 @@ export function golfDetailsProblem(d: ChGolfDetails): ChProblem | null {
   if (y != null && (!Number.isInteger(y) || y < 2000 || y > 2100)) return problem('CH-8114', 'Graduation year looks wrong.');
   if (d.state.trim() && !/^[A-Za-z]{2}$/.test(d.state.trim())) return problem('CH-8115', 'Use the two-letter state code.');
   return null;
-}
-
-export const PRIORITY_KEYS = ['priorityBallStriking', 'priorityShortGame', 'priorityPutting', 'priorityCourseManagement', 'priorityMentalGame'] as const;
-export type PriorityKey = (typeof PRIORITY_KEYS)[number];
-
-export const PRIORITY_LABEL: Record<PriorityKey, { label: string; hint: string }> = {
-  priorityBallStriking: { label: 'Ball striking', hint: 'Driving and approach play' },
-  priorityShortGame: { label: 'Short game', hint: 'Chipping, pitching and bunkers' },
-  priorityPutting: { label: 'Putting', hint: 'Make rates and lag putting' },
-  priorityCourseManagement: { label: 'Course management', hint: 'Strategy and decisions' },
-  priorityMentalGame: { label: 'Mental game', hint: 'Pressure and consistency' },
-};
-
-/** The five priorities as an ordered list, most important first. */
-export function priorityOrder(p: Pick<CoachPhilosophy, PriorityKey>): PriorityKey[] {
-  return [...PRIORITY_KEYS].sort((a, b) => p[a] - p[b]);
-}
-
-/** Moving one priority re-ranks all five as a 1..5 permutation. */
-export function moveOrder(order: PriorityKey[], key: PriorityKey, dir: -1 | 1): PriorityKey[] {
-  const i = order.indexOf(key);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= order.length) return order;
-  const next = [...order];
-  [next[i], next[j]] = [next[j]!, next[i]!];
-  return next;
-}
-
-export function orderToPriorities(order: PriorityKey[]): Record<PriorityKey, number> {
-  return Object.fromEntries(order.map((k, i) => [k, i + 1])) as Record<PriorityKey, number>;
 }
 
 // ── Writes: the live container and the preview each supply these ──

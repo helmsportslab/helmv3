@@ -35,7 +35,7 @@ Sections
 | Notifications | yes | yes | Email and push (quiet mode, push on this device, per-kind matrix, weekly team email for coaches) · CoachHelm updates (players) |
 | Team | yes | no | Team details (team, school) · Invite players · Team defaults · Event reminders |
 | Golf profile | no | yes | Golf details · Team (leave) or Join a team (code, pending requests) |
-| CoachHelm | yes | no | CoachHelm (team switch, dashboards) · What matters most · Sensitivity and thresholds · Alerts · Signal controls · Analysis windows · Display |
+| CoachHelm | yes | no | CoachHelm (team switch, dashboards) · How sure CoachHelm must be · Analysis windows · Display |
 | Preferences | yes | yes | This device (animations; haptics in the app) |
 
 Data (same tables and actions as the current Settings page):

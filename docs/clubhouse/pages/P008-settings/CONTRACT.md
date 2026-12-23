@@ -206,7 +206,7 @@ SectionBoundary). The route's own errors are the shell's (10603 to 10607).
 | 80619 | CH-8019 | `CANCELLING_A_JOIN_REQUEST_FAILS` | Cancelling a join request fails (player) |
 | 80620 | CH-8020 | `A_COACHHELM_DASHBOARD_SWITCH_DOESNT_SAVE` | A CoachHelm dashboard switch doesn't save (coach) |
 | 80621 | CH-8021 | `THE_TEAM_COACHHELM_SWITCH_DOESNT_SAVE` | The team CoachHelm switch doesn't save (head coach) |
-| 80622 | CH-8022 | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | A CoachHelm priority, threshold, alert or display change doesn't save |
+| 80622 | CH-8022 | `A_COACHHELM_PRIORITY_THRESHOLD_ALERT_OR_DISPLAY` | A CoachHelm confidence, window or display change doesn't save |
 | 80623 | CH-8023 | `DELETING_THE_ACCOUNT_FAILS` | Deleting the account fails |
 | 80624 | CH-8024 | `SIGNING_OUT_FAILS` | Signing out fails |
 | 80625 | CH-8201 | `THE_PROFILE_READ_FAILS` | The profile read fails |
@@ -458,7 +458,6 @@ Preferences makes every Clubhouse transition instant (81608).
 | 81603 | CH-8603 | `FLIPPING_A_SWITCH` | Flipping a switch |
 | 81604 | CH-8604 | `A_CONFIRM_OPENS` | A confirm opens |
 | 81605 | CH-8605 | `A_TOAST_APPEARS_OR_LEAVES` | A toast appears or leaves |
-| 81606 | CH-8606 | `MOVING_A_COACHHELM_PRIORITY` | Moving a CoachHelm priority |
 | 81607 | CH-8607 | `PRESSING_A_SECTION_OR_BUTTON` | Pressing a section or button |
 | 81608 | CH-8608 | `ANIMATIONS_TURNED_OFF_IN_PREFERENCES` | Animations turned off in Preferences |
 | 81609 | CH-8609 | `PHONE_OPENING_A_SECTION_FROM_THE_LIST` | Phone: opening a section from the list, and Back |

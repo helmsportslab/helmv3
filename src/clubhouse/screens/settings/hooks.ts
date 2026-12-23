@@ -192,11 +192,15 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
     if (team === null && initial.team) setTeam(initial.team);
   }
   const save = useInstantSave('coachhelm');
-  const setC = (patch: Partial<ChCoachHelmSettings['coach']>, failed: string) => {
-    // Only the switch that failed goes back; another one flipped meanwhile keeps its position (81302).
-    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, coach[k as keyof typeof coach]])) as Partial<typeof coach>;
-    return save.run({ key: Object.keys(patch).join(','), apply: () => setCoach((c) => ({ ...c, ...patch })), rollback: () => setCoach((c) => ({ ...c, ...before })), write: () => writes.setCoachHelmCoach(patch), failed, code: 'CH-8020' });
-  };
+  const setCoachOn = (v: boolean) =>
+    void save.run({
+      key: 'enabled',
+      apply: () => setCoach({ enabled: v }),
+      rollback: () => setCoach({ enabled: !v }),
+      write: () => writes.setCoachHelmCoach({ enabled: v }),
+      failed: v ? "Couldn’t turn CoachHelm on" : "Couldn’t turn CoachHelm off",
+      code: 'CH-8020',
+    });
   const setTeamOn = (v: boolean) =>
     void save.run({
       key: 'team',
@@ -206,7 +210,7 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
       failed: "Couldn’t change CoachHelm for the team",
       code: 'CH-8021',
     });
-  return { coach, team, pending: save.pending, saved: save.saved, setC, setTeamOn };
+  return { coach, team, pending: save.pending, saved: save.saved, setCoachOn, setTeamOn };
 }
 
 /**

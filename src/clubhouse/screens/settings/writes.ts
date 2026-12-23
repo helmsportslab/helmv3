@@ -235,11 +235,8 @@ export function createLiveWrites(ctx: {
     cancelRequest: (id) => cancelJoinRequest(id),
 
     async setCoachHelmCoach(patch) {
-      const cols: { enabled?: boolean; auto_insights?: boolean; weekly_summary?: boolean; trend_alerts?: boolean } = {};
+      const cols: { enabled?: boolean } = {};
       if (patch.enabled !== undefined) cols.enabled = patch.enabled;
-      if (patch.showInsights !== undefined) cols.auto_insights = patch.showInsights;
-      if (patch.showPredictions !== undefined) cols.weekly_summary = patch.showPredictions;
-      if (patch.showPatterns !== undefined) cols.trend_alerts = patch.showPatterns;
       const { data, error } = await sb.from('golf_coachhelm_settings').update(cols).eq('coach_id', ctx.coachId!).select('id');
       if (error) return res(error);
       if (data && data.length) return { success: true };

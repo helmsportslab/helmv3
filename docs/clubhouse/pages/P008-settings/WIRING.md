@@ -104,9 +104,9 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | ACT-P008-LEAVE-TEAM | Team › Leave team (player) | `leave.run` (`settings.leaveTeam`) | `writes.leaveTeam` → `leaveGolfTeam` (server: an open round is refused with its id, CH-8514; removes the player's own row; one bell line to each coach of the team; zero rows is a failure) | golf_team_members, golf_rounds, golf_team_coach_staff, notifications | confirm 81102 · lands 80901 · fails 80617 · read fails 80634 · refresh 81501 |
 | ACT-P008-REQUEST-JOIN | Join a team › Ask to join, Enter (player) | `join.run` (`settings.requestJoin`) | `createTeamJoinRequest` | golf_team_join_requests | no team 80402 · lands 80901 · fails 80618 · refresh 81501 · Enter 82001 |
 | ACT-P008-CANCEL-JOIN-REQUEST | Join a team › Cancel (player) | `cancel.run` (`settings.cancelRequest`) | `cancelJoinRequest` | golf_team_join_requests | waiting 80403 · lands 80901 · fails 80619 · kept 81204 |
-| ACT-P008-SET-COACHHELM-COACH | CoachHelm › On your dashboards, Insights, Predictions, Patterns | `setC` (`useInstantSave`) | `writes.setCoachHelmCoach` (update, else insert) | golf_coachhelm_settings | turn-off confirm 81105 · fails 80620 · rolls back 81302 · read fails 80635 |
+| ACT-P008-SET-COACHHELM-COACH | CoachHelm › On your dashboards | `setCoachOn` (`useInstantSave`) | `writes.setCoachHelmCoach` (update, else insert) | golf_coachhelm_settings | turn-off confirm 81105 · fails 80620 · rolls back 81302 · read fails 80635 |
 | ACT-P008-SET-COACHHELM-TEAM | CoachHelm › For the whole team (head coach) | `save.run` (team) | `updateTeamCoachHelmSettings` | golf_team_coachhelm_settings | head coach only 80804 · fails 80621 · rolls back 81302 |
-| ACT-P008-SAVE-PHILOSOPHY | Priorities, sensitivity, sliders, alerts, delivery, windows, display | `change` (ordered queue, sliders wait 600ms) | `writes.savePhilosophy` (update, zero rows a failure; or create the row on the first save) | golf_coach_philosophy | fails 80622 · saving 80303 · waiting slider 81206 · kept 81204 · refused 80808 |
+| ACT-P008-SAVE-PHILOSOPHY | Sensitivity, confidence, windows, display | `change` (ordered queue, sliders wait 600ms) | `writes.savePhilosophy` (update, zero rows a failure; or create the row on the first save) | golf_coach_philosophy | fails 80622 · saving 80303 · waiting slider 81206 · kept 81204 · refused 80808 |
 | ACT-P008-SET-ANIMATIONS | Preferences › Animations | `updatePreferences` | `useAppearancePreferences` | this device's storage | motion 81608 |
 | ACT-P008-SET-HAPTICS | Preferences › Haptics (app) | `setHapticsEnabled` | `haptics-pref` | this device's storage | tick 81707 |
 | ACT-P008-SET-CLOCK | Preferences › Time format (12-hour, 24-hour; the phone's picker row) | `setClock` (`useDevicePrefs` → `ChClockProvider`) | cookie `ch_clock` (read by `clockHint` for the first frame) and `localStorage` `ch_clock` (other tabs); no server write | this device | every Clubhouse time redraws at once 80780 |
@@ -139,7 +139,6 @@ anything new.
 | Leave team | Leave team › action sheet (CH-8502) | |
 | Join a team form | Join a team sheet | |
 | CoachHelm switches | Switch rows; turning dashboards off asks in an action sheet (CH-8505) | `useCoachHelmPower` |
-| Priority up and down buttons | Touch-and-hold drag, saved once on drop; the handle takes the arrow keys | `phone/Reorder.tsx` |
 | CoachHelm sliders, segments | Slider rows and picker rows | `usePhilosophy`, the same ordered queue |
 | Delete account › typed confirm | Action sheet (CH-8501), then the typed sheet (CH-8510) | |
 
@@ -153,7 +152,7 @@ anything new.
 | `screens/settings/Notifications.tsx` | `DeliveryCard` (email, push, quiet mode, weekly email), `RoutingCard` (CoachHelm updates) | 80605 to 80610, 80626 to 80628, 81002, 81003, 81104 |
 | `screens/settings/Team.tsx` | Team details, Invite players, Team defaults, Event reminders | 80401, 80508 to 80511, 80611 to 80615, 80629 to 80632, 81103 |
 | `screens/settings/Golf.tsx` | Golf details, Team (leave) or Join a team | 80402, 80403, 80512 to 80515, 80616 to 80619, 80633, 80634, 81102 |
-| `screens/settings/CoachHelm.tsx` | The team and dashboards switches, priorities, sensitivity, alerts, signal controls, windows, display (since 2026-11-16 without Show strokes gained and Show advanced statistics; the columns stay) | 80303, 80620 to 80622, 80635, 81105, 81206 |
+| `screens/settings/CoachHelm.tsx` | The team and dashboards switches, sensitivity, confidence, windows, display (since 2026-12-23 without the priority order, alert kinds, their thresholds, delivery and three dashboard switches, which nothing read; since 2026-11-16 without Show strokes gained and Show advanced statistics; the columns stay) | 80303, 80620 to 80622, 80635, 81105, 81206 |
 | `screens/settings/Staff.tsx`, `phone/StaffPhone.tsx` | The coaching staff on Team (coach): staff, assistants waiting, invites | — |
 | `screens/settings/LiveRounds.tsx` | Live rounds (player, P-6, 2026-10-25): the practice level menu and the read-only qualifier row; `setLivePrefs` in `actions/round-live.ts`, `golf_round_live_prefs` | CH-16661, CH-16662, CH-16664 |
 | `screens/settings/hold-during-class.ts` | Hold during class (player, P-10, 2026-10-25): `golf_player_class_settings.hold_pushes`, own RLS write; off also calls `releaseMyHeldPushes` | CH-8030, CH-8216 |
@@ -174,7 +173,6 @@ anything new.
 | `screens/settings/phone/TeamPhone.tsx` | Invite card, Team details, scoring pickers, reminders | CH-8011 to CH-8015, CH-8013, CH-8108 to CH-8111, CH-8205 to CH-8208, CH-8301, CH-8503 |
 | `screens/settings/phone/GolfPhone.tsx` | Golf details sheet, Team (leave) or Join a team | CH-8016 to CH-8019, CH-8112 to CH-8115, CH-8209, CH-8210, CH-8302, CH-8303, CH-8502 |
 | `screens/settings/phone/CoachHelmPhone.tsx` | The power switches and every CoachHelm setting as rows | CH-8020 to CH-8022, CH-8211, CH-8405, CH-8505 |
-| `screens/settings/phone/Reorder.tsx` | The priority ranker with the reorder handle | CH-8606, CH-8701 |
 | `screens/settings/phone/PreferencesPhone.tsx` | Animations, Haptics (app) | CH-8608, CH-8707 |
 
 ## Hooks
