@@ -7,6 +7,7 @@ import type { ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape
 import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
+import { focusBoxOnceClosed } from './AskSheets';
 import { AskDigestCard, fillAsk } from './DigestCard';
 import { findingFigure, findingTone, setupRows, stepsLeft, worthLabel, type ChAskHomeLine } from './home-a';
 import { AllowanceMeter } from './parts/Allowance';
@@ -14,23 +15,6 @@ import { AskCount } from './parts/AskCount';
 
 /** The sheet's width on a desk; the home centres it under the box. */
 export const SHEET_WIDTH = 560;
-
-/** Frames to wait for the sheet to finish closing before the box takes the focus. */
-const CLOSE_FRAMES = 120;
-
-/**
- * A digest line's tap: the words are in the box at once, while the sheet leaves. The box is behind a modal until it has gone,
- * and closing hands the focus back to the line, so the box takes it once the sheet is shut.
- */
-function fillAndFocus(question: string) {
-  fillAsk(question);
-  let left = CLOSE_FRAMES;
-  const wait = () => {
-    if (left-- > 0 && document.querySelector('dialog.ch-ak-line[open]')) window.requestAnimationFrame(wait);
-    else window.requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.ch-ask-cmp__ta')?.focus());
-  };
-  window.requestAnimationFrame(wait);
-}
 
 /**
  * What the home's one line opens (RD-010, "The sheet"): everything the home used to lay out on the page. A coach's findings with
@@ -70,7 +54,8 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
               show={3}
               onPick={(q) => {
                 onClose();
-                fillAndFocus(q);
+                fillAsk(q);
+                focusBoxOnceClosed();
               }}
             />
           )}

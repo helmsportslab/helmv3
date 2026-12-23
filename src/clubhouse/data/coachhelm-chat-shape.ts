@@ -317,13 +317,13 @@ export function mentionQuery(value: string): string | null {
   return m ? (m[1] ?? '') : null;
 }
 
-/** Roster names matching the query, none already mentioned, at most 8 (the production picker). */
-export function matchPlayers(players: readonly ChAskPlayer[], query: string, mentioned: string): ChAskPlayer[] {
+/** Roster names matching the query, none already mentioned, at most `limit` (8 in the type-to-filter picker). */
+export function matchPlayers(players: readonly ChAskPlayer[], query: string, mentioned: string, limit = 8): ChAskPlayer[] {
   const q = query.trim().toLowerCase();
   return players
     .filter((p) => !mentioned.includes(`@${p.name}`))
     .filter((p) => !q || p.name.toLowerCase().includes(q))
-    .slice(0, 8);
+    .slice(0, limit);
 }
 
 /** Ask this week, as a word only (AK10b): the server never sends an amount. */

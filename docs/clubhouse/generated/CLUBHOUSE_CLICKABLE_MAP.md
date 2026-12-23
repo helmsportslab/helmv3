@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-2035 controls in 468 files; 23 forward their caller's id.
+2040 controls in 469 files; 23 forward their caller's id.
 
 ## P001 Shell
 
@@ -2026,7 +2026,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P013 CoachHelm
 
-322 controls.
+327 controls.
 
 ### `src/clubhouse/screens/coachhelm/CoachHelmOffNotice.tsx`
 
@@ -2068,15 +2068,23 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P013-317 50 `button` "{text}" (button, onClick) CH-13721
 - CTL-P013-343 58 `button` "Back to {title} {whenLa…" (button, onClick) CH-13820
 
+### `src/clubhouse/screens/coachhelm/chat/AskSheets.tsx`
+
+- CTL-P013-355 56 `button` "{label}" (button, onClick)
+- CTL-P013-356 76 `button` "{label}" (button, onClick)
+- CTL-P013-357 110 `button` "{name}" (button, onClick)
+- CTL-P013-359 126 `button` "{label}" (button, onClick)
+
 ### `src/clubhouse/screens/coachhelm/chat/Composer.tsx`
 
-- CTL-P013-017 420 `button` "Add to your question" (button)
-- CTL-P013-018 432 `button` "{Stop generating|Send}" (button, onClick)
-- CTL-P013-353 481 `Textarea` "Message box (ledger)" (onClick)
-- CTL-P013-019 507 `button` "Players" (button, onClick) CH-13821
-- CTL-P013-020 522 `button` "{{label}|Any dates}" (button) CH-13821
-- CTL-P013-021 532 `button` "{pickLabel}" (button, onClick) CH-13821
-- CTL-P013-022 553 `button` "{command}…" (button, onClick, role=option) CH-13821
+- CTL-P013-017 407 `button` "Add to your question" (button)
+- CTL-P013-018 480 `button` "{Stop generating|Send}" (button, onClick)
+- CTL-P013-358 527 `button` "{rangeLabel}" (button, onClick)
+- CTL-P013-353 536 `Textarea` "Message box (ledger)" (onClick)
+- CTL-P013-019 562 `button` "Players" (button, onClick) CH-13821
+- CTL-P013-020 577 `button` "{{label}|Any dates}" (button) CH-13821
+- CTL-P013-021 587 `button` "{pickLabel}" (button, onClick) CH-13821
+- CTL-P013-022 608 `button` "{command}…" (button, onClick, role=option) CH-13821
 
 ### `src/clubhouse/screens/coachhelm/chat/DigestCard.tsx`
 
@@ -2114,13 +2122,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeA.tsx`
 
-- CTL-P013-354 102 `button` "{words}" (button, onClick)
+- CTL-P013-354 105 `button` "{words}" (button, onClick)
 
 ### `src/clubhouse/screens/coachhelm/chat/HomeSheet.tsx`
 
-- CTL-P013-316 106 `Link` "{action}: {title}" (link, href) CH-13322
-- CTL-P013-346 124 `button` "{text}" (button, onClick) CH-13721
-- CTL-P013-326 150 `button` "{{figure}|} {category}…" (button, onClick) CH-13721
+- CTL-P013-316 95 `Link` "{action}: {title}" (link, href) CH-13322
+- CTL-P013-346 113 `button` "{text}" (button, onClick) CH-13721
+- CTL-P013-326 139 `button` "{category} {headline} …" (button, onClick) CH-13721
 
 ### `src/clubhouse/screens/coachhelm/chat/Prose.tsx`
 

@@ -734,6 +734,90 @@
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-modal .ch-modal__panel {
   border-radius: var(--ch-radius-panel);
 }
+/* A phone's pickers (+, date range, mention): rows edge to edge at the list's size, the chosen one washed and checked. */
+.ch-ask.ch-ask-a.is-phone dialog.ch-ask-list .ch-modal__body {
+  padding-inline: 0;
+}
+.ch-ask.ch-ask-a .ch-ask-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-ask.ch-ask-a .ch-ask-list__row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ch-space-4) - var(--ch-space-0_5));
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: var(--ch-space-1_5) calc(var(--ch-space-6) - var(--ch-space-0_5));
+  border: 0;
+  background: none;
+  color: var(--ch-ask-a-ink);
+  font-size: calc(16.5 * var(--ch-type-k-read));
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-ask-list__row[data-ch-pressed] {
+  background: var(--ch-press-wash);
+}
+.ch-ask.ch-ask-a .ch-ask-list__row[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--ch-green-500) 7%, transparent);
+}
+.ch-ask.ch-ask-a .ch-ask-list__row > svg {
+  flex: none;
+  color: var(--ch-green-500);
+}
+.ch-ask.ch-ask-a .ch-ask-list__t {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-ask.ch-ask-a .ch-ask-list__ic,
+.ch-ask.ch-ask-a .ch-ask-list__av {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--ch-space-8);
+  block-size: var(--ch-space-8);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-50);
+  color: var(--ch-green-600);
+}
+.ch-ask.ch-ask-a .ch-ask-list__av {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+  background: var(--ch-green-500);
+  color: var(--ch-ask-a-on-grf);
+}
+.ch-ask.ch-ask-a .ch-ask-list__rows li:nth-child(even) .ch-ask-list__av {
+  background: var(--ch-ask-a-av-sand);
+  color: var(--ch-ask-a-av-sand-ink);
+}
+.ch-ask.ch-ask-a .ch-ask-list__group,
+.ch-ask.ch-ask-a .ch-ask-list__note {
+  margin: 0;
+  padding: var(--ch-space-3) calc(var(--ch-space-6) - var(--ch-space-0_5)) var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  color: var(--ch-ask-a-ink3);
+}
+/* A picked range, over the box: a tap opens the sheet again. */
+.ch-ask.ch-ask-a .ch-ak-cscope__range {
+  position: relative;
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  padding: var(--ch-space-1) var(--ch-space-3);
+  background: color-mix(in oklab, var(--ch-green-500) 8%, transparent);
+  color: var(--ch-green-600);
+  font: var(--ch-type-footnote);
+  cursor: pointer;
+}
+.ch-ask.ch-ask-a .ch-ak-cscope__range::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-2)) 0;
+  content: '';
+}
 /* A desk's line panel is a popover under the box it answers (HomeA measures it): the window keeps its light, and only the
    home behind it goes soft. */
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line {
@@ -950,7 +1034,9 @@
   background: none;
   box-shadow: none;
 }
-.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out :is(.top, .keep, .ask) {
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .top,
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .keep,
+.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask {
   padding-inline: 0;
 }
 .ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .top {

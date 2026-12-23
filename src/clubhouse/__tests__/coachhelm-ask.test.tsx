@@ -571,22 +571,15 @@ describe('the composer on the phone', () => {
     expect(document.querySelector('.ch-ask-dock')).not.toBeNull();
   });
 
-  it('CH-13821 the @ key opens the mention list docked above the box, not a sheet: typing narrows it and a tap puts @Name in the text', async () => {
+  it('CH-13821 the @ key opens a sheet of the whole roster and the stats, and a tap puts @Name in the text (RD-010)', async () => {
     show();
-    await userEvent.click(box());
     await userEvent.click(screen.getByRole('button', { name: 'Mention a player or stat' }));
-    expect(box().value).toBe('@');
-    // The box keeps the focus (and the phone its keyboard): no dialog, no second field to type into.
-    expect(box()).toHaveFocus();
-    expect(document.querySelector('dialog[open]')).toBeNull();
+    const sheet = within(screen.getByRole('dialog', { name: 'Mention a player or stat' }));
+    // Nothing to type into: the roster is listed whole.
     expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(picker().closest('.ch-ask-cmp.is-phone .ch-ask-pick')).not.toBeNull();
-    await userEvent.type(box(), 'eli');
-    expect(optionNames(picker())).toEqual(['Eli Brandt']);
-    await userEvent.click(within(picker()).getByRole('option', { name: 'Eli Brandt' }));
+    expect(sheet.getByRole('list', { name: 'Stats' })).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole('button', { name: 'Eli Brandt' }));
     expect(box().value).toBe('@Eli Brandt ');
-    expect(box()).toHaveFocus();
-    expect(screen.queryByRole('listbox')).toBeNull();
     expect(hapticSpy).toHaveBeenCalledWith('select');
   });
 
@@ -1174,7 +1167,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     render(homeTree(ready(), fake));
     const sheet = await openSheet();
     const lines = within(sheet.getByRole('list', { name: '3 things worth a look' })).getAllByRole('button');
-    expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig b')?.textContent ?? null)).toEqual(['58%', '3', '2']);
+    expect(lines.map((b) => (b.querySelector('.ch-aka-cards__fig b .ch-sr-only') ?? b.querySelector('.ch-aka-cards__fig b'))?.textContent ?? null)).toEqual(['58%', '3', '2']);
     expect(lines.map((b) => b.querySelector('.ch-aka-cards__fig')!.getAttribute('data-tone'))).toEqual(['loss', 'gain', 'loss']);
     await userEvent.click(lines[1]!);
     expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
@@ -1207,7 +1200,8 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/, Maya\.$/);
     expect((await tapBox()).map((b) => b.querySelector('b')!.textContent)).toEqual(['What can you do?', 'Plan a first practice', 'How do players log a round?']);
     const sheet = await openSheet();
-    expect(sheet.getByRole('heading', { name: 'Hi Maya, I’m CoachHelm.' })).toBeInTheDocument();
+    // RD-010: the sheet is headed by what is left, not by a greeting.
+    expect(sheet.getByRole('heading', { name: 'Two steps and I can start' })).toBeInTheDocument();
     const meter = sheet.getByRole('progressbar', { name: 'Setup' });
     expect(meter).toHaveAttribute('aria-valuenow', '1');
     expect(meter).toHaveAttribute('aria-valuemax', '3');

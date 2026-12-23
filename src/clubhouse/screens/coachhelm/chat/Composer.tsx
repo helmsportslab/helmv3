@@ -2,7 +2,7 @@
 
 import { Command, useCommandState } from 'cmdk';
 import { ArrowUp, AtSign, CalendarDays, ChartColumn, Plus, Square } from 'lucide-react';
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import {
   ASK_RANGES,
   ASK_STARTERS,
@@ -20,6 +20,7 @@ import { haptic } from '../../../lib/haptics';
 import { isOffline } from '../../../lib/use-action';
 import { AskOfflineQueue } from './offline-queue';
 import { Avatar } from '../../../ui/Avatar';
+import { AddSheet, focusBoxOnceClosed, MentionSheet, RangeSheet } from './AskSheets';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { NativeGlass } from '../../../ui/NativeGlass';
@@ -199,6 +200,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const [range, setRange] = useState<ChAskRange | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [pickIds, setPickIds] = useState<PickerIds>({});
+  // A phone's +, date and @ keys open sheets; a desk keeps its menus and the picker over the box (RD-010).
+  const [sheet, setSheet] = useState<'add' | 'dates' | 'mention' | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   // S-ASK.toolcard.ask-about: a chart mark fills the field; it never sends.
   useEffect(() => {
@@ -398,7 +401,17 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
   const first = hero || fresh;
   const placeholder = paused ? paused : waiting ? 'Ask, or answer the card' : first && hint ? hint : first ? (phone ? 'Ask about a player, a stat, or the week' : 'Ask about a player, a stat, or the week ahead') : followHint;
 
-  const plus = (
+  const addSeed = (seed: string) => setValue((v) => (v ? `${v.trimEnd()} ${seed}` : seed));
+  const plusKey = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <Tooltip>
+      <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label="Add to your question" data-ch-press="" {...props}>
+        <Icon icon={Plus} size={phone ? 20 : 18} />
+      </button>
+    </Tooltip>
+  );
+  const plus = phone ? (
+    plusKey({ 'aria-haspopup': 'dialog', 'aria-expanded': sheet === 'add', onClick: () => setSheet('add') })
+  ) : (
     <Menu
       label="Add to your question"
       className="ch-ask-menu"
@@ -411,19 +424,54 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
             openPlayers();
             return;
           }
-          setValue((v) => (v ? `${v.trimEnd()} ${s.seed}` : s.seed));
+          addSeed(s.seed);
           focusEnd();
         },
       }))}
-      trigger={(t) => (
-        <Tooltip>
-          <button data-ctl="CTL-P013-017" type="button" className="ch-ask-cmp__round" aria-label="Add to your question" data-ch-press="" {...t}>
-            <Icon icon={Plus} size={18} />
-          </button>
-        </Tooltip>
-      )}
+      trigger={plusKey}
     />
   );
+
+  const sheets = phone && (
+    <>
+      <AddSheet
+        open={sheet === 'add'}
+        onClose={() => setSheet(null)}
+        onPick={(s) => {
+          if (s.id === 'add-player') return setSheet('mention');
+          if (s.id === 'date-range') return setSheet('dates');
+          setSheet(null);
+          addSeed(s.seed);
+          setDismissed(true);
+          focusBoxOnceClosed();
+        }}
+      />
+      <RangeSheet
+        open={sheet === 'dates'}
+        onClose={() => setSheet(null)}
+        range={range}
+        onPick={(r) => {
+          haptic('select');
+          setRange(r);
+          setSheet(null);
+        }}
+      />
+      <MentionSheet
+        open={sheet === 'mention'}
+        onClose={() => setSheet(null)}
+        roster={roster}
+        players={matchPlayers(players, '', value, players.length)}
+        stats={matchStats(ASK_STATS, '', value)}
+        onPick={(name) => {
+          haptic('select');
+          setSheet(null);
+          setValue((v) => insertMention(v, name));
+          focusBoxOnceClosed();
+        }}
+      />
+    </>
+  );
+  const rangeLabel = phone && range ? ASK_RANGES.find((r) => r.id === range)?.label : undefined;
 
   // One key, in one place, whose meaning changes in the frame of the tap (MOTION MO-3-3, MO-3-6): the arrow leaves upward, the
   // ink disc and the stop square come up under it; when the turn ends the square goes and the arrow comes back from below.
@@ -458,6 +506,8 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
 
   // The outer div only hears focus leave the box and the questions together; it is nothing to a screen reader.
   return (
+    <>
+    {sheets}
     <div
       role="presentation"
       className={'ch-ask-cmp is-' + variant + (phone ? ' is-phone' : '') + (showIdeas ? ' is-asking' : '')}
@@ -468,11 +518,16 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
       {phone && showIdeas && ideas}
       <div className="ch-ask-cmp__box" ref={frame}>
         {phone && <NativeGlass />}
-        {scopeChips.length > 0 && (
+        {(scopeChips.length > 0 || rangeLabel) && (
           <div className="ch-ak-cscope" role="group" aria-label="What the next answer reads">
             {scopeChips.map((c) => (
               <span key={c}>{c}</span>
             ))}
+            {rangeLabel && (
+              <button data-ctl="CTL-P013-358" type="button" className="ch-ak-cscope__range" aria-haspopup="dialog" onClick={() => setSheet('dates')}>
+                {rangeLabel}
+              </button>
+            )}
           </div>
         )}
         <label className="ch-ask-cmp__label" htmlFor={`${listId}-ta`}>
@@ -536,7 +591,7 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
                 data-ch-press=""
                 // The text box keeps the focus, so a phone keyboard that is up stays up.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => openPlayers(true)}
+                onClick={() => (phone ? setSheet('mention') : openPlayers(true))}
               >
                 <Icon icon={AtSign} size={18} />
               </button>
@@ -625,5 +680,6 @@ export function AskComposer({ seed, scopeOf, variant, phone, players, busy, fail
         </p>
       )}
     </div>
+    </>
   );
 }
