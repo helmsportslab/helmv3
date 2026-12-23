@@ -200,17 +200,18 @@ type RoundGroup = ReturnType<typeof groupTeamRounds>[number];
  * A group's count and its average, as its heading's caption: the 18-hole countable rounds, practice left out, as the season's figures.
  * DF-C-14: when that is fewer than the group's rounds, the caption says how many the average is over, so "6 rounds · average 74.0" never
  * reads as the average of all six when it is of four.
+ * A month leaves out players no longer on the team, as the season does; a player's own group is their average, on the team or not.
  */
-export function groupMetaText(g: Pick<RoundGroup, 'rounds'>): string {
-  const full = g.rounds.filter((r) => r.holes === 18 && r.countable && countsTowardAverage(r));
+export function groupMetaText(g: Pick<RoundGroup, 'rounds'>, by: Group): string {
+  const full = g.rounds.filter((r) => r.holes === 18 && r.countable && countsTowardAverage(r) && !(by === 'month' && r.former));
   const avg = full.length ? full.reduce((a, r) => a + r.score, 0) / full.length : null;
   const count = `${g.rounds.length} ${pluralWord(g.rounds.length, 'round')}`;
   if (avg == null) return count;
   return `${count} · average ${formatFixed(avg, 1)}${full.length < g.rounds.length ? ` over ${full.length}` : ''}`;
 }
 
-function groupMeta(g: RoundGroup) {
-  return <span className="ch-num">{groupMetaText(g)}</span>;
+function groupMeta(g: RoundGroup, by: Group) {
+  return <span className="ch-num">{groupMetaText(g, by)}</span>;
 }
 
 const groupId = (g: RoundGroup) => `ch-trd-${g.key.replace(/\W+/g, '-').toLowerCase()}`;
@@ -312,7 +313,7 @@ function TeamRoundsTable({ groups, by, earlierAt }: { groups: Array<{ group: Rou
               <h2 id={`${groupId(g)}-t`} className="ch-trd-grp__t">
                 {g.title}
               </h2>
-              <span className="ch-trd-grp__m">{groupMeta(g)}</span>
+              <span className="ch-trd-grp__m">{groupMeta(g, by)}</span>
             </div>
           </div>
           {rows.map((r) => (
@@ -835,7 +836,7 @@ export function TeamRounds({
         drawn.map(({ group: g, rows }, i) => (
           <Fragment key={g.key}>
             {i === earlierAt && <p className="ch-trd-earlier">{EARLIER}</p>}
-            <Section id={groupId(g)} title={g.title} meta={groupMeta(g)}>
+            <Section id={groupId(g)} title={g.title} meta={groupMeta(g, group)}>
               <LedgerList label={`${g.title}, ${g.rounds.length} rounds`}>
                 {rows.map((r) => (
                   <TeamRoundRow key={r.id} r={r} by={group} />

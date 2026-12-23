@@ -7,14 +7,22 @@ const r = (score: number, over: Partial<ChTeamRound> = {}) => ({ score, holes: 1
 
 describe('groupMetaText', () => {
   it('names the basis when practice or nine-hole rounds are left out of the average', () => {
-    expect(groupMetaText({ rounds: [r(72), r(76), r(70, { type: 'practice' }), r(38, { holes: 9 })] })).toBe('4 rounds · average 74.0 over 2');
+    expect(groupMetaText({ rounds: [r(72), r(76), r(70, { type: 'practice' }), r(38, { holes: 9 })] }, 'month')).toBe('4 rounds · average 74.0 over 2');
   });
 
   it('says only the count and average when every round is in it', () => {
-    expect(groupMetaText({ rounds: [r(72), r(76)] })).toBe('2 rounds · average 74.0');
+    expect(groupMetaText({ rounds: [r(72), r(76)] }, 'month')).toBe('2 rounds · average 74.0');
   });
 
   it('says only the count when no round is averaged', () => {
-    expect(groupMetaText({ rounds: [r(38, { holes: 9 })] })).toBe('1 round');
+    expect(groupMetaText({ rounds: [r(38, { holes: 9 })] }, 'month')).toBe('1 round');
+  });
+
+  it("leaves a former player out of a month's average, as the season's does, and says so", () => {
+    expect(groupMetaText({ rounds: [r(72), r(74), r(90, { former: true })] }, 'month')).toBe('3 rounds · average 73.0 over 2');
+  });
+
+  it("still gives a former player's own group their own average", () => {
+    expect(groupMetaText({ rounds: [r(90, { former: true }), r(80, { former: true })] }, 'player')).toBe('2 rounds · average 85.0');
   });
 });
