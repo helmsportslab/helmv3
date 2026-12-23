@@ -73,6 +73,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/auth/rate-limit';
 import { BOOKING_LINK, bookingPage } from '@/lib/crm/booking-link';
 import { classifyEngagement } from '@/lib/crm/engagement-quality';
+import { recordLinkOpen } from '@/lib/crm/link-opens';
 import { readCrmSettings } from '@/lib/crm/settings';
 import { resolveClientIp } from '@/lib/security/client-ip';
 import { isUuid } from '@/lib/utils/uuid';
@@ -103,9 +104,6 @@ const SOURCE_TOKEN_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
  * person. Exceeding it drops the ROW — never the redirect.
  */
 const CLICK_LOG_RATE_LIMIT = { maxAttempts: 30, windowMs: 5 * 60 * 1000 } as const;
-
-/** One coach pressing again and again says nothing new. */
-const OPENS_PER_COACH = { maxAttempts: 6, windowMs: 60 * 60 * 1000 } as const;
 
 /**
  * How far back to look for the `golf_demo_sessions` row that most likely
@@ -157,27 +155,6 @@ function readSourceToken(url: URL): { token: string | null; rejected: boolean } 
 function readCoachId(url: URL): string | null {
   const id = url.searchParams.get('c') ?? '';
   return isUuid(id) ? id : null;
-}
-
-/**
- * For the CRM: this coach looked at our times. A mail scanner presses every link within two minutes of the email, and is
- * marked as one.
- */
-async function recordForCoach(admin: ReturnType<typeof createAdminClient>, url: URL, source: string | null, userAgent: string | null, ip: string | null, occurredAt: Date): Promise<void> {
-  const id = readCoachId(url);
-  if (!id || !(await checkRateLimit(`crm:book-open:${id}`, OPENS_PER_COACH)).allowed) return;
-  const [coach, last] = await Promise.all([
-    admin.from('crm_coaches').select('id').eq('id', id).maybeSingle(),
-    admin.from('crm_contact_log').select('contact_date').eq('coach_id', id).eq('contact_type', 'email').order('contact_date', { ascending: false }).limit(1).maybeSingle(),
-  ]);
-  const unread = coach.error ?? last.error;
-  if (unread) throw new Error(`The coach couldn't be looked up: ${unread.message}`);
-  if (!coach.data) return;
-  const { verdict } = classifyEngagement({ occurredAt, referenceAt: last.data?.contact_date ?? null, userAgent, ip });
-  const { error } = await admin.from('crm_booking_opens').insert({
-    coach_id: id, source: source ?? 'email', traffic_quality: verdict, opened_at: occurredAt.toISOString(),
-  });
-  if (error) throw new Error(`Opening the booking page wasn't saved: ${error.message}`);
 }
 
 /** Where to send them: the page saved in Settings, or the usual one when that can't be read in time. */
@@ -286,7 +263,8 @@ async function recordBookingClick(request: Request, occurredAt: Date, going: Pro
 
   const admin = createAdminClient();
   try {
-    await recordForCoach(admin, url, srcToken, userAgent, ip, occurredAt);
+    const coachId = readCoachId(url);
+    if (coachId) await recordLinkOpen(admin, 'booking', coachId, { source: srcToken ?? 'email', userAgent, ip, occurredAt });
   } catch (error) {
     // The feed below still gets its row.
     await logServerException(error, { action: 'crm.book-call.coach', source: 'route_handler', route: ROUTE_PATH, runtime: 'nodejs', handled: true });

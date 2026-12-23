@@ -101,10 +101,6 @@ jobs:
                 echo "Allowing replay-safety no-op edit for superseded pre-baseline migration: $f"
                 continue
                 ;;
-              20260526180000_fix_v3_goals_suggestions_rls.sql)
-                echo "Allowing replay-safety no-op edit for superseded pre-baseline migration: $f"
-                continue
-                ;;
             esac
             ts="${base%%_*}"
             # Skip non-timestamped filenames defensively.

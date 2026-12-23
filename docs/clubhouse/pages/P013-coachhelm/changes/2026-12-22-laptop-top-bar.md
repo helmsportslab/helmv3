@@ -9,4 +9,5 @@ gutter every other page uses. The hole's headline is one line and its drawing
 stops growing at 620, so the next card shows without scrolling. The preview
 draws the switch too, so its bar is the app's. The phone is unchanged.
 The Ask preview now draws the live page's look by default; it drew the retired
-one unless its address said `look=a`. `look=old` still shows that one.
+one unless its address said `look=a`. That one is now
+deleted (`2026-12-22-one-ask-design.md`).

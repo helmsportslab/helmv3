@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { enterDemo } from '@/app/golf/actions/demo-access';
+import { openDemoDoor } from '@/app/golf/actions/demo-door';
+import type { DemoGuest } from '@/lib/crm/demo-guest';
 import { DEMO_COACHHELM_LANDING_PATH, DEMO_LANDING_PATH } from '@/lib/demo/config';
-import { probeSignedIn } from '@/lib/demo/gate-probe';
+import { isDemoMetadataUser, probeSignedIn, raceWithTimeout } from '@/lib/demo/gate-probe';
 import { logError } from '@/lib/error-logging';
 import { createClient } from '@/lib/supabase/client';
 import { haptic } from '../../lib/haptics';
@@ -18,27 +20,41 @@ import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 export interface DemoWrites {
   enter: typeof enterDemo;
-  /** Whether someone is already signed in on this browser. */
-  signedIn: () => Promise<boolean>;
+  /** Who is already signed in on this browser: a visitor still in the demo, someone with an account of their own, or nobody. */
+  signedIn: () => Promise<Inside | null>;
+  /** The coach an email's own link names, so the door can greet them. It also writes down that they looked. */
+  guest: () => Promise<DemoGuest | null>;
 }
+type Inside = 'demo' | 'own';
 
 const defaultWrites: DemoWrites = {
   enter: enterDemo,
   async signedIn() {
     // A hard deadline, and any failure reads as signed out, so a stale cookie can never leave this on "checking".
-    return (await probeSignedIn(createClient())) !== null;
+    const user = await probeSignedIn(createClient());
+    return user && (isDemoMetadataUser(user) ? 'demo' : 'own');
+  },
+  async guest() {
+    const url = new URLSearchParams(window.location.search);
+    const [c, ref] = [url.get('c'), url.get('ref')];
+    if (!c && !ref) return null;
+    // Whoever can't be read in time gets the three questions, as anybody does.
+    return raceWithTimeout(openDemoDoor({ c, ref })).catch(() => null);
   },
 };
 
-type Stage = 'checking' | 'signedin' | 'form';
+type Stage = 'checking' | 'indemo' | 'signedin' | 'guest' | 'form';
 
 /**
  * /golf/demo in Clubhouse: three questions and a live team to look around, no password. Today's page, with the same
  * `enterDemo` (which signs into the shared demo account and redirects to where the demo lands) and the same ways in:
- * `?ref=` fills the address a demo-invite email was sent to, `?destination=coachhelm` lands on CoachHelm, and
- * `?message=demo_session_expired` explains a timed-out session. Someone already signed in goes straight on.
+ * `?c=` is a coach's own link from an email, so the door welcomes them by name and asks nothing (Nick, 2026-12-22),
+ * `?ref=` fills the address an older invite was sent to, `?destination=coachhelm` lands on CoachHelm, and
+ * `?message=demo_session_expired` explains a timed-out session. A visitor still in the demo goes straight
+ * back in. Someone with an account of their own is told the demo takes its place, and can still go in: they used to be sent
+ * to their own dashboard, which made the link look broken.
  */
-export function DemoEntry({ writes = defaultWrites, initial, navigate }: { writes?: DemoWrites; initial?: { stage?: Stage; email?: string; error?: string; problem?: DemoField; expired?: boolean; coachhelm?: boolean }; navigate?: (href: string) => void } = {}) {
+export function DemoEntry({ writes = defaultWrites, initial, navigate }: { writes?: DemoWrites; initial?: { stage?: Stage; email?: string; error?: string; problem?: DemoField; expired?: boolean; coachhelm?: boolean; guest?: DemoGuest }; navigate?: (href: string) => void } = {}) {
   const router = useRouter();
   const ids = useId();
   const { view, dir, go, stageRef } = useGateView<Stage>(initial?.stage ?? 'checking');
@@ -47,6 +63,7 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
   const coachhelm = (useQueryParam('destination') === 'coachhelm') || !!initial?.coachhelm;
   const expired = expiredParam || !!initial?.expired;
   const landing = coachhelm ? DEMO_COACHHELM_LANDING_PATH : DEMO_LANDING_PATH;
+  const [guest, setGuest] = useState<DemoGuest | null>(initial?.guest ?? null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState(initial?.email ?? '');
   const [school, setSchool] = useState('');
@@ -67,7 +84,11 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
   useEffect(() => {
     if (initial?.stage) return;
     let live = true;
-    void writes.signedIn().then((yes) => live && go(yes ? 'signedin' : 'form'));
+    void Promise.all([writes.signedIn(), writes.guest()]).then(([who, known]) => {
+      if (!live) return;
+      setGuest(known);
+      go(who === 'demo' ? 'indemo' : who === 'own' ? 'signedin' : known ? 'guest' : 'form');
+    });
     return () => {
       live = false;
     };
@@ -86,35 +107,40 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
     setNonce((n) => n + 1);
   };
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
-    if (inFlight.current) return;
     const found = demoProblem({ name, email, school });
     if (found) return refuse({ ...found, server: false });
+    void enter({ name, email, school });
+  }
+
+  async function enter(who: { name: string; email: string; school: string } | { guest: string }) {
+    if (inFlight.current) return;
+    // Whatever goes wrong for a guest is said over the form, which always works.
+    const refused = (message: string) => {
+      inFlight.current = false;
+      setBusy(false);
+      if ('guest' in who) go('form');
+      refuse({ field: null, message, server: true });
+    };
     inFlight.current = true;
     setBusy(true);
     setProblem(null);
     haptic('press');
     try {
       // `enterDemo` redirects on success (the navigation is the answer); it returns only when it refuses.
-      const result = await writes.enter({ name, email, school, ...(coachhelm ? { destination: 'coachhelm' as const } : {}) });
-      if (result && !result.success) {
-        inFlight.current = false;
-        setBusy(false);
-        refuse({ field: null, message: result.error, server: true });
-        return;
-      }
+      const result = await writes.enter({ ...who, ...(coachhelm ? { destination: 'coachhelm' as const } : {}) });
+      if (result && !result.success) return refused(result.error);
       haptic('success');
     } catch (err) {
       // A redirect arrives as a thrown NEXT_REDIRECT only where the framework does not handle it; anything else is a failure.
       if (err instanceof Error && /NEXT_REDIRECT/.test(err.message)) return;
       logError(err instanceof Error ? err : new Error(String(err)), { component: 'ClubhouseDemoEntry', action: 'enterDemo', sport: 'golf' });
-      inFlight.current = false;
-      setBusy(false);
-      refuse({ field: null, message: AUTH_FAILURE_COPY.demo, server: true });
+      refused(AUTH_FAILURE_COPY.demo);
     }
   }
 
+  const onward = () => (navigate ? navigate(landing) : router.push(landing));
   const shake = nonce > 0 && problem?.field ? (nonce % 2 ? 'a' : 'b') : undefined;
   const clear = () => problem && setProblem(null);
   const errId = `${ids}-err`;
@@ -134,11 +160,34 @@ export function DemoEntry({ writes = defaultWrites, initial, navigate }: { write
     >
       {view === 'checking' ? (
         <GateChecking title="Try the live demo" line="Checking your sign-in…" rows={3} code="CH-15435" />
+      ) : view === 'indemo' ? (
+        <div className="ch-au-form" data-ch-code="CH-15971">
+          <h1>Try the live demo</h1>
+          <p className="ch-au-sub">You’re already in the demo. Continue where you left off.</p>
+          <GateKey data-ctl="CTL-P015-005" idle="Go back in" working="Opening…" type="button" onClick={onward} />
+        </div>
       ) : view === 'signedin' ? (
         <div className="ch-au-form" data-ch-code="CH-15971">
           <h1>Try the live demo</h1>
-          <p className="ch-au-sub">You’re already signed in. Continue where you left off.</p>
-          <GateKey data-ctl="CTL-P015-005" idle="Continue to dashboard" working="Opening…" type="button" onClick={() => (navigate ? navigate(landing) : router.push(landing))} />
+          <p className="ch-au-sub">You’re signed in to your own account. The demo opens in its place, so you’ll sign in again when you’re done.</p>
+          <GateKey data-ctl="CTL-P015-095" idle="Open the live demo" working="Opening…" type="button" onClick={() => go(guest ? 'guest' : 'form')} />
+          <p className="ch-au-alt">
+            <button data-ctl="CTL-P015-096" type="button" className="ch-au-linkbtn" onClick={onward}>
+              Go to your dashboard
+            </button>
+          </p>
+        </div>
+      ) : view === 'guest' && guest ? (
+        <div className="ch-au-form" data-ch-code="CH-15973">
+          <h1>Welcome, {guest.name}</h1>
+          <p className="ch-au-sub">{guest.school ? `Your guest pass for ${guest.school} is ready.` : 'Your guest pass is ready.'} There’s a whole team inside, with rounds, stats, practices and trips. No password.</p>
+          <GateKey data-ctl="CTL-P015-097" idle="Go in" working="Setting up your demo…" busy={busy} type="button" onClick={() => void enter({ guest: guest.id })} />
+          <p className="ch-au-alt">
+            Not you?{' '}
+            <button data-ctl="CTL-P015-098" type="button" className="ch-au-linkbtn" disabled={busy} onClick={() => go('form')}>
+              Use your own name
+            </button>
+          </p>
         </div>
       ) : (
         <form className="ch-au-form" onSubmit={submit} noValidate aria-label="Demo access form" data-ch-code="CH-15970">

@@ -8,10 +8,10 @@ import { NATIVE_ACCOUNT_CREATION_PREFIXES, NATIVE_LEAD_FORM_PREFIXES, isNativeWe
  * (ios/appstore/SUBMISSION.md §12), so only /golf/* addresses open in it; /baseball/* left on 2026-12-16 (App Store
  * readiness): a BaseballHelm link opened into an app that has no BaseballHelm.
  *
- * Sign-up, join, staff invite and demo links stay in Safari (login-02): the app never shows those pages, so a player who
- * tapped the coach's join link landed on the app's sign-in with the team code gone.
+ * Sign-up, join, staff invite and demo links stay in Safari (login-02, and the demo since 2026-12-22): the app never shows
+ * those pages, so a player who tapped the coach's join link, or a coach who tapped the demo in an email, landed on sign in.
  */
-type LinkRule = { '/': string; exclude?: true };
+type LinkRule = { '/': string; exclude?: boolean };
 const aasa = JSON.parse(readFileSync(join(process.cwd(), 'public/.well-known/apple-app-site-association'), 'utf8')) as {
   applinks: { details: Array<{ appIDs: string[]; components: LinkRule[] }> };
   webcredentials: { apps: string[] };
@@ -34,7 +34,7 @@ describe('apple-app-site-association', () => {
     expect(components.at(-1)).toEqual({ '/': '/golf/*' });
   });
 
-  it.each(['/golf/join', '/golf/join/ABC123', '/golf/signup', '/golf/staff/join/abc', '/golf/demo'])('%s opens in Safari', (path) => {
+  it.each(['/golf/join', '/golf/join/ABC123', '/golf/signup', '/golf/staff/join/abc', '/golf/demo', '/golf/demo/any'])('%s opens in Safari', (path) => {
     expect(isNativeWebOnlyRoute(path)).toBe(true);
     expect(opensInApp(path)).toBe(false);
   });
