@@ -24,4 +24,5 @@ records it.
 `memory/registry.yml` routes to no file in this directory, and
 `npm run knowledge:check` fails if that changes.
 
-Per-file categories and lifecycle: `docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md`.
+Per-file categories and lifecycle: `npm run docs:refs`. The committed
+`docs/generated/DOCUMENT_AUTHORITY_INVENTORY.md` lists only files with something to flag.
