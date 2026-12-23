@@ -43,7 +43,7 @@ describe('Sentry session replay', () => {
   it('the recorder is not loaded in the app at all', async () => {
     const { readFileSync } = await import('node:fs');
     // instrumentation-client-recorder.test.ts runs it: the app never fetches the recorder.
-    expect(readFileSync('src/instrumentation-client.ts', 'utf8')).toMatch(/!isDev && !nativeAppShell\) recordOncePageIsUp\(\)/);
+    expect(readFileSync('src/instrumentation-client.ts', 'utf8')).toMatch(/!isDev && !nativeAppShell\) recordOncePageIsUp\(recordings\.arrived\)/);
   });
 });
 

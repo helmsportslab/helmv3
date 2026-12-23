@@ -357,7 +357,7 @@ if (typeof window !== 'undefined') {
 
 // The session recorder: on the website only, after the page is up, so no page waits for its code. Skipped in development
 // (it records every DOM change) and never fetched in the iOS app (App Store 5.1.2), whatever the sample rates say.
-if (typeof window !== 'undefined' && !isDev && !nativeAppShell) recordOncePageIsUp();
+if (typeof window !== 'undefined' && !isDev && !nativeAppShell) recordOncePageIsUp(recordings.arrived);
 
 // Required by @sentry/nextjs v8+ for App Router navigation tracing.
 // Without this export, client-side route transitions aren't traced.

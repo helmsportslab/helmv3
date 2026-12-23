@@ -76,7 +76,7 @@ async function keepOnlyTheLastMinute(recorder: Recorder | undefined): Promise<vo
  * Keeps the recorder to the choice. It starts by holding only the last minute on the device. A yes lets the usual share of
  * visits be recorded whole; a no, or a crash without a yes, puts it back to the last minute.
  */
-export function followTheChoice(recorder: () => Recorder | undefined, rate: number): { held: () => void; stop: () => void } {
+export function followTheChoice(recorder: () => Recorder | undefined, rate: number): { arrived: () => void; held: () => void; stop: () => void } {
   const obey = (choice: UsageShare) => {
     const r = recorder();
     if (choice === 'reading' || !r) return;
@@ -84,6 +84,8 @@ export function followTheChoice(recorder: () => Recorder | undefined, rate: numb
     if (r.getRecordingMode() === 'buffer' && isDrawn(r.getReplayId(), rate)) void r.flush();
   };
   return {
+    // The recorder is fetched after the page is up, often after the choice was read, so it is asked again then.
+    arrived: () => obey(usageShareNow()),
     // After this send is done: stopping the recorder inside its own send would cut the send off.
     held: () => void setTimeout(() => obey(usageShareNow()), 0),
     stop: onUsageShare(obey),
