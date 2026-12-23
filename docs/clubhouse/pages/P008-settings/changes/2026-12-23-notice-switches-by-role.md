@@ -14,8 +14,8 @@
   coach's page now says that they show in the bell.
 - **No phone set up yet** shows beside the push switches when no phone is signed
   in to the app on this account. If that can't be read, nothing is said.
-- "Finished rounds" still shares its saved choice with event pushes. Giving it
-  its own is settings-24, which needs a database change.
+- "Finished rounds" is stored under the same name as a player's event pushes. On
+  a coach's account it moves finished rounds and nothing else (settings-24).
 - A new kind of notice needs a line in the table: its test reads every sender in
   the app and fails without one.
 - Seen on the way, not changed: "Push on this device" in a web browser only ever
