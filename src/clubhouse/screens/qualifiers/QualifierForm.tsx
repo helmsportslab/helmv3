@@ -418,6 +418,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   kind="numeric"
                   {...inputProps('rounds', FORM_HELP.rounds)}
                   value={v.rounds}
+                  readOnly={data.squadLocked}
                   onChange={(e) => { const rounds = e.target.value.replace(/\D/g, '').slice(0, 2); setV((cur) => ({ ...cur, rounds, oneRoundAck: false })); }}
                 />
                 {fieldHelp('rounds', FORM_HELP.rounds)}
@@ -448,7 +449,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                     {data.playersError ? '\u00a0' : noRoster ? 'Nobody to enter yet' : `${v.playerIds.filter((id) => data.players.some((p) => p.id === id && !p.inactive)).length} of ${activeCount} active players entered`}
                   </p>
                 </div>
-                {!data.playersError && activeIds.length > 0 && (
+                {!data.playersError && !data.squadLocked && activeIds.length > 0 && (
                   <Button data-ctl="CTL-P009-031" size="sm" variant="ghost" onClick={toggleAll}>
                     {allIn ? 'Clear all' : 'Select all'}
                   </Button>
@@ -466,7 +467,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                         id={i === 0 ? 'qf-players' : undefined}
                         className={'ch-qf-prow' + (p.locked ? ' is-locked' : '')}
                         checked={on}
-                        disabled={p.locked && on}
+                        disabled={data.squadLocked || (p.locked && on)}
                         invalid={!!problemOf('playerIds')}
                         describedBy={problemOf('playerIds') ? 'qf-players-h' : undefined}
                         onChange={(next) => toggle(p.id, next)}
@@ -481,6 +482,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   })}
                 </div>
               )}
+              {data.squadLocked && !data.playersError && !noRoster && <p className="ch-field__help">The squad is confirmed, so the players, rounds and courses are fixed. Reopen the squad to change them.</p>}
               {fieldHelp('playerIds')}
             </fieldset>
 
@@ -547,7 +549,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   </label>
                   <Input kind="text" enterKeyHint="done" id="qf-course" className="ch-input" value={v.course} onChange={(e) => set('course', e.target.value)} placeholder="e.g. Finley GC" maxLength={200} />
                 </div>
-                <RoundCourses rounds={rounds} courses={courses} fallback={v.course.trim() || null} failed={editing && data.coursesError} onPick={setPicking} onClear={clearCourse} />
+                <RoundCourses rounds={rounds} courses={courses} fallback={v.course.trim() || null} failed={editing && data.coursesError} locked={data.squadLocked} onPick={setPicking} onClear={clearCourse} />
                 <CountBestField
                   value={v.countBest}
                   rounds={rounds}
@@ -680,6 +682,7 @@ function RoundCourses({
   courses,
   fallback,
   failed,
+  locked,
   onPick,
   onClear,
 }: {
@@ -688,6 +691,8 @@ function RoundCourses({
   /** The qualifier's own course: a round without one of its own is played there (P009-D10: the default, not a gap). */
   fallback: string | null;
   failed: boolean;
+  /** The squad is confirmed: the courses show, and can't change until it is reopened. */
+  locked: boolean;
   onPick: (round: number) => void;
   onClear: (round: number) => void;
 }) {
@@ -710,18 +715,20 @@ function RoundCourses({
                   <b>{c?.courseName ?? fallback ?? 'No course set'}</b>
                   <small>{c ? [c.teeName, c.par != null ? `Par ${c.par}` : null].filter(Boolean).join(' · ') || 'Tees not set' : fallback ? 'The qualifier’s course' : 'Choose one, or set the qualifier’s course above'}</small>
                 </span>
-                <span className="ch-qf-rc__act">
-                  <Button data-ctl="CTL-P009-036" size="sm" variant="ghost" leftIcon={MapPin} onClick={() => onPick(i + 1)}>
-                    {c ? 'Change' : 'Choose'}{' '}
-                    <span className="ch-sr-only">course for round {i + 1}</span>
-                  </Button>
-                  {c && (
-                    <Button data-ctl="CTL-P009-037" size="sm" variant="ghost" leftIcon={X} onClick={() => onClear(i + 1)}>
-                      Clear{' '}
-                      <span className="ch-sr-only">round {i + 1} course</span>
+                {!locked && (
+                  <span className="ch-qf-rc__act">
+                    <Button data-ctl="CTL-P009-036" size="sm" variant="ghost" leftIcon={MapPin} onClick={() => onPick(i + 1)}>
+                      {c ? 'Change' : 'Choose'}{' '}
+                      <span className="ch-sr-only">course for round {i + 1}</span>
                     </Button>
-                  )}
-                </span>
+                    {c && (
+                      <Button data-ctl="CTL-P009-037" size="sm" variant="ghost" leftIcon={X} onClick={() => onClear(i + 1)}>
+                        Clear{' '}
+                        <span className="ch-sr-only">round {i + 1} course</span>
+                      </Button>
+                    )}
+                  </span>
+                )}
               </div>
             );
           })}

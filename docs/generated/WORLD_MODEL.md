@@ -239,7 +239,7 @@ Qualifiers · active · criticality high · owner product
 - **Relations:** 1 doc/structurally-evidenced, 8 import-graph-only (weak)
 - **Tables:** `golf_qualifier_entry_reasons`, `golf_qualifier_exemptions`, `golf_qualifier_round_courses`, `golf_qualifier_rules`, `golf_qualifier_score_corrections`
 - **RPCs:** `golf_qualifier_selection_reasons`, `golf_set_qualifier_entry_status`
-- **Test surfaces:** 8
+- **Test surfaces:** 9
 - **Sentry/admin_events signals:** `my_qualifiers`, `qualifiers`
 
 ### `recruiting`

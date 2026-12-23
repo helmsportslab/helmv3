@@ -102,7 +102,7 @@ is a second thing to keep true.
 **Qualifiers** · active · criticality high · owner product
 
 - **Behaviour:** `memory/features/qualifiers.md`
-- **Code:** `src/app/golf/(dashboard)/dashboard/qualifiers/**`, `src/app/golf/(dashboard)/dashboard/coachhelm/qualifying/**`, `src/clubhouse/screens/qualifiers/**`, `src/clubhouse/data/qualifiers.ts`, `src/clubhouse/routes/qualifiers.tsx`, `src/app/golf/actions/qualifier-actions.ts` … and 17 more in the registry
+- **Code:** `src/app/golf/(dashboard)/dashboard/qualifiers/**`, `src/app/golf/(dashboard)/dashboard/coachhelm/qualifying/**`, `src/clubhouse/screens/qualifiers/**`, `src/clubhouse/data/qualifiers.ts`, `src/clubhouse/routes/qualifiers.tsx`, `src/app/golf/actions/qualifier-actions.ts` … and 19 more in the registry
 - **Telemetry:** `qualifiers` (golfhelm, med), `my_qualifiers` (golfhelm, low)
 - **Incidents:** `memory/incidents/qualifiers/INC-2026-08-22-end-date-closed-qualifier-early.md`
 - **Repair units:** `qualifier-manual-close-only-2026-08-22` (verified_in_production)

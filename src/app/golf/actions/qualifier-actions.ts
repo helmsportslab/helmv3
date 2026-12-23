@@ -489,6 +489,8 @@ export async function getQualifierRoundCourses(
 ): Promise<QualifierRoundCourse[]> {
   return observedGetQualifierRoundCourses(qualifierId);
 }
+type StoredRoundCourse = { round_number: number; course_id: string | null; course_name: string | null; tee_id: string | null };
+
 /**
  * Feature G — set (replace) the round count + per-round course assignments for an
  * existing qualifier. Coach-only; RLS enforces team ownership on every write.
@@ -521,7 +523,7 @@ async function setQualifierRoundCoursesImpl(
 
     // The caller must coach the qualifier's team before anything is written;
     // RLS stays the second gate. The team comes from the row, never the caller.
-    const { data: owner, error: ownerError } = await supabase.from('golf_qualifiers').select('team_id').eq('id', qualifierId).maybeSingle();
+    const { data: owner, error: ownerError } = await supabase.from('golf_qualifiers').select('team_id, num_rounds, selection_state').eq('id', qualifierId).maybeSingle();
     if (ownerError) {
       await logServerError(`setQualifierRoundCourses: qualifier read failed: ${ownerError.message}`, { action: 'setQualifierRoundCourses.access', featureArea: 'qualifiers' }, 'warning');
       return { success: false, error: 'Couldn’t check this qualifier. Try again.' };
@@ -544,6 +546,27 @@ async function setQualifierRoundCoursesImpl(
       return { success: false, error: 'Round count must be between 1 and 50.' };
     }
     const safeNumRounds = numRounds;
+
+    // QUAL-C39: under a confirmed squad the rounds and courses stay as they are until the coach reopens it. The edit form
+    // sends them with every save, so a save that leaves them alone (a new name or date) is let through and writes nothing.
+    if (owner.selection_state === 'selected') {
+      const { data: stored, error: storedError } = await fromUntyped(supabase, 'golf_qualifier_round_courses')
+        .select('round_number, course_id, course_name, tee_id')
+        .eq('qualifier_id', qualifierId);
+      if (storedError) {
+        await logServerError(`setQualifierRoundCourses: stored courses read failed: ${describeError(storedError)}`, { action: 'setQualifierRoundCourses.stored', featureArea: 'qualifiers' }, 'warning');
+        return { success: false, error: 'Couldn’t check the round courses. Try again.' };
+      }
+      const have = new Map(((stored ?? []) as StoredRoundCourse[]).map((c) => [c.round_number, c]));
+      const changed =
+        owner.num_rounds !== safeNumRounds ||
+        roundCourses.some((rc) => {
+          const was = have.get(rc.roundNumber);
+          return (was?.course_id ?? null) !== (rc.courseId ?? null) || (was?.course_name ?? null) !== (rc.courseName ?? null) || (was?.tee_id ?? null) !== (rc.teeId ?? null);
+        });
+      if (changed) return { success: false, error: 'The squad is confirmed. Reopen the squad first.' };
+      return { success: true, data: undefined };
+    }
 
     // Keep golf_qualifiers.num_rounds in sync. RLS (coach-only UPDATE) gates
     // this — and `.select('id')` is what makes that gate observable. A

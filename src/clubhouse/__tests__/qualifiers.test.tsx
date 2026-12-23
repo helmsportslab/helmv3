@@ -2192,6 +2192,22 @@ describe('Qualifiers · create and edit', () => {
     quiet.mockRestore();
   });
 
+  it('QUAL-C39 once the squad is confirmed the players, rounds and courses show and can’t be changed', () => {
+    const locked = wrap(<QualifierForm data={{ ...previewEditForm(), squadLocked: true }} writes={fakeWrites()} />);
+    expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(true);
+    const players = () => [...document.querySelectorAll<HTMLInputElement>('.ch-qf-players input[type="checkbox"]')];
+    expect(players().length).toBeGreaterThan(0);
+    expect(players().every((c) => c.disabled)).toBe(true);
+    expect(screen.queryByRole('button', { name: /^(Select|Clear) all$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /course for round/ })).toBeNull();
+    expect(screen.getByText('The squad is confirmed, so the players, rounds and courses are fixed. Reopen the squad to change them.')).toBeTruthy();
+    locked.unmount();
+    wrap(<QualifierForm data={previewEditForm()} writes={fakeWrites()} />);
+    expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(false);
+    expect(players().some((c) => !c.disabled)).toBe(true);
+    expect(screen.getAllByRole('button', { name: /course for round/ }).length).toBeGreaterThan(0);
+  });
+
   it('90514 once the squad is confirmed its size and picks are read-only in the form, and a save sends no squad change; before, they can be changed', async () => {
     const user = userEvent.setup();
     const writes = fakeWrites();
