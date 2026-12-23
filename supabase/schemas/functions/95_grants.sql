@@ -34,6 +34,18 @@ REVOKE ALL ON FUNCTION "helm_private"."trace_exception_checkpoint"("p_round_data
 
 REVOKE ALL ON FUNCTION "helm_private"."trace_safe_metadata"("p_metadata" "jsonb") FROM PUBLIC;
 
+REVOKE ALL ON FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."users_forget_in_logs"() FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") FROM PUBLIC;
+
+GRANT ALL ON FUNCTION "public"."finish_account_deletion_request"("p_id" "uuid", "p_answer" "text") TO "service_role";
+
 REVOKE ALL ON FUNCTION "public"."__admin_rollup_b_gate"() FROM PUBLIC;
 
 GRANT ALL ON FUNCTION "public"."__admin_rollup_b_gate"() TO "service_role";

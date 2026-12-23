@@ -154,7 +154,8 @@ describe('get_messages: a sender who has not allowed the AI', () => {
       const named = { ...poll, question: 'Who played best?', options: [{ id: 'o1', label: 'Blair, 68' }, { id: 'o2', label: 'Avery' }] };
       const out = await run([COACH, YES], [message('m5', COACH, '', 5, { kind: 'poll', payload: named }), message('m4', COACH, '', 4, { kind: 'poll', payload: poll })], [], BLAIR).result;
       expect(JSON.stringify(out)).toContain('Van or cars?');
-      expect(JSON.stringify(out)).not.toMatch(/Blair|68|played best/);
+      // A whole 68: `as_of` is the clock, and its milliseconds can hold these digits (…:00.868Z).
+      expect(JSON.stringify(out)).not.toMatch(/Blair|\b68\b|played best/);
       expect(out.coverage_note).toContain('1 piece of writing isn’t included');
     });
 
