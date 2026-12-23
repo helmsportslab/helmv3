@@ -3,6 +3,7 @@ import "../../../styles/coachhelm-ask.css";
 import "../../../styles/coachhelm-ask-v2.css";
 import "../../../styles/coachhelm-ask-a.css";
 import { SkelLine, Skeleton } from "../../../ui/States";
+import { AskLoadingTop } from "./AskBack";
 
 /**
  * The Ask view on its way (CH-13420): the chats, the greeting lines and the composer, in place, so nothing
@@ -81,6 +82,7 @@ export function AskSkeleton({
       data-skel={chained ? "chained" : undefined}
       data-ch-code="CH-13420"
     >
+      <AskLoadingTop />
       {/* The screen's one h1 while it loads, for the page outline (P013 D8). */}
       <h1 className="ch-sr-only">Ask CoachHelm</h1>
       <div className={'ch-ask-body ' + (player ? 'is-solo' : 'has-panel')}>

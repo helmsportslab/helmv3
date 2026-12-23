@@ -235,7 +235,7 @@ describe('CH-13923 the sub-tab strip', () => {
     }
   });
 
-  it('is the route’s switch above the chat, with the team after it in the top bar (desktop) and without a team label on the phone (N13C-67)', () => {
+  it('is the route’s switch above the chat, with the team after it in the top bar (desktop); the phone has a back arrow and no team label (N13C-67)', () => {
     // The chat no longer draws a switch of its own: the route's one switch stands above every view in the same place.
     show();
     expect(code('CH-13923')).toBeNull();
@@ -247,7 +247,9 @@ describe('CH-13923 the sub-tab strip', () => {
     cleanup();
     phoneState.on = true;
     showUnderSwitch();
-    expect(code('CH-13923')).not.toBeNull();
+    // On the phone the bar's back arrow is in the switch's place (owner, 22 Dec 2026).
+    expect(code('CH-13923')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to Team' })).toBeInTheDocument();
     expect(document.querySelector('.ch-ask-team')).toBeNull();
   });
 });

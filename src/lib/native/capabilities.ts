@@ -30,6 +30,7 @@
  * ========================================================================== */
 
 import { Capacitor } from '@capacitor/core';
+import { hasNativeGlass } from './helm-glass';
 import { hasHapticsV2 } from './helm-haptics';
 
 /** Capabilities the web layer may probe. Extend the union alongside the map. */
@@ -42,6 +43,8 @@ export type NativeCapability =
    * binaries that ship the Swift. Clubhouse reads it synchronously through src/lib/native/helm-haptics.ts.
    */
   | 'hapticsV2'
+  /** Apple's Liquid Glass drawn inside the page (helm-glass.ts). Detected by the handler's presence, on iOS 26 and up. */
+  | 'liquidGlassV1'
   | 'badgeV1'
   | 'liveActivityV1'
   | 'notificationActionsV1'
@@ -69,6 +72,7 @@ const NATIVE_CAPABILITY_MIN_BUILD: Partial<Record<NativeCapability, number>> = {
  */
 const NATIVE_CAPABILITY_PROBES: Partial<Record<NativeCapability, () => boolean>> = {
   hapticsV2: hasHapticsV2,
+  liquidGlassV1: hasNativeGlass,
 };
 
 export interface NativeAppInfo {
