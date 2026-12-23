@@ -25206,6 +25206,18 @@
     },
     {
       "source": "player_hub",
+      "target": "player_coachhelm_development",
+      "kind": "feature_relation",
+      "evidence": [
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/player-hub-data.ts",
+          "anchor": "src/lib/coachhelm/v3/chat/season-rule"
+        }
+      ]
+    },
+    {
+      "source": "player_hub",
       "target": "player_hub",
       "kind": "feature_signal",
       "evidence": [

@@ -100,10 +100,10 @@ export function TripTravelersSheet({
       description={t ? `${t.name}${t.dates ? ` · ${t.dates}` : ''}` : undefined}
       footer={
         <>
-          <Button data-ctl="CTL-P010-102" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
+          <Button data-ctl="CTL-P010-115" variant="ghost" onClick={guard.requestClose} disabled={save.pending}>
             Cancel
           </Button>
-          <Button data-ctl="CTL-P010-103" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
+          <Button data-ctl="CTL-P010-116" variant="primary" busy={save.pending} feel={null} onClick={() => submit()}>
             {save.pending ? 'Saving…' : 'Save travelers'}
           </Button>
         </>

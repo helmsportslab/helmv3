@@ -216,7 +216,7 @@ Supabase Database Observability — Zero-Cost Error/Health Control Plane · acti
 
 Player CoachHelm And Development · active · criticality high · owner product
 
-- **Relations:** 1 doc/structurally-evidenced, 28 import-graph-only (weak)
+- **Relations:** 1 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_focus_area_criteria`, `golf_focus_area_practice_sessions`
 - **RPCs:** `get_player_hub_announcements`, `golf_team_class_day`, `ingest_external_round_atomic`, `sg_scale_for_player`
 - **Test surfaces:** 3
@@ -226,7 +226,7 @@ Player CoachHelm And Development · active · criticality high · owner product
 
 Player Hub · active · criticality high · owner product
 
-- **Relations:** 0 doc/structurally-evidenced, 8 import-graph-only (weak)
+- **Relations:** 0 doc/structurally-evidenced, 9 import-graph-only (weak)
 - **Tables:** none
 - **RPCs:** `get_coach_today_schedule`, `get_player_hub_events`, `golf_team_trips_in_brief`, `set_golf_trip_travelers`
 - **Test surfaces:** 1
@@ -509,6 +509,7 @@ Team Operations · active · criticality high · owner product
 | `player_hub` | `auth_onboarding_join` | import_graph (weak) |
 | `player_hub` | `calendar_events` | import_graph (weak) |
 | `player_hub` | `golf_round_lifecycle` | import_graph (weak) |
+| `player_hub` | `player_coachhelm_development` | import_graph (weak) |
 | `player_hub` | `team_communications` | import_graph (weak) |
 | `player_hub` | `team_operations` | import_graph (weak) |
 | `qualifiers` | `admin_platform` | import_graph (weak) |
