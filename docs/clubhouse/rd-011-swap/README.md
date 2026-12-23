@@ -23,3 +23,7 @@ When a mix is picked, turn its values into Clubhouse tokens and shared styles, a
 These parts draw their own look and need a small edit each: calendar event rows and day panel,
 qualifier leaderboard sheet and lifted tiles, the team rounds number block, practice day tiles, the player
 drill card, and the desktop team bars in Pegs. CoachHelm Ask is left alone.
+
+## Motion
+
+`motion-spec.md` is what moves, when and for how long, with the Reduce Motion version. It replaces the `lk-*` entrance animations in the css files here, which were for the playground only.
