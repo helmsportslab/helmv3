@@ -15,7 +15,8 @@ import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { SignIn } from '../screens/auth/SignIn';
 import { Welcome } from '../screens/auth/Welcome';
 import { ChPhoneHintProvider } from '../lib/use-phone';
-import { phoneHint } from '../lib/phone-hint';
+import { clockHint, phoneHint } from '../lib/phone-hint';
+import { ChClockProvider } from '../lib/use-clock';
 import { SplashHide } from '../shell/SplashHide';
 
 /**
@@ -53,12 +54,14 @@ export async function ClubhouseSignedInResetRoute() {
 }
 
 export async function WelcomeLoader() {
-  const [load, phone] = await Promise.all([loadWelcome(), phoneHint()]);
+  const [load, phone, clock] = await Promise.all([loadWelcome(), phoneHint(), clockHint()]);
   // CH-15903: a session the auth server has ruled invalid goes back to sign in, as the current page does.
   if (load.kind === 'signedOut') redirect('/golf/login');
   return (
     <ChPhoneHintProvider phone={phone}>
-      <Welcome data={load.data} />
+      <ChClockProvider clock={clock}>
+        <Welcome data={load.data} />
+      </ChClockProvider>
     </ChPhoneHintProvider>
   );
 }

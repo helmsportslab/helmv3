@@ -1,6 +1,7 @@
 'use client';
 
 import { CourseLocationCard } from './course-location';
+import { SchoolCalendarCard } from './school-calendar';
 import { Clock, Copy, Link2, RotateCw, Share } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
@@ -59,8 +60,9 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
       {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
       <StaffCards coachId={data.coachId} writes={writes} />
-      {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
+      {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
+      <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
       {/* The global light's place (P001-A1): drawn only once its columns exist (migration 20261008150000). */}
       <CourseLocationCard teamId={data.teamId} />
     </>
@@ -225,7 +227,7 @@ function ScoringCard({ scoring, writes }: { scoring: ChScoring; writes: ChSettin
     <Card
       id="set-scoring"
       title="Team defaults"
-      description="Defaults for new rounds and events. The timezone sets when every event and reminder happens."
+      description="Defaults for new rounds. The timezone sets when every event and reminder happens."
       save={{ dirty: f.dirty, pending: save.pending || zone.checking, savedAt: f.savedAt, onReset: f.reset, onSave: () => void zone.start(f.saved.timezone, f.draft.timezone, () => void save.run(f.draft)) }}
     >
       <Row label="Default tees">
