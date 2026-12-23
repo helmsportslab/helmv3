@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
@@ -178,11 +178,12 @@ function TeamRoundRow({ r, by }: { r: ChTeamRound; by: Group }) {
       }
       trail={
         <span className={'ch-trd-score' + (under ? ' is-under' : '')}>
-          <b className="ch-num">{r.toPar == null ? <NoData /> : formatToPar(r.toPar)}</b>
-          {/* The score travels into the review's hero over the push (E-6, lib/share-morph.ts). */}
-          <em className="ch-num" data-ch-share="round-score">
+          {/* The score leads, to par under it, as every other rounds list reads (EAR-C86). It travels into the review's hero over the
+              push (E-6, lib/share-morph.ts). */}
+          <b className="ch-num" data-ch-share="round-score">
             {r.score}
-          </em>
+          </b>
+          <em className="ch-num">{r.toPar == null ? <NoData /> : formatToPar(r.toPar)}</em>
         </span>
       }
       href={open.href ?? undefined}
@@ -299,7 +300,7 @@ function TeamRoundsTable({ groups, by, earlierAt }: { groups: Array<{ group: Rou
         </div>
       </div>
       {groups.map(({ group: g, rows }, i) => (
-        <div key={g.key} role="rowgroup" aria-labelledby={`${groupId(g)}-t`}>
+        <div key={g.key} role="rowgroup" aria-labelledby={`${groupId(g)}-t`} style={{ '--ch-trd-n': rows.length } as CSSProperties}>
           {i === earlierAt && (
             <div className="ch-trd-earlier" role="row">
               <span role="cell" aria-colspan={by === 'month' ? 7 : 6}>
@@ -335,9 +336,10 @@ function practiceDays(rounds: readonly ChTeamRound[]): Array<{ date: string; rou
   return [...days].map(([date, rs]) => ({ date, rounds: rs })).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
-/** The best of some rounds: the lowest to par, else the lowest score. */
-function bestRound(rounds: readonly ChTeamRound[]): ChTeamRound | null {
-  return rounds.reduce<ChTeamRound | null>((m, r) => (m == null || (r.toPar ?? Infinity) < (m.toPar ?? Infinity) || (r.toPar == null && m.toPar == null && r.score < m.score) ? r : m), null);
+/** The best of some rounds: a full eighteen before a nine (1 under for nine holes doesn't beat even par for eighteen), then the lowest to par, else the lowest score. */
+export function bestRound(rounds: readonly ChTeamRound[]): ChTeamRound | null {
+  const full = rounds.filter((r) => r.holes >= 18);
+  return (full.length ? full : rounds).reduce<ChTeamRound | null>((m, r) => (m == null || (r.toPar ?? Infinity) < (m.toPar ?? Infinity) || (r.toPar == null && m.toPar == null && r.score < m.score) ? r : m), null);
 }
 
 /** The day's players as first names, every one of them: "Cole, Dylan, Owen, Theo" (the row truncates, the names don't fold into "+1"). */
@@ -762,8 +764,9 @@ export function TeamRounds({
       ) : first ? (
         board(first, { flat: true, limit: picked ? undefined : featureRows, kicker: picked ? `Latest event for ${firstName(pickedName ?? '')}` : 'Latest event' })
       ) : null;
-    // Desktop: Practice stands beside the feature card (the design's top row); with no feature it follows the boards, as on the phone.
-    const beside = !phone && feature != null;
+    // Desktop: Practice stands beside the feature card (the design's top row); with no feature it follows the boards, as on the phone,
+    // and with no practice the feature card has the whole row (EAR-C31).
+    const beside = !phone && feature != null && prac != null;
     return (
       <>
         {beside ? (

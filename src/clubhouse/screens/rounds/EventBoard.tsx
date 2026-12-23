@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { entryPosition } from '../../data/team-events';
-import type { ChEventEntry, ChTeamEvent } from '../../data/team-rounds-shape';
+import type { ChEventEntry, ChEventRound, ChTeamEvent } from '../../data/team-rounds-shape';
 import { formatToPar } from '../../lib/format';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
@@ -19,8 +19,9 @@ import { shortName } from '../../lib/names';
 /**
  * One event's leaderboard on Team rounds (RD-004): Pos | Player | one plate per round | Total, ranked by the qualifier
  * page's rule (data/team-events.ts). Two looks: the plain board (a section on the canvas, a card for the table) and the
- * feature (the latest event's board flat on the green card, with its kicker, title and foot). Each player's row is one link
- * to the latest round that player has in the event.
+ * feature (the latest event's board flat on the green card, with its kicker, title and foot). Every round a player has is a
+ * link (RND-C40): on desktop each plate opens its round and the rest of the row opens the latest one; on the phone a row of one
+ * round opens it, and a longer row opens to its rounds.
  */
 
 /** A round cell prints its to par (the design page's boards); `strokes` would print the 72 instead. The fill is by to par either way. */
@@ -33,9 +34,9 @@ export function plateTone(toPar: number | null): 'u2' | 'u1' | 'lv' | 'o1' | 'o2
 }
 
 /** One score plate: the number is always there, so the tint is never the only signal. */
-export function Plate({ toPar, text, className }: { toPar: number | null; text?: string; className?: string }) {
+export function Plate({ toPar, text, className, share = false }: { toPar: number | null; text?: string; className?: string; /** The figure its link carries into the round. */ share?: boolean }) {
   return (
-    <span className={`ch-trb-p is-${plateTone(toPar)}${className ? ` ${className}` : ''}`}>
+    <span data-ch-share={share ? 'round-score' : undefined} className={`ch-trb-p is-${plateTone(toPar)}${className ? ` ${className}` : ''}`}>
       <b className="ch-num">{text ?? (toPar == null ? '–' : formatToPar(toPar))}</b>
     </span>
   );
@@ -52,15 +53,29 @@ export function dateRange(start: string, end: string): string {
   return sm === em ? `${a}–${ed}` : `${a}–${MONTHS[em - 1]} ${ed}`;
 }
 
-/** The lowest round on the board: "Team low −2 · Theo, round 2" (a tie keeps the later round). Null when no round has a to par. */
+const isNine = (r: Pick<ChEventRound, 'holes'>) => r.holes === 9;
+
+/**
+ * The lowest round on the board: "Team low −2 · Theo, round 2" (a tie keeps the later round). A nine counts only when nobody has a
+ * full round, and then says so: 1 under for nine holes doesn't beat even par for eighteen. Null when no round has a to par.
+ */
 export function teamLow(event: ChTeamEvent): string | null {
-  let best: { toPar: number; who: string; n: number } | null = null;
-  for (const e of event.board) {
-    for (const r of e.rounds) {
-      if (r.toPar != null && (best == null || r.toPar <= best.toPar)) best = { toPar: r.toPar, who: e.player, n: r.n };
-    }
-  }
-  return best ? `Team low ${formatToPar(best.toPar)} · ${firstName(best.who)}, round ${best.n}` : null;
+  const all = event.board.flatMap((e) => e.rounds.flatMap((r) => (r.toPar == null ? [] : [{ r, toPar: r.toPar, who: e.player }])));
+  const full = all.filter((x) => !isNine(x.r));
+  const from = full.length ? full : all;
+  if (!from.length) return null;
+  const best = from.reduce((a, b) => (b.toPar <= a.toPar ? b : a));
+  return `Team low ${formatToPar(best.toPar)} · ${firstName(best.who)}, round ${best.r.n}${isNine(best.r) ? ', 9 holes' : ''}`;
+}
+
+/** Which rounds on the board were nines: "9 holes: Cole round 1, Theo round 2.", a count past three; null when none was. */
+export function ninesNote(event: ChTeamEvent): string | null {
+  const all = event.board.flatMap((e) => e.rounds.map((r) => ({ r, who: e.player })));
+  const nines = all.filter((x) => isNine(x.r));
+  if (!nines.length) return null;
+  if (nines.length === all.length) return 'Every round was 9 holes.';
+  if (nines.length > 3) return `${nines.length} rounds were 9 holes.`;
+  return `9 holes: ${nines.map((x) => `${firstName(x.who)} round ${x.r.n}`).join(', ')}.`;
 }
 
 /** The roster of an event board the page keeps once a search narrows it: null keeps every player. */
@@ -105,6 +120,9 @@ export function unrankedNote(event: ChTeamEvent): string | null {
 
 export function EventBoard({ event, picked = null, flat = false, limit, folded, desk = false, kicker, filter = null, rowHref, onOpen }: EventBoardProps) {
   const [open, setOpen] = useState(false);
+  /** Phone: the players whose rows are open to their rounds. */
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set());
+  const ids = useId();
   const press = usePressPrefetch();
   const n = Math.max(1, event.board.reduce((m, e) => Math.max(m, e.rounds.length, 0), event.roundsPlanned ?? 0));
   const all = filter ? event.board.filter((e) => filter.has(e.playerId)) : event.board;
@@ -115,6 +133,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
   const gap = !!pickedRow && cut && !open && !top.includes(pickedRow);
   const rows = gap ? [...top, pickedRow] : top;
   const unranked = unrankedNote(event);
+  const nines = ninesNote(event);
   const folds = folded ?? n >= 5;
   const label = `${event.name} leaderboard, team order`;
   const lead = event.board.find((e) => e.status === 'ok' && e.position === 1)?.playerId ?? null;
@@ -139,6 +158,12 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
     const pos = entryPosition(e);
     const total = e.toPar == null ? '–' : formatToPar(e.toPar);
     const cls = 'ch-trb-r' + (href ? ' is-link' : '') + (picked === e.playerId ? ' is-me' : '') + (lead === e.playerId ? ' is-lead' : '') + (out ? ' is-out' : '');
+    // Desktop links each plate; the phone opens a row of two or more rounds to them, since a plate there is under a thumb's size.
+    const plateLinks = desk && href != null;
+    const toRounds = !desk && href != null && e.rounds.length > 1;
+    const isOpen = toRounds && shown.has(e.playerId);
+    const roundName = (r: ChEventRound) => `Round ${r.n}, ${e.player}, ${r.toPar == null ? (r.score ?? 'no score') : formatToPar(r.toPar)}${isNine(r) ? ', 9 holes' : ''}`;
+    const text = (r: ChEventRound) => (ROUND_CELL === 'strokes' && r.score != null ? String(r.score) : undefined);
     const body = (
       <>
         <span className="ch-trb-pos ch-num">{pos}</span>
@@ -162,24 +187,65 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
           {Array.from({ length: n }, (_, i) => {
             const r = e.rounds.find((x) => x.n === i + 1);
             if (!r) return out ? <span key={i} className="ch-trb-p is-out">—</span> : <Plate key={i} toPar={null} />;
-            return <Plate key={i} toPar={r.toPar} text={ROUND_CELL === 'strokes' && r.score != null ? String(r.score) : undefined} />;
+            const to = plateLinks ? rowHref(r.roundId) : null;
+            if (!to) return <Plate key={i} toPar={r.toPar} text={text(r)} />;
+            return (
+              <Link key={i} data-ctl="CTL-P011-178" prefetch={false} href={to} className={'ch-trb-rl' + (r === last ? ' is-row' : '')} aria-label={roundName(r)} onClick={() => onOpen?.(r.roundId, to)} {...press(to)}>
+                <Plate toPar={r.toPar} text={text(r)} share />
+              </Link>
+            );
           })}
         </span>
-        <span className={'ch-trb-tot ch-num' + (!out && e.toPar != null && e.toPar < 0 ? ' is-under' : '')}>{total}</span>
+        <span className={'ch-trb-tot ch-num' + (!out && e.toPar != null && e.toPar < 0 ? ' is-under' : '')}>
+          {total}
+          {desk && e.total != null && e.toPar != null && (
+            <small>
+              {e.total}
+              <span className="ch-sr-only"> strokes</span>
+            </small>
+          )}
+        </span>
       </>
     );
     const wdLabel = e.status === 'wd' ? `, withdrew${e.wdAfterHole != null ? ` after hole ${e.wdAfterHole}` : ''}` : e.status === 'dq' ? ', disqualified' : '';
     const named = `${pos}, ${e.player}${wdLabel}, ${total}`;
+    const style = { '--ch-trb-n': n } as CSSProperties;
+    const listId = `${ids}-${e.playerId}`;
     return (
       <PresenceRow key={e.playerId} as="li" className="ch-trb-li">
-        {href ? (
-          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={{ '--ch-trb-n': n } as CSSProperties} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
+        {toRounds ? (
+          <button data-ctl="CTL-P011-222" type="button" className={cls} style={style} aria-expanded={isOpen} aria-controls={isOpen ? listId : undefined} onClick={() => setShown((s) => (s.has(e.playerId) ? new Set([...s].filter((id) => id !== e.playerId)) : new Set([...s, e.playerId])))}>
+            {body}
+          </button>
+        ) : href && !plateLinks ? (
+          <Link data-ctl="CTL-P011-178" prefetch={false} href={href} className={cls} style={style} data-ch-share="round-score" onClick={() => last && onOpen?.(last.roundId, href)} {...press(href)}>
             {body}
           </Link>
         ) : (
-          <div className={cls} style={{ '--ch-trb-n': n } as CSSProperties} aria-label={named} role="group">
+          <div className={cls} style={style} aria-label={named} role="group">
             {body}
           </div>
+        )}
+        {isOpen && (
+          <ul id={listId} className="ch-trb-sub" aria-label={`${e.player}, rounds`}>
+            {e.rounds.map((r) => {
+              const to = rowHref(r.roundId);
+              if (!to) return null;
+              return (
+                <li key={r.roundId}>
+                  <Link data-ctl="CTL-P011-223" prefetch={false} href={to} className="ch-trb-subr" aria-label={roundName(r)} onClick={() => onOpen?.(r.roundId, to)} {...press(to)}>
+                    <span className="ch-trb-subr__n">
+                      Round {r.n}
+                      {isNine(r) && <small>9 holes</small>}
+                    </span>
+                    {r.score != null && <span className="ch-num">{r.score}</span>}
+                    <Plate toPar={r.toPar} share />
+                    <Icon icon={ChevronRight} size={16} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </PresenceRow>
     );
@@ -218,6 +284,11 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
       {unranked && (
         <p className="ch-trb-note" data-ch-code="CH-11926">
           {unranked}
+        </p>
+      )}
+      {nines && (
+        <p className="ch-trb-note" data-ch-code="CH-11947">
+          {nines}
         </p>
       )}
     </div>

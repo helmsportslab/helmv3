@@ -43,12 +43,21 @@ export interface ChTeamRound extends ChLibraryRound {
   qualifierRound?: number | null;
 }
 
+/** One round of a player's event: its number in the event, its card, and how many holes it was (nine never ranks as the best round over eighteen). */
+export interface ChEventRound {
+  n: number;
+  roundId: string;
+  score: number | null;
+  toPar: number | null;
+  holes: number | null;
+}
+
 /** One player's row on an event board. */
 export interface ChEventEntry {
   playerId: string;
   player: string;
   /** The rounds with a score, in round order. */
-  rounds: Array<{ n: number; roundId: string; score: number | null; toPar: number | null }>;
+  rounds: ChEventRound[];
   /** Strokes and to par over those rounds; null with no scored round (a WD with no card). */
   total: number | null;
   toPar: number | null;

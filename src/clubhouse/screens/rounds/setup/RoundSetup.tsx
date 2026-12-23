@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChartColumn, ChevronLeft, ChevronRight, MapPin, Search } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../../shell/nav';
@@ -38,7 +38,7 @@ export interface RoundSetupProps {
   liveShare?: LiveSharePorts;
   /** The player's open qualifiers, or null when they didn't load (CH-11211). */
   qualifiers: ChSetupQualifier[] | null;
-  /** Today in the team's timezone (YYYY-MM-DD), the latest date a round can have. */
+  /** Today (YYYY-MM-DD), the latest date a round can have; empty until the device's day is known, and the Date reads "Today". */
   today: string;
   /** Where Back goes (the Rounds library). */
   backHref: string;
@@ -85,7 +85,7 @@ function ScorecardHead() {
 export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onStarted, preselectQualifierId = null, preselectCourseId = null, glances = null, isOffline, viewerId = null }: RoundSetupProps) {
   // The list is read on the server (NewRound), so Try again re-runs the page's render (F-0013).
   const { refresh: retryQualifiers, refreshing: retryingQualifiers } = useRefresh();
-  const [form, setForm] = useState<ChSetupForm>({
+  const [kept, setForm] = useState<ChSetupForm>({
     pick: null,
     type: 'practice',
     date: today,
@@ -97,6 +97,12 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
     qualifierRound: null,
     saveCourse: false,
   });
+  // A form with no date chosen is for today, which a server render doesn't know yet (RND-C47): the date is filled in as it is read.
+  // A date the player emptied stays empty, and Start asks for it.
+  const [dateEmptied, setDateEmptied] = useState(false);
+  const form = useMemo<ChSetupForm>(() => (kept.date || dateEmptied ? kept : { ...kept, date: today }), [kept, dateEmptied, today]);
+  // Nine holes because the player said so, not because the last tees had nine (RND-C45).
+  const nineChosen = useRef(false);
   const [picker, setPicker] = useState<{ course: ChSetupCourse | null } | null>(null);
   const [adding, setAdding] = useState(false);
   const [holesLoad, setHolesLoad] = useState<HolesLoad>({ state: 'idle' });
@@ -116,9 +122,11 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
     if (!preselectQualifierId) {
       const draft = readSetupDraft(draftKey);
       if (draft) {
-        const kept = restoreSetupDraft(draft, qualifiers);
-        if (kept.type !== 'practice') typeChosen.current = true;
-        setForm(kept);
+        const back = restoreSetupDraft(draft, qualifiers);
+        if (back.type !== 'practice') typeChosen.current = true;
+        // Nine with a full card, or before any card, was chosen; nine with a nine hole card came with the tees.
+        nineChosen.current = back.count === 9 && !(back.holes.length > 0 && back.holes.length < 18);
+        setForm(back);
       }
     }
     // Mount only.
@@ -129,8 +137,8 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
       draftLoaded.current = true;
       return;
     }
-    writeSetupDraft(draftKey, form);
-  }, [draftKey, form]);
+    writeSetupDraft(draftKey, kept);
+  }, [draftKey, kept]);
   // A new round is a full-screen flow on the phone: the dock holds Start, and Back is in the band.
   usePhoneTabsHidden(true);
   // P011-D1: the band is the screen's own top bar (Back, the step), so the shell's top bar and bell go too.
@@ -149,7 +157,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
       if (n !== holesSeq.current) return;
       if (!r.ok) return setHolesLoad({ state: 'failed', error: r.error });
       setHolesLoad({ state: 'idle' });
-      setForm((f) => ({ ...f, holes: r.data, baseline: r.data.map((h) => ({ ...h })), count: r.data.length < 18 ? 9 : f.count, nine: 'front' }));
+      setForm((f) => ({ ...f, holes: r.data, baseline: r.data.map((h) => ({ ...h })), count: r.data.length < 18 || nineChosen.current ? 9 : 18, nine: 'front' }));
     },
     [ports],
   );
@@ -405,11 +413,15 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                     label="Date"
                     className="ch-rsu-in"
                     value={form.date}
-                    max={today}
-                    today={today}
-                    aria-invalid={form.date > today || undefined}
-                    data-ch-code={form.date > today ? 'CH-11109' : undefined}
-                    onChange={(d) => set({ date: d })}
+                    placeholder={dateEmptied ? undefined : 'Today'}
+                    max={today || undefined}
+                    today={today || undefined}
+                    aria-invalid={(today !== '' && form.date > today) || undefined}
+                    data-ch-code={today !== '' && form.date > today ? 'CH-11109' : undefined}
+                    onChange={(d) => {
+                      setDateEmptied(d === '');
+                      set({ date: d });
+                    }}
                   />
                 </div>
                 <div className="ch-rsu-field">
@@ -422,7 +434,10 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
                       { value: '9', label: '9 holes' },
                       { value: '18', label: '18 holes', disabled: form.holes.length > 0 && form.holes.length < 18 },
                     ]}
-                    onChange={(n) => set({ count: Number(n) as 9 | 18 })}
+                    onChange={(n) => {
+                      nineChosen.current = n === '9';
+                      set({ count: Number(n) as 9 | 18 });
+                    }}
                   />
                   {/* Why 18 is off: the card the tees came with has nine. */}
                   {form.holes.length > 0 && form.holes.length < 18 && <span className="ch-rsu-field__hint">These tees have 9 holes</span>}
@@ -524,7 +539,7 @@ export function RoundSetup({ ports, liveShare, qualifiers, today, backHref, onSt
               <ScorecardHead />
               {/* The hole numbers alone: grey bars beside them read as loading (wave 10). */}
               <div className="ch-rsu-hc__ghost" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => (
+                {Array.from({ length: form.count }, (_, i) => (
                   <span key={i}>
                     <b>{i + 1}</b>
                   </span>

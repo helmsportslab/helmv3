@@ -136,7 +136,7 @@ export function RoundEntrySkeleton() {
               </div>
             </div>
             <div className="ch-rsu-hc__ghost" aria-hidden="true">
-              {Array.from({ length: 9 }, (_, i) => (
+              {Array.from({ length: 18 }, (_, i) => (
                 <span key={i}>
                   <b>{i + 1}</b>
                 </span>

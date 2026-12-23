@@ -266,7 +266,7 @@ describe('buildTeamEvents: ranking', () => {
     const q = Q('q1', { num_rounds: 2 });
     const a = round('ava', '2026-09-10', 72, { type: 'qualifier', qualifierId: 'q1', qualifierRound: null });
     const [ev] = build([a], [], [q]).events;
-    expect(ev!.board[0]!.rounds).toEqual([{ n: 1, roundId: a.id, score: 72, toPar: 0 }]);
+    expect(ev!.board[0]!.rounds).toEqual([{ n: 1, roundId: a.id, score: 72, toPar: 0, holes: 18 }]);
   });
 });
 

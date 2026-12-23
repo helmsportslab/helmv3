@@ -1612,6 +1612,8 @@ a.ch-rd-sc:focus-visible {
   color: var(--ch-green-700);
 }
 .ch-rv-lie {
+  display: inline-flex;
+  align-items: center;
   margin-top: 4px;
   height: 22px;
   padding: 0 8px;
@@ -1836,7 +1838,7 @@ a.ch-rd-sc:focus-visible {
   letter-spacing: -0.01em;
   color: var(--ch-text-primary);
 }
-.ch-trd-score.is-under b {
+.ch-trd-score.is-under em {
   color: var(--ch-score-under);
 }
 .ch-trd-score em {
@@ -2049,12 +2051,13 @@ a.ch-trd-open:focus-visible {
 }
 /* The band that opens a month or a player: its name, and the count and average at the row's end. */
 /* F-0010: a season of team rounds is hundreds of rows, and the desktop book drew every one in the first frame. A month's or a
-   player's group off screen keeps the height it last drew (its band and its rows, 56px each, before it first draws). Everything a
+   player's group off screen keeps the height it last drew (before it first draws, its band and its own count of 56px rows, so the
+   scroll bar holds still). Everything a
    row draws is inside its own box (the tint, the hairline above it, the focus ring is inset), so the containment clips nothing;
    the desktop book only, which is a table (the phone's list is a Section per group). */
 .ch-trd-tbl > [role='rowgroup'][aria-labelledby] {
   content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
+  contain-intrinsic-size: auto calc(44px + 56px * var(--ch-trd-n, 8));
 }
 .ch-trd-grp {
   display: block;
@@ -4127,9 +4130,8 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzstage__tip {
   opacity: 0;
   translate: calc(var(--ch-rz-x, 0) * 1cqw) 4px;
-  transition:
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    translate var(--ch-dur-quick) var(--ch-ease-out);
+  /* It fades where it stands: sliding from the last dot, it crossed the dots between (RND-C34). */
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-rv .ch-rzstage__tip.is-on {
   opacity: 1;
@@ -6684,6 +6686,89 @@ button.ch-hip__row:focus-visible,
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
+/* A row that opens to its rounds (phone) is a button: the row's own look, none of the button's. */
+button.ch-trb-r {
+  width: 100%;
+  border: 0;
+  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+button.ch-trb-r.is-me {
+  background: var(--ch-bg-selected);
+}
+/* Desktop: each plate opens its round, above the latest one's link, which covers the whole row. */
+div.ch-trb-r.is-link {
+  position: relative;
+}
+.ch-trb-rl {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  color: inherit;
+  text-decoration: none;
+}
+.ch-trb-rl.is-row {
+  position: static;
+}
+.ch-trb-rl.is-row::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.ch-trb-rl:focus-visible {
+  outline: none;
+}
+.ch-trb-rl:focus-visible .ch-trb-p {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .ch-trb-rl:hover .ch-trb-p {
+    filter: brightness(0.96);
+  }
+}
+.ch-trb-tot small {
+  display: block;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+/* Phone: the rounds an opened row shows. */
+.ch-trb-sub {
+  margin: 0;
+  padding: 0 0 var(--ch-space-1);
+  list-style: none;
+}
+.ch-trb-subr {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  padding-inline: calc(var(--ch-trb-pad-l) + var(--ch-trb-pos) + var(--ch-space-2)) var(--ch-trb-pad-r);
+  font: var(--ch-type-callout);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-trb-subr__n {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  min-width: 0;
+}
+.ch-trb-subr__n small {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-trb-subr:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
 
 /* A score plate: the hole-map tints on to par; the number is always there, so colour is never the only signal. */
 .ch-trb-p {
@@ -6886,6 +6971,8 @@ button.ch-hip__row:focus-visible,
   color: var(--ch-champagne-300);
 }
 .ch-trb-board.is-flat .ch-trb-nm small,
+.ch-trb-board.is-flat .ch-trb-tot small,
+.ch-trb-board.is-flat .ch-trb-subr__n small,
 .ch-trb-board.is-flat .ch-trb-gap {
   color: var(--ch-on-green-ink-soft);
 }

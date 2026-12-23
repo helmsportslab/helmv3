@@ -116,7 +116,7 @@ same the Fairway entry runs, so the hint can never disagree with the button.
 | CH-11103 | A shot that can't happen (a 540-yard drive onto the green) | The reason, with no Confirm; Next shot stays off | `shotPlausibility` | round-tracking.test › CH-11103 |
 | CH-11104 | The distance isn't a number | "Enter the distance as a number, like 150." under a red-ringed box | `ShotEntry` | round-tracking.test › CH-11104 |
 | CH-11105 | A changed shot breaks a shot rule | In the sheet: the reason; a block disables Save, a warning turns it into "Save anyway" | `EditShotSheet`, `editedShotIssues` | preview |
-| CH-11106 | A hole reaches shot 12 | "Shot 12 of 15. 3 more before the limit."; at 15 "This is the most strokes a hole can record (15). Hole out or pick up." | `ShotEntry` | round-tracking.test › CH-11106 |
+| CH-11106 | A hole reaches shot 12 | "Shot 12 of 15. 3 more before the limit."; at 15 "This is the most strokes a hole can record (15). Finish the hole to move on." | `ShotEntry` | round-tracking.test › CH-11106 |
 | CH-11107 | A hole's yardage is missing or too long (1 to 999, the legacy editor's bounds) | The Start hint names it ("Hole 4 needs a yardage"); a wrong value rings its box | `setupBlocker`, `holeIssue`, `HoleConfig` | round-setup.test › CH-11109 (rules) |
 | CH-11108 | Adding a course: a step isn't complete | The footer names it ("Enter the course’s name", "Name the tees you’re playing", "A course rating is between 55 and 80", "Hole 1 needs a yardage"); Next waits | `addCourseIssue` | round-setup.test › CH-11108 |
 | CH-11109 | The round's date is after today | "The round’s date can’t be after today" in the dock; the date box is ringed; Start waits | `setupBlocker`, `RoundSetup` | round-setup.test › CH-11109 |

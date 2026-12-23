@@ -90,14 +90,20 @@ describe('112401 Round tracking: words', () => {
     expect(heroDistance(12, 'feet', 'yards')).toEqual({ figure: 12, words: 'feet to the hole' });
     expect(heroDistance(150, 'yards', 'meters')).toEqual({ figure: 137, words: 'meters to the pin' });
     expect([quickPicks('feet', 'yards'), quickPicks('feet', 'meters'), quickPicks('tee', 'yards')]).toEqual([
-      [5, 10, 15, 20, 30, 40],
-      [1, 2, 3, 5, 9, 12],
+      // Greens hit from the short grass leave mostly 8 to 25 feet (RND-C52).
+      [8, 10, 12, 15, 20, 25],
+      [2, 3, 4, 5, 6, 8],
       [120, 140, 160, 180],
+    ]);
+    // A miss around the green leaves 10 to 25 yards.
+    expect([quickPicks('approach', 'yards'), quickPicks('approach', 'meters')]).toEqual([
+      [10, 15, 20, 25],
+      [10, 15, 20, 25],
     ]);
     // A missed putt's leave: the short ones (wave 9).
     expect([quickPicks('putt', 'yards'), quickPicks('putt', 'meters')]).toEqual([
-      [2, 3, 4, 6, 8, 12],
-      [0.5, 1, 1.5, 2, 3, 4],
+      [2, 3, 4, 5, 6, 8],
+      [0.5, 1, 1.5, 2, 2.5, 3],
     ]);
   });
 });

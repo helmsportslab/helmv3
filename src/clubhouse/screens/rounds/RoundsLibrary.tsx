@@ -87,11 +87,13 @@ export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array
 }
 
 /** A "By course" group's header: a link row to the course page when the group is a course (P-7 E3), else plain. */
-function GroupHead({ href, name, children }: { href: string | null; name: string; children: ReactNode }) {
+function GroupHead({ href, children }: { href: string | null; children: ReactNode }) {
   if (!href) return <div className="ch-rd-grp__h">{children}</div>;
   return (
-    <Link data-ctl="CTL-P011-049" prefetch={false} className="ch-rd-grp__h is-link" href={href} aria-label={`${name}: your history here`}>
+    <Link data-ctl="CTL-P011-049" prefetch={false} className="ch-rd-grp__h is-link" href={href}>
       {children}
+      {/* The words come after the figures: a label in place of them left the count and average unread (EAR-C58). */}
+      <span className="ch-sr-only">Your history here</span>
       <Icon icon={ChevronRight} size={16} className="ch-rd-grp__go" />
     </Link>
   );
@@ -395,7 +397,7 @@ export function RoundsLibrary({
                   const full = g.rounds.filter((r) => r.holes === 18 && r.countable !== false && countsTowardAverage(r));
                   return (
                     <section key={g.href ?? g.key} className="ch-rd-grp" aria-label={g.key}>
-                      <GroupHead data-ctl="CTL-P011-054" href={g.href ?? null} name={g.key}>
+                      <GroupHead data-ctl="CTL-P011-054" href={g.href ?? null}>
                         <h2>{g.key}</h2>
                         <span className="ch-rd-grp__rule" />
                         <MonthSpark rounds={g.rounds} />

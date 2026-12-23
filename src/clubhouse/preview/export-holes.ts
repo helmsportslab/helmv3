@@ -28,7 +28,7 @@ export function previewHoles(r: Pick<ChLibraryRound, 'id' | 'holes' | 'score' | 
       left += 1;
     }
   }
-  return pars.map((p, i) => ({ n: i + 1, par: p, score: scores[i]! }));
+  return pars.map((p, i) => ({ n: i + 1, par: p, score: scores[i]!, penalties: 0 }));
 }
 
 /** The preview's Export read: no server, the holes made up from the rounds the page holds. */

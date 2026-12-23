@@ -9,7 +9,6 @@ import { normalizeStartHole } from '@/lib/golf/round-session/play-order';
 import { browserSharePorts } from '../../../live/share-ports';
 import { haptic } from '../../../lib/haptics';
 import { useToast } from '../../../ui/Toast';
-import { RoundEntrySkeleton } from '../setup/RoundEntrySkeleton';
 import { clearSetupDraft, useSetupDraftKey } from '../setup/draft';
 import { RoundSetup } from '../setup/RoundSetup';
 import type { ChSetupPorts, ChSetupQualifier } from '../setup/shape';
@@ -244,15 +243,13 @@ export function NewRound({
           // The saved round's id lives in a ref: it is current at any render after the first save, which is when the sheet can open.
           sharing={{ roundId: engine.savedRoundIdRef.current, type: session.round.type ?? 'practice', ports: browserSharePorts }}
         />
-      ) : today === null ? (
-        // The device's day, known only after hydration: one frame on a push, the hydration wait on a direct load.
-        <RoundEntrySkeleton />
       ) : (
+        // Drawn at once with Practice, Today and 18 holes; the device's day fills in when it is known (RND-C47).
         <RoundSetup
           ports={setupPorts}
           liveShare={browserSharePorts}
           qualifiers={qualifiers}
-          today={today}
+          today={today ?? ''}
           backHref={LIBRARY}
           onStarted={() => undefined}
           preselectQualifierId={params.get('qualifier')}
