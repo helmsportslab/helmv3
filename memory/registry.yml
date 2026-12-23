@@ -1447,6 +1447,8 @@ features:
         - scripts/golf/coach-welcome/**
       db:
         - supabase/migrations/*auth*.sql
+        # Which terms a new account agreed to (held, 2026-12-24).
+        - supabase/migrations/20261224000000_golf_terms_agreements.sql
         - supabase/migrations/*user*.sql
         - supabase/migrations/*join*.sql
       tests:
