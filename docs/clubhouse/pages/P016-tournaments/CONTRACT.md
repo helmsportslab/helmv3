@@ -333,6 +333,9 @@ lanes whose Counting chip flipped and the team line's "n of m counting in", and 
 | 161602 | CH-16650 | `HOME_A_TOURNAMENT_ARRIVES_WHILE_THE_PAGE` | Home: a tournament arrives while the page is open (another tab or coach set it up; P-5 M9) |
 | 161603 | CH-16690 | `LINEUP_A_PLAYER_IS_ADDED_MOVED_OR` | Lineup: a player is added, moved or taken out (MO-10) |
 | 161604 | CH-16691 | `LIVE_ROUND_A_SCORE_CHANGES_WHO_COUNTS` | Live round: a score changes who counts (MO-14) |
+| 161605 | CH-16686 | `PLAYER_HOME_A_ROUND_WITH_EVERY_HOLE` | Player Home: a round with every hole in and not posted, today's or from any earlier day (home-02) |
+| 161606 | CH-16687 | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
+| 161607 | CH-16688 | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | The line under the course on either card (home-02) |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
 11604 CH-1604, 11605 CH-1605, 11606 CH-1606, 11607 CH-1607, 11608 CH-1608,

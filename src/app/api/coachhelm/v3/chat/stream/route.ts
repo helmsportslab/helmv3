@@ -41,6 +41,7 @@ import { classifyProviderFault, providerFaultSeverity } from '@/lib/admin/provid
 import { drainCollapsedCount, shouldEmit } from '@/lib/admin/emit-throttle';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/rate-limit';
 import { AI_CONSENT_REFUSAL, hasAiConsent } from '@/lib/coachhelm/ai-consent';
+import { readPlayersWhoDeclinedAi } from '@/lib/coachhelm/ai-consent-admin';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { linkProposalsToMessage, runOwnerFor } from '@/lib/coachhelm/v3/chat/action-runs';
 import { chatCoachOf } from '@/lib/coachhelm/v3/chat/chat-coach';
@@ -50,7 +51,7 @@ import { turnContext } from '@/lib/coachhelm/v3/chat/context/screen-context';
 import { CHAT_MAX_STEPS, MissingModelKeyError, anthropicModelClient, callPromptTokens, chatFeatures, onLongCard, profileFor, promptTokens, turnCostUsd, type UsageTotals } from '@/lib/coachhelm/v3/chat/engine/model';
 import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, eventsForStoredParts, pendingDecisionKeys, retryBegan, stillAnswering, type ChatErrorKind, type ChatEvent, type ChatScreenEcho } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { stopTurn } from '@/lib/coachhelm/v3/chat/engine/running';
-import { loadConversation, loadTurn, markRetried, markStopped, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
+import { leftOutNow, loadConversation, loadTurn, markRetried, markStopped, replayable, stopWasAsked, type LoadedConversation, type TurnRow } from '@/lib/coachhelm/v3/chat/engine/store';
 import { chatTurnResponse, type TurnInput, type TurnSummary } from '@/lib/coachhelm/v3/chat/engine/turn';
 import type { ChatSurface, PlayerChatContext, ScreenLoaders } from '@/lib/coachhelm/v3/chat/engine/tool';
 import { groundingCheck } from '@/lib/coachhelm/v3/chat/grounding';
@@ -148,18 +149,22 @@ async function teamDistance(sb: Sb, who: { timezone: string; roster: ReadonlyArr
 }
 
 /** A coach's loaders: every screen of their team. */
-function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; timezone: string; roster: ReadonlyArray<{ id: string }> }): ScreenLoaders {
+function coachScreenLoaders(sb: Sb, who: { team_id: string; coach_id: string; timezone: string; roster: ReadonlyArray<{ id: string }>; ai_left_out?: ReadonlyArray<{ id: string }> }): ScreenLoaders {
   const teamId = who.team_id;
   const timezone = who.timezone;
+  // A team figure is worked out without the players who said no to AI: taking them out of the finished average afterwards can't be done.
+  const left = (who.ai_left_out ?? []).map((p) => p.id);
+  const readable = { timezone, roster: who.roster.filter((p) => !left.includes(p.id)) };
+  const without = left.length > 0 ? { excludePlayerIds: left } : {};
   return {
     playerFigures: orNull((ids, window, scope) => (scope ? filteredFigures(sb, timezone, ids, window, scope) : loadPlayersFigures(sb, { timezone }, ids, window))),
     puttBands: orNull((id, window) => loadPlayerPuttBands(sb, { timezone }, id, window)),
-    teamStrokesGained: orNull((window) => loadTeamStrokesGained(sb, { timezone, playerIds: who.roster.map((p) => p.id) }, window)),
-    playerStats: orNull((playerId, w, scope) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
-    teamStats: orNull((w, scope) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope) })),
-    teamDistance: orNull((w, scope) => teamDistance(sb, who, w, scope)),
+    teamStrokesGained: orNull((window) => loadTeamStrokesGained(sb, { timezone, playerIds: readable.roster.map((p) => p.id) }, window)),
+    playerStats: orNull((playerId, w, scope) => loadPlayerProfile({ viewer: 'coach', teamId, playerId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope), ...without })),
+    teamStats: orNull((w, scope) => loadTeamStats({ teamId, window: w === 'season' ? 'season' : 'last10', filter: statsFilter(w, scope), ...without })),
+    teamDistance: orNull((w, scope) => teamDistance(sb, readable, w, scope)),
     roster: orNull(() => loadRoster({ teamId, coachId: who.coach_id })),
-    teamRounds: orNull(() => loadTeamRounds({ teamId })),
+    teamRounds: orNull(() => loadTeamRounds({ teamId, ...without })),
     qualifierList: orNull(() => loadQualifierList({ role: 'coach', teamId, playerId: null })),
     qualifierBoard: orNull((qualifierId) => loadQualifierDetail({ role: 'coach', teamId, playerId: null, qualifierId })),
     roundReview: orNull((roundId) => loadRoundReview(roundId, { role: 'coach', teamId })),
@@ -387,12 +392,16 @@ export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   const earlyConversationId = parsed.success ? parsed.data.conversation_id : null;
   const admin = createAdminClient();
-  const [helmGate, rl, existing, loadedOrError] = await Promise.all([
+  const [helmGate, rl, existing, loadedOrError, saidNo] = await Promise.all([
     isCoachHelmEnabledForCoach(ctx.coach_id, undefined, ctx.team_id),
     checkRateLimit(`coachhelm:chat:${ctx.coach_id}`, RATE_LIMITS.COACHHELM_CHAT),
     earlyConversationId ? getConversation(supabase, earlyConversationId) : null,
     earlyConversationId ? loadConversation(supabase, earlyConversationId).catch((err: unknown) => (err instanceof Error ? err : new Error('history'))) : null,
+    readPlayersWhoDeclinedAi(ctx.roster.map((p) => p.id), admin),
   ]);
+  // A player who said no to AI has their rounds left out of every read this turn makes (`ai-left-out.ts`); one whose choice couldn't be read too.
+  const leftOut = ctx.roster.flatMap((p) => (saidNo.declined.has(p.id) ? [{ id: p.id, name: p.name }] : saidNo.unread.has(p.id) ? [{ id: p.id, name: p.name, unread: true as const }] : []));
+  if (leftOut.length > 0) ctx = { ...ctx, ai_left_out: leftOut };
   // CoachHelm switched off (globally, for the coach or for the team) answers nothing here either; the gate fails closed on a lookup error.
   if (!helmGate.effectivelyEnabled) return refuse(403, 'CoachHelm is off for your team.', 'off');
   if (!parsed.success) return refuse(400, 'Bad request', null);
@@ -544,12 +553,12 @@ export async function POST(req: NextRequest) {
       openPlan = where.screen?.plan?.id ?? null;
       screenEcho = where.screen?.place ? { screen: where.screen.screen, label: where.screen.place.name } : null;
       // "First" is the first turn that stays in the stored history: a failed first attempt leaves only its question behind, so its retry
-      // still carries the notes.
-      const firstTurn = !loaded.rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
+      // still carries the notes. So does a turn whose earlier ones may not be sent again: they took the notes with them.
+      const firstTurn = !replayable(loaded, leftOutNow(ctx, loaded)).rows.some((r) => r.role === 'assistant' && r.status !== 'failed');
       const line = [where.line, toneSentence(knows)].filter(Boolean).join(' ');
       // Only where the surface offers the read the sentence names.
       verified = tools.some((t) => t.name === 'get_verified_answer') ? matchVerified(input.text, ctx.roster) : null;
-      turnNote = [firstTurn ? firstTurnNotes(knows) : null, line, verified ? verifiedHint(verified) : null].filter(Boolean).join('\n\n');
+      turnNote = [firstTurn ? firstTurnNotes(knows, ctx) : null, line, verified ? verifiedHint(verified) : null].filter(Boolean).join('\n\n');
     }
     // The model this surface runs on. A coach's three surfaces share one, so a conversation never changes model between them.
     const profile = profileFor(surface);

@@ -64,6 +64,14 @@ function distancesChain(afterFt: number, nextBeforeFt: number): boolean {
   return Math.abs(afterFt - nextBeforeFt) <= tolerance;
 }
 
+function spotsChain(cur: ContinuityShot, next: ContinuityShot): boolean {
+  if (cur.distance_to_hole_after == null || next.distance_to_hole_before == null) return false;
+  return distancesChain(
+    toFeet(cur.distance_to_hole_after, cur.distance_unit_after),
+    toFeet(next.distance_to_hole_before, next.distance_unit_before),
+  );
+}
+
 export function findShotChainDiscontinuities(
   groups: ReadonlyArray<{ hole_number: number; shots: ReadonlyArray<ContinuityShot> }>,
 ): ShotChainDiscontinuity[] {
@@ -77,7 +85,9 @@ export function findShotChainDiscontinuities(
       if (cur.is_penalty || cur.lie_after === 'penalty') continue;
       if (next.is_penalty && next.penalty_type && STROKE_AND_DISTANCE.has(next.penalty_type)) continue;
 
-      if (cur.lie_after && next.lie_before && !liesChain(cur.lie_after, next.lie_before)) {
+      // A water / unplayable drop may be in another lie than the shot finished in, at the distance the shot finished.
+      const droppedElsewhere = next.is_penalty === true && spotsChain(cur, next);
+      if (!droppedElsewhere && cur.lie_after && next.lie_before && !liesChain(cur.lie_after, next.lie_before)) {
         out.push({
           hole_number: group.hole_number,
           shot_number: cur.shot_number,

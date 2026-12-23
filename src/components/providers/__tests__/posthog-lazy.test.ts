@@ -67,6 +67,8 @@ describe('createPostHogLoader', () => {
       // Security review of #2988 (M1): no session recording anywhere, and autocapture without the text on screen.
       disable_session_recording: true,
       mask_all_text: true,
+      // Reset, join and invite addresses hold a working code (private-links.test.tsx has the cases).
+      before_send: expect.any(Function),
     });
   });
 

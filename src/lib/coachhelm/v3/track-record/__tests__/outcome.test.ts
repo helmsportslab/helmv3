@@ -18,6 +18,7 @@ const recheck = (outcome: RecheckRecord['outcome'], computed_at = '2026-10-10T00
   outcome,
   min_n: 20,
   computed_at,
+  since: '2026-09-20T00:00:00Z',
 });
 
 const conflict = (role: 'winner' | 'retired' | 'paired', kind: 'opposing_direction' | 'opposing_strategy' = 'opposing_direction') => ({
@@ -40,6 +41,13 @@ describe('readOutcomeFromLifecycle', () => {
   it('takes the newest recheck’s answer', () => {
     expect(readOutcomeFromLifecycle({ checkpoints_seen: 1, recheck: recheck('holds') })).toEqual({ outcome: 'held', at: '2026-10-10T00:00:00Z' });
     expect(readOutcomeFromLifecycle({ checkpoints_seen: 2, checkpoints_held: 1, recheck: recheck('cleared') })).toEqual({ outcome: 'cleared', at: '2026-10-10T00:00:00Z' });
+  });
+
+  it('leaves out a recheck saved before the rule, which graded the read on its own rounds', () => {
+    const { since: _, ...old } = recheck('holds');
+    expect(readOutcomeFromLifecycle({ checkpoints_seen: 2, checkpoints_held: 2, recheck: old })).toBeNull();
+    expect(readOutcomeFromLifecycle({ checkpoints_seen: 2, cleared_at: '2026-10-02T00:00:00Z', recheck: { ...old, outcome: 'cleared' } })).toBeNull();
+    expect(readOutcomeFromLifecycle({ checkpoints_seen: 2, recheck: old, conflict: conflict('retired') })?.outcome).toBe('contradicted');
   });
 
   it('a retired read on an opposing direction is contradicted, whatever the recheck said; a winner or a strategy pair is not', () => {

@@ -3,12 +3,9 @@
  * WinLossDialog.tsx — modal a11y consistency (audit: modals lacking
  * useFocusTrap)
  * ----------------------------------------------------------------------------
- * WinLossDialog already had a manual Escape-key useEffect and a backdrop
- * click target, but no Tab-cycle focus trap, no body scroll lock, and its
- * dismiss paths were additionally gated behind `!submitting` (inconsistent
- * with every sibling dialog, which always allow Escape/backdrop to close).
- * Locks in the now-consistent, always-available dismiss paths via the
- * shared useFocusTrap hook.
+ * WinLossDialog once had its own Escape listener and backdrop, with no focus
+ * trap and no scroll lock. It is now a CrmDialog, where Radix owns all four.
+ * Locks in that Escape and a click outside still close it.
  * ========================================================================== */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@/test/utils';
@@ -69,7 +66,10 @@ describe('WinLossDialog — a11y dismiss paths', () => {
     const { user } = render(
       <WinLossDialog coach={COACH} newStatus="lost" onClose={onClose} onSubmit={vi.fn()} />
     );
-    await user.click(screen.getByRole('button', { name: 'Close dialog' }));
+    // The page behind it, not a key: Radix closes on a press anywhere outside the dialog.
+    const backdrop = screen.getByRole('dialog').previousElementSibling!;
+    expect(backdrop).toHaveClass('fixed', 'inset-0');
+    await user.click(backdrop);
     expect(onClose).toHaveBeenCalled();
   });
 });

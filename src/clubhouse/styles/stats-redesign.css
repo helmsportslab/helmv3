@@ -503,6 +503,15 @@
   border-radius: var(--ch-radius-full);
   transform-origin: 0 50%;
 }
+/* The dot scale's two ends, under the track: inset by the row's label and figure columns. */
+.ch-shs-cmp-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  padding-inline: calc(78 * var(--ch-type-k) + 8px) calc(36 * var(--ch-type-k) + 8px);
+  font: var(--ch-type-footnote);
+  color: var(--ch-shs-s-ink-2);
+}
 /* A figure that is not a rate is a dot on its measure's fixed span, better to the right, never a length (CH-04). */
 .ch-shs-cmp-track.is-dot {
   position: relative;

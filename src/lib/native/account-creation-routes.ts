@@ -3,13 +3,12 @@
  * not sign up on the app and never will"; App Review has refused it before).
  * Accounts are made on the web; the app only signs in.
  *
- * Universal links (public/.well-known/apple-app-site-association) send every
- * /golf/* address into the app (the app is GolfHelm only; /baseball/* left
- * the file on 2026-12-16), so an emailed invite or team-code link would
- * otherwise open sign-up inside it. The proxy and updateSession send the
- * app's requests for these paths to sign in instead. Covers sign-up,
- * team-code join and staff-invite join for every sport the web view can
- * still reach by navigating.
+ * Universal links (public/.well-known/apple-app-site-association) send
+ * /golf/* addresses into the app, except the golf paths listed here and in
+ * NATIVE_LEAD_FORM_PREFIXES: those stay in Safari, where a join link keeps its
+ * team code. Add a golf path here and there together (a test compares them).
+ * The proxy and updateSession still send the app's own requests for these
+ * paths to sign in, for the ones the web view reaches by navigating.
  */
 export const NATIVE_ACCOUNT_CREATION_PREFIXES = [
   '/golf/signup',
