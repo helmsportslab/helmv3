@@ -68,11 +68,16 @@ export interface PageCheck {
 const ROLES = { head: 'head_coach', associate: 'associate_head_coach', assistant: 'assistant_coach', director: 'director', other: null } as const;
 /** The longest title the table takes. */
 const TITLE = 200;
+/** The longest other job it takes. A longer one is refused, and the whole school's read with it. */
+const JOB = 40;
 
 const programOf = (teams: readonly Team[]): Program | null => (teams.length === 2 ? 'both' : teams[0] ?? null);
 const known = (value: string | null | undefined) => trimmed(value ?? '') || null;
 const addressOf = (coach: CoachOnFile) => known(coach.email)?.toLowerCase() ?? null;
 const refTo = ({ id, name, school, is_archived }: CoachOnFile): CoachRef => ({ coach_id: id, name, school: trimmed(school), archived: is_archived });
+
+/** The job in the room there is for it, cut at a word. */
+const shortJob = (job: string) => (job.length <= JOB ? job : `${cutTo(job, JOB - 1).replace(/(?<=\S)\s+\S*$/, '')}…`);
 
 /** `crm`: every coach in it, archived ones too, because an address can be on file at another school. */
 export function findChanges(school: SchoolOnFile, read: SchoolRead, crm: readonly CoachOnFile[]): { changes: Change[]; checks: PageCheck[] } {
@@ -90,7 +95,7 @@ export function findChanges(school: SchoolOnFile, read: SchoolRead, crm: readonl
     if (person) {
       checks.push({ coachId: coach.id, listed: true, page: person.page });
       const job = !golf && couldTell(coach, read) ? otherJob(coach, person) : null;
-      if (job) changes.push({ key: `gone:${coach.id}:${job.toLowerCase()}`, kind: 'not_listed', coachId: coach.id, oldValue: coach.name, newValue: job, person: null, page: person.page });
+      if (job) changes.push({ key: `gone:${coach.id}:${job.toLowerCase()}`, kind: 'not_listed', coachId: coach.id, oldValue: coach.name, newValue: shortJob(job), person: null, page: person.page });
       else changes.push(...differences(coach, person, school, crm), ...(golf ? golfDifferences(coach, golf, read.settled) : []));
       continue;
     }
