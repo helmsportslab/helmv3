@@ -4189,7 +4189,7 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   pointer-events: none;
 }
 
-/* CH-1915: the line under a loading screen that has stood for 4 seconds, and its Try again at 10 (shell/StallLine.tsx). */
+/* CH-1916: the line under a loading screen that has stood for 4 seconds, and its Try again at 10 (shell/StallLine.tsx). */
 .ch-stall {
   display: grid;
   justify-items: center;

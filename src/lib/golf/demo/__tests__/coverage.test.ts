@@ -60,6 +60,12 @@ describe('checkDemoCoverage', () => {
     const snap = tamper('golf_rounds', (rs) => rs.filter((r) => String(r.round_date) < '2026-10-01'));
     expect(failing(snap)).toContain('fresh-rounds');
   });
+
+  it('catches a stale team in a break too (DD-03)', () => {
+    const winter: DemoSnapshot = { today: '2026-12-22', tables: { ...clean.tables, golf_events: [] } };
+    expect(failing(winter)).toEqual(expect.arrayContaining(['fresh-rounds', 'upcoming-events']));
+    expect(checkDemoCoverage(winter).ok).toBe(false);
+  });
 });
 
 describe('wrongWeekdays (DD-18)', () => {

@@ -16,7 +16,7 @@ export const STALL_RETRY_MS = 10_000;
 const reloadPage = () => window.location.reload();
 
 /**
- * A stalled load says so (CH-1915): one quiet line under the loading screen after 4 seconds, and Try again under it after
+ * A stalled load says so (CH-1916): one quiet line under the loading screen after 4 seconds, and Try again under it after
  * 10. Both go the moment the page arrives. The first press asks for the page again inside the app, so nothing else on
  * screen is lost; if the page is still missing 10 seconds later, the next press loads it afresh. The words are a status,
  * so VoiceOver reads them once.
@@ -73,7 +73,7 @@ export function StallLine({
 
   if (stage === 'none') return null;
   return (
-    <div className="ch-stall" data-ch-code="CH-1915">
+    <div className="ch-stall" data-ch-code="CH-1916">
       <p role="status">{offline ? OFFLINE_LINE : 'Still loading. This is taking longer than usual.'}</p>
       {stage === 'stuck' && (
         <Button data-ctl="CTL-P001-090" leftIcon={RotateCw} onClick={retry} busy={asking}>

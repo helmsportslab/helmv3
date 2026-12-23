@@ -248,12 +248,12 @@ export function CommandLayer({
   useEffect(() => {
     if (!palette || !noSearch) return;
     setPalette(false);
-    toast({ tone: 'error', title: 'Search didn’t open', body: 'Check your connection and try again.', code: 'CH-1201' });
+    toast({ tone: 'error', title: 'Search didn’t open', body: 'Try again.', code: 'CH-1201' });
   }, [palette, noSearch, toast]);
   useEffect(() => {
     if (!help || !noShortcuts) return;
     setHelp(false);
-    toast({ tone: 'error', title: 'Shortcuts didn’t open', body: 'Check your connection and try again.', code: 'CH-1201' });
+    toast({ tone: 'error', title: 'Shortcuts didn’t open', body: 'Try again.', code: 'CH-1201' });
   }, [help, noShortcuts, toast]);
 
   if (!desktop) return null;

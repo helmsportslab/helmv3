@@ -79,7 +79,7 @@ export function BellBriefing({
 
       {failed ? (
         <div className="ch-bb__plate">
-          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing is lost." onRetry={onRetry} />
+          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={onRetry} />
         </div>
       ) : items === null ? (
         <BellSkeleton />

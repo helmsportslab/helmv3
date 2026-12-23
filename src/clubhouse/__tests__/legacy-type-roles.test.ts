@@ -52,7 +52,7 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-16 (#2958): the empty-conversation hello card's read in messages-details.css went with the card.
     // 2026-12-22: the shared switch's label reads the role (it was body, then calendar.css's 14 step once that sheet arrived).
     // 2026-12-22 (ALL-C23): the sidebar's label reads the role; it was a font shorthand of its own, 14 on a 14 line.
-    expect(reads.length).toBe(280);
+    expect(reads.length).toBe(277);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -72,7 +72,6 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
 const STEP_READS: Record<string, number> = {
   'styles/auth.css': 1,
   'styles/calendar.css': 85,
-  'styles/coachhelm-ask-look.css': 37,
   'styles/component-playground.css': 3,
   'styles/controls.css': 28,
   'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this

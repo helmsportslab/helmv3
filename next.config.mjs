@@ -315,6 +315,8 @@ const nextConfig = {
   // ==========================================================================
   async redirects() {
     return [
+      // What people type for the live demo. The query goes along, so an invite's ?ref= still fills in the address.
+      { source: '/demo', destination: '/golf/demo', permanent: false },
       {
         // The legacy GolfHelm admin console. Helm Bridge (`/admin`) is the
         // admin dashboard now, so nothing should land here — a super-admin

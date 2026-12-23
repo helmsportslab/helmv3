@@ -27,7 +27,7 @@ export function BellPane(props: BellSheetProps) {
           </header>
           {failed && props.open ? (
             <div className="ch-bb__plate">
-              <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing is lost." onRetry={retry} />
+              <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={retry} />
             </div>
           ) : (
             <BellSkeleton />

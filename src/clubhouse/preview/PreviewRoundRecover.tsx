@@ -28,7 +28,7 @@ function copies(state: string | undefined): ChDeviceCopy[] {
   const first = copy('one', 'Pine Hollow Golf Club', 11, 18);
   if (state === 'one') return [first];
   if (state === 'long') return [copy('long', 'The Country Club at Old Pine Hollow Lakes, Championship Course', 17, 95), first];
-  return [first, copy('two', 'Mill Creek', 18, 60 * 26, { source: 'modern-indexeddb', syncStatus: 'failed', syncError: 'The connection dropped.' }), copy('three', 'Carver Links', 4, 60 * 50)];
+  return [first, copy('two', 'Mill Creek', 18, 60 * 26, { source: 'modern-indexeddb', syncStatus: 'failed', syncError: 'That save did not go through.' }), copy('three', 'Carver Links', 4, 60 * 50)];
 }
 
 /** Recover a round over a made-up device scan (`?state=one | empty | long | unreadable | partial | failwrites`). */

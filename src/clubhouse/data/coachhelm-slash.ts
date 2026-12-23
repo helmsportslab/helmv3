@@ -10,10 +10,10 @@ const LINEUP: ChAskSlash = { command: '/lineup', label: 'Set a lineup', seed: 'S
 const RECAP: ChAskSlash = { command: '/recap', label: 'Recap a round', seed: 'Recap the latest round' };
 const COMPARE: ChAskSlash = { command: '/compare', label: 'Compare players', seed: 'Compare ' };
 
-/** A player gets /recap alone (CP-55). /plan and /lineup follow their own flags (CP-36, CP-38). */
-export function askSlashCommands({ player, plans, lineup }: { player: boolean; plans: boolean; lineup: boolean }): ChAskSlash[] {
+/** A player gets /recap alone (CP-55). A coach gets all four (CP-36, CP-38). */
+export function askSlashCommands({ player }: { player: boolean }): ChAskSlash[] {
   if (player) return [RECAP];
-  return [...(plans ? [PLAN] : []), ...(lineup ? [LINEUP] : []), RECAP, COMPARE];
+  return [PLAN, LINEUP, RECAP, COMPARE];
 }
 
 /** What's typed after a `/` that is the whole text, or null when the text isn't a command being typed. */

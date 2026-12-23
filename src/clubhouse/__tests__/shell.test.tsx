@@ -1298,7 +1298,12 @@ describe('Shell · demo pricing nudge', () => {
       </ClubhouseFrame>,
     );
     expect(window.sessionStorage.getItem(TOUR)).toBe('1');
+    // CH-1915: the welcome comes first, and nothing done in it counts towards the nudge.
+    expect(screen.getByRole('dialog', { name: `Welcome to ${coach.teamName}` })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /See who’s losing shots/ }).getAttribute('href')).toBe('/golf/dashboard/stats');
+    tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Look around on my own' }));
     tapEight();
     expect(window.sessionStorage.getItem(NUDGED)).toBe('1');
   });

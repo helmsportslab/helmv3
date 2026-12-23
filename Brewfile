@@ -32,8 +32,7 @@ brew "markdownlint-cli2"
 brew "ruff"
 brew "uv"                    # installs the pinned Python linters, see below
 
-# CI and payments
-brew "circleci"
+# Payments
 tap "stripe/stripe-cli"
 brew "stripe/stripe-cli/stripe"
 

@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
 import type { Words } from '@/lib/crm/compose-email';
+import { DESIGNS } from '@/lib/crm/email-designs';
 import type { EmailResult } from '@/lib/crm/email-results';
 import { lintTemplate, type Fix } from '@/lib/crm/spam-compliance';
 import { STARTERS, starterWords } from '@/lib/crm/starter-templates';
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { CRM_ICON_ACTION_CLASS, CRM_PRIMARY_ACTION_CLASS, CRM_SECONDARY_ACTION_CLASS } from '../page-contracts';
 import { daysAgo } from './coaches/coach-words';
 import { useEmailKit } from './email/email-kit';
-import { readyId } from './email/what-to-write';
+import { choiceIsTalk, designId, readyId, wordsFor } from './email/what-to-write';
 import { errorText } from './error-text';
 import { MailFrame, PaneHead } from './inbox/MailFrame';
 import { share } from './results/numbers';
@@ -35,7 +36,7 @@ import { outreachAudience } from './templates/audience';
 import { EmailChecks } from './templates/EmailChecks';
 import { EmailPreview } from './templates/EmailPreview';
 import { NEW_TEMPLATE, TemplateDialog, type TemplateDraft } from './templates/TemplateDialog';
-import { formatWords, isConversation, MOMENTS, purposeWords } from './templates/template-words';
+import { formatWords, MOMENTS, purposeWords } from './templates/template-words';
 
 interface Row {
   /** Its choice in the writing window (what-to-write.ts). */
@@ -44,14 +45,16 @@ interface Row {
   line: string;
   category: TemplateCategory;
   words: Words;
-  /** Left out for a ready-written one, which can't be changed, only copied. */
+  /** Left out for one of ours, which can't be changed, only copied. */
   template?: CrmEmailTemplate;
+  /** What ours is called in the list. */
+  ours?: 'Ready-written' | 'Designed';
 }
 
 const draftOf = ({ name, category, words, template }: Row): TemplateDraft => ({ name, category, ...words, is_default: template?.is_default ?? false });
 
 export function TemplateManager({ start = null, onOpenSettings }: { /** The one to open on. */ start?: string | null; onOpenSettings: () => void }) {
-  const { coaches, templates: list, putAway = [], details, settings, write } = useEmailKit();
+  const { coaches, templates: list, putAway = [], details, settings, write, writeMany } = useEmailKit();
   const results = useLoad(useCallback(() => getEmailResults(), []));
   const [away, setAway] = useState(() => putAway.some((t) => t.id === start));
   const [typed, setTyped] = useState('');
@@ -66,7 +69,8 @@ export function TemplateManager({ start = null, onOpenSettings }: { /** The one 
   const rows = useMemo<Row[]>(
     () => [
       ...[...(list.data ?? []), ...putAway].map((t) => ({ id: t.id, name: t.name, line: t.subject, category: t.category, words: { subject: t.subject, body: t.body, format: t.format }, template: t })),
-      ...STARTERS.map((s) => ({ id: readyId(s), name: s.name, line: s.when, category: s.category, words: starterWords(s, settings) })),
+      ...STARTERS.map((s) => ({ id: readyId(s), name: s.name, line: s.when, category: s.category, words: starterWords(s, settings), ours: 'Ready-written' as const })),
+      ...DESIGNS.map((d) => ({ id: designId(d), name: d.name, line: d.when, category: d.category, words: wordsFor(designId(d), [], settings), ours: 'Designed' as const })),
     ],
     [list.data, putAway, settings],
   );
@@ -86,7 +90,7 @@ export function TemplateManager({ start = null, onOpenSettings }: { /** The one 
   const toFix = useMemo(
     () => new Map(rows.filter((r) => r.template && !r.template.archived_at).map((r) => [
       r.id,
-      lintTemplate({ ...r.words, conversation: isConversation(r.category), postalAddress: settings.postalAddress, audience })
+      lintTemplate({ ...r.words, conversation: choiceIsTalk(r.id, [r.template!]), postalAddress: settings.postalAddress, audience })
         .checks.filter((c) => c.level === 'fail' && (c.id !== 'address' || settings.postalAddress !== '')).length,
     ])),
     [rows, settings.postalAddress, audience],
@@ -132,7 +136,7 @@ export function TemplateManager({ start = null, onOpenSettings }: { /** The one 
               <span className="crm-row-name flex-1">{r.name}</span>
               {fixes > 0 ? <span className="crm-row-when crm-late">{fixes} to fix</span>
                 : r.template?.is_default ? <span className="crm-row-when">Usual one</span>
-                : !r.template && <span className="crm-row-when">Ready-written</span>}
+                : r.ours && <span className="crm-row-when">{r.ours}</span>}
             </span>
             <span className="crm-row-line">{sent && sent.sent > 0 ? ledTo(sent) : r.line}</span>
           </span>
@@ -199,7 +203,12 @@ export function TemplateManager({ start = null, onOpenSettings }: { /** The one 
             >
               {template?.archived_at
                 ? <Button variant="ghost" disabled={busy} onClick={() => void move(template, false)} className={CRM_SECONDARY_ACTION_CLASS}>Bring back</Button>
-                : <Button variant="ghost" disabled={busy} onClick={() => setUsing(shown)} className={CRM_SECONDARY_ACTION_CLASS}>Write to a coach</Button>}
+                : (
+                  <>
+                    {writeMany && <Button variant="ghost" disabled={busy} onClick={() => writeMany(shown.id)} className={CRM_SECONDARY_ACTION_CLASS}>Write to many</Button>}
+                    <Button variant="ghost" disabled={busy} onClick={() => setUsing(shown)} className={CRM_SECONDARY_ACTION_CLASS}>Write to a coach</Button>
+                  </>
+                )}
               {template
                 ? <Button variant="ghost" disabled={busy} onClick={() => setEditing({ id: template.id, draft: draftOf(shown) })} className={CRM_SECONDARY_ACTION_CLASS}>Edit</Button>
                 : <Button variant="ghost" onClick={() => setEditing({ draft: draftOf(shown) })} className={CRM_SECONDARY_ACTION_CLASS}>Copy and edit</Button>}
@@ -228,7 +237,7 @@ export function TemplateManager({ start = null, onOpenSettings }: { /** The one 
               <EmailPreview words={shown.words} />
               <EmailChecks
                 words={shown.words}
-                conversation={isConversation(shown.category)}
+                conversation={choiceIsTalk(shown.id, template ? [template] : [])}
                 audience={audience}
                 onFix={template && ((fix) => setEditing({ id: template.id, draft: draftOf(shown), fix }))}
               />
