@@ -422,7 +422,7 @@ export function PhotosAndFiles({ api, conv }: { api: ChMessagesApi; conv: ChConv
   return (
     <section className="ch-msp-panel ch-msv-files ch-msd-lcard" aria-label="Photos and files">
       <header className="ch-msv-members__h ch-msd-lcard__h">
-        <b className="ch-num">Photos and files{files?.length ? ` · ${total.toLocaleString('en-US')}` : ''}</b>
+        <b className="ch-num">Photos and files{files?.length ? ` · ${new Intl.NumberFormat('en-US').format(total)}` : ''}</b>
         {more && (
           <button data-ctl="CTL-P007-038" type="button" className="ch-msd-link" onClick={() => setAll(true)}>
             See all

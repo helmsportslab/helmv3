@@ -2,6 +2,7 @@
 // One file on purpose: project.pbxproj is never edited by hand, so the glass and appearance owners stay here.
 import Capacitor
 import UIKit
+import UserNotifications
 import WebKit
 
 /// Custom CAPBridgeViewController that monitors web navigation.
@@ -69,6 +70,8 @@ class GolfBridgeViewController: CAPBridgeViewController {
         // iOS navigation stack (Capacitor leaves this WKWebView default off).
         webView?.configuration.userContentController.add(
             HelmNavMessageHandler(owner: self), name: Self.navMessageName)
+        webView?.configuration.userContentController.add(
+            HelmBadgeMessageHandler(), name: HelmBadgeMessageHandler.name)
         installGlass()
         applySwipeBack()
         applyReduceTransparency()
@@ -376,6 +379,18 @@ private final class HelmNavMessageHandler: NSObject, WKScriptMessageHandler {
         if let handles = body["webSwipe"] as? Bool {
             owner?.setWebHandlesSwipe(handles)
         }
+    }
+}
+
+/// Item 18: the page's unread count for the app icon (src/lib/native/app-badge.ts posts `{ count: Int }`). A push sets
+/// the same number while the app is closed. Without badge permission iOS ignores it.
+private final class HelmBadgeMessageHandler: NSObject, WKScriptMessageHandler {
+    static let name = "helmBadge"
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any], let count = body["count"] as? Int
+        else { return }
+        UNUserNotificationCenter.current().setBadgeCount(max(0, count), withCompletionHandler: nil)
     }
 }
 

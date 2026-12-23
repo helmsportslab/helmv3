@@ -575,3 +575,30 @@ describe('sendPushNotification — a failure names a golf recipient, so the Brid
     expect((deliverCall[1] as { sport?: string }).sport).toBeUndefined();
   });
 });
+
+// Item 18: no push carried the app icon's number.
+describe('sendPushNotification — the app icon number', () => {
+  beforeEach(() => getUserNotificationPreferencesMock.mockClear());
+  afterEach(() => {
+    vi.doUnmock('@/lib/notifications/app-badge-count');
+    vi.resetModules();
+  });
+
+  const send = async (count: number | null) => {
+    const invokeMock = makeFunctionsInvokeMock(null);
+    const fromMock = makeDeviceTokensFromMock({ tokens: [{ token: 'live-token-1234567890', platform: 'ios' }], updateSpy: vi.fn() });
+    vi.doMock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: fromMock, functions: { invoke: invokeMock } }) }));
+    vi.doMock('@/lib/notifications/app-badge-count', () => ({ appBadgeCount: vi.fn(async () => count) }));
+    const { sendPushNotification } = await import('@/lib/notifications/push');
+    await sendPushNotification('task_reminder', 'user-1', { taskTitle: 'Log rounds' });
+    return (invokeMock.mock.calls as unknown as Array<[string, { body: Record<string, unknown> }]>)[0]![1].body;
+  };
+
+  it('sends the count with the push', async () => {
+    expect(await send(7)).toMatchObject({ badge: 7 });
+  });
+
+  it('sends none when it could not be told, so the icon keeps what it had', async () => {
+    expect(await send(null)).not.toHaveProperty('badge');
+  });
+});

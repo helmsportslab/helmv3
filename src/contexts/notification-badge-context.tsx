@@ -1,5 +1,6 @@
 'use client';
 
+import { setAppIconBadge } from '@/lib/native/app-badge';
 import { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useGolfUser } from '@/contexts/golf-user-context';
 import { markAnnouncementsSeen as markSeenAction } from '@/app/golf/actions/player-notifications';
@@ -96,6 +97,8 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
   const [calendarNotifications, setCalendarNotifications] = useState(0);
   const [coachhelm, setCoachhelm] = useState(0);
   const [notificationsUnread, setNotificationsUnread] = useState(0);
+  // Whether the message counts and the bell's have each been read once: the icon keeps its number until then.
+  const [countsRead, setCountsRead] = useState({ messages: false, bell: false });
   const [unseenAnnouncements, setUnseenAnnouncements] = useState<GolfAnnouncementMeta[]>([]);
   const isVisibleRef = useRef(true);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -176,6 +179,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
           setTravel((prev) => next.unseenTravel ?? prev);
           setCalendarNotifications((prev) => next.calendarNotifications ?? prev);
           setUnseenAnnouncements(next.unseenAnnouncements);
+          if (next.unreadMessages != null && next.calendarNotifications != null) setCountsRead((r) => (r.messages ? r : { ...r, messages: true }));
         }
       } else if (isCoach) {
         const result = bundle.coach;
@@ -194,6 +198,7 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
           setMessageChats((prev) => nextCoachChats ?? prev);
           const nextCoachCalendar = result.data.calendarNotifications;
           setCalendarNotifications((prev) => nextCoachCalendar ?? prev);
+          if (nextCoachUnread != null && nextCoachCalendar != null) setCountsRead((r) => (r.messages ? r : { ...r, messages: true }));
           setAnnouncements(0);
           setTasks(0);
           setTravel(0);
@@ -222,7 +227,10 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
       } else {
         // A failed count holds the last value, as messages do: 0 hid the badge and disabled Mark all read while the
         // list still had unread rows (audit 2026-10-31).
-        if (unread?.success) setNotificationsUnread(unread.data?.unread ?? 0);
+        if (unread?.success) {
+          setNotificationsUnread(unread.data?.unread ?? 0);
+          setCountsRead((r) => (r.bell ? r : { ...r, bell: true }));
+        }
       }
     } catch (err) {
       if (process.env.NODE_ENV === 'development') console.error(err);
@@ -285,6 +293,12 @@ export function NotificationBadgeProvider({ children }: { children: React.ReactN
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [isActive, fetchCounts]);
+
+  // Item 18: the app icon carries unread messages plus the bell's number (which leaves chat rows out), set on open and
+  // again as they are read.
+  useEffect(() => {
+    if (isActive && countsRead.messages && countsRead.bell) setAppIconBadge(messages + notificationsUnread + calendarNotifications);
+  }, [isActive, countsRead, messages, notificationsUnread, calendarNotifications]);
 
   const value = useMemo<NotificationBadges>(() => {
     if (!isActive) return EMPTY_BADGES;

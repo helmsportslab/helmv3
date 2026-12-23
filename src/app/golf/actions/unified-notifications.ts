@@ -60,7 +60,7 @@ import {
   groupChatRows,
   type ChatName,
 } from './unified-notifications-model';
-import { BELL_CHAT_TYPE, bellCalendarUnread } from '@/lib/golf/bell-unread';
+import { BELL_CHAT_TYPE, bellCalendarUnread, countsAsUnread } from '@/lib/golf/bell-unread';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { describeError } from '@/lib/utils/describe-error';
 
@@ -94,9 +94,6 @@ export interface UnifiedNotificationsResult {
 // ============================================================================
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
-
-/** SET-C7: a CoachHelm row older than the calendar's cutoff no longer counts as unread; every other kind still does. */
-const countsAsUnread = () => `data->>coachhelm_category.is.null,created_at.gte.${calendarUnreadCutoffIso()}`;
 
 const RECEIPT_EXPIRY_SCAN_LIMIT = 500;
 /** Ids of the user's CoachHelm receipts whose insight is no longer visible,

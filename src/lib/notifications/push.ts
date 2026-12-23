@@ -1,4 +1,5 @@
 import { describeError } from '@/lib/utils/describe-error';
+import { appBadgeCount } from './app-badge-count';
 import 'server-only';
 
 /**
@@ -448,6 +449,9 @@ export async function sendPushNotificationDirect(
       return { success: true };
     }
 
+    // The app icon's number (item 18): counted once for this person, and left out when it can't be told.
+    const badge = await appBadgeCount(supabase, userId);
+
     // Send to each device token via the Edge Function — invoked through the
     // admin client so the service-role auth travels inside the client instead
     // of a raw key in a hand-built header (helmv3-service-role-outside-admin).
@@ -479,6 +483,7 @@ export async function sendPushNotificationDirect(
             body: payload.body,
             data: payload.data,
             ...extras,
+            ...(badge === null ? {} : { badge }),
           },
         });
         observeEdgeInvoke({

@@ -261,3 +261,40 @@ describe('NotificationBadgeProvider — one consolidated badge action', () => {
     expect(bundleMock).not.toHaveBeenCalled();
   });
 });
+
+// Item 18: the app icon's number is set from the counts, and only once they have been read.
+describe('NotificationBadgeProvider — the app icon number', () => {
+  const posted: number[] = [];
+  beforeEach(() => {
+    vi.useFakeTimers();
+    posted.length = 0;
+    bundleMock.mockReset();
+    (window as unknown as { webkit: unknown }).webkit = { messageHandlers: { helmBadge: { postMessage: (b: { count: number }) => posted.push(b.count) } } };
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    userRef.current = PLAYER;
+  });
+  afterEach(() => {
+    delete (window as unknown as { webkit?: unknown }).webkit;
+    vi.useRealTimers();
+  });
+
+  it('is the unread messages plus the bell, set once both are read and again when they change', async () => {
+    bundleMock.mockResolvedValueOnce(playerCounts({ unreadMessages: 3, calendarNotifications: 2 })).mockResolvedValue(playerCounts({ unreadMessages: 0, calendarNotifications: 2 }));
+    render(<NotificationBadgeProvider><Probe /></NotificationBadgeProvider>);
+    expect(posted).toEqual([]);
+    await flush();
+    // 3 messages, 4 bell notices, 2 calendar rows (which leave messages out).
+    expect(posted).toEqual([9]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(45_000);
+    });
+    expect(posted).toEqual([9, 6]);
+  });
+
+  it('is left alone while the counts have not been read', async () => {
+    bundleMock.mockResolvedValue(playerCounts({ unreadMessages: null }));
+    render(<NotificationBadgeProvider><Probe /></NotificationBadgeProvider>);
+    await flush();
+    expect(posted).toEqual([]);
+  });
+});

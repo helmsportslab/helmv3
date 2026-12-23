@@ -1,5 +1,6 @@
 'use client';
 
+import { setAppIconBadge } from '@/lib/native/app-badge';
 import { createClient } from '@/lib/supabase/client';
 import { clearAllCachedResources } from '@/lib/golf/client-resource-cache';
 import { clearPrivateServiceWorkerCaches } from '@/lib/offline/private-caches';
@@ -88,6 +89,8 @@ export async function chSignOut(): Promise<boolean> {
   const teardown = Promise.resolve(teardownDeviceTokenOnSignOut()).catch(() => undefined);
   await Promise.race([teardown, new Promise((done) => window.setTimeout(done, CH_PUSH_TEARDOWN_WAIT_MS))]);
   await chEndSession('settings.session', { keepUnsent: answer === null });
+  // Item 18: a signed out phone keeps no number on its icon.
+  setAppIconBadge(0);
   window.location.replace('/golf/login');
   return true;
 }

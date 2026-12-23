@@ -3,6 +3,9 @@ import { calendarUnreadCutoffIso } from '@/app/golf/actions/unified-notification
 /** A chat message is counted by Messages, so the bell's number leaves its row out. The row stays in the bell's list. */
 export const BELL_CHAT_TYPE = 'message';
 
+/** SET-C7: which `notifications` rows count as unread. A CoachHelm row older than the calendar's cutoff no longer does; every other kind still does. */
+export const countsAsUnread = () => `data->>coachhelm_category.is.null,created_at.gte.${calendarUnreadCutoffIso()}`;
+
 interface HeadCount extends PromiseLike<{ count: number | null; error: unknown }> {
   eq(column: string, value: string): HeadCount;
   neq(column: string, value: string): HeadCount;

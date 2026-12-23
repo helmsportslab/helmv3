@@ -45,6 +45,8 @@ interface PushRequest {
   ttlSeconds?: number;
   /** Android channel id. Must already exist on the client or the post is dropped silently on API 26+. */
   channelId?: string;
+  /** Unread count for the launcher's icon badge, where the launcher shows one. Omit to leave it as it is. */
+  badge?: number;
 }
 
 function b64url(input: string | Uint8Array): string {
@@ -163,6 +165,7 @@ Deno.serve(withObservedRequest("send-fcm-push", async (req: Request) => {
       collapseId,
       ttlSeconds,
       channelId,
+      badge,
     } = await req.json() as PushRequest;
 
     if (!deviceToken || !title) {
@@ -199,6 +202,7 @@ Deno.serve(withObservedRequest("send-fcm-push", async (req: Request) => {
             // three in sync.
             channel_id: channelId ?? "helm_default",
             default_sound: true,
+            ...(badge !== undefined ? { notification_count: badge } : {}),
           },
         },
       },
