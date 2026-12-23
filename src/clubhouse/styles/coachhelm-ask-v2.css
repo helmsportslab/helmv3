@@ -719,7 +719,8 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-ak-wlrow { display: flex; align-items: center; min-width: 0; min-height: 28px; }
 .ch-ak-wl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; font: var(--ch-type-subhead); color: var(--ch-text-secondary); letter-spacing: var(--ch-track-15); text-align: left; }
 .ch-ak-wl .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A running line reads in the primary ink, still: no shimmer passes over the words (MOT-14). */
+/* A running line here reads in the primary ink, still (MOT-14). Ask's own thinking line, in the flow, does shimmer (Nick's pick,
+   RD-010, coachhelm-ask-a.css). */
 .ch-ak-wl .t.shim { color: var(--ch-text-primary); }
 .ch-ak-wl.is-sum { position: relative; min-height: 28px; cursor: pointer; }
 .ch-ak-wl.is-sum::after { content: ''; position: absolute; inset: -8px -8px; }

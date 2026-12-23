@@ -192,6 +192,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
                       {(onRename || onDelete) && (
                         <Menu
                           label={`${c.title}: options`}
+                          className="ch-ask-menu"
                           width={200}
                           items={[
                             ...(onRename ? [{ label: 'Rename', icon: Pencil, onSelect: () => setRenaming(c.id) }] : []),

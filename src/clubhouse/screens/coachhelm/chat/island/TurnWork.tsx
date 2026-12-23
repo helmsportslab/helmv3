@@ -64,12 +64,19 @@ export function TurnWork({ model, summary, meta, words, instead = null, open, al
   return (
     <section className={'ch-ak-isl ch-aka-work' + (shown ? ' is-open' : '') + (model.live ? ' is-live' : '')} role="group" aria-label="What CoachHelm did" data-ch-code="CH-13860">
       {/* One element for the turn's whole life, with the key laid over it: the ring never restarts when the first step makes the line a control. */}
-      <div className="hd">
+      <div className="hd" data-working={over ? undefined : ''}>
         <StepMark state={!over ? 'active' : model.stopped ? 'stopped' : missed ? 'failed' : 'done'} />
         {/* Keyed by its words: a change of activity is a new line fading in, not letters swapping in place. */}
         {title && (
           <span key={title} className="t" aria-hidden={lines || undefined}>
             {title}
+            {/* The thinking words' passing light: a second set of the same words in full ink behind a soft window that travels
+                over them. It is drawn from the attribute, so nothing is read or found twice. */}
+            {!over && (
+              <span className="ch-aka-shim" aria-hidden="true">
+                <span className="ch-aka-shim__in" data-words={title} />
+              </span>
+            )}
             {/* What it came to keeps to the last word: a title on two lines never leaves it alone at the far edge. */}
             {over && !model.live && meta && (
               <span className="m is-meta ch-num" aria-hidden="true">

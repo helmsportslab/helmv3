@@ -8,11 +8,29 @@ const ask = readFileSync(join(styles, 'coachhelm-ask-a.css'), 'utf8').replace(/\
 const tokens = readFileSync(join(styles, 'tokens.css'), 'utf8');
 
 describe('option A motion', () => {
-  it('adds no keyframes of its own: every animation is motion.css’s ch-arrive', () => {
+  // RD-010 (Nick's pick, 23 Dec 2026) adds one thing to "everything is ch-arrive": the thinking words shimmer.
+  it('adds no keyframes of its own: every animation is motion.css’s ch-arrive, plus the thinking words’ one shimmer', () => {
     expect(ask).not.toMatch(/@keyframes/);
     const names = [...ask.matchAll(/(?<![\w-])animation:\s*([a-z-]+)/g)].map((m) => m[1]).filter((n) => n !== 'none');
     expect(names.length).toBeGreaterThanOrEqual(9);
-    expect(new Set(names)).toEqual(new Set(['ch-arrive']));
+    expect(new Set(names)).toEqual(new Set(['ch-arrive', 'ch-ask-shimmer']));
+    expect([...ask.matchAll(/ch-ask-shimmer/g)]).toHaveLength(1);
+    expect([...ask.matchAll(/\binfinite\b/g)]).toHaveLength(1);
+  });
+
+  it('the shimmer is transform only, on a token, and is gone under Reduce Motion, Animations off and forced colours', () => {
+    const motion = readFileSync(join(styles, 'motion.css'), 'utf8');
+    expect(motion).toMatch(/@keyframes ch-ask-shimmer \{\s*from \{\s*transform: translateX\(-100%\);\s*\}\s*to \{\s*transform: translateX\(100%\);\s*\}\s*\}/);
+    // The words run the same beat backwards, so only the window of light moves.
+    expect(ask).toMatch(/\.ch-aka-shim__in \{\s*animation-direction: reverse;\s*\}/);
+    expect(tokens).toContain('--ch-ask-dur-shimmer: 1.8s');
+    expect(tokens).toContain('--ch-ask-dur-shimmer: 0s');
+    const gone = [...ask.matchAll(/([^{}]*\.ch-aka-shim)\s*\{\s*display: none;\s*\}/g)].map((m) => m[1]!);
+    expect(gone.some((s) => s.includes("[data-motion='off']"))).toBe(true);
+    for (const query of ['prefers-reduced-motion: reduce', 'forced-colors: active']) {
+      const block = ask.slice(ask.lastIndexOf(`@media (${query})`));
+      expect(block, query).toMatch(/\.ch-aka-shim \{\s*display: none;/);
+    }
   });
 
   it('names its three new beats as tokens, and Animations off zeroes them', () => {

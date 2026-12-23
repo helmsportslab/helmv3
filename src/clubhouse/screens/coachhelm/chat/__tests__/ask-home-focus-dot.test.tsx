@@ -1,4 +1,5 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import '../../../../__tests__/dialog-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -12,6 +13,8 @@ afterEach(cleanup);
 const PLAYER: ChAskData = { ...PREVIEW_ASK_DATA, role: 'player', firstName: 'Jonah', suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS, allowance: 'plenty' };
 const rows = (focus: NonNullable<ChAskData['focus']>, phone = false) => {
   const { container } = render(<AskHomeA data={{ ...PLAYER, focus }} heroComposer={phone ? undefined : <div />} onAsk={() => undefined} />);
+  // The focus rows are in the sheet the home's line opens (RD-010).
+  fireEvent.click(container.querySelector('.ch-aka-line')!);
   return [...container.querySelectorAll('.ch-aka-cards.is-focus li button')];
 };
 

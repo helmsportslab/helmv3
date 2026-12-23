@@ -1742,6 +1742,17 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-dur-panel: 0ms;
   --ch-ask-dur-glow: 0ms;
   --ch-ask-step-home: 0ms;
+  --ch-ask-dur-hello: 0ms;
+  --ch-ask-dur-line: 0ms;
+  --ch-ask-step-hello: 0ms;
+  --ch-ask-dur-rise: 0ms;
+  --ch-ask-dur-blur: 0ms;
+  --ch-ask-dur-shimmer: 0s;
+  --ch-ask-dur-word: 0ms;
+  --ch-ask-dur-chart: 0ms;
+  --ch-ask-dur-points: 0ms;
+  --ch-ask-dur-swap: 0ms;
+  --ch-ask-dur-swap-scale: 0ms;
   --ch-ask-step-week: 0ms;
   --ch-ask-step-chip: 0ms;
   --ch-dur-pop-back: 0ms;
@@ -1857,11 +1868,35 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   }
 }
 
+/* Ask's Daylight glass (RD-010, the Build Doc's "Liquid Glass"): light only, on Ask only. Dark keeps the tokens above. The
+   Reduce Transparency and Increase Contrast blocks below restate the solid values on .ch-ask, or these would win over them
+   (they are declared on the element itself). :where keeps this at one class, so those blocks outrank it wherever they are. */
+:where(html:not([data-fw-theme='dark']) [data-ui='clubhouse']) .ch-ask:where(:not(.qc)) {
+  --ch-lg-filter: blur(14px) saturate(180%) brightness(1.04);
+  --ch-lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.38) 50%, rgb(255 255 255 / 0.5));
+  --ch-lg-rim: rgb(16 36 24 / 0.14);
+  --ch-lg-inner: inset 0 1.5px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.6);
+  --ch-lg-shadow: 0 1px 2px rgb(16 36 24 / 0.05), 0 10px 28px -6px rgb(16 36 24 / 0.18);
+  --ch-lg-shadow-focus: 0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow);
+}
+
 /* Reduce Transparency (P001-D1): every glass token turns opaque and the blur goes to nothing, so any surface built on
    the tokens follows. The OS setting arrives as the media query where the browser has it, and as
    html[data-reduce-transparency] where it does not (iOS WebKit; the iPhone app's native bridge sets it, wave 2). Keep
    these blocks after the phone and dark ones above, which they must beat. */
 @media (prefers-reduced-transparency: reduce) {
+  [data-ui='clubhouse'] .ch-ask,
+  [data-ui='clubhouse'].ch-menu.ch-ask-menu {
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
+    --ch-ask-a-pop-scrim: var(--ch-ask-a-page);
+    --ch-ask-a-pop-filter: none;
+    --ch-ask-a-pop-filter-desk: none;
+    --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+    --ch-ask-a-sheet-filter: none;
+  }
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-lg-filter: none;
@@ -1895,6 +1930,18 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   --ch-gl-scrim: rgb(0 0 0 / 0.5);
   --ch-gl-page-blur: 0px;
   }
+}
+:root[data-reduce-transparency] [data-ui='clubhouse'] .ch-ask,
+:root[data-reduce-transparency] [data-ui='clubhouse'].ch-menu.ch-ask-menu {
+  --ch-lg-filter: none;
+  --ch-lg-fill: var(--ch-input-bg);
+  --ch-lg-rim: var(--ch-input-edge);
+  --ch-lg-inner: 0 0 0 0 transparent;
+  --ch-ask-a-pop-scrim: var(--ch-ask-a-page);
+  --ch-ask-a-pop-filter: none;
+  --ch-ask-a-pop-filter-desk: none;
+  --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+  --ch-ask-a-sheet-filter: none;
 }
 :root[data-reduce-transparency] [data-ui='clubhouse'],
 :root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse'] {
@@ -1943,6 +1990,18 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 }
 
 @media (prefers-contrast: more) {
+  [data-ui='clubhouse'] .ch-ask,
+  [data-ui='clubhouse'].ch-menu.ch-ask-menu {
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
+    --ch-ask-a-pop-scrim: var(--ch-ask-a-page);
+    --ch-ask-a-pop-filter: none;
+    --ch-ask-a-pop-filter-desk: none;
+    --ch-ask-a-sheet-fill: var(--ch-ask-a-card);
+    --ch-ask-a-sheet-filter: none;
+  }
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
     --ch-lg-filter: none;
@@ -2399,10 +2458,93 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-ask-dur-panel: 420ms;
   --ch-ask-dur-glow: 1600ms;
   --ch-ask-step-home: 50ms;
+  --ch-ask-dur-hello: 300ms;
+  --ch-ask-dur-line: 360ms;
+  --ch-ask-step-hello: 45ms;
+  --ch-ask-dur-rise: 260ms;
+  --ch-ask-dur-blur: 220ms;
+  /* RD-010, "Thread, thinking and streaming": the shimmer over the thinking words (Nick's pick, 23 Dec 2026), a streamed word's
+     fade, and a live chart's draw and its points. */
+  --ch-ask-dur-shimmer: 1.8s;
+  --ch-ask-dur-word: 200ms;
+  --ch-ask-dur-chart: 700ms;
+  --ch-ask-dur-points: 300ms;
+  /* Send and Stop trade places: the glyphs cross over 150 ms and scale over 200. */
+  --ch-ask-dur-swap: 150ms;
+  --ch-ask-dur-swap-scale: 200ms;
   --ch-ask-step-week: 30ms;
   --ch-ask-step-chip: 120ms;
+  /* Daylight (RD-010, the Build Doc's "Look: Daylight"): a warmer page and a forest bleed that runs down from the top. Light
+     values here; the dark block below points each at today's tokens. */
+  --ch-ask-a-page: #f8f5ee;
+  /* The Chats column keeps the old paper. */
+  --ch-ask-a-chats: #fbf9f4;
+  --ch-ask-a-bleed-h: calc(250px + env(safe-area-inset-top, 0px));
+  --ch-ask-a-bleed: linear-gradient(180deg, #0b3a25 0, #0b3a25 env(safe-area-inset-top, 0px), #0f4a2f calc(env(safe-area-inset-top, 0px) + 56px), #2c7650 calc(env(safe-area-inset-top, 0px) + 100px),
+    #a9cdb2 calc(env(safe-area-inset-top, 0px) + 128px), #e6ece2 calc(env(safe-area-inset-top, 0px) + 168px), #f8f5ee calc(env(safe-area-inset-top, 0px) + 250px));
+  /* In a thread the same colours fade out by 150px, so the words scroll over paper. */
+  --ch-ask-a-bleed-thread: linear-gradient(180deg, #0b3a25 0, #0b3a25 env(safe-area-inset-top, 0px), #0f4a2f calc(env(safe-area-inset-top, 0px) + 56px), rgb(44 118 80 / 0.54) calc(env(safe-area-inset-top, 0px) + 100px),
+    rgb(169 205 178 / 0.24) calc(env(safe-area-inset-top, 0px) + 128px), rgb(169 205 178 / 0) calc(env(safe-area-inset-top, 0px) + 150px));
+  --ch-ask-a-bleed-desk: linear-gradient(180deg, #0b3a25 0, #0f4a2f 45px, #2c7650 80px, #a9cdb2 102px, #e6ece2 134px, #f8f5ee 200px);
+  --ch-ask-a-bleed-desk-thread: linear-gradient(180deg, #0b3a25 0, #0f4a2f 45px, rgb(44 118 80 / 0.54) 80px, rgb(169 205 178 / 0.24) 102px, rgb(169 205 178 / 0) 120px);
+  --ch-ask-a-row-rule: rgb(28 27 24 / 0.09);
+  --ch-ask-a-hair: rgb(28 27 24 / 0.1);
+  --ch-ask-a-card: #fffdf8;
+  --ch-ask-a-card-shadow: 0 0 0 1px rgb(28 27 24 / 0.08), 0 12px 28px -18px rgb(10 51 31 / 0.4);
+  --ch-ask-a-alt-ring: 0 0 0 1px rgb(28 27 24 / 0.2);
+  --ch-ask-a-follow-ring: 0 0 0 1px rgb(31 107 69 / 0.28);
+  --ch-ask-a-follow-ink: var(--ch-green-700);
+  --ch-ask-a-track: rgb(28 27 24 / 0.1);
+  --ch-ask-a-error: var(--ch-ask-a-losst);
+  --ch-ask-a-retry: var(--ch-green-500);
+  --ch-ask-a-send-idle: rgb(28 27 24 / 0.07);
+  --ch-ask-a-send-live: var(--ch-ask-a-ink);
+  --ch-ask-a-send-on: var(--ch-ask-a-sf);
+  --ch-ask-a-mark: var(--ch-green-500);
+  /* The desk's ring round a tapped box, and the pop-up look: a sheet of frosted paper over a page that is only blurred. */
+  --ch-ask-a-ring: 0 0 0 4px rgb(31 107 69 / 0.14);
+  --ch-ask-a-pop-scrim: transparent;
+  --ch-ask-a-pop-filter: blur(14px) saturate(110%);
+  --ch-ask-a-pop-filter-desk: blur(6px) saturate(110%);
+  --ch-ask-a-sheet-fill: rgb(253 251 244 / 0.94);
+  --ch-ask-a-sheet-filter: blur(30px) saturate(160%);
+  --ch-ask-a-sheet-shadow: 0 0 0 1px rgb(28 27 24 / 0.08), 0 30px 60px -20px rgb(10 51 31 / 0.45);
+  --ch-type-ask-hello: 600 calc(28 * var(--ch-type-k-read))/1.12 var(--ch-font-sans);
+  --ch-type-ask-line: 400 calc(16 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-line-desk: 400 calc(15 * var(--ch-type-k-read))/1.3 var(--ch-font-sans);
+  --ch-type-ask-question: 400 calc(16.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
+  --ch-type-ask-question-desk: 400 calc(15.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
+  --ch-type-ask-follow: 500 calc(14.5 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
+  --ch-type-ask-scope: 400 calc(14 * var(--ch-type-k-read))/1.35 var(--ch-font-sans);
 }
 html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-ask-a-page: #101411;
+  --ch-ask-a-chats: #101411;
+  /* Dark keeps today's tokens; only the bleed is new, over the dark page. */
+  --ch-ask-a-bleed: linear-gradient(180deg, #0b3a25, transparent calc(env(safe-area-inset-top, 0px) + 250px));
+  --ch-ask-a-bleed-thread: linear-gradient(180deg, #0b3a25, transparent calc(env(safe-area-inset-top, 0px) + 150px));
+  --ch-ask-a-bleed-desk: linear-gradient(180deg, #0b3a25, transparent 200px);
+  --ch-ask-a-bleed-desk-thread: linear-gradient(180deg, #0b3a25, transparent 120px);
+  --ch-ask-a-row-rule: var(--ch-ask-a-line);
+  --ch-ask-a-hair: var(--ch-ask-a-line);
+  --ch-ask-a-card: #1a1f1b;
+  --ch-ask-a-card-shadow: var(--ch-elevation-card);
+  --ch-ask-a-alt-ring: 0 0 0 1px var(--ch-ask-a-line2);
+  --ch-ask-a-follow-ring: 0 0 0 1px var(--ch-ask-a-line);
+  --ch-ask-a-follow-ink: var(--ch-ask-a-ink);
+  --ch-ask-a-track: var(--ch-ask-a-sf2);
+  --ch-ask-a-retry: var(--ch-ask-a-grf);
+  --ch-ask-a-send-idle: var(--ch-lg-key);
+  --ch-ask-a-send-live: var(--ch-ask-a-grf);
+  --ch-ask-a-send-on: var(--ch-ask-a-on-grf);
+  --ch-ask-a-mark: var(--ch-ask-a-gr);
+  --ch-ask-a-ring: 0 0 0 4px var(--ch-focus-halo);
+  --ch-ask-a-pop-scrim: var(--ch-scrim);
+  --ch-ask-a-pop-filter: none;
+  --ch-ask-a-pop-filter-desk: none;
+  --ch-ask-a-sheet-fill: var(--ch-ask-a-sf);
+  --ch-ask-a-sheet-filter: none;
+  --ch-ask-a-sheet-shadow: var(--ch-elevation-overlay);
   --ch-ask-a-bg: #101411;
   --ch-ask-a-sf: #1a1f1b;
   --ch-ask-a-sf2: #20261f;

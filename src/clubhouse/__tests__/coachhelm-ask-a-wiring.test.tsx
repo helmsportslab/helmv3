@@ -95,7 +95,8 @@ describe('option A cannot reach today’s page', () => {
     };
     const light = block("[data-ui='clubhouse'] {");
     const dark = block("html[data-fw-theme='dark'] [data-ui='clubhouse'] {");
-    expect(light.size).toBe(21);
+    // Daylight (RD-010) adds the page, the Chats column's paper and the card.
+    expect(light.size).toBe(24);
     expect([...light].filter((t) => t !== '--ch-ask-a-on-grf' && !dark.has(t))).toEqual([]);
   });
 });

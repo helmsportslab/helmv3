@@ -100,6 +100,17 @@
   }
 }
 
+/* Ask's thinking words (RD-010, Nick's pick, 23 Dec 2026): a soft light passes over them while the turn works. The window of
+   light runs this forward and the words inside it run it backward, so they stay put (styles/coachhelm-ask-a.css). */
+@keyframes ch-ask-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* The course view's ball: in, along its shot, and gone as it lands (opacity only; HoleMap moves it). */
 @keyframes ch-pass {
   0% {
