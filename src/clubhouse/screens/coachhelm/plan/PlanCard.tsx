@@ -13,7 +13,7 @@ import { flyPageToFolder, squashFolder } from '../chat/ask-flight';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { useChPhone } from '../../../lib/use-phone';
-import { type DrillRef, type PlanBlock, type PlanDraft } from '@/lib/coachhelm/v3/practice-plan/model';
+import { evenTurn, type DrillRef, type PlanBlock, type PlanDraft } from '@/lib/coachhelm/v3/practice-plan/model';
 import { listPlanFolders, savePracticePlanDraft, undoPracticePlanDraft } from '@/app/golf/actions/coachhelm-practice-plans';
 import { forgetSavedPlan, publishRequest, rememberSavedPlan, savedPlanFor, type SavedPlanRef } from './saved-plans';
 import { FormSheet } from '../../../ui/FormSheet';
@@ -110,7 +110,7 @@ const clock = (start: string | undefined, plus: number) => {
 };
 const placeOf = (b: PlanBlock) => ('place' in b ? b.place : '');
 const subOf = (b: PlanBlock, n: number) => {
-  if (b.kind === 'stations') return [b.stations[0]?.place, n ? `groups move every ${b.turnMin} min` : null].filter(Boolean).join(' · ');
+  if (b.kind === 'stations') return [b.stations[0]?.place, n ? (evenTurn(b) === null ? plural(b.turns, 'turn') : `groups move every ${evenTurn(b)} min`) : null].filter(Boolean).join(' · ');
   if (b.kind === 'course') return [`Holes ${b.holeFrom} to ${b.holeTo}`, b.format === 'stroke' ? 'stroke play' : b.format.replace('_', ' ')].join(' · ');
   return [placeOf(b), b.kind === 'team' ? 'everyone' : null].filter(Boolean).join(' · ');
 };
@@ -349,6 +349,7 @@ export function PlanCard({ plan, onSend, fresh = false }: { plan: PlanPartData; 
       coaches: plan.sheet?.coaches ?? [],
       names: new Map(Object.entries(plan.sheet?.names ?? {})),
       state: 'Draft · not published',
+      drills: new Map(Object.entries(plan.drills ?? {}).map(([k, d]) => [k, d.name])),
     },
     'coach',
   );

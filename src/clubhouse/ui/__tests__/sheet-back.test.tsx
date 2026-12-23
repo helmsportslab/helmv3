@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -169,5 +169,20 @@ describe('Back with a pop up open', () => {
     expect(location.pathname).toBe(PAGE);
     await back();
     expect(location.pathname).toBe(LIST);
+  });
+
+  it('closes the first pop up opened after a reload that left another one’s step behind', async () => {
+    // A reload: the module starts over, the browser keeps the entry's state.
+    vi.resetModules();
+    window.history.pushState({ chSheet: 1 }, '', PAGE);
+    const { useSheetBack } = await import('../../lib/sheet-back');
+    const onBack = vi.fn();
+    const { rerender } = renderHook(({ open }) => useSheetBack(open, onBack), { initialProps: { open: true } });
+    await settle();
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(location.pathname).toBe(PAGE);
+    rerender({ open: false });
+    await settle();
   });
 });

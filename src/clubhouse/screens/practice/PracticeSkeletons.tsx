@@ -552,16 +552,29 @@ export function PlayerPracticePlanSkeleton() {
       </p>
       <PlayerCard />
       <span className="ch-prc-sk-desk" aria-hidden="true">
-        <Skeleton width="100%" height={38} radius={16} />
+        <Skeleton width={360} height={38} radius={16} />
       </span>
       <span className="ch-prc-sk-phone" aria-hidden="true">
         <Skeleton width="100%" height={44} radius={16} />
       </span>
-      <section className="art" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Stop key={i} i={i} />
-        ))}
-      </section>
+      {/* On a computer the chosen stop fills the side beside them (PRAC-C31). */}
+      <div className="ch-cpv-ply__cols" aria-hidden="true">
+        <section className="art">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Stop key={i} i={i} />
+          ))}
+        </section>
+        <div className="ch-cpv-ply__pane ch-prc-sk-desk">
+          <div className="ch-prc-dpane">
+            <div className="ch-prc-dpane__h">
+              <SkelLine line={20} bar={12} width={40} />
+              <SkelLine line={28} bar={20} width="46%" />
+              <SkelLine line={20} bar={12} width="62%" />
+            </div>
+            <Skeleton width="100%" height={180} radius={16} />
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
@@ -595,21 +608,6 @@ export function PlanFormatSkeleton() {
           </div>
           <div className="fhint">
             <SkelLine line={18} bar={11} width="64%" />
-          </div>
-        </section>
-        <section className="art">
-          <header className="art-h">
-            <div className="hd">
-              <SkelLine line={20} bar={13} width={150} />
-            </div>
-          </header>
-          <div className="lrn">
-            {[236, 206, 186].map((w) => (
-              <div className="r" key={w}>
-                <Skeleton width={20} height={20} radius={6} />
-                <SkelLine line={20} bar={12} width={w} />
-              </div>
-            ))}
           </div>
         </section>
       </div>

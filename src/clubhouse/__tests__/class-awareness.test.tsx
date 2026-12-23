@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 
 /**
  * Class awareness (P-10), coach side: Coach Home's line, the In class now sheet, the Term sheet and the team
@@ -25,6 +26,7 @@ const live = vi.hoisted(() => ({
   refetchTeam: vi.fn(async () => {}),
 }));
 vi.mock('../lib/use-class-day', () => ({
+  CLASS_DAY_STALE_MS: 15 * 60_000,
   useTeamClassDay: (_team: string | null, opts: { enabled?: boolean } = {}) => ({ day: opts.enabled === false ? null : live.day, status: live.status, now: live.now, refetch: live.refetch }),
   refetchTeamClassDay: live.refetchTeam,
 }));
@@ -131,7 +133,7 @@ describe('Term sheet', () => {
     const onClose = vi.fn();
     sheet({}, onClose);
     expect(screen.getByRole('heading', { name: 'Fall 2026 term' })).toBeTruthy();
-    expect(screen.queryByText(/Suggested from your school’s usual calendar/)).toBeNull();
+    expect(screen.queryByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Save dates' }));
     await waitFor(() => expect(actions.saveTerm).toHaveBeenCalledTimes(1));
     expect(actions.saveTerm).toHaveBeenCalledWith({ teamId: 'team-1', id: 't1', label: 'Fall 2026', classesStart: '2026-08-24', classesEnd: '2026-12-11', examsEnd: '2026-12-18', timeZone: 'America/New_York' });
@@ -140,12 +142,26 @@ describe('Term sheet', () => {
     expect(live.refetchTeam).toHaveBeenCalledWith('team-1');
   });
 
-  it('a new term prefills the label’s usual window and says it is a suggestion until a date changes', async () => {
+  it('CH-2073 the dates saved but the classes on the calendar did not follow: it says so, with a way to run it again (classes-02)', async () => {
+    actions.saveTerm.mockResolvedValue({ success: true, data: { id: 't1', classesBehind: true } });
+    const onClose = vi.fn();
+    sheet({}, onClose);
+    expect(screen.getByText(/Classes on the calendar follow these dates from today on\./)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save dates' }));
+    await expectCode('CH-2073', /The term dates are saved, but class times on the calendar didn’t update/);
+    expect(onClose).toHaveBeenCalled();
+    actions.saveTerm.mockResolvedValue({ success: true, data: { id: 't1' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(actions.saveTerm).toHaveBeenCalledTimes(2));
+    expect(actions.saveTerm.mock.calls[1]![0]).toMatchObject({ id: 't1', classesEnd: '2026-12-11' });
+  });
+
+  it('a new term prefills the label’s usual window and says they are typical dates, not the college’s own, until a date changes (CAL-C71)', async () => {
     sheet({ editing: null, label: 'Fall 2026' });
     expect((screen.getByLabelText('Classes start') as HTMLInputElement).value).toBe('2026-08-20');
-    expect(screen.getByText(/Suggested from your school’s usual calendar/)).toBeTruthy();
+    expect(screen.getByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeTruthy();
     set('Last day of classes', '2026-12-10');
-    expect(screen.queryByText(/Suggested from your school’s usual calendar/)).toBeNull();
+    expect(screen.queryByText(/These are typical dates\. Check them against your college’s calendar\./)).toBeNull();
   });
 
   /** A term the form refuses before anything is sent: the sentence, under its number, and no save. */
@@ -225,6 +241,15 @@ describe('Team no-class days', () => {
     set('Last day', '2026-11-20');
     await expectCode('CH-2177', /A break is at most 21 days\./);
     expect(actions.addBreak).not.toHaveBeenCalled();
+  });
+
+  it('CH-2073 a break saved without the classes coming off the calendar says so (classes-02)', async () => {
+    actions.addBreak.mockResolvedValue({ success: true, data: { id: 'b', classesBehind: true } });
+    sheet();
+    expect(screen.getByText(/Classes come off the calendar on these days/)).toBeTruthy();
+    set('First day', '2026-11-26');
+    await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
+    await expectCode('CH-2073', /The break is saved, but class times on the calendar didn’t update/);
   });
 
   it('CH-2071 a refused save says so and keeps the form', async () => {
@@ -362,8 +387,51 @@ describe('In class now sheet', () => {
 });
 
 describe('Coach Home’s class line', () => {
-  const line = (variant: 'phone' | 'desktop' = 'phone') =>
-    render(shell(<ClassHomeLine teamId="team-1" today="2026-10-26" teamTimeZone="America/New_York" variant={variant} />));
+  // What the page was read with: the same class day the browser's own read then answers, unless a test says otherwise.
+  type Initial = Parameters<typeof ClassHomeLine>[0]['initial'];
+  const withPage = (): Initial => (live.day && live.now != null ? { day: live.day, now: live.now, coverage: data.coverage as NonNullable<Initial>['coverage'] } : null);
+  const element = (initial: Initial, variant: 'phone' | 'desktop' = 'phone') => shell(<ClassHomeLine teamId="team-1" today="2026-10-26" teamTimeZone="America/New_York" variant={variant} initial={initial} />);
+  const line = (variant: 'phone' | 'desktop' = 'phone') => render(element(withPage(), variant));
+
+  it('HOME-C16: the page’s first paint already holds the line, and the browser’s own answer moves nothing', () => {
+    live.day = day(nine());
+    const initial = withPage();
+    // Before hydration and while the browser's read is out: no payload, no minute tick.
+    live.day = null;
+    live.now = null;
+    live.status = 'idle';
+    expect(renderToString(element(initial))).toMatch(/4 of 9 in class now/);
+    const view = render(element(initial));
+    expect(code('CH-2870')).not.toBeNull();
+    live.status = 'loading';
+    live.now = at('14:30');
+    view.rerender(element(initial));
+    expect(code('CH-2870')!.textContent).toMatch(/4 of 9 in class now/);
+    live.status = 'ready';
+    live.day = initial!.day;
+    view.rerender(element(initial));
+    expect(code('CH-2870')!.textContent).toMatch(/4 of 9 in class now/);
+  });
+
+  it('HOME-C16: a class day that was not in with the page adds no row when it lands later', () => {
+    const view = render(element(null));
+    live.day = day(nine());
+    view.rerender(element(null));
+    expect(view.container.querySelector('.ch-ca-home')).toBeNull();
+  });
+
+  it('HOME-C16: a failed browser read keeps the page’s line while it is fresh, and drops it after 15 minutes', () => {
+    live.day = day(nine(), { fetchedAt: at('14:30') });
+    const initial = withPage();
+    live.day = null;
+    live.status = 'error';
+    live.now = at('14:40');
+    const view = render(element(initial));
+    expect(code('CH-2870')).not.toBeNull();
+    live.now = at('14:46');
+    view.rerender(element(initial));
+    expect(code('CH-2870')).toBeNull();
+  });
 
   it('CH-2870 is one button named by the whole line, and a tap opens the sheet', async () => {
     live.day = day(nine());
@@ -390,7 +458,7 @@ describe('Coach Home’s class line', () => {
     const view = line();
     expect(code('CH-2670')!.textContent).toMatch(/4 of 9 in class now/);
     live.now = at('16:00');
-    view.rerender(shell(<ClassHomeLine teamId="team-1" today="2026-10-26" teamTimeZone="America/New_York" variant="phone" />));
+    view.rerender(element({ day: live.day!, now: at('14:30'), coverage: null }));
     await waitFor(() => expect(screen.getAllByText('No one in class now').length).toBeGreaterThan(0));
   });
 
@@ -407,11 +475,21 @@ describe('Coach Home’s class line', () => {
 
   it('with no term and schedules in, a tap goes straight to the Term sheet', async () => {
     live.day = day(nine().map((p) => ({ ...p, tracked: false })), { term: null });
-    data.coverage = { players: 6, label: 'Fall 2026' };
+    data.coverage = { players: 6, label: 'Fall 2026', inLabel: 6 };
     line();
-    const button = await screen.findByRole('button', { name: /Set this term’s dates to show class status/ });
+    const button = await screen.findByRole('button', { name: /Set Fall 2026 dates to show class status/ });
     await userEvent.click(button);
     expect(await screen.findByRole('heading', { name: 'Fall 2026 term', hidden: true })).toBeTruthy();
+  });
+
+  it('stops asking for a term’s dates once the Term sheet closes with that term saved', async () => {
+    live.day = day(nine().map((p) => ({ ...p, tracked: false })), { term: null });
+    data.coverage = { players: 6, label: 'Fall 2026', inLabel: 6 };
+    const view = line();
+    await userEvent.click(await screen.findByRole('button', { name: /Set Fall 2026 dates to show class status/ }));
+    data.coverage = { players: 6, label: null, inLabel: 0 };
+    await userEvent.click(await screen.findByRole('button', { name: 'Close', hidden: true }));
+    await waitFor(() => expect(view.container.querySelector('.ch-ca-home')).toBeNull());
   });
 
   it('desktop draws the same line inline, with no chevron', () => {

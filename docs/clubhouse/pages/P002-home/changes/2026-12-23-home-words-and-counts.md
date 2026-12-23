@@ -24,8 +24,8 @@ Held items:     how the week card, a failed card and the desk's "Since you last 
 - **From your coach.** The card names the ask to answer first (an overdue task,
   then the soonest event, the soonest task, the newest post), what it wants and
   by when, and how many more there are. The empty words say what lands there.
-- **This week.** Each day opens the calendar on that day. The player's desktop
-  lists the week's events, as the coach's does.
+- **This week.** Each day opens the calendar's day view on that day. The
+  player's desktop lists the week's events, as the coach's does.
 - **Since you last looked.** The list stays for the whole visit: a reload no
   longer clears it. Half an hour away is a new visit.
 - **Welcome to the team** shows in a player's first seven days on it. After

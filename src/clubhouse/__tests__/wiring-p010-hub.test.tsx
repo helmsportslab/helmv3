@@ -434,6 +434,31 @@ describe('posts are marked seen when a player has Announcements on screen, up to
   });
 });
 
+describe('a seen mark that fails is tried again the next time the tab opens', () => {
+  const refusedOnce = () => vi.fn(ok).mockImplementationOnce(() => Promise.resolve({ success: false, error: 'no' }) as never);
+
+  it.each([
+    ['Announcements', 'markAnnouncementsSeen'],
+    ['Travel', 'markTravelSeen'],
+  ] as const)('%s: again after a refusal, not after a success', async (name, action) => {
+    const mark = refusedOnce();
+    show(PREVIEW_HUB_PLAYER, writes({ [action]: mark }), 'home');
+    const u = userEvent.setup();
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(badges.refetch).not.toHaveBeenCalled();
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await waitFor(() => expect(mark).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(badges.refetch).toHaveBeenCalled());
+    await openWorkspace(u, 'Documents');
+    await openWorkspace(u, name);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mark).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('travel is marked seen only on a player’s Travel tab, once a visit', () => {
   it('Home, Announcements and Documents never mark it; Travel does, once, however often it is opened', async () => {
     const markTravelSeen = vi.fn(ok);

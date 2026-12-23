@@ -53,9 +53,9 @@ Agents never sit waiting for an answer. When a call is needed, whoever hits it:
    the change, and the work is redone from the decision, not restarted.
 3. Never routes a decision request to Nick, to another builder, or to the PR.
 
-Production changes follow the owner's rule (2026-10-21: apply them if they do
-not affect production in a negative way). The "Production rollout" thread owns
-them and applies a migration or deploy only after showing it does no harm.
+Production changes follow AGENTS.md "Invariants" (Nick, 2026-12-23): a deploy, or a
+migration that deletes or overwrites stored data, needs Nick's yes by name. The
+coordinator asks once.
 Builders and fixers never run `db:apply`, apply a held migration or deploy; they
 list the change in their queue entry (`gated_for_nick`) for Production rollout.
 Flag flips, including the Clubhouse turn-on, stay with the owner and are never

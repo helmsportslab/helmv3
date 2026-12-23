@@ -182,17 +182,16 @@ export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: 
           <>
             <div className="ch-h-plan__head is-outline">
               <TimeFigure time={view.time} />
-              {view.title && (
-                <span className="ch-h-plan__what">
-                  <b>{view.title}</b>
-                </span>
-              )}
+              <span className="ch-h-plan__what">
+                <b>{view.title}</b>
+                {view.place && <span>{view.place}</span>}
+              </span>
             </div>
             <PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />
           </>
         }
-        line="Plan not posted yet"
-        sentence="Your coach is still writing it. The blocks show here once it’s posted."
+        line={view.over ? 'Practice is over' : 'No plan yet'}
+        sentence={view.over ? 'No plan was posted for it.' : 'You’ll get an alert when your coach posts it.'}
       />
     );
   }

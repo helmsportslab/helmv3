@@ -338,7 +338,7 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     expect(days.map((d) => d.firstElementChild!.textContent)).toEqual(PREVIEW_HOME.week.days.map((d) => d.weekday.slice(0, 1).toUpperCase()));
     const said = (d: Element) => d.querySelector('a')!.getAttribute('aria-label')!;
     expect(said(document.querySelector('.ch-h-wk [aria-current="date"]')!)).toMatch(/^Wednesday, [A-Z][a-z]{2} \d{1,2}, today: 4 events/);
-    expect(days.map((d) => d.querySelector('a')!.getAttribute('href'))).toEqual(PREVIEW_HOME.week.days.map((d) => `/golf/dashboard/calendar?date=${d.date}`));
+    expect(days.map((d) => d.querySelector('a')!.getAttribute('href'))).toEqual(PREVIEW_HOME.week.days.map((d) => `/golf/dashboard/calendar?view=day&date=${d.date}`));
     for (const [i, d] of PREVIEW_HOME.week.days.entries()) {
       const n = d.eventCount;
       expect(said(days[i]!)).toContain(n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`);

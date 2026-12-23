@@ -30,7 +30,7 @@ afterEach(cleanup);
  * the alternate.
  */
 function desk(over: Partial<ChTourDeskData> = {}, ev = event()): ChTourDeskData {
-  return { now: '2026-10-21T18:00:00Z', teamName: 'Demo University', event: ev, players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {}, ...over };
+  return { now: '2026-10-21T18:00:00Z', timezone: 'America/New_York', teamName: 'Demo University', event: ev, players: ROSTER, courses: { pin: COURSE }, holes: null, findings: [], story: null, review: null, travel: null, adviceGivers: [], previous: null, errors: {}, ...over };
 }
 
 const dialog = () => screen.getAllByRole('dialog').find((d) => d.hasAttribute('open')) as HTMLElement;
@@ -82,6 +82,31 @@ describe('Import results', () => {
     await waitFor(() => expect(within(dialog()).getByText('Saved')).toBeInTheDocument());
     expect(within(dialog()).getByText(/10 rounds saved to your players’ cards\. 1 team on the field, 1 of them new\. Places are set\./)).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it('asks what a lone total covers, and saves it once the coach names the round (TRN-C50)', async () => {
+    render(<ImportResults open onClose={() => {}} data={desk()} />);
+    paste([['Player', 'Team', 'Total'], ['Ava Lindqvist', 'Demo University', '219'], ['Eli Brandt', 'Demo University', 'NC']].map((r) => r.join('\t')).join('\n'));
+    const ask = await waitFor(() => within(dialog()).getByLabelText('Each player’s total is for') as HTMLSelectElement);
+    expect(ask.selectedOptions[0]?.textContent).toBe('More than one round');
+    expect(within(dialog()).getByText('Rounds to save').nextElementSibling?.textContent).toBe('0');
+    expect(dialog().textContent).toContain('Eli Brandt (NC)');
+    fireEvent.change(ask, { target: { value: '1' } });
+    expect(within(dialog()).getByText('Rounds to save').nextElementSibling?.textContent).toBe('1');
+  });
+
+  it('refuses a roster player another row already holds, and says which row (TRN-C50)', async () => {
+    render(<ImportResults open onClose={() => {}} data={desk()} />);
+    paste([['Player', 'Team', 'R1'], ['Ava Lindqvist', 'Demo University', '71'], ['Zed Quill', 'Demo University', '74']].map((r) => r.join('\t')).join('\n'));
+    const second = await waitFor(() => within(dialog()).getByLabelText('Roster match for Zed Quill') as HTMLSelectElement);
+    fireEvent.change(second, { target: { value: 'ava' } });
+    expect(within(dialog()).getByRole('alert').textContent).toBe('Ava Lindqvist is already matched to Ava Lindqvist. Change that row first.');
+    expect(second.value).toBe('');
+    // Once that row lets them go, the same pick stands.
+    fireEvent.change(within(dialog()).getByLabelText('Roster match for Ava Lindqvist'), { target: { value: '' } });
+    expect(within(dialog()).queryByRole('alert')).toBeNull();
+    fireEvent.change(second, { target: { value: 'ava' } });
+    expect(second.value).toBe('ava');
   });
 
   it('says why a refused save failed, under its own code, and keeps the check step (CH-16080)', async () => {

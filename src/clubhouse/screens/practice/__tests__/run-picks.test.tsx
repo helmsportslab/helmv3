@@ -4,11 +4,13 @@ import type { ScoredDrill } from '@/lib/golf/practice-scores';
 import { PP_PLAN_PART } from '../../../preview/fixtures-practice-plan';
 
 const record = vi.fn();
+const clearScore = vi.fn();
 const wake = vi.fn((active: boolean) => active);
 const haptic = vi.fn();
 const motion = vi.hoisted(() => ({ mode: 'full' as 'full' | 'fade' | 'off' }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
-vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: (...a: unknown[]) => record(...a), clearDrillScore: vi.fn(), setDrillScoreFormat: vi.fn() }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
+vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: (...a: unknown[]) => record(...a), clearDrillScore: (...a: unknown[]) => clearScore(...a), setDrillScoreFormat: vi.fn() }));
 vi.mock('@/app/golf/actions/practice-plans', () => ({ savePracticePlan: vi.fn() }));
 vi.mock('@/app/golf/actions/practice-publish', () => ({ publishPracticePlan: vi.fn() }));
 vi.mock('@/app/golf/actions/practice-schedule', () => ({ movePracticeStart: vi.fn() }));
@@ -20,7 +22,7 @@ vi.mock('../../../lib/reduced-motion', () => ({ useChMotionMode: () => motion.mo
 import { clearAllKeptScores, keptKey, readKept } from '../../../lib/kept-scores';
 import { groupSentence, PlanRun } from '../PlanRun';
 import { RunEnds, RunTime } from '../RunTime';
-import { RunScores } from '../ScoreEntry';
+import { RunScores, useKeptScoreSender } from '../ScoreEntry';
 
 const body = PP_PLAN_PART.draft.body;
 const MIN = 60_000;
@@ -34,6 +36,7 @@ const animate = vi.fn((..._a: unknown[]) => ({ cancel: vi.fn() }) as unknown as 
 
 beforeEach(() => {
   record.mockReset().mockResolvedValue({ success: true, id: 'new' });
+  clearScore.mockReset();
   wake.mockClear();
   haptic.mockClear();
   animate.mockClear();
@@ -120,6 +123,61 @@ describe('PRAC-5: Clear on a score only kept on this phone', () => {
     expect(input.value).toBe('');
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe('PRAC-5: a refused score in Run', () => {
+  const refusedOne = async () => {
+    const { keepScore, sendKeptScores } = await import('../../../lib/kept-scores');
+    keepScore(KEY, { blockId: 'b1', drillId: 'd1', playerId: 'p1', value: 3 });
+    await sendKeptScores(KEY, async () => ({ status: 'refused', error: 'A newer score was saved for this player.' }));
+  };
+  const saved = [{ id: 'r1', planId: 'plan', blockId: 'b1', drillId: 'd1', playerId: 'p1', format: 'makes' as const, value: 5, attempts: 10, enteredAt: new Date().toISOString() }];
+  const pickSofia = () => fireEvent.click(screen.getByRole('button', { name: /^Sofia/ }));
+  it('goes when that player’s saved score is cleared, and not before the clear is known', async () => {
+    await refusedOne();
+    render(<RunScores planId="plan" blockId="b1" drills={[MAKES]} results={saved} players={PLAYERS} keptKey={KEY} />);
+    expect(screen.getByRole('alert').textContent).toContain('Sofia’s 3/10 wasn’t saved.');
+    pickSofia();
+    clearScore.mockResolvedValueOnce({ success: false, error: 'Couldn’t clear the score.' }).mockResolvedValueOnce({ success: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clearScore).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear' }).getAttribute('aria-busy')).not.toBe('true'));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+  it('a score saved here before the refusal gives way to the newer one the page reads', async () => {
+    const view = (results: typeof saved) => <RunScores planId="plan" blockId="b1" drills={[MAKES]} results={results} players={PLAYERS} keptKey={KEY} />;
+    const { rerender } = render(view([]));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Sofia' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Sofia/ }).textContent).toContain('5'));
+    await act(refusedOne);
+    rerender(view([{ ...saved[0]!, value: 8 }]));
+    expect(screen.getByRole('button', { name: /^Sofia/ }).textContent).toContain('8/10');
+  });
+  it('the page is read again when a kept score is refused', async () => {
+    const { keepScore } = await import('../../../lib/kept-scores');
+    keepScore(KEY, { blockId: 'b1', drillId: 'd1', playerId: 'p1', value: 3 });
+    record.mockReset().mockResolvedValue({ success: false, error: 'A newer score was saved for this player.', code: 'CH-17112' });
+    refresh.mockReset();
+    const Sender = () => {
+      useKeptScoreSender('coach-1', 'plan');
+      return null;
+    };
+    render(<Sender />);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+  it('stays said when entering it again fails', async () => {
+    await refusedOne();
+    render(<RunScores planId="plan" blockId="b1" drills={[MAKES]} results={saved} players={PLAYERS} keptKey={KEY} />);
+    pickSofia();
+    record.mockReset().mockResolvedValueOnce({ success: false, error: 'Not signed in.' });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Sofia' }));
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(screen.getByRole('alert')).toBeTruthy();
   });
 });
 

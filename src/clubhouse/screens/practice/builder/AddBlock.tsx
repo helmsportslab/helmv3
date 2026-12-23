@@ -13,7 +13,7 @@ import '../../../styles/practice-builder-sheet.css';
 export const ADD_KINDS: ReadonlyArray<{ kind: BlockKind; label: string; line: string }> = [
   { kind: 'team', label: 'Team drill', line: 'Everyone on one drill' },
   { kind: 'stations', label: 'Stations', line: 'Groups rotate through stations' },
-  { kind: 'course', label: 'On the course', line: 'Holes, format and pairings' },
+  { kind: 'course', label: 'On the course', line: 'Holes and format' },
   { kind: 'break', label: 'Break', line: 'Water, travel or rest' },
   { kind: 'own', label: 'Your own', line: 'Anything else, with your own lines' },
 ];
