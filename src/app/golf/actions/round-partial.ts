@@ -1209,7 +1209,7 @@ async function savePartialRoundImpl(
         p_round_id: existingRoundId,
         p_round_data: {
           ...roundData,
-          // Not a column: tells the RPC which scored holes may lose their score (20261223060000).
+          // Not a column: tells the RPC which scored holes may lose their score (20261223100000).
           ...(data.reopenedHoles?.length ? { reopened_holes: data.reopenedHoles } : {}),
           ...helmTracePayload(flightRecorder.traceId),
         },

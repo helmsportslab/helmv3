@@ -7,7 +7,7 @@ Design package: none (root causes rounds-02 and rounds-10)
 PR/commit:      claude/project-thread-kji3df
 Contract IDs:   none
 Actions:        none
-Data impact:    migration 20261223060000 (held): a partial save that would take away a scored hole is refused, and one
+Data impact:    migration 20261223100000 (held): a partial save that would take away a scored hole is refused, and one
                 that leaves out the course, tee or qualifier keeps the saved ones. No saved round is changed.
 Held items:     the migration, after the app that understands its answer is live; the rounds that already lost their
                 tee are not repaired here
