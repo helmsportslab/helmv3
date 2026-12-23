@@ -28,6 +28,7 @@ import { plural, pluralWord } from '../../lib/plural';
 import { firstName } from '../../lib/names';
 import { zoneFormat } from '../../lib/zone-format';
 import { isoDay } from '../../lib/dates';
+import { formatAvg } from '../../lib/format';
 
 export type ChQStatus = 'upcoming' | 'in_progress' | 'completed';
 export type ChQSelectionState = 'open' | 'scoring' | 'closed' | 'selected';
@@ -429,6 +430,78 @@ export function buildBoard(input: {
     ...(owed !== undefined ? { owed } : {}),
     final,
   };
+}
+
+/**
+ * Whose place on score changes the moment a step closes the standings, by name. Until then cards are compared like with
+ * like; once closed, a card a round short goes below every full card (Q3), so a place can change hands with no golf played.
+ * The question before the step says so.
+ */
+export interface ChQClosingMoves {
+  gain: string[];
+  lose: string[];
+  /** On score now, level at the cut then: the coach chooses. */
+  tied: string[];
+  /** Selection only: the exempt players who take a coach's pick as it closes. */
+  exempt?: string[];
+}
+
+/** The moves between the board as it stands and the same rounds ranked as closed. */
+export function movesAtClose(now: ChQBoard, then: ChQBoard): ChQClosingMoves {
+  const placed = (r: ChQBoard['rows'][number]) => r.state === 'qualified' || r.state === 'qualifying';
+  const onScore = new Set(now.rows.filter(placed).map((r) => r.playerId));
+  const moves: ChQClosingMoves = { gain: [], lose: [], tied: [] };
+  for (const r of then.rows) {
+    const had = onScore.has(r.playerId);
+    const has = placed(r);
+    if (has && !had) moves.gain.push(r.name);
+    else if (had && r.state === 'tie') moves.tied.push(r.name);
+    else if (had && !has) moves.lose.push(r.name);
+  }
+  return moves;
+}
+
+/** "Ana", "Ana and Bea", "Ana, Bea and Cy". */
+const nameList = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** What closing does to the places, one sentence a move; empty when every place stays where it is. */
+export function closingMovesText(moves: ChQClosingMoves | null | undefined): string[] {
+  if (!moves) return [];
+  const { gain, lose, tied, exempt = [] } = moves;
+  return [
+    lose.length ? `${nameList(lose)} ${lose.length > 1 ? 'drop' : 'drops'} out of the places on score.` : '',
+    gain.length ? `${nameList(gain)} ${gain.length > 1 ? 'move' : 'moves'} into the places on score.` : '',
+    tied.length ? `${nameList(tied)} ${tied.length > 1 ? 'end level at the cut, so those places are' : 'ends level at the cut, so that place is'} yours to give.` : '',
+    exempt.length ? `${nameList(exempt)} ${exempt.length > 1 ? 'are exempt, so each takes' : 'is exempt, so takes'} a coach’s pick.` : '',
+  ].filter(Boolean);
+}
+
+/**
+ * A player's form, for the coach choosing a pick: 18-hole rounds, practice left out, as the roster's average reads them.
+ */
+export interface ChQForm {
+  /** The newest three totals, newest first. */
+  last: number[];
+  /** The season's average and the rounds behind it; null with none since 1 August. */
+  avg: number | null;
+  avgRounds: number;
+  /** All time at each of the qualifier's courses. */
+  courses: Array<{ name: string; avg: number | null; rounds: number }>;
+}
+
+/** The form in one line: "Last 3: 74, 71, 78 · Season average 74.6 · Finley GC: 75.5 over 2 rounds". */
+export function formText(form: ChQForm): string {
+  if (!form.last.length) return 'No 18-hole rounds in yet';
+  const seen = form.courses.filter((c) => c.avg != null);
+  const only = form.courses.length === 1 ? form.courses[0]! : null;
+  return [
+    `${form.last.length > 1 ? `Last ${form.last.length}` : 'Last round'}: ${form.last.join(', ')}`,
+    form.avg != null ? `Season average ${formatAvg(form.avg)}` : 'No rounds this season',
+    ...seen.map((c) => `${c.name}: ${formatAvg(c.avg)} over ${plural(c.rounds, 'round')}`),
+    only && !seen.length ? `No rounds at ${only.name}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** One line on the board measured from the viewer's row (row 74, "you vs the line"). */

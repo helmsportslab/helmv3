@@ -5,9 +5,12 @@
 ```text
 Design package: docs/clubhouse/qualifier-leaderboard/SPEC.md
 PR/commit:      branch agent/qualifiers-majors
-Contract IDs:   CH-09901, CH-09908
-Actions:        none
-Data impact:    none (the coach's board also reads saved places before the squad is confirmed)
+Contract IDs:   CH-09901, CH-09908, CH-09015, CH-09507, CH-09501, CH-09503
+Actions:        advanceSelectionState says how many exempt players got no pick;
+                chooseQualifierTiePlace takes an optional reason
+Data impact:    no schema change. A reason for a place at the cut is kept with that
+                selection. The coach's board also reads saved places before the squad
+                is confirmed
 Held items:     none
 ```
 
@@ -29,10 +32,25 @@ Held items:     none
   and the line under the title follows play.
 - **Withdrawn players on desktop.** Average, total strokes and to par each sit in
   their own column.
+- **Before the standings close.** The question a coach confirms names who gains,
+  loses or ties for a place on score, and which exempt players take a pick.
+- **Exempt players when selecting starts.** With fewer picks than exempt players,
+  the coach is told how many have no place. A player who withdrew no longer takes
+  a pick. An exempt player with no round in can be picked.
+- **A tie at the cut.** The coach can add why a level player got the place, up to
+  280 characters. Only coaches see it.
+- **Choosing a pick.** Each player shows their last three totals, season average
+  and average at this qualifier's courses. Practice and 9-hole rounds are left
+  out, as on the roster.
+- **The coach's phone page.** Pairings, courses, scoring rules and the confirmed
+  squad are back, under the leaderboard.
 
 ### Verification
 
 - `src/clubhouse/screens/qualifiers/__tests__/places-and-closing.test.tsx`,
   `board-v2/__tests__/derive.test.ts`, `closed-for-players.test.tsx`,
-  `export.test.ts`, `src/clubhouse/__tests__/qualifiers.test.tsx`.
+  `export.test.ts`, `src/clubhouse/__tests__/qualifiers.test.tsx`,
+  `selection-order.test.tsx`, `selection-adjust.test.tsx`,
+  `src/clubhouse/data/__tests__/qualifier-form.test.ts`,
+  `src/lib/coachhelm/v3/qualifying/__tests__/places-at-close.test.ts`.
 - No picture from the running app yet.

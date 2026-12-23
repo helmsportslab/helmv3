@@ -12188,6 +12188,17 @@
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
   {
+    "id": 90640,
+    "page": "P009",
+    "category": 6,
+    "item": 40,
+    "name": "SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED",
+    "chCode": "CH-09015",
+    "meaning": "Selecting starts, but an exempt player has no pick (F-06)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
     "id": 90680,
     "page": "P009",
     "category": 6,
@@ -12638,6 +12649,17 @@
     "name": "REOPEN_THE_SQUAD",
     "chCode": "CH-09506",
     "meaning": "Reopen the squad",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 91106,
+    "page": "P009",
+    "category": 11,
+    "item": 6,
+    "name": "WHY_A_LEVEL_PLAYER_GOT_THE_PLACE",
+    "chCode": "CH-09507",
+    "meaning": "Add or change why a level player got the place (Q-114)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },

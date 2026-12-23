@@ -59,6 +59,7 @@ Every save goes through `useAction`, so these belong to the shell:
 | CH-09012 | The squad is reopened but telling the players failed | An error toast "The squad wasn’t all told" + "The squad is reopened. Let its players know yourself." | `reopenQualifierSelection` returns `notified: false` | qualifier-adjust-outcomes.test › CH-09012 |
 | CH-09013 | Correcting a score, withdrawing or disqualifying a player, or putting one back fails | "Couldn’t save the change" + "Nothing changed. Try again." Done: "Round 2 corrected for Ava Chen", "Ava Chen marked withdrew" or "Ava Chen is back in the field" (Q1, Q10) | `useAction('qualifiers.adjustPlayer')` → `correctQualifierScore` or `setQualifierEntryStatus` | qualifier-adjust-outcomes.test › CH-09013 |
 | CH-09014 | A score is corrected but the player was not told | An error toast "{name} wasn’t told" + "The score is corrected. Let them know yourself." | `correctQualifierScore` returns `notified: false` | qualifier-adjust-outcomes.test › CH-09014 |
+| CH-09015 | Selecting starts, but an exempt player has no pick (F-06) | An error toast "2 exempt players have no place yet" + "Every pick was taken. Change one under Coach’s picks." When the check itself failed: "Check your exempt players" + "We couldn’t give them their picks. Choose them under Coach’s picks." Selecting is open either way | `advanceSelectionState` returns `exempt_not_placed` (a count, or null when it couldn’t be checked) | selection-adjust.test › F-06 |
 | CH-09080 | Export standings fails: the browser refused the file (launch readiness F-02) | Error toast “Couldn’t export the standings” + “Your browser didn’t take the file. Try again, or export from a computer.” Done: “Standings exported · 12 players”. Coach only: Round-by-round scores’ Export on desktop, Export standings in the phone’s actions sheet | `ExportStandings` → `ExportButton` (`standingsCsv`, `lib/csv.ts`) | exports.test › CH-09080 |
 
 ## 091xx Validation
@@ -150,12 +151,13 @@ Every save goes through `useAction`, so these belong to the shell:
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-09501 | Close qualifier | "Close this qualifier?" + "Players won't be able to enter or submit rounds in Pinehurst qualifier, including rounds already started, until you reopen it. It moves to Concluded." Keep it open / Close qualifier | `Modal` | qualifiers.test › CH-09501 |
+| CH-09501 | Close qualifier | "Close this qualifier?" + "Players won't be able to enter or submit rounds in Pinehurst qualifier, including rounds already started, until you reopen it. It moves to Concluded." Keep it open / Close qualifier. "What changes" names who gains, loses or ties for a place on score, when anyone does | `Modal` | qualifiers.test › CH-09501 |
 | CH-09502 | Cancel or Back with unsaved changes in the form | "Discard your changes?" Keep editing / Discard | `Modal` | qualifiers.test › CH-09502 |
-| CH-09503 | Start selecting | "Start selecting?" + "Coach’s picks open. This step can’t be undone. The standings keep updating, and the places on score are set when you confirm the squad." Not yet / Start selecting | `Modal` | qualifiers.test › CH-09503 |
+| CH-09503 | Start selecting | "Start selecting?" + "Coach’s picks open. This step can’t be undone. The standings keep updating, and the places on score are set when you confirm the squad." Not yet / Start selecting. "What changes" names who gains, loses or ties for a place on score, when anyone does | `Modal` | qualifiers.test › CH-09503 |
 | CH-09504 | Remove a coach's pick | "Remove Ava Chen as a pick?" + "Their reason is removed with them. You can pick them again." Keep them / Remove | `Modal` | qualifiers.test › CH-09504 |
 | CH-09505 | Confirm the squad | "Confirm the squad?" + who makes the trip + "Every entrant is told whether they made it, and the squad can’t be changed afterwards." Keep editing / Confirm squad | `Modal` | qualifiers.test › CH-09505 |
 | CH-09506 | Reopen the squad | "Reopen the squad?" + "The players on it are told the squad is being reviewed. Change the picks, then confirm again: every entrant is told the outcome then." Keep it confirmed / Reopen squad (Q8) | `Modal` | qualifier-adjust-outcomes.test › CH-09506 |
+| CH-09507 | Add or change why a level player got the place (Q-114) | "Why Ava Chen" + "Kept with the place for the coaches. Players see that they qualified, not the reason." Reason, up to 280 characters. Optional. Cancel / Save reason | `Modal` → `chooseQualifierTiePlace` with a reason | selection-adjust.test › Q-114 |
 
 ## 096xx Motion
 

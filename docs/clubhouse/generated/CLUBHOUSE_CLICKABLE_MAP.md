@@ -16,7 +16,7 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1971 controls in 447 files; 21 forward their caller's id.
+1976 controls in 447 files; 21 forward their caller's id.
 
 ## P001 Shell
 
@@ -1279,7 +1279,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P009 Qualifiers
 
-79 controls.
+84 controls.
 
 ### `src/clubhouse/routes/qualifiers.tsx`
 
@@ -1310,28 +1310,28 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetail.tsx`
 
-- CTL-P009-009 167 `Button` "Keep it open" (button, onClick) CH-09501
-- CTL-P009-010 170 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
-- CTL-P009-011 219 `BackLink` "Qualifiers" (link, href)
-- CTL-P009-012 236 `Button` "{View squad|Manage selections}" (button, href)
-- CTL-P009-013 239 `Button` "Edit qualifier" (button, href)
-- CTL-P009-014 243 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-015 255 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-016 543 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
-- CTL-P009-017 597 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
+- CTL-P009-009 168 `Button` "Keep it open" (button, onClick) CH-09501
+- CTL-P009-010 171 `Button` "{Closing…|Close qualif…" (button, onClick) CH-09501
+- CTL-P009-011 222 `BackLink` "Qualifiers" (link, href)
+- CTL-P009-012 239 `Button` "{View squad|Manage selections}" (button, href)
+- CTL-P009-013 242 `Button` "Edit qualifier" (button, href)
+- CTL-P009-014 246 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-015 258 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-016 546 `div` "{name}{You|}{{classYear}{·|}{{note}|}|} {{…" (onClick)
+- CTL-P009-017 600 `button` "{Hide|Show} {your|{name}’s} sco…" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierDetailPhone.tsx`
 
-- CTL-P009-019 166 `Button` "Manage selections" (button, href)
-- CTL-P009-020 172 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-018 269 `PhoneIconAction` "Qualifier actions" (onClick)
-- CTL-P009-021 299 `Button` "Edit details" (button, href)
-- CTL-P009-022 305 `Button` "Close qualifier" (button, onClick)
-- CTL-P009-023 316 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
-- CTL-P009-024 560 `button` "{body} . Show {your|their} roun…" (button, onClick)
-- CTL-P009-025 658 `Button` "Message" (button, href)
-- CTL-P009-026 663 `Button` "Stats" (button, href)
-- CTL-P009-027 677 `button` "R{i}{· {formatToPar}|}" (button, onClick)
+- CTL-P009-019 178 `Button` "Manage selections" (button, href)
+- CTL-P009-020 184 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-018 275 `PhoneIconAction` "Qualifier actions" (onClick)
+- CTL-P009-021 305 `Button` "Edit details" (button, href)
+- CTL-P009-022 311 `Button` "Close qualifier" (button, onClick)
+- CTL-P009-023 322 `Button` "{Reopening…|Reopen qualifier}" (button, onClick)
+- CTL-P009-024 566 `button` "{body} . Show {your|their} roun…" (button, onClick)
+- CTL-P009-025 664 `Button` "Message" (button, href)
+- CTL-P009-026 669 `Button` "Stats" (button, href)
+- CTL-P009-027 683 `button` "R{i}{· {formatToPar}|}" (button, onClick)
 
 ### `src/clubhouse/screens/qualifiers/QualifierForm.tsx`
 
@@ -1352,27 +1352,32 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/qualifiers/QualifierSelection.tsx`
 
-- CTL-P009-039 245 `Button` "Start selecting" (button, onClick)
-- CTL-P009-040 249 `Button` "Confirm squad" (button, onClick)
-- CTL-P009-041 263 `BackLink` "Qualifier" (link, href)
-- CTL-P009-069 276 `Button` "Reopen squad" (button, onClick)
-- CTL-P009-070 414 `Button` "Adjust a player" (button, onClick) CH-09219
-- CTL-P009-042 447 `Button` "{Change reason|Add a r…" (button, onClick) CH-09219
-- CTL-P009-043 451 `Button` "Remove {name}" (button, onClick) CH-09219
-- CTL-P009-044 472 `Button` "Choose a player" (button, onClick) CH-09219
-- CTL-P009-045 499 `Button` "Not yet" (button, onClick) CH-09503
-- CTL-P009-046 502 `Button` "{Starting…|Start selec…" (button, onClick) CH-09503
-- CTL-P009-047 523 `Button` "Keep editing" (button, onClick) CH-09505
-- CTL-P009-048 526 `Button` "{Confirming…|{Confirm …" (button, onClick) CH-09505
-- CTL-P009-049 547 `Button` "Keep them" (button, onClick) CH-09504
-- CTL-P009-050 550 `Button` "{Removing…|Remove}" (button, onClick) CH-09504
-- CTL-P009-071 574 `Button` "Keep it confirmed" (button, onClick) CH-09506
-- CTL-P009-072 577 `Button` "{Reopening…|Reopen squ…" (button, onClick) CH-09506
-- CTL-P009-051 642 `Button` "{Saving…|{Take it back|Give the…" (button, onClick)
-- CTL-P009-052 660 `Button` "Pick {name}" (button, onClick)
-- CTL-P009-053 754 `Button` "Cancel" (button, onClick)
-- CTL-P009-054 757 `Button` "{Saving…|Save pick}" (button, onClick)
-- CTL-P009-055 778 `input` "{rank} {name} {plural}" (type=radio)
+- CTL-P009-039 259 `Button` "Start selecting" (button, onClick)
+- CTL-P009-040 263 `Button` "Confirm squad" (button, onClick)
+- CTL-P009-041 277 `BackLink` "Qualifier" (link, href)
+- CTL-P009-069 290 `Button` "Reopen squad" (button, onClick)
+- CTL-P009-084 383 `PickButton` "(no label)" (button) CH-09219
+- CTL-P009-070 429 `Button` "Adjust a player" (button, onClick) CH-09219
+- CTL-P009-042 462 `Button` "{Change reason|Add a r…" (button, onClick) CH-09219
+- CTL-P009-043 466 `Button` "Remove {name}" (button, onClick) CH-09219
+- CTL-P009-044 487 `Button` "Choose a player" (button, onClick) CH-09219
+- CTL-P009-045 514 `Button` "Not yet" (button, onClick) CH-09503
+- CTL-P009-046 517 `Button` "{Starting…|Start selec…" (button, onClick) CH-09503
+- CTL-P009-047 540 `Button` "Keep editing" (button, onClick) CH-09505
+- CTL-P009-048 543 `Button` "{Confirming…|{Confirm …" (button, onClick) CH-09505
+- CTL-P009-049 564 `Button` "Keep them" (button, onClick) CH-09504
+- CTL-P009-050 567 `Button` "{Removing…|Remove}" (button, onClick) CH-09504
+- CTL-P009-071 591 `Button` "Keep it confirmed" (button, onClick) CH-09506
+- CTL-P009-072 594 `Button` "{Reopening…|Reopen squ…" (button, onClick) CH-09506
+- CTL-P009-051 663 `Button` "{Saving…|{Take it back|Give the…" (button, onClick)
+- CTL-P009-081 671 `Button` "{Change reason|Add a reason} fo…" (button, onClick)
+- CTL-P009-082 708 `Button` "Cancel" (button, onClick) CH-09507
+- CTL-P009-083 711 `Button` "{Saving…|Save reason}" (button, onClick) CH-09507
+- CTL-P009-085 734 `PickButton` "(no label)" (button)
+- CTL-P009-052 742 `Button` "Pick {name}" (button, onClick)
+- CTL-P009-053 837 `Button` "Cancel" (button, onClick)
+- CTL-P009-054 840 `Button` "{Saving…|Save pick}" (button, onClick)
+- CTL-P009-055 864 `input` "{rank} {name} {Exempt|{plural}} {{for…" (type=radio)
 
 ### `src/clubhouse/screens/qualifiers/QualifiersList.tsx`
 

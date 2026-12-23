@@ -21,6 +21,7 @@ import { chTrail } from '../../lib/track';
 import { formatFixed } from '../../lib/format';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, positionLabel, rankRuleShort, sampleNote, SAVED_LABEL, shortRange, viewerSelection, yearOf, type ChQBoard, type ChQHole, type ChQRound, type ChQRow, type ChQStatus } from './model';
+import { ClosingMoves } from './ClosingMoves';
 import { Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToPar, ToParPlate, ViewerLineCard, viewerStandingShare, MixedRounds } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
 import { useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
@@ -177,7 +178,9 @@ export function QualifierDetail({
           </Button>
         </>
       }
-    />
+    >
+      <ClosingMoves moves={data.closingMoves} />
+    </Modal>
   );
 
   if (phone) {

@@ -183,11 +183,12 @@ export type ChQSelectionStep = 'open' | 'scoring' | 'closed' | 'selected';
  * decided on score from the standings and tells the players.
  */
 export interface ChQSelectionWrites {
-  advance: (id: string, to: ChQSelectionStep) => Promise<ServerResult>;
+  /** `exemptNotPlaced`: exempt players closing left without a coach's pick; null when that couldn't be checked; left out, none. */
+  advance: (id: string, to: ChQSelectionStep) => Promise<ServerResult<{ exemptNotPlaced?: number | null }>>;
   setPick: (id: string, playerId: string, reasoning: string) => Promise<ServerResult>;
   removePick: (id: string, playerId: string) => Promise<ServerResult>;
-  /** Give a place at a tied cut to a level player, or take it back (Q-114). */
-  chooseTie: (id: string, playerId: string, give: boolean) => Promise<ServerResult>;
+  /** Give a place at a tied cut to a level player, or take it back (Q-114). `reason`, when given, is kept with the place. */
+  chooseTie: (id: string, playerId: string, give: boolean, reason?: string) => Promise<ServerResult>;
   /** `data.notified` is false when the squad committed but telling the players failed (Q-116). */
   /** `squad`: the players the coach was shown above the line; the server refuses when the standings moved since. */
   /** `anyway`: the coach was told rounds are still owed and confirms regardless (Q7). */
@@ -209,12 +210,14 @@ const STEPS: ChQSelectionStep[] = ['open', 'scoring', 'closed', 'selected'];
  * Start selecting: step the selection to closed from wherever it is, one
  * step at a time, as the server requires. Stops at the first step refused.
  */
-export async function startSelecting(id: string, from: ChQSelectionStep, advance: ChQSelectionWrites['advance']): Promise<ServerResult> {
+export async function startSelecting(id: string, from: ChQSelectionStep, advance: ChQSelectionWrites['advance']): ReturnType<ChQSelectionWrites['advance']> {
+  let last: Awaited<ReturnType<ChQSelectionWrites['advance']>> = { success: true };
   for (let i = STEPS.indexOf(from) + 1; i <= STEPS.indexOf('closed'); i++) {
-    const res = await advance(id, STEPS[i]!);
-    if (!(res.ok || res.success)) return res;
+    last = await advance(id, STEPS[i]!);
+    if (!(last.ok || last.success)) return last;
   }
-  return { success: true };
+  // The step that closes is the one that places the exempt players, so its answer is the one that says who has no place.
+  return { success: true, ...(last.data ? { data: last.data } : {}) };
 }
 
 /**
@@ -236,6 +239,7 @@ export function selectionReason(error: string | undefined): string | null {
   if (/slots filled/i.test(error)) return 'Every pick is taken. Remove one first.';
   if (/places at the cut are chosen/i.test(error)) return 'Every place at the cut is given. Take one back first.';
   if (/not tied at the cut/i.test(error)) return 'That player isn’t level at the cut any more. Reload to see the standings.';
+  if (/keep the reason to/i.test(error)) return error;
   if (/reasoning required/i.test(error)) return 'Say why you picked this player.';
   if (/not on this team/i.test(error)) return 'That player isn’t on this team.';
   if (/not entered in this qualifier/i.test(error)) return 'That player isn’t entered in this qualifier.';
@@ -263,12 +267,17 @@ const asResult = (r: { ok: boolean; error?: string }): ServerResult => {
 };
 
 export const LIVE_SELECTION_WRITES: ChQSelectionWrites = {
-  advance: async (id, to) => asResult(await advanceSelectionState(id, to)),
+  advance: async (id, to) => {
+    const r = await advanceSelectionState(id, to);
+    if (!r.ok) return { success: false, error: asResult(r).error };
+    return { success: true, ...(r.exempt_not_placed === undefined ? {} : { data: { exemptNotPlaced: r.exempt_not_placed } }) };
+  },
   setPick: async (id, playerId, reasoning) => asResult(await setQualifierCoachPick(id, playerId, reasoning)),
   removePick: async (id, playerId) => asResult(await removeQualifierCoachPick(id, playerId)),
   // The server decides the order (ranking.ts rankStandings, the board's): the tie and the squad confirmed are the ones
   // the board and Manage selections show, and the same ones Fairway confirms.
-  chooseTie: async (id, playerId, give) => asResult(await chooseQualifierTiePlace(id, playerId, give)),
+  chooseTie: async (id, playerId, give, reason) =>
+    asResult(await (reason === undefined ? chooseQualifierTiePlace(id, playerId, give) : chooseQualifierTiePlace(id, playerId, give, reason))),
   confirm: async (id, squad, anyway) => {
     const r = await confirmQualifierSelection(id, squad, anyway === true);
     if (r.ok) return { success: true, data: { notified: r.notified !== false } };

@@ -166,7 +166,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P006 | 10 | 6 | 3 | 13 | 16 | 71 | 1 | 9 | 4 | 2 | 7 | 3 | 2 | 2 | 1 | 8 | 3 | 12 | 1 | 1 | 1 | — | 1 | 1 | 3 | 181 |
 | P007 | 4 | 12 | 1 | 11 | 6 | 52 | 2 | 2 | 2 | 1 | 8 | 2 | 2 | 3 | 2 | 10 | 5 | 8 | 1 | 2 | 1 | — | 2 | 1 | 3 | 143 |
 | P008 | 2 | 1 | 3 | 7 | 15 | 47 | 3 | 10 | 3 | 3 | 8 | 6 | 2 | 2 | 1 | 9 | 8 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 145 |
-| P009 | 12 | 7 | 4 | 12 | 17 | 42 | 10 | 12 | 6 | 1 | 5 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 163 |
+| P009 | 12 | 7 | 4 | 12 | 17 | 43 | 10 | 12 | 6 | 1 | 6 | 4 | 1 | 2 | 1 | 3 | 3 | 4 | 4 | 3 | 2 | — | 4 | 1 | 3 | 165 |
 | P010 | 3 | 11 | — | 18 | 10 | 25 | 1 | 4 | 1 | — | 4 | 1 | 1 | 2 | 1 | 2 | 2 | 2 | 1 | 1 | 1 | — | 1 | 1 | 3 | 96 |
 | P011 | 16 | 17 | — | 32 | 11 | 49 | 32 | 5 | 3 | — | 24 | 2 | 1 | 4 | 4 | 4 | 11 | 12 | 3 | 1 | 1 | — | 1 | 2 | 3 | 238 |
 | P012 | 3 | 3 | — | 8 | 19 | 23 | 3 | 3 | 2 | — | 5 | 1 | — | 4 | 4 | 2 | 5 | 7 | 1 | 1 | 1 | — | 1 | 1 | 3 | 100 |
@@ -1284,6 +1284,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 90637 | CH-09012 | 06 Server / system error | `THE_SQUAD_IS_REOPENED_BUT_TELLING_THE` | implemented | The squad is reopened but telling the players failed |
 | 90638 | CH-09013 | 06 Server / system error | `CORRECTING_A_SCORE_WITHDRAWING_OR_DISQUALIFYING_A` | implemented | Correcting a score, withdrawing or disqualifying a player, or putting one back fails |
 | 90639 | CH-09014 | 06 Server / system error | `A_SCORE_IS_CORRECTED_BUT_THE_PLAYER` | implemented | A score is corrected but the player was not told |
+| 90640 | CH-09015 | 06 Server / system error | `SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED` | implemented | Selecting starts, but an exempt player has no pick (F-06) |
 | 90680 | CH-09080 | 06 Server / system error | `EXPORT_STANDINGS_FAILS_THE_BROWSER_REFUSED_THE` | implemented | Export standings fails: the browser refused the file (launch readiness F-02) |
 | 90681 | CH-09281 | 06 Server / system error | `QUALIFIER_TIE_RULE_DID_NOT_LOAD` | implemented | Create or edit: the qualifier's tie rule doesn't load (launch readiness F-04) |
 | 90682 | CH-09282 | 06 Server / system error | `QUALIFIER_EXEMPTIONS_DID_NOT_LOAD` | implemented | Edit: the qualifier's exemptions don't load (F-06) |
@@ -1322,6 +1323,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 91103 | CH-09504 | 11 Destructive | `REMOVE_A_COACHS_PICK` | implemented | Remove a coach's pick |
 | 91104 | CH-09505 | 11 Destructive | `CONFIRM_THE_SQUAD` | implemented | Confirm the squad |
 | 91105 | CH-09506 | 11 Destructive | `REOPEN_THE_SQUAD` | implemented | Reopen the squad |
+| 91106 | CH-09507 | 11 Destructive | `WHY_A_LEVEL_PLAYER_GOT_THE_PLACE` | implemented | Add or change why a level player got the place (Q-114) |
 | 91201 | CH-09502 | 12 State preservation | `CANCEL_OR_BACK_WITH_UNSAVED_CHANGES_IN` | implemented | Cancel or Back with unsaved changes in the form |
 | 91202 | — | 12 State preservation | `FORM_KEPT_ON_FAILURE` | implemented | A create or save that fails keeps every field as typed, and a save that lands only in part keeps saying what saved and what did not until the next save (CH-09902). |
 | 91203 | — | 12 State preservation | `PICK_KEPT_ON_FAILURE` | implemented | A pick the server refuses keeps the dialog open with the chosen player and the reason, so nothing has to be typed again. |

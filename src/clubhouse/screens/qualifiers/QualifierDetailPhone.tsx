@@ -156,6 +156,18 @@ export function QualifierDetailPhone({
     ],
   ];
 
+  // The confirmed squad and the players out now: above the board for a player, under it on the coach's board.
+  const squad = data.selectionState === 'selected' && (
+    <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
+      <Selections data={data} status={status} topScore={topScore} />
+    </SectionBoundary>
+  );
+  const live = (
+    <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
+      <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
+    </SectionBoundary>
+  );
+
   const below = (
     <>
       {/* The page's own keys are the jobs of the day. Edit is said once, in the bar's sheet with the other actions: on the
@@ -208,11 +220,7 @@ export function QualifierDetailPhone({
         </dl>
       )}
 
-      {!boardV2 && data.selectionState === 'selected' && (
-        <SectionBoundary surface="qualifiers.selections" label="Squad" code="CH-09214">
-          <Selections data={data} status={status} topScore={topScore} />
-        </SectionBoundary>
-      )}
+      {!boardV2 && squad}
 
       {/* A player's own rounds, shown off above the board (owner, 2026-10-16); a coach opens anyone's from their row. */}
       {data.role !== 'coach' && (
@@ -221,29 +229,27 @@ export function QualifierDetailPhone({
         </SectionBoundary>
       )}
 
-      {!boardV2 && (
-        <SectionBoundary surface="qualifiers.live" label="Players on the course" code="CH-16620">
-          <LiveOnCourse onCourse={onCourse} qualifierId={data.id} day={data.today ?? null} coach={coach} active={status === 'in_progress'} phone />
-        </SectionBoundary>
-      )}
+      {!boardV2 && live}
 
       <SectionBoundary surface="qualifiers.leaderboard" label="The leaderboard" code="CH-09212">
         <Board data={data} status={status} stale={stale} feed={feed} onPeek={setPeek} sheetOpen={!!peeked || actions} v2={boardV2} offline={offline} lanes={onCourse?.snapshot.lanes ?? []} seenHint={seenHint} />
       </SectionBoundary>
 
-      {!boardV2 && coach && data.board && (
+      {/* The coach's board leads with the standings (Zones + Race), so the squad and who is out on the course follow it. */}
+      {boardV2 && squad}
+      {boardV2 && live}
+
+      {coach && data.board && (
         <SectionBoundary surface="qualifiers.pairings" label="Next round groups" code="CH-09283">
           <Pairings board={data.board} numRounds={data.numRounds} status={status} />
         </SectionBoundary>
       )}
 
-      {!boardV2 && (
-        <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
-          <Courses data={data} />
-        </SectionBoundary>
-      )}
+      <SectionBoundary surface="qualifiers.courses" label="Course per round" code="CH-09215">
+        <Courses data={data} />
+      </SectionBoundary>
 
-      {!boardV2 && data.rules && (
+      {data.rules && (
         <section className="ch-qf-side" aria-labelledby="ch-qfm-rules">
           <div className="ch-qf-panel__head">
             <div>
@@ -285,8 +291,8 @@ export function QualifierDetailPhone({
 
       {/* Zones + Race (design option 5): the ivory sheet starts under the band, overlapping it by 12px with a 22px top radius, and
           holds everything below it, so the band runs edge to edge from the top bar. Its order is the design's: Manage selections,
-          Leaderboard, widgets, race plot, Insights, zones. Players on the course, the squad, Pairings, Course per round and
-          Scoring rules are today's page and stay off while the flag is on. Flag off: no wrapper, nothing changes. */}
+          Leaderboard, widgets, race plot, Insights, zones, then the squad, players on the course, Pairings, Course per round and
+          Scoring rules. The band already says the status, dates and field, so the closed note and the facts stay off. */}
       {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal

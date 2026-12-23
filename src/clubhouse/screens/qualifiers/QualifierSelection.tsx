@@ -19,7 +19,8 @@ import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { plural, stageNoteText } from './model';
+import { ClosingMoves } from './ClosingMoves';
+import { formText, plural, stageNoteText } from './model';
 import { ToPar } from './parts';
 import { useStepBack } from './return-state';
 import { LIVE_SELECTION_WRITES, startSelecting, type ChQSelectionWrites } from './writes';
@@ -126,6 +127,8 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
   // with nobody to pick (audit 2026-10-31).
   const eligible = cands.filter((c) => c.rank != null && !c.onScore && !c.pick && !(stage < 2 && c.tiedAtCut && !tieReady));
   const unranked = cands.filter((c) => c.rank == null && !c.pick);
+  // F-06: an exempt player takes a pick without a round, so one who has no place yet can be chosen like anyone eligible.
+  const exempt = unranked.filter((c) => c.exempt && !c.out);
   // A field smaller than the squad has fewer players to pick than pick places; the server needs only those
   // (canConfirmSelection), so the empty places don't hold up the confirmation.
   const picksNeeded = Math.min(data.picks, eligible.length + picks.length);
@@ -144,7 +147,16 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
     'qualifiers.startSelecting',
     async () => {
       const res = await startSelecting(data.id, state, writes.advance);
-      if (normalise(res).success) {
+      const landed = normalise(res);
+      if (landed.success) {
+        // F-06: closing gives each exempt player a pick. When there were fewer picks than exempt players, or it couldn't be
+        // checked, the coach hears it here, while the picks can still be changed.
+        const left = landed.data?.exemptNotPlaced;
+        if (left === null) {
+          toast({ title: 'Check your exempt players', tone: 'error', body: 'We couldn’t give them their picks. Choose them under Coach’s picks.', code: 'CH-09015' });
+        } else if (left) {
+          toast({ title: `${plural(left, 'exempt player has', 'exempt players have')} no place yet`, tone: 'error', body: 'Every pick was taken. Change one under Coach’s picks.', code: 'CH-09015' });
+        }
         setState('closed');
         setAsking(null);
         router.refresh();
@@ -183,11 +195,13 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
     },
   );
   // One row's write at a time is the row's own (TieRow has its own action): giving a place to one player does not freeze the others.
-  const chooseTie = async (c: ChQCandidate, give: boolean): Promise<ServerResult> => {
-    if (give) setGiving((cur) => new Set(cur).add(c.playerId));
+  const chooseTie = async (c: ChQCandidate, give: boolean, reason?: string): Promise<ServerResult> => {
+    // A reason added to a place already given takes no other place.
+    if (give && !c.onScore) setGiving((cur) => new Set(cur).add(c.playerId));
     try {
-      const res = await writes.chooseTie(data.id, c.playerId, give);
-      if (normalise(res).success) edit(c.playerId, { onScore: give });
+      const res = await (reason === undefined ? writes.chooseTie(data.id, c.playerId, give) : writes.chooseTie(data.id, c.playerId, give, reason));
+      // A place taken back takes its reason with it.
+      if (normalise(res).success) edit(c.playerId, { onScore: give, ...(give ? (reason === undefined ? {} : { tieReason: reason }) : { tieReason: null }) });
       return res;
     } finally {
       setGiving((cur) => {
@@ -365,7 +379,8 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                       <Avatar name={c.name} id={c.playerId} size={26} />
                       <b>{c.name}</b>
                       {/* Out of the field (Q10, Q11): why, never "no round yet". */}
-                      <span className="ch-qf-list__m">{c.out ? ENTRY_OUT_LABEL[c.out].label : 'No round yet'}</span>
+                      <span className="ch-qf-list__m">{c.out ? ENTRY_OUT_LABEL[c.out].label : c.exempt ? 'Exempt' : 'No round yet'}</span>
+                      {canPick && c.exempt && !c.out && <PickButton data-ctl="CTL-P009-084" name={c.name} onPick={() => setChoosing({ playerId: null, seed: c.playerId })} />}
                     </li>
                   ))}
                 </ol>
@@ -509,7 +524,9 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
             </Button>
           </>
         }
-      />
+      >
+        <ClosingMoves moves={data.atClose} />
+      </Modal>
       <Modal
         code="CH-09505"
         open={asking === 'confirm'}
@@ -600,7 +617,8 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         open={!!choosing}
         fixed={choosing?.playerId ? (cands.find((c) => c.playerId === choosing.playerId) ?? null) : null}
         seed={choosing?.seed ?? null}
-        eligible={eligible}
+        eligible={exempt.length ? [...eligible, ...exempt] : eligible}
+        formError={data.formError}
         onClose={() => setChoosing(null)}
         save={(c, reasoning) => writes.setPick(data.id, c.playerId, reasoning)}
         onSaved={(c, reasoning) => {
@@ -614,12 +632,15 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
 }
 
 /** What a landed write changed on one candidate, laid over the server's read until the read shows it. */
-type CandEdit = Partial<Pick<ChQCandidate, 'onScore' | 'pick'>>;
+type CandEdit = Partial<Pick<ChQCandidate, 'onScore' | 'pick' | 'tieReason'>>;
 const agrees = (c: ChQCandidate, e: CandEdit) =>
-  (e.onScore === undefined || c.onScore === e.onScore) && (e.pick === undefined || (e.pick === null ? c.pick === null : c.pick !== null && c.pick.reasoning === e.pick.reasoning));
+  (e.onScore === undefined || c.onScore === e.onScore) &&
+  (e.tieReason === undefined || (c.tieReason ?? null) === e.tieReason) &&
+  (e.pick === undefined || (e.pick === null ? c.pick === null : c.pick !== null && c.pick.reasoning === e.pick.reasoning));
 
 /** A player level at the cut, with the one button that gives or takes back their place. The row owns its write, so only it waits. */
-function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2; full: boolean; choose: (c: ChQCandidate, give: boolean) => Promise<ServerResult> }) {
+function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2; full: boolean; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
+  const [explaining, setExplaining] = useState(false);
   const act = useAction(
     'qualifiers.chooseTie',
     (give: boolean) => choose(c, give),
@@ -631,7 +652,7 @@ function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2;
     }),
   );
   return (
-    <li aria-busy={act.pending || undefined}>
+    <li aria-busy={act.pending || undefined} className={c.onScore && stage > 0 ? 'has-why' : undefined}>
       <span className="ch-qf-list__n ch-num">{c.rank ?? '—'}</span>
       <Avatar name={c.name} id={c.playerId} size={26} />
       <b>{c.name}</b>
@@ -643,7 +664,61 @@ function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2;
           {act.pending ? <span data-ch-code="CH-09408">Saving…</span> : c.onScore ? 'Take it back' : 'Give the place'} <span className="ch-sr-only">{c.name}</span>
         </Button>
       )}
+      {c.onScore && stage > 0 && (c.tieReason || stage === 1) && (
+        <div className="ch-qfs-tiewhy">
+          {c.tieReason && <p className="ch-qf-why">{c.tieReason}</p>}
+          {stage === 1 && (
+            <Button data-ctl="CTL-P009-081" size="sm" variant="ghost" leftIcon={Pencil} onClick={() => setExplaining(true)}>
+              {c.tieReason ? 'Change reason' : 'Add a reason'} <span className="ch-sr-only">for {c.name}</span>
+            </Button>
+          )}
+        </div>
+      )}
+      <TieReasonDialog c={c} open={explaining} onClose={() => setExplaining(false)} choose={choose} />
     </li>
+  );
+}
+
+/** Why a level player got the place at the cut. Optional: the players are level, so the place stands without one. */
+function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: boolean; onClose: () => void; choose: (c: ChQCandidate, give: boolean, reason?: string) => Promise<ServerResult> }) {
+  const [reason, setReason] = useState('');
+  useEffect(() => {
+    if (open) setReason(c.tieReason ?? '');
+  }, [open, c.tieReason]);
+  const act = useAction(
+    'qualifiers.chooseTie',
+    async (why: string) => {
+      const res = await choose(c, true, why);
+      if (normalise(res).success) onClose();
+      return res;
+    },
+    { done: `Reason saved for ${c.name}`, failed: 'Couldn’t save the reason', hint: 'The place is still theirs. Try again.', code: 'CH-09010' },
+  );
+  return (
+    <Modal
+      code="CH-09507"
+      open={open}
+      onClose={onClose}
+      width={460}
+      icon={Pencil}
+      title={`Why ${c.name}`}
+      description="Kept with the place for the coaches. Players see that they qualified, not the reason."
+      footer={
+        <>
+          <Button data-ctl="CTL-P009-082" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button data-ctl="CTL-P009-083" variant="primary" leftIcon={Check} busy={act.pending} disabled={!reason.trim()} onClick={() => void act.run(reason.trim())}>
+            {act.pending ? <span data-ch-code="CH-09408">Saving…</span> : 'Save reason'}
+          </Button>
+        </>
+      }
+    >
+      <label className="ch-field">
+        <span className="ch-field__label">Reason</span>
+        <Textarea kind="notes" className="ch-textarea" rows={3} maxLength={280} placeholder="What settled the tie" value={reason} onChange={(e) => setReason(e.target.value)} />
+      </label>
+    </Modal>
   );
 }
 
@@ -656,12 +731,17 @@ function Row({ c, onPick }: { c: ChQCandidate; onPick?: () => void }) {
       {c.pick && <Badge tone="accent">Pick</Badge>}
       <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
       <ToPar value={c.toPar} />
-      {onPick && (
-        <Button data-ctl="CTL-P009-052" size="sm" variant="ghost" leftIcon={UserPlus} onClick={onPick}>
-          Pick <span className="ch-sr-only">{c.name}</span>
-        </Button>
-      )}
+      {onPick && <PickButton data-ctl="CTL-P009-085" name={c.name} onPick={onPick} />}
     </li>
+  );
+}
+
+/** Choose this player for a pick, from their row. */
+function PickButton({ name, onPick }: { name: string; onPick: () => void }) {
+  return (
+    <Button data-ctl="CTL-P009-052" size="sm" variant="ghost" leftIcon={UserPlus} onClick={onPick}>
+      Pick <span className="ch-sr-only">{name}</span>
+    </Button>
   );
 }
 
@@ -699,6 +779,7 @@ function PickDialog({
   fixed,
   seed,
   eligible,
+  formError,
   onClose,
   save,
   onSaved,
@@ -708,6 +789,8 @@ function PickDialog({
   /** A player chosen from their row, already selected in the list. */
   seed: string | null;
   eligible: ChQCandidate[];
+  /** The players' recent rounds didn't load: said once, so a missing line never reads as "no rounds". */
+  formError?: boolean;
   onClose: () => void;
   save: (c: ChQCandidate, reasoning: string) => ReturnType<ChQSelectionWrites['setPick']>;
   onSaved: (c: ChQCandidate, reasoning: string) => void;
@@ -748,7 +831,7 @@ function PickDialog({
       width={520}
       icon={UserPlus}
       title={fixed ? `Why ${fixed.name}` : 'Choose a coach’s pick'}
-      description={fixed ? 'Players see that they were picked; the reason is for the coaches.' : 'Players outside the places on score, in standings order.'}
+      description={fixed ? 'Players see that they were picked; the reason is for the coaches.' : 'Players outside the places on score, in standings order, then exempt players.'}
       footer={
         <>
           <Button data-ctl="CTL-P009-053" variant="ghost" onClick={onClose}>
@@ -769,6 +852,9 @@ function PickDialog({
         </>
       }
     >
+      {!fixed && formError && options.length > 0 && (
+        <p className="ch-qf-why is-missing">Recent rounds and averages didn’t load. You can still pick.</p>
+      )}
       {!fixed &&
         (options.length ? (
           <fieldset className="ch-qfs-choose" aria-invalid={noWho || undefined} aria-describedby={noWho ? 'qfs-who-h' : undefined}>
@@ -785,11 +871,12 @@ function PickDialog({
                     setPicked(c.playerId);
                   }}
                 />
-                <span className="ch-qf-list__n ch-num">{c.rank}</span>
+                <span className="ch-qf-list__n ch-num">{c.rank ?? '—'}</span>
                 <Avatar name={c.name} id={c.playerId} size={26} />
                 <b>{c.name}</b>
-                <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
+                <span className="ch-qf-list__m ch-num">{c.exempt && c.rank == null ? 'Exempt' : plural(c.rounds, 'round')}</span>
                 <ToPar value={c.toPar} />
+                {c.form && <small className="ch-qfs-opt__form ch-num">{formText(c.form)}</small>}
               </label>
             ))}
             {noWho && (
@@ -804,7 +891,7 @@ function PickDialog({
             code="CH-09315"
             icon={Users}
             title="Nobody else can be picked yet"
-            body="A player needs a round in, outside the places on score, to be a coach’s pick."
+            body="A coach’s pick needs a round in, outside the places on score, or to be exempt."
           />
         ))}
       {(fixed || options.length > 0) && (
