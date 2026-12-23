@@ -38,6 +38,9 @@ const RECOVERABLE_SUBMIT_ERROR_PATTERNS = [
   'server error',
   'server action',
   'failed to fetch',
+  // What an iPhone says instead of "Failed to fetch".
+  'load failed',
+  'internet connection',
   'network',
   'concurrent save',
   // The server proved the target row is gone. The round is re-created from
@@ -549,8 +552,8 @@ function canonicalize(value: unknown): unknown {
 }
 
 /**
- * Heuristic for submit failures where the player's data should be handed off to
- * the recovery flow instead of leaving them on a dead-end error screen.
+ * Heuristic for submit failures that say nothing against the round: it is kept
+ * on the device in full, to be sent again.
  */
 export function isRecoverableRoundSubmitError(message?: string): boolean {
   if (typeof message !== 'string' || message.trim().length === 0) {

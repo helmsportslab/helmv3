@@ -1014,6 +1014,11 @@ jobs:
           kill "$sampler" 2>/dev/null || true
           exit "$rc"
 
+      # Each Clubhouse page's first download, held to the size recorded for it, which only goes down (ALL-C10).
+      - name: First download per Clubhouse page
+        if: steps.gate.outputs.run == 'true'
+        run: node scripts/clubhouse/route-js-budget.mjs --ceilings config/clubhouse/route-js-ceilings.json
+
       # One line of evidence for the cache entry's size (Turbopack vs the old
       # webpack entry), so a cache that outgrows its keep is visible in the log.
       - name: Next cache size
@@ -1133,9 +1138,8 @@ jobs:
           version: 3.5.0
 
       # Squawk lints only the migration files this PR adds — pinned version,
-      # scoped to the PR diff (see docs/operations/CI_RUNBOOK.md / .circleci/README.md:
-      # the weekly CircleCI squawk job stays as an advisory full-history
-      # sweep; this is the per-PR blocking gate for NEW migrations).
+      # scoped to the PR diff (see docs/operations/CI_RUNBOOK.md): the per-PR
+      # blocking gate for NEW migrations.
       - name: Lint new migrations with squawk
         if: steps.gate.outputs.run == 'true'
         run: |
@@ -1148,11 +1152,7 @@ jobs:
             exit 0
           fi
           echo "$new_migrations"
-          # Same tool + pin as the weekly CircleCI job (.circleci/config.yml
-          # squawk-migrations), but this run is per-PR, scoped to only the
-          # migrations this PR adds, and blocking (no `|| true`) — the
-          # weekly job stays in place as the full-history advisory sweep
-          # (see .circleci/README.md).
+          # Scoped to only the migrations this PR adds, and blocking.
           npm install --no-save squawk-cli@2.64.0
           # Rule set: squawk's default minus the two timeout rules (Supabase
           # wraps each file in one transaction, so a per-statement timeout

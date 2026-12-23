@@ -53,4 +53,16 @@ describe('get_team_travel', () => {
     expect(env.coverage).toBe('empty');
     expect(env.summary).toBe('No upcoming or recent trips are set up.');
   });
+
+  it('leaves out a trip’s notes when they name a player who said no to AI, keeps the trip, and says so', async () => {
+    const who = { ...ctx, roster: [{ id: 'p1', name: 'Blair Stone' }], ai_left_out: [{ id: 'p1', name: 'Blair Stone' }] } as unknown as CoachChatContext;
+    const rows = [trip({ notes: 'Blair stays home after the 82' }), trip({ id: 'i2', departure_date: '2099-04-10', notes: 'Bring rain gear' })];
+    const env = await getTeamTravel(createFakeSupabase({ tables: { golf_travel_itineraries: rows } }) as never, who);
+    const trips = (env.detail as { trips: { trip_id: string; destination: string; notes: string | null }[] }).trips;
+    expect(trips.map((t) => [t.trip_id, t.destination, t.notes])).toEqual([['i1', 'Austin, TX', null], ['i2', 'Austin, TX', 'Bring rain gear']]);
+    expect([env.coverage, env.coverage_note]).toEqual(['partial', '1 piece of writing isn’t included: it names a player whose data CoachHelm’s AI doesn’t use.']);
+    const all = await getTeamTravel(createFakeSupabase({ tables: { golf_travel_itineraries: rows } }) as never, ctx);
+    expect(JSON.stringify(all.detail)).toContain('Blair stays home');
+    expect(all.coverage).toBe('complete');
+  });
 });

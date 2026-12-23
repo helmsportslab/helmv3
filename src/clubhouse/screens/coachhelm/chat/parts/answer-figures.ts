@@ -26,24 +26,24 @@ function citedFirst(turn: AskAssistantTurn, named: readonly Evidence[]): Evidenc
 /**
  * The figures option A draws under an answer's words, in order.
  *
- * A visual the model made is the answer's figure, and stands alone. Without one it is the first read worth drawing, picked by
- * the read itself so that the card a waiting coach is already looking at is the card that stays; when the answer opens on
- * another read, that one is drawn after it once the turn is over. Every other read is a row in the sources. A read that did
- * not come back is always said. Reads stored before they had a name (`ref`) are not here: they stay where their words put them.
+ * None while the answer is being written (`writing`): the words stand above them, so a figure drawn first is pushed down the
+ * page line by line, and a read's own card is taken away again when the model's visual lands (Nick, 22 Dec 2026).
+ *
+ * A visual the model made is the answer's figure, and stands alone. Without one it is the first read worth drawing; when the
+ * answer opens on another read, that one is drawn after it. Every other read is a row in the sources. A read that did not
+ * come back is always said. Reads stored before they had a name (`ref`) are not here: they stay where their words put them.
  */
-export function figuresOf(turn: AskAssistantTurn, o: { live: boolean; /** The charts are drawn on a board instead. */ onBoard: boolean }): FigureBlock[] {
+export function figuresOf(turn: AskAssistantTurn, o: { writing: boolean; /** The charts are drawn on a board instead. */ onBoard: boolean }): FigureBlock[] {
+  if (o.writing) return [];
   const visuals = o.onBoard ? [] : turn.blocks.filter((b): b is Extract<AskBlock, { kind: 'visual' | 'composition' }> => b.kind === 'visual' || b.kind === 'composition');
   const named = turn.blocks.filter((b): b is Evidence => b.kind === 'evidence' && !!b.ref);
   const out: FigureBlock[] = [...visuals];
   if (visuals.length === 0) {
     const first = named.find(worthDrawing);
     if (first) out.push(first);
-    if (!o.live) {
-      const cited = citedFirst(turn, named);
-      if (cited && cited !== first && worthDrawing(cited)) out.push(cited);
-    }
+    const cited = citedFirst(turn, named);
+    if (cited && cited !== first && worthDrawing(cited)) out.push(cited);
   }
-  if (o.live) return out;
   const failed = named.filter((b) => b.envelope.coverage === 'unavailable');
   // Nothing was said and nothing was found: the read's own sentence is all there is to show.
   const empty = turn.answerText ? [] : named.filter((b) => b.envelope.coverage === 'empty');
@@ -63,24 +63,16 @@ function staysPut(el: HTMLElement, grew: number, keepsUp: boolean): boolean {
 }
 
 /**
- * Keeps the figures under a live answer steady while the turn above them changes: the list folds, the words arrive line by line.
- *
- * `room`: how tall the open list was when the first words folded it. The words are given that height to begin with, so the
- * figures hold still through the swap. When something above them does grow, they glide to their new place instead of
- * snapping, where the coach would see them move at all; under Reduce Motion they are simply there. Only a turn this visit
- * watched is moved.
+ * Keeps figures already on the page steady when their turn runs on (a Confirm continues it) and more words arrive above them:
+ * they glide to their new place instead of snapping, where the coach would see them move at all; under Reduce Motion they are
+ * simply there. In a turn's first run they come after the last word, and nothing above them grows.
  */
-export function useSteadyFigures({ on, listOpen, hasBody }: { on: boolean; listOpen: boolean; hasBody: boolean }) {
+export function useSteadyFigures(on: boolean) {
   const reduced = useChReducedMotion();
   const keepsUp = useContext(KeepsUp);
-  const work = useRef<HTMLElement>(null);
   const figures = useRef<HTMLDivElement>(null);
-  const listHeight = useRef(0);
   const at = useRef<number | null>(null);
   useLayoutEffect(() => {
-    const box = work.current;
-    // Measured while it is what the coach sees; a list they folded themselves leaves no room behind.
-    if (on && box && (listOpen || !hasBody)) listHeight.current = Math.max(0, box.offsetHeight - (box.querySelector<HTMLElement>('.hd')?.offsetHeight ?? 0));
     const el = figures.current;
     const was = at.current;
     // The turn's last change (its closing words) is glided too; after it nothing is measured.
@@ -91,5 +83,5 @@ export function useSteadyFigures({ on, listOpen, hasBody }: { on: boolean; listO
     // Added to any glide still running, so two changes close together are one movement.
     el.animate([{ transform: `translateY(${was - now}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS, composite: 'add' });
   });
-  return { work, figures, room: hasBody && !listOpen ? listHeight.current : 0 };
+  return figures;
 }

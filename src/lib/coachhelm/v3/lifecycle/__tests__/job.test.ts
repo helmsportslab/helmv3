@@ -106,13 +106,17 @@ const liveRead = {
     metric: 'putts_made_3_5ft_pct',
     metric_label: '3-5 ft putts',
     unit: 'percent',
-    your_value: 62,
+    your_value: 68,
     comparison_value: 72,
     sample_n: 95,
     window_end: '2026-10-19',
     source_round_ids: ['r0'],
   },
-  metadata: { movement_count: 2 },
+  // What it said when it was first seen, before any of the rounds below. Tonight's own number has moved since.
+  metadata: {
+    movement_count: 2,
+    coachhelm_lifecycle: { checkpoints_seen: 0, first_claim: { at: '2026-10-10T03:00:00.000Z', value: 62, n: 95, benchmark: 72 } },
+  },
   created_at: '2026-09-01T00:00:00Z',
   updated_at: '2026-10-19T00:00:00Z',
 };
@@ -172,6 +176,50 @@ describe('runCheckpointLifecycle', () => {
     const roundsCall = calls.find((c) => c.table === 'golf_rounds')!;
     expect(roundsCall.filters).toContainEqual(['eq', ['is_test', false]]);
     expect(roundsCall.filters).toContainEqual(['eq', ['status', 'completed']]);
+  });
+
+  /** One player, a checkpoint due, the given read and rounds; every putt is in the newest round. */
+  const night = (insight: Row, rounds: Row[], shots: Row[] = putts) =>
+    fakeClient({
+      golf_coachhelm_player_state: [
+        { player_id: 'player-1', last_checkpoint_round_id: 'r3', last_checkpoint_at: '2026-10-01T00:00:00Z', checkpoint_count: 1, rounds_since: 2, attempts_since: {}, updated_at: '2026-10-19T00:00:00Z' },
+      ],
+      golf_coach_insights: [insight],
+      golf_coachhelm_corrections: { error: { code: '42P01', message: 'relation does not exist' } },
+      golf_rounds: rounds,
+      golf_shots: shots,
+      golf_holes: [],
+    });
+  const saved = (calls: Call[]) => {
+    const update = calls.find((c) => c.table === 'golf_coach_insights' && c.op === 'update');
+    return (update?.payload as { metadata: Record<string, Record<string, unknown>> } | undefined)?.metadata[LIFECYCLE_META_KEY];
+  };
+
+  it('a read made after the newest round gives no result, instead of being graded on the rounds it came from', async () => {
+    const claim = { at: '2026-10-20T01:00:00.000Z', value: 62, n: 95, benchmark: 72 };
+    const { client, calls } = night(
+      { ...liveRead, metadata: { [LIFECYCLE_META_KEY]: { checkpoints_seen: 0, first_claim: claim } } },
+      [round(0), round(1), round(2), round(3), round(4)],
+    );
+    const res = await runCheckpointLifecycle(client as never, { now: NOW });
+    expect(res.totals).toMatchObject({ covered: 1, rechecked: 0, holds: 0, cleared: 0 });
+    expect(saved(calls)).not.toHaveProperty('recheck');
+    expect(saved(calls)).not.toHaveProperty('checkpoints_held');
+  });
+
+  it('the first night saves what the read says and checks nothing yet', async () => {
+    const { client, calls } = night({ ...liveRead, metadata: { movement_count: 2 } }, [round(0), round(1), round(2), round(3), round(4)]);
+    const res = await runCheckpointLifecycle(client as never, { now: NOW });
+    expect(res.totals.rechecked).toBe(0);
+    expect(saved(calls)).toMatchObject({ first_claim: { at: NOW.toISOString(), value: 68, n: 95, benchmark: 72 } });
+    expect(saved(calls)).not.toHaveProperty('recheck');
+  });
+
+  it('fewer than 20 new putts save no result', async () => {
+    const { client, calls } = night(liveRead, [round(0), round(1), round(2), round(3), round(4)], putts.slice(0, 19));
+    const res = await runCheckpointLifecycle(client as never, { now: NOW });
+    expect(res.totals.rechecked).toBe(0);
+    expect(saved(calls)).not.toHaveProperty('recheck');
   });
 
   it('the nightly summary is not written to admin_events: it rides the cron body into the job log (c7cbbb7a)', async () => {

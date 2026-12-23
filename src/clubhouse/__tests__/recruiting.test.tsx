@@ -898,6 +898,34 @@ describe('Recruiting · desktop', () => {
     expect((within(dlg()).getByRole('textbox', { name: 'First name' }) as HTMLInputElement).value).toBe('');
   });
 
+  it('CH-8509 I-79 closing Edit prospect with changes asks first: Keep editing brings them back, Discard lets them go', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    const openIt = async () => {
+      await user.click(within(panel('Mason Reilly')).getByRole('button', { name: 'Edit' }));
+      return within(await screen.findByRole('dialog', { name: 'Edit prospect' }));
+    };
+    const town = (f: Awaited<ReturnType<typeof openIt>>) => f.getByRole('textbox', { name: 'Hometown' }) as HTMLInputElement;
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    let form = await openIt();
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dlg()).toBeNull());
+
+    form = await openIt();
+    await waitFor(() => expect(form.getByRole('textbox', { name: 'First name' })).toHaveFocus());
+    await user.type(town(form), ' South');
+    await user.click(form.getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+    form = within(await screen.findByRole('dialog', { name: 'Edit prospect' }));
+    expect(town(form).value).toBe('Charlotte South');
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(dlg()).toBeNull());
+    expect(w.update).not.toHaveBeenCalled();
+    expect(town(await openIt()).value).toBe('Charlotte');
+  });
+
   it('CH-14906 Edit opens the form on the prospect as they are; Save sends only what changed and what it was, updates the row, the panel and the list, and says so', async () => {
     const user = userEvent.setup();
     const w = fakeWrites();
@@ -1283,6 +1311,22 @@ describe('Recruiting · phone', () => {
     w.update.mockImplementation(() => ok());
     await user.keyboard('{ArrowUp}');
     await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'offered' }));
+  });
+
+  it('CH-8509 I-79 Cancel on a changed prospect asks once in the phone’s action sheet, and Discard changes lets it go', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(within(screen.getByRole('list')).getByRole('button', { name: /^Mason Reilly/ }));
+    await user.click(within(detail()!).getByRole('button', { name: 'Edit' }));
+    await user.type(within(dlg()).getByRole('textbox', { name: 'Hometown' }), ' South');
+    await user.click(within(dlg()).getByRole('button', { name: 'Cancel' }));
+    const discard = await screen.findByRole('button', { name: 'Discard changes' });
+    // The phone's sheet asks; the desktop question stays out of it.
+    expect(screen.queryByRole('dialog', { name: 'Discard your changes?' })).toBeNull();
+    await user.click(discard);
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    expect(w.update).not.toHaveBeenCalled();
   });
 
   it('CH-14906 CH-14501 CH-14004 the edit sheet is Cancel, Prospect and Save, and Delete prospect there opens the action sheet; confirming deletes and closes both', async () => {

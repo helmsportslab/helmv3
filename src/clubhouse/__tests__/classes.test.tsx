@@ -1748,6 +1748,26 @@ async function pasteAndRead(user: ReturnType<typeof userEvent.setup>, text = PRE
 const reviewSummary = () => Object.fromEntries([...importSheet().querySelectorAll('.ch-cl-rv__sum > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]));
 
 describe('Classes, import', () => {
+  it('CH-8509 I-79 closing Import schedule with text pasted in asks first; with nothing pasted it just closes', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_CLASSES);
+    await openImport(user);
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+
+    await openImport(user);
+    await user.click(inSheet().getByRole('radio', { name: 'Paste text' }));
+    fireEvent.change(inSheet().getByLabelText('Paste your schedule'), { target: { value: PREVIEW_SCHEDULE_TEXT } });
+    const ask = () => screen.findByRole('dialog', { name: 'Discard your changes?' });
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Keep editing' }));
+    await screen.findByRole('dialog', { name: 'Import schedule' });
+    expect((inSheet().getByLabelText('Paste your schedule') as HTMLTextAreaElement).value).toBe(PREVIEW_SCHEDULE_TEXT);
+    await user.click(inSheet().getByRole('button', { name: 'Close' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+  });
+
   it('P012-B1 the read shows its work: nothing for a quick read, then each row arrives tagged, with a status line', async () => {
     const user = userEvent.setup();
     const answer = later<Awaited<ReturnType<ChClassesWrites['read']>>>();
@@ -2145,6 +2165,8 @@ describe('Classes, offline and slow', () => {
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_AFTER + 10));
     await expectCode('CH-12902', /This is taking longer than usual\. Keep this open\./);
     fireEvent.click(within(importSheet()).getByRole('button', { name: 'Close' }));
+    // The pasted text goes with it, so it asks first (CH-8509).
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // An answer that comes in after the sheet was closed is dropped: it draws nothing and buzzes nothing.
     hapticSpy.mockClear();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { academicYearFor, buildSeasonPlan, dayLabel, instantAt, mondayOf, thanksgiving, weekday } from '../calendar';
+import { academicYearFor, addDays, buildSeasonPlan, dayLabel, daysBetween, instantAt, isHoliday, mondayOf, thanksgiving, weekday } from '../calendar';
 
 describe('the season calendar', () => {
   it('anchors the academic year on Aug 1', () => {
@@ -34,6 +34,31 @@ describe('the season calendar', () => {
       }
     });
   }
+
+  for (const startYear of [2026, 2028, 2029]) {
+    it(`fills the breaks with light days, none on a holiday or inside a term (${startYear})`, () => {
+      const { offSeason, fall, spring, catchUpDays } = buildSeasonPlan(academicYearFor(`${startYear}-09-01`));
+      const days = [...offSeason.roundDays, ...offSeason.callDays, ...offSeason.rangeDays, ...offSeason.liftDays];
+      for (const d of days) {
+        expect(isHoliday(d), d).toBe(false);
+        expect((d >= fall.from && d <= fall.to) || (d >= spring.from && d <= spring.to), d).toBe(false);
+      }
+      expect(offSeason.reportDays).toEqual([addDays(fall.from, -1), addDays(spring.from, -1)]);
+      // about two round days a week through the winter, holidays aside
+      const winter = offSeason.roundDays.filter((d) => d > fall.to && d < spring.from);
+      const perWeek = winter.length / (daysBetween(fall.to, spring.from) / 7);
+      expect(perWeek).toBeGreaterThan(1.6);
+      expect(perWeek).toBeLessThanOrEqual(2.1);
+      for (const d of catchUpDays) expect(weekday(d), d).toBe(6);
+    });
+  }
+
+  it('moves a holiday Monday call to the next ordinary day', () => {
+    // 25 Dec 2028 is a Monday.
+    const { offSeason } = buildSeasonPlan(academicYearFor('2028-09-01'));
+    expect(offSeason.callDays).toContain('2028-12-26');
+    expect(offSeason.callDays).not.toContain('2028-12-25');
+  });
 
   it('keeps the 2026 fall where the story needs it', () => {
     const plan = buildSeasonPlan(academicYearFor('2026-11-15'));

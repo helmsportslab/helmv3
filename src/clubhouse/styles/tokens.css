@@ -365,6 +365,10 @@
   --ch-input-ring-hover: inset 0 0 0 1.5px var(--ch-input-edge-hover);
   --ch-input-ring-focus: inset 0 0 0 2px var(--ch-green-600), 0 0 0 4px var(--ch-focus-halo);
   --ch-input-ring-warning: inset 0 0 0 1.5px var(--ch-warning-600);
+  /* Covers the browser's own pale fill on an autofilled field with the box's green (base.css). */
+  --ch-input-autofill: inset 0 0 0 100px var(--ch-input-bg);
+  /* Not a movement: it holds the browser's own autofill colours off for good. */
+  --ch-input-autofill-hold: 600000s;
   /* The focus ring on a dark or green surface (CONS-36): the champagne that reads on the hero green and at night. */
   --ch-border-focus-on-dark: var(--ch-champagne-300);
   /* Green and champagne hairlines (Qualifiers: the pressed pill, the cut line, the one-round note). */
@@ -761,6 +765,16 @@
      "Designing beautiful shadows"; Fluent 2 elevation; Stripe's two-layer tinted shadow). */
   --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(28 25 18 / 0.07), 0 6px 16px -6px rgb(28 25 18 / 0.14);
   --ch-glass-bg: color-mix(in oklab, var(--ch-workspace) 78%, transparent);
+  /* Liquid glass: a control that floats over moving content (Ask's message bar and its Latest key; owner, 22 Dec 2026). The body is
+     clear: a fine rim that is strongest at the curved ends, a white edge just inside it, a soft inner glow for thickness, and a shadow that lifts it off the page. */
+  --ch-lg-filter: blur(12px) saturate(190%) brightness(1.03);
+  --ch-lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.3) 48%, rgb(255 255 255 / 0.46));
+  --ch-lg-rim: linear-gradient(90deg, rgb(16 36 24 / 0.42), rgb(16 36 24 / 0.13) 9%, rgb(16 36 24 / 0.13) 91%, rgb(16 36 24 / 0.42));
+  --ch-lg-inner: inset 0 1.5px 1px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.7), inset 0 0 12px 1px rgb(255 255 255 / 0.55),
+    inset 0 -10px 16px -10px rgb(16 36 24 / 0.1);
+  --ch-lg-shadow: 0 1px 2px rgb(16 36 24 / 0.05), 0 6px 20px -2px rgb(16 36 24 / 0.13);
+  --ch-lg-shadow-focus: 0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow);
+  --ch-lg-key: rgb(16 36 24 / 0.05);
   /* Glass is for the floating navigation only (top bar, tab bar); 20px reads as frosted without the muddy edge. */
   --ch-glass-blur: 20px;
   --ch-glass-saturate: 140%;
@@ -1364,6 +1378,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-shadow-float: 0 0 0 0.5px rgb(237 231 216 / 0.12), 0 8px 24px -6px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
   --ch-glass-rule: rgb(237 231 216 / 0.1);
   --ch-glass-specular: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --ch-lg-filter: blur(14px) saturate(180%) brightness(1.12);
+  --ch-lg-fill: linear-gradient(180deg, rgb(74 86 78 / 0.5), rgb(38 47 41 / 0.42) 48%, rgb(54 64 57 / 0.5));
+  --ch-lg-rim: linear-gradient(90deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2) 9%, rgb(255 255 255 / 0.2) 91%, rgb(255 255 255 / 0.5));
+  --ch-lg-inner: inset 0 1px 1px rgb(255 255 255 / 0.22), inset 0 0 12px 1px rgb(255 255 255 / 0.06), inset 0 -10px 16px -10px rgb(0 0 0 / 0.4);
+  --ch-lg-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 36px -8px rgb(0 0 0 / 0.6);
+  --ch-lg-shadow-focus: 0 0 0 4px var(--ch-focus-halo), var(--ch-lg-shadow);
+  --ch-lg-key: rgb(255 255 255 / 0.1);
   --ch-typing-dot: #827d71;
   --ch-ring-own: #c9ad74;
   --ch-switch-off-ring: var(--ch-border-control);
@@ -1843,6 +1864,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 @media (prefers-reduced-transparency: reduce) {
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
     --ch-glass-blur: 0px;
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
@@ -1856,6 +1881,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
     --ch-glass-blur: 0px;
     --ch-glass: var(--ch-bg-page);
     --ch-glass-strong: var(--ch-bg-page);
@@ -1870,6 +1899,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 :root[data-reduce-transparency] [data-ui='clubhouse'],
 :root[data-reduce-transparency][data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-glass-bg: var(--ch-bg-page);
+  --ch-lg-filter: none;
+  --ch-lg-fill: var(--ch-input-bg);
+  --ch-lg-rim: var(--ch-input-edge);
+  --ch-lg-inner: 0 0 0 0 transparent;
   --ch-glass-blur: 0px;
   --ch-glass: var(--ch-bg-page);
   --ch-glass-strong: var(--ch-bg-page);
@@ -1912,6 +1945,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
 @media (prefers-contrast: more) {
   [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
     --ch-glass-blur: 0px;
     --ch-hairline-w: 1px;
     --ch-border-hairline: rgb(28 25 18 / 0.2);
@@ -1944,6 +1981,10 @@ html[data-fw-theme='dark']:has([data-ui='clubhouse']) body {
   }
   html[data-fw-theme='dark'] [data-ui='clubhouse'] {
     --ch-glass-bg: var(--ch-bg-page);
+    --ch-lg-filter: none;
+    --ch-lg-fill: var(--ch-input-bg);
+    --ch-lg-rim: var(--ch-input-edge);
+    --ch-lg-inner: 0 0 0 0 transparent;
     --ch-glass-blur: 0px;
     --ch-border-hairline: rgb(237 231 216 / 0.24);
     --ch-border-subtle: rgb(237 231 216 / 0.3);
@@ -2230,6 +2271,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-hn-line: rgb(28 25 18 / 0.09);
   --ch-hn-hair: rgb(28 25 18 / 0.08);
   --ch-hn-fill: rgb(28 25 18 / 0.05);
+  /* The empty part of a progress bar: 3:1 on the card and on the drop zone (EAR-C81), where the hairline was 1.2:1. */
+  --ch-hn-track: #8a867c;
   --ch-hn-shadow: 0 0 0 0.5px rgb(28 25 18 / 0.09), 0 1px 2px rgb(30 32 22 / 0.06), 0 8px 24px -12px rgb(30 40 26 / 0.1);
   --ch-hn-ink: #16150f;
   --ch-hn-ink-2: #3b3832;
@@ -2265,6 +2308,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-hn-line: rgb(255 255 255 / 0.08);
   --ch-hn-hair: rgb(255 255 255 / 0.08);
   --ch-hn-fill: rgb(255 255 255 / 0.06);
+  --ch-hn-track: #7f8780;
   --ch-hn-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.45);
   --ch-hn-ink: #f3f0e7;
   --ch-hn-ink-2: #d9d5ca;
@@ -2493,4 +2537,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-k: calc(1px * 1);
   --ch-type-qc-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-qc-pill: 500 calc(15 * var(--ch-type-k))/calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+}
+
+/* The input ring's red, named only where a field is in error (its autofilled state in base.css). */
+[data-ui='clubhouse'] :is([aria-invalid='true'], [data-invalid]) {
+  --ch-input-ring-invalid: inset 0 0 0 1.5px var(--ch-danger-600);
 }

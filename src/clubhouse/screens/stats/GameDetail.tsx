@@ -23,7 +23,7 @@ import { EmptyState } from '../../ui/States';
 import { haptic } from '../../lib/haptics';
 import { formatFixed, formatPct, NO_DATA } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
-import { floorRate, sampleState } from '../../lib/stats-signal';
+import { FLOORS, floorRate, sampleState } from '../../lib/stats-signal';
 import { Compare, CupMiss, FairwayStrip, GreenMiss, Ladder, ParTiles } from './charts';
 import { PuttBands } from './PuttBands';
 import { HBars } from './MiniCharts';
@@ -503,13 +503,18 @@ export function GameDetail({
   const curve: PuttBandInput[] = shotBands
     ? shotBands.map((b) => ({ label: b.label, made: b.made, attempts: b.attempts, bench: b.bench }))
     : cacheBands.map((b) => ({ label: `${b.band} ft`, made: null, rate: b.value, attempts: b.n, bench: b.bench }));
-  // The lead names the band furthest under the Tour, from the six bands the Tour publishes (not the nine, which reuse a standard across bands).
+  // The lead names the band that costs the most putts a round against the Tour: the gap in its make rate times how often it comes up. The widest
+  // gap alone named 10 putts from one range over 60 from another. From the six bands the Tour publishes (not the nine, which reuse a standard).
   const leadBands = shotBands
     ? shotBands.map((b) => ({ band: b.label.replace(' ft', ''), value: b.attempts ? (b.made / b.attempts) * 100 : null, bench: b.bench, n: b.attempts }))
     : cacheBands;
+  const puttCost = (b: (typeof leadBands)[number]) => (((b.bench! - b.value!) / 100) * b.n) / ((s.holesPlayed || rounds * 18) / 18);
   const worstPutt = leadBands
-    .filter((b) => b.value != null && b.bench != null && b.n >= 10)
-    .sort((a, b) => (a.value! - a.bench!) - (b.value! - b.bench!))[0];
+    .filter((b) => b.value != null && b.bench != null && b.n >= FLOORS.make.show)
+    .map((b) => ({ ...b, cost: puttCost(b) }))
+    // A cost that prints as 0.0 is not a leak.
+    .filter((b) => b.cost >= 0.05)
+    .sort((a, b) => b.cost - a.cost)[0];
   const putts = puttBandViews(curve);
   const fiveToTen = putts.find((b) => b.label.startsWith('5–10'));
   const onePuttRate = s.holesPlayed ? (s.onePuttsTotal / s.holesPlayed) * 100 : null;
@@ -745,7 +750,7 @@ export function GameDetail({
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
           ['Proximity · all', dash(s.approachProximityAvg, (v) => `${Math.round(v)} ft`), 'Every approach', undefined],
           ['Missed short', dash(hasMiss ? missShort : null, pct), 'Of missed greens', hasMiss && missShort > missLong ? 'loss' : undefined],
-          ['From the rough', pct(s.girPctFromRough), s.girPctFromFairway != null ? `GIR · fairway ${Math.round(s.girPctFromFairway)}%` : null, undefined],
+          ['From the rough', pct(s.girPctFromRough), s.girPctFromFairway != null ? `Greens hit · fairway ${Math.round(s.girPctFromFairway)}%` : null, undefined],
         ]}
         detailFigs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
@@ -765,7 +770,7 @@ export function GameDetail({
             <HBars rows={girBands.map(([band, value]) => ({ label: band, value }))} />
           </ShsCard>
         )}
-        {!asDetail && <Panel title="Greens hit by distance" wide note="Bars are the GIR rate from each band.">
+        {!asDetail && <Panel title="Greens hit by distance" wide note="How often the approach finished on the green, from each distance.">
           <Ladder rows={girBands.map(([band, value]) => ({ band, value, bench: null }))} unit="%" label="Yards to the pin" phone={phone} />
         </Panel>}
         <Panel
@@ -823,7 +828,7 @@ export function GameDetail({
             <EmptyState compact code="CH-5317" title="No missed-green directions logged." />
           )}
         </Panel>
-        <Panel title="Greens hit by lie" note="Counts are approaches from each lie.">
+        <Panel title="Greens hit by lie" note="How often the approach finished on the green, from 50 yards or more.">
           <Compare
             unit="%"
             max={100}
@@ -922,8 +927,8 @@ export function GameDetail({
         lead={
           s.totalPutts === 0
             ? 'No putts are logged in this window.'
-            : worstPutt && worstPutt.value! < worstPutt.bench!
-              ? `From ${worstPutt.band} feet ${mid} ${verb('makes', 'make')} ${Math.round(worstPutt.value!)}%. The Tour rate is ${Math.round(worstPutt.bench!)}%, so that range costs the most.`
+            : worstPutt
+              ? `From ${worstPutt.band} feet ${mid} ${verb('makes', 'make')} ${Math.round(worstPutt.value!)}%. The Tour rate is ${Math.round(worstPutt.bench!)}%, so that range costs the most, about ${formatFixed(worstPutt.cost)} ${formatFixed(worstPutt.cost) === '1.0' ? 'putt' : 'putts'} a round.${worstPutt.n < FLOORS.make.early ? ` An early read from ${plural(worstPutt.n, 'putt')}.` : ''}`
               : `${first} ${verb('averages', 'average')} ${num(s.puttsPerGir, 2)} putts per green hit and ${num(s.threePuttsPerRound)} three-putts a round.`
         }
         figs={[

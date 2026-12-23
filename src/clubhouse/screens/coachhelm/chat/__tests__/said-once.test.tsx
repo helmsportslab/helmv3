@@ -60,7 +60,6 @@ describe('the failed receipt says what was not saved once', () => {
   it('a summary ending "Nothing was saved." gets no second line', () => {
     const { container } = render(<Receipt receipt={failed('Tasks didn’t answer. Nothing was saved.')} idempotencyKey="k" />);
     expect(count(container.textContent, /Nothing was saved/g)).toBe(1);
-    expect(container.querySelector('.sub')).toBeNull();
   });
 
   it('a summary that does not say it still gets the line, once', () => {

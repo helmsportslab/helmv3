@@ -50,6 +50,8 @@ export interface HubNextProps {
   tripGone: boolean;
   onPlanTrip?: () => void;
   onEditTrip?: (t: ChHubTrip) => void;
+  /** Opens the trip's own list of players. */
+  onEditTravelers?: (t: ChHubTrip) => void;
   onDeleteTrip?: (t: ChHubTrip) => void;
 
   replies: ReadonlyMap<string, ChRsvp>;

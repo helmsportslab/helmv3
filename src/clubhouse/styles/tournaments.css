@@ -118,7 +118,8 @@
   flex-direction: column;
   align-items: stretch;
 }
-.ch-tour.is-phone .ch-tour-head__a .ch-btn {
+/* A pop-up opened from here (Reopen the results, Cancel tournament) sits inside the head in the page, and its keys are its own. */
+.ch-tour.is-phone .ch-tour-head__a .ch-btn:not(:where(.ch-modal *)) {
   width: 100%;
   min-height: 44px;
 }

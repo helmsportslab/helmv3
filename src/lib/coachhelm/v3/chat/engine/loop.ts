@@ -86,6 +86,8 @@ export interface LoopState {
   drafts?: Set<string>;
   /** How each tool call of this request ended, for the turn's measurement: a name and a kind, never an input or a result. */
   toolOutcomes?: ChatToolOutcome[];
+  /** Whose words this request read out of Messages (`ToolResult.words_from`). */
+  wordsFrom?: Set<string>;
   /** The API's stop reason on the last model call of this request. */
   apiStop?: string | null;
   /** The API's id of this request's last response, so the next call can ask why a cached prefix was missed. */
@@ -509,7 +511,9 @@ async function runRead(deps: LoopDeps, state: LoopState, tool: ReadTool<unknown>
   deps.emit({ type: 'read_started', id: progressId, label, tool: tool.name, state: 'active', ...facts, ...subjectFields(named), seq: nextSeq(state) });
   try {
     // `model_text` stays on the envelope: the grounding check reads the lines the model was shown.
-    const { parts, evidence, end_turn, progress_detail, progress_picture, ...envelope } = await tool.run({ ...deps.toolContext, reads: state.reads }, input);
+    const { parts, evidence, end_turn, progress_detail, progress_picture, words_from, ...envelope } = await tool.run({ ...deps.toolContext, reads: state.reads }, input);
+    // Kept even when it is nobody: a turn that read a thread and doesn't say whose words it held is never sent again.
+    if (words_from) state.wordsFrom = new Set([...(state.wordsFrom ?? []), ...words_from]);
     const isEvidence = evidence !== false;
     const clash = isEvidence ? disagreements(state.reads, envelope) : null;
     const ref = `e${refNumber}`;

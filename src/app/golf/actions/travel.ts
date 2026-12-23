@@ -25,6 +25,11 @@ const dateStringSchema = z
   .min(1, 'Departure date is required')
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format — expected YYYY-MM-DD');
 
+/** A trip can't be home before it leaves. Said the same way when it is planned and when it is changed. */
+const RETURN_BEFORE_DEPARTURE = 'The return can’t be before the departure.';
+const returnsBeforeItLeaves = (departs: unknown, returns: unknown): boolean =>
+  typeof departs === 'string' && typeof returns === 'string' && departs.trim() !== '' && returns.trim() !== '' && returns < departs;
+
 const createTravelItinerarySchema = z.object({
   team_id: z.string().uuid(),
   event_id: z.string().uuid().optional(),
@@ -220,6 +225,9 @@ async function createGolfTravelItineraryImpl(input: CreateTravelItineraryInput) 
     if (!(await validateCoachTeamAccess(supabase, coach.id, validatedData.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
     }
+    if (returnsBeforeItLeaves(validatedData.departure_date, validatedData.return_date)) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
+    }
     if (validatedData.event_id) {
       const eventTeam = await eventTeamCheck(supabase, validatedData.event_id, validatedData.team_id);
       if (eventTeam !== 'ok') return { success: false, error: EVENT_TEAM_ERRORS[eventTeam] };
@@ -366,7 +374,7 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // Verify itinerary belongs to coach's team
     const { data: itineraryRecord, error: itineraryRecordError } = await supabase
       .from('golf_travel_itineraries')
-      .select('team_id')
+      .select('team_id, departure_date, return_date')
       .eq('id', validatedData.id)
       .maybeSingle();
 
@@ -386,6 +394,13 @@ async function updateGolfTravelItineraryImpl(input: UpdateTravelItineraryInput) 
     // a program head on both teams; not tied to the active toggle).
     if (!(await validateCoachTeamAccess(supabase, coach.id, itineraryRecord.team_id, coach.organization_id))) {
       return { success: false, error: 'Not authorized for this team' };
+    }
+    // The days as they will stand: a date this save leaves out keeps the trip's own.
+    if (
+      ('departure_date' in validatedData || 'return_date' in validatedData) &&
+      returnsBeforeItLeaves(validatedData.departure_date ?? itineraryRecord.departure_date, validatedData.return_date ?? itineraryRecord.return_date)
+    ) {
+      return { success: false, error: RETURN_BEFORE_DEPARTURE };
     }
     // The same link rule as create: only one of this itinerary's own team's events.
     if (typeof validatedData.event_id === 'string' && validatedData.event_id) {
@@ -1727,4 +1742,107 @@ export async function getTravelerClassConflicts(
   input: z.input<typeof travelerClassesSchema>,
 ): Promise<{ success: boolean; data?: TravelerClassConflicts; error?: string }> {
   return observedGetTravelerClassConflicts(input);
+}
+
+// ============================================================================
+// WHO IS ON A TRIP (Team Hub's Plan a trip and Edit travelers)
+// ============================================================================
+
+const tripTravelersSchema = z.object({
+  tripId: z.string().uuid(),
+  wholeTeam: z.boolean(),
+  playerIds: z.array(z.string().uuid()).max(80),
+});
+
+type SetTripTravelersRpc = (
+  fn: 'set_golf_trip_travelers',
+  args: { p_trip_id: string; p_whole_team: boolean; p_player_ids: string[] },
+) => PromiseLike<{ error: { code?: string; message?: string } | null }>;
+
+/**
+ * Saves a trip's own travelers: the whole team, or a list of players. A coach staffed on the trip's team may, and every
+ * player must be on that team's active roster. The calendar event's invitees are left as they are.
+ *
+ * `kept: false` means the list has nowhere to go yet (20261223080100 isn't applied here): the trip goes on as it was, and
+ * the caller says so where that isn't what the coach asked for.
+ */
+async function setGolfTripTravelersImpl(
+  input: z.input<typeof tripTravelersSchema>,
+): Promise<{ success: boolean; data?: { kept: boolean }; error?: string }> {
+  const ctx = { action: 'travel.setGolfTripTravelers', featureArea: 'travel' } as const;
+  try {
+    const v = tripTravelersSchema.parse(input);
+    const playerIds = v.wholeTeam ? [] : [...new Set(v.playerIds)];
+    if (!v.wholeTeam && playerIds.length === 0) return { success: false, error: 'Choose at least one player, or pick Whole team.' };
+
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: 'Not authenticated' };
+
+    const { data: coach, error: coachError } = await supabase
+      .from('golf_coaches')
+      .select('id, organization_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (coachError) {
+      await logServerError(`travel coach lookup failed: ${describeError(coachError)}`, ctx, 'warning');
+      return { success: false, error: "Couldn't verify your coach access just now. Please try again." };
+    }
+    if (!coach) return { success: false, error: 'Only coaches can choose who travels.' };
+
+    const { data: trip, error: tripError } = await supabase.from('golf_travel_itineraries').select('team_id').eq('id', v.tripId).maybeSingle();
+    if (tripError) {
+      await logServerError(`travel itinerary read failed: ${describeError(tripError)}`, ctx, 'warning');
+      return { success: false, error: "Couldn't load that trip just now. Please try again." };
+    }
+    if (!trip) return { success: false, error: 'That trip is no longer there.' };
+    if (!(await validateCoachTeamAccess(supabase, coach.id, trip.team_id, coach.organization_id))) {
+      return { success: false, error: 'You don’t have access to this team.' };
+    }
+
+    if (playerIds.length > 0) {
+      const { data: members, error: membersError } = await supabase
+        .from('golf_team_members')
+        .select('player_id')
+        .eq('team_id', trip.team_id)
+        .eq('status', 'active')
+        .in('player_id', playerIds);
+      if (membersError) {
+        await logServerError(`travelers' roster read failed: ${describeError(membersError)}`, ctx, 'warning');
+        return { success: false, error: "Couldn't read the roster just now. Please try again." };
+      }
+      const onTeam = new Set((members ?? []).map((m) => m.player_id));
+      if (playerIds.some((id) => !onTeam.has(id))) return { success: false, error: 'Some of those players aren’t on this team.' };
+    }
+
+    const { error } = await (supabase as unknown as { rpc: SetTripTravelersRpc }).rpc('set_golf_trip_travelers', {
+      p_trip_id: v.tripId,
+      p_whole_team: v.wholeTeam,
+      p_player_ids: playerIds,
+    });
+    if (error?.code === 'PGRST202') return { success: true, data: { kept: false } };
+    if (error) {
+      await logServerError(`trip travelers save failed: ${describeError(error)}`, ctx);
+      return { success: false, error: 'Couldn’t save who’s traveling. Please try again.' };
+    }
+
+    revalidatePath('/golf/dashboard/team-hub');
+    return { success: true, data: { kept: true } };
+  } catch (error) {
+    if (error instanceof z.ZodError) return { success: false, error: 'Those travelers couldn’t be read.' };
+    await logServerError(`Unexpected error in setGolfTripTravelers: ${describeError(error)}`, ctx);
+    return { success: false, error: 'Couldn’t save who’s traveling. Please try again.' };
+  }
+}
+
+const observedSetGolfTripTravelers = withAdminObserved(
+  'setGolfTripTravelers',
+  { demoSafe: true, sport: 'golf', feature: 'travel' },
+  setGolfTripTravelersImpl,
+);
+
+export async function setGolfTripTravelers(
+  input: z.input<typeof tripTravelersSchema>,
+): Promise<{ success: boolean; data?: { kept: boolean }; error?: string }> {
+  return observedSetGolfTripTravelers(input);
 }
