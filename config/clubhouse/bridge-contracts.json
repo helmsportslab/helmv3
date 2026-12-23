@@ -4269,7 +4269,7 @@
     "item": 17,
     "name": "THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ",
     "chCode": "CH-4224",
-    "meaning": "The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says \"Next event didn’t load. Try again.\" and the footnote says so",
+    "meaning": "The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says \"Next event didn’t load.\" with a Try again button, and the footnote says so",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },

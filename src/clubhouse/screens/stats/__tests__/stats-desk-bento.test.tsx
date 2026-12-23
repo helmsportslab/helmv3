@@ -178,7 +178,7 @@ describe('desktop Team stats is the bento, and a card opens its drill across the
     expect(pane()).toBeNull();
     // What no phone card carries stays on the desk: Season bests and Export.
     expect(screen.getByRole('heading', { name: 'Season bests' })).toBeTruthy();
-    expect(screen.getByText('Export')).toBeTruthy();
+    expect(screen.getByText('Export stats (CSV)')).toBeTruthy();
     // One window switch, with its whole labels, beside the filter.
     expect(document.querySelectorAll('[role="radiogroup"], [role="tablist"]').length).toBeLessThanOrEqual(1);
     expect(document.querySelector('.ch-shs-dctl')).not.toBeNull();

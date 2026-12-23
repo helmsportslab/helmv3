@@ -567,7 +567,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 40614 | CH-4221 | 06 Server / system error | `WHERE_THE_STROKES_GO_CRASHES` | implemented | "Where the strokes go" crashes (flag on) |
 | 40615 | CH-4222 | 06 Server / system error | `THE_FIVE_PILLARS_CRASH` | implemented | The five pillars crash (flag on) |
 | 40616 | CH-4223 | 06 Server / system error | `THE_HEAT_TABLE_OR_THE_PHONES_PLAYERS` | implemented | The heat table or the phone's Players list crashes (flag on) |
-| 40617 | CH-4224 | 06 Server / system error | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | implemented | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so |
+| 40617 | CH-4224 | 06 Server / system error | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | implemented | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load." with a Try again button, and the footnote says so |
 | 40701 | CH-4901 | 07 Network / offline | `CHANGING_THE_WINDOW_WHILE_OFFLINE` | implemented | Changing the window (the switch, or Show the season) or the round filter while offline |
 | 40702 | CH-4902 | 07 Network / offline | `A_WINDOW_CHANGE_TAKES_LONGER_THAN_5` | implemented | A window or filter change takes longer than 5 seconds |
 | 40703 | CH-4903 | 07 Network / offline | `A_WINDOW_OR_FILTER_CHANGE_IS_IN` | implemented | A window or filter change is in flight (after a beat of 150 ms; one that lands at once never shows it) |

@@ -156,7 +156,7 @@ Each failed read is handled on its own. The rounds or roster (40602), the round 
 | 40614 | CH-4221 | `WHERE_THE_STROKES_GO_CRASHES` | "Where the strokes go" crashes (flag on) |
 | 40615 | CH-4222 | `THE_FIVE_PILLARS_CRASH` | The five pillars crash (flag on) |
 | 40616 | CH-4223 | `THE_HEAT_TABLE_OR_THE_PHONES_PLAYERS` | The heat table or the phone's Players list crashes (flag on) |
-| 40617 | CH-4224 | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so |
+| 40617 | CH-4224 | `THE_TILES_CRASH_A_FAILED_TOURNAMENTS_READ` | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load." with a Try again button, and the footnote says so |
 
 ## 07 — Network / offline
 

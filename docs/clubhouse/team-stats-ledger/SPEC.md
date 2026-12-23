@@ -127,7 +127,7 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
   "Loses / Gains" with 10px swatches.
 - Columns: Player (avatar 28 + name 15 semibold + class year 13 ink-500), Tee,
   Approach, Short game, Putting,
-  Total, Last 8 weeks (sparkline 76×22), Change, Avg, chevron. Row height 50.
+  Total, Last 8 weeks played (sparkline 76×22), Change, Avg, chevron. Row height 50.
   The weakest pillar's column header
   is in loss ink.
 - Cell fill: loss → `--ch-chart-loss-fill`, gain → `--ch-chart-gain-fill`, mixed
@@ -170,7 +170,7 @@ No sidebar ledger on the phone: the pillar list carries the same numbers.
 | Pillar sub | strokes a round vs Tour · scoring average |
 | Badge | Biggest gap |
 | Heat title | Every player, every part of the game · Strokes gained a round vs the Tour |
-| Heat headers | Player · Tee · Approach · Short game · Putting · Total · Last 8 weeks · Change · Avg |
+| Heat headers | Player · Tee · Approach · Short game · Putting · Total · Last 8 weeks played · Change · Avg |
 | Tiles | Biggest movers · Best round this season · Up next |
 | Footnote (only when true) | Some rounds are estimated from scorecards. / Tournaments didn't load, so the chart has no event dots. |
 
@@ -257,5 +257,5 @@ pillar names stacking on phone, "Biggest gap" badge nowrap, ledger label column
 widened to 132 for "Around the
 green", event pins fade in after the line draws, dark heat cap, "All time"
 window removed (the app has none),
-heat header "Last 8 weeks", and the drill copy now uses the player's name
+heat header "Last 8 weeks played", and the drill copy now uses the player's name
 instead of a guessed pronoun.

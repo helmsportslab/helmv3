@@ -52,7 +52,7 @@ component inside its own boundary, so a crash in one never reaches the page.
 | CH-4221 | "Where the strokes go" crashes (flag on) | "Where the strokes go couldn’t be shown." … Try again; the rest renders | `SectionBoundary stats.team.ledger.legs` | stats-ledger-ui.test › CH-4221 |
 | CH-4222 | The five pillars crash (flag on) | "Five pillars couldn’t be shown." … Try again; the rest renders | `SectionBoundary stats.team.ledger.pillars` | stats-ledger-ui.test › CH-4222 |
 | CH-4223 | The heat table or the phone's Players list crashes (flag on) | "Every player couldn’t be shown." (phone: "Players") … Try again; the rest renders | `SectionBoundary stats.team.ledger.players` | stats-ledger-ui.test › CH-4223 |
-| CH-4224 | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so | "Mover, best round and up next couldn’t be shown." … Try again | `SectionBoundary stats.team.ledger.tiles`; loader `eventsError`, logged `clubhouse.stats.ledgerEvents` | stats-ledger-ui.test › CH-4224 |
+| CH-4224 | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load." with a Try again button, and the footnote says so | "Mover, best round and up next couldn’t be shown." … Try again | `SectionBoundary stats.team.ledger.tiles`; loader `eventsError`, logged `clubhouse.stats.ledgerEvents` | stats-ledger-ui.test › CH-4224 |
 
 ## 43xx Empty
 

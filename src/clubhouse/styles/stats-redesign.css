@@ -54,9 +54,9 @@
 /* The switch as the page's first line (Team stats, whose title is for screen readers; the skeleton the same): at rest it
    stands clear of the sheet's top edge as every page's first line does. A sticky box's margin is not kept once it sticks,
    so the stuck band keeps its own 8px above and below the switch (STAT-C31: stuck, it sat 2px under the bar). At rest the
-   margin and that padding make the 18px it stood at before. */
+   margin and that padding make 16px. */
 .ch-shs .ch-shs-ctl:first-child {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 /* Under a player's head the gap to the switch is as it was: the band's new 6px above it is taken back. */
 .ch-shs .ch-shs-ctl:not(:first-child) {

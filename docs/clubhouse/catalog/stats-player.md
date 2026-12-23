@@ -40,7 +40,7 @@ inside its own boundary, so a crash stays inside the tab.
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
 | CH-5101 | A focus area with a name under three characters | "Give it a short name, at least three characters." under the field, which takes focus; a warning haptic; nothing is sent | `FocusAreaSheet` | stats-player.test › CH-5101 |
-| CH-5102 | The filter's date range starts after it ends, and Done is tapped | "The start date is after the end date. Swap them, or clear one." under the dates, which are marked invalid; the start date takes focus and a warning plays; nothing is requested and the sheet stays open | `FilterSheet` in `StatsFilter` (`aria-invalid`, `aria-describedby`) | stats-filter-ui.test › CH-5102 |
+| CH-5102 | The filter's date range starts after it ends, and the bottom button is tapped | "The start date is after the end date. Swap them, or clear one." under the dates, which are marked invalid; the start date takes focus and a warning plays; nothing is requested and the sheet stays open | `FilterSheet` in `StatsFilter` (`aria-invalid`, `aria-describedby`) | stats-filter-ui.test › CH-5102 |
 | CH-5103 | Set a goal: the target is empty or not a number | Under the field, in the error ink: "Enter a target number to aim for."; nothing is sent and the field takes focus. The fill-in note comes back once it is a number | `GoalSheet` | stats-goals.test › CH-5103 |
 
 ## 52xx Didn't load
@@ -126,7 +126,7 @@ inside its own boundary, so a crash stays inside the tab.
 | --- | --- | --- | --- | --- |
 | CH-5701 | Changing tabs, the window, or paging players; choosing a Game detail leg | A selection tick | `haptic('select')` | stats-player.test › CH-5701 |
 | CH-5702 | Proposing a focus area with no name | The OS warning pattern | `FocusAreaSheet` | stats-player.test › CH-5101 |
-| CH-5703 | Choosing a round type, a length (18 holes, 9 holes, Both), a course or a round in the filter sheet, choosing a window or a pick mode there, or removing a chip / Clear | A selection tick. Done is a primary button and taps lightly; a range error plays the warning pattern (CH-5102) | `StatsFilter` (`haptic('select')`, `Checkbox`, `Segmented`), `haptic('warning')` | stats-filter-ui.test › CH-5102 |
+| CH-5703 | Choosing a round type, a length (18 holes, 9 holes, Both), a course or a round in the filter sheet, choosing a window or a pick mode there, or removing a chip / Clear | A selection tick. The bottom button ("Show 12 rounds", or "Done" when the count isn’t known) is a primary button and taps lightly; a range error plays the warning pattern (CH-5102) | `StatsFilter` (`haptic('select')`, `Checkbox`, `Segmented`), `haptic('warning')` | stats-filter-ui.test › CH-5102 |
 
 ## 58xx Accessibility
 

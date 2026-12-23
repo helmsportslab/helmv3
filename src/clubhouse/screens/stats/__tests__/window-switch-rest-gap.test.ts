@@ -16,8 +16,8 @@ const rule = (selector: string) => {
  * skeleton's switch is its first line too, so loading and loaded draw it in one place.
  */
 describe('Stats’ window switch at rest stands clear of the sheet’s edge', () => {
-  it('as the first line it stands 18px clear: a 10px margin and its own 8px', () => {
-    expect(rule('.ch-shs .ch-shs-ctl:first-child')).toMatch(/margin-top:\s*10px;/);
+  it('as the first line it stands 16px clear: an 8px margin and its own 8px', () => {
+    expect(rule('.ch-shs .ch-shs-ctl:first-child')).toMatch(/margin-top:\s*8px;/);
   });
 
   it('stuck, the band keeps 8px above and below the switch (STAT-C31)', () => {
