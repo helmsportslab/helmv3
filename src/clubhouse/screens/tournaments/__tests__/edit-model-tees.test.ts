@@ -48,6 +48,18 @@ describe('edit model: each round keeps its tee and its own identity', () => {
     expect(sent({ ...s, course: { id: 'dunes', label: 'Demo Dunes', teeId: 'gold', teeLine: null } }).map((r) => r.teeId)).toEqual(['gold', 'gold']);
   });
 
+  it('names the tee the round is on, and none when it has none', () => {
+    const named = { ...draft, rounds: draft.rounds.map((r) => ({ ...r, teeName: 'White' })) };
+    expect(stateFromDraft(named, COURSES, ZONE).course?.teeLine).toBe('White tees');
+    expect(open().course?.teeLine).toBe('Tees later');
+  });
+
+  it('a round with its own course sends the tee picked with it', () => {
+    const s = open();
+    const own = { ...s, sameCourse: false, rounds: s.rounds.map((r, i) => (i === 1 ? { ...r, courseId: 'dunes', courseLabel: 'Demo Dunes', teeId: 'gold' } : r)) };
+    expect(sent(own)[1]).toEqual({ id: 'e2', courseId: 'dunes', teeId: 'gold' });
+  });
+
   it('a round added in front doesn’t take the first round’s identity', () => {
     const s = open();
     const added = { ...s, rounds: [{ id: 'new', date: '2026-11-04', tee: null, startType: 'tee_times' as const }, ...s.rounds] };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barAxis, barLength, type TrendPoint } from '../history-model';
+import { barAxis, barLength, ratingGap, type TrendPoint } from '../history-model';
 
 /**
  * The phone History bars (stats and charts audit 2026-11-15, CH-02): a figure against the rating or the field can be either side
@@ -29,6 +29,16 @@ describe('barLength · bars from zero on one scale (CH-02)', () => {
     const [zero, , none] = barLength([pt(0), pt(2), pt(null)]);
     expect(zero).toEqual({ len: 0, side: 'even' });
     expect(none).toBeNull();
+  });
+});
+
+describe('ratingGap · why a point is missing', () => {
+  const at = (rating: number | null): TrendPoint => ({ ...pt(null), event: { rounds: [{ rating }] } as unknown as TrendPoint['event'] });
+
+  it('counts the events with no rated tee, against the rating only', () => {
+    expect(ratingGap([at(72.1), at(null)], { mode: 'actual', adjust: 'raw' })).toMatch(/^1 event has no figure because no rated tees are saved/);
+    expect(ratingGap([at(72.1)], { mode: 'actual', adjust: 'raw' })).toBeNull();
+    expect(ratingGap([at(null)], { mode: 'actual', adjust: 'field' })).toBeNull();
   });
 });
 

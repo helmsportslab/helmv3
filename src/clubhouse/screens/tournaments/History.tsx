@@ -14,7 +14,7 @@ import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { NoData } from '../../ui/NoData';
 import { formatSigned, tourDay } from './format';
-import { barAxis, barLength, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
+import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
 import { TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { SeasonLedger } from './SeasonLedger';
@@ -87,7 +87,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
   const current = data.seasons[0]?.id ?? '';
   const courseName = (id: string | undefined) => (id ? (data.courses[id]?.name ?? null) : null);
   const points = trendPoints(data, state);
-  const note = trendNote(data, state);
+  const note = [trendNote(data, state), ratingGap(points, state)].filter(Boolean).join(' ') || null;
 
   return (
     <TourMain view="history" phone={phone} labelledBy={TITLE_ID} className="ch-tour-rev-hist">
@@ -167,7 +167,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
 }
 
 const WHAT: Record<ChTourHistorySearch['adjust'], { title: string; line: string }> = {
-  raw: { title: 'Team scoring against course rating', line: 'Average of every team round, minus the rating of the tees played · lower is better' },
+  raw: { title: 'Team scoring against course rating', line: 'Average of every team round with rated tees, minus that rating · lower is better' },
   field: { title: 'Team scoring against the field', line: 'Our average per round, minus the field’s where the field is entered · lower is better' },
 };
 const lineup = (s: ChTourHistorySearch) => (s.adjust === 'field' || s.mode === 'actual' ? 'actual lineups' : 'returning players only');

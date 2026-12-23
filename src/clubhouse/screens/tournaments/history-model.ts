@@ -29,6 +29,14 @@ export function trendPoints(data: Pick<ChTourHistoryData, 'trend' | 'events'>, s
   return out;
 }
 
+/** Why a point is missing against the rating: the event's rounds have no rated tee. Null when every event has one, and against the field. */
+export function ratingGap(points: readonly TrendPoint[], search: ChTourHistorySearch): string | null {
+  if (search.adjust === 'field') return null;
+  const n = points.filter((p) => p.rounds > 0 && !p.event.rounds.some((r) => !r.cancelled && r.rating != null)).length;
+  if (n === 0) return null;
+  return `${plural(n, 'event')} ${n === 1 ? 'has' : 'have'} no figure because no rated tees are saved. Edit the event and pick its course again to choose them.`;
+}
+
 /** Runs of points in one season, as index ranges: seasons are separate lines, never one across the summer. */
 export function seasonRuns(points: readonly TrendPoint[]): Array<{ seasonId: string; from: number; to: number }> {
   const runs: Array<{ seasonId: string; from: number; to: number }> = [];

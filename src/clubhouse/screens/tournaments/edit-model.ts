@@ -10,6 +10,7 @@ import {
   formatToColumns,
   nextRoundId,
   sortRounds,
+  teeLineText,
   zonedIso,
   type ChRoundDraft,
   type ChTourCounting,
@@ -49,9 +50,11 @@ export function stateFromDraft(draft: ChTourEventDraft, courses: ReadonlyArray<{
   const rounds = draft.rounds.reduce<ChRoundDraft[]>((list, r) => [...list, { id: nextRoundId(list), date: r.date, tee: teeOf(r.firstTee, timeZone), startType: r.startType, courseId: r.courseId, ...(r.eventId ? { saved: { eventId: r.eventId, courseId: r.courseId, teeId: r.teeId ?? null } } : {}) }], []);
   const first = rounds[0]?.courseId ?? null;
   const sameCourse = rounds.every((r) => (r.courseId ?? null) === first);
+  // The tee line names the tee the first round is saved on, never just a tee the course has.
+  const tee = [...draft.rounds].sort((a, b) => a.date.localeCompare(b.date))[0]?.teeName ?? null;
   const named = (id: string | null) => {
     const c = courses.find((x) => x.id === id);
-    return c ? { id: c.id, label: c.name, teeId: null, teeLine: c.tees[0] ?? null } : null;
+    return c ? { id: c.id, label: c.name, teeId: null, teeLine: teeLineText(tee) } : null;
   };
   const f = draft.format;
   const play: ChTourPlay = f.kind === 'individual' ? 'individual' : f.kind === 'match' ? 'match' : f.kind === 'medal_match' ? 'medal_match' : 'stroke';
@@ -102,7 +105,7 @@ export function toUpdateInput(s: ChTourState, timeZone: string): Partial<TourEve
     rounds: rounds.map((r) => {
       const courseId = s.sameCourse ? course : (r.courseId ?? course);
       // A tee belongs to its course: the one just picked with it, else the saved one while the course is still the same.
-      const picked = courseId === course ? (s.course?.teeId ?? null) : null;
+      const picked = r.teeId && !s.sameCourse && r.courseId === courseId ? r.teeId : courseId === course ? (s.course?.teeId ?? null) : null;
       return {
         ...(r.saved ? { id: r.saved.eventId } : {}),
         date: r.date,

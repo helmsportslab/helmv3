@@ -165,6 +165,8 @@ export interface ChTourRound {
   status: ChTourRoundStatus;
   /** One player's par for the round (72), so a team's par is `par × counting`. */
   par: number;
+  /** The rating of the tee the round was set up with, for eighteen holes. Null (or left out) with no tee: then no figure is read against a rating. */
+  rating?: number | null;
   /** Two rounds share a date: a 36-hole day. */
   thirtySix: boolean;
   /** The round doesn't count: washed out after it started (the coach's "Cancel round", reopenable), or cancelled on the calendar. */
@@ -800,7 +802,7 @@ export interface ChTourEventDraft {
   /** F-05: minutes before round 1's first tee to lock the lineup by (10 unless the coach chose otherwise). Optional in fixtures. */
   lockMinutes?: number;
   /** `eventId` and `teeId` are a saved round's own, sent back with an edit so it stays the same round on the same tee. */
-  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; startType: ChTourStartType; firstTee: string | null }>;
+  rounds: Array<{ eventId?: string; date: string; courseId: string | null; teeId?: string | null; teeName?: string | null; startType: ChTourStartType; firstTee: string | null }>;
   fieldSize: number | null;
   fieldTeams: string[];
   line: { kind: 'advance' | 'cut' | 'match_play'; places: number } | null;

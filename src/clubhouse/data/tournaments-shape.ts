@@ -224,6 +224,10 @@ export interface TourRawRound extends TourRoundRow {
   date: string;
   /** One player's par for the round (the tee's, else the course's); null when neither is known. */
   par: number | null;
+  /** The course rating of the tee the round was set up with, for eighteen holes; null with no tee saved, or a tee with no rating. */
+  rating?: number | null;
+  /** That tee's name ("White"). */
+  teeName?: string | null;
   /** Its calendar entry is cancelled: the round will not be played, so it never holds the event open. */
   cancelled?: boolean;
 }
@@ -251,14 +255,13 @@ export function eventRoundPar(par18: number | null | undefined, holesPerRound: n
   return holesPerRound === 9 && par18 >= 45 ? Math.round(par18 / 2) : par18;
 }
 
-/**
- * How far a total is from the course rating, put on eighteen holes so nine and eighteen hole rounds compare. A course's
- * rating is stored for eighteen, so a nine hole total has half of it taken off.
- */
-export function vsRatingOf(total: number, rating18: number | null | undefined, holesPlayed: number): number | null {
-  if (rating18 == null || holesPlayed <= 0) return null;
-  const rating = holesPlayed === 9 ? rating18 / 2 : rating18;
-  return Math.round(((total - rating) / holesPlayed) * 18 * 10) / 10;
+/** A rating for the holes a round had: one stored for eighteen is halved for nine, and a nine hole tee's own (35.6) stands. */
+export const ratingFor = (rating: number, holesPlayed: number) => (holesPlayed === 9 && rating >= 45 ? rating / 2 : rating);
+
+/** How far a total is from the rating of the tee it was played from, put on eighteen holes so nine and eighteen hole rounds compare. */
+export function vsRatingOf(total: number, tee: number | null | undefined, holesPlayed: number): number | null {
+  if (tee == null || holesPlayed <= 0) return null;
+  return Math.round(((total - ratingFor(tee, holesPlayed)) / holesPlayed) * 18 * 10) / 10;
 }
 
 /** The engine's team round in the views' shape (`reason` and `missing` are optional there). */
@@ -354,6 +357,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
     firstTeeAt: r.first_tee_at,
     status: roundStatusOf(r.status, official),
     par: parOf(r, format.holes),
+    rating: r.rating ?? null,
     thirtySix: rounds.filter((x) => x.date === r.date).length > 1,
     ...(r.status === 'cancelled' ? { cancelled: 'washed_out' as const } : r.cancelled ? { cancelled: 'calendar' as const } : {}),
   }));

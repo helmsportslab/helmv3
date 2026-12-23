@@ -297,6 +297,7 @@ function buildEvent(def: EventDef, trust: ChTourTrust = 'official'): ChTourEvent
     firstTeeAt: `${date}T08:10:00-04:00`,
     status: def.scores ? trust : 'upcoming',
     par: c.par,
+    rating: c.rating,
     thirtySix: def.rounds.filter((d) => d === date).length > 1,
   }));
   const entries: ChTourEntry[] = [
