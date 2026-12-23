@@ -153,7 +153,8 @@ export interface ChSettingsData {
    */
   programCodes?: ChProgramCode[] | null;
   golf: Section<ChGolfDetails> | null;
-  membership: Section<{ team: { id: string; name: string; orgName: string | null } | null; requests: ChJoinRequest[] }> | null;
+  /** `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
+  membership: Section<{ team: { id: string; name: string; orgName: string | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
   coachhelm: Section<ChCoachHelmSettings> | null;
 }
 

@@ -5,6 +5,7 @@ import { pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { getNotificationPreferences } from '@/app/actions/notification-preferences';
 import { getOrCreateTeamCoachHelmSettings, getTeamCoachHelmAccess } from '@/app/golf/actions/insights-coachhelm';
 import { getPlayerJoinRequests } from '@/app/golf/actions/teams';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
 import { dbToTs, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
 import { resolveEventReminderSettings } from '@/lib/golf/event-reminder-settings';
@@ -193,11 +194,15 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
     if (teamRes.error) log('membershipTeam', teamRes.error, 'teams');
     const t = teamRes.data as { id: string; name: string; organization: { name: string } | null } | null;
     base.teamName = t?.name ?? null;
+    // No active team: a place marked inactive still refuses a join, so the page says so instead of offering the code.
+    const inactiveRes = t || teamRes.error ? null : await ownInactiveTeam(playerId!);
+    if (inactiveRes?.error) log('inactiveTeam', inactiveRes.error, 'teams');
     base.membership =
       !requestsRes.success || teamRes.error
         ? failed
         : ok({
             team: t ? { id: t.id, name: t.name, orgName: t.organization?.name ?? null } : null,
+            ...(inactiveRes?.data ? { inactiveOn: { name: inactiveRes.data.name } } : {}),
             requests: (requestsRes.data ?? [])
               .filter((r) => r.status === 'pending')
               .map((r) => ({ id: r.id, teamName: r.team?.name ?? 'A team', createdAt: r.created_at })),

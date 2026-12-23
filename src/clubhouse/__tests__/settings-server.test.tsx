@@ -30,6 +30,12 @@ const client = vi.hoisted(() => ({
   upload: vi.fn(),
   getPublicUrl: vi.fn(),
 }));
+// The service-role read of a player's own inactive place (login-04) answers from the same tables.
+vi.mock('@/lib/supabase/admin', async () => {
+  const server = (await import('@/lib/supabase/server')) as unknown as { createClient: () => Promise<{ from: (t: string) => unknown }> };
+  const client = await server.createClient();
+  return { createAdminClient: () => client };
+});
 vi.mock('@/lib/supabase/client', async () => {
   const fake = await (await import('./supabase-fake')).fakeServer(clientTables).createClient();
   return {
@@ -433,6 +439,12 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(playerSession, null);
     expect(data.teamId).toBeNull();
     expect(data.membership).toMatchObject({ error: false, value: { team: null } });
+  });
+
+  it('login-04 a player whose only place is inactive is told which team still has them', async () => {
+    tables.current = playerTables({ golf_team_members: { data: { team_id: 't9', team: { name: 'Duke Golf' } } } });
+    const data = await loadSettings(playerSession, null);
+    expect(data.membership).toMatchObject({ error: false, value: { team: null, inactiveOn: { name: 'Duke Golf' } } });
   });
 });
 

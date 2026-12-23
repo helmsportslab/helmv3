@@ -2,6 +2,7 @@
 
 import { Clock, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -110,14 +111,19 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
     <Card
       id="set-membership"
       code="CH-8302"
-      title="Join a team"
-      description="Ask your coach for the team code. They approve your request from their roster."
+      title={m.inactiveOn ? 'Team' : 'Join a team'}
+      description={m.inactiveOn ? 'You can be on one team at a time.' : 'Ask your coach for the team code. They approve your request from their roster.'}
       save={
-        requests.length === 0
+        requests.length === 0 && !m.inactiveOn
           ? { dirty: code.trim() !== '', pending: join.pending, savedAt: 0, label: 'Ask to join', enterSaves: true, onReset: () => { setCode(''); setNote(''); }, onSave: () => void join.run(code, note) }
           : undefined
       }
     >
+      {m.inactiveOn && (
+        <Row label={stillOnTeam(m.inactiveOn.name)} help={inactiveNextStep()}>
+          <span className="ch-set-value">Inactive</span>
+        </Row>
+      )}
       {requests.length > 0 && (
         <div className="ch-set-requests">
           {/* F3 / L1: a cancelled request leaves in place. */}
@@ -142,7 +148,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           </ListPresence>
         </div>
       )}
-      {requests.length === 0 && (
+      {requests.length === 0 && !m.inactiveOn && (
         <div className="ch-set-grid">
           <Field id="set-join-code" kind="code" label="Team code" maxLength={12} placeholder="K7M2Q9XA" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
           <Field id="set-join-note" kind="text" label="Note to the coaches" help="Optional." maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />

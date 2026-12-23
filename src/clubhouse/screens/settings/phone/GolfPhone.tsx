@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction } from '../parts';
@@ -139,7 +140,17 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
 
   return (
     <>
-      <Group title="Join a team" code="CH-8302" note="Ask your coach for the team code. They approve your request from their roster.">
+      <Group
+        title={m.inactiveOn ? 'Team' : 'Join a team'}
+        code="CH-8302"
+        note={m.inactiveOn ? 'You can be on one team at a time.' : 'Ask your coach for the team code. They approve your request from their roster.'}
+      >
+        {m.inactiveOn && (
+          <div className="ch-setm-row is-info has-help">
+            <span className="ch-setm-row__l">{stillOnTeam(m.inactiveOn.name)}</span>
+            <span className="ch-setm-help">{inactiveNextStep()}</span>
+          </div>
+        )}
         {/* F3 / L1: a cancelled request leaves in place. */}
         <ListPresence>
         {requests.map((r) => (
@@ -152,7 +163,7 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
           </PresenceRow>
         ))}
         </ListPresence>
-        {requests.length === 0 && <NavRow data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
+        {requests.length === 0 && !m.inactiveOn && <NavRow data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
       </Group>
       <FormSheet
         open={joining}

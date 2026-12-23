@@ -12,6 +12,8 @@ import { maybeCaptureRlsDenial } from '@/lib/admin/rls-denial';
 import { describeError } from '@/lib/utils/describe-error';
 import { coachUserIdsOf } from '@/lib/golf/coachless-teams';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
+import { inactiveRefusal } from '@/lib/golf/inactive-team-words';
+import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import {
   signStaffInvite,
   verifyStaffInvite,
@@ -276,10 +278,40 @@ async function validateGolfPlayerCanJoinTeamImpl(
     };
   }
 
+  const inactive = await inactiveJoinRefusal(supabase, playerId, teamId);
+  if (inactive) return { canJoin: false, reason: inactive };
+
   // Validation passed
   return {
     canJoin: true,
   };
+}
+
+/**
+ * Why an inactive player can't join, or null. Their session can't see an inactive place, so without this the join ran,
+ * the database refused it as "already on another team", and every page said they had no team (login-04). Only for the
+ * caller's own player: these actions take the id from the browser. A read that failed says nothing here, because the
+ * database still holds the one-team rule.
+ */
+async function inactiveJoinRefusal(supabase: Awaited<ReturnType<typeof createClient>>, playerId: string, teamId: string): Promise<string | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: own, error: ownError } = await supabase
+    .from('golf_players')
+    .select('id')
+    .eq('id', playerId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (ownError || !own) return null;
+  const { data, error } = await ownInactiveTeam(playerId);
+  if (error) {
+    await logServerError(
+      `inactive-team read failed before a join: ${describeError(error)}`,
+      { action: 'teams.inactiveJoinRefusal', featureArea: 'teams' },
+      'warning'
+    );
+  }
+  return data ? inactiveRefusal(data.name, data.teamId === teamId) : null;
 }
 
 const observedValidateGolfPlayerCanJoinTeam = withAdminObserved(
@@ -1045,6 +1077,9 @@ async function createTeamJoinRequestImpl(
     return { success: false, error: 'You are already on a team. Leave your current team before requesting to join another.' };
   }
 
+  const inactive = await inactiveJoinRefusal(supabase, playerId, team.id);
+  if (inactive) return { success: false, error: inactive };
+
   // Check for existing pending request to this team.
   //
   // This is the only thing standing between a player and a second pending row
@@ -1336,24 +1371,24 @@ async function acceptJoinRequestImpl(
   // never from the caller). Under the coach's session RLS only shows the
   // coach their OWN team's golf_team_members rows, so a player rostered on
   // ANOTHER team read as "not on any team" and was approved onto a second
-  // one (P003). `.limit(1)` rather than `.maybeSingle()`: one row is enough to
-  // refuse, and a player with two rows elsewhere must get the same refusal,
-  // not a multiple-rows error.
-  let existingMemberships: Array<{ team_id: string }> | null = null;
+  // one (P003). Every row is read: a place that was taken away no longer
+  // counts, and a player with two rows elsewhere gets the same refusal.
+  let existingMemberships: Array<{ team_id: string; status: string | null }> | null = null;
   let existingMembershipError: unknown;
   try {
     const res = await createAdminClient()
       .from('golf_team_members')
-      .select('team_id')
-      .eq('player_id', request.player_id)
-      .limit(1);
+      .select('team_id, status')
+      .eq('player_id', request.player_id);
     existingMemberships = res.data;
     existingMembershipError = res.error;
   } catch (err) {
     // No service-role client (missing key) is a guard that cannot run.
     existingMembershipError = err;
   }
-  const existingMembership = existingMemberships?.[0] ?? null;
+  const places = (existingMemberships ?? []).filter((m) => m.status !== 'removed');
+  const elsewhere = places.find((m) => m.team_id !== request.team_id) ?? null;
+  const here = places.find((m) => m.team_id === request.team_id) ?? null;
 
   if (existingMembershipError) {
     await logServerError(
@@ -1363,37 +1398,31 @@ async function acceptJoinRequestImpl(
     return { success: false, error: "Couldn't confirm this player isn't already on a team. Nothing was changed — please try again." };
   }
 
-  if (existingMembership) {
-    // Update request to rejected since they're already on a team
-    const { error: autoRejectError } = await fromUntyped(supabase, 'golf_team_join_requests')
-      .update({
-        status: 'rejected',
-        rejection_reason: 'Player is already on another team',
-        reviewed_by: coach.id,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq('id', requestId);
-    if (autoRejectError) {
-      // The coach still gets the refusal below; the request would otherwise sit
-      // pending with nothing to say why.
-      await logServerError(
-        `[acceptJoinRequest] could not close request ${requestId} for a player already on a team: ${describeError(autoRejectError)}`,
-        { action: 'teams.acceptJoinRequest', featureArea: 'teams' },
-        'warning',
-      );
-    }
-
-    return { success: false, error: 'Player has already joined another team' };
+  // A tap on Accept never declines: the request stays waiting, and the coach is told what has to happen first
+  // (roster-12). It used to be marked rejected here, so it vanished from the list with nothing said to the player.
+  if (elsewhere) {
+    return {
+      success: false,
+      error:
+        elsewhere.status === 'inactive'
+          ? 'This player is still on another team, marked inactive. That team’s coach has to remove them first. The request stays here.'
+          : 'This player is on another team. They need to leave it, or that coach has to remove them, first. The request stays here.',
+    };
+  }
+  if (here?.status === 'inactive') {
+    return { success: false, error: 'This player is already on your roster, marked inactive. Make them active there. The request stays here.' };
   }
 
-  // Add player to team
-  const { error: memberError } = await supabase
-    .from('golf_team_members')
-    .insert({
-      player_id: request.player_id,
-      team_id: request.team_id,
-      status: 'active',
-    });
+  // Add player to team, unless they already got here another way (the code, or the coach adding them)
+  const { error: memberError } = here
+    ? { error: null }
+    : await supabase
+        .from('golf_team_members')
+        .insert({
+          player_id: request.player_id,
+          team_id: request.team_id,
+          status: 'active',
+        });
 
   if (memberError) {
     return { success: false, error: 'Failed to add player to team' };

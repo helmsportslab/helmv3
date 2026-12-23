@@ -4,6 +4,10 @@
  */
 export function joinReason(error: string | null | undefined): { sub: string; appSub: string; onAnotherTeam: boolean } {
   const e = (error ?? '').trim();
+  if (/marked inactive/i.test(e)) {
+    const sub = `${e.endsWith('.') ? e : `${e}.`} Your profile is saved.`;
+    return { onAnotherTeam: true, sub, appSub: sub };
+  }
   if (/already on|one team/i.test(e)) {
     const sub = `${e.endsWith('.') ? e : `${e}.`} Your profile is saved. To move teams, leave your current team in Settings, or ask your coach to move you.`;
     return { onAnotherTeam: true, sub, appSub: sub };

@@ -180,6 +180,17 @@ describe('/golf/join/[code]', () => {
     expect(await screen.findByRole('heading', { name: 'You’re already on Varsity Golf' })).toBeInTheDocument();
   });
 
+  it('login-04 CH-15939 an inactive player is told whose tap comes first, and never sent to a Leave button they don’t have', async () => {
+    const user = userEvent.setup();
+    const error = 'You’re still on Duke Women’s Golf, marked inactive. Ask your coach to remove you first.';
+    render(<JoinTeam data={DATA} playerId="p1" writes={gate({ join: vi.fn(async () => ({ success: false, error })) })} />);
+    await user.click(screen.getByRole('button', { name: 'Join Varsity Golf' }));
+    const note = await screen.findByRole('alert');
+    expect(note).toHaveTextContent(error);
+    expect(note).not.toHaveTextContent('leave that team in Settings');
+    expect(note).toHaveClass('ch-au-notice--warning');
+  });
+
   it('CH-15939 being on another team is a warning in the server’s own words, and Join is on again', async () => {
     const user = userEvent.setup();
     const error = 'You are already on Duke Women’s Golf. Golf players can only be on one team at a time.';

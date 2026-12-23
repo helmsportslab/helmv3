@@ -562,6 +562,13 @@ describe('Settings · 83xx empty', () => {
     await user.type(screen.getByLabelText('Team code'), 'k7m2');
     expect(screen.getByRole('button', { name: 'Ask to join' })).toBeEnabled();
   });
+  it('login-04 CH-8302 a player still on a team, marked inactive, reads which one and who can change it, and gets no code field', async () => {
+    const data = playerData(false, false);
+    const value = { team: null, inactiveOn: { name: 'Duke Golf' }, requests: [] };
+    setup({ data: { ...data, membership: { value, error: false } }, section: 'golf' });
+    await expectCode('CH-8302', /You’re still on Duke Golf, marked inactive\..*Ask your coach to remove you first\./);
+    expect(screen.queryByLabelText('Team code')).toBeNull();
+  });
   it('CH-8303 a pending join request', async () => {
     setup({ data: playerData(false, true), section: 'golf' });
     await expectCode('CH-8303', /Waiting on Wake Forest Golf/);
@@ -2998,6 +3005,14 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
   });
 
   describe('a player without a team', () => {
+    it('login-04 marked inactive on another team: the phone says so and offers no code row', async () => {
+      const data = playerData(false, false);
+      const { user } = phone({ data: { ...data, membership: { value: { team: null, inactiveOn: { name: 'Duke Golf' }, requests: [] }, error: false } } });
+      await openRow(user, /^Golf profile/);
+      await expectCode('CH-8302', /You’re still on Duke Golf, marked inactive\./);
+      expect(screen.queryByRole('button', { name: /^Team code/ })).toBeNull();
+    });
+
     it('81901 CH-8302 CH-8018 82001 Join a team is a sheet: the code is upper-cased, Enter asks, and a refused code says why', async () => {
       const { user, writes } = phone({ data: playerData(false, false), writes: { requestJoin: vi.fn(() => fail('That code does not match a team.')) } });
       await openRow(user, /^Golf profile/);

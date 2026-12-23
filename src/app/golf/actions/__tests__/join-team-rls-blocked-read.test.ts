@@ -88,6 +88,8 @@ const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
 
 /** The joined team's staff, which only the SERVICE-ROLE client can read for someone who isn't on the team yet. */
 let teamStaff: Array<{ coach: { user_id: string } }> = [];
+/** The player's own place marked inactive, which only the SERVICE-ROLE client can read (login-04). */
+let inactivePlace: { team_id: string; team: { name: string } } | null = null;
 /** Rows written with the SERVICE-ROLE client, per table. */
 const adminInserts: Array<{ table: string; rows: unknown }> = [];
 
@@ -101,7 +103,7 @@ function makeAdminChain(table: string) {
     return chain;
   });
   chain.single = vi.fn(async () => ({ data: null, error: null }));
-  chain.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+  chain.maybeSingle = vi.fn(async () => ({ data: table === 'golf_team_members' ? inactivePlace : null, error: null }));
   chain.then = vi.fn((onFulfilled: (v: unknown) => void) => {
     void Promise.resolve({ data: table === 'golf_team_coach_staff' ? teamStaff : null, error: null }).then(onFulfilled);
   });
@@ -142,6 +144,7 @@ describe('joining a team when golf_teams is not readable by the joiner', () => {
     joinRpcError = null;
     lookupRpcError = null;
     teamMembership = null;
+    inactivePlace = null;
     myJoinRequests = [{
       id: 'req-1',
       status: 'pending',
@@ -169,6 +172,19 @@ describe('joining a team when golf_teams is not readable by the joiner', () => {
 
     expect(result.success).toBe(true);
     expect(result.error).toBeUndefined();
+  });
+
+  it('login-04 an inactive place elsewhere is named, by code and by request, and nothing is written', async () => {
+    inactivePlace = { team_id: 'team-old', team: { name: 'Duke Golf' } };
+    const said = 'You’re still on Duke Golf, marked inactive. Ask your coach to remove you first.';
+    expect(await processGolfTeamInvitation(CODE, PLAYER_ID)).toMatchObject({ success: false, error: said });
+    expect(rpcCalls.some((c) => c.fn === 'golf_join_team_with_code')).toBe(false);
+    expect(await createTeamJoinRequest(CODE, PLAYER_ID)).toMatchObject({ success: false, error: said });
+  });
+
+  it('login-04 inactive on the very team they are joining asks that coach to make them active', async () => {
+    inactivePlace = { team_id: TEAM.id, team: { name: TEAM.name } };
+    expect((await processGolfTeamInvitation(CODE, PLAYER_ID)).error).toBe(`You’re still on ${TEAM.name}, marked inactive. Ask your coach to make you active again.`);
   });
 
   it('performs the membership INSERT through the definer RPC, with the code', async () => {
