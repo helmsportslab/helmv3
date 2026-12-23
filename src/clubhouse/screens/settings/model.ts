@@ -1,6 +1,6 @@
 import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
-import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
+import { channelsFor, DEFAULT_CHANNELS, type ChannelPref, type NotificationCategory, type PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import type { ChClock } from '../../lib/clock-cookie';
 import { zoneLabel } from '@/lib/golf/team-zone-options';
 import { formatClock } from '../../lib/dates';
@@ -192,19 +192,19 @@ export const ROUTING_GROUPS: ReadonlyArray<{ label: string; categories: Notifica
 export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set(['round_review_ready', 'coach_assigned_goal']);
 
 /** What each kind does until the player chooses: the sender's own table, so these switches show what is sent. */
-export { channelsFor, DEFAULT_CHANNELS } from '@/lib/coachhelm/v3/notifications/router';
+export { channelsFor, DEFAULT_CHANNELS };
 
 /** Every update with one channel off, the rest as they are (Mute push, Mute email). */
 export function mutedPrefs(prefs: PrefsByCategory, all: readonly NotificationCategory[], ch: 'push' | 'email'): PrefsByCategory {
   return Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
 }
 
-/** Every update back to in app only (Reset, CH-8504). */
+/** Every update back to its own default (Reset, CH-8504). */
 export function resetPrefs(all: readonly NotificationCategory[]): PrefsByCategory {
-  return Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory;
+  return Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS[c] }])) as PrefsByCategory;
 }
 
-export const RESET_UPDATES = { title: 'Reset CoachHelm updates?', body: 'Every update goes back to in app only, with push and email off.', action: 'Reset to defaults' };
+export const RESET_UPDATES = { title: 'Reset CoachHelm updates?', body: 'Every update goes back to how it started: push on for the main ones, email off.', action: 'Reset to defaults' };
 
 // ── Team settings choices ──
 
