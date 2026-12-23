@@ -1515,3 +1515,5 @@ CREATE POLICY "golf_trip_travelers_insert_coach" ON "public"."golf_trip_traveler
 CREATE POLICY "golf_trip_travelers_delete_coach" ON "public"."golf_trip_travelers" FOR DELETE TO "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."golf_travel_itineraries" "t"
   WHERE (("t"."id" = "golf_trip_travelers"."trip_id") AND "public"."is_golf_team_coach"("t"."team_id")))));
+
+CREATE POLICY "golf_terms_agreements_select" ON "public"."golf_terms_agreements" FOR SELECT TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));

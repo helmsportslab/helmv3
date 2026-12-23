@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth/account-lockout';
 import { validatePassword } from '@/lib/auth/password-validation';
 import { grantCoachRole } from '@/lib/auth/grant-coach-role';
+import { saveTermsAgreement } from '@/lib/auth/save-terms-agreement';
 import { logSignup, logLogin, logSecurityEvent } from '@/lib/admin-logger';
 import { logServerError } from '@/lib/server-error-logger';
 import { getAppBaseUrl } from '@/lib/app-base-url';
@@ -637,6 +638,8 @@ async function signupActionImpl(
   // The code or invite passed above, so the server makes this account a coach. Before the session check: a coach who still
   // has to confirm their e-mail comes back signed in, with no second sign-up to do it in.
   if (authRole === 'coach') await grantCoachRole(data.user.id, 'auth.signupAction');
+  // Create account says the terms and privacy policy are agreed to by creating one. Also before the session check.
+  await saveTermsAgreement(data.user.id, 'auth.signupAction');
 
   // If no session returned, Supabase may not have auto-confirmed the user.
   // Email confirmation should be DISABLED in Supabase dashboard settings.

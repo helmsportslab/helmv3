@@ -2918,3 +2918,12 @@ CREATE TABLE "public"."golf_trip_travelers" (
 );
 
 ALTER TABLE "public"."golf_trip_travelers" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_terms_agreements" (
+    "user_id" "uuid" NOT NULL,
+    "terms_version" "date" NOT NULL,
+    "privacy_version" "date" NOT NULL,
+    "agreed_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+ALTER TABLE "public"."golf_terms_agreements" OWNER TO "postgres";

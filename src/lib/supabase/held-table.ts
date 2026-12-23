@@ -57,6 +57,8 @@ export type HeldTables = {
   golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
   /** Who is on a trip whose `whole_team` is false (20261223080100). */
   golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
+  /** Which terms and privacy policy an account agreed to, by date (20261224000000). Dates are `YYYY-MM-DD`. */
+  golf_terms_agreements: { user_id: string; terms_version: string; privacy_version: string; agreed_at: string };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
 };

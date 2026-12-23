@@ -837,3 +837,8 @@ GRANT ALL ON TABLE "public"."golf_user_blocks" TO "service_role";
 REVOKE ALL ON TABLE "public"."golf_trip_travelers" FROM "anon", "authenticated";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."golf_trip_travelers" TO "authenticated";
 GRANT ALL ON TABLE "public"."golf_trip_travelers" TO "service_role";
+
+-- Terms agreed to at sign-up (HELD 20261224000000).
+REVOKE ALL ON TABLE "public"."golf_terms_agreements" FROM "anon", "authenticated";
+GRANT SELECT ON TABLE "public"."golf_terms_agreements" TO "authenticated";
+GRANT ALL ON TABLE "public"."golf_terms_agreements" TO "service_role";

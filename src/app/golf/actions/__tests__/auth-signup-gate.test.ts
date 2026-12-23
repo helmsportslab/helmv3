@@ -87,6 +87,8 @@ vi.mock('@/app/golf/actions/teams', () => ({
 }));
 const grantCoachRole = vi.fn(async (..._args: unknown[]) => true);
 vi.mock('@/lib/auth/grant-coach-role', () => ({ grantCoachRole: (...args: unknown[]) => grantCoachRole(...args) }));
+const saveTermsAgreement = vi.fn(async (..._args: unknown[]) => undefined);
+vi.mock('@/lib/auth/save-terms-agreement', () => ({ saveTermsAgreement: (...args: unknown[]) => saveTermsAgreement(...args) }));
 vi.mock('@/lib/analytics/posthog-server', () => ({ captureServer: vi.fn(async () => undefined) }));
 vi.mock('@/lib/demo/config.server', () => ({ isDemoCoachEmail: () => false }));
 
@@ -116,6 +118,18 @@ describe('signupAction — server-side access-code gate (B8-1)', () => {
     if (original === undefined) delete process.env.SIGNUP_ACCESS_CODE;
     else process.env.SIGNUP_ACCESS_CODE = original;
     vi.clearAllMocks();
+  });
+
+  it('saves which terms the new account agreed to, and nothing when no account is made', async () => {
+    cookieJar.set(GRANT_COOKIE, 'HELM25');
+    await signupAction('new@example.com', STRONG_PASSWORD, 'player', 'New', 'Player');
+    expect(saveTermsAgreement).toHaveBeenCalledTimes(1);
+    expect(saveTermsAgreement).toHaveBeenCalledWith('user-1', 'auth.signupAction');
+
+    saveTermsAgreement.mockClear();
+    signUp.mockResolvedValue({ data: { user: null, session: null }, error: { message: 'no', status: 400 } });
+    await signupAction('new@example.com', STRONG_PASSWORD, 'player', 'New', 'Player');
+    expect(saveTermsAgreement).not.toHaveBeenCalled();
   });
 
   // (a) valid global access code
