@@ -304,12 +304,12 @@ export async function loadAskPlayer(): Promise<ChAskLoad> {
     ctx = await resolvePlayerChatContext(sb);
   } catch (err) {
     log('player context', err);
-    return { status: 'failed' };
+    return { status: 'failed', player: true };
   }
   const bucket = await readBucket(ctx.player_id, ctx.timezone);
   if (!bucket) {
     log('player bucket', new Error('the weekly Ask allowance did not read'));
-    return { status: 'failed' };
+    return { status: 'failed', player: true };
   }
   const [rounds, focus] = await Promise.all([playerRounds(sb, ctx.player_id, ctx.timezone), playerFocus(sb, ctx.player_id)]);
   return {

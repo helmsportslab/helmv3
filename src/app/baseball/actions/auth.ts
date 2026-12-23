@@ -18,6 +18,7 @@ import {
   formatLockoutMessage,
 } from '@/lib/auth/account-lockout';
 import { validatePassword } from '@/lib/auth/password-validation';
+import { grantCoachRole } from '@/lib/auth/grant-coach-role';
 import { sanitizeAuthError } from '@/lib/db-error';
 import { logSignup, logLogin, logSecurityEvent } from '@/lib/admin-logger';
 import { logServerError } from '@/lib/server-error-logger';
@@ -369,6 +370,9 @@ async function signupActionImpl(
       error: 'Failed to create account',
     };
   }
+
+  // Baseball coach sign-up is open, with no code to check. The server still makes the coach, not the browser's own words.
+  if (role === 'coach') await grantCoachRole(data.user.id, 'baseball.signupAction');
 
   // Code-side backstop: seed baseball_players shell row for players so the
   // onboarding update always finds a row, even when the DB trigger hasn't fired.

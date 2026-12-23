@@ -89,6 +89,41 @@ export function puttMakeBandFor(feet: number): PuttMakeBandId {
   return '35_plus';
 }
 
+/**
+ * CoachHelm's wider putting ranges: where a first putt starts, and what a putt
+ * leaves. Same rule as the make % bands: (lo, hi], so a putt of exactly 10 ft
+ * is "inside 10 ft" here and 5-10 ft there, never 10-20.
+ */
+export const FIRST_PUTT_RANGES = [
+  { id: 'lt10', hi: 10, label: 'inside 10 ft' },
+  { id: '10_20', hi: 20, label: '10–20 ft' },
+  { id: '20_35', hi: 35, label: '20–35 ft' },
+  { id: '35_plus', hi: null, label: '35+ ft' },
+] as const;
+
+export const PUTT_LEAVE_RANGES = [
+  { id: 'lt3', hi: 3, label: 'inside 3 ft' },
+  { id: '3_6', hi: 6, label: '3–6 ft' },
+  { id: '6_10', hi: 10, label: '6–10 ft' },
+  { id: '10_plus', hi: null, label: '10+ ft' },
+] as const;
+
+export type FirstPuttRangeId = (typeof FIRST_PUTT_RANGES)[number]['id'];
+export type PuttLeaveRangeId = (typeof PUTT_LEAVE_RANGES)[number]['id'];
+
+/** The range a distance falls in; (lo, hi], upper-inclusive, the last open-ended. */
+function rangeOf<T extends { hi: number | null }>(ranges: readonly T[], feet: number): T {
+  return ranges.find((range) => range.hi === null || feet <= range.hi) ?? ranges[ranges.length - 1]!;
+}
+
+export function firstPuttRangeOf(feet: number): (typeof FIRST_PUTT_RANGES)[number] {
+  return rangeOf(FIRST_PUTT_RANGES, feet);
+}
+
+export function puttLeaveRangeOf(feet: number): (typeof PUTT_LEAVE_RANGES)[number] {
+  return rangeOf(PUTT_LEAVE_RANGES, feet);
+}
+
 /** The fields of a putting shot row the make % reads. */
 export interface PuttMakeInput {
   distance_to_hole_before?: number | null;

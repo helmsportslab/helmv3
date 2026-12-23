@@ -18,7 +18,7 @@ describe('Phase E cross-engine — cache-backed engines carry the true span, nev
 
   it('par-type composes a span-derived window (54), not 90', () => {
     const c = new ParTypeGenerator(PID, 4).composeContent({
-      sampleN: 80, playerValue: 4.2, par: 4, rounds_played: 20,
+      sampleN: 80, playerValue: 4.2, par: 4, rounds_played: 20, cohort_gender: 'mens',
       birdie_rate: 5, par_rate: 60, bogey_rate: 28, double_plus_rate: 7,
       holes_scored: 80, holes_per_round: 10, spanDays: 54,
   last_round_date: '2026-05-25',
