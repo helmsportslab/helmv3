@@ -136,8 +136,8 @@ CoachHelm AI · active · criticality high · owner product
 
 CRM Outreach (NCAA cold email) · active · criticality medium · owner founder
 
-- **Relations:** 0 doc/structurally-evidenced, 6 import-graph-only (weak)
-- **Tables:** `crm_booking_opens`, `crm_coach_page_checks`, `crm_coach_proposals`, `crm_competitors`, `crm_school_answers`, `crm_school_evidence`, `crm_school_names`, `crm_school_pages`, `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
+- **Relations:** 0 doc/structurally-evidenced, 7 import-graph-only (weak)
+- **Tables:** `crm_booking_opens`, `crm_coach_page_checks`, `crm_coach_proposals`, `crm_competitors`, `crm_demo_opens`, `crm_school_answers`, `crm_school_evidence`, `crm_school_names`, `crm_school_pages`, `crm_settings`, `crm_stage_transitions`, `crm_unmatched_inbound`
 - **RPCs:** `refresh_crm_coach_engagement`
 - **Test surfaces:** 0
 - **Sentry/admin_events signals:** `crm_recruiting_pipeline`
@@ -166,7 +166,7 @@ Feature Awareness System · active · criticality high · owner platform
 
 Golf Round Lifecycle · active · criticality high · owner product
 
-- **Relations:** 2 doc/structurally-evidenced, 28 import-graph-only (weak)
+- **Relations:** 2 doc/structurally-evidenced, 29 import-graph-only (weak)
 - **Tables:** `golf_course_edit_history`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
 - **RPCs:** `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
 - **Test surfaces:** 4
@@ -450,6 +450,7 @@ Team Operations · active · criticality high · owner product
 | `coachhelm_ai` | `team_operations` | import_graph (weak) |
 | `crm_outreach` | `admin_platform` | import_graph (weak) |
 | `crm_outreach` | `auth_onboarding_join` | import_graph (weak) |
+| `crm_outreach` | `golf_round_lifecycle` | import_graph (weak) |
 | `crm_outreach` | `player_coachhelm_development` | import_graph (weak) |
 | `email_outbound` | `admin_platform` | import_graph (weak) |
 | `email_outbound` | `auth_onboarding_join` | import_graph (weak) |
