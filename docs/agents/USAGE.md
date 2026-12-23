@@ -7,12 +7,10 @@ someone asks how to spend less.
 
 ## Models and effort
 
-- Default for every new agent: **Sonnet 5.5, effort high** (Nick's rule, Dec 16).
-- Mechanical work (renames, imports, barrels, test stubs, lint/format fixes, regenerating types, reading logs): **Haiku** or Sonnet at **medium**. Never high.
-- Reviews, triage, watches, status checks: Sonnet at **medium**.
-- Design research, design review and UI test agents: **Opus 5.6, effort high** (Nick, Dec 21), pinned in their files: `design-researcher`, `clubhouse-design-reviewer`, `hig-critic`, `native-designer`, `sim-qa`, `perf`, `playwright-test-*`. Do not pass a `model` when you call one: it would override the pin.
-- `helm-worker` (delegated implementation): **Opus 5.6, effort high** for now (Nick, Dec 21), pinned in its file.
-- Otherwise Opus/Fable only when Nick asks, or for a design or architecture call that has failed twice on Sonnet.
+- Default for every session and every subagent: **Sonnet 5.6, effort high** (Nick, Dec 22). This replaces the Opus pins of Dec 21.
+- Mechanical work (renames, imports, lint and format fixes, reading logs): run a script or a small command first; a helper for it may use a lower effort only when Nick has said so.
+- Agents in `.claude/agents/` carry their model in their own files, so do not pass a `model` when you call one. Twelve of them still name Opus: moving them waits for Nick.
+- Opus or Fable only when Nick asks.
 
 ## Context hygiene (the biggest lever)
 

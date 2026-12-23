@@ -8,7 +8,7 @@ only the rows of "The register" table whose `status` column is **HOLD** (skip OB
 any other status): migration filename, why, and decided date, plus any ordering
 prerequisite the row names.
 
-HELD is guidance, not a human-only decision: a row records why a migration was
-not applied. This command only lists; to apply one, read the row's reason,
+A row records why a migration was not applied. This command only lists. To apply
+one you need Nick's yes to it by name (AGENTS.md "Invariants"); then read the row's reason,
 follow `docs/operations/APPLY_PATH.md` (`--held-override <row anchor> --reason
 "..."`), and update the row when you do.

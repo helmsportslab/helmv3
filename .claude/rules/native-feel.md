@@ -35,7 +35,7 @@ Never fire on scroll, on every frame, or for passive updates. Haptics are never 
 
 ## Material and space
 
-- Glass for controls that float above content (tab bar, toolbars, floating actions, sheets' chrome). Never for cards, rows or text blocks. Never glass on glass: group neighbours in one `GlassEffectContainer`.
+- Glass for controls that float above content (toolbars, floating actions, sheets' chrome). Never for cards, rows or text blocks. Never glass on glass: group neighbours in one `GlassEffectContainer`.
 - Glass needs something to refract. Over a flat colour it looks like a grey rectangle; give the content layer depth or drop the glass.
 - Airy means fewer boxes: separate with space (multiples of 4, base 8), then weight, then colour, then a hairline. Use a card only when the content is a draggable or tappable object.
 - Large titles on top-level screens, inline on pushed screens. Content scrolls under the bars with `scrollEdgeEffectStyle(.soft)`.

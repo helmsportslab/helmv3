@@ -10,7 +10,7 @@ paths:
 - Migrations are forward-only files in `supabase/migrations/`. Try risky ones
   (RLS, grants, `DROP`, type changes, backfills) on the local stack first
   (`docs/operations/LOCAL_DATABASE.md`), then `npm run test:rls`. Once a
-  migration is merged and reviewed, apply it yourself: rehearse it with its
+  migration is merged and reviewed, and Nick has said yes to it by name, apply it yourself: rehearse it with its
   pgTAP checks on staging in one transaction ending in ROLLBACK, then run
   `node scripts/db/apply.mjs <file> --apply` from a clean main
   (`docs/operations/APPLY_PATH.md`).
@@ -18,6 +18,6 @@ paths:
 - Server code uses `createClient()` from `@/lib/supabase/server`; client components use `@/lib/supabase/client`.
 - Supabase: the claude.ai connector with all its current tools (SQL, migrations, branches, logs, advisors, edge
   functions, notebooks); `project_id` picks production (`qmnssrrolpinvwjjnufo`) or staging (`ybmwektreyrwjscxlogv`).
-  Nothing blocks a tool or a destructive statement: check the target first. Guidance: the `supabase` and
+  `apply_migration` asks first; nothing else blocks a tool or a destructive statement, so check the target. Guidance: the `supabase` and
   `supabase-postgres-best-practices` skills (Supabase's official agent skills), plus `helm-supabase` for this repo's
   traps. What is enforced: `docs/CONTROL_PLANE_ENFORCEMENT.md`.
