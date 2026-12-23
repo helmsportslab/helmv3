@@ -36,6 +36,7 @@ import {
   fmtHour,
   groupClasses,
   isClassGroup,
+  isPastEvent,
   laneBox,
   layerDay,
   layoutLanes,
@@ -71,6 +72,7 @@ export interface ChNow {
  * STAT 201"), except the viewer's own (`viewerId`): a player's own class is just "ECON 101".
  */
 export function eventTitle(e: ChCalEvent, people: Map<string, ChCalPerson>, viewerId?: string | null): string {
+  if (e.prospect) return e.title;
   if (e.type === 'busy') return `Busy · ${e.title}`;
   if (e.type !== 'class') return e.title;
   const first = e.owner && e.owner !== viewerId ? people.get(e.owner)?.name.split(' ')[0] : null;
@@ -89,12 +91,6 @@ export function blockTier(h: number): 'sliver' | 'short' | 'standard' | 'tall' {
 }
 
 const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.allDay ? -1 : (a.start ?? 0)) - (b.allDay ? -1 : (b.start ?? 0));
-
-/** An event that has ended: on a day before today, or today with its end at or before now. */
-export function isPastEvent(e: ChCalEvent, now: ChNow): boolean {
-  if (e.date < now.date) return true;
-  return e.date === now.date && !e.allDay && e.end != null && e.end <= now.hour;
-}
 
 const isUnder = (x: ChCalEvent | ChClassGroup) => !isClassGroup(x) && (x.type === 'busy' || x.busyOnly);
 
@@ -223,7 +219,7 @@ export function EventBlock({
   // of a run over several days keeps rangeLabel's one phrase ("From 8:00 AM").
   const timed = !e.allDay && !(e.span?.start != null && e.span.end != null && e.date);
   // On the 24-hour clock there is no half to carry: "08:00" and "08:00 – 09:30".
-  const when = e.cancelled ? ['Cancelled'] : timed ? [fmtHour(e.start!, false, clock), meridiemOfHour(e.start!, clock), ...(short ? [] : [` – ${fmtHour(e.end!, true, clock)}`])].filter(Boolean) : [rangeLabel(e, clock)];
+  const when = e.cancelled ? ['Cancelled'] : timed ? [fmtHour(e.start!, false, clock), meridiemOfHour(e.start!, clock), ...(short || e.noEnd ? [] : [` – ${fmtHour(e.end!, true, clock)}`])].filter(Boolean) : [rangeLabel(e, clock)];
   const where = !shared && h > 70 && e.location && !e.busyOnly ? ` · ${e.location}` : null;
   // P-14: a changed block that is tall enough carries the old value in its time line, struck, as the last part (the fit hides
   // a part with every part after it, so it goes first); a short or cascaded one carries a glyph instead. A cancelled one is struck.
@@ -269,7 +265,7 @@ export function EventBlock({
   // aria-label named it in other words ("Team round, 8:00 – 12:30 PM" over "Team round" and "8:00 AM – 12:30 PM"), which
   // axe (label-content-name-mismatch, every block on the week) and Voice Control could not match to what is drawn. The
   // time line, the R pill and the old values are for the eye (aria-hidden); the hidden words say them.
-  const said = `${stub ? ', busy' : ''}${rl.spokenRound}, ${rangeLabel(e, clock)}${past && !state ? ', ended' : ''}${flagged ? ', schedule overlap' : ''}${e.cancelled ? ', cancelled' : ''}${mark?.aria ?? ''}${drag ? '. Alt and the arrow keys move it; add Shift to change its length' : ''}`;
+  const said = `${stub ? (e.prospect ? ', prospect' : ', busy') : ''}${rl.spokenRound}, ${rangeLabel(e, clock)}${past && !state ? ', ended' : ''}${flagged ? ', schedule overlap' : ''}${e.cancelled ? ', cancelled' : ''}${mark?.aria ?? ''}${drag ? '. Alt and the arrow keys move it; add Shift to change its length' : ''}`;
   const words = (
     <>
       <span className="ch-ev__t">
@@ -889,7 +885,7 @@ export function AgendaView({
                     agendaSub(e.busyOnly ? null : e.location, mk.change, TYPE_LABEL[e.type], clock)
                   ) : (
                     <>
-                      {e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}
+                      {e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}
                       {e.location && !e.busyOnly ? ` · ${e.location}` : ''}
                     </>
                   )}
