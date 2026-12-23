@@ -1,14 +1,13 @@
 import { briefCountsLine, briefTeamLine, type MondayBrief } from '@/lib/coachhelm/v3/monday-brief/brief';
 import { LADDER_RUNG_WORD } from '@/lib/coachhelm/v3/monday-brief/words';
 import { pluralWord } from '../lib/plural';
+import { BRIEF_FROM, readHref } from './coachhelm-views-shape';
 
 /**
  * The coach Monday brief as the Clubhouse view draws it (P013 `?view=monday-brief`; CoachHelm
  * task chs-28, supercharge 04 §4 and Layout 1). Pure: the engine's brief in, the view's words out. Words and raw strokes, never a
  * percent or a priority word.
  */
-
-export const COACH_MONDAY_BRIEF_HREF = '/golf/dashboard/coachhelm?view=monday-brief';
 
 export interface ChBriefRow {
   id: string;
@@ -77,7 +76,8 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
           strokes: strokesWords(it.strokes),
           next: null,
           behind: it.rounds_behind === 1 ? 'Its newest round is not in it yet' : null,
-          href: `${BOARD}?player=${encodeURIComponent(it.player_id)}`,
+          // The read it names, not the player's board (CH-C23).
+          href: readHref(it.player_id, it.insight_id, BRIEF_FROM),
         },
   );
   const n = b.counts.out_of_date;

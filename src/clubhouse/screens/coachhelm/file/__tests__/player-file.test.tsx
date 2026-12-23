@@ -63,7 +63,7 @@ describe('the coach file and the lens', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} initialLens="player" />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
     expect(text).toContain('As Eli sees it');
-    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', 'Track record', 'Only you']) expect(text).not.toContain(coachOnly);
+    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', '’s track record', 'Only you']) expect(text).not.toContain(coachOnly);
     expect(document.querySelector('.dots')).not.toBeNull();
     expect(teammateDots()).toHaveLength(0);
   });
@@ -71,7 +71,7 @@ describe('the coach file and the lens', () => {
   it('the coach view holds what the lens does not, on the same fixture', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
     const text = document.body.textContent ?? '';
-    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', 'Track record', 'Only you']) expect(text).toContain(coachOnly);
+    for (const coachOnly of [NOTE, 'Fairways hit on par 5s', '’s track record', 'Only you']) expect(text).toContain(coachOnly);
     expect(teammateDots()).toHaveLength(5);
   });
 

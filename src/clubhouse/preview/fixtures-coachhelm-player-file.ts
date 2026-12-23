@@ -66,7 +66,7 @@ function voiced<T>(v: T): T {
 const READS: ChDeepInsight[] = voiced(PREVIEW_COACH_DIVE.list);
 
 export function previewPlayerFile(state: string): ChPlayerFile {
-  const none = state === 'early' || state === 'empty';
+  const none = state === 'early' || state === 'empty' || state === 'resting' || state === 'clear';
   const all = state === 'oneread' ? READS.slice(0, 1) : READS;
   const list: ChDeepInsight[] = none ? [] : state === 'manyreads' ? Array.from({ length: 14 }, (_, i) => ({ ...all[i % all.length]!, base: { ...all[i % all.length]!.base, id: `pv-${i}` } })) : all;
   const plan = planOf(none ? 'noplan' : state);
@@ -75,6 +75,7 @@ export function previewPlayerFile(state: string): ChPlayerFile {
     featTeam: state === 'teamsmall' ? null : 0.7,
     featTeamBasis: 'all time',
     reads: list,
+    from: state === 'oldreads' ? 'From last season' : null,
     cleared: [],
     dismissed: none || state === 'oneread' ? [] : [{ id: 'pv-dis', title: 'Fairways hit on par 5s', lifecycle: 'detected' }],
     working: [],
@@ -93,7 +94,7 @@ export function previewPlayerFile(state: string): ChPlayerFile {
     plan,
     field: field(state, 'coach'),
     intent: state === 'nointent' ? null : { aim: 'breakout', alerts: 'balanced', watching: ['course_management'], note: 'Wants to play number one by spring.' },
-    track: none ? toChFileTrack([], [], ZONE) : toChFileTrack([{ id: 'fa-0', title: 'Lag putting', outcome_status: 'improved', completed_at: '2026-09-28T00:00:00Z', from_insight_id: null }, { id: 'fa-1', title: 'Penalty strokes', outcome_status: null, completed_at: null, from_insight_id: 'pv-1' }], [], ZONE),
+    track: none ? toChFileTrack([], [], ZONE) : toChFileTrack([{ id: 'fa-0', title: 'Lag putting', outcome_status: 'improved', completed_at: '2026-09-28T00:00:00Z', from_insight_id: null }, { id: 'fa-1', title: 'Penalty strokes', outcome_status: null, completed_at: null, from_insight_id: 'pv-1', coach: 'Coach Reyes' }, { id: 'fa-2', title: 'Fairways hit', outcome_status: 'worsened', completed_at: '2026-10-05T00:00:00Z', from_insight_id: null, coach: 'Coach Reyes' }], [], ZONE),
   };
   const strengths = list.filter((d) => d.base.strength);
   // The loader asks for the read in the player's own voice (lens: true); the fixture's reads are written for the coach.
@@ -107,7 +108,7 @@ export function previewPlayerFile(state: string): ChPlayerFile {
     failed: { ...(state === 'sgfailed' ? { sg: true as const } : {}), ...(state === 'intentfailed' ? { intent: true as const } : {}), ...(state === 'fieldfailed' ? { field: true as const } : {}) },
     rounds: state === 'empty' ? 0 : state === 'early' ? 2 : WHO.rounds,
     // Two rounds on file, two of the four that count played: the hero's "2 of 4" and its "2 rounds" chip say one thing.
-    roundsToGo: state === 'early' ? 2 : 0,
+    progress: state === 'resting' ? { floor: 4, counted: 1, days: 90, lastRound: 'Jul 30' } : { floor: 4, counted: state === 'empty' ? 0 : state === 'early' ? 2 : 8, days: 90, lastRound: state === 'empty' ? null : 'Oct 12' },
     readOn: false,
     penalties: [0, 1, 3, 0, 2, 1, 0, 2].map((value, i) => ({ label: `Oct ${i + 1}`, value })),
   };
@@ -120,7 +121,7 @@ export function previewPlayerWeek(state: string): ChPlayerWeek {
     cards: f.lens!,
     proposals: { list: proposed ? [{ id: 'fa-1', title: 'Penalty strokes', from: null, coachName: 'Coach Reyes' }] : [], error: false },
     rounds: f.rounds,
-    roundsToGo: f.roundsToGo,
+    progress: f.progress,
     readOn: false,
     penalties: f.penalties,
     refreshed: 'Oct 30',

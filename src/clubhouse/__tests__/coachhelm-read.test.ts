@@ -154,7 +154,9 @@ describe('the Read: four lines from what the row carries', () => {
     const unlisted = withEvidence(DIVE_SLOPE, { source_round_ids: [] });
     expect(lines(unlisted).when).toBe('Through Oct 1.');
     const refreshed: EvidenceInsight = { ...DIVE_BREAK, metadata: { last_refreshed_at: '2026-09-30T08:00:00Z' } };
-    expect(lines(refreshed).when).toBe('As of Sep 30.');
+    // The night the row was saved is not a day the read goes through (CH-C30); the newest round is.
+    expect(lines(refreshed).when).toBe('—');
+    expect(lines(refreshed, PLAYER, { newestRound: '2026-09-29' }).when).toBe('As of Sep 29.');
     expect(lines(DIVE_BREAK).when).toBe('—');
   });
 

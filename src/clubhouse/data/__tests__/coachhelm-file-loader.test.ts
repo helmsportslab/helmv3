@@ -69,7 +69,7 @@ vi.mock('../coachhelm', () => ({
   loadPlayerHelmGate: vi.fn(async () => ({ status: 'on' })),
   loadProposals: vi.fn(async () => ({ list: [], failed: false })),
   playerTeam: vi.fn(async () => ({ teamId: 'team-1' })),
-  roundsToGo: vi.fn(async () => 3),
+  roundsProgress: vi.fn(async () => ({ floor: 4, counted: 1, days: 90 })),
   topInsights: vi.fn(async () => new Map()),
 }));
 const dive = vi.hoisted(() => ({ player: vi.fn(), coach: vi.fn() }));
@@ -78,10 +78,12 @@ vi.mock('../coachhelm-player', () => ({ coachDiveCore: dive.coach, loadCoachPlay
 vi.mock('../coachhelm-standing', () => ({ loadPlayerStanding: vi.fn(async () => ({ status: 'failed' })), readStandingRows: vi.fn(async () => ({ ok: true, rows: [] })) }));
 vi.mock('../season', async (orig) => ({ ...(await orig<typeof import('../season')>()), loadTeamZone: vi.fn(async () => 'America/New_York') }));
 
-import { loadProposals, playerTeam, roundsToGo, topInsights } from '../coachhelm';
+import { loadProposals, playerTeam, roundsProgress, topInsights } from '../coachhelm';
 import { loadCoachPlayerStanding } from '../coachhelm-player';
 import { loadPlayerStanding, readStandingRows } from '../coachhelm-standing';
-import { loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadPlayerYourWeek } from '../coachhelm-file';
+import { loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
+import { HELM_PLAYERS, penalties, slope } from '../../preview/fixtures-coachhelm';
+import { readTextFor } from '../coachhelm-voice';
 import type { ChCoachPlayerScope } from '../coachhelm-player';
 import { sgPolicy } from '../stats-sg-mix';
 import { V3_ENGINE_FILTER } from '@/lib/coachhelm/v3/insight-visibility';
@@ -282,14 +284,14 @@ describe('the player Your week (S-BOARD 6 to 8, W-LNS-15)', () => {
 
   it('F-0013 its own reads start beside the feed, not after it: the standings and the rounds are in flight while the feed is still loading', async () => {
     db.tables.golf_rounds = { data: [], error: null };
-    vi.mocked(roundsToGo).mockClear();
+    vi.mocked(roundsProgress).mockClear();
     vi.mocked(readStandingRows).mockClear();
     let landed!: () => void;
     dive.player.mockImplementation(() => new Promise((resolve) => (landed = () => resolve({ load: ready, raw: new Map() }))));
     const pending = loadPlayerYourWeek({ playerId: 'p1' });
     // The gate answers first; then the feed is asked, and the reads that need only the player are sent with it.
     await vi.waitFor(() => expect(dive.player).toHaveBeenCalled());
-    await vi.waitFor(() => expect(roundsToGo).toHaveBeenCalled());
+    await vi.waitFor(() => expect(roundsProgress).toHaveBeenCalled());
     expect(readStandingRows).toHaveBeenCalledTimes(1);
     expect(db.calls.map((c) => c.table)).toContain('golf_rounds');
     // Nothing is drawn until the feed lands, and what the feed lands on is still the page.
@@ -524,5 +526,90 @@ describe('audit sweep 2026-12-02: a failed read is not an empty answer', () => {
     const rail = await loadFileRoster(scope);
     expect(rail?.map((r) => r.id).sort()).toEqual(['p1', 'p2']);
     expect(rail?.find((r) => r.id === 'p2')).toMatchObject({ name: 'Player', first: 'Player' });
+  });
+});
+
+describe('CH-C25 the track record holds every coach’s focuses', () => {
+  const focus = (id: string, coach_id: string, outcome_status: string) => ({ id, title: id, coach_id, outcome_status, completed_at: null, from_insight_id: null, created_at: '2026-10-01T12:00:00Z' });
+
+  it('asks for the player’s focuses whoever set them, and names who did', async () => {
+    db.tables.golf_player_focus_areas = { data: [focus('a', 'coach-1', 'improved'), focus('b', 'coach-2', 'worsened')], error: null };
+    db.tables.golf_coaches = { data: [{ id: 'coach-1', full_name: 'Sam Reed' }, { id: 'coach-2', full_name: 'Lee Vale' }], error: null };
+    const track = await loadFileTrack(scope, 'UTC');
+    const read = db.calls.find((c) => c.table === 'golf_player_focus_areas');
+    expect(read?.filters.map(([, col]) => col)).not.toContain('coach_id');
+    expect(read?.filters).toContainEqual(['eq', 'player_id', 'p1']);
+    expect(track).toMatchObject({ improved: 1, worse: 1 });
+    expect(track?.rows.map((r) => r.meta)).toEqual(['Coach Reed', 'Coach Vale']);
+  });
+
+  it('a failed name read leaves the names out and keeps the outcomes', async () => {
+    db.tables.golf_player_focus_areas = { data: [focus('a', 'coach-1', 'improved')], error: null };
+    db.tables.golf_coaches = { data: null, error: { message: 'down' } };
+    const track = await loadFileTrack(scope, 'UTC');
+    expect(track).toMatchObject({ assigned: 1, improved: 1 });
+    expect(track?.rows[0]?.meta).toBe('');
+  });
+});
+
+describe('CH-C26 the file rail holds a read back as the board does', () => {
+  const eli = HELM_PLAYERS.eli.id;
+  const rated = (i: ReturnType<typeof slope>, ladder: string) => ({ ...i, evidence: { ...i.evidence, ladder } }) as ReturnType<typeof slope>;
+  const roster = async (list: Array<ReturnType<typeof slope>>) => {
+    let counted: readonly string[] = [];
+    db.tables.golf_team_members = { data: [{ player_id: eli, player: { id: eli, first_name: 'Eli', last_name: 'Stone', graduation_year: 2028 } }], error: null };
+    vi.mocked(topInsights).mockImplementationOnce(async (_ids: string[], opts?: { drawnLater?: (shown: Map<string, never[]>) => Promise<readonly string[]> }) => {
+      const shown = new Map([[eli, list]]);
+      counted = (await opts?.drawnLater?.(shown as never)) ?? [];
+      return shown as never;
+    });
+    return { row: (await loadFileRoster(scope))?.[0], counted };
+  };
+
+  it('a player whose only read isn’t firm says so, and nothing counts as shown', async () => {
+    const { row, counted } = await roster([rated(slope(eli), 'not_enough_yet')]);
+    expect(row?.line).toMatch(/^Nothing firm yet/);
+    expect(row?.line).not.toContain(slope(eli).title);
+    expect(counted).toEqual([]);
+  });
+
+  it('a top read that isn’t firm gives way to the next firm one, the only one counted', async () => {
+    const firm = penalties(eli);
+    const { row, counted } = await roster([rated(slope(eli), 'not_enough_yet'), firm]);
+    expect(row?.line).toBe(readTextFor(firm, true).title);
+    expect(counted).toEqual([firm.id]);
+  });
+});
+
+describe('CH-C36 the player’s own plan shows what the coach’s file shows', () => {
+  const focus = { id: 'f1', title: 'Approach', status: 'active', created_at: '2026-10-01T12:00:00Z', started_at: '2026-10-02T12:00:00Z', updated_at: null, from_insight_id: 'ins-1', drill_ids: ['dr-1'] };
+  const goal = { id: 'g', title: 'Approach under 30 ft', player_id: 'p1', team_id: 'team-1', creator_role: 'coach', shared_with_coach: false, baseline_value: 38, target_value: 30, snapshots: [], origin_insight_id: 'ins-1' } as unknown as Goal;
+
+  it('a focus with a target, a drill and a session shows all three, and no coach-only note', async () => {
+    db.tables.golf_rounds = { data: [], error: null };
+    db.tables.golf_player_focus_areas = { data: [focus], error: null };
+    db.tables.golf_insight_exposure = { data: [{ shown_at: '2026-10-01T18:00:00Z' }], error: null };
+    db.tables.golf_coach_player_intent = { data: { narrative_goal: 'develop', notes: SECRET_NOTE }, error: null };
+    goals.active.mockResolvedValue([goal]);
+    const { load } = await loadPlayerYourWeek({ playerId: 'p1' });
+    if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+    const mine = load.data.cards.plan;
+    const theirs = await loadFilePlan(scope, 'America/New_York');
+    expect(mine?.goal?.title).toBe('Approach under 30 ft');
+    expect(mine?.goal).toEqual(theirs?.goal);
+    expect(mine?.practice).toEqual(theirs?.practice);
+    expect(mine?.stage).toEqual(theirs?.stage);
+    expect(load.data.failed.plan).toBeUndefined();
+    expect(JSON.stringify(load.data)).not.toContain(SECRET_NOTE);
+  });
+
+  it('a failed read behind the plan is a failed plan, never a false tick', async () => {
+    db.tables.golf_rounds = { data: [], error: null };
+    db.tables.golf_player_focus_areas = { data: [focus], error: null };
+    db.tables.golf_insight_exposure = { data: null, error: { message: 'down' } };
+    const { load } = await loadPlayerYourWeek({ playerId: 'p1' });
+    if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+    expect(load.data.failed.plan).toBe(true);
+    expect(load.data.cards.plan).toBeNull();
   });
 });

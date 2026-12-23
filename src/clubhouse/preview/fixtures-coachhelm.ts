@@ -24,6 +24,8 @@ const evidence = (
   strokes_impact: 0,
   strokes_impact_method: 'peer_delta',
   confidence_factors: { sample_adequacy: 1, recency: 1, variance: 0.5 },
+  // Rated firm, as every read a card states is: one the support pass never rated is held back (CH-C35).
+  ...({ ladder: 'observed' } as Partial<InsightEvidence>),
   ...e,
 });
 

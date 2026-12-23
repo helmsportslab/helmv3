@@ -43,7 +43,7 @@ describe('Monday brief (chs-28)', () => {
       expect(within(r).queryByRole('button')).toBeNull();
     }
     expect(within(rows[0]!).getByRole('link').textContent).toContain('Priya Shah');
-    expect(within(rows[0]!).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/coachhelm?player=pv-priya');
+    expect(within(rows[0]!).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=pv-priya&insight=pv-r1&from=monday-brief');
     expect(screen.getByText('2 new · 1 cleared · 0 contradicted · 2 out of date')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\d%/);
   });

@@ -4,13 +4,13 @@ import { Button } from '../../../ui/Button';
 
 import { Avatar } from '../../../ui/Avatar';
 import { Badge, type BadgeTone } from '../../../ui/Badge';
-import { pluralWord } from '../../../lib/plural';
+import { plural, pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
+import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
 import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { stanceOf, type ChInsight } from '../../../data/coachhelm-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
@@ -150,11 +150,27 @@ export function FeatureCard({
   );
 }
 
-export function EarlyFeature({ lens, first, rounds, toGo }: { lens: FileLens; first: string; rounds: number | null; toGo: number | null }) {
-  const floor = 4;
-  const done = toGo == null ? 0 : Math.max(0, floor - toGo);
+/**
+ * The feature slot with no read to lead it (CH-C34). It says which of these is true: the rounds aren't in yet, they were but too few are
+ * recent, everything is read and nothing is open, or what there is isn't firm. The floor and the window are the engine's own.
+ */
+export function EarlyFeature({ lens, first, rounds, progress, held = false }: { lens: FileLens; first: string; rounds: number | null; progress: ChFileProgress | null; /** There are open reads, and none is firm. */ held?: boolean }) {
+  const state = held ? 'held' : noReadsState(progress, rounds);
+  const title = {
+    held: 'Nothing firm yet',
+    clear: 'No open reads',
+    resting: 'No new reads right now',
+    unknown: 'No open reads',
+    new: lens === 'coach' || !progress ? 'No reads yet' : `Your reads start after ${plural(progress.floor, 'full round')}`,
+  }[state];
+  const counting = progress && (state === 'new' || state === 'resting') ? progress : null;
+  const facts = [
+    rounds != null ? plural(rounds, 'round') : null,
+    !progress ? null : counting ? `Last ${progress.days} days` : `${progress.counted} in the last ${progress.days} days`,
+    state !== 'new' && progress?.lastRound ? `Last round ${progress.lastRound}` : null,
+  ].filter((f): f is string => !!f);
   return (
-    <section className="feat" data-ch="file-feature">
+    <section className="feat" data-ch="file-feature" data-ch-noreads={state}>
       {lens === 'coach' ? (
         <div className="feat__who">
           <span>
@@ -164,19 +180,24 @@ export function EarlyFeature({ lens, first, rounds, toGo }: { lens: FileLens; fi
       ) : (
         <div className="feat__k">CoachHelm</div>
       )}
-      <h3 className="feat__t">{lens === 'coach' ? 'No reads yet' : 'Your reads start after 4 full rounds'}</h3>
-      <div className="prog" role="img" aria-label={`${done} of ${floor} rounds that count`}>
-        {Array.from({ length: floor }, (_, i) => (
-          <i key={i} className={i < done ? 'on' : ''} />
-        ))}
-        <span>
-          {done} of {floor} rounds that count
-        </span>
-      </div>
-      <div className="feat__ev">
-        {rounds != null && <span>{rounds} rounds</span>}
-        <span>Last 90 days</span>
-      </div>
+      <h3 className="feat__t">{title}</h3>
+      {counting && (
+        <div className="prog" role="img" aria-label={`${counting.counted} of ${counting.floor} rounds that count`}>
+          {Array.from({ length: counting.floor }, (_, i) => (
+            <i key={i} className={i < counting.counted ? 'on' : ''} />
+          ))}
+          <span>
+            {counting.counted} of {counting.floor} rounds that count
+          </span>
+        </div>
+      )}
+      {facts.length > 0 && (
+        <div className="feat__ev">
+          {facts.map((f) => (
+            <span key={f}>{f}</span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -530,9 +551,10 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
         }
       />
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
-        <p className="card__n ch-hf-none">No reads yet</p>
+        <p className="card__n ch-hf-none">No open reads</p>
       ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <div className="rows">
+          {cards.from && firm.length > 0 && <h5 className="ch-hf-from ch-num">{cards.from}</h5>}
           {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
           {mine &&
             dismissed.map((x) => (
@@ -644,10 +666,10 @@ export function TrackCard({ track, first }: { track: ChFileTrack; first: string 
   const measured = track.rows.length > 0;
   return (
     <section className="card" aria-labelledby="ch-hf-track" data-ch-anchor="track">
-      <CardHead id="ch-hf-track" lock title={`Track record with ${first}`} meta="This season" />
+      <CardHead id="ch-hf-track" title={`${first}’s track record`} meta="This season" />
       {track.assigned === 0 ? (
         <div className="card__b">
-          <p className="cb-p">No focus assigned to {first} yet this season. Each one you assign lands here with how it went.</p>
+          <p className="cb-p">No focus assigned to {first} yet this season. Each one a coach assigns lands here with how it went.</p>
         </div>
       ) : (
         <div className="card__b">
@@ -663,6 +685,10 @@ export function TrackCard({ track, first }: { track: ChFileTrack; first: string 
             <div>
               <b>{measured ? track.noChange : '—'}</b>
               <span>No change</span>
+            </div>
+            <div>
+              <b>{measured ? track.worse : '—'}</b>
+              <span>Got worse</span>
             </div>
           </div>
           {!measured && <p className="cb-p">Not measured yet. {track.open} open.</p>}
