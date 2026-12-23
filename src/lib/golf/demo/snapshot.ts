@@ -1,7 +1,8 @@
 /**
  * Reads the demo team as a prospect would see it, for the coverage check
- * (`coverage.ts`): every row of the team in the tables the check reads,
- * whether the generator wrote it or not. Read-only.
+ * (`coverage.ts`): the team's rows in the tables the check reads, whether the
+ * generator wrote them or not, less those set aside (`visibleToCoach`).
+ * Read-only.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
@@ -45,11 +46,16 @@ async function readByIds(client: Client, table: Table, cols: string, col: string
 
 const ids = (rows: DemoRow[], k = 'id') => [...new Set(rows.map((r) => String(r[k])))];
 
-/** The team's rows in every table the coverage check reads. */
 /**
- * What a coach on the team can see. Old demo rows are set aside by an update,
- * never deleted (a player off the roster, `is_test`, a deleted message), and
- * the check must not fail on rows no screen shows.
+ * Leaves out the rows that are set aside. Old demo rows are set aside by an
+ * update, never deleted (an inactive membership, `is_test`, a deleted message),
+ * and the check must not fail on them.
+ *
+ * `is_test` hides a row only where the screens filter on it: rounds,
+ * qualifiers, tasks and announcements. Calendar, Home and Messages show
+ * `is_test` events and messages, so those stay in for `no-test-rows` to catch.
+ * An inactive player is off the team's lists and figures, though Roster still
+ * names them under Inactive.
  */
 export function visibleToCoach(tables: { [K in CoverageTable]: DemoRow[] }): { [K in CoverageTable]: DemoRow[] } {
   const members = tables.golf_team_members.filter((m) => m.status === 'active');
@@ -64,14 +70,14 @@ export function visibleToCoach(tables: { [K in CoverageTable]: DemoRow[] }): { [
     golf_rounds: rounds,
     golf_holes: tables.golf_holes.filter((h) => roundIds.has(h.round_id)),
     golf_shots: tables.golf_shots.filter((s) => roundIds.has(s.round_id)),
-    golf_events: shown(tables.golf_events),
     golf_qualifiers: shown(tables.golf_qualifiers),
     golf_tasks: shown(tables.golf_tasks),
     golf_announcements: shown(tables.golf_announcements),
-    golf_messages: shown(tables.golf_messages).filter((m) => m.is_deleted !== true),
+    golf_messages: tables.golf_messages.filter((m) => m.is_deleted !== true),
   };
 }
 
+/** The team's rows in every table the coverage check reads, less those set aside. */
 export async function readDemoSnapshot(client: Client, teamId: string, today: string): Promise<DemoSnapshot> {
   const team = (q: Query) => q.eq('team_id', teamId);
   const members = await readAll(client, 'golf_team_members', '*', team);

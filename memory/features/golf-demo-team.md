@@ -147,7 +147,12 @@ recognises both the app and the database refusal.
 The owner chose updates over deletes for the rows the generator did not write:
 old memberships inactive, their unfinished rounds abandoned and off their
 qualifier, old posts, tasks, qualifiers and trips `is_test`, old team messages
-deleted (the app's own soft delete), old insights archived. The check reads only
-what a coach can see (`visibleToCoach` in `snapshot.ts`), so those rows do not
-fail the daily job. `scripts/sql/golf-demo-cleanup.sql` still deletes and was not
-used.
+deleted (the app's own soft delete), old insights archived. The check leaves those
+rows out (`visibleToCoach` in `snapshot.ts`), so they do not fail the daily job.
+`scripts/sql/golf-demo-cleanup.sql` still deletes and was not used.
+
+- `is_test` does not hide an event or a message: no Clubhouse screen filters on
+  it for those two, so the check still counts them. To set one aside, filter the
+  screens first, or (messages) use the soft delete.
+- Old players are still named under Inactive on Roster, with their past rounds,
+  and the check no longer reads those rounds.
