@@ -142,16 +142,21 @@ export function buildDroppedStroke(state: ShotTrackingState, currentHole: RoundH
  *
  * The rows are plain golf_shots, so after a reload they are recognised by
  * shape. OB / lost (`buildErrantStroke`): a 0-yard "other" stroke that ends
- * where it began, then a penalty that replays from that same spot. A
- * player-entered "other" shot carries the distance the ball actually
- * travelled, so it does not match. Water / unplayable (`buildDroppedStroke`):
- * see `endsWithDroppedStroke`.
+ * where it began, then a penalty that replays from that same spot. Water /
+ * unplayable (`buildDroppedStroke`): see `endsWithDroppedStroke`.
+ *
+ * A shot the player entered into trouble always says which side it missed on
+ * (entry asks for it off the green), and the tap never writes a side. So a
+ * stroke with one is the player's own and is never lifted, whatever else it
+ * looks like: a duffed shot that gained no ground, or an entered shot left in
+ * front of the penalty after the added stroke was deleted.
  */
 export function endsWithErrantStrokePair(shotHistory: readonly ShotRecord[]): boolean {
   const penalty = shotHistory[shotHistory.length - 1];
   const errant = shotHistory[shotHistory.length - 2];
   if (!penalty?.isPenalty || !penalty.penaltyType || !errant) return false;
   if (errant.isPenalty || errant.result !== 'other') return false;
+  if (errant.missDirection || errant.approachMissDirection || errant.puttMissTags?.length) return false;
   if (isDropPenalty(penalty.penaltyType)) return endsWithDroppedStroke(errant, penalty);
   return (
     endsWhereItBegan(errant) &&
