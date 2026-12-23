@@ -5313,21 +5313,17 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
 }
 .ch-h-sk.is-count {
   inline-size: calc(150 * var(--ch-type-k));
-  block-size: calc(56 * var(--ch-type-k));
+  block-size: calc(64 * var(--ch-type-k));
 }
 .ch-h-bskel .ch-h-sk.is-count {
-  block-size: calc(64 * var(--ch-type-k));
+  block-size: calc(53 * var(--ch-type-k));
 }
 .ch-h-sk.is-title {
   inline-size: calc(220 * var(--ch-type-k));
-  block-size: calc(26 * var(--ch-type-k));
+  block-size: calc(28 * var(--ch-type-k));
 }
 .ch-h-sk.is-when {
   inline-size: calc(130 * var(--ch-type-k));
-  block-size: calc(22 * var(--ch-type-k));
-}
-.ch-h-sk.is-chip {
-  inline-size: calc(90 * var(--ch-type-k));
   block-size: calc(22 * var(--ch-type-k));
 }
 .ch-h-sk.is-foot {
@@ -5339,6 +5335,32 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   block-size: calc(44 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
 }
-.ch-h-bskel .ch-h-bhead {
-  gap: var(--ch-space-2);
+/* On a phone the foot is two lines, who is going over the key, as loaded. */
+.ch-h-bskel .ch-h-up.is-skeleton .ch-h-up__f {
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* The phone head in waiting: each bar centred in a box as tall as its loaded line, so the words land where the bars were. */
+.ch-h-skl {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-1);
+}
+.ch-h-skl.is-date {
+  block-size: calc(20 * var(--ch-type-k));
+}
+.ch-h-skl.is-greet {
+  block-size: calc(41 * var(--ch-type-k));
+}
+.ch-h-skl.is-brief {
+  block-size: calc(44 * var(--ch-type-k));
+  margin-block-start: var(--ch-space-1);
+}
+.ch-h-skl.is-keys {
+  margin-block-start: var(--ch-space-4);
+}
+/* The Live card keeps its place in the page with nobody live; empty, it takes no gap and no margin above Up next. */
+.ch-h-live:empty {
+  display: none;
 }

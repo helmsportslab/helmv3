@@ -100,7 +100,7 @@ function CoachHomeBody({ data, now: frozen, live, practice, practiceAt, offline 
       {phone && data.teamId && data.clock && <ClassHomeLine teamId={data.teamId} today={data.clock.day} teamTimeZone={data.clock.tz} variant="phone" />}
       {live && (
         <SectionBoundary surface="home.live" label="Live now">
-          <div className={phone ? undefined : 'ch-lv-deskwrap'}>
+          <div className={phone ? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'}>
             <LiveNowCard initial={live} phone={phone} frozen={frozen !== undefined} now={frozen !== undefined ? Date.parse(frozen) : undefined} />
           </div>
         </SectionBoundary>

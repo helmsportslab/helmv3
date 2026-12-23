@@ -12,7 +12,7 @@ function Block({ w, h, round = false }: { w: number | string; h: number; round?:
 }
 
 /** Up next in waiting: the green card with its blocks at white 12%, as tall as the loaded card. */
-function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
+function UpNextSkel({ player }: { player: boolean }) {
   return (
     <div className="ch-h-slot" data-slot="upnext">
       <div className="ch-h-up is-skeleton" data-tile="upnext">
@@ -21,7 +21,6 @@ function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
         <span className="ch-h-sk is-count" />
         <span className="ch-h-sk is-title" />
         <span className="ch-h-sk is-when" />
-        {phone && !player && <span className="ch-h-sk is-chip" />}
         {!player && (
           <div className="ch-h-up__f">
             <span className="ch-h-sk is-foot" />
@@ -33,36 +32,39 @@ function UpNextSkel({ phone, player }: { phone: boolean; player: boolean }) {
   );
 }
 
-/** The board in waiting: the same grid and the same cards as the loaded page, a title each, grey blocks for what loads. */
+/**
+ * The board in waiting: the same grid and the same cards as the loaded page, a title each, grey blocks for what loads. Every height
+ * is the loaded line's own (measured in the running app at 390 and 1440), so the cards stand where the loaded ones will (ALL-C29).
+ */
 function BoardSkel({ phone }: { phone: boolean }) {
   const player = useClubhouseRole() === 'player';
+  const row = phone && player ? 69 : 38;
   return (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '')} aria-hidden="true">
-      <UpNextSkel phone={phone} player={player} />
+      <UpNextSkel player={player} />
       <HomeTile tile="plan" title="Today’s plan" mode="loading">
-        <Block w="100%" h={phone ? 52 : 44} />
-        <Block w="100%" h={phone ? 80 : 120} />
-        <Block w="100%" h={phone ? 24 : 18} />
+        <Block w="100%" h={phone ? 68 : 46} />
+        {!player && <Block w="60%" h={27} />}
+        <Block w="100%" h={phone ? 82 : player ? 104 : 138} />
       </HomeTile>
       <HomeTile tile="scoring" title={player ? 'Scoring' : 'Team scoring'} mode="loading">
-        <Block w={120} h={44} />
-        <Block w="70%" h={18} />
-        <Block w="100%" h={phone ? 150 : 190} />
+        <Block w={120} h={phone ? 44 : 56} />
+        <Block w="70%" h={22} />
+        <Block w="100%" h={146} />
       </HomeTile>
       <HomeTile tile="rounds" title={player ? 'Your rounds' : 'Recent rounds'} mode="loading">
-        <Block w="100%" h={48} />
-        <Block w="100%" h={phone ? (player ? 104 : 130) : 84} />
-        <Block w="100%" h={44} />
-        <Block w="100%" h={44} />
+        <Block w="100%" h={phone ? 158 : 155} />
+        <Block w="100%" h={row} />
+        <Block w="100%" h={row} />
       </HomeTile>
       <HomeTile tile="week" title="This week" mode="loading">
-        <Block w="100%" h={phone ? 80 : 60} />
-        <Block w="70%" h={phone ? (player ? 46 : 30) : 18} />
+        <Block w="100%" h={40} />
+        {!phone && !player && <Block w="100%" h={73} />}
       </HomeTile>
       <HomeTile tile="queue" title={player ? 'From your coach' : 'Waiting on you'} mode="loading">
-        <Block w={48} h={phone ? 64 : 44} />
-        <Block w="80%" h={phone ? 20 : 12} round />
-        <Block w="60%" h={phone ? 30 : 18} />
+        <Block w={48} h={phone ? 44 : 56} />
+        <Block w="60%" h={10} round />
+        <Block w="80%" h={22} />
       </HomeTile>
     </div>
   );
@@ -75,15 +77,21 @@ export function HomeSkeleton() {
     <main className="ch-h-main ch-h-main--dash ch-h-main--board" aria-busy="true" aria-label="Loading Home" data-ch-code="CH-2401" data-canopy="">
       <div className="ch-hm-skel ch-h-bskel" aria-hidden="true">
         <div className="ch-h-bhead">
-          <Skeleton width={150} height={15} />
-          <Skeleton width={260} height={34} radius={8} />
+          <div className="ch-h-skl is-date">
+            <Skeleton width={150} height={15} />
+          </div>
+          <div className="ch-h-skl is-greet">
+            <Skeleton width={260} height={34} radius={8} />
+          </div>
           {player ? (
-            <Skeleton width="100%" height={44} radius={12} />
+            <div className="ch-h-skl is-keys">
+              <Skeleton width="100%" height={44} radius={12} />
+            </div>
           ) : (
-            <>
+            <div className="ch-h-skl is-brief">
               <Skeleton width="90%" height={17} />
               <Skeleton width="60%" height={17} />
-            </>
+            </div>
           )}
         </div>
         <div className="ch-hm-body ch-h-bbody">
