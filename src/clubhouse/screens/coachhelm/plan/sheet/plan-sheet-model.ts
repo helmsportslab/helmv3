@@ -1,6 +1,6 @@
 import { formatWith, partsWith } from '../../../../lib/dates';
 import { drillKey } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
-import { arriveAt, autoGrid, gridOf, leftOutOfPairings, NO_PAIRING, type DrillRef, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { arriveAt, autoGrid, evenTurn, gridOf, leftOutOfPairings, NO_PAIRING, turnLens, turnStart, type DrillRef, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { initials } from '../../../../lib/format';
 import { fmtMinutes } from '../../../practice/builder/builder-model';
 
@@ -17,6 +17,8 @@ export interface SheetRotation {
   turns: string[];
   rows: SheetStation[];
   turnMin: number;
+  /** The drawn turns' own minutes, only when they differ (Running late moved a rotation under way). */
+  turnMins?: number[];
   /** Minutes to change stations between turns; 0 for none. */
   moveMin: number;
   /** The coach set who goes where: the groups don't simply move one station along each turn. Always false on a player's copy, whose grid is cut to their group. */
@@ -117,16 +119,17 @@ export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, Pla
     if (b.kind === 'stations') {
       const grid = gridOf(b);
       const byHand = !player && JSON.stringify(grid) !== JSON.stringify(autoGrid(b));
-      const timing = { turnMin: b.turnMin, moveMin: b.moveMin, byHand };
-      const turnClock = (t: number) => clock(start ? new Date(start.getTime() + t * (b.turnMin + b.moveMin) * 60_000) : null, zone);
+      const even = evenTurn(b);
+      const timing = (shown: number[]) => ({ turnMin: even ?? b.turnMin, moveMin: b.moveMin, byHand, ...(even === null ? { turnMins: shown.map((t) => turnLens(b)[t] ?? b.turnMin) } : {}) });
+      const turnClock = (t: number) => clock(start ? new Date(start.getTime() + turnStart(b, t) * 60_000) : null, zone);
       if (player) {
         // Only the turns and stations this player's group is at. No group, or a block their group sits out, is no row at all.
         const turns = ownGroup ? grid.flatMap((row, t) => (row.includes(ownGroup.id) ? [t] : [])) : [];
         if (!turns.length) return [];
         const stationRows = b.stations.flatMap((s, i) => (turns.some((t) => grid[t]?.[i] === ownGroup?.id) ? [{ place: s.place, note: s.note, ...runBy(s.coach, s.drill), cells: turns.map((t) => (grid[t]?.[i] === ownGroup?.id ? ownLetter : '')) }] : []));
-        base.rotation = { turns: turns.map(turnClock), rows: stationRows, ...timing };
+        base.rotation = { turns: turns.map(turnClock), rows: stationRows, ...timing(turns) };
       } else {
-        base.rotation = { turns: grid.map((_, t) => turnClock(t)), rows: b.stations.map((s, i) => ({ place: s.place, note: s.note, ...runBy(s.coach, s.drill), cells: grid.map((row) => letterOf(row[i] ?? '')) })), ...timing };
+        base.rotation = { turns: grid.map((_, t) => turnClock(t)), rows: b.stations.map((s, i) => ({ place: s.place, note: s.note, ...runBy(s.coach, s.drill), cells: grid.map((row) => letterOf(row[i] ?? '')) })), ...timing(grid.map((_, t) => t)) };
       }
     }
     if (b.kind === 'course') {

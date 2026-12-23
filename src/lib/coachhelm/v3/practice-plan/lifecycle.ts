@@ -2,7 +2,7 @@
  * Practice after publishing (RULES R12, R15, R18): what a published plan froze, what changed under it since, and the fixes a coach
  * can make. Pure functions: no React and no database, so the loaders, the plan page and the tests share them.
  */
-import { extendedEnd, stationsLen, totalMinutes, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout } from './model';
+import { evenTurns, extendedEnd, stationsLen, totalMinutes, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout } from './model';
 
 /**
  * One drill as a publish froze it (`golf_practice_plan_publish`, migration 010600, writes the version body's `drills`, keyed
@@ -212,7 +212,7 @@ export function trimToFit(body: PlanBodyV2, minutes: number): { body: PlanBodyV2
         turnMin -= 5;
         need -= 5 * b.turns;
       }
-      if (turnMin !== b.turnMin) next = { ...b, turnMin, len: stationsLen({ ...b, turnMin }) };
+      if (turnMin !== b.turnMin) next = { ...evenTurns(b), turnMin, len: stationsLen({ ...evenTurns(b), turnMin }) };
     } else {
       const cut = Math.min(need, Math.max(0, b.len - FLOOR));
       if (cut > 0) {

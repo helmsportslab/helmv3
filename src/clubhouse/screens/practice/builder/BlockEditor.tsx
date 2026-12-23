@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, Target, Trash2, TriangleAlert, User, Users } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { autoGrid, stationsLen, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
+import { autoGrid, evenTurns, stationsLen, turnStart, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBankDrill } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
@@ -119,7 +119,7 @@ export function placesUsed(body: PlanBodyV2, layout: LayoutKey, skip: { blockId:
 export function removeStationFrom(b: StationsBlock, id: string, body: PlanBodyV2): StationsBlock {
   if (b.stations.length <= 1) return b;
   const stations = b.stations.filter((s) => s.id !== id);
-  const next: StationsBlock = { ...b, stations, turns: stations.length, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), grid: null };
+  const next: StationsBlock = { ...evenTurns(b), stations, turns: stations.length, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), grid: null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -630,7 +630,7 @@ export function BlockEditor(props: BlockEditorProps) {
                 <tr key={t}>
                   <th scope="row">
                     <b>Turn {t + 1}</b>
-                    {clock && <span className="ch-num">{clock(t * (b.turnMin + b.moveMin))}</span>}
+                    {clock && <span className="ch-num">{clock(turnStart(b, t))}</span>}
                   </th>
                   {cols.map((g) => {
                     const at = row.indexOf(g.id);

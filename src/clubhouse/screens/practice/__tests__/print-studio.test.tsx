@@ -49,6 +49,9 @@ describe('PrintStudio', () => {
     expect(turnLine({ ...rot, moveMin: 0 })).toBe('Twenty minute turns. Move one station right on the horn.');
     expect(turnLine({ ...rot, byHand: true })).toBe('Twenty minute turns, 5 minutes to move. Follow the board.');
     expect(turnLine({ ...rot, turns: ['3:00'] })).toBe('One twenty minute turn.');
+    // Running late moved the last turn only (PRAC-C19): each length is said.
+    expect(turnLine({ ...rot, moveMin: 0, turnMins: [20, 20, 35] })).toBe('Turns of 20, 20 and 35 minutes. Move one station right on the horn.');
+    expect(turnLine({ ...rot, turns: ['3:40'], turnMins: [35] })).toBe('One 35 minute turn.');
   });
   it('says where each drill is run', () => {
     render(<PrintStudio plan={model(true)} drills={[{ ...drills[0]!, where: 'Rotation, Green' }]} planHref="/x" />);

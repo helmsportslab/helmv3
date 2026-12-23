@@ -50,9 +50,9 @@ export function shiftOffered(phase: RunPhase, now: number, start: Date, totalMin
   return null;
 }
 
-/** The shift itself: the block under way grows or shrinks by `by` (a rotation by whole minutes a turn), which moves everything after it. */
-export function shiftBody(body: PlanBodyV2, index: number, by: number): PlanBodyV2 {
-  return lateBody(body, index, by);
+/** The shift itself: the block under way grows or shrinks by `by` (a rotation only in its turns still to play), which moves everything after it. */
+export function shiftBody(body: PlanBodyV2, index: number, by: number, into = 0): PlanBodyV2 {
+  return lateBody(body, index, by, into);
 }
 
 /** A group's stop now and next as one sentence (PRAC-10): what VoiceOver reads as one element, and the large-type line. */

@@ -13,6 +13,7 @@ vi.mock('@/app/golf/actions/practice-schedule', () => ({ movePracticeStart: (...
 vi.mock('../ui/Toast', () => ({ useToast: () => toast }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 
+import { pathFor, validatePlan, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import { lateBlock, lateBody, lateKey, latePreview, overBy, startPreview, startSteps, stepLabel } from '../screens/practice/run-late';
 import { RunningLate } from '../screens/practice/RunningLate';
 import { PlanRun, shiftOffered } from '../screens/practice/PlanRun';
@@ -46,13 +47,41 @@ describe('the rest of practice, moved', () => {
       expect(next.slice(1)).toEqual(blocks.slice(1));
     }
   });
-  it('moves a rotation by whole minutes a turn, and says the real total', () => {
-    const rot = lateBlock(blocks[1]!, 10);
-    expect(rot).toMatchObject({ turnMin: 23, len: 69 }); // 10 over 3 turns is 3 a turn: 9 minutes, not 10
-    const p = latePreview(body, start, 1, 10, null);
-    expect(p.moved).toBe(9);
-    expect(lateKey('rest', p.moved)).toBe('Move the rest 9 min later');
-    expect(lateBlock(blocks[1]!, -5)).toMatchObject({ turnMin: 18, len: 54 }); // −5 over 3 is −2 a turn
+  it('shares the minutes across a rotation\u2019s turns, and moves the rest by exactly the step', () => {
+    const rot = lateBlock(blocks[1]!, 10, 5);
+    expect(rot).toMatchObject({ turnMin: 20, turnMins: [24, 23, 23], len: 70 });
+    const p = latePreview(body, start, 1, 10, null, 5);
+    expect(p.moved).toBe(10);
+    expect(lateKey('rest', p.moved)).toBe('Move the rest 10 min later');
+    expect(lateBlock(blocks[1]!, -5, 5)).toMatchObject({ turnMin: 20, turnMins: [18, 18, 19], len: 55 });
+  });
+  it('PRAC-C19: 45 minutes into three turns of 20, 15 more leaves the third turn on and the first two as they were', () => {
+    const next = lateBody(body, 1, 15, 45);
+    const rotStart = start.getTime() + 30 * MIN;
+    for (const g of body.groups) {
+      const stops = (b: typeof body) => pathFor(b, g.players[0]!, start).filter((s) => s.blockId === 'rot');
+      const was = stops(body);
+      const now = stops(next);
+      expect(now.slice(0, 2)).toEqual(was.slice(0, 2));
+      expect(now.findIndex((s) => rotStart + 45 * MIN < s.end.getTime())).toBe(2);
+      expect(now[2]).toEqual({ ...was[2]!, end: new Date(was[2]!.end.getTime() + 15 * MIN) });
+    }
+    expect(next.variants.main.blocks[1]).toMatchObject({ turnMin: 20, turnMins: [20, 20, 35], len: 75 });
+    expect(validatePlan(next).errors.filter((e) => e.blockId === 'rot')).toEqual(validatePlan(body).errors.filter((e) => e.blockId === 'rot'));
+  });
+  it('a second move keeps the first, and never cuts a turn under what has been played', () => {
+    const once = lateBlock(blocks[1]!, 10, 5);
+    expect(lateBlock(once, 5, 30)).toMatchObject({ turnMins: [24, 26, 25], len: 75 });
+    expect(lateBlock(blocks[1]!, -5, 50)).toMatchObject({ turnMins: [20, 20, 15], len: 55 });
+    // 18 minutes into the last turn, only 2 are left to take: less than the 5 asked, so nothing moves.
+    expect(lateBlock(blocks[1]!, -5, 58)).toEqual(blocks[1]);
+  });
+  it('time to move between turns belongs to the turn that comes next', () => {
+    const b = { ...(blocks[1] as StationsBlock), moveMin: 5, len: 70 };
+    expect(lateBlock(b, 10, 22)).toMatchObject({ turnMins: [20, 25, 25], len: 80 });
+  });
+  it('a saved length is always one the plan can store', () => {
+    for (const by of [-5, 5, 10, 15]) for (let into = 0; into <= 60; into += 1) expect(lateBlock(blocks[1]!, by, into).len % 5).toBe(0);
   });
   it('never takes a block under 5 minutes, and says so when nothing moves', () => {
     const wrap = blocks.length - 1; // 5 minutes
@@ -101,11 +130,11 @@ describe('Running late', () => {
     render(<RunningLate {...base} mode="rest" index={1} now={start.getTime() + 35 * MIN} />);
     expect(screen.getByRole('switch', { name: 'Tell players', hidden: true })).toHaveProperty('checked', false);
     fireEvent.click(screen.getByRole('radio', { name: '+10', hidden: true }));
-    const key = screen.getByRole('button', { name: 'Move the rest 9 min later', hidden: true });
-    expect(document.querySelector('[data-ch="run-late-over"]')?.textContent).toMatch(/9 min past the practice/);
+    const key = screen.getByRole('button', { name: 'Move the rest 10 min later', hidden: true });
+    expect(document.querySelector('[data-ch="run-late-over"]')?.textContent).toMatch(/10 min past the practice/);
     fireEvent.click(key);
     await waitFor(() => expect(publish).toHaveBeenCalledWith({ planId: 'p1', expectedVersion: 4, notify: 'none' }));
-    expect((save.mock.calls[0]![0] as { body: typeof body }).body.variants.main.blocks[1]).toMatchObject({ turnMin: 23 });
+    expect((save.mock.calls[0]![0] as { body: typeof body }).body.variants.main.blocks[1]).toMatchObject({ turnMin: 20, turnMins: [24, 23, 23], len: 70 });
     expect(moveStart).not.toHaveBeenCalled();
   });
   it('before practice: moves the start through the calendar, telling players only when asked, and saves no plan', async () => {

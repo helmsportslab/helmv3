@@ -3127,13 +3127,13 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/PrintStudio.tsx`
 
-- CTL-P017-060 522 `PhoneIconAction` "Print" (onClick)
-- CTL-P017-061 527 `Button` "Print" (button, onClick)
+- CTL-P017-060 526 `PhoneIconAction` "Print" (onClick)
+- CTL-P017-061 531 `Button` "Print" (button, onClick)
 
 ### `src/clubhouse/screens/practice/RunningLate.tsx`
 
-- CTL-P017-037 120 `Button` "Cancel" (button, onClick)
-- CTL-P017-038 123 `Button` "{key}" (button, onClick)
+- CTL-P017-037 121 `Button` "Cancel" (button, onClick)
+- CTL-P017-038 124 `Button` "{key}" (button, onClick)
 
 ### `src/clubhouse/screens/practice/ScheduledPublish.tsx`
 

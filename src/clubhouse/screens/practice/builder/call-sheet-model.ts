@@ -1,6 +1,6 @@
 import { formatWith } from '../../../lib/dates';
 import { plural } from '../../../lib/plural';
-import { validatePlan, type BlockKind, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout, type PlanProblem } from '@/lib/coachhelm/v3/practice-plan/model';
+import { evenTurn, validatePlan, type BlockKind, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanLayout, type PlanProblem } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { DaySeg } from '../DayStrip';
 import type { SaveStatus } from './useAutosave';
 import type { DayKind, LayoutKey } from './builder-model';
@@ -77,7 +77,7 @@ export function minutesWords(min: number): string {
  */
 export function rowSub(b: PlanBlock, drillName: (d: DrillRef | null | undefined) => string | null = () => null): string {
   if (b.kind === 'team') return [drillName(b.drill), b.place.trim()].filter(Boolean).join(', ');
-  if (b.kind === 'stations') return `${plural(b.stations.length, 'station')}, ${minutesWords(b.turnMin)} turns`;
+  if (b.kind === 'stations') return `${plural(b.stations.length, 'station')}, ${evenTurn(b) === null ? plural(b.turns, 'turn') : `${minutesWords(evenTurn(b)!)} turns`}`;
   if (b.kind === 'course') return b.note.trim() || `Holes ${b.holeFrom} to ${b.holeTo}`;
   if (b.kind === 'own') return b.place.trim() || 'Each player’s own list';
   return b.place.trim();

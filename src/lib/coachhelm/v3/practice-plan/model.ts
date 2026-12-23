@@ -34,6 +34,11 @@ export interface StationsBlock extends BlockBase {
   stations: PlanStation[];
   groupIds: string[];
   turnMin: number;
+  /**
+   * Each turn's own minutes, only once Running late has moved a rotation already under way (PRAC-C19). `turnMin` stays the length the coach
+   * set. Read it through `turnLens`: a list that doesn't match `turns` is ignored, and the builder drops it when the turns are set again.
+   */
+  turnMins?: number[];
   moveMin: number;
   turns: number;
   grid: string[][] | null;
@@ -92,7 +97,29 @@ export interface PlanDraft {
   version: number;
 }
 
-export const stationsLen = (b: Pick<StationsBlock, 'turns' | 'turnMin' | 'moveMin'>): number => b.turns * b.turnMin + (b.turns - 1) * b.moveMin;
+type TurnParts = Pick<StationsBlock, 'turns' | 'turnMin' | 'turnMins' | 'moveMin'>;
+
+/** Every turn's minutes, in order: all `turnMin`, unless Running late gave them their own. */
+export function turnLens(b: Omit<TurnParts, 'moveMin'>): number[] {
+  const own = b.turnMins;
+  if (Array.isArray(own) && own.length === b.turns && own.every((m) => Number.isInteger(m) && m > 0)) return own;
+  return Array.from({ length: b.turns }, () => b.turnMin);
+}
+/** Minutes from the block's start to turn `t`, moves between turns included. */
+export const turnStart = (b: TurnParts, t: number): number => turnLens(b).slice(0, t).reduce((n, m) => n + m, 0) + t * b.moveMin;
+/** The one length every turn has, or null when they differ: nothing may then say "20 min turns". */
+export function evenTurn(b: Omit<TurnParts, 'moveMin'>): number | null {
+  const lens = turnLens(b);
+  return lens.every((m) => m === lens[0]) ? (lens[0] ?? b.turnMin) : null;
+}
+/** The block with its turns back to one length: what every edit of its turns starts from. */
+export function evenTurns(b: StationsBlock): StationsBlock {
+  if (!b.turnMins) return b;
+  const { turnMins: _own, ...rest } = b;
+  return { ...rest, len: stationsLen(rest) };
+}
+
+export const stationsLen = (b: TurnParts): number => turnStart(b, b.turns) - b.moveMin;
 
 /** A layout whose blocks carry the keys the app reads: a Stations block saved without `grid` is on its automatic one (null), and an Own work block without `lines` has none. */
 function withGrids(layout: PlanLayout): PlanLayout {
@@ -281,8 +308,8 @@ export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, la
         const i = row.indexOf(group.id);
         const station = i >= 0 ? b.stations[i] : undefined;
         if (!station) return;
-        const s = start + t * (b.turnMin + b.moveMin) * 60_000;
-        out.push({ ...stop(station.place, s, s + b.turnMin * 60_000, station.note), stationId: station.id });
+        const s = start + turnStart(b, t) * 60_000;
+        out.push({ ...stop(station.place, s, s + (turnLens(b)[t] ?? b.turnMin) * 60_000, station.note), stationId: station.id });
       });
     }
   }
@@ -350,12 +377,12 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
       for (const id of b.groupIds) if (!body.groups.some((g) => g.id === id)) errors.push({ code: 'CH-17104', message: `${groupName(id)} has no players.`, blockId: b.id });
       gridOf(b).forEach((row, t) => {
         const seen = new Set<string>();
-        const s = start + t * (b.turnMin + b.moveMin) * 60_000;
+        const s = start + turnStart(b, t) * 60_000;
         row.forEach((g, i) => {
           if (g && seen.has(g)) errors.push({ code: 'CH-17101', message: `${groupName(g)} is at two stations at ${ctx.eventStart ? clock(new Date(s), zone) : `turn ${t + 1}`}.`, blockId: b.id });
           if (g) seen.add(g);
           const coach = b.stations[i]?.coach ?? null;
-          mark(coach, s, s + b.turnMin * 60_000, b.id);
+          mark(coach, s, s + (turnLens(b)[t] ?? b.turnMin) * 60_000, b.id);
         });
       });
     } else {

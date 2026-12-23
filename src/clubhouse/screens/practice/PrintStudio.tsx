@@ -104,10 +104,14 @@ const hubLine = (plan: PlanSheetModel) => `${plan.team} · Team Hub › Document
 const dateWord = (plan: PlanSheetModel) => (plan.monthWord ? `${plan.dayWord}, ${plan.monthWord} ${plan.dayNum}` : `${plan.dayWord} ${plan.dayNum}`);
 
 /** The board's last line, from the plan's own minutes. A rotation the coach set by hand doesn't move one along, so its line sends players to the board. */
-export function turnLine(rot: Pick<SheetRotation, 'turns' | 'turnMin' | 'moveMin' | 'byHand'>): string {
-  const min = WORDS[rot.turnMin] ?? rot.turnMin;
+export function turnLine(rot: Pick<SheetRotation, 'turns' | 'turnMin' | 'turnMins' | 'moveMin' | 'byHand'>): string {
+  const after = `${rot.moveMin ? `, ${plural(rot.moveMin, 'minute')} to move` : ''}. ${rot.byHand ? 'Follow the board.' : 'Move one station right on the horn.'}`;
+  // Turns that differ (Running late moved a rotation under way) are each named: one number would send players off early.
+  if (rot.turnMins && rot.turnMins.length > 1) return `Turns of ${rot.turnMins.slice(0, -1).join(', ')} and ${rot.turnMins.at(-1)} minutes${after}`;
+  const one = rot.turnMins?.length === 1 ? rot.turnMins[0]! : rot.turnMin;
+  const min = WORDS[one] ?? one;
   if (rot.turns.length < 2) return `One ${typeof min === 'string' ? min.toLowerCase() : min} minute turn.`;
-  return `${min} minute turns${rot.moveMin ? `, ${plural(rot.moveMin, 'minute')} to move` : ''}. ${rot.byHand ? 'Follow the board.' : 'Move one station right on the horn.'}`;
+  return `${min} minute turns${after}`;
 }
 
 /** A station's column: what is run there, large, then where and by whom. */

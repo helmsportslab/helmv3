@@ -13,7 +13,7 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
-import { lateBody, lateKey, latePreview, LATE_STEPS, startPreview, startSteps, stepLabel } from './run-late';
+import { lateBody, lateKey, latePreview, LATE_STEPS, minutesInto, startPreview, startSteps, stepLabel } from './run-late';
 import '../../styles/practice-late.css';
 
 /**
@@ -66,7 +66,8 @@ export function RunningLate({
   const [busy, setBusy] = useState(false);
   const clock = (d: Date) => formatWith(d, { hour: 'numeric', minute: '2-digit', timeZone: zone });
   const bare = (d: Date) => clock(d).replace(/\s?[AP]M$/, '');
-  const preview = mode === 'start' ? startPreview(body, start, by) : latePreview(body, start, index, by, eventEnd);
+  const into = minutesInto(body, start, index, now);
+  const preview = mode === 'start' ? startPreview(body, start, by) : latePreview(body, start, index, by, eventEnd, into);
   const newStart = preview.rows[0] ? clock(preview.rows[0].at) : undefined;
   const key = lateKey(mode, preview.moved, newStart);
 
@@ -74,7 +75,7 @@ export function RunningLate({
     if (!busy) onClose();
   };
   const moveRest = async () => {
-    const next = lateBody(draft ?? body, index, by);
+    const next = lateBody(draft ?? body, index, by, into);
     const saved = await savePracticePlan({ planId, expectedVersion: version, title, step: 'blocks', body: next }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.run', action: 'practice.moveBlocks', severity: 'high' });
       return { success: false as const, error: 'That didn’t move.' };
