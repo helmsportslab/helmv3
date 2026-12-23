@@ -461,6 +461,8 @@ export interface ChTourHoleCard {
 export interface ChTourHoleLedger {
   courseId: string;
   pars: number[];
+  /** Hole pars by round number, for an event that plays more than one course; `pars` are the first round's. */
+  parsByRound?: Readonly<Record<number, number[]>>;
   handicaps: Array<number | null>;
   cards: ChTourHoleCard[];
   /** Rounds entered as totals only: in team scores, never in hole figures. */

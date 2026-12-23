@@ -114,12 +114,20 @@ const slotOrder = (s: ChTourPlayerScore): number => s.slot ?? Number.MAX_SAFE_IN
  *
  * @param scores every player with a role in the round; only `lineup` players are considered
  * @param par the course par for one player's round (72 for 18 holes, 36 for nine)
+ * @param open the round is not finished yet: with a lineup player still out, the scores in are only the best so far
  */
-export function teamRound(scores: readonly ChTourPlayerScore[], format: ChTourFormat, par: number): ChTourTeamRound {
+export function teamRound(scores: readonly ChTourPlayerScore[], format: ChTourFormat, par: number, open = false): ChTourTeamRound {
   if (!hasTeamScore(format)) return NONE;
   const lineup = scores.filter((s) => s.role === 'lineup');
-  if (lineup.some(isPlaying)) return liveRound(lineup, format, par);
+  if (lineup.some(isPlaying) || (open && stillOpen(lineup, format))) return liveRound(lineup, format, par);
   return finalRound(lineup, format, par);
+}
+
+/** A score is in, someone can still post one, and enough can be in to count: whoever is out may replace a counting score. */
+function stillOpen(lineup: readonly ChTourPlayerScore[], format: ChTourFormat): boolean {
+  const valid = lineup.filter(hasScore).length;
+  const out = lineup.filter((s) => counts(s) && s.total == null).length;
+  return valid > 0 && out > 0 && valid + out >= format.counting;
 }
 
 function finalRound(lineup: readonly ChTourPlayerScore[], format: ChTourFormat, par: number): ChTourTeamRound {

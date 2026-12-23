@@ -82,7 +82,7 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
   });
 
   const scores: ChTourPlayerScore[] = progress.map(({ f, live }) => ({ playerId: f.playerId, role: f.role, slot: f.slot, total: f.row?.total ?? null, status: f.row?.status ?? 'ok', live }));
-  const result = scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par) : null;
+  const result = scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par, round.status !== 'final' && round.status !== 'official') : null;
 
   const lanes: ChTourLivePlayer[] = progress.map(({ f, prog, live }) => {
     const p = f.row;

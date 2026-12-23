@@ -21,15 +21,31 @@ export interface DeskRow {
   counted: number;
   played: number;
   individual: boolean;
+  /** An alternate who played no round in the lineup. */
   alternate: boolean;
+  /** "Round 2 sub": who came into the lineup after it was set, and when. Null for everyone else. */
+  sub: string | null;
 }
 
-/** Lineup players in slot order, then alternates, then individuals (who are never in the team score). */
+/**
+ * Lineup players in slot order, then anyone who came in for one of them, then alternates, then individuals (who are never
+ * in the team score). A substitute can be missing from the entries, so whoever played a round has a row too: without it,
+ * a counted score shows nowhere and the rows don't add up to the team total.
+ */
 export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): DeskRow[] {
-  const order = (e: ChTourEntry) => (e.role === 'lineup' ? 0 : e.role === 'alternate' ? 1 : 2);
-  const sorted = [...event.entries].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
+  const known = new Set(event.entries.map((e) => e.playerId));
+  const added = new Map<string, ChTourEntry>();
+  for (const p of event.playerRounds) {
+    if (known.has(p.playerId) || p.role === 'alternate') continue;
+    if (p.role === 'lineup' || !added.has(p.playerId)) added.set(p.playerId, { playerId: p.playerId, role: p.role, slot: null, squad: p.squad });
+  }
+  const subRounds = (e: ChTourEntry) =>
+    e.role === 'lineup' && !added.has(e.playerId) ? [] : event.playerRounds.filter((p) => p.playerId === e.playerId && p.role === 'lineup').map((p) => p.roundNumber);
+  const order = (e: ChTourEntry) => (subRounds(e).length ? 1 : e.role === 'lineup' ? 0 : e.role === 'alternate' ? 2 : 3);
+  const sorted = [...event.entries, ...added.values()].sort((a, b) => order(a) - order(b) || (a.slot ?? 99) - (b.slot ?? 99));
   return sorted.map((entry) => {
     const cells = event.rounds.map((r) => event.playerRounds.find((p) => p.playerId === entry.playerId && p.roundNumber === r.number) ?? null);
+    const subbed = subRounds(entry);
     const scored = cells.filter((c, i) => scoreCounts(c, event.rounds[i]));
     return {
       entry,
@@ -38,9 +54,10 @@ export function deskRows(event: ChTourEvent, players: readonly ChTourPlayer[]): 
       total: scored.length ? scored.reduce((s, c) => s + (c?.total ?? 0), 0) : null,
       scored: scored.length,
       counted: cells.filter((c) => c?.count === 'counted').length,
-      played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled).length,
-      individual: entry.role === 'individual',
-      alternate: entry.role === 'alternate',
+      played: cells.filter((c, i) => c != null && !event.rounds[i]?.cancelled && (!subbed.length || c.role === 'lineup')).length,
+      individual: entry.role === 'individual' && !subbed.length,
+      alternate: entry.role === 'alternate' && !subbed.length,
+      sub: subbed.length ? `${subbed.length === 1 ? 'Round' : 'Rounds'} ${subbed.join(' and ')} sub` : null,
     };
   });
 }

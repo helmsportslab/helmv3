@@ -22,7 +22,7 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
-import { tourDay } from './format';
+import { plural, tourDay } from './format';
 import { HoleSheet, type SheetHole } from './HoleSheet';
 import { stillOut } from './live-model';
 import { ReasonSheet, SwapSheet } from './round-actions';
@@ -401,6 +401,8 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
   const wash = useChangedWash(t.toPar);
   const need = data.event.format.counting;
   const live = t.kind === 'live';
+  // Every counting place can be filled with a player still on the course, whose score may yet replace one of them.
+  const out = data.lanes.filter((l) => l.role === 'lineup' && l.status === 'ok' && l.toPar == null).length;
   // MO-14 (motion 3 Dec 2026, CH-16691): a score that changes who counts lands on "n of m counting in" too, washed with the score.
   const countingWash = useChangedWash(live ? t.counting.length : null);
   return (
@@ -417,7 +419,7 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
               <span className="ch-tour-wash" data-changed={countingWash ? '' : undefined} data-ch-live-counting="">
                 <span className="ch-num">{t.counting.length}</span> of <span className="ch-num">{need}</span> counting in
               </span>
-              {t.short ? ` · ${t.short} still to come` : ''}
+              {t.short ? ` · ${t.short} still to come` : out ? ` · ${plural(out, 'score')} still out` : ''}
             </>
           )}
           {t.kind === 'complete' && <>{t.total} strokes · {need} count</>}

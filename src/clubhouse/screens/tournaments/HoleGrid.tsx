@@ -52,7 +52,7 @@ export function HoleGrid({
     return <EmptyState compact kind="first-run" code="CH-16321" title="No hole-by-hole scores yet" body="Holes show here once scorecards are in. Team scores use whole rounds either way." />;
 
   const rows = holeRows(event, ledger, round);
-  const pars = ledger.pars;
+  const pars = ledger.parsByRound?.[round] ?? ledger.pars;
   const nines = pars.length > 9 ? [pars.slice(0, 9), pars.slice(9)] : [pars];
   const name = (id: string) => players.find((p) => p.id === id);
   const teamRows = rows.filter((r) => r.count !== 'individual');

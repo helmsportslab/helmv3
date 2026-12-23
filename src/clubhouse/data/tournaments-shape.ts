@@ -381,7 +381,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
       });
     const started = r.status !== 'upcoming' || scores.some((s) => s.total != null);
     // A cancelled round (washed out, or cancelled on the calendar) doesn't count: its scores stay as a record (T6).
-    const result = started && !r.cancelled && r.status !== 'cancelled' ? teamRound(scores, format, view.par) : null;
+    const result = started && !r.cancelled && r.status !== 'cancelled' ? teamRound(scores, format, view.par, view.status !== 'final' && view.status !== 'official') : null;
     if (result) {
       engineRounds.push(result);
       teamRounds.push(teamRoundView(result, r.round_number, r.round_event_id, view.par * format.counting));
@@ -556,7 +556,8 @@ export function shapeHoles(event: ChTourEvent, holes: readonly TourHoleRow[]): C
   const size = event.format.holes;
   const cards: ChTourHoleLedger['cards'] = [];
   const totalsOnly: ChTourHoleLedger['totalsOnly'] = [];
-  let pars: number[] | null = null;
+  // Each round has its own pars: an event can play a different course, or other tees, from one day to the next.
+  const parsByRound: Record<number, number[]> = {};
   for (const pr of event.playerRounds) {
     if (pr.total == null) continue;
     const rows = pr.roundId && pr.holesKnown ? (byRound.get(pr.roundId) ?? []) : [];
@@ -565,17 +566,18 @@ export function shapeHoles(event: ChTourEvent, holes: readonly TourHoleRow[]): C
       continue;
     }
     const sorted = [...rows].sort((a, b) => a.hole_number - b.hole_number);
-    pars ??= Array.from({ length: size }, (_, i) => sorted.find((h) => h.hole_number === i + 1)?.par ?? 4);
+    const pars = (parsByRound[pr.roundNumber] ??= Array.from({ length: size }, (_, i) => sorted.find((h) => h.hole_number === i + 1)?.par ?? 4));
     cards.push({
       playerId: pr.playerId,
       roundNumber: pr.roundNumber,
       roundEventId: pr.roundEventId,
       holes: Array.from({ length: size }, (_, i) => {
         const h = sorted.find((x) => x.hole_number === i + 1);
-        return { n: i + 1, par: h?.par ?? pars![i] ?? 4, strokes: h?.score ?? null, source: 'card' as const, disputed: false };
+        return { n: i + 1, par: h?.par ?? pars[i] ?? 4, strokes: h?.score ?? null, source: 'card' as const, disputed: false };
       }),
       startHole: 1,
     });
   }
-  return { courseId: event.courseIds[0] ?? '', pars: pars ?? Array.from({ length: size }, () => 4), handicaps: Array.from({ length: size }, () => null), cards, totalsOnly };
+  const first = cards[0] ? parsByRound[cards[0].roundNumber] : undefined;
+  return { courseId: event.courseIds[0] ?? '', parsByRound, pars: first ?? Array.from({ length: size }, () => 4), handicaps: Array.from({ length: size }, () => null), cards, totalsOnly };
 }

@@ -213,6 +213,20 @@ describe('teamRound, live', () => {
   });
 });
 
+describe('teamRound, a round still open', () => {
+  it('four of five in is not complete: the player still out can replace a counting score', () => {
+    const four = [lp('a', 1, 70), lp('b', 2, 71), lp('c', 3, 72), lp('d', 4, 73), lp('e', 5, null)];
+    expect(teamRound(four, F54, PAR, true)).toMatchObject({ kind: 'live', total: null, toPar: -2, missing: ['e'] });
+    expect(teamRound(four, F54, PAR)).toMatchObject({ kind: 'complete', total: 286 });
+  });
+
+  it('is complete once everyone has a score, a WD or a DQ, and has none when too few can still come in', () => {
+    const settled = [lp('a', 1, 70), lp('b', 2, 71), lp('c', 3, 72), lp('d', 4, 73), lp('e', 5, null, 'wd')];
+    expect(teamRound(settled, F54, PAR, true)).toMatchObject({ kind: 'complete', total: 286 });
+    expect(teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'dq'), lp('d', 4, null), lp('e', 5, 72)], F54, PAR, true).kind).toBe('incomplete');
+  });
+});
+
 describe('teamEvent', () => {
   it('is incomplete when any round has no team score', () => {
     const bad = teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'wd')], F54, PAR);

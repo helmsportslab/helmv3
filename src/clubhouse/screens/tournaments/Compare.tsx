@@ -15,7 +15,7 @@ import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { CompareBlocks, CompareGrid } from './compare/CompareGrid';
 import { figureEvidence, groupOf, GROUPS, sideFigures, toMetricRound, dayWords } from './compare/model';
 import { Face, ScopeControls, ScopeTitle, SummaryLine } from './compare/ScopeControls';
-import { parseScope, presetsFor, printScope, selectRounds, sameScope, sideLabel, subjectName, summarize, contextWords, type ScopeEnv, type ScopeNames } from './compare/scope';
+import { emptySample, parseScope, presetsFor, printScope, selectRounds, sameScope, sideLabel, subjectName, summarize, contextWords, type ScopeEnv, type ScopeNames } from './compare/scope';
 import { axisOf, Timeline } from './compare/Timeline';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
 import { METRICS, type TourMetricKey } from './metrics';
@@ -184,7 +184,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
                 <span className={'ch-tour-cmp-tag' + (side === 'b' ? ' is-b' : '')}>{side.toUpperCase()}</span>
                 <b>{lab}</b>
                 <span className="ch-tour-cmp-scope__sub">{contextWords(sc, names, dayWords)}</span>
-                <em data-ch-code={sum.n ? undefined : 'CH-16350'}>{sum.n ? `${sum.full} rounds · ${sum.shot} with shot data` : 'No rounds in this sample'}</em>
+                <em data-ch-code={sum.n ? undefined : 'CH-16350'}>{sum.n ? `${sum.full} rounds · ${sum.shot} with shot data` : emptySample(sc, data.seasons)}</em>
               </section>
             ))}
           </div>
@@ -195,12 +195,12 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
       ) : (
         <>
           <div className="ch-tour-cmp-scopes">
-            <ScopeCard side="a" scope={A} summary={sumA} target={target === 'a'} names={names} players={data.players} finished={finished} range={range} onChange={(n) => setSide('a', n)} />
+            <ScopeCard side="a" scope={A} summary={sumA} empty={emptySample(A, data.seasons)} target={target === 'a'} names={names} players={data.players} finished={finished} range={range} onChange={(n) => setSide('a', n)} />
             <div className="ch-tour-cmp-swap">
               <IconButton data-ctl="CTL-P016-003" icon={ArrowLeftRight} label="Swap sides" onClick={swap} />
               <IconButton data-ctl="CTL-P016-004" icon={RotateCcw} label="Reset to preset" onClick={reset} />
             </div>
-            <ScopeCard side="b" scope={B} summary={sumB} target={target === 'b'} names={names} players={data.players} finished={finished} range={range} onChange={(n) => setSide('b', n)} />
+            <ScopeCard side="b" scope={B} summary={sumB} empty={emptySample(B, data.seasons)} target={target === 'b'} names={names} players={data.players} finished={finished} range={range} onChange={(n) => setSide('b', n)} />
           </div>
           <Timeline A={A} B={B} target={target} onTarget={setTarget} onChange={setSide} env={env} finished={finished} from={axis.from} to={axis.to} />
         </>
@@ -303,6 +303,7 @@ function ScopeCard({
   side,
   scope,
   summary,
+  empty,
   target,
   names,
   players,
@@ -313,6 +314,7 @@ function ScopeCard({
   side: 'a' | 'b';
   scope: ChTourScope;
   summary: ReturnType<typeof summarize>;
+  empty: string;
   target: boolean;
   names: ScopeNames;
   players: ChTourCompareData['players'];
@@ -330,7 +332,7 @@ function ScopeCard({
         {target && <span className="ch-tour-chip is-ok ch-tour-cmp-scope__edit">Timeline edits {side.toUpperCase()}</span>}
       </div>
       <ScopeControls side={side} scope={scope} onChange={onChange} players={players} finished={finished} range={range} phone={false} />
-      <SummaryLine summary={summary} side={side} />
+      <SummaryLine summary={summary} side={side} empty={empty} />
     </section>
   );
 }
