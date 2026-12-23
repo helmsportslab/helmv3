@@ -93,7 +93,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             teamId
               ? supabase
                   .from('golf_team_settings')
-                  .select('scoring_format, handicap_system, default_tees, timezone, event_reminders_enabled, event_reminder_early_hours, event_reminder_late_minutes')
+                  .select('default_tees, timezone, event_reminders_enabled, event_reminder_early_hours, event_reminder_late_minutes')
                   .eq('team_id', teamId)
                   .maybeSingle()
               : Promise.resolve({ data: null, error: null }),
@@ -226,8 +226,6 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
     if (settingsRes.error) log('teamSettings', settingsRes.error, 'teams');
     const s = settingsRes.data;
     const scoring: ChScoring = {
-      scoringFormat: s?.scoring_format === 'match_play' ? 'match_play' : 'stroke_play',
-      handicapSystem: s?.handicap_system === 'world' || s?.handicap_system === 'none' ? s.handicap_system : 'usga',
       defaultTees: (['black', 'blue', 'white', 'gold'] as const).find((t) => t === s?.default_tees) ?? 'blue',
       timezone: s?.timezone || 'America/New_York',
     };

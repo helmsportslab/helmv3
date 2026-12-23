@@ -68,7 +68,7 @@ export function coachData(): ChSettingsData {
     playerRouting: null,
     digest: ok(true),
     emailPaused: false,
-    scoring: ok({ scoringFormat: 'stroke_play', handicapSystem: 'usga', defaultTees: 'blue', timezone: 'America/New_York' }),
+    scoring: ok({ defaultTees: 'blue', timezone: 'America/New_York' }),
     reminders: ok({ enabled: true, earlyHours: 24, lateMinutes: 60 }),
     team: ok({ id: 'preview-team', name: 'Varsity', season: '2026–27', org: { id: 'org', name: 'University of North Carolina', city: 'Chapel Hill', state: 'NC', division: 'NCAA D1', conference: 'ACC' } }),
     joinCode: ok('K7M2Q9XA'),

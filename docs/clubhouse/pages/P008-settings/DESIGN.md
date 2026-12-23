@@ -176,7 +176,7 @@ rail page: a different screen over the same data, writes and catalog numbers
   kit's FeatureCard): "Invite players", the code as its title, the line on how
   players join, Share where the card's chip would be, and New code in its foot;
   then the coaching staff, Team details (Team name opens a sheet with the season
-  and school; Team timezone is a picker), Scoring and format (three pickers) and
+  and school; Team timezone is a picker), Team defaults (one picker, the tees) and
   Event reminders (a switch, and each time is a slider in a sheet).
 - **CoachHelm (coach).** The power switches (the team switch is locked for an
   assistant coach, with the reason), the priorities with the native reorder
@@ -222,8 +222,7 @@ control they do not draw, it is built as a row in the same style.
   updates, and round reviews and goals your coach assigns are always delivered.
   The mockup's "keeps CoachHelm to in app only" is not what happens (quiet mode
   blocks in app as well).
-- Added beyond the mockups so nothing on the desktop is lost: Scoring format,
-  Final reminder, the season and school fields, the power switches, sensitivity,
+- Added beyond the mockups so nothing on the desktop is lost: Final reminder, the season and school fields, the power switches, sensitivity,
   thresholds, alerts, windows and display in CoachHelm, and the golf details
   rows.
 - Not built: Mute push, Mute email and Reset on the CoachHelm updates (each

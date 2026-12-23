@@ -642,7 +642,11 @@ async function completePlayerOnboardingImpl(input: PlayerOnboardingInput, joinCo
     if (email) playerData.email = email;
     if (validatedData.phone) playerData.phone = validatedData.phone;
     if (validatedData.gradYear !== undefined) playerData.graduation_year = validatedData.gradYear;
-    if (validatedData.handicap !== undefined) playerData.handicap = validatedData.handicap;
+    // The index is the number every screen shows; a bare `handicap` of 0 reads as "none", so a scratch player needs it here.
+    if (validatedData.handicap !== undefined) {
+      playerData.handicap = validatedData.handicap;
+      playerData.handicap_index = validatedData.handicap;
+    }
     if (validatedData.hometown) playerData.hometown = validatedData.hometown;
     if (validatedData.state) playerData.state = validatedData.state;
     if (validatedData.gpa !== undefined) playerData.gpa = validatedData.gpa;

@@ -151,7 +151,7 @@ export function createLiveWrites(ctx: {
 
     async saveScoring(s) {
       const { error } = await sb.from('golf_team_settings').upsert(
-        { team_id: ctx.teamId!, scoring_format: s.scoringFormat, handicap_system: s.handicapSystem, default_tees: s.defaultTees, timezone: s.timezone, updated_at: new Date().toISOString() },
+        { team_id: ctx.teamId!, default_tees: s.defaultTees, timezone: s.timezone, updated_at: new Date().toISOString() },
         { onConflict: 'team_id' },
       );
       return res(error);

@@ -189,7 +189,7 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(coachSession, 't1');
     expect(data).toMatchObject({ role: 'coach', userId: 'u-maya', email: 'maya.reyes@unc.edu', teamId: 't1', teamName: 'Varsity', playerRouting: null, golf: null, membership: null });
     expect(data.profile).toEqual({ value: { firstName: '', lastName: '', fullName: 'Maya Reyes', avatarUrl: null, title: 'Assistant coach' }, error: false });
-    expect(data.scoring).toEqual({ value: { scoringFormat: 'match_play', handicapSystem: 'world', defaultTees: 'gold', timezone: 'America/Chicago' }, error: false });
+    expect(data.scoring).toEqual({ value: { defaultTees: 'gold', timezone: 'America/Chicago' }, error: false });
     expect(data.reminders).toEqual({ value: { enabled: true, earlyHours: 48, lateMinutes: 120 }, error: false });
     expect(data.joinCode).toEqual({ value: 'K7M2Q9XA', error: false });
     expect(data.digest).toEqual({ value: true, error: false });
@@ -552,6 +552,15 @@ describe('Settings · the live writes', () => {
     client.upload.mockResolvedValue({ data: { path: 'u-maya/avatar-1.png' }, error: null });
     client.getPublicUrl.mockReturnValue({ data: { publicUrl: 'https://cdn.test/avatar-1.png' } });
     actions.clearActiveTeam.mockResolvedValue(undefined);
+  });
+
+  it('SET-C29 saving the team defaults leaves the stored scoring format and handicap system alone', async () => {
+    clientTables.current = { golf_team_settings: record('golf_team_settings') };
+    expect((await coachWrites().saveScoring({ defaultTees: 'gold', timezone: 'America/Denver' })).success).toBe(true);
+    const row = called('golf_team_settings')[0]!.find(([k]) => k === 'upsert')![1][0] as Record<string, unknown>;
+    expect(row).toMatchObject({ team_id: 't1', default_tees: 'gold', timezone: 'America/Denver' });
+    expect(row).not.toHaveProperty('scoring_format');
+    expect(row).not.toHaveProperty('handicap_system');
   });
 
   it('80806 a coach saves their own profile row, a player their own, by the signed-in user', async () => {

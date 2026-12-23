@@ -9,7 +9,6 @@ import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { Slider } from '../../ui/Slider';
 import {
-  HANDICAP_OPTIONS,
   HEAD_COACH_ONLY,
   hoursLabel,
   isAssistantCoach,
@@ -38,7 +37,7 @@ export const teamReadsFailed = (data: ChSettingsData) =>
   failedReads([
     [data.joinCode?.error, 'your team code'],
     [data.team?.error, 'team details'],
-    [data.scoring?.error, 'scoring settings'],
+    [data.scoring?.error, 'team defaults'],
     [data.reminders?.error, 'event reminders'],
   ]);
 
@@ -60,7 +59,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
       {data.team?.error ? <ReadFailed what="Team details" code="CH-8205" onRetry={writes.refresh} title="Team details" description="Shown to your players, and on invites and exports." covered={covered} /> : data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
       <StaffCards coachId={data.coachId} writes={writes} />
-      {data.scoring?.error ? <ReadFailed what="Scoring settings" code="CH-8207" onRetry={writes.refresh} title="Scoring and format" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
+      {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds and events. The timezone sets when every event and reminder happens." covered={covered} /> : data.scoring && <ScoringCard scoring={data.scoring.value} writes={writes} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
       {/* The global light's place (P001-A1): drawn only once its columns exist (migration 20261008150000). */}
       <CourseLocationCard teamId={data.teamId} />
@@ -225,27 +224,12 @@ function ScoringCard({ scoring, writes }: { scoring: ChScoring; writes: ChSettin
   return (
     <Card
       id="set-scoring"
-      title="Scoring and format"
+      title="Team defaults"
       description="Defaults for new rounds and events. The timezone sets when every event and reminder happens."
       save={{ dirty: f.dirty, pending: save.pending || zone.checking, savedAt: f.savedAt, onReset: f.reset, onSave: () => void zone.start(f.saved.timezone, f.draft.timezone, () => void save.run(f.draft)) }}
     >
-      <Row label="Scoring format">
-        <Segmented
-          label="Scoring format"
-          size="sm"
-          value={f.draft.scoringFormat}
-          options={[
-            { value: 'stroke_play', label: 'Stroke play' },
-            { value: 'match_play', label: 'Match play' },
-          ]}
-          onChange={(v) => f.setDraft((d) => ({ ...d, scoringFormat: v }))}
-        />
-      </Row>
       <Row label="Default tees">
         <Segmented label="Default tees" size="sm" value={f.draft.defaultTees} options={TEES} onChange={(v) => f.setDraft((d) => ({ ...d, defaultTees: v }))} />
-      </Row>
-      <Row label="Handicap system" htmlFor="set-hcp">
-        <Select id="set-hcp" value={f.draft.handicapSystem} options={HANDICAP_OPTIONS} onChange={(v) => f.setDraft((d) => ({ ...d, handicapSystem: v }))} />
       </Row>
       <Row label="Team timezone" htmlFor="set-tz">
         <Select id="set-tz" value={f.draft.timezone} options={zoneOptions(f.draft.timezone)} onChange={(v) => f.setDraft((d) => ({ ...d, timezone: v }))} />

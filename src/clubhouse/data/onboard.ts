@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/supabase-rate-limit';
 import { pickGolfDashboardRole, type GolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
 import { chLogServer } from '../lib/track-server';
+import { displayHandicap } from './season';
 import { CODE_MIN, cleanCode } from '../screens/onboard/logic';
 
 const SURFACE = 'auth';
@@ -81,7 +82,7 @@ export async function loadPlayerOnboard(joinCode?: string | null): Promise<Playe
   const code = cleanCode(joinCode || (typeof meta.join_code === 'string' ? meta.join_code : ''));
   const team = code.length >= CODE_MIN ? await resolveTeamName(supabase, code, user.id) : undefined;
 
-  const hcp = (p?.handicap ?? p?.handicap_index ?? null) as number | null;
+  const hcp = displayHandicap(p as { handicap: number | null; handicap_index: number | null } | null);
   return {
     kind: 'ready',
     seed: {

@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState } from 'react';
 import {
-  HANDICAP_OPTIONS,
   HEAD_COACH_ONLY,
   hoursLabel,
   isAssistantCoach,
@@ -70,8 +69,8 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
       )}
       {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
       {data.scoring?.error ? (
-        <Group title="Scoring and format">
-          <ReadFailed bare what="Scoring settings" code="CH-8207" onRetry={writes.refresh} covered={covered} />
+        <Group title="Team defaults">
+          <ReadFailed bare what="The team defaults" code="CH-8207" onRetry={writes.refresh} covered={covered} />
         </Group>
       ) : (
         scoring.s && <ScoringPhone scoring={scoring} />
@@ -217,7 +216,7 @@ type Scoring = ReturnType<typeof useScoring>;
 
 /**
  * Team details: the name (which opens the details sheet: name and school), the computed season and the team timezone, which lives
- * with the scoring settings, so it needs their read too.
+ * with the team defaults, so it needs their read too.
  */
 function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTeamInfo | null; scoring: Scoring; writes: ChSettingsWrites; season: string; readOnly: boolean }) {
   const [editing, setEditing] = useState(false);
@@ -288,23 +287,12 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
   );
 }
 
-/** Scoring and format: three choices, each saved as it is picked (CH-8014). */
+/** Team defaults: the tees, saved as they are picked (CH-8014). */
 function ScoringPhone({ scoring }: { scoring: Scoring }) {
   const { s, pick, busy } = scoring;
   if (!s) return null;
   return (
-    <Group title="Scoring and format" note="Defaults for new rounds and events.">
-      <PickerRow
-        label="Scoring format"
-        value={s.scoringFormat}
-        options={[
-          { value: 'stroke_play', label: 'Stroke play' },
-          { value: 'match_play', label: 'Match play' },
-        ]}
-        disabled={busy}
-        onPick={(v) => pick('scoringFormat', v)}
-      />
-      <PickerRow label="Handicap system" value={s.handicapSystem} options={HANDICAP_OPTIONS} disabled={busy} onPick={(v) => pick('handicapSystem', v)} />
+    <Group title="Team defaults" note="Defaults for new rounds and events.">
       <PickerRow label="Default tees" value={s.defaultTees} options={TEES} disabled={busy} onPick={(v) => pick('defaultTees', v)} />
     </Group>
   );

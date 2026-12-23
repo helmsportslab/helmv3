@@ -44,6 +44,7 @@ import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
 import { parseSection, zoneChangeWords, PRIORITY_LABEL, SECTIONS, type ChCoachHelmSettings, type ChDevice, type ChGolfDetails, type ChResult, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites, type ChStaffWrites } from '../screens/settings/model';
 import { coachData, failedRead, playerData, PREVIEW_STAFF } from '../preview/fixtures-settings';
 import { formatHcp } from '../lib/format';
+import { displayHandicap } from '../data/season';
 import './dialog-polyfill';
 import { seenFirstViews } from './first-views-seen';
 
@@ -275,9 +276,9 @@ describe('Settings · 80xx error toasts', () => {
 
   it('CH-8014 scoring save fails', async () => {
     const { user } = setup({ section: 'team', writes: { saveScoring: vi.fn(() => fail()) } });
-    await user.click(screen.getByRole('radio', { name: 'Match play' }));
-    await user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
-    await expectCode('CH-8014', /scoring settings/);
+    await user.click(screen.getByRole('radio', { name: 'Gold' }));
+    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
+    await expectCode('CH-8014', /team defaults/);
   });
 
   it('CH-8015 reminder schedule save fails', async () => {
@@ -533,7 +534,7 @@ describe('Settings · 82xx didn\'t load', () => {
     ['CH-8204', 'notifications', { digest: failedRead }, /didn’t load/],
     ['CH-8205', 'team', { team: failedRead }, /Team details didn’t load/],
     ['CH-8206', 'team', { joinCode: failedRead }, /team code didn’t load/],
-    ['CH-8207', 'team', { scoring: failedRead }, /Scoring settings didn’t load/],
+    ['CH-8207', 'team', { scoring: failedRead }, /The team defaults didn’t load/],
     ['CH-8208', 'team', { reminders: failedRead }, /Event reminders didn’t load/],
     ['CH-8211', 'coachhelm', { coachhelm: failedRead }, /CoachHelm settings didn’t load/],
   ] as const)('%s coach section read fails', async (c, section, patch, text) => {
@@ -1037,7 +1038,7 @@ describe('Settings · opening and permission', () => {
 
   it('80805 an assistant coach still gets the team cards', () => {
     setup({ data: assistantData(), section: 'team' });
-    for (const name of ['Team details', 'Invite players', 'Scoring and format', 'Event reminders']) expect(card(name)).toBeTruthy();
+    for (const name of ['Team details', 'Invite players', 'Team defaults', 'Event reminders']) expect(card(name)).toBeTruthy();
   });
 
   // settings-07: a known assistant has no Save here. A coach whose check failed still does, so the refusal has to read well.
@@ -1213,7 +1214,7 @@ describe('Settings · saving', () => {
     await user.click(within(code('CH-8207') as HTMLElement).getByRole('button', { name: 'Try again' }));
     expect(writes.refresh).toHaveBeenCalledTimes(1);
     serve({ ...coachData(), teamName: 'Junior varsity' });
-    expect(await screen.findByRole('region', { name: 'Scoring and format' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Team defaults' })).toBeTruthy();
     expect(code('CH-8207')).toBeNull();
     expect(within(nav()).getByRole('button', { name: /^Team/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('Team name')).toHaveValue('Varsity B');
@@ -1264,6 +1265,23 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     expect(sayHcp(null)).toBe('—');
     setup({ data: withHcp('', ''), section: 'golf' });
     expect(screen.getByLabelText('Handicap index')).toHaveValue('');
+  });
+
+  // SET-C36: the rule every other screen follows (displayHandicap): a 0 nobody typed is not a scratch player.
+  it.each([
+    ['a stored 0 with no index is no handicap', '0', '', ''],
+    ['an index of 0 is a scratch player', '0', '0', '0.0'],
+  ])('%s', (_name, handicap, handicapIndex, shown) => {
+    setup({ data: withHcp(handicap, handicapIndex), section: 'golf' });
+    expect(screen.getByLabelText('Handicap index')).toHaveValue(shown);
+    expect(displayHandicap({ handicap: Number(handicap), handicap_index: handicapIndex === '' ? null : Number(handicapIndex) })).toBe(shown === '' ? null : Number(shown));
+  });
+
+  it('a player who shows none and types 0 is saved as scratch', async () => {
+    const { user, writes } = setup({ data: withHcp('0', ''), section: 'golf' });
+    await user.type(screen.getByLabelText('Handicap index'), '0');
+    await user.click(within(card('Golf details')).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '0' })));
   });
 
   it('saving another field leaves both stored handicap columns as they were', async () => {
@@ -1464,63 +1482,74 @@ describe('Settings · Team · the coaching staff', () => {
   });
 });
 
+describe('Settings · Team defaults asks only for what the app uses (SET-C29)', () => {
+  it('desktop has the tees and the timezone, with no scoring format or handicap system', async () => {
+    setup({ section: 'team' });
+    const defaults = await screen.findByRole('region', { name: 'Team defaults' });
+    expect(within(defaults).getByRole('radiogroup', { name: 'Default tees' })).toBeTruthy();
+    expect(within(defaults).getByLabelText('Team timezone')).toBeTruthy();
+    expect(screen.queryByText('Scoring format')).toBeNull();
+    expect(screen.queryByText('Handicap system')).toBeNull();
+  });
+});
+
 describe('Settings · what a saved value does when the person leaves the section', () => {
   it('CH-8513 desktop asks before a new team timezone; keeping it puts the old one back and leaves the other edits', async () => {
     const comingEvents = vi.fn(() => Promise.resolve({ success: true, data: { count: 1, next: '2026-10-15T19:00:00Z' } }));
     const { user, writes } = setup({ section: 'team', writes: { comingEvents } });
-    const save = () => user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
-    await screen.findByRole('region', { name: 'Scoring and format' });
+    const save = () => user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('region', { name: 'Team defaults' });
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await user.click(within(card('Scoring and format')).getByRole('radio', { name: 'Match play' }));
+    await user.click(within(card('Team defaults')).getByRole('radio', { name: 'Gold' }));
     await save();
     await expectCode('CH-8513', /1 coming event will show at a different time\. It goes from 3:00 PM to 1:00 PM\./);
     await user.click(screen.getByRole('button', { name: 'Keep Eastern (ET)' }));
     expect(writes.saveScoring).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Team timezone')).toHaveValue('America/New_York');
-    expect(within(card('Scoring and format')).getByRole('radio', { name: 'Match play' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(card('Team defaults')).getByRole('radio', { name: 'Gold' })).toHaveAttribute('aria-checked', 'true');
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
     await save();
     await user.click(await screen.findByRole('button', { name: 'Change to Mountain (MT)' }));
-    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver', scoringFormat: 'match_play' })));
+    await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'America/Denver', defaultTees: 'gold' })));
   });
 
   it('CH-8513 still asks, without a number, when the coming events could not be counted', async () => {
     const { user, writes } = setup({ section: 'team', writes: { comingEvents: vi.fn(() => Promise.resolve({ success: false, error: 'offline' })) } });
-    await screen.findByRole('region', { name: 'Scoring and format' });
+    await screen.findByRole('region', { name: 'Team defaults' });
     await user.selectOptions(screen.getByLabelText('Team timezone'), 'America/Denver');
-    await user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
+    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await expectCode('CH-8513', /Your coming events will show at a different time\./);
     expect(writes.saveScoring).not.toHaveBeenCalled();
   });
 
   it('81204 a value saved in Team is still there when the person leaves the section and comes back', async () => {
     const { user } = setup({ section: 'team' });
-    await user.click(screen.getByRole('radio', { name: 'Match play' }));
-    await user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
+    await user.click(screen.getByRole('radio', { name: 'Gold' }));
+    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
     await user.click(within(card('Invite players')).getByRole('button', { name: 'Make a new code' }));
     await user.click(within(code('CH-8503') as HTMLElement).getByRole('button', { name: 'Make a new code' }));
     await within(card('Invite players')).findByText('R4T8W2PL');
     await openSection(user, /^Account/);
     await screen.findByLabelText('Full name');
     await openSection(user, /^Team/);
-    await screen.findByRole('region', { name: 'Scoring and format' });
-    expect(screen.getByRole('radio', { name: 'Match play' })).toBeChecked();
+    await screen.findByRole('region', { name: 'Team defaults' });
+    expect(screen.getByRole('radio', { name: 'Gold' })).toBeChecked();
     expect(within(card('Invite players')).getByText('R4T8W2PL')).toBeTruthy();
   });
 
   it('81204 a fresh read from the server replaces the page’s copy, so a section opened again shows what the server now says', async () => {
     const { user, serve } = setup({ section: 'team' });
-    await user.click(screen.getByRole('radio', { name: 'Match play' }));
-    await user.click(within(card('Scoring and format')).getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(card('Scoring and format').querySelector('.ch-set-status')?.textContent).toBe('Saved'));
+    await user.click(screen.getByRole('radio', { name: 'Gold' }));
+    await user.click(within(card('Team defaults')).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(card('Team defaults').querySelector('.ch-set-status')?.textContent).toBe('Saved'));
     serve({ ...coachData(), teamName: 'Junior varsity' });
     expect(document.querySelector('.ch-set-head .ch-head__eyebrow')!.textContent).toContain('Junior varsity');
     await openSection(user, /^Account/);
     await screen.findByLabelText('Full name');
     await openSection(user, /^Team/);
-    await screen.findByRole('region', { name: 'Scoring and format' });
-    expect(screen.getByRole('radio', { name: 'Stroke play' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Match play' })).not.toBeChecked();
+    await screen.findByRole('region', { name: 'Team defaults' });
+    expect(screen.getByRole('radio', { name: 'Blue' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Gold' })).not.toBeChecked();
   });
 
   it('81204 a switch that saved stays where it was put after leaving Notifications and coming back', async () => {
@@ -2862,22 +2891,22 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     it('81901 CH-8014 a choice opens a bottom sheet of options and saves as it is picked, with a tick', async () => {
       const { user, writes } = phone();
       await openRow(user, /^Team/);
-      const scoring = await screen.findByRole('region', { name: 'Scoring and format' });
-      expect(within(scoring).getByRole('button', { name: /^Handicap system USGA Handicap/ })).toBeTruthy();
-      await user.click(within(scoring).getByRole('button', { name: /^Handicap system/ }));
-      const sheet = dialog('Handicap system');
-      expect(within(sheet).getByRole('radio', { name: 'USGA Handicap' })).toHaveAttribute('aria-checked', 'true');
+      const scoring = await screen.findByRole('region', { name: 'Team defaults' });
+      expect(within(scoring).getByRole('button', { name: /^Default tees Blue/ })).toBeTruthy();
+      await user.click(within(scoring).getByRole('button', { name: /^Default tees/ }));
+      const sheet = dialog('Default tees');
+      expect(within(sheet).getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
       hapticSpy.mockClear();
-      await user.click(within(sheet).getByRole('radio', { name: 'World Handicap System' }));
+      await user.click(within(sheet).getByRole('radio', { name: 'Gold' }));
       expect(hapticSpy).toHaveBeenCalledWith('select');
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ scoringFormat: 'stroke_play', handicapSystem: 'world', defaultTees: 'blue', timezone: 'America/New_York' }));
-      expect(within(scoring).getByRole('button', { name: /^Handicap system World Handicap System/ })).toBeTruthy();
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenCalledWith({ defaultTees: 'gold', timezone: 'America/New_York' }));
+      expect(within(scoring).getByRole('button', { name: /^Default tees Gold/ })).toBeTruthy();
       // The timezone lives in Team details and saves with the same record, on top of the choice just made.
       const details = screen.getByRole('region', { name: 'Team details' });
       await waitFor(() => expect(within(details).getByRole('button', { name: /^Team timezone/ })).toBeEnabled());
       await user.click(within(details).getByRole('button', { name: /^Team timezone/ }));
       await user.click(within(dialog('Team timezone')).getByRole('radio', { name: 'Pacific (PT)' }));
-      await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ scoringFormat: 'stroke_play', handicapSystem: 'world', defaultTees: 'blue', timezone: 'America/Los_Angeles' }));
+      await waitFor(() => expect(writes.saveScoring).toHaveBeenLastCalledWith({ defaultTees: 'gold', timezone: 'America/Los_Angeles' }));
     });
 
     it('CH-8513 the timezone question reads in 24 hours for a coach who chose them', () => {
@@ -2909,33 +2938,33 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       const saveScoring = vi.fn(() => new Promise<ChResult>((r) => (resolve = r)));
       const { user } = phone({ writes: { saveScoring } });
       await openRow(user, /^Team/);
-      const scoring = await screen.findByRole('region', { name: 'Scoring and format' });
+      const scoring = await screen.findByRole('region', { name: 'Team defaults' });
       await user.click(within(scoring).getByRole('button', { name: /^Default tees/ }));
       await user.click(within(dialog('Default tees')).getByRole('radio', { name: 'Gold' }));
       await waitFor(() => expect(saveScoring).toHaveBeenCalledTimes(1));
-      for (const name of [/^Scoring format/, /^Handicap system/, /^Default tees/]) expect(within(scoring).getByRole('button', { name })).toBeDisabled();
+      expect(within(scoring).getByRole('button', { name: /^Default tees/ })).toBeDisabled();
       expect(within(screen.getByRole('region', { name: 'Team details' })).getByRole('button', { name: /^Team timezone/ })).toBeDisabled();
       await act(async () => resolve({ success: true }));
-      await waitFor(() => expect(within(scoring).getByRole('button', { name: /^Scoring format/ })).toBeEnabled());
+      await waitFor(() => expect(within(scoring).getByRole('button', { name: /^Default tees/ })).toBeEnabled());
       expect(within(scoring).getByRole('button', { name: /^Default tees Gold/ })).toBeTruthy();
     });
 
     it('81901 CH-8014 81302 a choice that fails to save goes back and says so', async () => {
       const { user } = phone({ writes: { saveScoring: vi.fn(() => fail()) } });
       await openRow(user, /^Team/);
-      const scoring = await screen.findByRole('region', { name: 'Scoring and format' });
+      const scoring = await screen.findByRole('region', { name: 'Team defaults' });
       await user.click(within(scoring).getByRole('button', { name: /^Default tees/ }));
       await user.click(within(dialog('Default tees')).getByRole('radio', { name: 'Gold' }));
-      await expectCode('CH-8014', /Couldn’t save scoring settings/);
+      await expectCode('CH-8014', /Couldn’t save the team defaults/);
       await waitFor(() => expect(within(scoring).getByRole('button', { name: /^Default tees Blue/ })).toBeTruthy());
     });
 
-    it('wave-6 the sentence about the timezone sits under Team details, where its row is, not under Scoring and format', async () => {
+    it('wave-6 the sentence about the timezone sits under Team details, where its row is, not under Team defaults', async () => {
       const { user } = phone();
       await openRow(user, /^Team/);
       const details = await screen.findByRole('region', { name: 'Team details' });
       expect(details.textContent).toContain('The timezone sets when every event and reminder happens.');
-      expect(screen.getByRole('region', { name: 'Scoring and format' }).textContent).not.toMatch(/timezone/);
+      expect(screen.getByRole('region', { name: 'Team defaults' }).textContent).not.toMatch(/timezone/);
     });
 
     it('81901 CH-8011 CH-8108 Team name opens the details sheet with the school; a cleared name keeps Save off', async () => {
@@ -3008,7 +3037,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
       await openRow(user, /^Team/);
       await expectCode('CH-8205', /Team details didn’t load/);
       await expectCode('CH-8206', /team code didn’t load/);
-      await expectCode('CH-8207', /Scoring settings didn’t load/);
+      await expectCode('CH-8207', /The team defaults didn’t load/);
       await expectCode('CH-8208', /Event reminders didn’t load/);
       expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
     });

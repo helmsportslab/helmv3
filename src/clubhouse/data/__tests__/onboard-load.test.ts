@@ -55,6 +55,19 @@ describe('loadPlayerOnboard · a failed read is never a new player (GAP-S-04)', 
   });
 });
 
+describe('loadPlayerOnboard · the handicap every other screen shows (SET-C36)', () => {
+  it.each([
+    ['a 0 with no index starts blank', 0, null, null],
+    ['the index wins over the older number', 8, 5.2, 5.2],
+    ['the older number stands in when there is no index', 8, null, 8],
+    ['an index of 0 is scratch', null, 0, 0],
+  ])('%s', async (_name, handicap, handicap_index, hcp) => {
+    rows.golf_players = { first_name: 'Ana', onboarding_completed: false, handicap, handicap_index };
+    const load = await loadPlayerOnboard();
+    expect(load.kind === 'ready' && load.seed.hcp).toBe(hcp);
+  });
+});
+
 describe('loadPlayerOnboard · one role with the dashboard layout (GAP-R-04)', () => {
   it('sends an onboarded coach to the dashboard', async () => {
     rows.golf_coaches = { id: 'c1', onboarding_completed: true };

@@ -41,8 +41,6 @@ export function parseSection(v: string | undefined | null, role: 'coach' | 'play
 export type ChDeliveryPrefs = Record<string, boolean>;
 
 export interface ChScoring {
-  scoringFormat: 'stroke_play' | 'match_play';
-  handicapSystem: 'usga' | 'world' | 'none';
   defaultTees: 'black' | 'blue' | 'white' | 'gold';
   timezone: string;
 }
@@ -194,12 +192,6 @@ export function channelsFor(prefs: PrefsByCategory, c: NotificationCategory): Ch
 
 // ── Team settings choices ──
 
-export const HANDICAP_OPTIONS = [
-  { value: 'usga', label: 'USGA Handicap' },
-  { value: 'world', label: 'World Handicap System' },
-  { value: 'none', label: 'No handicap' },
-] as const;
-
 /** The distance a shot or a hole shows in. Display only: shots are stored in yards and feet either way. */
 /** Appearance (the GolfHelm theme, `golf_theme`): System follows the phone or computer. */
 export const THEME_OPTIONS = [
@@ -301,7 +293,9 @@ export function parseHcp(s: string): number | null {
  * formatHcp ("4.3", "+1.2"). Blank when neither is set.
  */
 export function shownHandicapIndex(d: Pick<ChGolfDetails, 'handicap' | 'handicapIndex'>): string {
-  const n = parseHcp(d.handicapIndex.trim() !== '' ? d.handicapIndex : d.handicap);
+  const index = parseHcp(d.handicapIndex);
+  // The rule every other screen follows (`displayHandicap`): a 0 with no index is nobody's known handicap. An index of 0 is.
+  const n = index ?? (parseHcp(d.handicap) || null);
   return n == null || !Number.isFinite(n) ? '' : formatHcp(n);
 }
 

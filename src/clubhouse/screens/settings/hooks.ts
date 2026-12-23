@@ -54,7 +54,7 @@ export const SAVE_COPY = {
   password: { done: 'Password updated', failed: "Couldn’t update your password", code: 'CH-8004' },
   team: { done: 'Team details saved', failed: "Couldn’t save team details", code: 'CH-8011' },
   regenerate: { done: 'New team code ready', failed: "Couldn’t make a new team code", code: 'CH-8012', destructive: true },
-  scoring: { done: 'Scoring settings saved', failed: "Couldn’t save scoring settings", code: 'CH-8014' },
+  scoring: { done: 'Team defaults saved', failed: "Couldn’t save the team defaults", code: 'CH-8014' },
   reminders: { done: 'Reminder schedule saved', failed: "Couldn’t save the reminder schedule", code: 'CH-8015' },
   golf: { done: 'Golf details saved', failed: "Couldn’t save your golf details", code: 'CH-8016' },
   leave: { done: 'You left the team', failed: "Couldn’t leave the team", code: 'CH-8017', destructive: true },

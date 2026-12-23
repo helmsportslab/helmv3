@@ -98,7 +98,7 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | ACT-P008-SAVE-TEAM | Team details › Save changes | `save.run` (`settings.saveTeam`) | `writes.saveTeam` (organization, then team; zero rows is a failure) | golf_teams, organizations | 80508 to 80510 · lands 80901 · fails 80611 · read fails 80629 · refresh 81501 · staff 80805 · refused 80808 |
 | ACT-P008-COPY-INVITE | Copy code, Copy link, Share | `copy`, `share` | none | none | fails 80613 · success haptic 81705 |
 | ACT-P008-REGENERATE-CODE | Invite players › Make a new code | `regen.run` (`settings.regenerateCode`) | `regenerateJoinCode` | golf_teams | confirm 81103 · lands 80901 · fails 80612 · read fails 80630 · Retry 81402 · own team 80806 |
-| ACT-P008-SAVE-SCORING | Scoring and format › Save changes | `save.run` (`settings.saveScoring`) | `writes.saveScoring` (upsert by team) | golf_team_settings | lands 80901 · fails 80614 · read fails 80631 · kept 81204 |
+| ACT-P008-SAVE-SCORING | Team defaults › Save changes | `save.run` (`settings.saveScoring`) | `writes.saveScoring` (upsert by team) | golf_team_settings | lands 80901 · fails 80614 · read fails 80631 · kept 81204 |
 | ACT-P008-SAVE-REMINDERS | Event reminders › Save changes | `save.run` (`settings.saveReminders`) | `writes.saveReminders` (upsert by team) | golf_team_settings | 80511 · lands 80901 · fails 80615 · read fails 80632 |
 | ACT-P008-SAVE-GOLF | Golf details › Save changes (player) | `save.run` (`settings.saveGolf`) | `writes.saveGolf` (by player id; zero rows is a failure) | golf_players | 80512 to 80515 · lands 80901 · fails 80616 · read fails 80633 · refused 80808 |
 | ACT-P008-LEAVE-TEAM | Team › Leave team (player) | `leave.run` (`settings.leaveTeam`) | `writes.leaveTeam` → `leaveGolfTeam` (server: an open round is refused with its id, CH-8514; removes the player's own row; one bell line to each coach of the team; zero rows is a failure) | golf_team_members, golf_rounds, golf_team_coach_staff, notifications | confirm 81102 · lands 80901 · fails 80617 · read fails 80634 · refresh 81501 |
@@ -132,7 +132,7 @@ anything new.
 | Mute push, Mute email, Reset | none | not in the design |
 | Copy code, Copy link, Share | Share (the share sheet, else copies the link) | |
 | Make a new code | New code › action sheet (CH-8503) | |
-| Scoring and format › Save changes | Three picker rows, each saving as it is picked, one at a time | `useInstantSave('scoring')`, `saveScoring` |
+| Team defaults › Save changes | One picker row (Default tees), saving as it is picked | `useInstantSave('scoring')`, `saveScoring` |
 | Event reminders › Save changes | Send reminders saves as it flips; each time is a slider sheet with Save | `saveReminders` |
 | Team details › Save changes | Team details sheet (name, season, school) | |
 | Golf details › Save changes | Golf details sheet | |
@@ -151,7 +151,7 @@ anything new.
 | `screens/settings/SettingsView.tsx` | Header, rail, the open section, the unsaved-changes confirm, the page's copy of the data (`keepSaved`) | 80101, 80102, 80801, 81202, 81204, 81708 |
 | `screens/settings/Account.tsx` | Profile, Email, Password, Help and legal, Session and account | 80404, 80501 to 80507, 80601 to 80604, 80623, 80624, 80625, 81001, 81101 |
 | `screens/settings/Notifications.tsx` | `DeliveryCard` (email, push, quiet mode, weekly email), `RoutingCard` (CoachHelm updates) | 80605 to 80610, 80626 to 80628, 81002, 81003, 81104 |
-| `screens/settings/Team.tsx` | Team details, Invite players, Scoring and format, Event reminders | 80401, 80508 to 80511, 80611 to 80615, 80629 to 80632, 81103 |
+| `screens/settings/Team.tsx` | Team details, Invite players, Team defaults, Event reminders | 80401, 80508 to 80511, 80611 to 80615, 80629 to 80632, 81103 |
 | `screens/settings/Golf.tsx` | Golf details, Team (leave) or Join a team | 80402, 80403, 80512 to 80515, 80616 to 80619, 80633, 80634, 81102 |
 | `screens/settings/CoachHelm.tsx` | The team and dashboards switches, priorities, sensitivity, alerts, signal controls, windows, display (since 2026-11-16 without Show strokes gained and Show advanced statistics; the columns stay) | 80303, 80620 to 80622, 80635, 81105, 81206 |
 | `screens/settings/Staff.tsx`, `phone/StaffPhone.tsx` | The coaching staff on Team (coach): staff, assistants waiting, invites | — |
