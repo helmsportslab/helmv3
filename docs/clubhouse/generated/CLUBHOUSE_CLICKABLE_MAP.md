@@ -1446,22 +1446,22 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/hub/next/home.tsx`
 
-- CTL-P010-079 101 `button` "Previous trip" (button, onClick)
-- CTL-P010-080 108 `button` "Next trip" (button, onClick)
-- CTL-P010-081 155 `button` "Itinerary" (button, onClick)
-- CTL-P010-082 160 `button` "Edit trip" (button, onClick)
-- CTL-P010-101 166 `button` "Delete {name}" (button, onClick)
-- CTL-P010-083 200 `Button` "Open event" (button, href)
-- CTL-P010-084 279 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
-- CTL-P010-085 314 `button` "{Show fewer|Show all {length}}" (button, onClick)
-- CTL-P010-086 327 `button` "{title}{, done|}" (button, onClick)
-- CTL-P010-102 418 `button` "Open {title}" (button, onClick)
-- CTL-P010-087 474 `Button` "Calendar" (button, href)
-- CTL-P010-089 545 `Link` "{body}" (link, onClick, href)
-- CTL-P010-104 573 `button` "Open {title}" (button, onClick)
-- CTL-P010-088 588 `button` "All posts" (button, onClick)
-- CTL-P010-090 600 `button` "Files {title} {date}" (button, onClick)
-- CTL-P010-091 628 `Button` "Plan a trip" (button, onClick)
+- CTL-P010-079 102 `button` "Previous trip" (button, onClick)
+- CTL-P010-080 109 `button` "Next trip" (button, onClick)
+- CTL-P010-081 156 `button` "Itinerary" (button, onClick)
+- CTL-P010-082 161 `button` "Edit trip" (button, onClick)
+- CTL-P010-101 167 `button` "Delete {name}" (button, onClick)
+- CTL-P010-083 201 `Button` "Open event" (button, href)
+- CTL-P010-084 280 `button` "{name} {owedWords} {{{plural}|N…" (button, onClick)
+- CTL-P010-085 315 `button` "{Show fewer|Show all {length}}" (button, onClick)
+- CTL-P010-086 328 `button` "{title}{, done|}" (button, onClick)
+- CTL-P010-102 417 `button` "Open {title}" (button, onClick)
+- CTL-P010-087 473 `Button` "Calendar" (button, href)
+- CTL-P010-089 544 `Link` "{body}" (link, onClick, href)
+- CTL-P010-104 572 `button` "Open {title}" (button, onClick)
+- CTL-P010-088 587 `button` "All posts" (button, onClick)
+- CTL-P010-090 599 `button` "Files {title} {date}" (button, onClick)
+- CTL-P010-091 627 `Button` "Plan a trip" (button, onClick)
 
 ### `src/clubhouse/screens/hub/next/posts.tsx`
 

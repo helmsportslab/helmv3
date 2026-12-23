@@ -315,7 +315,10 @@
       "label": "Rename, move or change who can open a file (coach)",
       "component": "src/clubhouse/screens/hub/next/docs.tsx",
       "handler": "onSubmit",
-      "useAction": "hub.editDocument",
+      "useAction": [
+        "hub.editDocument",
+        "hub.documentReaders"
+      ],
       "service": "src/app/golf/actions/documents.ts#updateDocument",
       "data": [
         "golf_documents"

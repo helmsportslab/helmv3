@@ -4,7 +4,7 @@ import { CalendarClock, ChevronDown, Mail, NotebookPen, Phone, UserRound, type L
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CH_DIVISIONS } from '../../data/recruiting-calendar';
 import { dateLabel, FIELD_LIMITS, isNextStepDue, isNextStepLate, mailHref, nextStepLine, stageMeta, telHref, whenLabel, type ChProspect, type ChStage } from '../../data/recruiting-shape';
-import { initials } from '../../lib/format';
+import { formatWhole, initials } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -245,7 +245,7 @@ export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote;
           <Textarea kind="notes" ref={box} className="ch-textarea" rows={3} value={draft} onChange={(e) => note.type(p, e.target.value)} aria-label={`New note on ${p.name}`} aria-describedby={who} readOnly={note.saving} />
           <span id={who} className={'ch-rec-note__who' + (full ? ' is-full' : '')} role={full ? 'alert' : undefined}>
             {full
-              ? `These notes are full (${FIELD_LIMITS.notes.toLocaleString('en-US')} characters). Shorten this one, or take something out in Edit.`
+              ? `These notes are full (${formatWhole(FIELD_LIMITS.notes)} characters). Shorten this one, or take something out in Edit.`
               : 'Dated, with your name. Every coach on staff can read it. Players can’t.'}
           </span>
           <span className="ch-rec-note__do">

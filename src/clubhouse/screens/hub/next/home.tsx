@@ -14,6 +14,7 @@ import { EMPTY_COPY } from '../../../ui/Notices';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
+import { weekdayMonthDay } from '../../../lib/dates';
 import { haptic } from '../../../lib/haptics';
 import { plural, pluralWord } from '../../../lib/plural';
 import { countdownWords, owedWords } from '../../../lib/hub-tab-logic';
@@ -354,10 +355,8 @@ export function TaskSaving({ t, className }: { t: ChHubTask; className?: string 
 }
 
 /** "Wed, Dec 23": which day a reply is for, since two practices share a title and a time. */
-const REPLY_DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 function replyDay(r: ChHubRsvp): string | null {
-  const at = Date.parse(`${r.date}T12:00:00Z`);
-  return Number.isNaN(at) ? null : REPLY_DAY.format(at);
+  return Number.isNaN(Date.parse(`${r.date}T12:00:00Z`)) ? null : weekdayMonthDay(r.date);
 }
 
 /** A task's own words in one line: what the coach wrote, else its category. */
