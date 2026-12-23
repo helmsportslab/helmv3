@@ -130,7 +130,9 @@ const PICK_MIN_BELOW = 240;
  * Where the picker opens and how tall it may be there: from the box to the nearest edge that would clip it. That edge is
  * the closest ancestor that clips its overflow (the Ask sheet's panel, a page's scroller) or the visible viewport (the
  * phone's keyboard); the CSS caps take the smaller of this and their own height. `preferBelow` (the desktop's new-chat
- * box) opens below while it has PICK_MIN_BELOW, else on the roomier side. Remeasured on a resize or the keyboard moving.
+ * box) opens below while it has PICK_MIN_BELOW, else on the roomier side. Remeasured on a resize or the keyboard moving:
+ * in the iOS app the keyboard never resizes the web view or its visible area, only the page that makes room for it, so the
+ * box and everything around it are watched too (EAR-C19).
  */
 function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, preferBelow: boolean): { room: number | null; below: boolean } {
   const [fit, setFit] = useState<{ room: number; below: boolean } | null>(null);
@@ -160,7 +162,10 @@ function usePickerRoom(anchor: RefObject<HTMLElement | null>, open: boolean, pre
     window.visualViewport?.addEventListener('resize', measure);
     // iOS pans the viewport over the keyboard without resizing it.
     window.visualViewport?.addEventListener('scroll', measure);
+    const around = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    for (let p: HTMLElement | null = anchor.current; p && p !== document.body; p = p.parentElement) around?.observe(p);
     return () => {
+      around?.disconnect();
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('scroll', measure);

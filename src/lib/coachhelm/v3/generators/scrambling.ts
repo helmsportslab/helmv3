@@ -32,9 +32,9 @@ import { loadLastRoundDate } from '@/lib/coachhelm/v3/engine/hole-diagnosis';
 import { round } from '@/lib/golf/stat-formulas';
 import { BaseGenerator } from '@/lib/coachhelm/v3/engine/generator-base';
 import { loadSandShots, type SandShot } from '@/lib/coachhelm/v3/engine/shot-source';
+import { TOUR_STANDARDS, tourFor } from '@/lib/golf/benchmarks/tour';
 import { loadPlayerCohort } from '@/lib/coachhelm/v3/counterfactual/player-cohort-loader';
 import {
-  cohortAnchor,
   cohortAnchorLabel,
   cohortAnchorSource,
   type CohortGender,
@@ -119,7 +119,7 @@ export function classifyBunkerFailureMode(input: {
 
 /** The Tour sand-save rate the card compares with, in percent. */
 function tourSandSavePct(gender: CohortGender): number {
-  return cohortAnchor('scrambling_pct_sand', gender) ?? 50;
+  return TOUR_STANDARDS[tourFor(gender)].scramblingPct.sand;
 }
 
 /**
@@ -262,14 +262,14 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
         title = `Bunkers: it's the lag, not the escape (${saveDisp} up-and-down)`;
         driver =
           `${v.pick('You get', 'The player gets')} ${escapePct}% of ${v.your} ${agg.attempts} sand shots onto the green, ` +
-          `but ${v.pick('finish', 'finishes')} ${leaveDisp} from the hole on average and then 2-putt${v.pick('', 's')} ` +
+          `but ${v.pick('you finish', 'finishes')} ${leaveDisp} from the hole on average and then 2-putt${v.pick('', 's')} ` +
           `(${agg.two_putt_after_reach_n} of ${agg.reached_green_n} reached greens). The driver is ` +
           `distance control OUT of the sand and the lag putt that follows, not ${v.your} splash. ` +
           `${v.pick('Drill', 'Drill to assign')}: bunker shots to a 6-ft circle (carry-to-rollout control), then 10-20 ft lag putts.`;
       } else if (agg.failure_mode === 'escape') {
         title = `Bunkers: escape is the leak (${saveDisp} up-and-down)`;
         driver =
-          `Only ${escapePct}% of ${v.your} ${agg.attempts} sand shots reached the green. ` +
+          `Only ${escapePct}% of ${v.pick('your', "the player's")} ${agg.attempts} sand shots reached the green. ` +
           `${v.pick('Before distance control, fix the escape: open the face, ', 'Before distance control, fix the escape: have the player open the face, ')}` +
           `splash a full cushion of sand under the ball, and accelerate through. ` +
           `${v.pick('Drill', 'Drill to assign')}: dollar-bill splash drill until 9/10 escape the lip.`;
@@ -286,7 +286,7 @@ export class ScramblingGenerator extends BaseGenerator<ScramblingAggregate> {
           `The shots on file don't show which half costs more saves.`;
       }
       const content =
-        `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ~${anchor}%.` +
+        `${driver}${rangeClause} ${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour sand-save average is ${Math.round(anchor)}%.` +
         staleDataSuffix(agg.last_round_date);
       return { title, content };
     });

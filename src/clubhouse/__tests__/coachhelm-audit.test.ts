@@ -97,6 +97,11 @@ describe('CH13-12 a strength points the way the comparison on the card points', 
     expect(deriveTone({ ...base, priority: 'low', evidence: { ...base.evidence, your_value: 60, comparison_value: 51 } })).toBe('encouraging');
   });
 
+  it('a read that has turned into a strength no longer offers its drill for the week (CH-C33)', () => {
+    expect(toChInsight(slope(jonah)).week?.title).toEqual(expect.any(String));
+    expect(toChInsight({ ...slope(jonah), lifecycle_state: 'resolved' }).week?.title ?? null).toBeNull();
+  });
+
   it('a card with no comparison at all is a finding at low priority, not a strength', () => {
     const base = withEvidence({ ...breakBias(jonah), priority: 'low' }, { comparison_value: undefined as unknown as number });
     expect(toChInsight(base).strength).toBe(false);

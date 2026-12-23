@@ -158,9 +158,9 @@ export interface InsightEvidence {
   /**
    * Which way `your_value` is good. Declared by the PRODUCER when the headline
    * value is not the quantity the registry entry for `metric` describes —
-   * e.g. `approach_miss` keeps `metric: approach_proximity_*ft` (feet,
-   * lower_better) for standing/signature continuity while `your_value` is the
-   * green-hit PERCENT (higher_better). Readers (`tone-derivation.ts`) prefer
+   * e.g. `approach_miss` rows written before Dec 2026 keep
+   * `metric: approach_proximity_*ft` (feet, lower_better) while `your_value`
+   * is the green-hit PERCENT (higher_better). Readers (`tone-derivation.ts`) prefer
    * this over the registry direction; absent → registry, then a name-pattern
    * fallback. Additive: every existing row is unchanged.
    */
@@ -431,8 +431,8 @@ export interface DiagnosisDriver {
   metric: string;
   /**
    * Human label for THIS driver's value. Set by the producer when the value
-   * is not the registry quantity for `metric` (the approach_miss green-hit %
-   * under a proximity id); the DiagnosisPanel prefers it over the registry
+   * is not the registry quantity for `metric` (older approach_miss rows hold a
+   * green-hit % under a proximity id); the DiagnosisPanel prefers it over the registry
    * display label so a percent never renders under a feet-metric heading.
    */
   label?: string;

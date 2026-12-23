@@ -94,6 +94,15 @@ import type {
  *  tee-strategy's "sharp" variant), else derived from the values. */
 export type InsightFraming = 'leak' | 'strength' | 'neutral';
 
+/** Which way is better for this read's number, or null when nothing trustworthy says. */
+export function resolveInsightDirection(
+  evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity'>,
+): 'higher_better' | 'lower_better' | null {
+  if (evidence.polarity) return evidence.polarity;
+  const cfg = getMetricRenderConfig(evidence.metric);
+  return cfg && cfg.unit === evidence.unit ? cfg.direction : null;
+}
+
 /**
  * Resolve the framing. A generator-declared framing wins outright — values
  * alone mislead (the "Driver is performing" row sits 0.6pp under its own
@@ -111,11 +120,7 @@ export function resolveInsightFraming(
   evidence: Pick<InsightEvidence, 'metric' | 'unit' | 'polarity' | 'your_value' | 'comparison_value'>,
 ): InsightFraming {
   if (declared) return declared;
-  let direction: 'higher_better' | 'lower_better' | null = evidence.polarity ?? null;
-  if (!direction) {
-    const cfg = getMetricRenderConfig(evidence.metric);
-    if (cfg && cfg.unit === evidence.unit) direction = cfg.direction;
-  }
+  const direction = resolveInsightDirection(evidence);
   if (!direction) return 'leak';
   const you = Number(evidence.your_value);
   const ref = Number(evidence.comparison_value);
@@ -170,7 +175,7 @@ const BAND_LABEL: Record<string, string> = {
  *  `null` for metrics no shot sequence describes (practice-vs-tournament
  *  delta, putt break bias, …) — those always take the hypothesis branch. */
 export function sequenceTargetFor(metric: string): SequenceTarget | null {
-  if (metric === 'sg_ott') {
+  if (metric === 'sg_ott' || metric === 'driver_sg_per_shot') {
     return {
       family: 'tee',
       rollup: 'tee_to_next',
@@ -780,7 +785,7 @@ const LABEL_RANK: Record<DiagnosisHypothesisLabel, number> = { corroborated: 2, 
  * when no A5 family speaks to it. Only families whose domain matches the
  * metric are considered: `par5_opportunity_loss` for par-5 scoring (fed by
  * the real A3 `computeParOpportunities` rows), the approach families
- * (`short_bias`/`rough_gap`/`insufficient`) for green-hit bands.
+ * (`short_bias`/`rough_gap`/`insufficient`) for approach bands.
  */
 export function relevantHypothesis(
   target: SequenceTarget | null,
@@ -962,7 +967,7 @@ function metricDriver(evidence: DiagnosisEvidence, metricId: string): DiagnosisD
 function symptomOf(evidence: DiagnosisEvidence): string {
   return (
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${evidence.comparison_value}`
+    `vs ${evidence.comparison_label} ${Number(evidence.comparison_value.toFixed(1))}`
   );
 }
 

@@ -9,8 +9,8 @@
  * reads live. `pga_tour_value` is the tour average for the row's tour (the
  * column name is reused for LPGA rows). The numbers live in the shared mirror
  * `./tour.ts`; this module adds the per-band citations and the row grading.
- * The men's Tour values are also the `cohort-baselines.ts` putt anchors; a
- * test pins the two together.
+ * The `cohort-baselines.ts` putt anchors are the same values, taken from the
+ * same mirror.
  *
  * Only the five bands that have a standard are listed. The 0-3 ft band has no
  * row in golf_pga_standards, so it has no benchmark here either (null), rather
@@ -49,15 +49,16 @@ export const PUTTING_BENCHMARK_BANDS: readonly PuttingBandDefinition[] = [
 
 // Each note quotes the row's own `source` column (season 2024); the value is
 // the row's `pga_tour_value`.
-const TABLE = 'golf_pga_standards season 2024, read 2026-09-30';
+const TABLE = 'golf_pga_standards season 2024, read 2026-12-23';
+const PGATOUR = `${TABLE} tour=pga: PGATOUR.com, 2024 season Tour average, putting from`;
 
 const BAND_SOURCE: Record<TourKey, Record<PuttingBenchmarkBand, string>> = {
   pga: {
-    '3_5': `${TABLE} tour=pga: Tour avg of 3+4+5 ft.`,
-    '5_10': `${TABLE} tour=pga: Tour avg of 5-9 ft.`,
-    '10_15': `${TABLE} tour=pga: Tour avg of 10 ft (41.3%) + 11-15 ft (30.1%).`,
-    '15_25': `${TABLE} tour=pga: Tour avg of 15-20 ft (18.3%) + 20-25 ft (12.5%).`,
-    '25_plus': `${TABLE} tour=pga: Tour 25+ ft = 5.5%.`,
+    '3_5': `${PGATOUR} 3-5 ft.`,
+    '5_10': `${PGATOUR} 5-10 ft.`,
+    '10_15': `${PGATOUR} 10-15 ft.`,
+    '15_25': `${PGATOUR} 15-25 ft.`,
+    '25_plus': `${PGATOUR} over 25 ft.`,
   },
   lpga: {
     '3_5': `${TABLE} tour=lpga: LPGA ShotLink 2024 3-5 ft ~86%.`,

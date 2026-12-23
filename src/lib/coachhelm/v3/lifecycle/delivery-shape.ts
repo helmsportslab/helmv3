@@ -112,7 +112,7 @@ export function contradictedWinnerLine(read: ShapeableRead, voice: Voice): strin
   const r = read.evidence;
   const recentSays =
     typeof r?.your_value === 'number' && typeof r?.comparison_value === 'number'
-      ? `${r.your_value_display ?? r.your_value} against ${r.comparison_value}`
+      ? `${r.your_value_display ?? r.your_value} against ${Math.round(r.comparison_value * 10) / 10}`
       : null;
   if (voice === 'player') {
     return `Your recent rounds and the longer record disagreed on this one. We're going with the recent ones.`;

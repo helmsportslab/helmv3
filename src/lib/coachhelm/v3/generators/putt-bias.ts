@@ -54,32 +54,24 @@ const DIR_TO_METRIC_ID: Record<'left' | 'right', MetricId> = {
   right: 'putt_miss_bias_right_pct',
 };
 
+/** Built only when a break direction is clearly weaker; an even test writes no read (CH-C32). */
 export interface PuttBiasAggregate extends GeneratorAggregate {
-  /** Whether a band+slope-controlled directional gap passed the z-test gate. */
-  significant: boolean;
-  /** The break direction the player is worse on within the winning cut, or null. */
-  weakest_direction: 'left' | 'right' | null;
-  /** Distance band of the winning cut (e.g. '11-20 ft'), or null. */
-  band: string | null;
+  /** The break direction the player is worse on within the winning cut. */
+  weakest_direction: 'left' | 'right';
+  /** Distance band of the winning cut (e.g. '11-20 ft'). */
+  band: string;
   /** Putt slope of the winning cut ('level'|'uphill'|'downhill'|'severe'), or null. */
   slope: string | null;
   /** Make-% on the weaker direction within the cut. */
-  weak_pct: number | null;
+  weak_pct: number;
   /** Make-% on the stronger direction within the cut. */
-  strong_pct: number | null;
+  strong_pct: number;
   /** strong_pct - weak_pct, percentage points. */
   gap_pp: number;
   weak_n: number;
   strong_n: number;
   rounds_played: number;
-  /** Cuts with >= MIN_PUTTS_PER_SIDE putts on BOTH sides — the tests actually run. */
-  testable_cells?: number;
-  /** Pooled make % / n per side over the testable cuts (the balanced row's numbers). */
-  ltr_pct?: number | null;
-  rtl_pct?: number | null;
-  ltr_n?: number;
-  rtl_n?: number;
-  /** Measured strokes/round on a directional row (0 when balanced). */
+  /** Measured strokes a round. */
   strokes_impact?: number;
 }
 
@@ -107,11 +99,6 @@ export interface BreakCutAnalysis {
   cut: WeakestCut | null;
   /** How many cuts had enough putts on both sides to be tested at all. */
   testable_cells: number;
-  /** Pooled make % / n per side over the testable cuts (null when none). */
-  ltr_pct: number | null;
-  rtl_pct: number | null;
-  ltr_n: number;
-  rtl_n: number;
 }
 
 /**
@@ -126,8 +113,7 @@ export interface BreakCutAnalysis {
  * sides ≥ MIN_PUTTS_PER_SIDE; a cut that fails the effect-size floor still
  * counts as a test run). Among the cuts that survive, the largest gap wins.
  *
- * `testable_cells` is what separates "tested and even" from "never tested":
- * with 0 testable cuts there is no statement to make at all.
+ * `testable_cells` is what separates "tested and even" from "never tested".
  */
 export function analyzeBreakCuts(rows: PuttRow[]): BreakCutAnalysis {
   type Tally = { ltrMade: number; ltrN: number; rtlMade: number; rtlN: number };
@@ -188,17 +174,7 @@ export function analyzeBreakCuts(rows: PuttRow[]): BreakCutAnalysis {
     if (!best || cut.gap_pp > best.gap_pp) best = cut;
   }
 
-  const sum = (f: (t: Tally) => number) => testable.reduce((a, t) => a + f(t), 0);
-  const ltrN = sum((t) => t.ltrN);
-  const rtlN = sum((t) => t.rtlN);
-  return {
-    cut: best,
-    testable_cells: testable.length,
-    ltr_pct: ltrN > 0 ? (100 * sum((t) => t.ltrMade)) / ltrN : null,
-    rtl_pct: rtlN > 0 ? (100 * sum((t) => t.rtlMade)) / rtlN : null,
-    ltr_n: ltrN,
-    rtl_n: rtlN,
-  };
+  return { cut: best, testable_cells: testable.length };
 }
 
 /** The weakest family-wise-significant cut, or null. See {@link analyzeBreakCuts}. */
@@ -223,8 +199,8 @@ export class PuttBiasGenerator extends BaseGenerator<PuttBiasAggregate> {
   /** Single instance owns the whole putt_bias scope (the orchestrator runs
    * exactly one since regrade NEW-P2 — the aggregate derives the weakest
    * direction from data, so a second directional instance was redundant and
-   * raced this sweep). A heal to 'balanced' retracts the stale directional
-   * row; a band move retracts the old band via the post-emit keep. */
+   * raced this sweep). A player who evens out has no read, which retracts
+   * the old directional row; a band move retracts the old band via the post-emit keep. */
   protected override signatureScope(): string {
     return 'putt_bias:';
   }
@@ -285,113 +261,41 @@ export class PuttBiasGenerator extends BaseGenerator<PuttBiasAggregate> {
       });
     }
 
-    const analysis = analyzeBreakCuts(rows);
-    const cut = analysis.cut;
+    // Too few putts to test, or tested and even: neither costs the player
+    // anything, so there is no read, and the old row in scope closes.
+    const cut = selectWeakestCut(rows);
+    if (!cut) return null;
 
-    // No cut reaches MIN_PUTTS_PER_SIDE on both sides: the test never ran, so
-    // there is nothing to report — not "balanced" (audit row 26: 25 of 32 live
-    // balanced rows had zero testable cuts). Returning null retracts any
-    // stale putt_bias row in scope instead of shipping absence of evidence.
-    if (analysis.testable_cells === 0) return null;
+    // Measured impact: the weak side's putts per round in that cut × the
+    // make-% gap to the player's OWN other side × one stroke per make.
+    const strokesImpact = rateGapStrokes({
+      metricId: DIR_TO_METRIC_ID[cut.weakest_direction],
+      attemptsPerRound: cut.weak_n / roundIds.length,
+      playerPct: cut.weak_pct,
+      targetPct: cut.strong_pct,
+      strokesPerEvent: 1,
+    });
 
-    // Measured impact of a directional finding: the weak side's putts per
-    // round in that cut × the make-% gap to the player's OWN other side × one
-    // stroke per make. Balanced → 0 (there is no measured leak).
-    const strokesImpact = cut
-      ? rateGapStrokes({
-          metricId: DIR_TO_METRIC_ID[cut.weakest_direction],
-          attemptsPerRound: cut.weak_n / roundIds.length,
-          playerPct: cut.weak_pct,
-          targetPct: cut.strong_pct,
-          strokesPerEvent: 1,
-        })
-      : 0;
-
-    // sampleN gates on ROUNDS so the base-class minSampleN(=5) still applies.
-    const base: PuttBiasAggregate = {
+    return {
+      // sampleN gates on ROUNDS so the base-class minSampleN(=5) still applies.
       sampleN: roundIds.length,
       // Slice 0b: the rounds whose break-tagged putts fed the test.
       windowRoundIds: [...usedRounds],
-      playerValue: cut ? cut.weak_pct : 0,
+      playerValue: cut.weak_pct,
       rounds_played: roundIds.length,
-      significant: cut !== null,
-      weakest_direction: cut?.weakest_direction ?? null,
-      band: cut?.band ?? null,
-      slope: cut?.slope ?? null,
-      weak_pct: cut?.weak_pct ?? null,
-      strong_pct: cut?.strong_pct ?? null,
-      gap_pp: cut?.gap_pp ?? 0,
-      weak_n: cut?.weak_n ?? 0,
-      strong_n: cut?.strong_n ?? 0,
-      testable_cells: analysis.testable_cells,
-      ltr_pct: analysis.ltr_pct,
-      rtl_pct: analysis.rtl_pct,
-      ltr_n: analysis.ltr_n,
-      rtl_n: analysis.rtl_n,
+      weakest_direction: cut.weakest_direction,
+      band: cut.band,
+      slope: cut.slope,
+      weak_pct: cut.weak_pct,
+      strong_pct: cut.strong_pct,
+      gap_pp: cut.gap_pp,
+      weak_n: cut.weak_n,
+      strong_n: cut.strong_n,
       strokes_impact: strokesImpact,
     };
-    return base;
   }
 
   composeContent(agg: PuttBiasAggregate): ComposedContent {
-    if (
-      !agg.significant ||
-      agg.weakest_direction === null ||
-      agg.band === null ||
-      agg.weak_pct === null ||
-      agg.strong_pct === null
-    ) {
-      // Balanced = the test RAN (>= 1 cut with enough putts per side) and no
-      // cut survived the family-wise correction. The row carries the real
-      // pooled make % per side and their n — never the old 0%-vs-0%.
-      const ltr = agg.ltr_pct ?? null;
-      const rtl = agg.rtl_pct ?? null;
-      const cells = agg.testable_cells ?? 0;
-      const ratesKnown = ltr !== null && rtl !== null;
-      const pooled = (v: Voice) => ratesKnown
-        ? ` Over the ${cells} distance-and-slope group${cells === 1 ? '' : 's'} with enough putts to test, ${v.you} made ` +
-          `${Math.round(ltr)}% of left-to-right breaks (n=${agg.ltr_n ?? 0}) and ${Math.round(rtl)}% of right-to-left (n=${agg.rtl_n ?? 0}).`
-        : '';
-      return {
-        ...inBothVoices((v) => ({
-          title: 'Putting break check: no directional bias detected',
-          content: `Across ${v.players} last ${agg.rounds_played} rounds, no break direction stands out once distance and slope are controlled for.${pooled(v)} ${v.pick('Keep working', 'Have them keep working')} both ways on the practice green.`,
-        })),
-        // No bias is the verdict, whichever side's raw rate is lower.
-        framing: 'neutral',
-        priority: 'low',
-        signature: 'putt_bias:balanced',
-        evidence: {
-          metric: 'putt_miss_bias_left_pct',
-          metric_label: 'Left-to-right make % (distance-controlled)',
-          unit: 'percent',
-          your_value: ltr ?? 0,
-          your_value_display: ltr !== null ? `${Math.round(ltr)}%` : '—',
-          comparison_value: rtl ?? 0,
-          comparison_label: 'Your right-to-left make % (same groups)',
-          comparison_source: 'your_baseline',
-          sample_n: (agg.ltr_n ?? 0) + (agg.rtl_n ?? 0),
-          window_days: WINDOW_DAYS,
-          window_start: '',
-          window_end: '',
-          strokes_impact: 0,
-          strokes_impact_method: 'peer_delta',
-          confidence: 0,
-          confidence_factors: {
-            sample_adequacy: Math.min(((agg.ltr_n ?? 0) + (agg.rtl_n ?? 0)) / 60, 1),
-            recency: 1.0,
-            variance: 0.5,
-          },
-          detail: {
-            testable_cells: cells,
-            rounds_played: agg.rounds_played,
-            ltr_n: agg.ltr_n ?? 0,
-            rtl_n: agg.rtl_n ?? 0,
-          },
-        },
-      };
-    }
-
     const breakLabel = agg.weakest_direction === 'left' ? 'left-to-right' : 'right-to-left';
     const computedMetricId: MetricId =
       agg.weakest_direction === 'left' ? 'putt_miss_bias_left_pct' : 'putt_miss_bias_right_pct';

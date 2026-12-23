@@ -3762,6 +3762,30 @@ describe('a player’s turn', () => {
     expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
   });
 
+  it('"What about last month?" reaches the model with the putting question in view, as the player’s own text, and nothing is saved (CH-C10)', async () => {
+    const model = script({ content: [text('You made 38.4% last month.')] });
+    const earlier = [{ role: 'user', text: 'How is my putting?' }, { role: 'assistant', text: 'You make 38.4% from 5 to 10 feet.' }];
+    const { events } = await post({ message: 'What about last month?', conversation_id: null, client_turn_id: 'turn-earlier', earlier });
+    expect(done(events)?.status).toBe('complete');
+    const sent = model.requests[0]!.messages as Array<{ role: string; content: Array<{ type: string; text: string }> }>;
+    // One message, the player's: what came before is never put in the model's own mouth.
+    expect(sent.map((m) => m.role)).toEqual(['user']);
+    const blocks = sent[0]!.content.map((b) => b.text);
+    expect(blocks.at(-1)).toBe('What about last month?');
+    expect(blocks.at(-2)).toBe('<earlier_in_this_chat>\nThey asked: How is my putting?\nThe answer: You make 38.4% from 5 to 10 feet.\n</earlier_in_this_chat>');
+    expect(db.tables[MESSAGES] ?? []).toHaveLength(0);
+    // A number taken from it, with nothing read this time, is not one the app found.
+    const rows = ((h.admin as unknown as FakeDb).tables.golf_coachhelm_llm_calls ?? []) as Array<Record<string, unknown>>;
+    expect(rows.at(-1)).toMatchObject({ verified: false });
+  });
+
+  it('earlier words that cannot be used are left out, and the question is answered', async () => {
+    const model = script({ content: [text('Steady.')] });
+    const { events } = await post({ message: 'How is my putting?', conversation_id: null, client_turn_id: 'turn-odd', earlier: 'not a list' });
+    expect(done(events)?.status).toBe('complete');
+    expect(JSON.stringify(model.requests[0]!.messages)).not.toContain('earlier_in_this_chat');
+  });
+
   it('writes the model-call ledger row a coach’s turn writes, with the player in place of the coach and every column the table requires', async () => {
     // An answer with no figure in it, so the grounding check has nothing to object to and the row is the plain one.
     script({ content: [text('Your scoring has been steady.')], usage: { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 0 } });

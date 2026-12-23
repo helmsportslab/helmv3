@@ -71,6 +71,7 @@ import type {
 } from '@/lib/coachhelm/v3/engine/types';
 import { MIN_EFFECT_PP, twoProportionZTest } from '@/lib/coachhelm/v3/stats/proportion-test';
 import { proportionDiffInterval } from '@/lib/coachhelm/v3/stats/intervals';
+import { rateGapStrokes } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
 import { inBothVoices } from '@/lib/coachhelm/v3/engine/coach-voice';
 
 /** Window for the shot-level putt-slope read (days), completed rounds only. */
@@ -133,9 +134,7 @@ export function bandForSlopePenalty(distFt: number): SlopeBand | null {
 }
 
 /**
- * Only constructed when a qualifying downhill-vs-level cut exists — unlike
- * PuttBiasGenerator, this generator does NOT emit a "balanced, no penalty"
- * row when nothing qualifies (deliberate choice, see aggregate() below):
+ * Only constructed when a qualifying downhill-vs-level cut exists:
  * every field here is a real, significant measurement, never a placeholder.
  */
 export interface PuttSlopeBiasAggregate extends GeneratorAggregate {
@@ -330,24 +329,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     }
 
     const cut = selectDownhillPenaltyCut(rows);
-    // Deliberate design choice (differs from PuttBiasGenerator): no
-    // qualifying cut means NO insight — return null rather than composing a
-    // "balanced" placeholder row. Rationale:
-    //  1. The spec this generator was built against is explicit — "no
-    //     insight" for below-threshold / wrong-band / artifact cases, not
-    //     "an insight that says nothing happened."
-    //  2. PuttBiasGenerator already ships a low-priority "balanced" putting
-    //     row under this same insight_type when no break-direction bias
-    //     qualifies; stacking a second always-on "nothing to report" row
-    //     under the identical insight_type for the (majority-case) player
-    //     with no downhill penalty would double low-value feed rows without
-    //     adding information the coach can act on.
-    //  3. Returning null still heals correctly: BaseGenerator.run() calls
-    //     retractStaleInScope(null) on the null-aggregate ('no_data') path,
-    //     which archives any previously-emitted significant row in the
-    //     'putt_slope_bias:' scope the moment the penalty stops qualifying —
-    //     same lifecycle guarantee as putt-bias's "balanced heals the stale
-    //     directional row," just without a placeholder row standing in for it.
+    // No qualifying cut means no read: null archives any earlier row in scope.
     if (!cut) return null;
 
     // sampleN gates on ROUNDS so the base-class minSampleN(=5) still applies.
@@ -374,7 +356,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     const gap = Math.round(agg.gap_pp);
     // "Smaller beyond 6 ft" is a finding of its own, so it is said only when longer putts show it.
     const beyondClause = agg.longer
-      ? `the gap is smaller beyond 6 ft, where line matters more than speed. ` +
+      ? `the gap is smaller beyond 6 ft. ` +
         `From ${LONGER_BAND_LABEL} the rates are ${Math.round(agg.longer.downhill_pct)}% downhill and ` +
         `${Math.round(agg.longer.level_pct)}% level.`
       : null;
@@ -405,7 +387,14 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
         window_days: WINDOW_DAYS,
         window_start: '',
         window_end: '',
-        strokes_impact: 0,
+        // Downhill putts a round in this band × the gap to the player's own level putts × one stroke a miss.
+        strokes_impact: rateGapStrokes({
+          metricId: this.metricId,
+          attemptsPerRound: agg.downhill_n / agg.rounds_played,
+          playerPct: agg.downhill_pct,
+          targetPct: agg.level_pct,
+          strokesPerEvent: 1,
+        }),
         strokes_impact_method: 'peer_delta',
         detail: {
           band: agg.band,

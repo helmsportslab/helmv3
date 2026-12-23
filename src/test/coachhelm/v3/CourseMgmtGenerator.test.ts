@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { isWorthSaving } from '@/lib/coachhelm/v3/engine/weakness-gate';
 import { CourseMgmtGenerator } from '@/lib/coachhelm/v3/generators/course-mgmt';
 import { TOUR_STANDARDS } from '@/lib/golf/benchmarks/tour';
 
@@ -89,6 +90,21 @@ describe('CourseMgmtGenerator', () => {
       expect(g.composeContent(makeAgg('penalty', 0.7, 20)).priority).toBe('high');
       expect(g.composeContent(makeAgg('penalty', 0.5, 20)).priority).toBe('medium');
       expect(g.composeContent(makeAgg('penalty', 0.2, 20)).priority).toBe('low');
+    });
+
+    it('level with the Tour as printed is no weakness; fewer is a strength (CH-C32)', () => {
+      const pen = new CourseMgmtGenerator(PLAYER_ID, 'penalty');
+      const big = new CourseMgmtGenerator(PLAYER_ID, 'big_number');
+      for (const level of [pen.composeContent(makeAgg('penalty', 0.3, 20)), pen.composeContent(makeAgg('penalty', 0.34, 20)), big.composeContent(makeAgg('big_number', 2.04, 20))]) {
+        expect(level.framing).toBe('neutral');
+        expect(isWorthSaving(level.framing, level.evidence)).toBe(false);
+      }
+      expect(pen.composeContent(makeAgg('penalty', 0.4, 20)).framing).toBe('leak');
+      const few = pen.composeContent(makeAgg('penalty', 0.1, 20));
+      expect(few.framing).toBe('strength');
+      expect(few.content).toContain("fewer than the PGA Tour's ~0.3");
+      expect(few.content).not.toMatch(/worth|avoided/);
+      expect(big.composeContent(makeAgg('big_number', 1, 20)).content).toContain("fewer than the PGA Tour's ~2.0%");
     });
 
     it('big_number: 4% high / 2% medium against the PGA Tour', () => {

@@ -23655,12 +23655,22 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/engine/weakness-gate.ts",
+          "anchor": "src/lib/coachhelm/core/insights/types"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
           "anchor": "src/lib/coachhelm/core/insights/types"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/angle-data.ts",
+          "anchor": "src/lib/coachhelm/core/insights/types"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/insights/attach-drills.ts",
           "anchor": "src/lib/coachhelm/core/insights/types"
         },
         {
@@ -24306,6 +24316,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
+          "anchor": "src/lib/golf/leak-map-buckets"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/load-angle-data.ts",
           "anchor": "src/lib/golf/round-countable"
         },
@@ -24398,6 +24413,11 @@
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/team-board/course-shape.ts",
           "anchor": "src/lib/golf/round-countable"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/team-pool/loader.ts",
+          "anchor": "src/lib/golf/leak-map-buckets"
         },
         {
           "kind": "import_graph",
@@ -24664,6 +24684,11 @@
         },
         {
           "kind": "rpc_call",
+          "path": "src/lib/coachhelm/v3/engine/shot-source.ts",
+          "anchor": "sg_scale_for_player"
+        },
+        {
+          "kind": "rpc_call",
           "path": "src/lib/coachhelm/v3/generators/insight-angles/load-angle-data.ts",
           "anchor": "sg_scale_for_player"
         }
@@ -24691,12 +24716,32 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/__tests__/putt-distance-copy.test.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/approach-miss.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/course-mgmt.ts",
           "anchor": "src/lib/golf/benchmarks/tour"
         },
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/generators/pressure-gap.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/putt-distance.ts",
+          "anchor": "src/lib/golf/benchmarks/tour"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/lib/coachhelm/v3/generators/scrambling.ts",
           "anchor": "src/lib/golf/benchmarks/tour"
         }
       ]

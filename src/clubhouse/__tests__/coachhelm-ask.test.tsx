@@ -884,6 +884,29 @@ describe('the container', () => {
     expect(document.querySelector('.ch-ask-body')!.classList.contains('has-evidence')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
     expect(screen.queryByTestId('evidence')).toBeNull();
+    // CH-C14: where the browser can animate, it stays until it has slid out: closed, out of reach, the room already given back.
+    const exits: { el: Element; onfinish: (() => void) | null; cancel: () => void }[] = [];
+    Element.prototype.animate = function (this: Element) {
+      const a = { el: this, onfinish: null, cancel: vi.fn() };
+      if (this.classList.contains('ch-ask-ev')) exits.push(a);
+      return a as unknown as Animation;
+    } as typeof Element.prototype.animate;
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
+      await userEvent.click(screen.getByRole('button', { name: 'stub close evidence' }));
+      const body = document.querySelector('.ch-ask-body')!;
+      expect(screen.getByTestId('evidence')).toHaveAttribute('data-open', 'false');
+      expect(screen.getByTestId('evidence')).toHaveTextContent('Jonah Okafor');
+      expect(body.querySelector('.ch-ask-ev')).toHaveAttribute('inert');
+      expect(body.classList.contains('has-evidence')).toBe(false);
+      expect(body.classList.contains('is-ev-leaving')).toBe(true);
+      expect(exits).toHaveLength(1);
+      act(() => exits[0]!.onfinish?.());
+      expect(screen.queryByTestId('evidence')).toBeNull();
+      expect(body.classList.contains('is-ev-leaving')).toBe(false);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
     cleanup();
     phoneState.on = true;
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());

@@ -368,8 +368,10 @@ describe('lag leave from 30+ ft', () => {
 // ---------------------------------------------------------------------------
 
 describe('breaking-putt misses on the low side', () => {
-  it('qualifies with 60%+ tag coverage and a low share above an even split', () => {
-    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), null)!;
+  const evenPeers = team(5, (p) => puttWorld(`p${p}`, 6, 0.5, { lowShare: 0.5 }));
+
+  it('qualifies with 60%+ tag coverage and a low share above the teammates', () => {
+    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), evenPeers)!;
     expect(r.all.misses).toBe(108);
     expect(r.coverage).toBe(1);
     expect(r.all.low_pct!).toBeGreaterThan(70);
@@ -384,20 +386,34 @@ describe('breaking-putt misses on the low side', () => {
   });
 
   it('below 60% tag coverage the row says nothing (the data-gap prompt is Slice 8a)', () => {
-    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.9, tagged: 0.4 })), null)!;
+    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.9, tagged: 0.4 })), evenPeers)!;
     expect(r.coverage).toBeLessThan(0.6);
     expect(r.data_gap).toBe(true);
     expect(toUnderReadingAggregate(r)).toBeNull();
   });
 
-  it('an even split does not qualify', () => {
-    expect(computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.5 })), null)!.qualifies).toBe(false);
+  it('an even split does not qualify, even with teammates who miss high', () => {
+    const highPeers = team(5, (p) => puttWorld(`p${p}`, 6, 0.5, { lowShare: 0.1 }));
+    expect(computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.5 })), highPeers)!.qualifies).toBe(false);
   });
 
-  it('carries the team pooled low share as context when the pool clears its floors', () => {
-    const peers = team(5, (p) => puttWorld(`p${p}`, 6, 0.5, { lowShare: 0.5 }));
-    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), peers)!;
+  it('missing low as often as the teammates is not a weakness (CH-C32)', () => {
+    const lowPeers = team(5, (p) => puttWorld(`p${p}`, 6, 0.5, { lowShare: 0.8 }));
+    expect(computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), lowPeers)!.qualifies).toBe(false);
+  });
+
+  it('with no team to compare with there is no read', () => {
+    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), null)!;
+    expect(toUnderReadingAggregate(r)).toBeNull();
+  });
+
+  it('compares with the teammates and says so', () => {
+    const r = computeUnderReading(dataOf(puttWorld('me', 6, 0.5, { lowShare: 0.8 })), evenPeers)!;
     expect(r.team!.players).toBe(5);
+    const c = composeUnderReading(toUnderReadingAggregate(r)!);
+    expect(c.evidence.comparison_source).toBe('team_avg');
+    expect(c.evidence.comparison_value).toBe(r.team!.low_pct);
+    expect(c.content).toContain(`Your teammates' tagged misses were ${r.team!.low_pct}% low.`);
   });
 });
 

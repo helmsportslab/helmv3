@@ -32,6 +32,7 @@ import { conversationHref, HistoryDrawer, HistoryPanel } from './History';
 import { cleanChatTitle, deleteChat, readChatTitle, renameChat, restoreChat } from '../../../data/coachhelm-chat-manage';
 import { AskHomeA } from './HomeA';
 import { AskInputsFailed, AskNoRoster, AskThreadFailed, AskUnavailable } from './States';
+import { usePaneExit } from '../pane-exit';
 import { useViewSwitch } from '../use-view-switch';
 import { useAskBack, useAskPageAtRest } from './AskBack';
 import { COACHHELM_HREF } from './SubTabs';
@@ -543,6 +544,8 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   const dock = useDockHeight();
   const back = useAskBack();
   const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
+  // A desk's panel, kept until it has slid out (CH-C14).
+  const { ref: evPane, shown: paneEvidence, leaving: evLeaving } = usePaneExit(!phone && evidenceOpen ? evidence : null);
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.
   const [sheetEvidence, setSheetEvidence] = useState<EvidenceFocus | null>(null);
   if (phone && evidenceOpen && evidence !== sheetEvidence) setSheetEvidence(evidence);
@@ -590,7 +593,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
       )}
       {/* A player's Ask keeps no chats list (HM3), so on a desk its body has no chats column (`is-solo`). The coach's first
           column, with nothing in it, held a player's whole conversation in 280px (owner's preview, 11 Nov 2026). */}
-      <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && evidenceOpen ? ' has-evidence' : '')}>
+      <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && evidenceOpen ? ' has-evidence' : '') + (evLeaving ? ' is-ev-leaving' : '')}>
         {!phone && !player && (
           <SectionBoundary surface="coachhelm.ask.history" label="Your chats" code="CH-13225">
             <HistoryPanel {...histProps} heading="Chats" open={chatsShown} onHide={() => setPanelOpen(false)} />
@@ -656,9 +659,9 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
           )}
         </section>
         {artifact && !phone && artifactView}
-        {!phone && evidenceOpen && evidence && (
-          <div className="ch-ask-ev">
-            <AskEvidencePanel focus={evidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
+        {!phone && paneEvidence && (
+          <div ref={evPane} className="ch-ask-ev" inert={evLeaving}>
+            <AskEvidencePanel open={!evLeaving} focus={paneEvidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
           </div>
         )}
       </div>

@@ -168,8 +168,8 @@ export const bigNumber = (playerId: string, id = 'in-dbl'): EvidenceInsight =>
   });
 
 /**
- * Cards that state no finding: what the generators write when they looked and found nothing to fix (tee-strategy.ts "inconclusive",
- * putt-bias.ts "balanced") or a standing description (par-type.ts, stamped `feed_exempt`). Stored signatures carry the `v3:` prefix.
+ * Cards that state no finding: what the generators write when they looked and found nothing to fix (putt-bias.ts "balanced", and the
+ * "inconclusive" driver rows stored before tee-strategy.ts stopped writing them) or a standing description (par-type.ts, stamped `feed_exempt`). Stored signatures carry the `v3:` prefix.
  */
 export const teeInconclusive = (playerId: string, id = 'in-tee'): EvidenceInsight =>
   insight(playerId, {

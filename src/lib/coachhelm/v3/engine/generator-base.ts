@@ -48,6 +48,8 @@ import {
   type RootCauseContext,
 } from './root-cause';
 import { loadRootCauseContext } from './root-cause-context';
+import { isWorthSaving } from './weakness-gate';
+import { attachMatchingDrills } from '@/lib/coachhelm/v3/insights/attach-drills';
 import { attachTeamPool } from '@/lib/coachhelm/v3/team-pool/attach';
 
 import type { Diagnosis, DiagnosisDriver, InsightCause, InsightCoachCopy, InsightEvidence } from '@/lib/coachhelm/core/insights/types';
@@ -300,7 +302,7 @@ export function buildDiagnosis(
   const driver: DiagnosisDriver = {
     metric: evidence.metric || metricId,
     // The evidence label names what `your_value` actually is; the metric id
-    // may be a registry id whose quantity differs (approach_miss).
+    // may be a registry id whose quantity differs (older approach_miss rows).
     label: evidence.metric_label,
     value: evidence.your_value,
     unit: evidence.unit,
@@ -309,7 +311,7 @@ export function buildDiagnosis(
   };
   const symptom =
     `${evidence.metric_label}: ${evidence.your_value_display} ` +
-    `vs ${evidence.comparison_label} ${evidence.comparison_value}`;
+    `vs ${evidence.comparison_label} ${Number(evidence.comparison_value.toFixed(1))}`;
   return {
     symptom,
     root_cause: `${evidence.metric_label} is off its benchmark. Likely cause inferred from the aggregate, not a measured shot sequence`,
@@ -799,6 +801,13 @@ export abstract class BaseGenerator<A extends GeneratorAggregate = GeneratorAggr
         evidence.confidence,
       );
 
+      // CH-C32: a weakness has to cost strokes, or be worse than the Tour or
+      // the teammates. Anything else is not written, and the old row closes.
+      if (!isWorthSaving(composed.framing, evidence)) {
+        const retracted = await this.retractStaleInScope(null);
+        return { id: null, gated: false, status: 'no_data', retracted };
+      }
+
       // Slice 2 root cause: the cause state decides the diagnosis; a
       // strength/neutral row ships neither.
       const rooted = await this.diagnoseRootCause(composed, evidence);
@@ -854,6 +863,8 @@ export abstract class BaseGenerator<A extends GeneratorAggregate = GeneratorAggr
         // ADD a row, not evidence the old rows are stale. No retraction.
         return { id: null, gated: true, status: 'gated' };
       }
+      // CH-C33: a weakness gets the library's matching drills; a strength needs none.
+      if (rooted) await attachMatchingDrills(supabase, result, evidence);
       // Fresh row written — retract siblings in scope it superseded (e.g.
       // a data-derived signature suffix moved: old band/pattern row goes).
       const retracted = await this.retractStaleInScope(

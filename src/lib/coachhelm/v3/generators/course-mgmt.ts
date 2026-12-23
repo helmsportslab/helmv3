@@ -20,6 +20,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { BaseGenerator } from '@/lib/coachhelm/v3/engine/generator-base';
+import { printedGap } from '@/lib/coachhelm/v3/engine/weakness-gate';
 import { inBothVoices, type Voice } from '@/lib/coachhelm/v3/engine/coach-voice';
 import { loadPlayerCohort } from '@/lib/coachhelm/v3/counterfactual/player-cohort-loader';
 import { TOUR_STANDARDS, tourFor } from '@/lib/golf/benchmarks/tour';
@@ -311,11 +312,22 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
         ? ` ${r1(top.pct)}% of ${v.your} double-or-worse holes trace to ${CAUSE_LABEL[top.key](v)}: ${CAUSE_ACTION[top.key](v)}.`
         : '';
 
+    // Against the Tour value the card prints beside it: worse is a weakness,
+    // better is a strength, level is neither and is not saved.
+    const over = printedGap(agg.metric_value, agg.anchor_value, agg.variant === 'penalty' ? 'count' : 'percent');
+    const framing = over > 0 ? 'leak' : over < 0 ? 'strength' : 'neutral';
+
     if (agg.variant === 'penalty') {
       const valueDisp = agg.metric_value.toFixed(1);
       const anchorClause = `The ${agg.anchor_label} averages ~${agg.anchor_value.toFixed(1)}`;
       return {
-        ...inBothVoices((v) => ({
+        ...inBothVoices((v) => framing === 'strength' ? {
+          title: `Few penalty strokes: ${valueDisp} per round`,
+          content:
+            `Across all ${agg.rounds_played} rounds on file ${v.pick("you're", 'the player is')} averaging ` +
+            `${valueDisp} penalty strokes per round, fewer than the ${agg.anchor_label}'s ~${agg.anchor_value.toFixed(1)}.` +
+            staleDataSuffix(agg.last_round_date),
+        } : {
           title: `Penalty strokes: ${valueDisp} per round`,
           content:
             `Across all ${agg.rounds_played} rounds on file ${v.pick("you're", 'the player is')} averaging ` +
@@ -323,7 +335,8 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
             causeClause(v) + worstClause(v) +
             ` Every penalty avoided is worth ~1.5 strokes per round.` +
             staleDataSuffix(agg.last_round_date),
-        })),
+        }),
+        framing,
         // >0.3 over the Tour is high, over it at all is medium, at/under low.
         priority: this.anchoredPriority(agg, 0, 0.3),
         signature: `course_management:penalty_rate`,
@@ -360,13 +373,20 @@ export class CourseMgmtGenerator extends BaseGenerator<CourseMgmtAggregate> {
     const valueDisp = `${agg.metric_value.toFixed(1)}%`;
     const anchorClause = `The ${agg.anchor_label} is ~${agg.anchor_value.toFixed(1)}%`;
     return {
-      ...inBothVoices((v) => ({
+      ...inBothVoices((v) => framing === 'strength' ? {
+        title: `Few double bogeys: ${valueDisp} of holes`,
+        content:
+          `Across all ${agg.rounds_played} rounds on file, ${valueDisp} of ${v.pick('holes', "the player's holes")} ` +
+          `ended in double bogey or worse, fewer than the ${agg.anchor_label}'s ~${agg.anchor_value.toFixed(1)}%.` +
+          staleDataSuffix(agg.last_round_date),
+      } : {
         title: `Double bogey-or-worse rate: ${valueDisp}`,
         content:
           `Across all ${agg.rounds_played} rounds on file, ${valueDisp} of ${v.pick('holes', "the player's holes")} ` +
           `ended in double bogey or worse. ${anchorClause}.` +
           causeClause(v) + worstClause(v) + staleDataSuffix(agg.last_round_date),
-      })),
+      }),
+      framing,
       // >2pp over the Tour is high, over it at all is medium, at/under low.
       priority: this.anchoredPriority(agg, 0, 2),
       signature: `course_management:big_number`,
