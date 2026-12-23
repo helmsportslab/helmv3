@@ -7,7 +7,7 @@ import { getOrCreateTeamCoachHelmSettings, getTeamCoachHelmAccess } from '@/app/
 import { getPlayerJoinRequests } from '@/app/golf/actions/teams';
 import { ownInactiveTeam } from '@/lib/golf/own-inactive-team';
 import { PHILOSOPHY_DEFAULTS } from '@/lib/coachhelm/constants';
-import { dbToTs, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
+import { dbToTs, START_INSIGHT_DETAIL, type PhilosophyDbRow } from '@/lib/coachhelm/philosophy-map';
 import { wantsWeeklyTeamEmail } from '@/lib/coachhelm/weekly-team-email';
 import { resolveEventReminderSettings } from '@/lib/golf/event-reminder-settings';
 import type { PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
@@ -83,6 +83,10 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             teamId
               ? supabase.from('golf_teams').select('id, name, organization:organizations(name)').eq('id', teamId).maybeSingle()
               : Promise.resolve({ data: null, error: null }),
+            // The rounds they keep if they leave, for the question that asks.
+            teamId
+              ? supabase.from('golf_rounds').select('id', { count: 'exact', head: true }).eq('player_id', playerId!).eq('status', 'completed').eq('is_test', false)
+              : Promise.resolve({ count: null, error: null }),
           ]),
         )
       : null;
@@ -190,13 +194,14 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             state: str(p.state),
             phone: str(contactRes?.data.get(playerId!)?.phone ?? null),
           });
-    const [routingRes, requestsRes, teamRes] = await playerReads!;
+    const [routingRes, requestsRes, teamRes, roundsRes] = await playerReads!;
     if (routingRes.error) log('playerRouting', routingRes.error, 'notifications');
     base.playerRouting = routingRes.error
       ? failed
       : ok({ prefs: (routingRes.data?.prefs as PrefsByCategory | null) ?? {}, quiet: routingRes.data?.quiet_mode ?? false });
     if (!requestsRes.success) log('joinRequests', requestsRes.error, 'teams');
     if (teamRes.error) log('membershipTeam', teamRes.error, 'teams');
+    if (roundsRes.error) log('roundsKept', roundsRes.error, 'teams');
     const t = teamRes.data as { id: string; name: string; organization: { name: string } | null } | null;
     base.teamName = t?.name ?? null;
     // No active team: a place marked inactive still refuses a join, so the page says so instead of offering the code.
@@ -206,7 +211,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
       !requestsRes.success || teamRes.error
         ? failed
         : ok({
-            team: t ? { id: t.id, name: t.name, orgName: t.organization?.name ?? null } : null,
+            team: t ? { id: t.id, name: t.name, orgName: t.organization?.name ?? null, rounds: roundsRes.error ? null : roundsRes.count } : null,
             ...(inactiveRes?.data ? { inactiveOn: { name: inactiveRes.data.name } } : {}),
             requests: (requestsRes.data ?? [])
               .filter((r) => r.status === 'pending')
@@ -342,7 +347,7 @@ async function loadCoachHelm(
         alertPar3Issues: false,
         showStrokesGained: true,
         showAdvancedStats: true,
-        insightVerbosity: 'brief',
+        insightVerbosity: START_INSIGHT_DETAIL,
         createdAt: now,
         updatedAt: now,
       }) as CoachPhilosophy & { id: string | null };

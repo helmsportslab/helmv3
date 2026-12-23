@@ -21,9 +21,16 @@ describe('the zone a team starts in', () => {
     expect(sameClock('America/New_York', 'America/Detroit')).toBe(true);
   });
 
+  it('Arizona is its own choice, an hour behind Mountain in summer (settings-40)', () => {
+    expect(zoneOptions('').map((o) => o.label)).toContain('Arizona');
+    const hour = (zone: string, at: string) => Number(new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }).format(new Date(at)));
+    expect(hour('America/Denver', '2027-07-15T18:00:00Z') - hour('America/Phoenix', '2027-07-15T18:00:00Z')).toBe(1);
+    expect(hour('America/Denver', '2027-01-15T18:00:00Z') - hour('America/Phoenix', '2027-01-15T18:00:00Z')).toBe(0);
+  });
+
   it('a picker always lists the zone in use', () => {
-    expect(zoneOptions('America/Denver')).toHaveLength(6);
-    expect(zoneOptions('America/Phoenix').at(-1)).toEqual({ value: 'America/Phoenix', label: 'Phoenix' });
+    expect(zoneOptions('America/Denver')).toHaveLength(7);
+    expect(zoneOptions('America/Puerto_Rico').at(-1)).toEqual({ value: 'America/Puerto_Rico', label: 'Puerto Rico' });
     expect(zoneLabel('America/Denver')).toBe('Mountain (MT)');
   });
 });

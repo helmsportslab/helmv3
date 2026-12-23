@@ -118,7 +118,11 @@ export function splitProgramCodes(codes: ChProgramCode[] | null | undefined, tea
   const rank = (g: string | null) => (g === 'mens' ? 0 : g === 'womens' ? 1 : 2);
   const others = codes.filter((c) => c.teamId !== teamId).sort((a, b) => rank(a.gender) - rank(b.gender) || a.name.localeCompare(b.name));
   if (others.length === 0) return null;
-  return { active: codes.find((c) => c.teamId === teamId) ?? null, others };
+  // Two teams of one gender (a varsity and a JV) would both read "Men’s team": they go by their own names (settings-82).
+  const shared = (c: ChProgramCode) => codes.some((x) => x.teamId !== c.teamId && x.gender === c.gender);
+  const named = (c: ChProgramCode) => (shared(c) ? { ...c, gender: null } : c);
+  const active = codes.find((c) => c.teamId === teamId);
+  return { active: active ? named(active) : null, others: others.map(named) };
 }
 
 export interface ChSettingsData {
@@ -155,8 +159,9 @@ export interface ChSettingsData {
    */
   programCodes?: ChProgramCode[] | null;
   golf: Section<ChGolfDetails> | null;
-  /** `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
-  membership: Section<{ team: { id: string; name: string; orgName: string | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
+  /** `team.rounds`: how many finished rounds the player keeps if they leave, null when the count wasn't read.
+   *  `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
+  membership: Section<{ team: { id: string; name: string; orgName: string | null; rounds?: number | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
   coachhelm: Section<ChCoachHelmSettings> | null;
 }
 
@@ -166,7 +171,7 @@ export type ChMembership = Extract<NonNullable<ChSettingsData['membership']>, { 
 // ── Notification labels (the current app's, verbatim) ──
 
 export const ROUTING_LABEL: Record<NotificationCategory, string> = {
-  round_review_ready: 'Round review ready',
+  round_review_ready: 'Your coach made a round review',
   coach_assigned_goal: 'Your coach assigned a goal',
   goal_achieved: 'Goal achieved',
   goal_missed: 'Goal missed',
@@ -191,6 +196,18 @@ export const DEFAULT_CHANNELS: ChannelPref = { push: false, email: false, in_app
 export function channelsFor(prefs: PrefsByCategory, c: NotificationCategory): ChannelPref {
   return { ...DEFAULT_CHANNELS, ...(prefs[c] ?? {}) };
 }
+
+/** Every update with one channel off, the rest as they are (Mute push, Mute email). */
+export function mutedPrefs(prefs: PrefsByCategory, all: readonly NotificationCategory[], ch: 'push' | 'email'): PrefsByCategory {
+  return Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
+}
+
+/** Every update back to in app only (Reset, CH-8504). */
+export function resetPrefs(all: readonly NotificationCategory[]): PrefsByCategory {
+  return Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory;
+}
+
+export const RESET_UPDATES = { title: 'Reset CoachHelm updates?', body: 'Every update goes back to in app only, with push and email off.', action: 'Reset to defaults' };
 
 // ── Team settings choices ──
 
@@ -468,11 +485,12 @@ export interface ChSettingsWrites {
   setRoutingCell: (c: NotificationCategory, channel: keyof ChannelPref, on: boolean) => Promise<ChResult>;
   setRoutingAll: (prefs: PrefsByCategory) => Promise<ChResult>;
   setRoutingQuiet: (on: boolean) => Promise<ChResult>;
-  saveScoring: (s: ChScoring) => Promise<ChResult>;
+  /** `was` is what the page showed: only what differs is sent, so two people saving different settings both keep theirs (settings-44). */
+  saveScoring: (s: ChScoring, was?: ChScoring) => Promise<ChResult>;
   /** The team's timed events still to come, and when the next one starts: what a new team timezone would move. */
   comingEvents: () => Promise<ChResult<ChComingEvents>>;
-  saveReminders: (r: ChReminders) => Promise<ChResult>;
-  saveTeam: (t: ChTeamInfo) => Promise<ChResult>;
+  saveReminders: (r: ChReminders, was?: ChReminders) => Promise<ChResult>;
+  saveTeam: (t: ChTeamInfo, was?: ChTeamInfo) => Promise<ChResult>;
   regenerateCode: () => Promise<ChResult<{ joinCode: string }>>;
   saveGolf: (d: ChGolfDetails) => Promise<ChResult>;
   /** Leaves the team, or is refused with the `openRoundId` that has to be finished first. */

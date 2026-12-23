@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
-import { channelsFor, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
+import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
-import { ListSheet } from './sheets';
+import { ActionSheet, ListSheet } from './sheets';
 import { ActionRow, Group, InfoRow, NavRow, SwitchRow } from './ui';
 
 /**
@@ -228,7 +228,7 @@ const CHANNELS: Array<{ key: keyof ChannelPref; label: string }> = [
 
 /** What a kind of update covers, under its name in the sheet. */
 const KIND_HINT: Record<string, string> = {
-  'Rounds and reviews': 'A round review ready, or your team standing changed',
+  'Rounds and reviews': 'A round review your coach made, or your team standing changed',
   Goals: 'A goal assigned, reached, missed or suggested',
   Insights: 'A new insight, a pattern across rounds, or a comment from your coach',
 };
@@ -242,6 +242,7 @@ function channelState(prefs: PrefsByCategory, cats: NotificationCategory[], ch: 
 function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: PrefsByCategory; quiet: boolean }; writes: ChSettingsWrites; emailPaused: boolean }) {
   const r = useRouting(initial, writes);
   const [kind, setKind] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
   const open = ROUTING_GROUPS.find((g) => g.label === kind);
   // Quiet mode silences a kind unless one of its categories is exempt (round reviews, goals your coach assigns).
   const exempt = (cats: NotificationCategory[]) => cats.filter((c) => ROUTING_QUIET_EXEMPT.has(c));
@@ -265,6 +266,28 @@ function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: Pref
         ))}
         <SwitchRow label="Quiet mode for CoachHelm" checked={r.quiet} busy={r.pending.has('quiet')} onChange={r.flipQuiet} />
       </Group>
+      {/* The desktop card's three, over every kind at once (settings-61). */}
+      <Group title="All CoachHelm updates">
+        <ActionRow data-ctl="CTL-P008-118" label="Mute push" disabled={r.bulkBusy || r.groupBusy} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'push'), 'Couldn’t mute push')} />
+        <ActionRow data-ctl="CTL-P008-119" label="Mute email" disabled={r.bulkBusy || r.groupBusy || emailPaused} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'email'), 'Couldn’t mute email')} />
+        <ActionRow data-ctl="CTL-P008-120" label="Reset" disabled={r.bulkBusy || r.groupBusy} onClick={() => setResetting(true)} />
+      </Group>
+      <ActionSheet
+        open={resetting}
+        onClose={() => setResetting(false)}
+        code="CH-8504"
+        title={RESET_UPDATES.title}
+        message={RESET_UPDATES.body}
+        actions={[
+          {
+            label: RESET_UPDATES.action,
+            onClick: () => {
+              setResetting(false);
+              void r.bulk(resetPrefs(r.all), 'Couldn’t reset your updates');
+            },
+          },
+        ]}
+      />
 
       <ListSheet
         open={!!open}

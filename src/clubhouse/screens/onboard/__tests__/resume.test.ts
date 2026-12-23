@@ -187,10 +187,10 @@ describe('a kept draft is used only when both emails are present and equal', () 
 });
 
 describe('a player who could not join says why, and what to do', () => {
-  it('already on another team: keep that team, leave it in Settings or ask the coach', () => {
+  it('already on another team: leave it in Settings first, then join', () => {
     const r = joinReason('You are already on Men’s Golf. Golf players can only be on one team at a time.');
     expect(r.onAnotherTeam).toBe(true);
-    expect(r.sub).toMatch(/leave your current team in Settings|ask your coach to move you/);
+    expect(r.sub).toMatch(/Leave that team in Settings first, then join\./);
   });
   it('a code that no longer matches says to ask for the new one', () => {
     expect(joinReason('Invalid join code').sub).toMatch(/made a new one/);

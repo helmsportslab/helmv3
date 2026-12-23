@@ -379,8 +379,7 @@
       "id": "ACT-P008-SAVE-SCORING",
       "label": "Save team defaults (coach)",
       "component": "src/clubhouse/screens/settings/Team.tsx#ScoringCard",
-      "handler": "save.run (useSaveAction settings.saveScoring)",
-      "useAction": "settings.saveScoring",
+      "handler": "scoring.pick (useInstantSave settings.scoring)",
       "service": "src/clubhouse/screens/settings/writes.ts#saveScoring",
       "data": [
         "golf_team_settings"

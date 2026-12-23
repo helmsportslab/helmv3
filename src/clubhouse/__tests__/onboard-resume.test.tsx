@@ -227,7 +227,7 @@ describe('finishing', () => {
     fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
     expect(await screen.findByText('Your profile is saved, Theo.')).toBeTruthy();
     expect(screen.getByText(/You are already on Men’s Golf/)).toBeTruthy();
-    expect(screen.getByText(/leave your current team in Settings, or ask your coach to move you/)).toBeTruthy();
+    expect(screen.getByText(/Leave that team in Settings first, then join\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Go to your dashboard/ })).toBeTruthy();
   });
 

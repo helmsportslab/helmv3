@@ -12,6 +12,7 @@ import { focusProblemField, ReadFailed, useSaveAction } from '../parts';
 import { useToast } from '../../../ui/Toast';
 import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow, Problem } from './ui';
+import { DeleteWords } from '../DeleteWords';
 import { SoleCoachQuestion } from '../SoleCoachQuestion';
 import { BlockedPeopleGroup } from '../BlockedPeople';
 import { UsageShareGroup } from '../UsageShare';
@@ -80,7 +81,7 @@ export function AccountPhone({
         onClose={() => setAsking(false)}
         code="CH-8501"
         title="Delete your account?"
-        message="This permanently deletes your account and the data tied to it. This can’t be undone."
+        message="You’ll see what goes and what stays before anything is deleted."
         actions={[
           {
             label: 'Delete account',
@@ -103,7 +104,7 @@ export function AccountPhone({
         busy={del.pending}
         actionDisabled={!!alone || typed.trim().toLowerCase() !== 'delete'}
         onAction={() => void del.run(false)}
-        note={alone ? undefined : 'Type delete to confirm. Your account and everything tied to it goes right away.'}
+        note={alone ? undefined : 'This can’t be undone.'}
       >
         {alone ? (
           <>
@@ -121,9 +122,12 @@ export function AccountPhone({
             </Group>
           </>
         ) : (
+          <>
+          <DeleteWords role={data.role} />
           <div className="ch-setm-card">
             <FieldRow id="set-delete-type" kind="text" label="Type delete to confirm" autoCapitalize="none" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </div>
+          </>
         )}
       </FormSheet>
     </>

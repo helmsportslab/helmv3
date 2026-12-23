@@ -552,6 +552,10 @@
   position: absolute;
   inset: -12px -8px;
 }
+/* The countdown to another link stays on one line (CH-15923); its digits keep one width through .ch-num. */
+.ch-au-wait {
+  white-space: nowrap;
+}
 /* Check your email (CH-15921): the address it went to in ink, and today's sentence on what to do next. */
 .ch-au-sent .ch-au-sub b {
   font-weight: 600;
@@ -2009,6 +2013,11 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 @media (prefers-reduced-motion: reduce) {
   .ch-au-code[data-focus] .ch-au-slot[data-cur]::after {
     animation: none;
+  }
+  /* A refusal only fades in: no 4px drop. */
+  .ch-au-err {
+    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    animation-name: ch-in;
   }
 }
 @keyframes chAuKey {

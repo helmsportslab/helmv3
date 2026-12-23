@@ -95,11 +95,11 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | ACT-P008-SET-ROUTING | CoachHelm updates switch (player) | `setCell` | `setCategoryChannel` | golf_player_notification_state | fails 80608 · read fails 80627 · quiet mode 81003 |
 | ACT-P008-BULK-ROUTING | Mute push, Mute email, Reset | `bulk` | `setAllChannels` | golf_player_notification_state | reset confirm 81104 · fails 80609 |
 | ACT-P008-SET-ROUTING-QUIET | CoachHelm quiet mode (player) | `save.run` (quiet) | `setQuietMode` | golf_player_notification_state | fails 80610 |
-| ACT-P008-SAVE-TEAM | Team details › Save changes | `save.run` (`settings.saveTeam`) | `writes.saveTeam` (organization, then team; zero rows is a failure) | golf_teams, organizations | 80508 to 80510 · lands 80901 · fails 80611 · read fails 80629 · refresh 81501 · staff 80805 · refused 80808 |
+| ACT-P008-SAVE-TEAM | Team details › Save changes | `save.run` (`settings.saveTeam`) | `writes.saveTeam` (organization, then team, only the changed columns; zero rows is a failure) | golf_teams, organizations | 80508 to 80510 · lands 80901 · fails 80611 · read fails 80629 · refresh 81501 · staff 80805 · refused 80808 |
 | ACT-P008-COPY-INVITE | Copy code, Copy link, Share | `copy`, `share` | none | none | fails 80613 · success haptic 81705 |
 | ACT-P008-REGENERATE-CODE | Invite players › Make a new code | `regen.run` (`settings.regenerateCode`) | `regenerateJoinCode` | golf_teams | confirm 81103 · lands 80901 · fails 80612 · read fails 80630 · Retry 81402 · own team 80806 |
-| ACT-P008-SAVE-SCORING | Team defaults › Save changes | `save.run` (`settings.saveScoring`) | `writes.saveScoring` (upsert by team) | golf_team_settings | lands 80901 · fails 80614 · read fails 80631 · kept 81204 |
-| ACT-P008-SAVE-REMINDERS | Event reminders › Save changes | `save.run` (`settings.saveReminders`) | `writes.saveReminders` (upsert by team) | golf_team_settings | 80511 · lands 80901 · fails 80615 · read fails 80632 |
+| ACT-P008-SAVE-SCORING | Team defaults › Default tees; Team details › Team timezone | `scoring.pick` (`useInstantSave`) | `writes.saveScoring` (upsert by team, only the changed column) | golf_team_settings | timezone confirm 81110 · fails 80614 · rolls back 81302 · read fails 80631 |
+| ACT-P008-SAVE-REMINDERS | Event reminders › Save changes | `save.run` (`settings.saveReminders`) | `writes.saveReminders` (upsert by team, only the changed columns) | golf_team_settings | 80511 · lands 80901 · fails 80615 · read fails 80632 |
 | ACT-P008-SAVE-GOLF | Golf details › Save changes (player) | `save.run` (`settings.saveGolf`) | `writes.saveGolf` (by player id; zero rows is a failure) | golf_players | 80512 to 80515 · lands 80901 · fails 80616 · read fails 80633 · refused 80808 |
 | ACT-P008-LEAVE-TEAM | Team › Leave team (player) | `leave.run` (`settings.leaveTeam`) | `writes.leaveTeam` → `leaveGolfTeam` (server: an open round is refused with its id, CH-8514; removes the player's own row; one bell line to each coach of the team; zero rows is a failure). A lost answer → `haveILeftGolfTeam` (server: only no place at all, inactive ones included, is having left) | golf_team_members, golf_rounds, golf_team_coach_staff, notifications | confirm 81102 · lands 80901 · fails 80617 · read fails 80634 · refresh 81501 |
 | ACT-P008-REQUEST-JOIN | Join a team › Ask to join, Enter (player) | `join.run` (`settings.requestJoin`) | `createTeamJoinRequest` | golf_team_join_requests | no team 80402 · lands 80901 · fails 80618 · refresh 81501 · Enter 82001 |
@@ -129,10 +129,10 @@ anything new.
 | Password › Update password | Password sheet › Update | |
 | Email and push, quiet mode | A kind row opens a sheet of Email and Push switches; Quiet mode is a switch row | `useDelivery` |
 | CoachHelm updates switches | A kind (Rounds and reviews, Goals, Insights) opens a sheet of In app, Push and Email | one `setRoutingAll` per flip (`useRouting.setGroup`) |
-| Mute push, Mute email, Reset | none | not in the design |
-| Copy code, Copy link, Share | Share (the share sheet, else copies the link) | |
+| Mute push, Mute email, Reset | All CoachHelm updates: three rows; Reset asks in an action sheet (CH-8504) | `useRouting.bulk` |
+| Copy code, Copy link, Share | Copy code, Copy link, and Share where the device has a share sheet | |
 | Make a new code | New code › action sheet (CH-8503) | |
-| Team defaults › Save changes | One picker row (Default tees), saving as it is picked | `useInstantSave('scoring')`, `saveScoring` |
+| Team defaults › Default tees | One picker row (Default tees), saving as it is picked | `useScoring`, `saveScoring` |
 | Event reminders › Save changes | Send reminders saves as it flips; each time is a slider sheet with Save | `saveReminders` |
 | Team details › Save changes | Team details sheet (name, season, school) | |
 | Golf details › Save changes | Golf details sheet | |

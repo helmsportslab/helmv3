@@ -54,10 +54,10 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
       body = (
         <JoinTeam
           key={`${state}-${sim}`}
-          data={state === 'long' ? PREVIEW_JOIN_LONG : PREVIEW_JOIN}
+          data={state === 'long' ? PREVIEW_JOIN_LONG : state === 'another' ? { ...PREVIEW_JOIN, currentTeam: 'Duke Women’s Golf' } : PREVIEW_JOIN}
           playerId="player-1"
           writes={previewGateWrites(sim)}
-          initial={{ stage, failure: state === 'another' ? 'You are already on Duke Women’s Golf. Golf players can only be on one team at a time.' : state === 'refused' ? 'Failed to join team. Please try again.' : undefined }}
+          initial={{ stage, failure: state === 'refused' ? 'Failed to join team. Please try again.' : undefined }}
           navigate={() => router.push('/clubhouse-preview/auth?screen=join')}
         />
       );

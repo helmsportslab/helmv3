@@ -3,7 +3,7 @@
 import { Clock, Flag, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
-import { FINISH_ROUND_FIRST } from '@/lib/golf/leave-team-words';
+import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -92,7 +92,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           onClose={() => !leave.pending && setLeaving(false)}
           icon={LogOut}
           title={`Leave ${m.team.name}?`}
-          description="You come off the roster and the team chat right away. To come back, you’ll need the team code or an invite link from your coach."
+          description={leaveTeamWords(m.team.rounds)}
           footer={
             <>
               <Button data-ctl="CTL-P008-015" variant="secondary" disabled={leave.pending} onClick={() => setLeaving(false)}>

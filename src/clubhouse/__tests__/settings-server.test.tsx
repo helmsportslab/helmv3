@@ -157,6 +157,7 @@ function playerTables(over: ChFakeTables = {}): ChFakeTables {
     golf_players: { data: { first_name: 'Jonah', last_name: 'Okafor', avatar_url: null, handicap: 2.4, handicap_index: 2.1, graduation_year: 2029, hometown: 'Charlotte', state: 'NC', phone: null } },
     golf_teams: (f) => (selects(f, 'name') ? { data: { name: 'Varsity' } } : { data: { id: 't1', name: 'Varsity', organization: { name: 'UNC' } } }),
     golf_player_notification_state: { data: { prefs: { new_insight: { push: true, email: false, in_app: true } }, quiet_mode: true } },
+    golf_rounds: { count: 29 },
     // The player's own phone comes through golf_player_private_fields (security review 2026-11-11, finding 1); none on file here.
     'rpc:golf_player_private_fields': { data: [] },
     ...over,
@@ -421,7 +422,7 @@ describe('Settings · the server loader', () => {
     expect(data.golf).toEqual({ value: { handicap: '2.4', handicapIndex: '2.1', graduationYear: '2029', hometown: 'Charlotte', state: 'NC', phone: '' }, error: false });
     expect(data.playerRouting).toEqual({ value: { prefs: { new_insight: { push: true, email: false, in_app: true } }, quiet: true }, error: false });
     expect(data.membership).toEqual({
-      value: { team: { id: 't1', name: 'Varsity', orgName: 'UNC' }, requests: [{ id: 'r1', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' }] },
+      value: { team: { id: 't1', name: 'Varsity', orgName: 'UNC', rounds: 29 }, requests: [{ id: 'r1', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' }] },
       error: false,
     });
     expect(logServer).not.toHaveBeenCalled();
@@ -626,6 +627,34 @@ describe('Settings · the live writes', () => {
     expect(called('organizations')).toHaveLength(1);
   });
 
+  it('80806 two pages open on one team save different settings and both are kept: only what changed is sent', async () => {
+    clientTables.current = { organizations: record('organizations'), golf_teams: record('golf_teams'), golf_team_settings: record('golf_team_settings') };
+    const org = { id: 'org1', name: 'UNC', city: 'Chapel Hill', state: 'NC', division: 'D1', conference: 'ACC' };
+    const team = { id: 't1', name: 'Varsity', season: '', org };
+    // Page one renames the team, page two the conference, each from what it showed.
+    expect(await coachWrites().saveTeam({ ...team, name: 'Varsity A' }, team)).toEqual({ success: true });
+    expect(called('organizations')).toHaveLength(0);
+    expect(called('golf_teams')[0]![0]![1][0]).toEqual({ name: 'Varsity A', updated_at: expect.any(String) });
+    expect(await coachWrites().saveTeam({ ...team, org: { ...org, conference: 'SEC' } }, team)).toEqual({ success: true });
+    expect(called('golf_teams')).toHaveLength(1);
+    expect(called('organizations')[0]![0]![1][0]).toEqual({ conference: 'SEC', updated_at: expect.any(String) });
+
+    const sent = () => called('golf_team_settings').map((f) => f.find(([k]) => k === 'upsert')![1][0]);
+    const scoring = { defaultTees: 'blue', timezone: 'America/New_York' };
+    await coachWrites().saveScoring({ ...scoring, defaultTees: 'gold' } as never, scoring as never);
+    await coachWrites().saveScoring({ ...scoring, timezone: 'America/Denver' } as never, scoring as never);
+    const reminders = { enabled: true, earlyHours: 24, lateMinutes: 60 };
+    await coachWrites().saveReminders({ ...reminders, lateMinutes: 30 }, reminders);
+    const at = { team_id: 't1', updated_at: expect.any(String) };
+    expect(sent()).toEqual([{ ...at, default_tees: 'gold' }, { ...at, timezone: 'America/Denver' }, { ...at, event_reminder_late_minutes: 30 }]);
+
+    // Nothing changed: nothing is sent, and it is a save.
+    expect(await coachWrites().saveTeam(team, team)).toEqual({ success: true });
+    expect(await coachWrites().saveScoring(scoring as never, scoring as never)).toEqual({ success: true });
+    expect(await coachWrites().saveReminders(reminders, reminders)).toEqual({ success: true });
+    expect([called('golf_teams').length, called('organizations').length, sent().length]).toEqual([1, 1, 3]);
+  });
+
   it('80806 the coaching settings are updated on the row the screen holds, and the first save creates that coach’s row', async () => {
     clientTables.current = { golf_coach_philosophy: record('golf_coach_philosophy', { data: { id: 'ph-new' } }) };
     expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph1' } });
@@ -653,8 +682,11 @@ describe('Settings · the live writes', () => {
     const org = { id: 'org1', name: 'UNC', city: '', state: '', division: '', conference: '' };
     expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(headOnly);
     expect(called('golf_teams')).toHaveLength(0);
+    // The school saved and the team didn't: it says which half is left, never that nothing was kept (settings-43).
     clientTables.current = { organizations: { count: 1 }, golf_teams: { count: 0 } };
-    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(headOnly);
+    const half = await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org });
+    expect(half).toEqual({ success: false, error: 'Your school details were saved, but the team name wasn’t. Try again.' });
+    expect(friendlyReason(half.error)).toBe(half.error);
     expect(friendlyReason(headOnly.error)).toBe(headOnly.error);
 
     clientTables.current = { golf_coach_philosophy: { count: 0 } };

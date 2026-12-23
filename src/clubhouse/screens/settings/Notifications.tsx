@@ -8,7 +8,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { channelsFor, DEFAULT_CHANNELS, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
+import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
 import { haptic } from '../../lib/haptics';
 import { useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
 import { useHoldDuringClass } from './hold-during-class';
@@ -220,7 +220,6 @@ const CHANNELS: Array<{ key: keyof ChannelPref; label: string }> = [
 function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: PrefsByCategory; quiet: boolean }; writes: ChSettingsWrites; emailPaused: boolean }) {
   const { prefs, quiet, pending, saved, bulkBusy, cellBusy, all, setCell, bulk, flipQuiet } = useRouting(initial, writes);
   const [confirmReset, setConfirmReset] = useState(false);
-  const muted = (ch: 'push' | 'email') => Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
 
   return (
     <Card
@@ -237,10 +236,10 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
       }
       aside={
         <div className="ch-set-bulk">
-          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(muted('push'), "Couldn’t mute push")}>
+          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(mutedPrefs(prefs, all, 'push'), "Couldn’t mute push")}>
             Mute push
           </Button>
-          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(muted('email'), "Couldn’t mute email")}>
+          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(mutedPrefs(prefs, all, 'email'), "Couldn’t mute email")}>
             Mute email
           </Button>
           <Button data-ctl="CTL-P008-022" size="sm" variant="ghost" leftIcon={RotateCcw} disabled={bulkBusy || cellBusy} onClick={() => setConfirmReset(true)}>
@@ -308,8 +307,8 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         code="CH-8504"
         onClose={() => setConfirmReset(false)}
         icon={RotateCcw}
-        title="Reset CoachHelm updates?"
-        description="Every update goes back to in app only, with push and email off."
+        title={RESET_UPDATES.title}
+        description={RESET_UPDATES.body}
         footer={
           <>
             <Button data-ctl="CTL-P008-023" variant="secondary" onClick={() => setConfirmReset(false)}>
@@ -321,10 +320,10 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
                 // The confirmed reset: its warning plays now, not as the question opened (Article XX).
                 haptic('warning');
                 setConfirmReset(false);
-                void bulk(Object.fromEntries(all.map((c) => [c, { ...DEFAULT_CHANNELS }])) as PrefsByCategory, "Couldn’t reset your updates");
+                void bulk(resetPrefs(all), "Couldn’t reset your updates");
               }}
             >
-              Reset to defaults
+              {RESET_UPDATES.action}
             </Button>
           </>
         }

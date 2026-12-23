@@ -10389,6 +10389,28 @@
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
   {
+    "id": 80650,
+    "page": "P008",
+    "category": 6,
+    "item": 50,
+    "name": "THE_COACHING_STAFF_LIST_DOESNT_LOAD",
+    "chCode": "CH-8215",
+    "meaning": "The coaching staff list doesn't load (Team, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 80651,
+    "page": "P008",
+    "category": 6,
+    "item": 51,
+    "name": "LIVE_ROUNDS_DOESNT_LOAD",
+    "chCode": "CH-8220",
+    "meaning": "Live rounds doesn't load (player)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
     "id": 80701,
     "page": "P008",
     "category": 7,
@@ -10747,6 +10769,17 @@
     "name": "LEAVE_TEAM_WHILE_A_ROUND_IS_STILL",
     "chCode": "CH-8514",
     "meaning": "Leave team while a round is still open (player)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/settings.md"
+  },
+  {
+    "id": 81112,
+    "page": "P008",
+    "category": 11,
+    "item": 12,
+    "name": "WITHDRAW_PERMISSION_FOR_COACHHELM",
+    "chCode": "CH-8515",
+    "meaning": "Withdraw permission for CoachHelm (Account)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -22516,6 +22549,28 @@
     "name": "THE_LINK_WAS_USED_IS_OVER_AN",
     "chCode": "CH-15982",
     "meaning": "The link was used, is over an hour old, or brought no answer",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150735,
+    "page": "P015",
+    "category": 7,
+    "item": 35,
+    "name": "THE_EMAIL_DOESNT_COME",
+    "chCode": "CH-15923",
+    "meaning": "The email doesn't come",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150736,
+    "page": "P015",
+    "category": 7,
+    "item": 36,
+    "name": "A_PLAYER_ALREADY_ON_ANOTHER_TEAM_OPENS",
+    "chCode": "CH-15983",
+    "meaning": "A player already on another team opens an invite",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

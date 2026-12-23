@@ -302,11 +302,16 @@ describe('Settings · Team · CH-8213 what the server refuses or cannot read (D1
     expect(track.report).not.toHaveBeenCalled();
   });
 
-  it('a staff read that fails leaves the card out (never a false "no staff"), is reported, and still offers invites', async () => {
-    show(staffWrites({ list: vi.fn(() => refused('Could not load the coaching staff. Please try again.')) }));
+  it('CH-8215 a staff read that fails says so (never a false "no staff"), is reported, still offers invites, and Try again reads it again', async () => {
+    const list = vi.fn().mockImplementationOnce(() => refused('Could not load the coaching staff. Please try again.')).mockImplementation(() => Promise.resolve({ success: true, data: [HEAD] }));
+    const { user } = show(staffWrites({ list }));
     await card('Staff invitations');
-    noCard('Coaching staff');
+    const staff = await card('Coaching staff');
+    expect(staff.querySelector('[data-ch-code="CH-8215"]')).not.toBeNull();
     expect(track.report).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface: 'settings.staff', action: 'list', severity: 'low' }));
+    await user.click(within(staff).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-8215"]')).toBeNull());
+    expect(list).toHaveBeenCalledTimes(2);
   });
 
   it('a head coach whose requests read fails is told, reported, and Try again reads it again', async () => {
@@ -320,10 +325,9 @@ describe('Settings · Team · CH-8213 what the server refuses or cannot read (D1
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'Assistant coach requests' })).getByText('Avery Lee')).toBeTruthy());
   });
 
-  it('a read that throws is reported and leaves the card out', async () => {
+  it('CH-8215 a read that throws is reported and says so too', async () => {
     show(staffWrites({ list: vi.fn(() => Promise.reject(new Error('network'))) }));
-    await card('Staff invitations');
-    noCard('Coaching staff');
+    expect((await card('Coaching staff')).querySelector('[data-ch-code="CH-8215"]')).not.toBeNull();
     expect(track.report).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface: 'settings.staff', action: 'list' }));
   });
 });
