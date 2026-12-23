@@ -30,3 +30,5 @@ Eleven fixes where a read, a score or a line said more than the data behind it.
 Reads already saved keep their old words until
 `scripts/coachhelm/retire-overstated-reads.sql` is run, which needs Nick's yes.
 It leaves alone any read a coach acknowledged, addressed, resolved or dismissed.
+
+When a read asks which way a putt missed, it now asks about the same putts it counts: a putt of exactly 10 ft belongs to the 5 to 10 ft read, not the 10 to 15 ft one.

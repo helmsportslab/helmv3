@@ -261,7 +261,7 @@ export interface ThreePuttResult {
   bands: PuttBandRow[];
   exposure: ExposureRow[];
   pathways: PathwayRow[];
-  /** 3-putts from < 35 ft with no recorded second-putt distance. */
+  /** 3-putts from up to 35 ft with no recorded second-putt distance. */
   pathway_suppressed: number;
   classified: number;
   /** True when two pathways share the top count: no pathway leads. */

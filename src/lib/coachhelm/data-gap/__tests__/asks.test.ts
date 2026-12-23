@@ -102,14 +102,24 @@ describe('parseDataGapAsk', () => {
 describe('matchesGap', () => {
   const f = ask().filter;
 
-  it('matches a missed first putt inside [min, max)', () => {
-    expect(matchesGap(shot({ distance_feet: 5 }), f)).toBe(true);
-    expect(matchesGap(shot({ distance_feet: 9.9 }), f)).toBe(true);
+  it('matches a missed first putt over the bottom of the range, up to and including the top', () => {
+    expect(matchesGap(shot({ distance_feet: 5.1 }), f)).toBe(true);
+    expect(matchesGap(shot({ distance_feet: 10 }), f)).toBe(true);
   });
 
-  it('excludes the band edges the engine excludes', () => {
-    expect(matchesGap(shot({ distance_feet: 4.9 }), f)).toBe(false);
-    expect(matchesGap(shot({ distance_feet: 10 }), f)).toBe(false);
+  it('leaves out the putts the read leaves out: one on the bottom edge, one past the top', () => {
+    expect(matchesGap(shot({ distance_feet: 5 }), f)).toBe(false);
+    expect(matchesGap(shot({ distance_feet: 10.1 }), f)).toBe(false);
+  });
+
+  it('puts a putt on an edge in one range only, the shorter one, as the read counts it', () => {
+    const ranges = [[0, 3], [3, 5], [5, 10], [10, 15], [15, 25], [25, null]] as const;
+    const holds = (d: number) => ranges.filter((r) => matchesGap(shot({ distance_feet: d }), { ...f, distance_feet: r }));
+    expect(holds(0)).toEqual([[0, 3]]);
+    expect(holds(5)).toEqual([[3, 5]]);
+    expect(holds(10)).toEqual([[5, 10]]);
+    expect(holds(25)).toEqual([[15, 25]]);
+    expect(holds(25.1)).toEqual([[25, null]]);
   });
 
   it('excludes holed putts, later putts, non-putts, penalties and unknown distances', () => {
