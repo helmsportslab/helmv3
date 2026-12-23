@@ -61,6 +61,12 @@ describe('LineupBuilder', () => {
     expect(c.textContent).toContain('2 players');
   });
 
+  it('says why Publish is off on an individual event whose only players are on an old B team', () => {
+    const solo: ChTourLineupData = { ...fx, qualifier: null, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [] };
+    const c = draw({ ...solo, bTeam: { slots: [{ playerId: free.id, slot: 1 }], alternate: null } });
+    expect(c.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish. An individual event doesn’t count the B team.');
+  });
+
   it('CH-16384: a confirmed qualifier’s team is offered by name, and only the open spots are filled', async () => {
     const c = draw();
     const box = c.querySelector<HTMLElement>('[data-ch-code="CH-16384"]')!;

@@ -357,9 +357,10 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       {editable && data.errors.qualifier && (
         <InlineNotice code="CH-16385" title="The qualifier’s team didn’t load" body="You can still set the lineup by hand." onRetry={refresh} retrying={refreshing} />
       )}
-      {editable && block && (individual ? set === 0 : set < of) && roster.length > 0 && (
+      {editable && block && (individual ? set === bHeld : set < of) && roster.length > 0 && (
         <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
           {block}
+          {individual && bHeld > 0 && ' An individual event doesn’t count the B team.'}
         </p>
       )}
       {data.errors.roster || roster.length === 0 ? (

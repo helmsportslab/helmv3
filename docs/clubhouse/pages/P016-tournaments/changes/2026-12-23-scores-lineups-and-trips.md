@@ -24,7 +24,8 @@ Held items:     none
 - **Times.** The lineup deadline is in the team's time. A first tee carries its start type and zone.
 - **Players.** They see the role they had, and tournaments that are only on the calendar.
 - **Individual events.** They no longer ask for a team lineup. The live page has one list of players, with no lineup card and no team line, and a player saved in an old lineup spot counts as entered on the event page too. The lock pop-up no longer promises a substitution.
-- **Lineup from a qualifier.** When the qualifier that picks for the event is confirmed, the lineup page names its team and where each player would go, and one press adds them. It fills open spots only, moves nobody already placed, and saves nothing until the coach does. A qualifier still open, or reopened, offers nothing.
+- **Lineup from a qualifier.** When the qualifier that picks for the event is confirmed, the lineup page names its team and where each player would go, and one press adds them. It fills open spots only, moves nobody already placed, and saves nothing until the coach does. A qualifier still open, or reopened, offers nothing. Players who made it on score come in by the order they finished; if that order can't be read, the page says the team didn't load.
+- **An old B team on an individual event.** With only B team players in, Publish is off and the page now says why.
 - **B team on an individual event** is no longer offered. One an older save filled still shows, counts in the total, and can be emptied.
 - **Lineup warnings on a phone** wrap instead of running off the edge.
 - **History.** The rounds and players beside an average are the ones it averages: a round with no rated tee is not counted.

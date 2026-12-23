@@ -54,6 +54,7 @@ import {
   type TourRow,
   type TourTeamSeasonRow,
 } from '@/lib/golf/tournaments-tables';
+import { loadQualifyingWorkspace } from '@/lib/coachhelm/v3/qualifying/loader';
 import { candidateStats } from '../screens/tournaments/lineup-model';
 import { parseSelectionState } from '../screens/qualifiers/model';
 import { cardOf, revealOf, type FinalScore, type MyLineupRow } from '../screens/tournaments/reveal-model';
@@ -1157,7 +1158,7 @@ async function readBTeam(ctx: TourCtx, eventId: string): Promise<NonNullable<ChT
 }
 
 /**
- * The confirmed qualifier that picks for one of this event's rounds, with its team: the automatic places, then the
+ * The confirmed qualifier that picks for one of this event's rounds, with its team: the places on score by finish, then the
  * coach's picks. A tournament links its qualifier by round (`target_tournament_id` is a `golf_events` id). One still
  * open, being played, or reopened gives nothing, and neither does a player's own load.
  */
@@ -1176,8 +1177,17 @@ async function readQualifierTeam(ctx: TourCtx, roundEventIds: readonly string[])
   const q = linked.find((x) => parseSelectionState(x.selection_state) === 'selected');
   if (!q) return null;
   const rows = check('qualifierTeam', await ctx.supabase.from('golf_qualifier_selections').select('player_id, selection_type, selected_at').eq('qualifier_id', q.id));
-  const late = (r: { selection_type: string }) => (r.selection_type === 'coach_pick' ? 1 : 0);
-  const picks = [...rows].sort((a, b) => late(a) - late(b) || a.selected_at.localeCompare(b.selected_at)).map((r) => r.player_id);
+  const onScore = rows.filter((r) => r.selection_type !== 'coach_pick').map((r) => r.player_id);
+  const chosen = rows.filter((r) => r.selection_type === 'coach_pick').sort((a, b) => a.selected_at.localeCompare(b.selected_at)).map((r) => r.player_id);
+  if (onScore.length > 1) {
+    // Confirming stamps every place on score at once, and a place chosen at a tied cut before that, so the order comes from the
+    // qualifier's own standings. It decides who takes spot 1 and who is the alternate, so an unread one is an error, not a guess.
+    const ws = await loadQualifyingWorkspace(ctx.supabase, q.id);
+    if (!ws) throw new Error('Clubhouse: the qualifier’s order didn’t load');
+    const place = new Map(ws.candidates.map((c, i) => [c.player_id, i]));
+    onScore.sort((a, b) => (place.get(a) ?? Infinity) - (place.get(b) ?? Infinity) || 0);
+  }
+  const picks = [...onScore, ...chosen];
   return picks.length ? { id: q.id, name: q.name, picks } : null;
 }
 
