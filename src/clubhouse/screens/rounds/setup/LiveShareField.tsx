@@ -99,6 +99,8 @@ export function LiveShareField({ type, ports, flush }: { type: LiveRoundType; po
         setError(r.error);
         if (good.current) {
           sent.current = `${good.current}:${remember}`;
+          // Start can be pressed again before the screen has gone back: it reads this level, never the refused one.
+          live.current = { ...live.current, level: good.current };
           setLevel(good.current);
         }
       }
