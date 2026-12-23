@@ -1,4 +1,5 @@
 import { recipientsWhoBlocked } from '@/lib/golf/user-blocks';
+import { recipientsWhoLeft } from '@/lib/golf/departed';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { heldTable } from '@/lib/supabase/held-table';
@@ -93,7 +94,10 @@ export async function notifyGolfMessageRecipients(
     // the message too. Read with the service role (a block is private to its blocker), only for these recipients.
     // `null` is a read that failed (logged in the helper): notify as before rather than drop a message's notifications.
     const blockedBy = await recipientsWhoBlocked(adminClient, senderId, unmutedUserIds);
-    const recipientUserIds = blockedBy ? unmutedUserIds.filter((id) => !blockedBy.has(id)) : unmutedUserIds;
+    const unblocked = blockedBy ? unmutedUserIds.filter((id) => !blockedBy.has(id)) : unmutedUserIds;
+    // Someone no longer on the team hears nothing either (an old chat of two keeps their seat). Unknown: as before.
+    const left = await recipientsWhoLeft(adminClient, conversationId, senderId, unblocked);
+    const recipientUserIds = left ? unblocked.filter((id) => !left.has(id)) : unblocked;
     if (recipientUserIds.length === 0) return;
 
     // Batch every lookup into ONE round-trip of parallel queries: sender name

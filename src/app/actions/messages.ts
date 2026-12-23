@@ -6,6 +6,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { escapeLikePattern } from '@/lib/utils/escape-like';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { CLOSED_CHAT_MESSAGE, chatIsClosed } from '@/lib/golf/departed';
 import { removeFilesAfterDelete } from '@/lib/golf/after-message-delete';
 import { revalidatePath } from 'next/cache';
 import {
@@ -165,6 +166,11 @@ async function sendMessageCore({
         participantError: participantError?.message
       });
       throw new Error('Not a participant in this conversation');
+    }
+
+    // Item 40: a chat of two who no longer share a team is read only.
+    if (sport === 'golf' && (await chatIsClosed(user.id, validatedData.conversation_id))) {
+      throw new ServerActionError(CLOSED_CHAT_MESSAGE, 'VALIDATION');
     }
 
     let validatedReplyId: string | null = null;

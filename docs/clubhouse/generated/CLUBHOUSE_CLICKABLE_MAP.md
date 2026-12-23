@@ -1069,8 +1069,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P007-125 356 `IconButton` "Cancel reply" (button, onClick)
 - CTL-P007-126 361 `button` "Dismiss {name}" (button, onClick)
 - CTL-P007-127 370 `div` "Composer field edge (ledger)" (onClick)
-- CTL-P007-128 428 `Button` "Keep my draft" (button, onClick)
-- CTL-P007-129 431 `Button` "Replace" (button, onClick)
+- CTL-P007-128 430 `Button` "Keep my draft" (button, onClick)
+- CTL-P007-129 433 `Button` "Replace" (button, onClick)
 
 ### `src/clubhouse/screens/messages/thread/MessageText.tsx`
 

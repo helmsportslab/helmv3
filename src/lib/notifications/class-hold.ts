@@ -240,6 +240,11 @@ async function releaseClaimed(admin: SupabaseClient, userId: string, rows: HoldR
         continue;
       }
       const part = row.conversation_id ? participation.get(row.conversation_id) : undefined;
+      // No seat in the chat any more (they left the group or the team): nothing held for them goes out.
+      if (row.conversation_id && !part) {
+        drop('cancelled', row.id);
+        continue;
+      }
       if (part?.last_read_at && Date.parse(part.last_read_at) >= Date.parse(message.created_at)) {
         drop('read_in_app', row.id);
         continue;

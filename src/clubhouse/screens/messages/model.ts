@@ -38,6 +38,8 @@ export interface ChConv {
   creatorId: string | null;
   /** The other person of a direct message has no player or coach profile and is not on the team: "Former member", read-only. */
   former?: boolean;
+  /** A chat of two whose two people no longer share a team (item 40): read only. */
+  closed?: boolean;
   /** Messages redesign: the viewer muted this conversation (the row's glyph). Absent with the flag off or before the read lands. */
   muted?: boolean;
 }

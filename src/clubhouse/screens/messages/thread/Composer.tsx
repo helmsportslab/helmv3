@@ -134,7 +134,7 @@ export function Composer({
   const footer = useRef<HTMLElement | null>(null);
   const typingTimer = useRef<number | null>(null);
   // A thread with a former member takes no reply: there is no one to send it to (coach audit 13 Nov 2026, §6).
-  const closed = unavailable || conv.former === true;
+  const closed = unavailable || conv.former === true || conv.closed === true;
   const ready = (draft.trim() || files.length || resumed) && !locked && !checking && !checkFailed && !closed;
   const addFiles = useAddAttachments();
   const [replacing, setReplacing] = useState<string | null>(null);
@@ -380,7 +380,7 @@ export function Composer({
           rows={1}
           // CH-7802: desktop Enter sends; phone Return adds a line and the Send button sends.
           aria-label={`Message ${label}`}
-          placeholder={conv.former ? "Replies are off" : unavailable ? "Replies are off until this loads" : (notify?.placeholder ?? `Message ${label}`)}
+          placeholder={conv.former || conv.closed ? "Replies are off" : unavailable ? "Replies are off until this loads" : (notify?.placeholder ?? `Message ${label}`)}
           data-ch-code={notify?.placeholder ? "CH-7270" : undefined}
           value={draft}
           readOnly={unconfirmed || checking || checkFailed || closed}
@@ -401,6 +401,8 @@ export function Composer({
       </div>
       {conv.former ? (
         <span className="ch-ms-comp__hint">They’re no longer on the team, so this conversation is read-only.</span>
+      ) : conv.closed ? (
+        <span className="ch-ms-comp__hint">You no longer share a team, so this conversation is read-only.</span>
       ) : unavailable ? (
         <span className="ch-ms-comp__hint">
           This conversation didn’t load, so you can’t send yet. Try again above.

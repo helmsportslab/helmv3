@@ -92,6 +92,7 @@ const a = vi.hoisted(() => ({
   addGolfGroupMember: vi.fn(),
   getGolfGroupAddCandidates: vi.fn(),
   getGolfConversationFiles: vi.fn(),
+  getGolfClosedChats: vi.fn(),
   canHideGolfConversations: vi.fn(),
   hideGolfConversation: vi.fn(),
 }));
@@ -112,6 +113,7 @@ vi.mock('@/app/golf/actions/message-safety', () => ({
   blockGolfUser: vi.fn(), unblockGolfUser: vi.fn(), reportGolfMessage: vi.fn(), moderateDeleteGolfMessage: vi.fn(),
 }));
 vi.mock('@/app/golf/actions/conversation-hide', () => ({ canHideGolfConversations: a.canHideGolfConversations, hideGolfConversation: a.hideGolfConversation }));
+vi.mock('@/app/golf/actions/closed-chats', () => ({ getGolfClosedChats: a.getGolfClosedChats }));
 vi.mock('@/app/golf/actions/message-attachments', () => ({ getGolfConversationFiles: a.getGolfConversationFiles }));
 vi.mock('@/app/golf/actions/message-mute', () => ({ getGolfConversationMute: a.getGolfConversationMute, setGolfConversationMute: a.setGolfConversationMute }));
 vi.mock('@/app/golf/actions/announcements', () => ({
@@ -221,6 +223,7 @@ beforeEach(() => {
   for (const f of Object.values(a)) f.mockReset();
   a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [] });
   a.canHideGolfConversations.mockResolvedValue(false);
+  a.getGolfClosedChats.mockResolvedValue({ success: true, closed: [] });
   a.getGolfConversationMute.mockResolvedValue({ success: true, data: { muted: false, until: null } });
   a.getGolfConversationParticipantIdentities.mockResolvedValue({ participants: [] });
   a.searchGolfMessages.mockResolvedValue({ results: [] });
@@ -1332,6 +1335,18 @@ describe('Messages · behaviour contracts (P007, docs/clubhouse/pages/P007-messa
     act(() => away(true));
     act(() => away(false));
     expect(live.msgs.markRead).toHaveBeenCalledTimes(1);
+  });
+
+  // Item 40: an old chat of two with someone who has left the team still took replies.
+  it('a chat with someone who has left the team is read only and says why', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [team, dm];
+    a.getGolfClosedChats.mockResolvedValue({ success: true, closed: ['dm'] });
+    show();
+    await user.click((await screen.findAllByRole('button', { name: /^(?!Actions for ).*Jonah Okafor/ }))[0]!);
+    expect(await screen.findByText('You no longer share a team, so this conversation is read-only.')).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: /Message Jonah/ }) as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(a.getGolfClosedChats).toHaveBeenCalledWith(['dm']);
   });
 
   it('the thread the desktop opened by itself is not read by coming back', async () => {

@@ -1,5 +1,6 @@
 'use server';
 
+import { CLOSED_CHAT_MESSAGE, chatIsClosed } from '@/lib/golf/departed';
 import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateGolfReplyTarget } from '@/lib/golf/message-replies';
@@ -119,6 +120,11 @@ async function sendGolfMessageWithAttachmentsImpl(
 
     if (!participant) {
       return { success: false, error: 'Not a participant in this conversation' };
+    }
+
+    // Item 40: a chat of two who no longer share a team is read only.
+    if (await chatIsClosed(user.id, conversationId)) {
+      return { success: false, sendOutcome: 'refused', error: CLOSED_CHAT_MESSAGE };
     }
 
     if (clientMessageId != null && (!CommonSchemas.uuid.safeParse(clientMessageId).success ||

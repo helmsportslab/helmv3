@@ -17,6 +17,7 @@ import { addGolfGroupMember, createGolfConversation, createGolfTeamBroadcast, ge
 import type { MessageSearchResult } from '@/app/actions/messages';
 import { getGolfConversationFiles } from '@/app/golf/actions/message-attachments';
 import { canHideGolfConversations } from '@/app/golf/actions/conversation-hide';
+import { getGolfClosedChats } from '@/app/golf/actions/closed-chats';
 import { getGolfConversationMute, setGolfConversationMute } from '@/app/golf/actions/message-mute';
 import { getAnnouncementDetail, getAnnouncementsWithMeta } from '@/app/golf/actions/announcements';
 import { useChClock } from '../../lib/use-clock';
@@ -114,6 +115,24 @@ export function Messages({ data }: { data: ChMessagesData }) {
     [data.viewerUserId],
   );
 
+  // Item 40: chats of two with someone who has left the team are read only. Asked once the page has landed; a read that
+  // fails leaves the composer on, and the send is refused there.
+  const [closedChats, setClosedChats] = useState<ReadonlySet<string>>(() => new Set());
+  const directIds = conversations.filter((c) => !isGroup(c)).map((c) => c.id).sort().join(',');
+  useEffect(() => {
+    if (!directIds) return;
+    let live = true;
+    const cancel = chAfterArrival(() => {
+      void getGolfClosedChats(directIds.split(',')).then(
+        (res) => live && res.success && setClosedChats(new Set(res.closed)),
+        (err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'closedChats', severity: 'low' }),
+      );
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [directIds]);
   const loadedConvs: ChConv[] = useMemo(
     () =>
       conversations.map((c) => {
@@ -131,6 +150,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           title: former ? FORMER_MEMBER : group ? c.title?.trim() || 'Group' : dir?.name ?? other?.name ?? 'Conversation',
           subtitle: former ? 'No longer on the team' : group ? '' : dir?.subtitle ?? other?.subtitle ?? '',
           ...(former ? { former: true } : {}),
+          ...(closedChats.has(c.id) ? { closed: true } : {}),
           memberIds: group ? (c.participant_ids ?? []).filter((id) => id !== data.viewerUserId) : otherId ? [otherId] : [],
           memberCount: c.participant_count ?? c.participant_ids?.length ?? 2,
           unread: c.unread_count ?? 0,
@@ -149,7 +169,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
           creatorId: c.creator_id ?? null,
         };
       }),
-    [conversations, people, data.viewerUserId, data.viewerName, marked, safety.state.blocked, safety.state.status],
+    [conversations, people, data.viewerUserId, data.viewerName, marked, closedChats, safety.state.blocked, safety.state.status],
   );
   // A one-to-one thread just made, shown at once until the list's next read carries it (F-0045).
   const [started, setStarted] = useState<ChConv | null>(null);
