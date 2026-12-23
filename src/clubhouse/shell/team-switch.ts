@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
-import { setActiveTeam } from '@/app/golf/actions/team-switcher';
+import { getOtherTeamsUnread, setActiveTeam } from '@/app/golf/actions/team-switcher';
 import type { GolfUserData } from '@/contexts/golf-user-context';
 import { normalizeTeamGender, teamGenderLabel } from '@/lib/golf/team-theme';
+import { chReport } from '../lib/track';
 import { useAction, type ActionCopy, type ActionResult } from '../lib/use-action';
 
 export interface ChTeamChoice {
@@ -35,6 +36,37 @@ export function teamSwitchFor(user: GolfUserData): ChTeamSwitch | null {
     }),
   };
 }
+
+/**
+ * The unread messages waiting on the coach's other teams, by team id, read each time the list of teams opens and never
+ * with a page (messages-20). A team whose count is 0, still on its way or could not be read is absent, so no number is
+ * drawn for it: a failed read never claims "none".
+ */
+export function useOtherTeamsUnread(open: boolean): Readonly<Record<string, number>> {
+  const [unread, setUnread] = useState<Readonly<Record<string, number>>>({});
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    // Last time's numbers may have been read since; they go before the new ones land.
+    setUnread({});
+    void (async () => {
+      try {
+        const counts = await getOtherTeamsUnread();
+        if (live) setUnread(Object.fromEntries(Object.entries(counts).flatMap(([id, n]) => (n ? [[id, n]] : []))));
+      } catch (err) {
+        // The teams are still there to switch to; only the numbers are missing.
+        chReport(err, { surface: 'shell.teamSwitch', action: 'otherTeamsUnread' });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [open]);
+  return unread;
+}
+
+/** A team's unread as it is drawn (the bell's cap) and as a screen reader says it after the team's name. */
+export const unreadCount = (n: number) => ({ shown: n > 99 ? '99+' : String(n), said: `${n} unread message${n === 1 ? '' : 's'}` });
 
 /** Why the server refused, in the coach's words. None of these is fixed by trying again. Also the bell's (CH-1003). */
 export const TEAM_SWITCH_REFUSED: Record<string, string> = {

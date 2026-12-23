@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { CountPill } from './CountPill';
 import { Icon } from './Icon';
 import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
@@ -32,6 +33,8 @@ export type MenuItem =
       caption?: string;
       /** A keyboard shortcut, right-aligned. */
       shortcut?: string;
+      /** A small count at the row's end (CountPill): a team's unread messages. */
+      count?: { shown: string; said: string };
       /** Shown but not pickable, dimmed; its caption says why. Absent elsewhere: every other menu is as it was. */
       disabled?: boolean;
     }
@@ -306,6 +309,7 @@ export function MenuItems({
             ) : (
               <span>{it.label}</span>
             )}
+            {it.count && <CountPill {...it.count} />}
             {it.shortcut && <span className="ch-menu__shortcut">{it.shortcut}</span>}
           </>
         );

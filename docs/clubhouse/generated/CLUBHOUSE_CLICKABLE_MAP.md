@@ -126,14 +126,14 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/Sidebar.tsx`
 
-- CTL-P001-035 105 `Link` "{label} {{count}|}" (link, href)
-- CTL-P001-036 196 `button` "{name}, {meta}" (button, onClick)
+- CTL-P001-035 106 `Link` "{label} {{count}|}" (link, href)
+- CTL-P001-036 204 `button` "{name}, {meta}" (button, onClick)
 
 ### `src/clubhouse/shell/TeamSwitch.tsx`
 
-- CTL-P001-037 111 `button` "{current}. Switch team" (button, onClick) CH-1813
-- CTL-P001-038 159 `button` "{label}" (button, onClick, role=option)
-- CTL-P001-039 195 `button` "{label}" (button, onClick) CH-1814
+- CTL-P001-037 113 `button` "{current}. Switch team" (button, onClick) CH-1813
+- CTL-P001-038 162 `button` "{label}" (button, onClick, role=option)
+- CTL-P001-039 202 `button` "{label}" (button, onClick) CH-1814
 
 ### `src/clubhouse/shell/TopBar.tsx`
 
@@ -3337,8 +3337,8 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/ui/Menu.tsx`
 
-- CTL-P000-020 316 `Link` "{content}" (link, onClick, href)
-- CTL-P000-021 327 `button` "{content}" (button, onClick)
+- CTL-P000-020 320 `Link` "{content}" (link, onClick, href)
+- CTL-P000-021 331 `button` "{content}" (button, onClick)
 
 ### `src/clubhouse/ui/Modal.tsx`
 
