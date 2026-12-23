@@ -1486,7 +1486,7 @@ path.ch-rt-map__shot {
 .ch-rt-pen__next {
   margin: var(--ch-space-4) 0 0;
   font: var(--ch-type-body);
-  font-weight: 600;
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 .ch-rt-pen__next:empty {

@@ -6692,7 +6692,7 @@ button.ch-trb-r {
   border: 0;
   border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
   background: none;
-  font: inherit;
+  font: var(--ch-type-body);
   text-align: start;
   cursor: pointer;
 }
