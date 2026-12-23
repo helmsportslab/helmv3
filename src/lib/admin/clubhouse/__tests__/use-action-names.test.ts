@@ -66,17 +66,14 @@ const NOT_IN_A_CONTRACT = new Set([
   'saveTeamTerm',
   // P013: the player file.
   'coachhelm.file.saveIntent',
-  // P016: the tournament screens are not in the contract yet (their actions list no component).
+  // P016: some tournament actions are not in the contract yet (they list no component).
   'tournaments.create',
-  'tournaments.dismissLink',
   'tournaments.hole',
   'tournaments.lineup.lock',
   'tournaments.lineup.publish',
   'tournaments.lineup.save',
-  'tournaments.link',
   'tournaments.reflection',
   'tournaments.roundStatus',
-  'tournaments.score',
   'tournaments.update',
 ]);
 

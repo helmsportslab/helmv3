@@ -327,7 +327,13 @@
     {
       "id": "ACT-P016-LINK-ROUND",
       "label": "Link a GolfHelm round",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx",
+      "handler": "LinkInbox (Link, Link all sure rounds and its Undo), through useAction",
+      "useAction": [
+        "tournaments.link",
+        "tournaments.linkSure",
+        "tournaments.unlinkSure"
+      ],
       "service": "src/app/golf/actions/tournaments.ts#linkTournamentRound",
       "data": [
         "golf_tournament_player_rounds"
@@ -339,7 +345,12 @@
     {
       "id": "ACT-P016-ENTER-SCORE",
       "label": "Enter a score",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LiveRound.tsx",
+      "handler": "LiveRound (Save score, and Undo of a cleared score), through useAction",
+      "useAction": [
+        "tournaments.score",
+        "tournaments.scoreUndo"
+      ],
       "service": "src/app/golf/actions/tournaments.ts#enterTournamentScore",
       "data": [
         "golf_tournament_player_rounds"
@@ -351,7 +362,11 @@
     {
       "id": "ACT-P016-DISMISS-LINK",
       "label": "Not a tournament round",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx",
+      "handler": "LinkInbox (Not a tournament round), through useAction",
+      "useAction": [
+        "tournaments.dismissLink"
+      ],
       "service": "src/app/golf/actions/tournaments.ts#dismissTournamentLink",
       "data": [
         "golf_tournament_link_dismissals"
