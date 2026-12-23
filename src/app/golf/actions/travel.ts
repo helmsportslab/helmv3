@@ -11,7 +11,7 @@ import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import { practiceTeamZone } from '@/lib/golf/practice-publish-core';
-import { notifyTrip } from '@/lib/golf/trip-notice';
+import { notifyTrip, tripOwnList, type NoticeTrip } from '@/lib/golf/trip-notice';
 import { TRIP_FACT_COLUMNS, tripChangedNotice, tripIsOver, tripPlannedNotice, tripRemovedNotice, type TripFacts, type TripNotice } from '@/lib/golf/trip-notice-words';
 
 // ============================================================================
@@ -188,7 +188,7 @@ async function eventTeamCheck(
 /** Sends a trip's notice once the answer has gone back to the coach. Nobody is told about a trip that is already over. */
 function tellTravelers(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  trip: { id: string; teamId: string; eventId: string | null; playerIds?: readonly string[] | null },
+  trip: NoticeTrip,
   facts: TripFacts,
   notice: TripNotice | null,
 ) {
@@ -585,6 +585,9 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string, tell = false) 
     return { success: false, error: 'Not authorized for this team' };
   }
 
+  // The trip's own list goes with it, so who to tell is read first.
+  const list = tell ? await tripOwnList(supabase, parsed.data) : null;
+
   const { error } = await supabase
     .from('golf_travel_itineraries')
     .delete()
@@ -597,7 +600,7 @@ async function deleteGolfTravelItineraryImpl(itineraryId: string, tell = false) 
     };
   }
 
-  if (tell) tellTravelers(supabase, { id: parsed.data, teamId: itineraryRecord.team_id, eventId: itineraryRecord.event_id }, itineraryRecord, tripRemovedNotice(itineraryRecord));
+  if (tell && list !== 'failed') tellTravelers(supabase, { id: parsed.data, teamId: itineraryRecord.team_id, eventId: itineraryRecord.event_id, list }, itineraryRecord, tripRemovedNotice(itineraryRecord));
 
   // Clubhouse addresses: the old Fairway ones only redirect now (GAP-R-14).
   revalidatePath('/golf/dashboard/team-hub');

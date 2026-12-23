@@ -51,6 +51,10 @@ export type HeldTables = {
   };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
+  /** The generated row plus the column 20261223080100 adds (on main; read by trip notices). */
+  golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
+  /** Who is on a trip whose `whole_team` is false (20261223080100). */
+  golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** Who left a group by leaving the team (20261223090500). */
   golf_conversation_departures: { conversation_id: string; user_id: string; left_at: string };
   /** What a message said before each edit (20261223090400). */
