@@ -53,7 +53,7 @@ describe('Practice reads the team’s clock, drops called-off practices and keep
     setTables();
     const load = await loadCoachPracticeHome('t1', NOW);
     if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
-    const { week, weekLine, open, drafts, published, past, copies, zone } = load.data;
+    const { week, weekLine, open, drafts, published, past, calledOff: off, copies, zone } = load.data;
     expect(zone).toBe('America/Los_Angeles');
     const day = (key: string) => week.find((t) => t.key === key)!.items.map((i) => i.time);
     // Wednesday in the team's zone, never Thursday (UTC); the all-day practice on Friday, its own date; the called-off one nowhere.
@@ -68,10 +68,22 @@ describe('Practice reads the team’s clock, drops called-off practices and keep
       ['Friday, Nov 20', 'All day · Lakeside'],
     ]);
     expect(open[1]!.minutes).toBeNull();
-    // The called-off practice's plan is in no list, and stays copyable, said as cancelled.
+    // The called-off practice's plan is in none of these lists; it has its own (PRAC-C10), and stays copyable, said as cancelled.
     expect([...drafts, ...published, ...past].map((r) => r.id)).toEqual([]);
     // Each copy carries its title, weekday and length for New plan's Repeat (RULES R3 to R5, 1 Dec 2026).
     expect(copies).toEqual([{ id: 'p-off', label: 'Lag and wedges · Thu, Nov 19 · Cancelled', title: 'Lag and wedges', weekday: 4, minutes: expect.any(Number) }]);
+    expect(off).toMatchObject([{ id: 'p-off', title: 'Lag and wedges', day: 'Thu, Nov 19', state: 'Cancelled', href: '/golf/dashboard/practice/plan/p-off' }]);
+  });
+
+  it('coach: a called-off practice keeps its row for two weeks after its day, then only its copy (PRAC-C10)', async () => {
+    setTables();
+    const states = async (now: string) => {
+      const load = await loadCoachPracticeHome('t1', new Date(now));
+      if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
+      return [(load.data.calledOff ?? []).map((r) => r.state), load.data.copies.map((c) => c.id)];
+    };
+    expect(await states('2026-12-02T15:00:00Z')).toEqual([['Cancelled'], ['p-off']]);
+    expect(await states('2026-12-04T15:00:00Z')).toEqual([[], ['p-off']]);
   });
 
   it('player: a called-off practice is not on their Practice', async () => {

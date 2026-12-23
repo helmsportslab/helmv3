@@ -34,6 +34,11 @@ export interface StationsBlock extends BlockBase {
   stations: PlanStation[];
   groupIds: string[];
   turnMin: number;
+  /**
+   * Each turn's own minutes, only once Running late has moved a rotation already under way (PRAC-C19). `turnMin` stays the length the coach
+   * set. Read it through `turnLens`: a list that doesn't match `turns` is ignored, and the builder drops it when the turns are set again.
+   */
+  turnMins?: number[];
   moveMin: number;
   turns: number;
   grid: string[][] | null;
@@ -92,12 +97,35 @@ export interface PlanDraft {
   version: number;
 }
 
-export const stationsLen = (b: Pick<StationsBlock, 'turns' | 'turnMin' | 'moveMin'>): number => b.turns * b.turnMin + (b.turns - 1) * b.moveMin;
+type TurnParts = Pick<StationsBlock, 'turns' | 'turnMin' | 'turnMins' | 'moveMin'>;
 
-/** A layout whose Stations blocks all carry `grid`: a block saved without one is on its automatic grid (null). */
+/** Every turn's minutes, in order: all `turnMin`, unless Running late gave them their own. */
+export function turnLens(b: Omit<TurnParts, 'moveMin'>): number[] {
+  const own = b.turnMins;
+  if (Array.isArray(own) && own.length === b.turns && own.every((m) => Number.isInteger(m) && m > 0)) return own;
+  return Array.from({ length: b.turns }, () => b.turnMin);
+}
+/** Minutes from the block's start to turn `t`, moves between turns included. */
+export const turnStart = (b: TurnParts, t: number): number => turnLens(b).slice(0, t).reduce((n, m) => n + m, 0) + t * b.moveMin;
+/** The one length every turn has, or null when they differ: nothing may then say "20 min turns". */
+export function evenTurn(b: Omit<TurnParts, 'moveMin'>): number | null {
+  const lens = turnLens(b);
+  return lens.every((m) => m === lens[0]) ? (lens[0] ?? b.turnMin) : null;
+}
+/** The block with its turns back to one length: what every edit of its turns starts from. */
+export function evenTurns(b: StationsBlock): StationsBlock {
+  if (!b.turnMins) return b;
+  const { turnMins: _own, ...rest } = b;
+  return { ...rest, len: stationsLen(rest) };
+}
+
+export const stationsLen = (b: TurnParts): number => turnStart(b, b.turns) - b.moveMin;
+
+/** A layout whose blocks carry the keys the app reads: a Stations block saved without `grid` is on its automatic one (null), and an Own work block without `lines` has none. */
 function withGrids(layout: PlanLayout): PlanLayout {
-  if (!layout.blocks.some((x) => x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined)) return layout;
-  return { ...layout, blocks: layout.blocks.map((x) => (x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined ? { ...x, grid: null } : x)) };
+  const bare = (x: PlanBlock) => (x.kind === 'stations' && (x as Partial<StationsBlock>).grid === undefined) || (x.kind === 'own' && !(x as { lines?: unknown }).lines);
+  if (!layout.blocks.some(bare)) return layout;
+  return { ...layout, blocks: layout.blocks.map((x): PlanBlock => (!bare(x) ? x : x.kind === 'stations' ? { ...x, grid: null } : ({ ...x, lines: {} } as PlanBlock))) };
 }
 
 export function parsePlanBody(json: unknown): PlanBodyV2 | null {
@@ -230,6 +258,20 @@ export function restoreLiveBody(draft: PlanBodyV2, live: PlanBodyV2, lines: read
   return { ...live, variants };
 }
 
+/**
+ * A draft as the plan runs now (PRAC-C12): with the rain plan on, its rain layout stands where every reader looks (`main`). For the
+ * plan row's own body only. A version body holds the one layout it was published from, already in `main`.
+ */
+export function activeBody(body: PlanBodyV2, variant: string | null | undefined): PlanBodyV2 {
+  return variant === 'rain' && body.variants.rain ? { ...body, variants: { main: body.variants.rain, rain: null } } : body;
+}
+
+/** An edit made on `activeBody` back in the draft, in the layout it came from: a change on a rain day never overwrites the dry plan. */
+export function withActiveLayout(draft: PlanBodyV2, variant: string | null | undefined, edited: PlanBodyV2): PlanBodyV2 {
+  if (variant !== 'rain' || !draft.variants.rain) return edited;
+  return { ...edited, variants: { main: draft.variants.main, rain: edited.variants.main } };
+}
+
 /** The automatic rotation: [turn][station] = group id or ''. Each group moves one station a turn. */
 export function autoGrid(b: Pick<StationsBlock, 'stations' | 'groupIds' | 'turns'>): string[][] {
   const n = b.stations.length;
@@ -255,6 +297,11 @@ export interface PathStop {
   stationId?: string;
 }
 
+/** What a player left out of a course block's pairings reads, where their tee would be. */
+export const NO_PAIRING = 'No pairing yet';
+/** On a course block that has pairings, a player in none of them. A player's own copy keeps every pairing (the others empty), so this reads the same there. */
+export const leftOutOfPairings = (b: PlanBlock | undefined, playerId: string): boolean => b?.kind === 'course' && b.pairings.length > 0 && !b.pairings.some((p) => p.players.includes(playerId));
+
 /** A player's stops: the only thing a player's copy is built from. */
 export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, layout: PlanLayout = body.variants.main): PathStop[] {
   const group = body.groups.find((g) => g.players.includes(playerId)) ?? null;
@@ -268,14 +315,15 @@ export function pathFor(body: PlanBodyV2, playerId: string, eventStart: Date, la
     if (b.kind === 'team' || b.kind === 'break') out.push(stop(b.place || body.place));
     else if (b.kind === 'own') out.push(stop(b.place || body.place, start, end, b.lines[playerId] ?? ''));
     else if (b.kind === 'course') {
-      if (!b.pairings.length || b.pairings.some((p) => p.players.includes(playerId))) out.push(stop(`Holes ${b.holeFrom} to ${b.holeTo}`));
+      // PRAC-C21: a player no pairing names still goes to the holes with the team. Before, the block vanished from their practice.
+      out.push(stop(`Holes ${b.holeFrom} to ${b.holeTo}`, start, end, leftOutOfPairings(b, playerId) ? [NO_PAIRING, b.note].filter(Boolean).join(' · ') : b.note));
     } else if (group) {
       gridOf(b).forEach((row, t) => {
         const i = row.indexOf(group.id);
         const station = i >= 0 ? b.stations[i] : undefined;
         if (!station) return;
-        const s = start + t * (b.turnMin + b.moveMin) * 60_000;
-        out.push({ ...stop(station.place, s, s + b.turnMin * 60_000, station.note), stationId: station.id });
+        const s = start + turnStart(b, t) * 60_000;
+        out.push({ ...stop(station.place, s, s + (turnLens(b)[t] ?? b.turnMin) * 60_000, station.note), stationId: station.id });
       });
     }
   }
@@ -292,20 +340,6 @@ export const totalMinutes = (l: PlanLayout): number => l.blocks.reduce((s, b) =>
 
 export function bringList(body: PlanBodyV2): Array<{ item: string; qty: number }> {
   return body.bring;
-}
-
-/** Minutes per kind, from each block's drills. Routine blocks and blocks with no known kind are left out. */
-export function mixMinutes(body: PlanBodyV2, kinds: ReadonlyMap<string, DrillKind>): Record<DrillKind, number> {
-  const mix: Record<DrillKind, number> = { skill: 0, random: 0, pressure: 0 };
-  const add = (d: DrillRef | null | undefined, min: number) => {
-    const k = d ? kinds.get(`${d.src}:${d.id}`) : undefined;
-    if (k) mix[k] += min;
-  };
-  for (const b of body.variants.main.blocks) {
-    if (b.kind === 'team') add(b.drill, b.len);
-    if (b.kind === 'stations') b.stations.forEach((s) => add(s.drill, b.turnMin * b.turns));
-  }
-  return mix;
 }
 
 export interface PlanProblem {
@@ -357,17 +391,22 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
       for (const id of b.groupIds) if (!body.groups.some((g) => g.id === id)) errors.push({ code: 'CH-17104', message: `${groupName(id)} has no players.`, blockId: b.id });
       gridOf(b).forEach((row, t) => {
         const seen = new Set<string>();
-        const s = start + t * (b.turnMin + b.moveMin) * 60_000;
+        const s = start + turnStart(b, t) * 60_000;
         row.forEach((g, i) => {
           if (g && seen.has(g)) errors.push({ code: 'CH-17101', message: `${groupName(g)} is at two stations at ${ctx.eventStart ? clock(new Date(s), zone) : `turn ${t + 1}`}.`, blockId: b.id });
           if (g) seen.add(g);
           const coach = b.stations[i]?.coach ?? null;
-          mark(coach, s, s + b.turnMin * 60_000, b.id);
+          mark(coach, s, s + (turnLens(b)[t] ?? b.turnMin) * 60_000, b.id);
         });
       });
     } else {
       if (b.kind === 'course' && (!b.holeFrom || !b.holeTo || b.holeFrom > b.holeTo)) errors.push({ code: 'CH-17114', message: 'Pick the holes for Course.', blockId: b.id });
       mark(b.coach, start, start + b.len * 60_000, b.id);
+      const left = b.kind === 'course' ? body.players.filter((p) => leftOutOfPairings(b, p)) : [];
+      if (left.length) {
+        const first = ctx.names?.get(left[0]!) ?? 'A player';
+        warnings.push({ code: 'CH-17118', message: left.length === 1 ? `${first} isn’t in a pairing.` : `${first} and ${left.length === 2 ? (ctx.names?.get(left[1]!) ?? '1 other') : `${left.length - 1} others`} aren’t in a pairing.`, blockId: b.id });
+      }
     }
     at += b.len * 60_000;
     // Each block that ends after practice does is named, so the row can say so (audit 1 Dec 2026, C). The plan's total line follows the loop.
@@ -421,36 +460,95 @@ function keyedStops(stops: readonly PathStop[]): Map<string, PathStop> {
   );
 }
 
+/** Where a stop is, in the words a line uses for it. */
+const stopName = (s: PathStop): string => s.place || s.title;
+
+/**
+ * The two versions are different layouts (the dry plan and its rain plan): no block is in both. Every block of a rain plan has an
+ * id of its own, so ids say nothing about which stop is which.
+ */
+function otherLayout(prev: PlanBodyV2, next: PlanBodyV2): boolean {
+  const ids = new Set(prev.variants.main.blocks.map((b) => b.id));
+  return ids.size > 0 && next.variants.main.blocks.length > 0 && !next.variants.main.blocks.some((b) => ids.has(b.id));
+}
+
+/**
+ * Each new stop with the stop it was before. Within one layout the ids say so. Between two layouts a player only knows what they
+ * see, so stops pair by that, the closest first: the same stop at the same time, then the same work in the same place at another
+ * time (a block was added or left out before it), then the place, then whatever they had at that time. PRAC-C12: by id, a switch
+ * to an exact copy told every player that every stop was new.
+ */
+function pairStops(before: readonly PathStop[], after: readonly PathStop[], swapped: boolean, drills: { prev: ReadonlyMap<string, PlanBlock>; next: ReadonlyMap<string, PlanBlock> }): Map<PathStop, PathStop> {
+  const pairs = new Map<PathStop, PathStop>();
+  if (!swapped) {
+    const old = keyedStops(before);
+    for (const [key, s] of keyedStops(after)) if (old.has(key)) pairs.set(s, old.get(key)!);
+    return pairs;
+  }
+  const what = (from: ReadonlyMap<string, PlanBlock>, s: PathStop): string => stopDrill(from, s) || s.title;
+  const time = (o: PathStop, s: PathStop) => o.start.getTime() === s.start.getTime();
+  const name = (o: PathStop, s: PathStop) => stopName(o) === stopName(s);
+  const work = (o: PathStop, s: PathStop) => what(drills.prev, o) === what(drills.next, s);
+  const taken = new Set<PathStop>();
+  const closest: Array<(o: PathStop, s: PathStop) => boolean> = [(o, s) => time(o, s) && name(o, s) && work(o, s), (o, s) => name(o, s) && work(o, s), (o, s) => time(o, s) && name(o, s), name, time];
+  for (const same of closest) {
+    for (const s of after) {
+      const old = pairs.has(s) ? undefined : before.find((o) => !taken.has(o) && same(o, s));
+      if (!old) continue;
+      pairs.set(s, old);
+      taken.add(old);
+    }
+  }
+  return pairs;
+}
+
 const bringWords = (bring: PlanBodyV2['bring']): string => bring.map((b) => (b.qty > 1 ? `${b.qty} ${b.item}` : b.item)).join(', ');
 const bringKey = (bring: PlanBodyV2['bring']): string => bring.map((b) => `${b.item.trim().toLowerCase()}|${b.qty}`).sort().join('\n');
+
+/** When a player has to be there (PRAC-C5): the start less the minutes the coach asked for. Null when that is the start itself. */
+export function arriveAt(body: Pick<PlanBodyV2, 'arrivalBufferMin'>, eventStart: Date): Date | null {
+  return body.arrivalBufferMin > 0 ? new Date(eventStart.getTime() - body.arrivalBufferMin * 60_000) : null;
+}
 
 /** One player's lines between two versions. One line per stop: where to be comes before when, and when before what. */
 function playerLines(prev: PlanBodyV2, next: PlanBodyV2, player: string, eventStart: Date, zone: string, drills: { prev: ReadonlyMap<string, PlanBlock>; next: ReadonlyMap<string, PlanBlock> }): string[] {
   const lines: string[] = [];
-  if (prev.arrivalBufferMin !== next.arrivalBufferMin) lines.push(`Be there at ${clock(new Date(eventStart.getTime() - next.arrivalBufferMin * 60_000), zone)}`);
+  if (prev.arrivalBufferMin !== next.arrivalBufferMin) lines.push(`Be there at ${clock(arriveAt(next, eventStart) ?? eventStart, zone)}`);
   const was = prev.groups.find((g) => g.players.includes(player));
   const now = next.groups.find((g) => g.players.includes(player));
   // A group remade with the same name, or renamed with the same players, is the same group to a player.
   if (now && was && now.id !== was.id && now.name !== was.name) lines.push(`You’re in Group ${now.name} now`);
-  const before = keyedStops(pathFor(prev, player, eventStart));
-  const after = keyedStops(pathFor(next, player, eventStart));
-  for (const [key, s] of after) {
-    const old = before.get(key);
-    const at = s.place || s.title;
+  const before = pathFor(prev, player, eventStart);
+  const after = pathFor(next, player, eventStart);
+  const swapped = otherLayout(prev, next);
+  const pairs = pairStops(before, after, swapped, drills);
+  for (const s of after) {
+    const old = pairs.get(s);
+    const at = stopName(s);
     const start = clock(s.start, zone);
     const own = drills.next.get(s.blockId)?.kind === 'own';
     if (!old) lines.push(`${at} is new at ${start}`);
-    else if (old.place !== s.place) lines.push(`Go to ${at} at ${start}, not ${old.place || old.title}`);
+    // A block's own title is wording, but two layouts' blocks with no place are only told apart by it.
+    else if (old.place !== s.place || (swapped && stopName(old) !== at)) lines.push(`Go to ${at} at ${start}, not ${stopName(old)}`);
     else if (old.start.getTime() !== s.start.getTime()) lines.push(`${at} moved to ${start}`);
     else if (old.end.getTime() !== s.end.getTime()) lines.push(`${at} now ends at ${clock(s.end, zone)}`);
     else if (stopDrill(drills.prev, old) !== stopDrill(drills.next, s)) lines.push(`New drill at ${at}, ${start}`);
+    else if (swapped && old.title !== s.title && !stopDrill(drills.next, s)) lines.push(`${s.title} at ${at}, ${start}`);
+    // Being paired, or no longer being, changes who a player tees off with: it is told, though the holes are the same.
+    const alone = { was: !!old && leftOutOfPairings(drills.prev.get(old.blockId), player), now: leftOutOfPairings(drills.next.get(s.blockId), player) };
+    const block = drills.next.get(s.blockId);
+    if (old && alone.now && !alone.was) lines.push(`You have no pairing for ${at} yet`);
+    else if (old && alone.was && !alone.now && block?.kind === 'course' && block.pairings.length) lines.push(`You’re in a pairing for ${at} now`);
     // Never the words of the line: `p_changes` is kept with the version for the whole team, and own work is one player's.
-    if (own && (old?.note ?? '') !== s.note) {
+    // Paired across layouts, the stop before may be a team block: its note was never this player's own work.
+    const ownWas = old && drills.prev.get(old.blockId)?.kind === 'own' ? old.note : '';
+    if (own && ownWas !== s.note) {
       if (s.note) lines.push('You have new own work');
-      else if (old?.note) lines.push('Your own work was taken off the plan');
+      else if (ownWas) lines.push('Your own work was taken off the plan');
     }
   }
-  for (const [key, s] of before) if (!after.has(key)) lines.push(`${s.place || s.title} is off the plan`);
+  const kept = new Set(pairs.values());
+  for (const s of before) if (!kept.has(s)) lines.push(`${stopName(s)} is off the plan`);
   if (bringKey(prev.bring) !== bringKey(next.bring)) lines.push(next.bring.length ? `Bring ${bringWords(next.bring)}` : 'Nothing to bring now');
   return [...new Set(lines)];
 }

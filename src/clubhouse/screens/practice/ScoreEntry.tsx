@@ -52,14 +52,14 @@ const scoringOf = (f: ScoreFormat): Pick<DrillResult, 'format' | 'attempts'> => 
 const shownFor = (format: ScoreFormat, r: DrillResult | undefined): string => (r && sameFormat(r, format) ? shown(r) : '');
 
 /** The value keys: −, the number, + ("of 10" for makes), and quick adds for a points drill's outcomes. */
-export function ScoreKeypad({ format, outcomes = [], text, onText, label }: { format: ScoreFormat; outcomes?: ScoredDrill['outcomes']; text: string; onText: (s: string) => void; label: string }) {
+export function ScoreKeypad({ format, outcomes = [], text, onText, label, from }: { format: ScoreFormat; outcomes?: ScoredDrill['outcomes']; /** Where the keys start with nothing typed; shown faint until then. */ from?: number; text: string; onText: (s: string) => void; label: string }) {
   const n = typed(text);
-  const step = (by: number) => onText(String(clampScore(format, (Number.isNaN(n) ? 0 : n) + by)));
+  const step = (by: number) => onText(String(clampScore(format, (Number.isNaN(n) ? (from ?? 0) : n) + by)));
   return (
     <div className="ch-prc-score__keys">
       <div className="ch-prc-score__pad">
         <IconButton data-ctl="CTL-P017-159" icon={Minus} label="One less" variant="secondary" size="lg" onClick={() => step(-1)} />
-        <Input kind="numeric" className="ch-input ch-num ch-prc-score__val" pattern="-?[0-9]*" enterKeyHint="done" aria-label={label} value={text} onChange={(e) => onText(e.target.value)} onFocus={(e) => e.target.select()} />
+        <Input kind="numeric" className="ch-input ch-num ch-prc-score__val" pattern="-?[0-9]*" enterKeyHint="done" aria-label={label} placeholder={from === undefined ? undefined : String(from)} value={text} onChange={(e) => onText(e.target.value)} onFocus={(e) => e.target.select()} />
         {format.type === 'makes' && <span className="ch-prc-score__of ch-num">of {format.attempts}</span>}
         <IconButton data-ctl="CTL-P017-160" icon={Plus} label="One more" variant="secondary" size="lg" onClick={() => step(1)} />
       </div>
@@ -290,28 +290,73 @@ export interface ScoresOpen {
   now: number;
 }
 
-/**
- * A player's own scores on their plan: one row per scored drill, with their last few before this practice. Before it starts
- * (PRAC-C17) the rows say what will be scored and nothing can be typed; they open by themselves at the start.
- */
-export function PlayerScores({ planId, playerId, drills, results, opens = null, userId = null, preview = false }: { planId: string; playerId: string; drills: ScoredDrill[]; results: DrillResult[]; opens?: ScoresOpen | null; /** Who is signed in: with no signal their score is kept on this phone under them (PRAC-C6). */ userId?: string | null; preview?: boolean }) {
+/** A player's scored drills on one plan: what a stop needs to take a score. */
+export interface PlayerScoring {
+  planId: string;
+  playerId: string;
+  drills: ScoredDrill[];
+  results: DrillResult[];
+  /** When scores open; null where they already have. */
+  opens?: ScoresOpen | null;
+  /** Who is signed in: with no signal their score is kept on this phone under them (PRAC-C6). */
+  userId?: string | null;
+  preview?: boolean;
+}
+
+/** Before practice starts (PRAC-C17): what is scored shows, nothing can be typed, and it opens by itself at the start. */
+export function useScoresEarly(opens: ScoresOpen | null | undefined): boolean {
   const ticking = useNow(15_000, { onVisible: true });
-  if (!drills.length) return null;
-  const early = !!opens && (ticking?.getTime() ?? opens.now) < opens.at;
+  return !!opens && (ticking?.getTime() ?? opens.now) < opens.at;
+}
+
+function drillProps(scoring: PlayerScoring, d: ScoredDrill, early: boolean) {
+  const { planId, playerId, results, opens = null, userId = null, preview = false } = scoring;
   const { today, earlier } = planScores(results, { planId, startsAt: opens?.at ?? null });
+  return { planId, playerId, drill: d, today: today.find((r) => r.drillId === d.drillId && r.blockId === d.blockId), earlier: earlier.filter((r) => r.drillId === d.drillId), early, userId, keptKey: keyFor(userId, planId), preview };
+}
+
+/** One scored drill, at its own stop (PRAC-C15). `named` when the stop doesn't already say the drill's name. */
+export function StopScore({ scoring, drill, named = false }: { scoring: PlayerScoring; drill: ScoredDrill; named?: boolean }) {
+  const early = useScoresEarly(scoring.opens);
+  return (
+    <div className="ch-prc-score is-stop" role="group" aria-label={`Your score: ${drill.name}`}>
+      <PlayerDrill {...drillProps(scoring, drill, early)} named={named} />
+    </div>
+  );
+}
+
+/** A stop's row on a computer, where the score itself is beside it: that it is scored, or that a score of theirs still isn't saved. */
+export function StopScoreMark({ scoring, drill }: { scoring: PlayerScoring; drill: ScoredDrill }) {
+  const keptKey = keyFor(scoring.userId ?? null, scoring.planId);
+  const mine = (k: { blockId: string; drillId: string; playerId: string }) => k.blockId === drill.blockId && k.drillId === drill.drillId && k.playerId === scoring.playerId;
+  const refused = useRefusedScores(keptKey).some(mine);
+  const kept = useKeptScores(keptKey).some(mine);
+  return <span className={'who' + (refused ? ' is-refused' : '')}>{refused ? 'Score not saved' : kept ? 'Score waiting to send' : 'Scored drill'}</span>;
+}
+
+/** Said once for a plan's scores: when they open, and who sees them. */
+export function ScoresNote({ opens }: { opens?: ScoresOpen | null }) {
+  const early = useScoresEarly(opens);
+  return <p className="ch-prc-score__note">{early && `Scores open at ${opens!.time}. `}Only you and your coaches see your scores.</p>;
+}
+
+/** The scored drills none of the player's stops hold, as rows of their own under the stops. */
+export function PlayerScores(scoring: PlayerScoring) {
+  const early = useScoresEarly(scoring.opens);
+  if (!scoring.drills.length) return null;
   return (
     <section className="art ch-prc-score is-player" aria-label="Your scores" data-ch="player-scores">
       <h2 className="ch-prc-score__title">Your scores</h2>
-      {early && <p className="ch-prc-score__opens">Scores open at {opens.time}</p>}
-      {drills.map((d) => (
-        <PlayerDrill key={`${d.blockId}:${d.drillId}`} planId={planId} playerId={playerId} drill={d} today={today.find((r) => r.drillId === d.drillId && r.blockId === d.blockId)} earlier={earlier.filter((r) => r.drillId === d.drillId)} early={early} userId={userId} keptKey={keyFor(userId, planId)} preview={preview} />
+      {early && <p className="ch-prc-score__opens">Scores open at {scoring.opens!.time}</p>}
+      {scoring.drills.map((d) => (
+        <PlayerDrill key={`${d.blockId}:${d.drillId}`} {...drillProps(scoring, d, early)} />
       ))}
       <p className="ch-prc-score__note">Only you and your coaches see your scores.</p>
     </section>
   );
 }
 
-function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, keptKey, preview }: { planId: string; playerId: string; drill: ScoredDrill; today: DrillResult | undefined; earlier: DrillResult[]; early: boolean; userId: string | null; keptKey: string | null; preview: boolean }) {
+function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, keptKey, preview, named = true }: { named?: boolean; planId: string; playerId: string; drill: ScoredDrill; today: DrillResult | undefined; earlier: DrillResult[]; early: boolean; userId: string | null; keptKey: string | null; preview: boolean }) {
   const toast = useToast();
   const alive = useAlive();
   const entry = { blockId: drill.blockId, drillId: drill.drillId, playerId };
@@ -355,12 +400,14 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, k
     setEntered({ ...scoreNow(value), at: Date.now() });
     setText(null);
   };
+  // PRAC-C15: the keys count on from their last score under the same scoring. A drill tallied by its points starts from nothing.
+  const last = drill.outcomes.length ? undefined : earlier.find((r) => sameFormat(r, drill.format));
   return (
     <div className="ch-prc-score__row">
       <p className="ch-prc-score__what">
-        <b>{drill.name}</b> <span>{[formatWords(drill.format), drill.format.best].filter(Boolean).join(' · ')}</span>
+        {named && <b>{drill.name}</b>} <span>{[formatWords(drill.format), drill.format.best].filter(Boolean).join(' · ')}</span>
       </p>
-      {!early && <ScoreKeypad format={drill.format} outcomes={drill.outcomes} text={text} onText={setText} label={`Your score for ${drill.name}`} />}
+      {!early && <ScoreKeypad format={drill.format} outcomes={drill.outcomes} text={text} onText={setText} from={last?.value} label={`Your score for ${drill.name}`} />}
       {(!early || saved) && (
         <div className="ch-prc-score__act">
           {saved && (early || !current) ? <span className="ch-prc-score__ok ch-num">{savedWords(saved)}</span> : unchanged && !kept && <span className="ch-prc-score__ok">Saved</span>}

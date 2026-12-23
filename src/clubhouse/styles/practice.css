@@ -241,7 +241,8 @@ span.ch-prc-tile__it {
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-22);
 }
-.ch-prc-next .ch-prc-next__w {
+.ch-prc-next .ch-prc-next__w,
+.ch-prc-next .ch-prc-next__c {
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
 }
@@ -416,6 +417,7 @@ span.ch-prc-tile__it {
   white-space: nowrap;
 }
 .ch-prc-row__w,
+.ch-prc-row__c,
 .ch-prc-row__l,
 .ch-prc-row__f {
   font: var(--ch-type-13);
@@ -1432,6 +1434,35 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
 .ch-prc-facts dd {
   margin: 0;
   color: var(--ch-text-primary);
+}
+
+/* PRAC-C4: the drill a player opens from their stop. The set-up is the printed plan's drawing in the page's own ink, so it reads in dark. */
+.ch-prc-dsheet {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-prc-dsheet .ch-prt-dia {
+  padding-block: 0;
+  border: 0;
+  stroke: var(--ch-text-primary);
+}
+.ch-prc-dsheet .ch-prt-dia .s {
+  fill: var(--ch-well-bg-flat);
+  fill-opacity: 1;
+}
+.ch-prc-dsheet .ch-prt-dia .f {
+  fill: var(--ch-text-primary);
+}
+.ch-prc-dsheet__video {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: var(--ch-type-callout);
+  color: var(--ch-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The bank. */
@@ -3265,6 +3296,9 @@ button.ch-prc-row {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
+}
+.ch-prc-plynow__drill {
+  justify-self: start;
 }
 .ch-prc-plynow__big {
   font: var(--ch-type-title);

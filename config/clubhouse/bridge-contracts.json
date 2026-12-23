@@ -19398,6 +19398,17 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130656,
+    "page": "P013",
+    "category": 6,
+    "item": 56,
+    "name": "PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED",
+    "chCode": "CH-13287",
+    "meaning": "Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130690,
     "page": "P013",
     "category": 6,
@@ -24809,6 +24820,28 @@
     "name": "A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED",
     "chCode": "CH-17117",
     "meaning": "A cancelled practice's plan is published",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170513,
+    "page": "P017",
+    "category": 5,
+    "item": 13,
+    "name": "A_PLAYER_AT_THE_PRACTICE_IS_IN",
+    "chCode": "CH-17118",
+    "meaning": "A player at the practice is in no pairing of a Course block",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/practice.md"
+  },
+  {
+    "id": 170514,
+    "page": "P017",
+    "category": 5,
+    "item": 14,
+    "name": "A_PLAN_CANT_TURN_OVER_TO_ITS",
+    "chCode": "CH-17119",
+    "meaning": "A plan can't turn over to its other layout",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/practice.md"
   },

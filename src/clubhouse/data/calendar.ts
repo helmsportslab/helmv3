@@ -6,6 +6,7 @@ import { eventDaySpan, getValidTimezone } from '@/lib/calendar/timezone';
 import { classIdFromDescription, isClassEvent, stripClassTag } from '@/lib/calendar/class-events';
 import { describeRecurrenceRule, parseRecurrenceRule } from '@/lib/golf/recurrence';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
+import { planWindow, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import { spanDaysInWindow, type ChCalPlan } from '../screens/calendar/model';
 import type { ChClassTerms } from '../screens/calendar/free-check';
 import { chLogServer } from '../lib/track-server';
@@ -15,6 +16,7 @@ import { buildChangeMarks, type ChMovedAway } from '../screens/calendar/change-v
 import { classYearLabel, fullName } from './season';
 import { parseAvailability } from './availability';
 import { loadAttendanceCounts } from './attendance-counts';
+import { windowBeside } from './practice-home-time';
 import { loadRoundRefs } from './calendar-rounds';
 import { calendarTripRows, tripFits, tripsInWindowFilter, type ChTripEvent } from './calendar-trips';
 import { PROSPECT_STEP_COLUMNS, prospectStepRows } from './calendar-prospects';
@@ -415,11 +417,14 @@ export async function loadCalendar(input: {
   // ran RLS on each: 836ms mean on production for about 20 rows. By event_id it is an index read (about 10ms).
   // Chunked (chunkIds) for the URL length and paged (fetchAllRowsResult): 200 events x a full roster passes PostgREST's
   // 1,000-row cap.
-  const [attendanceRes, planAnswer, meetingCounts] = await Promise.all([
+  const [attendanceRes, planAnswer, meetingCounts, planTimes] = await Promise.all([
     readAttendance(supabase, ids),
     plansRead,
     meetingIds.length ? loadAttendanceCounts(supabase, meetingIds) : null,
+    // PRAC-C9: the own times of the shown practices' plans. A failed read leaves the calendar's time alone and is reported.
+    plansRead.then((p) => (p instanceof Map ? readPlanWindows(supabase, ids.filter((id) => p.has(id))) : null)),
   ]);
+  if (planTimes?.error) chLogServer('calendar', 'planTimes', planTimes.error, 'calendar');
   const { data: attendance, error: attendanceError } = attendanceRes;
   const plans = planAnswer === 'absent' ? null : planAnswer;
   // The plans didn't read: each practice says so where its plan shows (CH-6290), never "no plan".
@@ -484,6 +489,13 @@ export async function loadCalendar(input: {
   // The days each event is drawn on, for the trip linked to it (CAL-C14). One this viewer isn't shown, or a cancelled one, holds its
   // trip off the calendar.
   const tripEvents = new Map<string, ChTripEvent>(rows.map((r) => [r.id, { days: null }]));
+  /** A practice's plan; one that runs at its own time says when (PRAC-C9). */
+  const planOf = (r: (typeof rows)[number]): ChCalPlan | undefined => {
+    const plan = plans?.get(r.id);
+    if (!plan || plan.state === 'none') return plan;
+    const { plan: runs, differs } = planWindow(r, planTimes?.byEvent.get(r.id));
+    return differs ? { ...plan, runs: windowBeside(runs, r, timezone) } : plan;
+  };
   for (const r of rows) {
     const cls = isClassEvent(r);
     let owner: string | null = null;
@@ -521,7 +533,7 @@ export async function loadCalendar(input: {
     // nobody is invited to is the coach's own); when the count failed too, no meeting is shown (fail closed).
     if (input.role === 'player' && r.event_type === 'meeting' && !playerSeesMeeting(rsvpError ? null : !!me && invitees.includes(me), invitedCount(r.id))) continue;
     const base = {
-      ...(type === 'practice' && plans ? { plan: plans.get(r.id) ?? (input.role === 'coach' ? ({ state: 'none' } as const) : undefined) } : {}),
+      ...(type === 'practice' && plans ? { plan: planOf(r) ?? (input.role === 'coach' ? ({ state: 'none' } as const) : undefined) } : {}),
       ...(type === 'practice' && plansError ? { planFailed: true as const } : {}),
       id: r.id,
       type,

@@ -29,8 +29,11 @@ export interface ChCalPerson {
   availability?: ChAvailability;
 }
 
-/** A practice's plan (N-00 4.17). Left out with Practice off; `none` is a practice with no plan yet. */
-export type ChCalPlan = { state: 'none' } | { state: 'draft' | 'published' | 'edited'; id: string };
+/**
+ * A practice's plan (N-00 4.17). Left out with Practice off; `none` is a practice with no plan yet. `runs`: the plan's own time in
+ * words, only when it isn't the calendar's (PRAC-C9): the calendar keeps the event's time and says the plan's beside it.
+ */
+export type ChCalPlan = { state: 'none' } | { state: 'draft' | 'published' | 'edited'; id: string; runs?: string };
 
 export interface ChCalEvent {
   plan?: ChCalPlan;

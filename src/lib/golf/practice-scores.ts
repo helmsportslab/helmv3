@@ -111,6 +111,22 @@ export function planScores(results: readonly DrillResult[], plan: { planId: stri
   return { today: results.filter((r) => r.planId === plan.planId), earlier };
 }
 
+/**
+ * Where a player enters each of a plan's scored drills (PRAC-C15): at their own stop. `at` is by stop, `rest` is what no stop holds.
+ * The same drill twice in one block is one score, so it is asked for at the first of them. A station of a block the player is in
+ * but never gets to is another group's and is left out, unless they have a score there already.
+ */
+export function placeScores(stops: ReadonlyArray<{ blockId?: string; drillId?: string }>, drills: readonly ScoredDrill[], results: readonly DrillResult[], planId: string): { at: Map<number, ScoredDrill>; rest: ScoredDrill[] } {
+  const at = new Map<number, ScoredDrill>();
+  const rest: ScoredDrill[] = [];
+  for (const d of drills) {
+    const i = stops.findIndex((s) => s.blockId === d.blockId && s.drillId === d.drillId);
+    if (i >= 0) at.set(i, d);
+    else if (!stops.some((s) => s.blockId === d.blockId) || results.some((r) => r.planId === planId && r.blockId === d.blockId && r.drillId === d.drillId)) rest.push(d);
+  }
+  return { at, rest };
+}
+
 /** The database's refusals (`golf_practice_drill_result_record`), in the words a coach or player reads. */
 export function scoreErrorOf(message: string | undefined): string {
   const m = message ?? '';

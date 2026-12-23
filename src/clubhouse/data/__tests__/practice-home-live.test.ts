@@ -81,4 +81,15 @@ describe('Up next shows what players have', () => {
     expect(upNext).toMatchObject({ state: 'Draft', minutes: 90 });
     expect(upNext!.draftMinutes).toBeUndefined();
   });
+  it('while the rain plan is on, the draft is drawn and timed from it, and Up next can switch back (PRAC-C12)', async () => {
+    const both = { ...draft(block('a', 'Warm-up', 20), block('b', 'Wedges', 40)), variants: { main: { blocks: [block('a', 'Warm-up', 20)] }, rain: { blocks: [block('r', 'Indoor putting', 45)] } } };
+    set(plan({ status: 'draft', published_version: null, edited_after_publish: false, body: both, active_variant: 'rain' }));
+    const { upNext } = await home();
+    expect(upNext).toMatchObject({ minutes: 45, rain: { planId: 'p1', version: 3, active: 'rain', published: false, edited: false } });
+    expect(upNext!.rows.map((r) => r.title)).toEqual(['Indoor putting']);
+  });
+  it('a plan with no rain plan offers no switch', async () => {
+    set(plan());
+    expect((await home()).upNext!.rain).toBeUndefined();
+  });
 });

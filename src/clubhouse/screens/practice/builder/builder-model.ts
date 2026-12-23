@@ -1,5 +1,5 @@
 import { formatWith } from '../../../lib/dates';
-import { autoGrid, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { autoGrid, evenTurn, evenTurns, stationsLen, splitEvenly, type CourseBlock, type DrillRef, type PlanBlock, type PlanBodyV2, type PlanDraft, type PlanGroup, type StationsBlock, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 
 /** The builder's edits as pure functions over the plan body: no React and no server, so they are tested on their own. Every result stays inside what the save checks. */
 export type BuilderStep = 'blocks' | 'groups' | 'drills' | 'review';
@@ -77,6 +77,8 @@ export function onRoster(source: PlanBodyV2, roster: readonly string[]): PlanBod
   const groups = source.groups.map((g) => ({ ...g, players: g.players.filter((p) => active.has(p)) }));
   const blocks = blocksOf(source).map((b): PlanBlock => {
     if (b.kind === 'own') return { ...b, lines: Object.fromEntries(Object.entries(b.lines).filter(([p]) => active.has(p))) };
+    // Turns that ran long belong to the day they ran on (PRAC-C19).
+    if (b.kind === 'stations') return evenTurns(b);
     if (b.kind === 'course') return { ...b, pairings: b.pairings.map((pr) => ({ ...pr, players: pr.players.filter((p) => active.has(p)) })).filter((pr) => pr.players.length > 0) };
     return b;
   });
@@ -165,7 +167,7 @@ export function moveBlockTo(body: PlanBodyV2, id: string, to: number, key: Layou
 export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
   if (b.kind === 'stations') {
     const turnMin = Math.min(60, Math.max(5, b.turnMin + by));
-    const next = { ...b, turnMin };
+    const next = { ...evenTurns(b), turnMin };
     return { ...next, len: stationsLen(next) };
   }
   return { ...b, len: Math.min(MAX_MIN, Math.max(5, b.len + by)) };
@@ -178,7 +180,7 @@ export function stepLength(b: PlanBlock, by: -5 | 5): PlanBlock {
  */
 export function setStationsLen(b: StationsBlock, len: number): StationsBlock {
   const turns = Math.max(1, Math.floor((Math.max(5, len) + b.moveMin) / (b.turnMin + b.moveMin)));
-  const next: StationsBlock = { ...b, turns, grid: turns === b.turns ? b.grid : null };
+  const next: StationsBlock = { ...evenTurns(b), turns, grid: turns === b.turns ? b.grid : null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -202,7 +204,7 @@ export function setStationCount(b: StationsBlock, n: number, body: PlanBodyV2): 
   const stations = [...b.stations];
   while (stations.length < count) stations.push({ id: newId('s'), place: PLACES[stations.length % PLACES.length] ?? 'Range', coach: null, drill: null, note: '' });
   stations.length = count;
-  const next: StationsBlock = { ...b, stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
+  const next: StationsBlock = { ...evenTurns(b), stations, turns: count, groupIds: body.groups.map((g) => g.id).slice(0, count), grid: null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -386,7 +388,7 @@ export function clockFor(start: string, zone: string, minutes: number): string {
 }
 
 export function blockSub(b: PlanBlock): string {
-  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${fmtMinutes(b.turnMin)} turns`;
+  if (b.kind === 'stations') return `${b.stations.length} stations · ${b.groupIds.length} groups · ${evenTurn(b) === null ? b.turns : fmtMinutes(evenTurn(b)!)} turns`;
   if (b.kind === 'course') return `Holes ${b.holeFrom} to ${b.holeTo}`;
   if (b.kind === 'own') return b.place || 'Each player’s own list';
   return b.place || (b.kind === 'team' ? 'Everyone' : '');

@@ -113,7 +113,7 @@ function Broken(): ReactElement {
 describe('the player’s plan page fails a view at a time (GAP-S-10)', () => {
   it('keeps the head, the switch and Documents when Your sheet crashes', async () => {
     const { container } = render(<PlayerPractice data={DATA as never} everyone={<Broken />} />);
-    expect(screen.getByText('Range')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Range' })).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('radio', { name: 'Your sheet' }));
     expect(notice(container)!.textContent).toContain('Your sheet couldn’t be shown');
     expect(screen.getByText('Thursday practice')).toBeTruthy();

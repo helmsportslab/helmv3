@@ -5010,6 +5010,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* A practice's plan (N-00 4.17): the state on the left, the one action on the right. */
 .ch-in__sec.ch-in__plan { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .ch-in__plan-s { font: var(--ch-type-14-medium); color: var(--ch-text-secondary); }
+.ch-in__plan-s > span { display: block; font: var(--ch-type-footnote); }
 .ch-ev__warn.ch-ev__plan { background: none; box-shadow: none; color: var(--ch-text-tertiary); }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */

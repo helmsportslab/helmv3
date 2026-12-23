@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { toPlayerPlan, type DrillRef, type PathStop, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { activeBody, arriveAt, toPlayerPlan, type DrillRef, type PathStop, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { formatWith } from '../../../lib/dates';
 import { firstName } from '../../../lib/names';
 import { useChPhone } from '../../../lib/use-phone';
@@ -33,9 +33,10 @@ const stopTime = (at: Date, zone: string): string => formatWith(at, { hour: 'num
 /** What one player's copy of the plan says, in the call sheet's row style: the clock and length on the left, a tone dot, the stop, where it is. No Why, no other group's stations. */
 function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: { body: PlanBodyV2; playerId: string; name: string; eventStart: string; zone: string; layout: LayoutKey; kindOf: (d: DrillRef | null | undefined) => DayKind }) {
   // The rain plan is read by handing it in as the dry one, as validateBoth does: toPlayerPlan reads `main`.
-  const seen = useMemo(() => (layout === 'rain' && body.variants.rain ? { ...body, variants: { main: body.variants.rain, rain: null } } : body), [body, layout]);
+  const seen = useMemo(() => activeBody(body, layout), [body, layout]);
   const plan = useMemo(() => toPlayerPlan(seen, playerId, new Date(eventStart)), [seen, playerId, eventStart]);
   const blocks = layoutOf(seen, 'main').blocks;
+  const arrive = arriveAt(body, new Date(eventStart));
   const toneOf = (s: PathStop): DayKind => {
     const b = blocks.find((x) => x.id === s.blockId);
     return b ? blockTone(b, kindOf) : 'plain';
@@ -45,6 +46,7 @@ function PlayerPlan({ body, playerId, name, eventStart, zone, layout, kindOf }: 
       <p className="ch-prb-pv-meta">
         {plan.group && <b>Group {plan.group}</b>}
         {plan.group && ' · '}Starts {clockWithMeridiem(new Date(eventStart), zone)}
+        {arrive && ` · Be there at ${clockWithMeridiem(arrive, zone)}`}
       </p>
       {plan.focus && <p className="ch-prb-pv-focus">{plan.focus}</p>}
       {plan.stops.length === 0 ? (

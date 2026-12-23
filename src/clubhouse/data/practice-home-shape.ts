@@ -2,13 +2,15 @@ import type { PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model
 import type { PlayerStop } from '../screens/coachhelm/plan/player/PlayerPractice';
 
 /** What Practice draws: plain data, so a preview can hand it over without a read. */
-export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done';
+export type ChPracticeState = 'No plan' | 'Draft' | 'Published' | 'Edits not published' | 'Done' | 'Cancelled';
 
 export interface ChPracticeRow {
   id: string;
   day: string;
   title: string;
   time: string;
+  /** PRAC-C9: what the calendar says, when the plan runs at another time: "Wed, Nov 18 · 3:00 to 5:00 PM", the time alone on the same day. */
+  onCalendar?: string;
   /** The first two blocks in words, "2:00 Warm-up · 2:15 Short game". */
   line: string;
   state: ChPracticeState;
@@ -35,8 +37,10 @@ export interface ChPracticeEvent {
   detail: string;
   title: string;
   place: string;
-  /** An all-day practice can't be planned until it has times (CH-13181). */
+  /** An all-day practice has no times yet: New plan asks for them and saves them with the plan (CH-13181). */
   allDay: boolean;
+  /** An all-day entry over more than one day: one start and end can't stand for it, so its times are set on the calendar. */
+  severalDays?: boolean;
   /** The calendar's window in minutes, when the practice has an end: what "How long" offers when CoachHelm drafts it. */
   minutes?: number | null;
   /** Its day and start on the team's wall clock (`YYYY-MM-DD`, `HH:mm`): New plan extends a practice to fit a longer plan (RULES R4). */
@@ -53,9 +57,21 @@ export interface ChPracticeTile {
   items: Array<{ time: string; state: ChPracticeState; href: string | null; eventId: string | null; hasPlan?: boolean; title?: string; place?: string }>;
 }
 
+/** A plan that has a rain layout: which one is on, and what the switch needs (PRAC-C12). */
+export interface ChPlanRain {
+  planId: string;
+  version: number;
+  active: 'main' | 'rain';
+  published: boolean;
+  /** Edits not published: the switch waits for them. */
+  edited: boolean;
+}
+
 export interface ChPracticeUpNext {
   title: string;
   when: string;
+  /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
+  onCalendar?: string;
   /** `min`: the block's length, so the card can draw the day to scale. */
   rows: Array<{ time: string; title: string; place: string; min?: number }>;
   /** The day's strip as the builder draws it: a stretch a block (a rotation's stations each their own), in its drill's kind. Left out, the card draws a stretch a row, plain. */
@@ -74,6 +90,8 @@ export interface ChPracticeUpNext {
   planHref: string | null;
   editHref: string | null;
   eventId: string | null;
+  /** The plan has a rain layout: the coach turns it over from here. */
+  rain?: ChPlanRain;
   /**
    * PRAC-1 (owner pick A, 3 Dec 2026): a published plan inside Run's window (from 2 hours before its start) carries what Run reads,
    * so Up next becomes On now on the day. The live version only (R13), never the draft; left out otherwise, or when the live
@@ -87,12 +105,16 @@ export interface ChPracticeHome {
   /** "Thursday, Nov 5": what a phone's context line says under the title. */
   teamName: string;
   week: ChPracticeTile[];
-  /** "9 h 30 of practice this week"; null with none. */
+  /** "9 h 30 of practice this week", or "4 h on the calendar this week · 3 h 20 planned"; null with none. */
   weekLine: string | null;
+  /** PRAC-C9: the two totals apart, in minutes: the calendar's practices, and the blocks of the plans that run this week. */
+  weekMinutes?: { calendar: number; planned: number };
   upNext: ChPracticeUpNext | null;
   drafts: ChPracticeRow[];
   published: ChPracticeRow[];
   past: ChPracticeRow[];
+  /** Plans of practices the coach called off: still to come, or within two weeks after their day. Players can’t open these (PRAC-C10). */
+  calledOff?: ChPracticeRow[];
   /** This and next week's practices without a plan, for New plan. */
   open: ChPracticeEvent[];
   /** Plans to copy, newest first: their bodies stay on the server until picked. Title, weekday and minutes pick and size the repeat (RULES R3 to R5). */
@@ -119,8 +141,12 @@ export interface ChPlayerPracticeNext {
   /** PRAC-6: the plan, for the player's own work under the card; and the team's clock, for the stop's end. */
   planId?: string;
   zone?: string;
+  /** When it starts, epoch ms: a score from before it is a last one (PRAC-C15). */
+  startsAt?: number;
   title: string;
   when: string;
+  /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
+  onCalendar?: string;
   context: string;
   /** The plan's focus line, and the player's own group: the same two lines their plan page leads with. */
   focus?: string;

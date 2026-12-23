@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The publish action against a stand-in for Supabase. It reads the same column names the migration creates, so a wrong column fails here as it does on the database. The RPC itself is not run. */
-const COLUMNS = ['id', 'title', 'body', 'event_id', 'version', 'published_version'];
+const COLUMNS = ['id', 'title', 'body', 'event_id', 'version', 'published_version', 'active_variant'];
 const rpc = vi.fn();
 let plan: Record<string, unknown>;
 let liveBody: unknown;
@@ -66,6 +66,15 @@ describe('publishPracticePlan', () => {
     expect(vi.mocked(fanOutPracticePlan).mock.calls[0]![2]).toBe('published');
   });
 
+  it('the first alert says when to be there, not only when it starts (PRAC-C5)', async () => {
+    rpc.mockResolvedValue(published(1, true));
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' });
+    expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls.at(-1)!)).toMatch(/2:00\sPM, be there at 1:45\sPM · You start on Range/);
+    plan = { ...plan, body: { ...nested('Range'), arrivalBufferMin: 0 } };
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' });
+    expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls.at(-1)!)).toMatch(/2:00\sPM · You start on Range/);
+  });
+
   it('a republish diffs against the frozen version and sends the RPC strings', async () => {
     plan = { ...plan, version: 4, published_version: 1, body: nested('Back green') };
     liveBody = frozen('Range');
@@ -86,6 +95,21 @@ describe('publishPracticePlan', () => {
     await publishPracticePlan({ planId: 'plan-1', expectedVersion: 4, notify: 'now' });
     expect(rpc.mock.calls[0]![1]).toMatchObject({ p_changes: [], p_notified: false });
     expect(fanOutPracticePlan).not.toHaveBeenCalled();
+  });
+
+  it('with the rain plan on, the rain layout is what is compared and told (PRAC-C12)', async () => {
+    plan = { ...plan, version: 5, published_version: 1, active_variant: 'rain', body: { ...nested('Range'), variants: { main: { blocks: [block('Range')] }, rain: { blocks: [block('Indoor bay')] } } } };
+    liveBody = frozen('Range');
+    rpc.mockResolvedValue(published(2, false));
+    await publishPracticePlan({ planId: 'plan-1', expectedVersion: 5, notify: 'now' });
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_notified: true });
+    expect(JSON.stringify(vi.mocked(fanOutPracticePlan).mock.calls[0]![3])).toContain('Indoor bay');
+  });
+
+  it('with the rain plan on, a rain layout with nothing in it is refused (PRAC-C12)', async () => {
+    plan = { ...plan, active_variant: 'rain', body: { ...nested('Range'), variants: { main: { blocks: [block('Range')] }, rain: { blocks: [] } } } };
+    expect(await publishPracticePlan({ planId: 'plan-1', expectedVersion: 1, notify: 'now' })).toMatchObject({ success: false, code: 'CH-17116' });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   describe('who a republish tells (PRAC-C1)', () => {

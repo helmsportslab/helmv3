@@ -7,6 +7,7 @@ import { isPracticeMissing } from '@/lib/golf/practice-errors';
 import { loadActiveRosterResult } from '@/lib/coachhelm/v3/chat/context';
 import { parsePlanBody, type DrillKind, type PlanArea } from '@/lib/coachhelm/v3/practice-plan/model';
 import { AREA_WORDS } from '../screens/practice/starters';
+import { levelsLine } from './player-drill';
 import { chLogServer } from '../lib/track-server';
 import type { ChDrillDetail, ChDrillRow, ChLibraryLoad, ChPracticeGroup, ChPracticeTemplate, ChRosterRow } from './practice-library-shape';
 
@@ -30,10 +31,6 @@ interface TeamDrillFull {
   archived_at: string | null;
 }
 
-function levelsLine(l: TeamDrillFull['levels']): string | null {
-  const parts = [l?.par ? `Par ${l.par}` : null, l?.birdie ? `Birdie ${l.birdie}` : null, l?.eagle ? `Eagle ${l.eagle}` : null].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
-}
 const teamRow = (d: TeamDrillFull): ChDrillRow => ({ id: d.id, source: 'team', name: d.name, area: d.area, areaLabel: AREA_WORDS[d.area] ?? d.area, kind: d.kind, minutes: d.minutes, players: d.players, levels: levelsLine(d.levels), archived: !!d.archived_at });
 interface LibDrill {
   id: string;
@@ -165,8 +162,9 @@ export async function loadTemplates(teamId: string): Promise<ChLibraryLoad<ChPra
     return { status: 'failed' };
   }
   const rows = (data ?? []) as Array<{ id: string; name: string; kind: ChPracticeTemplate['kind']; minutes: number | null; body: unknown }>;
-  return { status: 'ready', data: rows.flatMap((r) => {
+  return { status: 'ready', data: rows.map((r) => {
     const body = parsePlanBody(r.body);
-    return body ? [{ id: r.id, name: r.name, kind: r.kind, minutes: r.minutes, body }] : [];
+    if (!body) log('templates.unreadable', new Error(`Template ${r.id} can’t be opened`));
+    return { id: r.id, name: r.name, kind: r.kind, minutes: r.minutes, body };
   }) };
 }

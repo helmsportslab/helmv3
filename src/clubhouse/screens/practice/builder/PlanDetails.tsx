@@ -37,6 +37,7 @@ interface DetailsProps {
   /** The save caption at the right of the heading ("Saved"), as drawn (A_d_loaded). The top bar's caption is the one announced. */
   saveWords?: string;
   onPublishLater?: () => void;
+  onSaveTemplate?: () => void;
   onDelete?: () => void;
   /** Counts up each time something asks for Day and time (Extend, a late row's line): the time popover opens. */
   openTime?: number;
@@ -50,7 +51,7 @@ interface DetailsProps {
  * edits the plan as it changes, like a block in the inspector; only Day and time waits for its own Save (it moves the calendar's event, once).
  * Who's coming is a compact list, a row a group; a row opens the groups (GroupsPanel) as a page in the inspector, with Back to Plan details.
  */
-export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPublishLater, onDelete, openTime = 0, who = false, onWho = () => {} }: DetailsProps) {
+export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPublishLater, onSaveTemplate, onDelete, openTime = 0, who = false, onWho = () => {} }: DetailsProps) {
   const dateRef = useRef<HTMLButtonElement | null>(null);
   const timeRef = useRef<HTMLButtonElement | null>(null);
   const [pop, setPop] = useState<'date' | 'time' | null>(null);
@@ -132,11 +133,16 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
         <WhoRows ref={whoRows} body={body} roster={data.roster} onOpen={() => onWho(true)} />
       </section>
       <RainPlanSwitch {...rain} desk />
-      {(onPublishLater || onDelete) && (
+      {(onPublishLater || onSaveTemplate || onDelete) && (
         <div className="ch-prb-pd__quiet">
           {onPublishLater && (
             <button data-ctl="CTL-P017-211" type="button" onClick={onPublishLater}>
               Publish later
+            </button>
+          )}
+          {onSaveTemplate && (
+            <button data-ctl="CTL-P017-267" type="button" onClick={onSaveTemplate}>
+              Save as template
             </button>
           )}
           {onDelete && (

@@ -30387,6 +30387,11 @@
         {
           "kind": "import_graph",
           "path": "src/app/golf/actions/practice-library.ts",
+          "anchor": "src/lib/coachhelm/v3/practice-plan/model"
+        },
+        {
+          "kind": "import_graph",
+          "path": "src/app/golf/actions/practice-library.ts",
           "anchor": "src/lib/coachhelm/v3/practice-plan/library-kinds"
         },
         {

@@ -9,7 +9,7 @@ const savePracticePlan = vi.fn();
 const sendEventInvitations = vi.fn();
 const logServerError = vi.fn();
 /** golf_events by id, and golf_practice_plans by event id: what the action reads before and after. */
-let events: Record<string, { id: string }> = {};
+let events: Record<string, { id: string; all_day?: boolean; start_time?: string; end_time?: string; updated_at?: string }> = {};
 let plans: Record<string, { id: string }> = {};
 
 const table = (name: string) => {
@@ -151,6 +151,39 @@ describe('createPracticePlan, a new practice', () => {
     const res = await createPracticePlan({ ...fresh(), body: long });
     expect(res.success).toBe(false);
     expect(createGolfEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('createPracticePlan, an all-day practice (PRAC-C2)', () => {
+  const times = { startDate: '2026-11-19', startTime: '15:00', endTime: '17:00', timezoneOffset: 300 };
+  const allDay = () => ({ on: { eventId: 'e1', times }, title: 'Class-day 75', body, roster: [] });
+  beforeEach(() => {
+    events.e1 = { id: 'e1', all_day: true, start_time: '2026-11-19T00:00:00+00:00', end_time: '2026-11-19T00:00:00+00:00', updated_at: 'v1' };
+  });
+
+  it('puts the times on the practice first, against the row it read, then saves the plan', async () => {
+    expect(await createPracticePlan(allDay())).toEqual({ success: true, planId: 'plan-1', eventId: 'e1' });
+    expect(updateGolfEvent).toHaveBeenCalledWith('e1', { ...times, allDay: false, expectedUpdatedAt: 'v1' });
+    expect(updateGolfEvent.mock.invocationCallOrder[0]).toBeLessThan(savePracticePlan.mock.invocationCallOrder[0]!);
+  });
+  it('makes no plan when the times are refused, and says so', async () => {
+    updateGolfEvent.mockResolvedValue({ success: false, error: 'Failed to update event' });
+    expect(await createPracticePlan(allDay())).toEqual({ success: false, error: 'The practice’s times didn’t save, so no plan was made. Try again.' });
+    expect(savePracticePlan).not.toHaveBeenCalled();
+  });
+  it('says the times are on when only the plan failed, and a second try goes straight to the plan', async () => {
+    savePracticePlan.mockResolvedValueOnce({ success: false, error: 'That plan couldn’t be saved.' });
+    const first = await createPracticePlan(allDay());
+    expect(first).toMatchObject({ success: false, error: 'The practice has its times now, but the plan wasn’t made. That plan couldn’t be saved.' });
+    events.e1 = { ...events.e1!, all_day: false, start_time: '2026-11-19T20:00:00+00:00', end_time: '2026-11-19T22:00:00+00:00' };
+    expect(await createPracticePlan(allDay())).toMatchObject({ success: true });
+    expect(updateGolfEvent).toHaveBeenCalledTimes(1);
+  });
+  it('never replaces times another coach gave it meanwhile', async () => {
+    events.e1 = { ...events.e1!, all_day: false, start_time: '2026-11-19T13:00:00+00:00', end_time: '2026-11-19T15:00:00+00:00' };
+    expect(await createPracticePlan(allDay())).toMatchObject({ success: false, error: expect.stringContaining('other times on the calendar now') });
+    expect(updateGolfEvent).not.toHaveBeenCalled();
+    expect(savePracticePlan).not.toHaveBeenCalled();
   });
 });
 

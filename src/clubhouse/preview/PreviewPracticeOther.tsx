@@ -3,7 +3,6 @@
 import type { ChPlanStatus } from '../screens/practice/CoachPlanBar';
 import { CoachPlanPage } from '../screens/practice/CoachPlanPage';
 import { currentBlockIndex } from '../screens/practice/PlanRun';
-import { PlayerScores } from '../screens/practice/ScoreEntry';
 import type { ScoredDrill } from '@/lib/golf/practice-scores';
 import { PlayerPracticePlanSkeleton, PracticePlanSkeleton } from '../screens/practice/PracticeSkeletons';
 import { PrintStudio, type PrintDrill } from '../screens/practice/PrintStudio';
@@ -13,6 +12,7 @@ import { PracticePlanSheet } from '../screens/coachhelm/plan/sheet/PracticePlanS
 import { toSheetModel } from '../screens/coachhelm/plan/sheet/plan-sheet-model';
 import { PlanFormat, type FormatView } from '../screens/coachhelm/plan/format/PlanFormat';
 import { PlayerPractice } from '../screens/coachhelm/plan/player/PlayerPractice';
+import type { PlayerDrill } from '../data/player-drill';
 import { PP_COACHES, PP_NAMES, PP_PLAN_PART } from './fixtures-practice-plan';
 
 const SECTIONS = [
@@ -45,8 +45,8 @@ export function PreviewPracticeFormat({ state }: { state?: string }) {
       </main>
     );
   }
-  // Empty is a team that has published no plans (G15): the page itself always opens on the upload card.
-  return <PlanFormat preview published={state === 'empty' ? 0 : 6} see={{ label: 'See Thursday in it', href: '/clubhouse-preview/coachhelm-practice-format?state=see' }} initial={VIEWS[state ?? ''] ?? { k: 'empty' }} sheet={state === 'upload' || state === 'upload-sheet' || state === 'picked'} picked={state === 'picked' ? { name: FILE, meta: '1 page · 240 KB' } : null} current={state === 'set' ? 'Fall practice sheet' : 'GolfHelm standard'} />;
+  // The page itself always opens on the upload card, so empty is the default (G15).
+  return <PlanFormat preview see={{ label: 'See Thursday in it', href: '/clubhouse-preview/coachhelm-practice-format?state=see' }} initial={VIEWS[state ?? ''] ?? { k: 'empty' }} sheet={state === 'upload' || state === 'upload-sheet' || state === 'picked'} picked={state === 'picked' ? { name: FILE, meta: '1 page · 240 KB' } : null} current={state === 'set' ? 'Fall practice sheet' : 'GolfHelm standard'} />;
 }
 
 const STOPS = [
@@ -60,7 +60,13 @@ const STOPS = [
   ['4:55', 'Clubhouse patio', 'Wrap'],
 ];
 
+/** The stops with a scored drill, by row. */
+const SCORED_STOPS: Record<number, { blockId: string; drillId: string }> = { 1: { blockId: 'b-lag', drillId: 'd-lag' }, 6: { blockId: 'b-six', drillId: 'd-six' } };
+
 /** `coachhelm-practice-player?state=notify|practice|plan|docs|loading|scores`: a push can only be drawn; the rest are the player's screens. `loading` is the route's loading state. */
+/** The whole drill as published, for the player's stop with a score. */
+const STOP_DRILL_MORE: NonNullable<PlayerDrill['more']> = { line: 'Putting · 20 min', setup: 'Tees at 20, 30 and 40 feet, three balls from each.', levels: 'Par 6 of 10 · Birdie 8 of 10 · Eagle 10 of 10', equipment: [{ item: 'Tees', qty: 6 }], scoring: [], diagram: 'ladder', mediaUrl: null };
+
 export function PreviewPracticePlayer({ state }: { state?: string }) {
   if (state === 'loading') return <PlayerPracticePlanSkeleton />;
   const sheet = (
@@ -83,7 +89,7 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
       )}
       <PlayerPractice
         everyone={sheet}
-        scores={state === 'scores' ? <PlayerScores preview planId="preview" playerId="me" drills={[SCORE_MAKES('b-six'), SCORE_POINTS]} results={[scoreRow('r1', SCORE_MAKES('b-six'), 'me', 6, 'earlier'), scoreRow('r2', SCORE_MAKES('b-six'), 'me', 8, 'older'), scoreRow('r3', SCORE_POINTS, 'me', 14, 'earlier')]} /> : null}
+        scoring={state === 'scores' ? { preview: true, planId: 'preview', playerId: 'me', opens: null, drills: [SCORE_MAKES('b-six'), SCORE_POINTS], results: [scoreRow('r1', SCORE_MAKES('b-six'), 'me', 6, 'earlier'), scoreRow('r2', SCORE_MAKES('b-six'), 'me', 8, 'older'), scoreRow('r3', SCORE_POINTS, 'me', 14, 'earlier')] } : null}
         data={{
           context: 'Thursday',
           title: 'Thursday practice',
@@ -92,7 +98,7 @@ export function PreviewPracticePlayer({ state }: { state?: string }) {
           group: { name: 'B', me: 'Jonah', mates: ['Eli', 'Owen'] },
           notes: 'Bring a towel and your yardage book. We finish on the green whatever the weather.',
           // The drill as published (R12), and whose stop it is, on the first two stops.
-          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.' } : undefined })),
+          stops: STOPS.map(([time, place, line, mark, kind], i) => ({ time: time!, place: place!, line: line!, now: mark === 'now', next: mark === 'next', kind: (kind || undefined) as 'team' | 'group' | undefined, drill: i === 1 ? { name: 'Lag ladder', goal: 'Leave every putt inside 3 feet.', ...(state === 'scores' && { more: STOP_DRILL_MORE }) } : undefined, ...SCORED_STOPS[i] })),
           documents: { label: 'Team Hub › Documents › Practice plans', href: '/clubhouse-preview/hub' },
           planHref: null,
         }}
@@ -143,12 +149,13 @@ const scoreRow = (id: string, d: ScoredDrill, playerId: string, value: number, p
  * `coachhelm-practice-run?state=draft|scheduled|edited|down|later|loading|before|after|shortened|roster|drift|scores`: the coach's plan page as the route
  * draws it (CoachPlanPage), with Run in its window. `before`: 70 minutes to the start. `after`: ended 20 minutes ago. `later`: a published
  * plan for tomorrow, so no Run card. `shortened` (R15), `roster` (R18) and `drift` (R12): the banners. `scores`: the block under way is a scored drill, two players already in. `loading`: the route's loading state.
+ * `rain`: the published plan has turned over to its rain layout.
  */
 export function PreviewPracticeRun({ state }: { state?: string }) {
   if (state === 'loading') return <PracticePlanSkeleton />;
   // `scheduled`: a draft that publishes itself at 8 PM the night before (RULES F6).
   const draft = state === 'draft' || state === 'scheduled';
-  const status: ChPlanStatus = { planId: 'preview', title: PP_PLAN_PART.title, version: 3, status: draft ? 'draft' : 'published', edited: state === 'edited', seen: draft ? null : { names: ['Sofia', 'Maya', 'Lena', 'Eli', 'Jonah', 'Owen'], of: 9 }, publishedLine: draft ? null : 'Published Tue 4:30 PM by Coach Lin', schedule: state === 'scheduled' ? { at: '2026-12-02T01:00:00Z', zone: 'America/New_York' } : null };
+  const status: ChPlanStatus = { planId: 'preview', title: PP_PLAN_PART.title, version: 3, status: draft ? 'draft' : 'published', edited: state === 'edited', rain: state === 'rain' ? 'rain' : undefined, seen: draft ? null : { names: ['Sofia', 'Maya', 'Lena', 'Eli', 'Jonah', 'Owen'], of: 9 }, publishedLine: draft ? null : 'Published Tue 4:30 PM by Coach Lin', schedule: state === 'scheduled' ? { at: '2026-12-02T01:00:00Z', zone: 'America/New_York' } : null };
   const now = Date.now();
   // Twenty minutes in by default, so the first rotation is under way however long the preview has been open.
   const offset = state === 'later' ? 24 * 60 : state === 'before' ? 70 : state === 'after' ? -200 : -20;

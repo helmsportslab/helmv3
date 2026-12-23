@@ -64,6 +64,8 @@ describe('Preview as a player', () => {
     expect(Array.from(picker().options).map((o) => o.textContent)).toEqual(['Ava Lind', 'Eli Brandt', 'Mia Cole', 'Noah Reed']);
     expect(dialog().textContent).toContain('Group A');
     expect(dialog().textContent).toContain('Putts inside 6 feet');
+    // PRAC-C5: the coach sees the time their players are told to be there.
+    expect(dialog().textContent).toMatch(/Starts 2:00\sPM · Be there at 1:45\sPM/);
     const r = rows();
     expect(r).toHaveLength(3);
     expect(r[0]).toContain('Warm-up');

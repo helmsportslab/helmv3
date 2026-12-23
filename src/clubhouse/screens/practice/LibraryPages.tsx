@@ -9,6 +9,7 @@ import type { DrillKind, PlanArea, PlanBodyV2 } from '@/lib/coachhelm/v3/practic
 import type { ChDrillDetail, ChDrillRow, ChPracticeGroup, ChPracticeTemplate, ChRosterRow } from '../../data/practice-library-shape';
 import { useRefresh } from '../../lib/use-refresh';
 import { useChPhone } from '../../lib/use-phone';
+import { useChSessionState } from '../../lib/session-state';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { plural, pluralWord } from '../../lib/plural';
@@ -16,6 +17,7 @@ import { PhoneTop } from '../../shell/phone-chrome';
 import { PhoneIconAction } from '../../ui/PhoneBar';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
+import { DrillFacts, hasFacts } from './DrillFacts';
 import { Button, IconButton } from '../../ui/Button';
 import { PracticeSheet } from './PracticeSheet';
 import { Icon } from '../../ui/Icon';
@@ -74,51 +76,6 @@ function useRestoreDrill(preview: boolean) {
   };
   return { restore, restoring };
 }
-
-/** A drill's written fields, as a column at the reading measure. Nothing written draws nothing. */
-function DrillFacts({ drill }: { drill: ChDrillDetail }) {
-  return (
-    <dl className="ch-prc-dfacts">
-      {drill.setup && (
-        <div>
-          <dt>Set-up</dt>
-          <dd>{drill.setup}</dd>
-        </div>
-      )}
-      {drill.goal && (
-        <div>
-          <dt>Goal</dt>
-          <dd>{drill.goal}</dd>
-        </div>
-      )}
-      {drill.levels && (
-        <div>
-          <dt>Levels</dt>
-          <dd className="ch-num">{drill.levels}</dd>
-        </div>
-      )}
-      {drill.equipment.length > 0 && (
-        <div>
-          <dt>Bring</dt>
-          <dd className="ch-num">{drill.equipment.map((e) => `${e.item} (${e.qty})`).join(', ')}</dd>
-        </div>
-      )}
-      {drill.scoring.length > 0 && (
-        <div>
-          <dt>Scoring</dt>
-          <dd className="ch-num">{drill.scoring.map((s) => `${s.label}: ${s.points}`).join(' · ')}</dd>
-        </div>
-      )}
-      {drill.tags.length > 0 && (
-        <div>
-          <dt>Tags</dt>
-          <dd>{drill.tags.join(', ')}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-const hasFacts = (d: ChDrillDetail) => !!(d.setup || d.goal || d.levels || d.equipment.length || d.scoring.length || d.tags.length);
 
 /** The same head on every tab: the title, the tab's action, and the tabs. */
 function LibraryHead({ tab, title, actionLabel, onAction }: { tab: PracticeTab; title: string; actionLabel?: string; onAction?: () => void }) {
@@ -211,8 +168,9 @@ function DrillPane({ drill, preview }: { drill: ChDrillDetail; preview: boolean 
 /** Drills (N-00 4.1): search, area chips, the team's bank, then GolfHelm's library. */
 export function DrillsPage({ teamId, team, library, preview = false }: { teamId: string; team: ChDrillDetail[]; library: ChDrillDetail[]; preview?: boolean }) {
   const { refresh } = useRefresh();
-  const [q, setQ] = useState('');
-  const [area, setArea] = useState<PlanArea | 'all'>('all');
+  // Kept for the visit, so opening a drill and coming back keeps the search and the area (PRAC-C26).
+  const [q, setQ] = useChSessionState('q', '');
+  const [area, setArea] = useChSessionState<PlanArea | 'all'>('area', 'all');
   // An area chip ticks only when the area changes (Article XX: a choice, only when its value changed).
   const pickArea = (v: PlanArea | 'all') => {
     if (v !== area) haptic('select');
@@ -659,9 +617,9 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
   const [deleting, setDeleting] = useState<ChPracticeTemplate | null>(null);
   const [busy, setBusy] = useState(false);
   const startFrom = (ref: string) => router.push(`/golf/dashboard/practice?new=1&template=${encodeURIComponent(ref)}`);
-  const duplicate = async (t: { name: string; minutes: number; body: PlanBodyV2; kind: 'session' | 'block' }) => {
+  const duplicate = async (t: { name: string; body: PlanBodyV2; kind: 'session' | 'block' }) => {
     if (preview) return;
-    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, minutes: t.minutes, body: t.body }).catch((err: unknown) => {
+    const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, body: t.body }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.templates', action: 'practice.saveTemplate', severity: 'high' });
       return { success: false as const, error: 'Couldn’t save the template.' };
     });
@@ -715,7 +673,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
                   <small>{s.line}</small>
                   <BodyGlance body={s.body} />
                 </button>
-                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, minutes: s.minutes, body: s.body, kind: 'session' }) }]} />
+                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, body: s.body, kind: 'session' }) }]} />
               </li>
             ))}
           </ul>
@@ -733,28 +691,39 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
           <p className="ch-prc-none">{templates.length > 0 ? `No ${kind} templates yet. Save a plan as one from the builder’s menu.` : 'Save a plan as a template from the builder’s menu, and it shows up here.'}</p>
         ) : (
           <ul className="ch-prc-cards">
-            {mine.map((t) => (
+            {mine.map(({ body, ...t }) => (
               <li key={t.id} className="ch-prc-card ch-prc-tmpl">
-                <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
-                  <b>{t.name}</b>
-                  <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
-                  <BodyGlance body={t.body} />
-                </button>
+                {body ? (
+                  <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
+                    <b>{t.name}</b>
+                    <span className="ch-num">{t.kind === 'block' ? 'Block' : t.kind === 'week' ? 'Week' : 'Session'}{t.minutes ? ` · ${fmtMinutes(t.minutes)}` : ''}</span>
+                    <BodyGlance body={body} />
+                  </button>
+                ) : (
+                  <div className="ch-prc-tmpl__go">
+                    <b>{t.name}</b>
+                    <small>This template can’t be opened, so it can’t start a plan. You can delete it.</small>
+                  </div>
+                )}
                 <Menu
                   label={`${t.name}: more`}
                   align="end"
                   trigger={(p) => <IconButton data-ctl="CTL-P017-030" icon={Ellipsis} size="sm" label={`${t.name}: more`} menu={p} />}
                   items={[
-                    { label: 'Use', onSelect: () => startFrom(t.id) },
-                    { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, minutes: t.minutes ?? 60, body: t.body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                    ...(body
+                      ? [
+                          { label: 'Use', onSelect: () => startFrom(t.id) },
+                          { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                        ]
+                      : []),
                     {
                       label: 'Rename',
                       onSelect: () => {
-                        setRenaming(t);
+                        setRenaming({ ...t, body });
                         setName(t.name);
                       },
                     },
-                    { label: 'Delete', danger: true, onSelect: () => setDeleting(t) },
+                    { label: 'Delete', danger: true, onSelect: () => setDeleting({ ...t, body }) },
                   ]}
                 />
               </li>
