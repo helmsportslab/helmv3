@@ -16,11 +16,11 @@ the ledger knows is marked `(ledger)`. `forwards` marks a shared component's
 element that carries its caller's id. This supersedes the 2026-09-30
 snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
-1963 controls in 445 files; 20 forward their caller's id.
+1969 controls in 446 files; 21 forward their caller's id.
 
 ## P001 Shell
 
-74 controls.
+76 controls.
 
 ### `src/clubhouse/screens/whats-new/WhatsNew.tsx`
 
@@ -28,12 +28,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/AccountSheet.tsx`
 
-- CTL-P001-002 96 `Link` "{name} {join}" (link, onClick, href) CH-1802
-- CTL-P001-003 109 `Link` "What’s new" (link, onClick, href) CH-1802
-- CTL-P001-004 116 `Link` "Help" (link, onClick, href) CH-1802
-- CTL-P001-056 122 `button` "Report a problem" (button, onClick) CH-1802
-- CTL-P001-057 128 `button` "Send a suggestion" (button, onClick) CH-1802
-- CTL-P001-005 134 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
+- CTL-P001-002 90 `Link` "{name} {join}" (link, onClick, href) CH-1802
+- CTL-P001-003 103 `Link` "What’s new" (link, onClick, href) CH-1802
+- CTL-P001-004 110 `Link` "Help" (link, onClick, href) CH-1802
+- CTL-P001-056 116 `button` "Report a problem" (button, onClick) CH-1802
+- CTL-P001-057 122 `button` "Send a suggestion" (button, onClick) CH-1802
+- CTL-P001-005 128 `button` "{Signing out…|Sign out}" (button, onClick) CH-1802
 
 ### `src/clubhouse/shell/Bell.tsx`
 
@@ -74,13 +74,18 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/shell/ClubhouseFrame.tsx`
 
-- CTL-P001-021 217 `a` "Skip to content" (link, href) CH-1801
+- CTL-P001-021 218 `a` "Skip to content" (link, href) CH-1801
 
 ### `src/clubhouse/shell/CoachHelmConsent.tsx`
 
 - CTL-P001-084 65 `Button` "Not now" (button, onClick)
 - CTL-P001-085 68 `Button` "Allow" (button, onClick)
 - CTL-P001-086 88 `a` "Read the privacy policy" (link, onClick, href)
+
+### `src/clubhouse/shell/DemoTour.tsx`
+
+- CTL-P001-093 51 `Button` "Look around on my own" (button, onClick) CH-1915
+- forwards 58 `Link` "{title} {line}" (link, onClick, href) CH-1915
 
 ### `src/clubhouse/shell/Dock.tsx`
 
@@ -2582,7 +2587,7 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ## P015 Auth
 
-93 controls.
+97 controls.
 
 ### `src/clubhouse/screens/auth/CoachPending.tsx`
 
@@ -2592,8 +2597,12 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/auth/DemoEntry.tsx`
 
-- CTL-P015-004 128 `Link` "Sign in" (link, href)
-- CTL-P015-005 141 `GateKey` "Continue to dashboard (ledger)" (onClick) CH-15971
+- CTL-P015-004 154 `Link` "Sign in" (link, href)
+- CTL-P015-005 167 `GateKey` "Go back in (ledger)" (onClick) CH-15971
+- CTL-P015-095 173 `GateKey` "Open the live demo (ledger)" (onClick) CH-15971
+- CTL-P015-096 175 `button` "Go to your dashboard" (button, onClick) CH-15971
+- CTL-P015-097 184 `GateKey` "Go in (ledger)" (onClick) CH-15973
+- CTL-P015-098 187 `button` "Use your own name" (button, onClick) CH-15973
 
 ### `src/clubhouse/screens/auth/ForgotPassword.tsx`
 

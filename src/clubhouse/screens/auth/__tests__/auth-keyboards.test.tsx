@@ -139,7 +139,7 @@ describe('the demo entry', () => {
     window.history.replaceState(null, '', '/golf/demo');
     const entered = pending<{ success: false; error: string }>();
     const enter = vi.fn(() => entered.promise);
-    render(<DemoEntry writes={{ enter: enter as never, signedIn: vi.fn(async () => false) }} />);
+    render(<DemoEntry writes={{ enter: enter as never, signedIn: vi.fn(async () => null), guest: vi.fn(async () => null) }} />);
     await screen.findByRole('button', { name: /enter the live demo/i });
     expectDeclaredKeyboards(form('Demo access form'));
     expectKeyboard(screen.getByLabelText('Your name'), { autoComplete: 'name', autoCapitalize: 'words' });
