@@ -139,6 +139,9 @@ function FollowLine({ follow }: { follow: NonNullable<ChPracticeRow['follow']> }
   );
 }
 
+/** PRAC-C9: said under a plan's time when the calendar holds another. */
+export const onCalendarWords = (when: string) => wholeFacts(`On the calendar: ${when}`);
+
 export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComingRow[]; label: string; player?: boolean }) {
   return (
     <ul className="ch-prc-rows" aria-label={label}>
@@ -151,6 +154,7 @@ export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComing
               {r.href && shows(r.state, player) && <StateChip state={r.state} />}
             </span>
             <span className="ch-prc-row__w ch-num">{wholeFacts([r.day, r.time, r.place].filter(Boolean).join(' · '))}</span>
+            {r.onCalendar && <span className="ch-prc-row__c ch-num">{onCalendarWords(r.onCalendar)}</span>}
             {r.line && <span className="ch-prc-row__l ch-num">{r.line}</span>}
             {!player && r.follow && <FollowLine follow={r.follow} />}
           </span>
@@ -291,6 +295,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               </div>
               <h2 id="ch-prc-next">{up.title}</h2>
               <p className="ch-prc-next__w ch-num">{wholeFacts(up.when)}</p>
+              {up.onCalendar && <p className="ch-prc-next__c ch-num">{onCalendarWords(up.onCalendar)}</p>}
               {/* PRAC-C8: the blocks below are what players have. The edits only the coach has are named with their own length. */}
               {up.draftMinutes != null && (
                 <p className="ch-prc-next__edits ch-num">

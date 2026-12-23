@@ -17,7 +17,7 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { SeeDrill } from './DrillSheet';
 import { StopScore, type PlayerScoring } from './ScoreEntry';
 import { wholeFacts } from './facts';
-import { PlanRows, WeekStrip } from './PracticeHome';
+import { PlanRows, WeekStrip, onCalendarWords } from './PracticeHome';
 
 /** How many of the player's stops the home card shows before "Open plan": the one on now, the next, and one more. */
 const HOME_STOPS = 3;
@@ -107,6 +107,7 @@ export function PlayerPracticeHome({ data, makeups = null, ownWork = null, scori
                 <span className="t">{next.title}</span>
                 {/* With a nearer practice above it, this one says its own day: the page's line is the nearer one's. */}
                 <span className="m ch-num">{wholeFacts(waiting ? `${next.context} · ${next.when}` : next.when)}</span>
+                {next.onCalendar && <span className="m ch-num">{onCalendarWords(next.onCalendar)}</span>}
               </div>
             </header>
             {next.focus && <div className="focus">{next.focus}</div>}

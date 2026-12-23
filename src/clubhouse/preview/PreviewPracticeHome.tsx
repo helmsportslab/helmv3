@@ -31,7 +31,7 @@ const WEEK: ChPracticeTile[] = [
 const HOME: ChPracticeHome = {
   teamName: 'Demo University Golf',
   week: WEEK,
-  weekLine: '8 h of practice this week',
+  weekLine: '8 h on the calendar this week · 6 h planned',
   upNext: {
     title: 'Thursday practice',
     when: 'Thu, Nov 5 · 2:00 to 5:00 PM · Lakeside Golf Club',

@@ -241,7 +241,8 @@ span.ch-prc-tile__it {
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-22);
 }
-.ch-prc-next .ch-prc-next__w {
+.ch-prc-next .ch-prc-next__w,
+.ch-prc-next .ch-prc-next__c {
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
 }
@@ -416,6 +417,7 @@ span.ch-prc-tile__it {
   white-space: nowrap;
 }
 .ch-prc-row__w,
+.ch-prc-row__c,
 .ch-prc-row__l,
 .ch-prc-row__f {
   font: var(--ch-type-13);

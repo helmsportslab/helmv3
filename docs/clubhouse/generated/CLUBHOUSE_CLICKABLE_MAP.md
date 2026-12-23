@@ -780,27 +780,27 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 - CTL-P006-121 625 `Back` "Today" (onClick)
 - CTL-P006-122 665 `Back` "Today" (onClick)
 - CTL-P006-123 688 `IconButton` "More actions" (button)
-- CTL-P006-124 739 `Button` "Build plan" (button, href)
-- CTL-P006-125 743 `Button` "Open plan" (button, href)
-- CTL-P006-126 752 `Button` "Review" (button, onClick)
-- CTL-P006-127 767 `Button` "Message coach" (button, href)
-- CTL-P006-128 814 `Button` "Set up" (button, onClick)
-- CTL-P006-129 821 `Button` "Open in Tournaments" (button, href)
-- CTL-P006-130 825 `Button` "Edit round" (button, onClick)
-- CTL-P006-131 830 `Button` "Attendance" (button, onClick)
-- CTL-P006-132 838 `Button` "Edit event" (button, onClick)
-- CTL-P006-133 842 `Button` "Attendance" (button, onClick)
-- CTL-P006-134 859 `Back` "Today" (onClick)
-- CTL-P006-135 904 `Button` "Compare schedules" (button, onClick)
-- CTL-P006-136 923 `Back` "Today" (onClick)
-- CTL-P006-137 940 `TripLink` "(no label)" (link)
-- CTL-P006-138 1084 `Back` "{title}" (onClick)
-- CTL-P006-139 1105 `Button` "Mark all present" (button, onClick)
-- CTL-P006-140 1134 `Button` "Save attendance · {length}" (button, onClick)
-- CTL-P006-141 1201 `Back` "Today" (onClick)
-- CTL-P006-142 1215 `Back` "Today" (onClick)
-- CTL-P006-143 1267 `Button` "Review new time" (button, onClick)
-- CTL-P006-144 1270 `Button` "Keep as is" (button, onClick)
+- CTL-P006-124 742 `Button` "Build plan" (button, href)
+- CTL-P006-125 746 `Button` "Open plan" (button, href)
+- CTL-P006-126 755 `Button` "Review" (button, onClick)
+- CTL-P006-127 770 `Button` "Message coach" (button, href)
+- CTL-P006-128 817 `Button` "Set up" (button, onClick)
+- CTL-P006-129 824 `Button` "Open in Tournaments" (button, href)
+- CTL-P006-130 828 `Button` "Edit round" (button, onClick)
+- CTL-P006-131 833 `Button` "Attendance" (button, onClick)
+- CTL-P006-132 841 `Button` "Edit event" (button, onClick)
+- CTL-P006-133 845 `Button` "Attendance" (button, onClick)
+- CTL-P006-134 862 `Back` "Today" (onClick)
+- CTL-P006-135 907 `Button` "Compare schedules" (button, onClick)
+- CTL-P006-136 926 `Back` "Today" (onClick)
+- CTL-P006-137 943 `TripLink` "(no label)" (link)
+- CTL-P006-138 1087 `Back` "{title}" (onClick)
+- CTL-P006-139 1108 `Button` "Mark all present" (button, onClick)
+- CTL-P006-140 1137 `Button` "Save attendance · {length}" (button, onClick)
+- CTL-P006-141 1204 `Back` "Today" (onClick)
+- CTL-P006-142 1218 `Back` "Today" (onClick)
+- CTL-P006-143 1270 `Button` "Review new time" (button, onClick)
+- CTL-P006-144 1273 `Button` "Keep as is" (button, onClick)
 
 ### `src/clubhouse/screens/calendar/live-events.tsx`
 
@@ -3088,33 +3088,33 @@ snapshot in [CLICKABLES.md](../history/CLICKABLES.md).
 
 ### `src/clubhouse/screens/practice/PlayerPracticeHome.tsx`
 
-- CTL-P017-039 149 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
-- CTL-P017-040 167 `Button` "See calendar" (button, href) CH-13397
-- CTL-P017-152 197 `Button` "Show more" (button, onClick)
+- CTL-P017-039 150 `Button` "{Open plan · {length} sto…" (button, href) CH-13204
+- CTL-P017-040 168 `Button` "See calendar" (button, href) CH-13397
+- CTL-P017-152 198 `Button` "Show more" (button, onClick)
 
 ### `src/clubhouse/screens/practice/PracticeHome.tsx`
 
 - CTL-P017-041 95 `Link` "{inner}" (link, href)
 - CTL-P017-042 99 `button` "{inner}" (button, onClick)
-- CTL-P017-043 161 `Link` "{words}" (link, href)
-- CTL-P017-044 205 `Button` "Open the calendar" (button, href)
-- CTL-P017-045 211 `PhoneIconAction` "New plan" (onClick)
-- CTL-P017-153 217 `Button` "Insights and planned hours" (button, href)
-- CTL-P017-046 223 `Button` "Plan format" (button, href)
-- CTL-P017-047 224 `Button` "New plan" (button, onClick)
-- CTL-P017-048 251 `button` "Ask CoachHelm You keep…" (button, onClick) CH-13396
-- CTL-P017-049 260 `Link` "Start from a template Six sta…" (link, href) CH-13396
-- CTL-P017-050 269 `button` "Start blank Add blocks…" (button, onClick) CH-13396
-- CTL-P017-154 317 `Link` "{more} more {pluralWord} in t…" (link, href) CH-13204
-- CTL-P017-172 332 `Button` "Review and publish" (button, href) CH-13204
-- CTL-P017-173 337 `Button` "Publish edits" (button, href) CH-13204
-- CTL-P017-053 342 `Button` "Build plan" (button, onClick) CH-13204
-- CTL-P017-051 347 `Button` "Open plan" (button, href) CH-13204
-- CTL-P017-052 352 `Button` "{Edit|Keep building}" (button, href) CH-13204
-- CTL-P017-054 372 `Button` "New plan" (button, onClick) CH-13396
-- CTL-P017-055 417 `button` "Past plans ({length})" (button, onClick)
-- CTL-P017-056 426 `Button` "Show more" (button, onClick)
-- CTL-P017-057 433 `Link` "Plan format" (link, href)
+- CTL-P017-043 165 `Link` "{words}" (link, href)
+- CTL-P017-044 209 `Button` "Open the calendar" (button, href)
+- CTL-P017-045 215 `PhoneIconAction` "New plan" (onClick)
+- CTL-P017-153 221 `Button` "Insights and planned hours" (button, href)
+- CTL-P017-046 227 `Button` "Plan format" (button, href)
+- CTL-P017-047 228 `Button` "New plan" (button, onClick)
+- CTL-P017-048 255 `button` "Ask CoachHelm You keep…" (button, onClick) CH-13396
+- CTL-P017-049 264 `Link` "Start from a template Six sta…" (link, href) CH-13396
+- CTL-P017-050 273 `button` "Start blank Add blocks…" (button, onClick) CH-13396
+- CTL-P017-154 322 `Link` "{more} more {pluralWord} in t…" (link, href) CH-13204
+- CTL-P017-172 337 `Button` "Review and publish" (button, href) CH-13204
+- CTL-P017-173 342 `Button` "Publish edits" (button, href) CH-13204
+- CTL-P017-053 347 `Button` "Build plan" (button, onClick) CH-13204
+- CTL-P017-051 352 `Button` "Open plan" (button, href) CH-13204
+- CTL-P017-052 357 `Button` "{Edit|Keep building}" (button, href) CH-13204
+- CTL-P017-054 377 `Button` "New plan" (button, onClick) CH-13396
+- CTL-P017-055 422 `button` "Past plans ({length})" (button, onClick)
+- CTL-P017-056 431 `Button` "Show more" (button, onClick)
+- CTL-P017-057 438 `Link` "Plan format" (link, href)
 
 ### `src/clubhouse/screens/practice/PracticeLoading.tsx`
 

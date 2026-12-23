@@ -734,7 +734,10 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
       )}
       {e.plan && (coach || e.plan.state !== 'none') && (
         <div className="ch-in__sec ch-in__plan">
-          <span className="ch-in__plan-s">{PLAN_WORD[e.plan.state]}</span>
+          <span className="ch-in__plan-s">
+            {PLAN_WORD[e.plan.state]}
+            {e.plan.state !== 'none' && e.plan.runs && <span className="ch-num">The plan runs {e.plan.runs}</span>}
+          </span>
           {e.plan.state === 'none' ? (
             <Button data-ctl="CTL-P006-124" variant="primary" href={`/golf/dashboard/practice?new=1&event=${e.id}`}>
               Build plan

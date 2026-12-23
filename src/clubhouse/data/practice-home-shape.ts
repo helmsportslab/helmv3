@@ -9,6 +9,8 @@ export interface ChPracticeRow {
   day: string;
   title: string;
   time: string;
+  /** PRAC-C9: what the calendar says, when the plan runs at another time: "Wed, Nov 18 · 3:00 to 5:00 PM", the time alone on the same day. */
+  onCalendar?: string;
   /** The first two blocks in words, "2:00 Warm-up · 2:15 Short game". */
   line: string;
   state: ChPracticeState;
@@ -58,6 +60,8 @@ export interface ChPracticeTile {
 export interface ChPracticeUpNext {
   title: string;
   when: string;
+  /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
+  onCalendar?: string;
   /** `min`: the block's length, so the card can draw the day to scale. */
   rows: Array<{ time: string; title: string; place: string; min?: number }>;
   /** The day's strip as the builder draws it: a stretch a block (a rotation's stations each their own), in its drill's kind. Left out, the card draws a stretch a row, plain. */
@@ -89,8 +93,10 @@ export interface ChPracticeHome {
   /** "Thursday, Nov 5": what a phone's context line says under the title. */
   teamName: string;
   week: ChPracticeTile[];
-  /** "9 h 30 of practice this week"; null with none. */
+  /** "9 h 30 of practice this week", or "4 h on the calendar this week · 3 h 20 planned"; null with none. */
   weekLine: string | null;
+  /** PRAC-C9: the two totals apart, in minutes: the calendar's practices, and the blocks of the plans that run this week. */
+  weekMinutes?: { calendar: number; planned: number };
   upNext: ChPracticeUpNext | null;
   drafts: ChPracticeRow[];
   published: ChPracticeRow[];
@@ -127,6 +133,8 @@ export interface ChPlayerPracticeNext {
   startsAt?: number;
   title: string;
   when: string;
+  /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
+  onCalendar?: string;
   context: string;
   /** The plan's focus line, and the player's own group: the same two lines their plan page leads with. */
   focus?: string;
