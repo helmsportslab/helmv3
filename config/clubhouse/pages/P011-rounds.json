@@ -424,7 +424,7 @@
         "success": 110736
       },
       "tests": [
-        "src/clubhouse/screens/rounds/__tests__/course-names.test.tsx",
+        "src/clubhouse/__tests__/course-names.test.tsx",
         "src/app/golf/actions/__tests__/course-names.test.ts"
       ]
     },
@@ -443,7 +443,7 @@
         "success": 110736
       },
       "tests": [
-        "src/clubhouse/screens/rounds/__tests__/course-names.test.tsx",
+        "src/clubhouse/__tests__/course-names.test.tsx",
         "src/app/golf/actions/__tests__/course-names.test.ts"
       ]
     }

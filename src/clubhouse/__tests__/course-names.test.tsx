@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChCoursePageNames } from '../../../data/same-course';
+import type { ChCoursePageNames } from '../data/same-course';
 
 /** RND-C23: the coach's lines on a course page. */
 const { save, remove, refresh, toast } = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn(), refresh: vi.fn(), toast: vi.fn() }));
 vi.mock('@/app/golf/actions/course-names', () => ({ saveCourseName: save, removeCourseName: remove }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-vi.mock('../../../ui/Toast', async (orig) => ({ ...(await orig<typeof import('../../../ui/Toast')>()), useToast: () => toast }));
+vi.mock('../ui/Toast', async (orig) => ({ ...(await orig<typeof import('../ui/Toast')>()), useToast: () => toast }));
 
-import { CourseNames } from '../CourseNames';
+import { CourseNames } from '../screens/rounds/CourseNames';
 
 const LINE = { from: 'n-pine', fromName: 'Pine', to: 'n-pine%20hollow', toName: 'Pine Hollow', same: true };
 const names = (over: Partial<ChCoursePageNames> = {}): ChCoursePageNames => ({
