@@ -19938,6 +19938,11 @@
         },
         {
           "kind": "import_graph",
+          "path": "src/lib/golf/player-hub-events.ts",
+          "anchor": "src/lib/supabase/server"
+        },
+        {
+          "kind": "import_graph",
           "path": "src/lib/golf/player-profiles.ts",
           "anchor": "src/lib/supabase/chunk-ids"
         },
@@ -20127,6 +20132,18 @@
           "kind": "import_graph",
           "path": "src/lib/golf/player-invite-email.ts",
           "anchor": "src/lib/email/reply-to"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "get_player_hub_events",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/golf/player-hub-events.ts",
+          "anchor": "get_player_hub_events"
         }
       ]
     },
@@ -24274,11 +24291,6 @@
         {
           "kind": "import_graph",
           "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
-          "anchor": "src/lib/golf/player-hub-events"
-        },
-        {
-          "kind": "import_graph",
-          "path": "src/lib/coachhelm/v3/chat/read-tools.ts",
           "anchor": "src/lib/golf/timezone"
         },
         {
@@ -25133,18 +25145,6 @@
           "kind": "rpc_call",
           "path": "src/app/golf/actions/dashboard-data.ts",
           "anchor": "get_coach_today_schedule"
-        }
-      ]
-    },
-    {
-      "source": "player_hub",
-      "target": "get_player_hub_events",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/app/golf/actions/player-hub-data.ts",
-          "anchor": "get_player_hub_events"
         }
       ]
     },
@@ -30156,18 +30156,6 @@
           "kind": "import_graph",
           "path": "src/app/golf/actions/task-reminders.ts",
           "anchor": "src/lib/email/outbound-gate"
-        }
-      ]
-    },
-    {
-      "source": "team_operations",
-      "target": "get_player_hub_events",
-      "kind": "feature_rpc",
-      "evidence": [
-        {
-          "kind": "rpc_call",
-          "path": "src/clubhouse/data/player-home.ts",
-          "anchor": "get_player_hub_events"
         }
       ]
     },

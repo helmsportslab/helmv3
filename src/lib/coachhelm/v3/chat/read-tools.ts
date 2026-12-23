@@ -38,7 +38,6 @@ import { measuredFacts, storedInsightText } from './stored-text';
 import { getMetricSpec, statsCacheColumns } from './metrics-catalog';
 import { type Measurement, type ToolEnvelope, coverageFor, nowIso, unavailableEnvelope } from './provenance';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
-import { hubEventsSince } from '@/lib/golf/player-hub-events';
 import { todayIsoInZone } from '@/lib/golf/timezone';
 import type { StatsScope } from './screen-loaders';
 
@@ -535,9 +534,9 @@ export async function readUpcomingEventRows(sb: Sb, ctx: CoachChatContext, days:
     // LIMIT fills with one player's semester and CoachHelm tells the coach their
     // week is classes (2026-08-05).
     .neq('event_type', CLASS_EVENT_TYPE)
-    // Two days back (`hubEventsSince`): an all-day event is stored at UTC midnight, so one day back loses today's at 7 PM Eastern.
-    // The filter below drops the days that are over.
-    .gte('start_time', hubEventsSince(now.getTime()))
+    // Over events are left out here, not only below: the LIMIT takes the soonest rows, and finished ones would push coming
+    // ones off it. An all-day event is stored at 00:00 UTC on its date and lasts that day in the team's zone.
+    .or(`and(all_day.is.true,start_time.gte.${teamDay(now, ctx.timezone)}),and(all_day.not.is.true,start_time.gte.${now.toISOString()})`)
     .lte('start_time', until.toISOString())
     .order('start_time', { ascending: true })
     .limit(EVENTS_CAP);

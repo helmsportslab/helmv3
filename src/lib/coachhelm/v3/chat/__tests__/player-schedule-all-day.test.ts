@@ -18,8 +18,14 @@ function sbWith(rows: Row[]) {
       neq: () => chain,
       gte: (_: string, at: string) => ((kept = kept.filter((r) => Date.parse(r.start_time) >= Date.parse(at))), chain),
       lte: (_: string, at: string) => ((kept = kept.filter((r) => Date.parse(r.start_time) <= Date.parse(at))), chain),
-      order: () => chain,
-      limit: () => Promise.resolve({ data: kept, error: null }),
+      // The one `or` this read sends: all-day events from a date, timed ones from an instant.
+      or: (filter: string) => {
+        const [allDayFrom = '', timedFrom = ''] = [...filter.matchAll(/start_time\.gte\.([^)]+)\)/g)].map((m) => m[1]!);
+        kept = kept.filter((r) => Date.parse(r.start_time) >= Date.parse(r.all_day ? allDayFrom : timedFrom));
+        return chain;
+      },
+      order: () => ((kept = [...kept].sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))), chain),
+      limit: (n: number) => Promise.resolve({ data: kept.slice(0, n), error: null }),
     };
     return chain;
   };
@@ -56,5 +62,14 @@ describe('a player’s schedule read, all-day events', () => {
 
   it('keeps it through a Hawaii evening', async () => {
     expect(await idsAt('2026-12-15T09:30:00Z', 'Pacific/Honolulu')).toEqual(['today']);
+  });
+});
+
+describe('a player’s schedule read, a full week behind', () => {
+  it('keeps the coming event when the 50 rows before it are all over', async () => {
+    const over = Array.from({ length: 50 }, (_, n) => ({ id: `over-${n}`, start_time: `2026-12-13T${String(12 + (n % 8)).padStart(2, '0')}:00:00Z`, all_day: false }));
+    vi.setSystemTime(Date.parse('2026-12-14T15:00:00Z'));
+    const res = await myUpcomingEvents(sbWith([...over, { id: 'next', start_time: '2026-12-15T19:00:00Z', all_day: false }]), ctx('America/New_York'), 'p1', { days_ahead: 7 });
+    expect((res.detail as { events: { event_id: string }[] }).events.map((e) => e.event_id)).toEqual(['next']);
   });
 });

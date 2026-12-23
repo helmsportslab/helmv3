@@ -90,6 +90,15 @@ afterEach(() => {
   tables.current = {};
 });
 
+/** `get_player_hub_events` as the database answers it: from `p_since`, soonest first, at most 20 rows. */
+function serveLikeTheDatabase(events: Array<ReturnType<typeof hubEvent>>) {
+  serve();
+  tables.current['rpc:get_player_hub_events'] = (calls: ReadonlyArray<readonly [string, readonly unknown[]]>) => {
+    const args = calls.flatMap(([, a]) => a).find((a): a is { p_since: string } => typeof a === 'object' && a !== null && 'p_since' in a);
+    return { data: events.filter((e) => Date.parse(e.start_time) >= Date.parse(args!.p_since)).sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time)).slice(0, 20) };
+  };
+}
+
 describe('From your coach: what the coach is waiting on', () => {
   it('counts the replies the server would still take, the posts to acknowledge, and the open tasks due within a week', async () => {
     // HOME-6: and the asks themselves, on the same rules: events to accept first, then posts, then tasks by due date.
@@ -208,5 +217,21 @@ describe('From your coach: what the coach is waiting on', () => {
     const allDay = rule('k', { start_time: '2026-10-13T00:00:00Z', all_day: true });
     expect(replyClosedAt(allDay, Date.parse('2026-10-14T03:59:00Z'), 'America/New_York')).toBe(false);
     expect(replyClosedAt(allDay, Date.parse('2026-10-14T04:00:00Z'), 'America/New_York')).toBe(true);
+  });
+});
+
+describe('a full schedule', () => {
+  it('counts all 20 coming events: one that closed 36 hours ago takes none of their places', async () => {
+    const closed = { ...hubEvent('closed', 'pending'), start_time: '2026-10-13T04:00:00Z' };
+    const coming = Array.from({ length: 20 }, (_, n) => ({ ...hubEvent(`up-${n}`, 'pending'), start_time: new Date(Date.parse('2026-10-15T19:00:00Z') + n * 86_400_000).toISOString() }));
+    serveLikeTheDatabase([closed, ...coming]);
+    const rules = [closed, ...coming].map((e) => rule(e.id, { start_time: e.start_time }));
+    // Answers only the ids asked for, as the database does.
+    tables.current.golf_events = (calls: ReadonlyArray<readonly [string, readonly unknown[]]>) => {
+      const ids = calls.find(([method]) => method === 'in')![1][1] as string[];
+      return { data: rules.filter((r) => ids.includes(r.id)) };
+    };
+    const asks = await loadPlayerAsks(await createClient(), { teamId: 't1', playerId: 'p1', now: NOW, today: '2026-10-14' });
+    expect(asks?.rsvps).toBe(20);
   });
 });
