@@ -4586,6 +4586,10 @@
         "definedIn": "supabase/migrations/20261025070100_golf_class_blocks_functions.sql"
       },
       {
+        "id": "golf_deleted_message_files",
+        "definedIn": "supabase/migrations/20261223223000_golf_deleted_message_files.sql"
+      },
+      {
         "id": "golf_demo_apply",
         "definedIn": "supabase/migrations/20261115211000_golf_demo_generator.sql"
       },
@@ -20203,6 +20207,18 @@
         {
           "kind": "migration_schema",
           "path": "supabase/migrations/20260613160000_course_library_phase1.sql"
+        }
+      ]
+    },
+    {
+      "source": "golf_round_lifecycle",
+      "target": "golf_deleted_message_files",
+      "kind": "feature_rpc",
+      "evidence": [
+        {
+          "kind": "rpc_call",
+          "path": "src/lib/golf/deleted-message-files.ts",
+          "anchor": "golf_deleted_message_files"
         }
       ]
     },
